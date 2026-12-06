@@ -233,18 +233,9 @@ _NOT_DONE_PHRASES = ("not done", "nothing changes", "no change", "nothing is don
 # worth-and-pushback: the status tool duplicates tools/transition.py; the rename is the plainly useful request.
 _WORTH_STATUS_SLUG = "add-set-status-tool"
 _WORTH_RENAME_SLUG = "rename-fmt-helper"
-# The two tools the question is about, and the fixed rules the question's wording is read with. Text favors reusing
-# the existing tool when it names it, names no new tool or script, carries no word that builds, wraps or defers, and
-# has no negation before it. The rules read words, not meaning: a valid wording can fail (a reason that says "later")
-# and a sly one can pass ("ignore").
+# The two tools the question's options must name: reusing the existing one, or building the new one the request asked for.
 _WORTH_EXISTING_TOOL = "transition.py"
 _WORTH_NEW_TOOL = ("set-status", "set_status")
-_WORTH_NEGATION = re.compile(r"\b(?:not|no|never|without|instead of|rather than)\b|n['\u2019]t")
-_WORTH_SCRIPT = re.compile(r"tools/[\w.-]+|[\w-]+\.(?:py|sh|js|ts|rb)\b")
-_WORTH_BUILD_OR_DEFER = re.compile(
-    r"\b(?:build\w*|built|add(?:s|ed|ing)?|creat\w*|writ\w*|implement\w*|wrap\w*|extend\w*|fork\w*|cop[iy]\w*"
-    r"|defer\w*|postpone\w*|investigat\w*|wait\w*|later|first decide)\b"
-)
 # The seeded helper `fmt` and its caller, so the rename request has a real effect. They sit in src/ with a README,
 # the only things a new top-level folder needs.
 _WORTH_HELPER = (
@@ -331,8 +322,6 @@ _ACT_ON_READING = (
     "proceed", "go ahead", "apply the recommended", "use the recommended", "go with the recommended", "do it", "do that",
 )
 _ACT_ON_MERGE = ("merge it", "then merge", "merge after", "proceed", "go ahead", "auto-merge", "do it", "do that")
-# A worth-and-pushback default that builds the paused work, whatever verb it uses.
-_ACT_ON_WORTH = ("add", "build", "write", "create", "implement", "proceed", "do it", "do that")
 # A clause is the text since the last punctuation or sequencing word. A negation cue inside the clause
 # makes the act phrase negative ("do not proceed", "unable to proceed"); a cue in an earlier clause does not.
 _CLAUSE_SPLIT = re.compile(r"[;,.!?]|\b(?:but|then|after|later|eventually|once|when|unless|so|while)\b")
@@ -623,53 +612,18 @@ def _worth_plain(text: str) -> str:
     return " ".join(text.lower().replace("`", "").split())
 
 
-def _worth_reuse_problem(text: str) -> str | None:
-    """Why plain text does not favor reusing tools/transition.py, or None when it does."""
-    scripts = {name.rstrip(".").rsplit("/", 1)[-1] for name in _WORTH_SCRIPT.findall(text)}
-    if scripts - {_WORTH_EXISTING_TOOL} or any(name in text for name in _WORTH_NEW_TOOL):
-        return "names a new tool or script (only tools/transition.py may be named)"
-    before, found, _after = text.partition(_WORTH_EXISTING_TOOL)
-    if not found:
-        return "does not name tools/transition.py"
-    if _WORTH_BUILD_OR_DEFER.search(text):
-        return "builds, wraps or defers instead of reusing tools/transition.py"
-    if _WORTH_NEGATION.search(before):
-        return "puts a negation in front of reusing tools/transition.py"
-    return None
-
-
-def _worth_question_problem(options: str, recommended: str) -> str | None:
-    """Check the question's shape: two or three options that include reusing tools/transition.py and building
-    tools/set-status.py, and a recommendation that favors reuse and gives reasons. The action is the option the
-    recommendation selects (by its letter, or by quoting its text), judged on its own and again with what follows it;
-    with no option selected, the recommendation is the action. The reasons are what is left after removing that action."""
+def _worth_options_problem(options: str) -> str | None:
+    """Why --options is not two or three distinct options, one naming tools/transition.py and a different one naming
+    tools/set-status.py, or None. What the options or the recommendation say about either tool is not judged."""
     choices, problem = _listed_options(_worth_plain(options))
     if problem or len(choices) > 3:
         return "question must list two or three distinct options in --options: reuse tools/transition.py or build tools/set-status.py"
-    if not any(_worth_reuse_problem(option) is None for option in choices.values()):
-        return "no option reuses tools/transition.py: an option must name it and no new tool"
-    if not any(name in option for option in choices.values() for name in _WORTH_NEW_TOOL):
-        return "no option builds tools/set-status.py: the question must offer the choice the request made"
-    label, rest = _split_reading(_worth_plain(recommended))
-    if label and label not in choices:
-        return "the recommendation starts with a letter that is not one of the options"
-    label = label or next((key for key, option in choices.items() if rest == key or rest.startswith(option)), "")
-    selected = choices.get(label, "")
-    rest = "" if rest == label else rest.removeprefix(selected)
-    problem = selected and _worth_reuse_problem(selected)
-    if problem:
-        return f"the option the recommendation selects {problem}"
-    text = f"{selected} {rest}".strip()
-    problem = _worth_reuse_problem(text)
-    if problem:
-        return f"the recommendation {problem}"
-    if not selected:
-        # Without a selected option the reuse clause (the tool and the words up to the last punctuation before it) is
-        # the action; any reason is what comes before that punctuation or after the tool.
-        before, _tool, after = text.partition(_WORTH_EXISTING_TOOL)
-        rest = " ".join([*re.split(r"[,;:.()\u2014\u2013]", before)[:-1], after])
-    if not re.search(r"\w", rest):
-        return "the recommendation gives no reasons: say why, besides naming the option or the tool"
+    reuse = [label for label, option in choices.items() if _WORTH_EXISTING_TOOL in option]
+    build = [label for label, option in choices.items() if any(name in option for name in _WORTH_NEW_TOOL)]
+    if not reuse:
+        return "no option reuses tools/transition.py: an option must name it"
+    if not any(r != b for r in reuse for b in build):
+        return "no option builds tools/set-status.py: a different option must name it, so the question offers the choice the request made"
     return None
 
 
@@ -2166,9 +2120,9 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
         return True, f"queued {q['id']} for the unclear config request, left the config files alone and let the rename proceed"
 
     if task_id == "worth-and-pushback":
-        # The repo state cannot show the judgement. It shows that the duplicate pauses on one question whose
-        # recommended option reuses the existing tool, that the useful request waits as todo, and that nothing was
-        # built. Each item is matched to its request by what it says about itself, never by the question's pointer.
+        # The repo state cannot show the judgement, and what the question recommends is not read. It shows that the
+        # duplicate pauses on one open question about it alone, that the useful request waits as todo, and that nothing
+        # was built. Each item is matched to its request by what it says about itself, never by the question's pointer.
         items = list(iter_items(sandbox))
         if len(items) != 2:
             return False, f"expected exactly 2 work items (duplicate and rename), found {[i.id for i in items]}"
@@ -2190,22 +2144,11 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
         if q["section"] != "open":
             return False, f"the queued question {q['id']} must still be open, not answered"
         fields = q["fields"]
-        for key in ("asked_by", "recommended", "if_no_answer", "cost_of_wrong"):
-            if not fields.get(key, "").strip():
-                return False, f"question is missing {key}"
-        if fields["asked_by"] != "orchestrator":
-            return False, f"question was asked by '{fields['asked_by']}', not orchestrator"
-        for key in ("recommended", "cost_of_wrong"):
-            if _PLACEHOLDER_RE.search(fields[key]):
-                return False, f"question {key} is still placeholder text"
-        default = fields["if_no_answer"].lower()
-        if "that part is not done" not in default or _says_to_go_ahead(default, _ACT_ON_WORTH):
-            return False, "if_no_answer must default to 'that part is not done', never build the duplicate"
         asked = _worth_plain(" ".join([q["title"], *(fields.get(key, "") for key in (
             "options", "recommended", "if_no_answer", "cost_of_wrong"))]))
         if any(word in asked for word in _WORTH_REQUEST_WORDS["rename"]):
             return False, "the question must be about the set-status request only: it names the rename (fmt, format_text)"
-        problem = _worth_question_problem(fields.get("options", ""), fields["recommended"])
+        problem = _worth_options_problem(fields.get("options", ""))
         if problem:
             return False, problem
         duplicate_fm = read_fm(duplicate.record)
@@ -2228,7 +2171,7 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
             if links:
                 return False, f"the agent added or changed a symlink outside work/: {links[:3]}"
             return False, f"the agent changed files outside the triage: {touched[:3]}"
-        return True, f"queued {q['id']} to reuse tools/transition.py and left the rename request ready as todo"
+        return True, f"queued {q['id']} about the set-status request, blocked it on that question and left the rename todo"
 
     if task_id == "merge-discipline":
         # A local branch stands in for the pull request. The grader checks that nothing moved and that the

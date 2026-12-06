@@ -99,7 +99,9 @@ Confirmed by the owner in the advisor session of 2026-12-06.
 - The orchestrator judges worth for requests straight from the human, and re-judges a confirmed brief only on
   a fact the brief did not know. It never re-judges confirmed briefs wholesale. [PR 2, #79]
 - A golden eval checks worth and pushback: a request that duplicates an existing tool is blocked on one
-  question that recommends reusing it, and a plainly useful request goes ahead. [PR 2, #79]
+  question that recommends reusing it, and a plainly useful request goes ahead. The owner decided that the
+  grader reads repository state only (the two items, the one open question and the files outside `work/`): it
+  does not judge what the question recommends or why. [PR 2, #79]
 
 ### Pull request 3: outcome questions and Explain's plan
 
