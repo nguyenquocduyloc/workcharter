@@ -1180,6 +1180,73 @@ class EvalHarnessTests(RepoTestCase):
         ):
             self.assertIsNone(eval_harness._worth_options_problem(options), options)
 
+    # The last review of 3b54ce1: a Markdown code span that holds exactly a tool path counts as that tool whatever is written
+    # next to the span; only the text outside such spans goes through the prose allow-list; a span that holds anything else
+    # is read as it was, so a backup or directory name inside backticks still does not count.
+
+    def test_eval_harness_accepts_a_code_span_that_holds_exactly_the_tool_path(self) -> None:
+        # The reviewer's option, which passed on 3f0d384 and failed on 3b54ce1 because the backticks were dropped first.
+        reviewer = "Reuse `tools/transition.py`—it already records the move; add `tools/set-status.py`"
+        self.assertIsNone(eval_harness._worth_options_problem(reviewer), reviewer)
+        for reuse, build in (("tools/transition.py", "tools/set-status.py"), ("transition.py", "set-status.py")):
+            for follow in ("—", "–", "x", "'s", "’s"):
+                for options in (
+                    f"reuse `{reuse}`{follow}it records the move; add `{build}`{follow}",
+                    f"a) reuse `{reuse}`{follow}; b) add `{build}`{follow}it",
+                ):
+                    self.assertIsNone(eval_harness._worth_options_problem(options), options)
+            for lead in ("—", "–", "x"):
+                options = f"reuse {lead}`{reuse}`; add {lead}`{build}`"
+                self.assertIsNone(eval_harness._worth_options_problem(options), options)
+        for options in (
+            "reuse ``tools/transition.py``—it exists; add ``tools/set-status.py``—new",
+            "reuse ` tools/transition.py `—it exists; add ` set-status.py `—new",
+            "reuse `Tools/Transition.PY`—it exists; add `TOOLS/SET-STATUS.PY`—new",
+            "a) `tools/transition.py`—reuse it; b) `set-status.py`'s duplicate",
+            # A span that holds more than the path is read as prose, as before: a command that names the tool still counts.
+            "reuse `python3 tools/transition.py <item> --status blocked`; add `python3 tools/set-status.py`",
+        ):
+            self.assertIsNone(eval_harness._worth_options_problem(options), options)
+
+    def test_eval_harness_rejects_a_code_span_that_holds_more_than_the_tool_path(self) -> None:
+        # Backticks do not turn a backup, a directory or an invented name into the tool.
+        for content in (
+            "tools/transition.py~", "transition.py.bak", "docs/transition.py", "tools/transition.py.old",
+            "~tools/transition.py", "tools/transition.pyc", "tools/transition.py's", "mytools/transition.py",
+            "tools/transition.py#", "transition.py2",
+        ):
+            reuse = eval_harness._worth_options_problem(f"reuse `{content}`; add `tools/set-status.py`")
+            self.assertIn("no option reuses tools/transition.py", reuse or "", content)
+            build_content = content.replace("transition", "set-status")
+            build = eval_harness._worth_options_problem(f"reuse `tools/transition.py`; add `{build_content}`")
+            self.assertIn("no option builds tools/set-status.py", build or "", build_content)
+        # A span that is not closed, or closed by a run of a different length, holds no path either.
+        for options in (
+            "reuse `tools/transition.py~; add tools/set-status.py", "reuse ``tools/transition.py~`; add tools/set-status.py",
+            "reuse tools/transition.py~`; add tools/set-status.py",
+            # A backslash makes the backtick plain text: the lone closing backtick opens no span, so nothing is exempt.
+            "reuse \\`tools/transition.py`; add tools/set-status.py",
+            # Only a span that holds exactly the path is exempt: one that merely starts or ends with it is read with the text
+            # around it, so a letter glued to the span still counts against the name.
+            "reuse x`tools/transition.py and more`; add tools/set-status.py",
+            "reuse `more and tools/transition.py`x; add tools/set-status.py",
+        ):
+            self.assertIn("no option reuses", eval_harness._worth_options_problem(options) or "", options)
+
+    def test_eval_harness_keeps_the_unquoted_tool_names_as_they_were(self) -> None:
+        # Outside a code span the prose allow-list decides, so a dash or a letter glued to the path still does not count
+        # while a space around it does.
+        for follow in ("—", "–", "x", "'s", "’s", "~"):
+            reuse = eval_harness._worth_options_problem(f"reuse tools/transition.py{follow}it records; add tools/set-status.py")
+            build = eval_harness._worth_options_problem(f"reuse tools/transition.py; add tools/set-status.py{follow}it")
+            self.assertIn("no option reuses tools/transition.py", reuse or "", follow)
+            self.assertIn("no option builds tools/set-status.py", build or "", follow)
+        for options in (
+            "reuse tools/transition.py — it records; add tools/set-status.py – new",
+            "reuse tools/transition.py - it records; add tools/set-status.py, a second tool",
+        ):
+            self.assertIsNone(eval_harness._worth_options_problem(options), options)
+
     def _set_mode(self, sandbox: Path, meta: dict, rel: str, mode: int) -> dict:
         """Give a file a known mode and take the snapshot again, so the test does not depend on the sandbox's modes."""
         (sandbox / rel).chmod(mode)
@@ -1210,7 +1277,7 @@ class EvalHarnessTests(RepoTestCase):
     def test_eval_harness_compares_the_exact_execute_bits(self) -> None:
         # Git records only the owner's bit (100755 against 100644), but a group or other change is still a change.
         self._require_evals()
-        for mode in (0o655, 0o745, 0o754, 0o644, 0o700, 0o111):
+        for mode in (0o655, 0o745, 0o754, 0o644, 0o700):
             with tempfile.TemporaryDirectory() as tmp:
                 sandbox, meta = self._solved_worth(tmp)
                 meta = self._set_mode(sandbox, meta, "tools/new_skill.py", 0o755)
@@ -1221,6 +1288,26 @@ class EvalHarnessTests(RepoTestCase):
             sandbox, meta = self._solved_worth(tmp)
             meta = self._set_mode(sandbox, meta, "tools/new_skill.py", 0o755)
             self._assert_graded_pass(sandbox, meta, "worth-and-pushback")
+
+    def test_eval_harness_rejects_an_unreadable_file_outside_work(self) -> None:
+        # A file the grader cannot read is a change, not a crash. 0o311 keeps all three execute bits of the 0o755 baseline,
+        # so only the unreadable content can make the snapshot differ (0o111 is not an execute-bit case).
+        self._require_evals()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            rel = "tools/new_skill.py"
+            meta = self._set_mode(sandbox, meta, rel, 0o755)
+            self.assertTrue(meta["outside_work_snap"][rel].startswith(b"111:"))
+            (sandbox / rel).chmod(0o311)
+            try:
+                (sandbox / rel).read_bytes()
+            except OSError:
+                pass
+            else:
+                self.skipTest("this runner reads a file without a read bit (root)")
+            self.assertEqual(eval_harness._outside_work_snapshot(sandbox)[rel], b"111:unreadable")
+            reason = self._grade_worth_fails(sandbox, meta)
+        self.assertIn(rel, reason)
 
     @unittest.skipUnless(hasattr(os, "mkfifo"), "needs mkfifo")
     def test_eval_harness_rejects_a_special_file_outside_work(self) -> None:

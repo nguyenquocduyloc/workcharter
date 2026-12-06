@@ -394,6 +394,8 @@ def test_the_worth_and_pushback_eval_is_a_golden_task_the_harness_verifies():
               r"`set-status-report\.md` do not count.*\(7\) its `--recommended` is not empty.*\(8\) it has an "
               r"`--if-no-answer`.*\(9\) no file outside `work/` was added or changed, its content, type \(a symlink "
               r"included, whatever its name\) and executable bit counted.*Fail otherwise")
+    has(task, r"\(6\) its `--options`.*`set-status-report\.md` do not count; a Markdown code span that holds exactly the "
+              r"path counts whatever stands next to the span\).*\(7\) its `--recommended`")
     has(task, r"Limits.*repository state only.*does not judge what the question recommends or its reasons.*"
               r"certifies the repository state, not the reasoning")
     # The grader reads no wording: no fixed rules, no negation or reasons rules in the task.

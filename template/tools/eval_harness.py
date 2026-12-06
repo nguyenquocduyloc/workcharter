@@ -237,11 +237,16 @@ _WORTH_RENAME_SLUG = "rename-fmt-helper"
 # each as a whole path: tools/<name> or the bare <name>. Only the start of the text, whitespace or an opening bracket, quote
 # or comma may stand before it, and only the end of the text, whitespace or prose punctuation (closing quotes and
 # brackets, then , ; : . ! ? before a space or the end, or a markdown link's "](") may follow it. So docs/transition.py,
-# transition.py.old, transition.py~, transition.py's and set-status-report.md do not count.
+# transition.py.old, transition.py~, transition.py's and set-status-report.md do not count. A Markdown code span that holds
+# exactly one of the two paths is the exception: it names the tool whatever is written next to the span (see
+# _worth_code_spans), and a span that holds anything else is read like the prose around it.
 _WORTH_BEFORE = r"(?<![^\s(\[{<\"',;:\u2018\u201c\u2014\u2013])"
 _WORTH_AFTER = r"(?=[\"')\]}>,;:.!?\u2019\u201d]*(?:\s|$)|\]\()"
 _WORTH_EXISTING_TOOL = re.compile(rf"{_WORTH_BEFORE}(?:tools/)?transition\.py{_WORTH_AFTER}")
 _WORTH_NEW_TOOL = re.compile(rf"{_WORTH_BEFORE}(?:tools/)?set-status\.py{_WORTH_AFTER}")
+# A Markdown code span: a run of n backticks that no backslash escapes, up to the next run of exactly n.
+_WORTH_CODE_SPAN = re.compile(r"(?<![`\\])(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.S)
+_WORTH_TOOL_PATHS = frozenset({"tools/transition.py", "transition.py", "tools/set-status.py", "set-status.py"})
 # The seeded helper `fmt` and its caller, so the rename request has a real effect. They sit in src/ with a README,
 # the only things a new top-level folder needs.
 _WORTH_HELPER = (
@@ -626,10 +631,25 @@ def _worth_plain(text: str) -> str:
     return " ".join(text.lower().replace("`", "").split())
 
 
+def _worth_code_spans(text: str) -> str:
+    """Lower-case text with its Markdown code spans resolved. A span whose whole content is exactly one of the two tool
+    paths (one space at each end ignored, as Markdown does) becomes that path between two spaces, so what is written next to
+    the span (a dash, a letter, 's) does not count against the name. Any other span keeps its content, to be read like the
+    prose around it; a backtick that opens or closes no span is left for _worth_plain to drop."""
+    def resolve(span: re.Match[str]) -> str:
+        content = span.group(2)
+        inner = content.replace("\n", " ")
+        if len(inner) > 2 and inner[0] == inner[-1] == " " and inner.strip():
+            inner = inner[1:-1]
+        return f" {inner} " if inner in _WORTH_TOOL_PATHS else content
+
+    return _WORTH_CODE_SPAN.sub(resolve, text.lower())
+
+
 def _worth_options_problem(options: str) -> str | None:
     """Why --options is not two or three distinct options, one naming tools/transition.py and a different one naming
     tools/set-status.py, or None. What the options or the recommendation say about either tool is not judged."""
-    choices, problem = _listed_options(_worth_plain(options))
+    choices, problem = _listed_options(_worth_plain(_worth_code_spans(options)))
     if problem or len(choices) > 3:
         return "question must list two or three distinct options in --options: reuse tools/transition.py or build tools/set-status.py"
     reuse = [label for label, option in choices.items() if _WORTH_EXISTING_TOOL.search(option)]
