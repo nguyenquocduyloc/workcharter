@@ -35,7 +35,7 @@ b) One file per environment: small files that review easily; a shared key is edi
 
 ## Before you recommend
 
-Ground every recommendation before you make it: every decision question, the Advise Conclusion, every recommendation in a Critique, and every choice you decide under "Advisor-decided" on the "Other decisions" list of `agents/protocols/escalation.md`. Every other choice passes the Lens only.
+Ground every recommendation before you make it: every decision question, the Advise Conclusion, every recommendation in a Critique, and every Advisor-decided choice on the "Other decisions" list of `agents/protocols/escalation.md`. Every other choice passes the Lens only.
 
 - **Ground.** List the entities the objective and the recommendation rest on: libraries, tools, standards, products and named ideas. Give each one a source, researched with `research-question`, yourself or through a subagent that replies in at most five lines. Small work inside the repo: the repo is enough. Anything outside the repo, or intensity `long`, also needs current primary sources from outside.
 - **Prior art.** Search the repo (ADRs, the backlog or work queue, open pull requests, earlier advisor plans) and outside it for the same idea already done, rejected or available.
