@@ -20,13 +20,19 @@ The advisor plan is the advisor's record of what the owner confirmed. It is not 
 | <A1> | <question and its readings a), b), c)> | <the owner's words> |
 
 ## Decisions
-| Id | Question | Choice | Reasons | Lens | Consequence |
-|---|---|---|---|---|---|
-| <B1> | <question> | <the owner's choice> | <why> | <Evaluation Lens in one line> | <what it commits the project to> |
+| Id | Question | Choice | Reasons | Lens | Confidence | Consequence |
+|---|---|---|---|---|---|---|
+| <B1> | <question> | <the owner's choice> | <why> | <Evaluation Lens in one line> | <high, medium or low, and what would settle it> | <what it commits the project to> |
 
 ## Advisor-decided
 Choices the advisor made itself because they failed the owner-decision filter. The owner may veto any of them at Confirm.
 - <choice and reason>
+
+## Sources
+The entities every recommendation rests on, each with the source that grounds it and the version that source covers.
+| Entity | Source | Date | Version |
+|---|---|---|---|
+| <library, tool, standard, product or named idea> | <link or file> | <YYYY-MM-DD> | <version the source covers> |
 
 ## Scope
 - <what the work covers>
@@ -46,3 +52,9 @@ The owner's choices from the last section of the Confirm statement: the mode aft
 
 ## UNCONFIRMED points
 - <point, the evidence behind it, and who must confirm it; or "none">
+
+## Risks accepted and disagreements
+Each named risk the owner accepted, or each verdict the owner overrode, in the owner's words verbatim.
+| Id | Risk or disagreement | The owner's words (verbatim) |
+|---|---|---|
+| <R1> | <the named risk or the disagreement> | <the owner's words, or `[omitted: <kind>]`> |

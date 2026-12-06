@@ -32,6 +32,7 @@ Never do an irreversible action yourself: delete or change visibility of a repos
 ## Stop and ask
 
 - The brief is ambiguous, contradicts the repo, or needs a decision it does not confirm.
+- A fact the confirmed brief did not know makes it harmful or not worth doing (`agents/protocols/escalation.md`, "Worth and pushback").
 - A fix loop reaches its limit (step 7), the guard refuses, or the default branch is red.
 - A step needs an irreversible action, a secret, or a ruleset change.
 - The policy is `owner` and your session does not hold the owner's grant: stop at `done` and hand back (step 8).
