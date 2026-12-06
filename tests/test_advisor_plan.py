@@ -1,6 +1,6 @@
 """The advisor plan: its template, its git-ignored folder in a generated project, and the question rules.
 
-Generates nothing itself; it copies the shared read-only `full` project. See ADR 0028.
+Generates nothing itself; it copies the shared read-only `full` project. See ADR 0028 and ADR 0029.
 """
 import os
 import re

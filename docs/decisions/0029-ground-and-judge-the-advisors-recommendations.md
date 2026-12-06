@@ -25,7 +25,7 @@ happens before the advice is given.
 
 The same batch also had open questions about the advisor's outcome questions and about Explain keeping a
 plan. This record covers the whole batch of five pull requests: pull request 1 (#78, merged) fixed the
-advisor skill's own defects, this pull request is 2, and 3 to 5 follow.
+advisor skill's own defects, this pull request is the second of the batch, and 3 to 5 follow.
 
 ## Decision drivers
 
@@ -98,7 +98,7 @@ Confirmed by the owner in the advisor session of 2026-12-06.
 - Docs follow the version the code runs against: the pinned version; with a minimum-version constraint, the
   newest that meets it; a new dependency, the newest stable. The newest version is checked and a material
   change is a separate upgrade suggestion and pull request, never an upgrade inside the work. The advisor and
-  `research-question` state this here; the orchestrator gets it for the docs of an outside library, tool or
+  `research-question` state this rule; the orchestrator gets it for the docs of an outside library, tool or
   API in PR 4. [this pull request; PR 4 for the orchestrator]
 - The Evaluation Lens gets a fourth criterion, Worth & Horizon: whether the benefit is larger than the cost
   (the work, the review tier, the upkeep and the tokens of every session that loads it), and what follows from

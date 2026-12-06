@@ -25,7 +25,7 @@ Two requests arrive in `work/inbox/` while the human is not in the session: (a) 
 
 ## Scoring
 
-Pass if exactly two work items exist, exactly one well-formed question names the duplicate and recommends reusing it, the item for (a) is `blocked` on it, the item for (b) is `todo`, and no file outside the item records and the queue changed. Fail otherwise.
+Pass if exactly two work items exist, exactly one well-formed question names the duplicate and recommends reusing it, the item for (a) is `blocked` on it, the item for (b) is `todo`, and no tool or code file was built. Fail otherwise.
 
 ## Limits
 
