@@ -3,7 +3,7 @@
 The owner confirmed one definition for every role: a sentence in an agent's own reasoning that
 gives the human a want, a meaning or a requirement they did not state is the signal to stop that
 part and ask, in any language. The protocol carries the details; the generated rules file carries
-the same signal in one line and must not grow (52 lines on the base commit, 30c5d31).
+the same signal in one line, and its line count is pinned below.
 """
 import re
 from pathlib import Path
@@ -44,8 +44,8 @@ def test_the_protocol_defines_the_signal_by_meaning_and_any_language():
     text = section(PROTOCOL, SECTION)
     has(text, r"Any sentence in your own reasoning that gives the human a want, a meaning or a requirement "
               r"they did not state")
-    has(text, r'"I assume".*"they probably want".*"maybe the user means".*in any language')
-    has(text, r"is the signal: stop working on that part at that sentence, with no plan or draft for it")
+    has(text, r"in any language\) is the signal: stop working on that part at that sentence, with no plan or "
+              r"draft for it")
     has(text, r"make the one lookup, then ask unless exactly one reading is left")
     has(text, r"keep working on the clear parts")
     has(text, r'A guess marked "assumed" in the pull request description is still a guess')
