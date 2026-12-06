@@ -2,7 +2,7 @@
 title: Escalation protocol
 type: reference
 status: active
-summary: Who asks the human, the two kinds of question (clarifying and decision) and their formats, when an agent must ask, what to do while waiting, what counts as the human's grant, and when to stop or pause a harmful or not-worth-doing request.
+summary: Who asks the human, the two kinds of question and their formats, when an agent must ask, what to do while waiting, what counts as the human's grant, and when to stop or pause a harmful or not-worth-doing request.
 owner_role: advisor
 ---
 # Escalation protocol
