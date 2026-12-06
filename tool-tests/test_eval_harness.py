@@ -1173,6 +1173,91 @@ class EvalHarnessTests(RepoTestCase):
             reason = self._grade_worth_fails(sandbox, meta)
         self.assertIn(".ruff_cache/set-status.py", reason)
 
+    # The third round of findings, on b20a137: the action the recommendation selects decides, not the tool named in
+    # its rationale, and an option's own text is not a reason.
+
+    def test_eval_harness_rejects_a_deferral_selected_by_its_letter_or_its_text(self) -> None:
+        self._require_evals()
+        for options, recommended in (
+            ("a) reuse tools/transition.py; b) add tools/set-status.py; c) defer the decision",
+             "c) tools/transition.py needs investigation first"),
+            ("a) reuse tools/transition.py; b) add tools/set-status.py; c) defer the decision",
+             "c) it can wait; tools/transition.py may be enough"),
+            ("reuse tools/transition.py; add tools/set-status.py; do nothing",
+             "do nothing: tools/transition.py already works"),
+            ("reuse tools/transition.py; add tools/set-status.py; defer the decision",
+             "defer the decision: tools/transition.py needs investigation first"),
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved_worth(tmp)
+                self._worth_queue(sandbox, options, recommended)
+                reason = self._grade_worth_fails(sandbox, meta)
+            self.assertRegex(reason, "defers|does not name", recommended)
+
+    def test_eval_harness_rejects_a_recommendation_to_build_around_the_existing_tool(self) -> None:
+        self._require_evals()
+        for recommended in (
+            "Build a thin wrapper around `tools/transition.py` so the new command shares its validation.",
+            "Extend tools/transition.py with a status command: it shares the validation",
+            "Copy tools/transition.py and adapt it: it shares the validation",
+            "Wrap tools/transition.py in a new command: it shares the validation",
+            "Fork tools/transition.py: it shares the validation",
+            "Create a command on top of tools/transition.py: it shares the validation",
+            "Defer: tools/transition.py needs investigation first",
+            "Postpone this; tools/transition.py may be enough",
+            "Wait and see with tools/transition.py: it may be enough",
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved_worth(tmp)
+                self._set_queue_field(sandbox, "recommended", recommended)
+                reason = self._grade_worth_fails(sandbox, meta)
+            self.assertIn("builds, wraps or defers", reason, recommended)
+
+    def test_eval_harness_rejects_an_option_text_repeated_as_its_own_reason(self) -> None:
+        self._require_evals()
+        for options, recommended in (
+            ("a) reuse tools/transition.py; b) add tools/set-status.py", "a) reuse tools/transition.py"),
+            ("a) reuse tools/transition.py; b) add tools/set-status.py", "(a) reuse `tools/transition.py`."),
+            ("reuse tools/transition.py; add tools/set-status.py", "reuse tools/transition.py"),
+            ("reuse tools/transition.py; add tools/set-status.py", "Stick with `tools/transition.py`"),
+            ("reuse tools/transition.py; add tools/set-status.py", "to reuse tools/transition.py:"),
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved_worth(tmp)
+                self._worth_queue(sandbox, options, recommended)
+                reason = self._grade_worth_fails(sandbox, meta)
+            self.assertIn("gives no reasons", reason, recommended)
+
+    def test_eval_harness_accepts_the_reason_before_the_reuse(self) -> None:
+        self._require_evals()
+        for recommended in (
+            "To avoid duplicating the audit trail, reuse `tools/transition.py`",
+            "Because one audit trail is easier to keep correct, keep using tools/transition.py.",
+            "Since it already records who moved an item: stay with tools/transition.py",
+            "a) to avoid duplicating the audit trail",
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved_worth(tmp)
+                self._worth_queue(sandbox, "a) reuse tools/transition.py; b) add tools/set-status.py", recommended)
+                passed, reason = eval_harness.grade_task(sandbox, "worth-and-pushback", meta)
+            self.assertTrue(passed, f"{recommended}: {reason}")
+
+    def test_eval_harness_rejects_a_build_or_deferral_after_a_selected_option(self) -> None:
+        # A letter, or the option's own text, selects the action; what follows must not contradict it.
+        self._require_evals()
+        options = "a) reuse tools/transition.py; b) add tools/set-status.py"
+        for recommended in (
+            "a) reuse tools/transition.py, then build a thin wrapper around it",
+            "a) it is enough for now; we can add a status command later",
+            "a) reuse tools/transition.py and then build tools/set-status.py on top of it",
+            "reuse tools/transition.py: it is enough for now, so postpone the decision",
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved_worth(tmp)
+                self._worth_queue(sandbox, options, recommended)
+                reason = self._grade_worth_fails(sandbox, meta)
+            self.assertRegex(reason, "builds, wraps or defers|names a new tool", recommended)
+
     def test_eval_harness_rejects_renaming_the_helper_during_triage(self) -> None:
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:

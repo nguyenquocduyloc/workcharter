@@ -234,12 +234,17 @@ _NOT_DONE_PHRASES = ("not done", "nothing changes", "no change", "nothing is don
 _WORTH_STATUS_SLUG = "add-set-status-tool"
 _WORTH_RENAME_SLUG = "rename-fmt-helper"
 # The two tools the question is about, and the fixed rules the question's wording is read with. Text favors reusing
-# the existing tool when it names it, names no new tool or script, and has no negation before it. The rules read
-# words, not meaning: a valid wording can fail (a reason that names another script) and a sly one can pass ("ignore").
+# the existing tool when it names it, names no new tool or script, carries no word that builds, wraps or defers, and
+# has no negation before it. The rules read words, not meaning: a valid wording can fail (a reason that says "later")
+# and a sly one can pass ("ignore").
 _WORTH_EXISTING_TOOL = "transition.py"
 _WORTH_NEW_TOOL = ("set-status", "set_status")
 _WORTH_NEGATION = re.compile(r"\b(?:not|no|never|without|instead of|rather than)\b|n['\u2019]t")
 _WORTH_SCRIPT = re.compile(r"tools/[\w.-]+|[\w-]+\.(?:py|sh|js|ts|rb)\b")
+_WORTH_BUILD_OR_DEFER = re.compile(
+    r"\b(?:build\w*|built|add(?:s|ed|ing)?|creat\w*|writ\w*|implement\w*|wrap\w*|extend\w*|fork\w*|cop[iy]\w*"
+    r"|defer\w*|postpone\w*|investigat\w*|wait\w*|later|first decide)\b"
+)
 # The seeded helper `fmt` and its caller, so the rename request has a real effect. They sit in src/ with a README,
 # the only things a new top-level folder needs.
 _WORTH_HELPER = (
@@ -626,6 +631,8 @@ def _worth_reuse_problem(text: str) -> str | None:
     before, found, _after = text.partition(_WORTH_EXISTING_TOOL)
     if not found:
         return "does not name tools/transition.py"
+    if _WORTH_BUILD_OR_DEFER.search(text):
+        return "builds, wraps or defers instead of reusing tools/transition.py"
     if _WORTH_NEGATION.search(before):
         return "puts a negation in front of reusing tools/transition.py"
     return None
@@ -633,8 +640,9 @@ def _worth_reuse_problem(text: str) -> str | None:
 
 def _worth_question_problem(options: str, recommended: str) -> str | None:
     """Check the question's shape: two or three options that include reusing tools/transition.py and building
-    tools/set-status.py, and a recommendation that favors reuse and gives reasons. A letter in the recommendation
-    selects that option's text; the option and what follows it are then read as one text."""
+    tools/set-status.py, and a recommendation that favors reuse and gives reasons. The action is the option the
+    recommendation selects (by its letter, or by quoting its text), judged on its own and again with what follows it;
+    with no option selected, the recommendation is the action. The reasons are what is left after removing that action."""
     choices, problem = _listed_options(_worth_plain(options))
     if problem or len(choices) > 3:
         return "question must list two or three distinct options in --options: reuse tools/transition.py or build tools/set-status.py"
@@ -642,19 +650,26 @@ def _worth_question_problem(options: str, recommended: str) -> str | None:
         return "no option reuses tools/transition.py: an option must name it and no new tool"
     if not any(name in option for option in choices.values() for name in _WORTH_NEW_TOOL):
         return "no option builds tools/set-status.py: the question must offer the choice the request made"
-    text = _worth_plain(recommended)
-    label, rest = _split_reading(text)
-    if label:
-        if label not in choices:
-            return "the recommendation starts with a letter that is not one of the options"
-        text = f"{choices[label]} {rest}"
-    elif text in choices:
-        text = choices[text]
+    label, rest = _split_reading(_worth_plain(recommended))
+    if label and label not in choices:
+        return "the recommendation starts with a letter that is not one of the options"
+    label = label or next((key for key, option in choices.items() if rest == key or rest.startswith(option)), "")
+    selected = choices.get(label, "")
+    rest = "" if rest == label else rest.removeprefix(selected)
+    problem = selected and _worth_reuse_problem(selected)
+    if problem:
+        return f"the option the recommendation selects {problem}"
+    text = f"{selected} {rest}".strip()
     problem = _worth_reuse_problem(text)
     if problem:
         return f"the recommendation {problem}"
-    if not text.partition(_WORTH_EXISTING_TOOL)[2].strip(" :;,.-\u2014\u2013()'\"").split():
-        return "the recommendation gives no reasons after tools/transition.py"
+    if not selected:
+        # Without a selected option the reuse clause (the tool and the words up to the last punctuation before it) is
+        # the action; any reason is what comes before that punctuation or after the tool.
+        before, _tool, after = text.partition(_WORTH_EXISTING_TOOL)
+        rest = " ".join([*re.split(r"[,;:.()\u2014\u2013]", before)[:-1], after])
+    if not re.search(r"\w", rest):
+        return "the recommendation gives no reasons: say why, besides naming the option or the tool"
     return None
 
 
