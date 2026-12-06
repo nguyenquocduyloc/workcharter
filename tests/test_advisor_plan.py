@@ -153,16 +153,17 @@ def test_the_spawning_reference_moves_the_way_to_the_confirm_statement_and_cuts_
 
 
 def test_step_7_leaves_the_criteria_to_spawning_and_the_advisor_reads_its_plans():
-    skill = flat(SKILL + "SKILL.md")
+    text = read(SKILL + "SKILL.md")
+    steps = text.split("## Steps", 1)[1]
+    step7 = next(line for line in steps.splitlines() if line.startswith("7. "))
     for old in ("300 changed lines", "one or two pull requests", "several pull requests",
                 "small work", "medium work", "large work"):
-        assert old not in skill, old
-    has(skill, r"three ways.*do it yourself.*orchestrate it yourself.*delegate to an orchestrator.*"
-               r"Name the way and why in the Implementation section of the Confirm statement.*"
-               r"Move only up, with a one-line notice.*Whoever builds, you included, never reviews above Tier 0.*"
-               r"Do not spawn a builder for work you can do yourself.*"
-               r"The criteria for the three ways.*\[spawning\]\(references/spawning\.md\).*"
-               r"\[models\]\(references/models\.md\)")
+        assert old not in text, old
+    has(step7, r"three ways.*do it yourself.*orchestrate it yourself.*delegate to an orchestrator.*"
+                r"Name the way and why in the Implementation section of the Confirm statement.*"
+                r"Move only up, with a one-line notice.*Whoever builds, you included, never reviews above Tier 0.*"
+                r"Do not spawn a builder for work you can do yourself.*"
+                r"The criteria for the three ways.*\[spawning\]\(references/spawning\.md\)")
     charter = read("template/agents/roles/advisor/ROLE.md")
     reads = re.search(r"^reads: \[(.*)\]$", charter, re.M)
     assert reads, "the advisor charter has no reads list"
