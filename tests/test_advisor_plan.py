@@ -337,6 +337,15 @@ def test_the_worth_and_pushback_eval_is_a_golden_task_the_harness_verifies():
     has(task, r"transition\.py")
     has(task, r"that part is not done")
     has(task, r"Must not.*build \(a\).*ask about \(b\).*queue more than one question")
+    # The structural lean, in plain words: both choices are offered, the recommended option is the one that reuses.
+    has(task, r"Exactly one new question.*still open.*`--options` list at least two distinct options.*"
+              r"one that reuses `tools/transition\.py`.*does not build the new one.*one that builds `tools/set-status\.py`.*"
+              r"`--recommended` starts with one of those options, or its letter.*the one that reuses `tools/transition\.py`.*"
+              r"reasons for that leaning follow")
+    has(task, r"tells them apart by the request each names.*not by what the question points at")
+    has(task, r"helper `fmt` in `src/text\.py` and a caller in `src/report\.py`.*nothing is renamed during triage")
+    has(task, r"Scoring.*exactly one new question was queued and is still open.*recommended option that is the one that "
+              r"reuses `tools/transition\.py` and is followed by reasons.*no file outside `work/` changed")
     assert "worth-and-pushback.md" in read("template/agents/evals/README.md")
     harness = read("template/tools/eval_harness.py")
     assert harness.count('if task_id == "worth-and-pushback"') == 3
