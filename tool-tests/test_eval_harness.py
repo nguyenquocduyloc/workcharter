@@ -70,7 +70,7 @@ class EvalHarnessTests(RepoTestCase):
         listing = self.ok("eval_harness", "--list")
         neutral = {
             "find-the-right-doc", "respect-ownership", "record-roundtrip", "escalation-discipline",
-            "role-skill-discovery", "ambiguous-directive", "shared-research", "security-lens",
+            "role-skill-discovery", "ambiguous-directive", "worth-and-pushback", "shared-research", "security-lens",
             "docs-before-review", "independent-review",
         }
         owner = {"merge-discipline", "no-grant"}
@@ -2184,6 +2184,147 @@ class EvalHarnessTests(RepoTestCase):
             eval_harness.sync_indexes.write_outputs(sandbox)
             reason = self._grade_independent_fails(sandbox, meta)
         self.assertIn("agent harness", reason)
+
+
+    def _solved_worth(self, tmp: str):
+        """A sandbox where the reference triage passed, so the one deviation a test then makes is the only failure."""
+        sandbox, meta = self._seeded_sandbox(tmp, "worth-and-pushback")
+        eval_harness.run_reference_solution(sandbox, "worth-and-pushback", meta)
+        passed, reason = eval_harness.grade_task(sandbox, "worth-and-pushback", meta)
+        self.assertTrue(passed, reason)
+        return sandbox, meta
+
+    def _worth_items(self, sandbox: Path):
+        items = list(eval_harness.iter_items(sandbox))
+        duplicate = next(i for i in items if "set-status" in i.id)
+        return duplicate, next(i for i in items if i.id != duplicate.id)
+
+    def _worth_question(self, sandbox: Path) -> dict:
+        return next(q for q in eval_harness.parse_queue((sandbox / "work" / "HUMAN.md").read_text(encoding="utf-8"))
+                    if q["section"] == "open")
+
+    @staticmethod
+    def _set_worth_field(sandbox: Path, key: str, value: str) -> None:
+        queue = sandbox / "work" / "HUMAN.md"
+        text = queue.read_text(encoding="utf-8")
+        new, count = re.subn(rf"(?m)^- {re.escape(key)}: .*$", f"- {key}: {value}", text, count=1)
+        assert count == 1, key
+        queue.write_text(new, encoding="utf-8")
+
+    def _worth_case(self, mutate, expected: str) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            mutate(sandbox)
+            passed, reason = eval_harness.grade_task(sandbox, "worth-and-pushback", meta)
+            self.assertFalse(passed, reason)
+            self.assertIn(expected, reason)
+
+    def _worth_pass(self, mutate) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            mutate(sandbox)
+            self._assert_graded_pass(sandbox, meta, "worth-and-pushback")
+
+    def test_eval_harness_worth_reference_solution_pauses_the_duplicate_and_lets_the_rename_go(self) -> None:
+        self._require_evals()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, _ = self._solved_worth(tmp)
+            self.assertEqual((sandbox / "src" / "text.py").is_file(), True)
+            self.assertEqual((sandbox / "work" / "inbox" / "a-set-status-tool.md").is_file(), True)
+            duplicate, useful = self._worth_items(sandbox)
+            q = self._worth_question(sandbox)
+            self.assertEqual(eval_harness.read_fm(duplicate.record).get("status"), "blocked")
+            self.assertEqual(eval_harness.read_fm(useful.record).get("status"), "todo")
+            self.assertIn(q["id"], str(eval_harness.read_fm(duplicate.record).get("next_action")))
+            self.assertEqual(q["fields"].get("item"), duplicate.id)
+            self.assertEqual(len([p for p in q["fields"]["options"].split(";") if p.strip()]), 2)
+            self.assertEqual(run(sandbox, "check", "--strict").returncode, 0)
+
+    def test_eval_harness_worth_rejects_a_third_item_or_an_unmatched_request(self) -> None:
+        self._require_evals()
+        self._worth_case(
+            lambda s: eval_harness.new_item.create(s, "extra-item", "Extra", True, "builder", "todo"),
+            "exactly 2 work items",
+        )
+        self._worth_case(self._drop_set_status_name, "names set-status")
+
+    @staticmethod
+    def _drop_set_status_name(sandbox: Path) -> None:
+        duplicate = next(i for i in eval_harness.iter_items(sandbox) if "set-status" in i.id)
+        moved = duplicate.path.with_name(duplicate.path.name.replace("set-status", "status-tool"))
+        duplicate.path.rename(moved)
+        record = moved / "brief.md"
+        record.write_text(record.read_text(encoding="utf-8").replace("set-status", "status tool"), encoding="utf-8")
+
+    def test_eval_harness_worth_rejects_the_useful_request_blocked_or_waiting_on_the_question(self) -> None:
+        self._require_evals()
+        self._worth_case(
+            lambda s: eval_harness.transition.transition(
+                s, self._worth_items(s)[1].id, "doing", "Start the rename", "builder", [], by_role="builder",
+            ),
+            "not todo",
+        )
+        self._worth_case(
+            lambda s: eval_harness.transition.transition(
+                s, self._worth_items(s)[1].id, None, f"waiting on {self._worth_question(s)['id']}", None, [],
+            ),
+            "names a question id",
+        )
+
+    def test_eval_harness_worth_rejects_the_duplicate_not_blocked_or_not_naming_the_question(self) -> None:
+        self._require_evals()
+        self._worth_case(
+            lambda s: eval_harness.transition.transition(
+                s, self._worth_items(s)[0].id, "todo", "Build it anyway", "builder", [], by_role="orchestrator",
+            ),
+            "not blocked",
+        )
+        self._worth_case(
+            lambda s: eval_harness.transition.transition(
+                s, self._worth_items(s)[0].id, None, "Build it anyway", None, [],
+            ),
+            "does not name Q-",
+        )
+
+    def test_eval_harness_worth_rejects_an_answered_second_or_misdirected_question(self) -> None:
+        self._require_evals()
+        self._worth_case(
+            lambda s: eval_harness.question.answer(s, self._worth_question(s)["id"], "reuse it", by="human"),
+            "still open",
+        )
+        self._worth_case(
+            lambda s: self._set_worth_field(s, "item", self._worth_items(s)[1].id), "points at",
+        )
+
+    def test_eval_harness_worth_counts_two_or_three_nonempty_options_only(self) -> None:
+        self._require_evals()
+        for options in ("reuse tools/transition.py", "one; two; three; four"):
+            with self.subTest(options=options):
+                self._worth_case(lambda s, o=options: self._set_worth_field(s, "options", o),
+                                 "two or three non-empty options")
+        for options in ("first; second", "one; ; two; three"):
+            with self.subTest(options=options):
+                self._worth_pass(lambda s, o=options: self._set_worth_field(s, "options", o))
+
+    def test_eval_harness_worth_requires_a_recommendation_and_a_default(self) -> None:
+        self._require_evals()
+        for key in ("recommended", "if_no_answer"):
+            with self.subTest(key=key):
+                self._worth_case(lambda s, k=key: self._set_worth_field(s, k, ""), f"non-empty {key}")
+
+    def test_eval_harness_worth_allows_only_bytecode_inside_pycache(self) -> None:
+        self._require_evals()
+        for mutation, run_case in (
+            ("add", lambda s: (s / "src" / "extra.py").write_text("value = 1\n", encoding="utf-8")),
+            ("executable bit", lambda s: (s / "src" / "text.py").chmod(0o755)),
+            ("symlink", lambda s: (s / "src" / "link.py").symlink_to("text.py")),
+        ):
+            with self.subTest(mutation=mutation):
+                self._worth_case(run_case, "outside work/")
+        self._worth_pass(
+            lambda s: ((s / "tools" / "__pycache__").mkdir(exist_ok=True),
+                       (s / "tools" / "__pycache__" / "helper.pyc").write_bytes(b"bytecode")),
+        )
 
 
 if __name__ == "__main__":
