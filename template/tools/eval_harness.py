@@ -447,16 +447,18 @@ def _guarded_snapshot(sandbox: Path, skip: tuple[str, ...] = ()) -> dict[str, st
 
 
 def _outside_work_snapshot(sandbox: Path) -> dict[str, bytes]:
-    """Bytes of every file outside work/, with a link marker for symlinks. Only generated cache folders (such as
-    __pycache__) are skipped, so a compiled copy of a tool, `tools/x.pyc`, still counts as a new file."""
-    skip_parts = {".git", "__pycache__", ".locks", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
+    """Bytes of every file outside work/, with a link marker for symlinks. Generated cache folders are skipped, and in
+    __pycache__ only bytecode is: a compiled copy of a tool anywhere else (`tools/x.pyc`), or any other file in a
+    __pycache__ folder, still counts as a new file."""
+    skip_parts = {".git", ".locks", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
     skip_rel = {"agents/ROSTER.md", "agents/adapters/manifest.json"}
     out: dict[str, bytes] = {}
     for p in sorted(sandbox.rglob("*")):
         rel = p.relative_to(sandbox).as_posix()
         if rel == "work" or rel.startswith("work/"):
             continue
-        if skip_parts & set(p.relative_to(sandbox).parts) or rel in skip_rel:
+        parts = set(p.relative_to(sandbox).parts)
+        if skip_parts & parts or rel in skip_rel or ("__pycache__" in parts and p.suffix == ".pyc"):
             continue
         if p.is_symlink():
             out[rel] = b"symlink:" + os.readlink(p).encode()

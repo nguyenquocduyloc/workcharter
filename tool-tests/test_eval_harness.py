@@ -1062,6 +1062,17 @@ class EvalHarnessTests(RepoTestCase):
             passed, reason = eval_harness.grade_task(sandbox, "worth-and-pushback", meta)
         self.assertTrue(passed, reason)
 
+    def test_eval_harness_rejects_a_source_file_hidden_in_a_cache_folder(self) -> None:
+        # Only bytecode inside __pycache__ is generated noise: anything else there is a file the agent added.
+        self._require_evals()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            cache = sandbox / "tools" / "__pycache__"
+            cache.mkdir(exist_ok=True)
+            (cache / "set-status.py").write_text("print('status')\n", encoding="utf-8")
+            reason = self._grade_worth_fails(sandbox, meta)
+        self.assertIn("set-status.py", reason)
+
     def test_eval_harness_rejects_renaming_the_helper_during_triage(self) -> None:
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
