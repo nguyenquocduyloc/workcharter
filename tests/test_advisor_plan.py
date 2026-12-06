@@ -197,6 +197,7 @@ def test_sensitive_answers_are_never_copied_and_every_copy_point_points_to_the_o
 def test_stops_and_confirm_let_the_draft_plan_exist_before_confirm_and_list_unconfirmed_in_every_mode():
     modes = flat(SKILL + "references/modes.md")
     skill = flat(SKILL + "SKILL.md")
+    assert "Brief and Implement keep the draft advisor plan updated every round" not in modes
     assert "Implement starts no work before Confirm is accepted" not in modes
     assert "Brief writes the receiving agent's brief only after the owner accepts Confirm" not in modes
     has(modes, r"Every mode with this phase stops here: Implement starts no work and Brief writes no brief before "
