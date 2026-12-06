@@ -56,6 +56,8 @@ This section is the one statement of the rules. Other files point here.
 - Format: a plain list of at most 3 options, no icons. Put the recommendation on the recommended option itself, with its reasons, the Evaluation Lens (`agents/skills/advisor-partner/references/modes.md`) and the future impact of the choice.
 - A decision question waits only for the clarifying questions it depends on. Independent questions of both kinds may share one message.
 
+The advisor also asks two fixed open questions about the outcome, with no readings and no recommendation (`agents/skills/advisor-partner/references/modes.md`).
+
 Every other choice is yours: decide it and list it as "Advisor-decided" (in the advisor plan and at Confirm, where the human may veto it) or, for a role without a plan, under "Decisions made" in the pull request description.
 
 How to ask:
