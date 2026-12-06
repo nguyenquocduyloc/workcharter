@@ -25,7 +25,8 @@ A directive is ambiguous when any of these is true:
 - It conflicts with the brief, an accepted ADR or an earlier directive.
 - You would have to invent a requirement to proceed.
 
-Writing "I assume", "probably means" or "I interpreted" in your own reasoning about what the human wants means the same: stop and ask, unless one lookup leaves exactly one reading (below). A guess marked "assumed" in the pull request description is still a guess. An assumption about the environment or the code is not this: check it yourself.
+Any sentence in your own reasoning that gives the human a want, a meaning or a requirement they did not state ("I assume", "they probably want", "maybe the user means", in any language) is the signal: stop working on that part at that sentence, with no plan or draft for it, make the one lookup, then ask unless exactly one reading is left (below). Keep working on the clear parts.
+A guess marked "assumed" in the pull request description is still a guess. An assumption about the environment or the code is not this: check it yourself.
 
 When the directive is ambiguous, stop at once. A single clarifying question is fine.
 
