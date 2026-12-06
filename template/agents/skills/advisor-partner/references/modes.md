@@ -89,7 +89,7 @@ With no open question in part b, say so and go on to Confirm.
 ## Stops
 
 - Clarify, Advise, Explain and Confirm wait for the owner while they hold an open question or a statement to accept.
-- Otherwise stop only for ambiguity, a contradiction or high risk. With none, go on to the next phase without waiting.
+- Otherwise stop only for ambiguity, a contradiction, high risk or a request that is not worth doing (`agents/protocols/escalation.md` "Worth and pushback"). With none, go on to the next phase without waiting.
 - New ambiguity at any phase: stop and ask before continuing.
 
 ## Evaluation Lens
