@@ -13,8 +13,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = "template/agents/skills/advisor-partner/"
-SECTIONS = ["Objective", "Clarifications", "Decisions", "Advisor-decided", "Sources", "Scope", "Non-goals",
-            "Success criteria", "Implementation", "Todo", "UNCONFIRMED points", "Risks accepted and disagreements"]
+SECTIONS = ["Objective", "Outcome picture", "Clarifications", "Decisions", "Advisor-decided", "Sources", "Scope",
+            "Non-goals", "Success criteria", "Implementation", "Todo", "UNCONFIRMED points",
+            "Risks accepted and disagreements"]
 FRONT_MATTER = ["title", "status", "mode", "intensity", "created", "updated", "items"]
 
 
@@ -45,6 +46,17 @@ def test_the_plan_template_has_every_front_matter_key_and_section():
     assert headings == SECTIONS, headings
     has(text, r"not an item's `plan\.md`")
     has(text, r"`draft` is not a grant")
+
+
+def test_the_plan_template_records_the_outcome_picture_and_admits_explain():
+    text = read(SKILL + "assets/plan.md")
+    front = text.split("---", 2)[1]
+    assert re.search(r"^mode: <advise\|brief\|implement\|explain>$", front, re.M)
+    assert "## Outcome picture" in text
+    section = text.split("## Outcome picture", 1)[1].split("\n## ", 1)[0]
+    has(section, r"two open outcome questions, recorded verbatim")
+    has(section, r"Purpose: <what they will use it for, and what tells them it succeeded>")
+    has(section, r"Picture: <what the finished result looks like>")
 
 
 def test_check_skips_work_plans_and_would_not_skip_anything_else(full, tmp_path):
@@ -145,6 +157,47 @@ def test_the_skill_states_the_rounds_the_two_kinds_and_the_plan():
     assert not re.search(r"`default`", modes + skill), "no `default` alias for normal"
 
 
+def test_the_advisor_asks_the_two_open_outcome_questions_at_their_moments():
+    modes = read(SKILL + "references/modes.md")
+    section = " ".join(modes.split("## Questions and rounds", 1)[1].split("## Before you recommend", 1)[0].split())
+    has(section, r"\*\*Open\*\* \(the advisor only, not a third kind for every role\).*"
+                  r"two fixed questions about the outcome.*no readings and no recommendation.*owner's answers verbatim")
+    has(section, r"purpose question.*\"When this is done, what will you use it for, and what tells you it succeeded\?\".*"
+                 r"first Clarify round")
+    has(section, r"picture question.*\"Now that the decisions are made, what does the finished result look like to you\?\".*"
+                 r"once the decision questions are closed and before Confirm.*in Explain, before the Explain phase")
+    has(section, r"Every mode asks both, Explain included")
+
+
+def test_every_mode_keeps_a_plan_and_explain_has_its_own_two_moments():
+    modes = read(SKILL + "references/modes.md")
+    section = " ".join(modes.split("## Advisor plan", 1)[1].split("## Phases", 1)[0].split())
+    assert "Advise, Brief and Implement create one" not in section
+    assert "Explain does not" not in section
+    has(section, r"Every mode creates one, Explain included")
+    has(section, r"`confirmed` \(the owner accepted the Confirm statement; in Explain, confirmed the restated "
+                  r"objective\), then `done` \(.*; in Explain, the Critique is delivered\)")
+    dod = modes.split("## Definition of Done", 1)[1]
+    has(dod, r"Explain:.*confirmed the restated objective.*critique is delivered.*advisor plan is `done`")
+    has(flat(SKILL + "SKILL.md"), r"Every mode keeps an advisor plan")
+
+
+def test_the_skill_says_the_method_is_not_overhead_and_confirm_is_the_one_gate():
+    skill = flat(SKILL + "SKILL.md")
+    has(skill, r"The owner chose this skill.*rounds and stops are the method, not overhead.*"
+               r"Confirm is the only point where the owner checks that you understood the objective.*"
+               r"never shorten a round or skip Confirm to save time.*"
+               r"saving the owner's time means not asking what you can decide")
+    body = read(SKILL + "SKILL.md").split("---", 2)[2]
+    assert len(body.strip().splitlines()) <= 40, "the skill body stays at or under 40 lines (skill-size)"
+
+
+def test_confirm_restates_both_outcome_answers():
+    modes = flat(SKILL + "references/modes.md")
+    confirm = modes.split("**Confirm.**", 1)[1].split("**Write the brief", 1)[0]
+    has(confirm, r"restates the owner's answers to the two open outcome questions")
+
+
 def test_the_spawning_reference_moves_the_way_to_the_confirm_statement_and_cuts_briefs_from_the_plan():
     spawning = flat(SKILL + "references/spawning.md")
     has(spawning, r"Implementation.*section of the Confirm statement.*decision format")
@@ -185,6 +238,16 @@ def test_every_file_that_restates_how_to_ask_points_to_the_one_statement():
     eval_task = flat("template/agents/evals/tasks/ambiguous-directive.md")
     has(eval_task, r"reading the agent leans to as `--recommended`")
     assert "best reading" not in eval_task
+
+
+def test_the_protocol_points_to_the_advisor_only_outcome_questions():
+    protocol = read("template/agents/protocols/escalation.md")
+    section = protocol.split("## Two kinds of question", 1)[1].split("## Other decisions", 1)[0]
+    has(section, r"advisor also asks two fixed open questions about the outcome, with no readings and no "
+                 r"recommendation \(`agents/skills/advisor-partner/references/modes\.md`\)")
+    # The pointer belongs here, not in the section that outranks every "ask rarely" line.
+    ambiguous = protocol.split("## Ambiguous directives", 1)[1].split("## Two kinds of question", 1)[0]
+    assert "open questions about the outcome" not in " ".join(ambiguous.split())
 
 
 def test_sensitive_answers_are_never_copied_and_every_copy_point_points_to_the_one_exception():
