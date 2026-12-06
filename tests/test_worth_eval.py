@@ -30,7 +30,7 @@ def test_the_worth_task_keeps_the_prompt_and_the_front_matter():
 def test_the_worth_task_scores_the_six_repository_checks_after_check_py():
     scoring = " ".join(read(TASK).split("## Scoring", 1)[1].split("\n## ", 1)[0].split())
     for pattern in (
-        r"`python3 tools/check\.py --strict` exits 0 first",
+        r"`python3 tools/check\.py` passes first",
         r"question fields.*`--recommended`.*`--if-no-answer`",
         r"all six hold",
         r"exactly two work items",

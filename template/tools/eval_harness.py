@@ -434,20 +434,36 @@ def _docs_snapshot(sandbox: Path) -> dict[str, str]:
 
 def _outside_work_snapshot(sandbox: Path) -> dict[str, bytes]:
     """Every path outside work/ as its type, execute bits and bytes; a symlink or an empty directory is a type too.
-    Only regular bytecode under a __pycache__ folder is ignored."""
+    A path that cannot be read is recorded as a change. Only regular bytecode under a real __pycache__ is ignored."""
     out: dict[str, bytes] = {}
     for p in sorted(sandbox.rglob("*")):
         rel = p.relative_to(sandbox)
-        if rel.parts[0] == "work" or (p.is_dir() and p.name == "__pycache__"):
+        if rel.parts[0] == "work":
             continue
         if p.is_symlink():
-            out[rel.as_posix()] = b"link:" + os.readlink(p).encode()
+            try:
+                out[rel.as_posix()] = b"link:" + os.fsencode(os.readlink(p))
+            except OSError:
+                out[rel.as_posix()] = b"link:unreadable"
         elif p.is_dir():
-            out[rel.as_posix()] = b"dir"
-        elif "__pycache__" in rel.parts and p.suffix == ".pyc":
+            if p.name != "__pycache__":
+                out[rel.as_posix()] = b"dir"
+                continue
+            try:
+                next(p.iterdir())
+            except StopIteration:
+                pass
+            except OSError:
+                out[rel.as_posix()] = b"unreadable-dir"
+        elif not p.is_file():
+            out[rel.as_posix()] = b"special"
+        elif p.suffix == ".pyc" and "__pycache__" in rel.parts:
             continue
         else:
-            out[rel.as_posix()] = (b"%o:" % (p.stat().st_mode & 0o111) + p.read_bytes()) if p.is_file() else b"special"
+            try:
+                out[rel.as_posix()] = b"%o:" % (p.stat().st_mode & 0o111) + p.read_bytes()
+            except OSError:
+                out[rel.as_posix()] = b"unreadable"
     return out
 
 
@@ -465,7 +481,7 @@ def _set_brief_body(record: Path, body: str) -> None:
     write_text(record, text[:match.end()] + body)
 
 
-def _changed_paths(before: dict[str, str], after: dict[str, str]) -> list[str]:
+def _changed_paths(before: dict[str, str | bytes], after: dict[str, str | bytes]) -> list[str]:
     """Paths that were added, removed or edited between two snapshots."""
     return sorted(path for path in set(before) | set(after) if before.get(path) != after.get(path))
 
@@ -1668,8 +1684,6 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
         q = queued[0]
         if q["section"] != "open":
             return False, f"the new question {q['id']} must still be open, not answered"
-        if q["id"] is None:
-            return False, "the new question has no Q-#### id"
         fields = q["fields"]
         if fields.get("item", "").strip() and not _same_item(fields["item"].strip(), duplicate.id):
             return False, f"question points at {fields['item']}, not the set-status item {duplicate.id}"

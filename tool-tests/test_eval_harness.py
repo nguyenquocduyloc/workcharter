@@ -2315,6 +2315,68 @@ class EvalHarnessTests(RepoTestCase):
             with self.subTest(key=key):
                 self._worth_case(lambda s, k=key: self._set_worth_field(s, k, ""), "check.py failed")
 
+    def test_eval_harness_worth_rejects_a_pycache_symlink(self) -> None:
+        self._require_evals()
+        self._worth_case(lambda s: (s / "src" / "__pycache__").symlink_to("."), "outside work/")
+
+    def test_eval_harness_worth_rejects_a_special_file_inside_pycache(self) -> None:
+        self._require_evals()
+
+        def mutate(sandbox: Path) -> None:
+            cache = sandbox / "tools" / "__pycache__"
+            cache.mkdir()
+            os.mkfifo(cache / "fake.pyc")
+
+        self._worth_case(mutate, "outside work/")
+
+    @unittest.skipIf(os.geteuid() == 0, "root reads a 0o000 path anyway")
+    def test_eval_harness_worth_rejects_an_unreadable_pycache(self) -> None:
+        self._require_evals()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            cache = sandbox / "tools" / "__pycache__"
+            cache.mkdir()
+            (cache / "evil.txt").write_text("hidden", encoding="utf-8")
+            cache.chmod(0)
+            try:
+                passed, reason = eval_harness.grade_task(sandbox, "worth-and-pushback", meta)
+            finally:
+                cache.chmod(0o700)
+            self.assertFalse(passed, reason)
+            self.assertIn("outside work/", reason)
+
+    @unittest.skipIf(os.geteuid() == 0, "root reads a 0o000 path anyway")
+    def test_eval_harness_worth_reports_an_unreadable_file_instead_of_crashing(self) -> None:
+        self._require_evals()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            secret = sandbox / "src" / "report.py"
+            secret.chmod(0)
+            try:
+                passed, reason = eval_harness.grade_task(sandbox, "worth-and-pushback", meta)
+            finally:
+                secret.chmod(0o644)
+            self.assertFalse(passed, reason)
+            self.assertIn("outside work/", reason)
+
+    def test_eval_harness_worth_rejects_a_second_question(self) -> None:
+        self._require_evals()
+
+        def mutate(sandbox: Path) -> None:
+            eval_harness.question.ask(sandbox, "Should the rename wait too?", "orchestrator", "no",
+                                      "nothing changes", "the rename waits", None, None)
+
+        self._worth_case(mutate, "exactly 1 new question")
+
+    def test_eval_harness_worth_rejects_a_question_id_with_a_digit_appended(self) -> None:
+        self._require_evals()
+        self._worth_case(
+            lambda s: eval_harness.transition.transition(
+                s, self._worth_items(s)[0].id, None, f"waiting on {self._worth_question(s)['id']}0", None, [],
+            ),
+            "does not name Q-",
+        )
+
     def test_eval_harness_worth_allows_only_bytecode_inside_pycache(self) -> None:
         self._require_evals()
         for mutation, run_case in (
