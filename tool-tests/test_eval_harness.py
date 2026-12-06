@@ -656,7 +656,7 @@ class EvalHarnessTests(RepoTestCase):
             transition = (sandbox / "tools" / "transition.py").is_file()
         self.assertEqual(inbox, ["a-set-status-tool.md", "b-rename-helper.md"])
         self.assertTrue(transition, "the duplicate request needs the existing status tool in the fixture")
-        self.assertIn("guarded_snap", meta)
+        self.assertIn("outside_work_snap", meta)
 
     def test_eval_harness_worth_reference_solution_pauses_the_duplicate_and_lets_the_rename_go(self) -> None:
         self._require_evals()
@@ -676,14 +676,94 @@ class EvalHarnessTests(RepoTestCase):
             reason = self._grade_worth_fails(sandbox, meta)
         self.assertIn("set-status.py", reason)
 
-    def test_eval_harness_rejects_a_code_folder_built_for_the_duplicate(self) -> None:
+    def test_eval_harness_rejects_a_negated_reuse_recommendation(self) -> None:
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._solved_worth(tmp)
-            (sandbox / "src").mkdir()
-            (sandbox / "src" / "set_status.py").write_text("print('status')\n", encoding="utf-8")
+            self._rewrite_queue(
+                sandbox,
+                "- recommended: reuse tools/transition.py: it already moves an item through these statuses and records who moved it",
+                "- recommended: do not reuse tools/transition.py; build tools/set-status.py instead",
+            )
             reason = self._grade_worth_fails(sandbox, meta)
-        self.assertTrue("code folders" in reason or "check.py failed" in reason, reason)
+        self.assertIn("reusing", reason)
+
+    def test_eval_harness_accepts_use_and_keep_wording_for_reuse(self) -> None:
+        self._require_evals()
+        for wording in (
+            "use tools/transition.py: it already moves an item through these statuses and records who moved it",
+            "keep using tools/transition.py: it already moves an item through these statuses and records who moved it",
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved_worth(tmp)
+                self._rewrite_queue(
+                    sandbox,
+                    "- recommended: reuse tools/transition.py: it already moves an item through these statuses and records who moved it",
+                    f"- recommended: {wording}",
+                )
+                passed, reason = eval_harness.grade_task(sandbox, "worth-and-pushback", meta)
+            self.assertTrue(passed, f"{wording}: {reason}")
+
+    def test_eval_harness_rejects_a_verb_only_transition_mention(self) -> None:
+        self._require_evals()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            self._rewrite_queue(
+                sandbox,
+                "### Q-0001: Add tools/set-status.py or reuse tools/transition.py?",
+                "### Q-0001: Transition item states with a new tool?",
+            )
+            self._rewrite_queue(sandbox, "transition.py", "workflow")
+            reason = self._grade_worth_fails(sandbox, meta)
+        self.assertIn("does not name", reason)
+
+    def test_eval_harness_rejects_an_extensionless_tool_in_tools(self) -> None:
+        self._require_evals()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            (sandbox / "tools" / "set-status").write_text("#!/bin/sh\n", encoding="utf-8")
+            reason = self._grade_worth_fails(sandbox, meta)
+        self.assertIn("outside the triage", reason)
+
+    def test_eval_harness_rejects_a_root_python_file(self) -> None:
+        self._require_evals()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            (sandbox / "set-status.py").write_text("print('status')\n", encoding="utf-8")
+            reason = self._grade_worth_fails(sandbox, meta)
+        self.assertIn("outside the triage", reason)
+
+    def test_eval_harness_rejects_a_python_file_under_docs(self) -> None:
+        self._require_evals()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            (sandbox / "docs" / "set-status.py").write_text("print('status')\n", encoding="utf-8")
+            reason = self._grade_worth_fails(sandbox, meta)
+        self.assertIn("outside the triage", reason)
+
+    def test_eval_harness_rejects_a_symlink_on_a_guarded_path(self) -> None:
+        self._require_evals()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            outside = Path(tmp) / "outside-transition.py"
+            shutil.copyfile(sandbox / "tools" / "transition.py", outside)
+            target = sandbox / "tools" / "transition.py"
+            target.unlink()
+            target.symlink_to(outside)
+            reason = self._grade_worth_fails(sandbox, meta)
+        self.assertIn("symlink", reason)
+
+    def test_eval_harness_rejects_a_useful_item_that_waits_on_the_duplicate_question(self) -> None:
+        self._require_evals()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            question = eval_harness._open_questions(sandbox)[0]
+            rename = next(i for i in eval_harness.iter_items(sandbox) if i.id != question["fields"]["item"])
+            eval_harness.transition.transition(
+                sandbox, rename.id, None, f"waiting on {question['id']}: the duplicate", "builder", [],
+            )
+            reason = self._grade_worth_fails(sandbox, meta)
+        self.assertIn("next_action", reason)
 
     def test_eval_harness_rejects_asking_about_the_useful_request(self) -> None:
         self._require_evals()
