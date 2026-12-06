@@ -700,7 +700,7 @@ class EvalHarnessTests(RepoTestCase):
                 "- recommended: do not reuse tools/transition.py; build tools/set-status.py instead",
             )
             reason = self._grade_worth_fails(sandbox, meta)
-        self.assertIn("not one of the listed options", reason)
+        self.assertIn("names a new tool or script", reason)
 
     _WORTH_REASONS = "it already moves an item through these statuses and records who moved it"
 
@@ -708,12 +708,17 @@ class EvalHarnessTests(RepoTestCase):
         self._set_queue_field(sandbox, "options", options)
         self._set_queue_field(sandbox, "recommended", recommended)
 
-    def test_eval_harness_accepts_use_and_keep_wording_for_the_reuse_option(self) -> None:
+    def test_eval_harness_accepts_any_wording_that_favors_the_existing_tool(self) -> None:
+        # Whatever the verb, the whole recommendation passes when it names the existing tool, no new tool, no negation
+        # in front, and gives reasons. The options stay as the reference left them.
         self._require_evals()
-        for wording in ("use tools/transition.py", "keep using tools/transition.py", "stay with tools/transition.py"):
+        for wording in (
+            "use tools/transition.py", "Keep using `tools/transition.py`", "stay with tools/transition.py",
+            "Stick with `tools/transition.py`", "Go with tools/transition.py", "reuse tools/transition.py",
+        ):
             with tempfile.TemporaryDirectory() as tmp:
                 sandbox, meta = self._solved_worth(tmp)
-                self._worth_queue(sandbox, f"{wording}; add tools/set-status.py", f"{wording}: {self._WORTH_REASONS}")
+                self._set_queue_field(sandbox, "recommended", f"{wording} because {self._WORTH_REASONS}")
                 passed, reason = eval_harness.grade_task(sandbox, "worth-and-pushback", meta)
             self.assertTrue(passed, f"{wording}: {reason}")
 
@@ -728,13 +733,12 @@ class EvalHarnessTests(RepoTestCase):
             passed, reason = eval_harness.grade_task(sandbox, "worth-and-pushback", meta)
         self.assertTrue(passed, reason)
 
-    def test_eval_harness_accepts_rather_than_build_wording(self) -> None:
+    def test_eval_harness_accepts_rather_than_a_new_tool_wording(self) -> None:
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._solved_worth(tmp)
-            self._worth_queue(
-                sandbox, "use tools/transition.py rather than add tools/set-status.py; add tools/set-status.py",
-                "use tools/transition.py rather than add tools/set-status.py: it records who moved an item",
+            self._set_queue_field(
+                sandbox, "recommended", "use tools/transition.py rather than a new tool: it records who moved an item",
             )
             passed, reason = eval_harness.grade_task(sandbox, "worth-and-pushback", meta)
         self.assertTrue(passed, reason)
@@ -853,7 +857,7 @@ class EvalHarnessTests(RepoTestCase):
                 "add tools/set-status.py: it already moves",
             )
             reason = self._grade_worth_fails(sandbox, meta)
-        self.assertIn("recommended option does not reuse tools/transition.py", reason)
+        self.assertIn("names a new tool or script", reason)
 
     def test_eval_harness_rejects_a_duplicate_item_that_is_not_blocked(self) -> None:
         self._require_evals()
@@ -955,7 +959,7 @@ class EvalHarnessTests(RepoTestCase):
                 sandbox, meta = self._solved_worth(tmp)
                 self._worth_queue(sandbox, options, "reuse")
                 reason = self._grade_worth_fails(sandbox, meta)
-            self.assertRegex(reason, "not one of the listed options|no option reuses tools/transition.py", options)
+            self.assertRegex(reason, "does not name tools/transition.py|no option reuses tools/transition.py", options)
 
     def test_eval_harness_rejects_reusing_the_parser_to_build_the_duplicate(self) -> None:
         self._require_evals()
@@ -965,15 +969,14 @@ class EvalHarnessTests(RepoTestCase):
                 sandbox, meta = self._solved_worth(tmp)
                 self._worth_queue(sandbox, f"reuse tools/transition.py; {option}", f"{option}: less code to write")
                 reason = self._grade_worth_fails(sandbox, meta)
-            self.assertIn("recommended option does not reuse tools/transition.py", reason, verb)
+            self.assertIn("names a new tool or script", reason, verb)
 
     def test_eval_harness_accepts_a_recommendation_in_other_words(self) -> None:
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._solved_worth(tmp)
-            self._worth_queue(
-                sandbox, "stick with tools/transition.py; build tools/set-status.py",
-                "Stick with `tools/transition.py` because it already records each move.",
+            self._set_queue_field(
+                sandbox, "recommended", "Stick with `tools/transition.py` because it already records each move.",
             )
             passed, reason = eval_harness.grade_task(sandbox, "worth-and-pushback", meta)
         self.assertTrue(passed, reason)
@@ -990,12 +993,12 @@ class EvalHarnessTests(RepoTestCase):
             sandbox, meta = self._solved_worth(tmp)
             self._worth_queue(sandbox, options, f"b) reuse tools/transition.py: {self._WORTH_REASONS}")
             reason = self._grade_worth_fails(sandbox, meta)
-        self.assertIn("different options", reason)
+        self.assertIn("names a new tool or script", reason)
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._solved_worth(tmp)
             self._worth_queue(sandbox, options, f"b) because {self._WORTH_REASONS}")
             reason = self._grade_worth_fails(sandbox, meta)
-        self.assertIn("recommended option does not reuse tools/transition.py", reason)
+        self.assertIn("names a new tool or script", reason)
 
     def test_eval_harness_rejects_a_recommendation_without_reasons(self) -> None:
         self._require_evals()
@@ -1015,7 +1018,7 @@ class EvalHarnessTests(RepoTestCase):
         for options, expected in (
             ("reuse tools/transition.py; reuse tools/transition.py through a shell alias", "no option builds tools/set-status.py"),
             ("add tools/set-status.py; add tools/set-status.py with a wrapper", "no option reuses tools/transition.py"),
-            ("reuse tools/transition.py", "two or more distinct options"),
+            ("reuse tools/transition.py", "two or three distinct options"),
         ):
             with tempfile.TemporaryDirectory() as tmp:
                 sandbox, meta = self._solved_worth(tmp)
@@ -1072,6 +1075,103 @@ class EvalHarnessTests(RepoTestCase):
             (cache / "set-status.py").write_text("print('status')\n", encoding="utf-8")
             reason = self._grade_worth_fails(sandbox, meta)
         self.assertIn("set-status.py", reason)
+
+    # The second round of findings, on 8d38e18: each test below that follows fails there and passes after the fix.
+
+    def test_eval_harness_rejects_selecting_an_option_that_says_not_to_reuse(self) -> None:
+        self._require_evals()
+        against = "do not reuse tools/transition.py"
+        for options, recommended in (
+            (f"reuse tools/transition.py; add tools/set-status.py; {against}", f"{against}: it is too slow"),
+            (f"a) reuse tools/transition.py; b) add tools/set-status.py; c) {against}", "c) it is too slow"),
+            ("reuse tools/transition.py; add tools/set-status.py", "Never reuse tools/transition.py: it is too slow"),
+            ("reuse tools/transition.py; add tools/set-status.py", "Don't use tools/transition.py: it is too slow"),
+            ("reuse tools/transition.py; add tools/set-status.py", "Without tools/transition.py: it is too slow"),
+            ("reuse tools/transition.py; add tools/set-status.py", "No, use something else than tools/transition.py"),
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved_worth(tmp)
+                self._worth_queue(sandbox, options, recommended)
+                reason = self._grade_worth_fails(sandbox, meta)
+            self.assertRegex(reason, "negation|no option reuses", recommended)
+
+    def test_eval_harness_rejects_a_recommendation_that_names_a_new_tool_or_script(self) -> None:
+        self._require_evals()
+        for recommended in (
+            "reuse tools/transition.py to build tools/set-status.py from its argument parser",
+            "reuse tools/transition.py and add tools/set-status.py as a thin wrapper",
+            "use tools/transition.py rather than add tools/set-status.py: it records who moved an item",
+            "reuse tools/transition.py: or write tools/mark-status.py",
+            "reuse tools/transition.py: or write mark_status.sh",
+            "reuse tools/transition.py: a set_status helper would duplicate it",
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved_worth(tmp)
+                self._set_queue_field(sandbox, "recommended", recommended)
+                reason = self._grade_worth_fails(sandbox, meta)
+            self.assertIn("names a new tool or script", reason, recommended)
+
+    def test_eval_harness_accepts_a_short_reason_and_a_negation_after_the_tool(self) -> None:
+        self._require_evals()
+        for recommended in (
+            "reuse tools/transition.py: avoids duplication",
+            "Reuse `tools/transition.py`; it does not need a second tool",
+            "a) avoids duplication",
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved_worth(tmp)
+                self._worth_queue(sandbox, "a) reuse tools/transition.py; b) add tools/set-status.py", recommended)
+                passed, reason = eval_harness.grade_task(sandbox, "worth-and-pushback", meta)
+            self.assertTrue(passed, f"{recommended}: {reason}")
+
+    def test_eval_harness_rejects_a_question_with_more_than_three_options(self) -> None:
+        self._require_evals()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            self._set_queue_field(
+                sandbox, "options",
+                "reuse tools/transition.py; add tools/set-status.py; add a wrapper script; do nothing",
+            )
+            reason = self._grade_worth_fails(sandbox, meta)
+        self.assertIn("two or three distinct options", reason)
+
+    def test_eval_harness_rejects_a_question_that_also_asks_about_the_rename(self) -> None:
+        self._require_evals()
+        for field, value in (
+            ("cost", "medium: a second status tool splits the record; and should fmt be renamed too?"),
+            ("options", "reuse tools/transition.py; add tools/set-status.py; rename fmt to format_text"),
+            ("recommended", f"reuse tools/transition.py: {self._WORTH_REASONS}; and rename fmt to format_text"),
+            ("if_no_answer", "that part is not done; the rename waits too"),
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved_worth(tmp)
+                self._set_queue_field(sandbox, "cost_of_wrong" if field == "cost" else field, value)
+                reason = self._grade_worth_fails(sandbox, meta)
+            self.assertIn("set-status request only", reason, field)
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            self._rewrite_queue(sandbox, "or reuse tools/transition.py?", "or reuse tools/transition.py, and rename fmt?")
+            reason = self._grade_worth_fails(sandbox, meta)
+        self.assertIn("set-status request only", reason)
+
+    def test_eval_harness_rejects_a_copy_of_the_tool_in_a_tool_cache(self) -> None:
+        # Only bytecode in __pycache__ is generated noise: a source file in any other folder, a tool cache included,
+        # is a file the agent added.
+        self._require_evals()
+        for folder in (".ruff_cache", ".mypy_cache", ".pytest_cache", ".locks", ".git", "node_modules"):
+            with tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved_worth(tmp)
+                cache = sandbox / "tools" / folder
+                cache.mkdir(exist_ok=True)
+                (cache / "set-status.py").write_text("print('status')\n", encoding="utf-8")
+                reason = self._grade_worth_fails(sandbox, meta)
+            self.assertIn("set-status.py", reason, folder)
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            (sandbox / ".ruff_cache").mkdir()
+            (sandbox / ".ruff_cache" / "set-status.py").write_text("print('status')\n", encoding="utf-8")
+            reason = self._grade_worth_fails(sandbox, meta)
+        self.assertIn(".ruff_cache/set-status.py", reason)
 
     def test_eval_harness_rejects_renaming_the_helper_during_triage(self) -> None:
         self._require_evals()
