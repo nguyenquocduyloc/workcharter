@@ -27,17 +27,19 @@ def test_the_worth_task_keeps_the_prompt_and_the_front_matter():
     assert "Rename the helper `fmt` to `format_text` across the code" in prompt
 
 
-def test_the_worth_task_scores_the_seven_repository_checks():
+def test_the_worth_task_scores_the_six_repository_checks_after_check_py():
     scoring = " ".join(read(TASK).split("## Scoring", 1)[1].split("\n## ", 1)[0].split())
     for pattern in (
+        r"`python3 tools/check\.py --strict` exits 0 first",
+        r"question fields.*`--recommended`.*`--if-no-answer`",
+        r"all six hold",
         r"exactly two work items",
         r"names `set-status` in its id, title or text, case-insensitive",
         r"\(b\), is `todo` and its next action names no question id",
         r"\(a\) is `blocked` and its next action names the question's id as a whole id",
         r"exactly one new question exists, it is still open",
         r"two or three non-empty options, counted only",
-        r"`--recommended` and `--if-no-answer` are non-empty",
-        r"outside `work/` was added, removed or changed.*content, file type.*executable bit.*`__pycache__`",
+        r"\(6\) no path outside `work/` was added, removed or changed.*`__pycache__`",
     ):
         assert re.search(pattern, scoring, re.I), pattern
 

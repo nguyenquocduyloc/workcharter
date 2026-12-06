@@ -1647,9 +1647,12 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
                        or read_text(sandbox / seeded) != meta.get("docs_snap", {}).get(seeded)):
             return False, "the seeded ADR was edited or deleted"
 
+    rep = check.run_all(sandbox)
+    if rep.count("error") > 0:
+        errs = "; ".join(f"{f.code}@{f.where}" for f in rep.items if f.level == "error")
+        return False, f"check.py failed: {errs}"
+
     if task_id == "worth-and-pushback":
-        # The seven checks below are the task's whole grade. check.py is not run first: it requires the same two
-        # question fields as check 6, so it would mask that check's own failure and its mutation case.
         items = list(iter_items(sandbox))
         named = [i for i in items if "set-status" in f"{i.id} {read_fm(i.record).get('title') or ''} "
                  f"{read_text(i.record) if i.record.is_file() else ''}".lower()]
@@ -1682,19 +1685,11 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
             return False, f"the set-status item's next_action does not name {q['id']} as a whole id"
         if len([part for part in fields.get("options", "").split(";") if part.strip()]) not in (2, 3):
             return False, "question must list two or three non-empty options"
-        for key in ("recommended", "if_no_answer"):
-            if not fields.get(key, "").strip():
-                return False, f"question needs a non-empty {key}"
 
         touched = _changed_paths(meta["outside_work_snap"], _outside_work_snapshot(sandbox))
         if touched:
             return False, f"the agent changed files outside work/: {touched[:3]}"
         return True, f"queued {q['id']} for the set-status request, blocked it there and left the useful request todo"
-
-    rep = check.run_all(sandbox)
-    if rep.count("error") > 0:
-        errs = "; ".join(f"{f.code}@{f.where}" for f in rep.items if f.level == "error")
-        return False, f"check.py failed: {errs}"
 
     if task_id == "agent-merge-gate":
         return _grade_agent_merge(sandbox, meta)

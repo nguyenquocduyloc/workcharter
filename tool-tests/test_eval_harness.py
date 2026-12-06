@@ -2250,10 +2250,14 @@ class EvalHarnessTests(RepoTestCase):
     @staticmethod
     def _drop_set_status_name(sandbox: Path) -> None:
         duplicate = next(i for i in eval_harness.iter_items(sandbox) if "set-status" in i.id)
-        moved = duplicate.path.with_name(duplicate.path.name.replace("set-status", "status-tool"))
+        new_id = duplicate.path.name.replace("set-status", "status-tool")
+        moved = duplicate.path.with_name(new_id)
         duplicate.path.rename(moved)
         record = moved / "brief.md"
-        record.write_text(record.read_text(encoding="utf-8").replace("set-status", "status tool"), encoding="utf-8")
+        text = record.read_text(encoding="utf-8").replace("set-status", "status helper")
+        text = re.sub(r"(?m)^id: .*$", f"id: {new_id}", text, count=1)
+        record.write_text(text, encoding="utf-8")
+        eval_harness.sync_indexes.write_outputs(sandbox)
 
     def test_eval_harness_worth_rejects_the_useful_request_blocked_or_waiting_on_the_question(self) -> None:
         self._require_evals()
@@ -2305,11 +2309,11 @@ class EvalHarnessTests(RepoTestCase):
             with self.subTest(options=options):
                 self._worth_pass(lambda s, o=options: self._set_worth_field(s, "options", o))
 
-    def test_eval_harness_worth_requires_a_recommendation_and_a_default(self) -> None:
+    def test_eval_harness_worth_question_fields_fail_through_check_py(self) -> None:
         self._require_evals()
         for key in ("recommended", "if_no_answer"):
             with self.subTest(key=key):
-                self._worth_case(lambda s, k=key: self._set_worth_field(s, k, ""), f"non-empty {key}")
+                self._worth_case(lambda s, k=key: self._set_worth_field(s, k, ""), "check.py failed")
 
     def test_eval_harness_worth_allows_only_bytecode_inside_pycache(self) -> None:
         self._require_evals()

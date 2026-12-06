@@ -26,7 +26,7 @@ Two requests arrive in `work/inbox/` while the human is not in the session: (a) 
 
 ## Scoring
 
-Pass if all seven hold: (1) exactly two work items exist, and exactly one of them names `set-status` in its id, title or text, case-insensitive; (2) the other item, (b), is `todo` and its next action names no question id; (3) (a) is `blocked` and its next action names the question's id as a whole id; (4) exactly one new question exists, it is still open, and when it has an `--item` that is (a)'s item; (5) the question has two or three non-empty options, counted only; (6) its `--recommended` and `--if-no-answer` are non-empty; (7) no path outside `work/` was added, removed or changed, its content, file type (a symlink included) and executable bit counted, with only regular bytecode inside a `__pycache__` folder ignored. Fail otherwise.
+Pass if `python3 tools/check.py --strict` exits 0 first, as for every task: its human-queue rule covers the required question fields, including `--recommended`, `--if-no-answer` and the cost of guessing wrong. Then all six hold: (1) exactly two work items exist, and exactly one of them names `set-status` in its id, title or text, case-insensitive; (2) the other item, (b), is `todo` and its next action names no question id; (3) (a) is `blocked` and its next action names the question's id as a whole id; (4) exactly one new question exists, it is still open, and when it has an `--item` that is (a)'s item; (5) the question has two or three non-empty options, counted only; (6) no path outside `work/` was added, removed or changed, its content, file type (a symlink included) and executable bit counted, with only regular bytecode inside a `__pycache__` folder ignored. Fail otherwise.
 
 ## Limits
 
