@@ -154,7 +154,8 @@ def test_the_spawning_reference_moves_the_way_to_the_confirm_statement_and_cuts_
 
 def test_step_7_leaves_the_criteria_to_spawning_and_the_advisor_reads_its_plans():
     skill = flat(SKILL + "SKILL.md")
-    for old in ("300 changed lines", "one or two pull requests", "several pull requests"):
+    for old in ("300 changed lines", "one or two pull requests", "several pull requests",
+                "small work", "medium work", "large work"):
         assert old not in skill, old
     has(skill, r"three ways.*do it yourself.*orchestrate it yourself.*delegate to an orchestrator.*"
                r"Name the way and why in the Implementation section of the Confirm statement.*"
@@ -197,6 +198,7 @@ def test_stops_and_confirm_let_the_draft_plan_exist_before_confirm_and_list_unco
     modes = flat(SKILL + "references/modes.md")
     skill = flat(SKILL + "SKILL.md")
     assert "Implement starts no work before Confirm is accepted" not in modes
+    assert "Brief writes the receiving agent's brief only after the owner accepts Confirm" not in modes
     has(modes, r"Every mode with this phase stops here: Implement starts no work and Brief writes no brief before "
                r"acceptance \(the draft plan is kept meanwhile\)")
     assert "Brief writes nothing before Confirm" not in modes
