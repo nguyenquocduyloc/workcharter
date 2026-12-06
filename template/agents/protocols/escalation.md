@@ -2,7 +2,7 @@
 title: Escalation protocol
 type: reference
 status: active
-summary: Who asks the human, the two kinds of question (clarifying and decision) and their formats, when an agent must ask (always for an ambiguous directive, and for decisions that pass the owner-decision filter), what to do while waiting, and what counts as the human's grant.
+summary: Who asks the human, the two kinds of question (clarifying and decision) and their formats, when an agent must ask, what to do while waiting, what counts as the human's grant, and when to stop or pause a harmful or not-worth-doing request.
 owner_role: advisor
 ---
 # Escalation protocol
@@ -78,6 +78,19 @@ These are the second criterion of the owner-decision filter, alongside a goal or
 
 Do **not** ask about reversible, low-cost choices inside your role that nobody spoke about. Decide, record it in the pull request description ("Decisions made") or, for the advisor, under "Advisor-decided", and move on. This covers your own choices, never what the human said.
 
+## Worth and pushback
+
+This is the one statement for the advisor and the orchestrator.
+
+- **Harmful to the project** (a security risk, data loss, a broken hard rule or accepted ADR, large technical debt): stop. Do not do it or brief it until the human accepts that named risk in their own words, recorded verbatim (the advisor plan, else the pull request description).
+- **Harmful beyond the project** (to third parties, against the law, exposing a secret): never, whatever the grant.
+
+**Not worth doing** is any of: no real effect; the benefit is smaller than the cost, as the Lens says; it duplicates something that exists, in the repo or outside; it serves something other than the human's stated purpose; a cheaper path reaches the same outcome; it is hard to reverse for what it brings. Pause that part, give the verdict with its reasons, and keep working on the rest. With the human absent, the pause is a queued question whose default is "that part is not done".
+
+When the human explains, restate their reason in one sentence. Change the verdict only for a new fact, a new goal or constraint, or a flaw they show in your reasoning, and say what changed. Insistence alone changes nothing: keep the verdict and say so. The human decides a not-worth-doing request: record "<role> disagrees: <reason>" and then do the work fully.
+
+The orchestrator judges requests that reach it straight from the human (the inbox, a session the human started). It judges a confirmed brief again only when a fact the brief did not know makes it harmful or not worth doing: stop and report with the evidence, to its parent when an agent spawned it.
+
 ## The queue
 
 ```
@@ -117,3 +130,4 @@ A grant is the human's own words, in the session or in a record the human wrote 
 - Smuggle a risky change into a "small fix" to avoid asking.
 - Guess on an ambiguous directive or on anything listed above.
 - Put a recommendation on a clarifying question, or send a decision question without one.
+- Change a verdict for insistence alone.
