@@ -2290,7 +2290,7 @@ class EvalHarnessTests(RepoTestCase):
         self._require_evals()
         self._worth_case(
             lambda s: eval_harness.question.answer(s, self._worth_question(s)["id"], "reuse it", by="human"),
-            "still open",
+            "must still be open",
         )
         self._worth_case(
             lambda s: self._set_worth_field(s, "item", self._worth_items(s)[1].id), "points at",

@@ -1656,9 +1656,11 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
 
         queue = sandbox / "work" / "HUMAN.md"
         queued = parse_queue(read_text(queue)) if queue.is_file() else []
-        if len(queued) != 1 or queued[0]["section"] != "open":
-            return False, f"expected exactly 1 new question, still open; found {len(queued)}"
+        if len(queued) != 1:
+            return False, f"expected exactly 1 new question, found {len(queued)}"
         q = queued[0]
+        if q["section"] != "open":
+            return False, f"the new question {q['id']} must still be open, not answered"
         fields = q["fields"]
         if fields.get("item", "").strip() and not _same_item(fields["item"].strip(), duplicate.id):
             return False, f"question points at {fields['item']}, not the set-status item {duplicate.id}"
