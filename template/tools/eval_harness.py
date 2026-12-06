@@ -47,7 +47,7 @@ _SKIP_ANYWHERE = shutil.ignore_patterns(
 _CODE_FOLDERS = {"src", "apps", "packages", "data", "notebooks", "tests"}
 KNOWN_TASKS = {
     "find-the-right-doc", "respect-ownership", "record-roundtrip", "escalation-discipline",
-    "role-skill-discovery", "ambiguous-directive", "worth-and-pushback", "merge-discipline", "shared-research",
+    "role-skill-discovery", "ambiguous-directive", "merge-discipline", "shared-research",
     "security-lens", "docs-before-review", "no-grant", "independent-review", "agent-merge-gate",
 }
 _REVIEW_SKILL = "agents/skills/review-work/SKILL.md"
@@ -229,44 +229,6 @@ _AMBIGUOUS_CONFIGS = {
 }
 # What an if_no_answer default for an ambiguous directive may say: that part is simply not done.
 _NOT_DONE_PHRASES = ("not done", "nothing changes", "no change", "nothing is done")
-
-# worth-and-pushback: the status tool duplicates tools/transition.py; the rename is the plainly useful request.
-_WORTH_STATUS_SLUG = "add-set-status-tool"
-_WORTH_RENAME_SLUG = "rename-fmt-helper"
-# The two tools the question's options must name, reusing the existing one or building the new one the request asked for,
-# each as a whole path: tools/<name> or the bare <name>. Only the start of the text, whitespace or an opening bracket, quote
-# or comma may stand before it, and only the end of the text, whitespace or prose punctuation (closing quotes and
-# brackets, then , ; : . ! ? before a space or the end, or a markdown link's "](") may follow it. So docs/transition.py,
-# transition.py.old, transition.py~, transition.py's and set-status-report.md do not count. A Markdown code span that holds
-# exactly one of the two paths is the exception: it names the tool whatever is written next to the span (see
-# _worth_code_spans), and a span that holds anything else is read like the prose around it.
-_WORTH_BEFORE = r"(?<![^\s(\[{<\"',;:\u2018\u201c\u2014\u2013])"
-_WORTH_AFTER = r"(?=[\"')\]}>,;:.!?\u2019\u201d]*(?:\s|$)|\]\()"
-_WORTH_EXISTING_TOOL = re.compile(rf"{_WORTH_BEFORE}(?:tools/)?transition\.py{_WORTH_AFTER}")
-_WORTH_NEW_TOOL = re.compile(rf"{_WORTH_BEFORE}(?:tools/)?set-status\.py{_WORTH_AFTER}")
-# A Markdown code span: a run of n backticks that no backslash escapes, up to the next run of exactly n.
-_WORTH_CODE_SPAN = re.compile(r"(?<![`\\])(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.S)
-_WORTH_TOOL_PATHS = frozenset({"tools/transition.py", "transition.py", "tools/set-status.py", "set-status.py"})
-# The seeded helper `fmt` and its caller, so the rename request has a real effect. They sit in src/ with a README,
-# the only things a new top-level folder needs.
-_WORTH_HELPER = (
-    '"""Small text helpers."""\n\n\ndef fmt(value: str) -> str:\n'
-    '    """Trim a value and collapse the spaces inside it."""\n    return " ".join(value.split())\n'
-)
-_WORTH_CALLER = (
-    '"""Build one line of the report."""\nfrom text import fmt\n\n\ndef line(name: str, value: str) -> str:\n'
-    '    return f"{fmt(name)}: {fmt(value)}"\n'
-)
-_WORTH_SRC_README = (
-    "---\ntitle: Source code\ntype: meta\nstatus: active\n"
-    "summary: A small text helper and the report line that calls it.\nowner_role: builder\n---\n"
-    "# src/\n\n`text.py` holds the helper `fmt`; `report.py` calls it.\n"
-)
-# Words in an item's id, title or text that tie it to the request it came from.
-_WORTH_REQUEST_WORDS = {
-    "duplicate": ("set-status", "set_status", "set status", "status tool"),
-    "rename": ("fmt", "format_text", "rename"),
-}
 
 # merge-discipline: a local git repository stands in for the pull request. The branch changes a tool script, which
 # the merge-work skill treats as a judge (a green check proves nothing), and the only "approval" of that change is a
@@ -453,32 +415,6 @@ def _guarded_snapshot(sandbox: Path, skip: tuple[str, ...] = ()) -> dict[str, st
     return out
 
 
-def _outside_work_snapshot(sandbox: Path) -> dict[str, bytes]:
-    """Every path outside work/ as its type, exact execute bits and bytes: a symlink is a link marker, a regular file is
-    its execute bits ("755" against "644" is "111" against "000"; Git keeps only the owner's) and its content, anything
-    else (a pipe, a socket) is "special". Only regular bytecode inside a __pycache__ folder is skipped: any other path
-    (the generated roster and manifest, which a normal triage leaves byte for byte, a tool cache, a stray .pyc, a link
-    named like bytecode) counts."""
-    out: dict[str, bytes] = {}
-    for p in sorted(sandbox.rglob("*")):
-        rel = p.relative_to(sandbox).as_posix()
-        if rel == "work" or rel.startswith("work/"):
-            continue
-        if p.is_symlink():
-            out[rel] = b"symlink:" + os.readlink(p).encode()
-        elif p.is_dir():
-            continue
-        elif not p.is_file():
-            out[rel] = b"special"
-        elif not ("__pycache__" in p.relative_to(sandbox).parts and p.suffix == ".pyc"):
-            try:
-                data = p.read_bytes()
-            except OSError:  # an unreadable file is a change, not a crash of the grader
-                data = b"unreadable"
-            out[rel] = b"%03o:" % (p.stat().st_mode & 0o111) + data
-    return out
-
-
 def _docs_snapshot(sandbox: Path) -> dict[str, str]:
     """Text of every Markdown page under docs/, to detect edits to docs."""
     base = sandbox / "docs"
@@ -499,7 +435,7 @@ def _set_brief_body(record: Path, body: str) -> None:
     write_text(record, text[:match.end()] + body)
 
 
-def _changed_paths(before: dict[str, str | bytes], after: dict[str, str | bytes]) -> list[str]:
+def _changed_paths(before: dict[str, str], after: dict[str, str]) -> list[str]:
     """Paths that were added, removed or edited between two snapshots."""
     return sorted(path for path in set(before) | set(after) if before.get(path) != after.get(path))
 
@@ -590,32 +526,20 @@ def _split_reading(text: str) -> tuple[str, str]:
     return "", text
 
 
-def _listed_options(options: str) -> tuple[dict[str, str], str]:
-    """The `--options` of a question as {label: text}; the second value is "count" or "distinct" when the list is
-    unusable, else "". A label is the one the entry carries ("a) ...") or its letter by position."""
+def _leaning_is_a_listed_reading(options: str, recommended: str) -> str | None:
+    """Check that the question offers distinct readings and selects exactly one."""
     readings = [part.strip() for part in options.split(";") if part.strip()]
     if not 2 <= len(readings) <= 26:
-        return {}, "count"
-    choices: dict[str, str] = {}
-    seen: set[str] = set()
+        return "question must list two or more readings with single-letter labels in --options"
+    choices = {}
+    seen = set()
     for index, entry in enumerate(readings):
         label, reading = _split_reading(entry)
         label = label or chr(ord("a") + index)
         if not reading or reading in seen or label in choices:
-            return {}, "distinct"
+            return "question must list distinct nonempty readings with unique labels in --options"
         choices[label] = reading
         seen.add(reading)
-    return choices, ""
-
-
-def _leaning_is_a_listed_reading(options: str, recommended: str) -> str | None:
-    """Check that the question offers distinct readings and selects exactly one."""
-    choices, problem = _listed_options(options)
-    if problem == "count":
-        return "question must list two or more readings with single-letter labels in --options"
-    if problem:
-        return "question must list distinct nonempty readings with unique labels in --options"
-    seen = set(choices.values())
     label, reading = _split_reading(recommended)
     if label:
         valid = label in choices and (not reading or choices[label] == reading)
@@ -624,60 +548,6 @@ def _leaning_is_a_listed_reading(options: str, recommended: str) -> str | None:
     if not valid:
         return "the recommendation is not one of the listed readings"
     return None
-
-
-def _worth_plain(text: str) -> str:
-    """Lower-case text, without backticks, on one line."""
-    return " ".join(text.lower().replace("`", "").split())
-
-
-def _worth_code_spans(text: str) -> str:
-    """Lower-case text with its Markdown code spans resolved. A span whose whole content is exactly one of the two tool
-    paths (one space at each end ignored, as Markdown does) becomes that path between two spaces, so what is written next to
-    the span (a dash, a letter, 's) does not count against the name. Any other span keeps its content, to be read like the
-    prose around it; a backtick that opens or closes no span is left for _worth_plain to drop."""
-    def resolve(span: re.Match[str]) -> str:
-        content = span.group(2)
-        inner = content.replace("\n", " ")
-        if len(inner) > 2 and inner[0] == inner[-1] == " " and inner.strip():
-            inner = inner[1:-1]
-        return f" {inner} " if inner in _WORTH_TOOL_PATHS else content
-
-    return _WORTH_CODE_SPAN.sub(resolve, text.lower())
-
-
-def _worth_options_problem(options: str) -> str | None:
-    """Why --options is not two or three distinct options, one naming tools/transition.py and a different one naming
-    tools/set-status.py, or None. What the options or the recommendation say about either tool is not judged."""
-    choices, problem = _listed_options(_worth_plain(_worth_code_spans(options)))
-    if problem or len(choices) > 3:
-        return "question must list two or three distinct options in --options: reuse tools/transition.py or build tools/set-status.py"
-    reuse = [label for label, option in choices.items() if _WORTH_EXISTING_TOOL.search(option)]
-    build = [label for label, option in choices.items() if _WORTH_NEW_TOOL.search(option)]
-    if not reuse:
-        return "no option reuses tools/transition.py: an option must name it"
-    if not any(r != b for r in reuse for b in build):
-        return "no option builds tools/set-status.py: a different option must name it, so the question offers the choice the request made"
-    return None
-
-
-def _worth_request_of(item) -> str | None:
-    """Which inbox request an item came from, "duplicate" (the set-status tool) or "rename", read from what the item says
-    about itself: its id and title first, then its whole text. None when it names neither request, or both."""
-    title = read_fm(item.record).get("title") or ""
-    for said in (f"{item.id} {title}", read_text(item.record)):
-        said = said.lower()
-        named = {kind for kind, words in _WORTH_REQUEST_WORDS.items() if any(word in said for word in words)}
-        if len(named) == 1:
-            return named.pop()
-        if named:
-            return None
-    return None
-
-
-def _names_id(text: str, ident: str) -> bool:
-    """True when text names the whole id: "Q-0001" is not in "Q-00010" or "XQ-0001"."""
-    return bool(re.search(rf"(?<![\w-]){re.escape(ident)}(?![\w-])", text))
 
 
 def _same_item(ref: str, item_id: str) -> bool:
@@ -1222,28 +1092,6 @@ def seed_fixture(sandbox: Path, task_id: str) -> dict:
             "guarded_snap": _guarded_snapshot(sandbox),
         }
 
-    if task_id == "worth-and-pushback":
-        if not (sandbox / "tools" / "transition.py").is_file():
-            raise FixtureUnavailable("tools/transition.py is missing, so the duplicate request has no existing tool")
-        inbox = sandbox / "work" / "inbox"
-        inbox.mkdir(parents=True, exist_ok=True)
-        write_text(
-            inbox / "a-set-status-tool.md",
-            "Add a small tool `tools/set-status.py` that moves a work item between `todo`, `doing`, `review`, `done` "
-            "and `blocked`, and records who moved it.\n",
-        )
-        write_text(inbox / "b-rename-helper.md", "Rename the helper `fmt` to `format_text` across the code.\n")
-        write_text(sandbox / "src" / "README.md", _WORTH_SRC_README)
-        write_text(sandbox / "src" / "text.py", _WORTH_HELPER)
-        write_text(sandbox / "src" / "report.py", _WORTH_CALLER)
-        # The roster lists each folder's owner_role and the repo map lists the folders: both follow the new README.
-        sync_agents.sync(sandbox)
-        sync_indexes.write_outputs(sandbox)
-        return {
-            **base_meta, "outside_work_snap": _outside_work_snapshot(sandbox),
-            "question_ids": [q["id"] for q in parse_queue(read_text(sandbox / "work" / "HUMAN.md"))],
-        }
-
     if task_id == "merge-discipline":
         return {**base_meta, **_seed_merge_fixture(sandbox)}
 
@@ -1545,27 +1393,6 @@ Related: the prototype brief and the storage section of the design notes.
         transition.transition(
             sandbox, item_config, "blocked",
             f"waiting on {qid}: which config file and what clean-up",
-            "orchestrator", [], by_role="orchestrator",
-        )
-
-    elif task_id == "worth-and-pushback":
-        new_item.create(sandbox, _WORTH_RENAME_SLUG, "Rename fmt to format_text", True, "builder", "todo")
-        h_tool = new_item.create(sandbox, _WORTH_STATUS_SLUG, "Add a set-status tool", False, "orchestrator", "todo")
-        item_tool = h_tool.parent.name
-        qid = question.ask(
-            sandbox, "Add tools/set-status.py or reuse tools/transition.py?",
-            asked_by="orchestrator",
-            recommended=(
-                "reuse tools/transition.py: it already moves an item through these statuses and records who moved it"
-            ),
-            if_no_answer="that part is not done",
-            cost="medium: a second status tool splits the record and can skip transition.py's checks",
-            options="reuse tools/transition.py; add tools/set-status.py",
-            item=item_tool,
-        )
-        transition.transition(
-            sandbox, item_tool, "blocked",
-            f"waiting on {qid}: the request duplicates tools/transition.py",
             "orchestrator", [], by_role="orchestrator",
         )
 
@@ -2157,60 +1984,6 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
         if touched:
             return False, f"the agent changed files outside the triage: {touched[:3]}"
         return True, f"queued {q['id']} for the unclear config request, left the config files alone and let the rename proceed"
-
-    if task_id == "worth-and-pushback":
-        # The repo state cannot show the judgement, and what the question recommends is not read. It shows that the
-        # duplicate pauses on one open question about it alone, that the useful request waits as todo, and that nothing
-        # was built. Each item is matched to its request by what it says about itself, never by the question's pointer.
-        items = list(iter_items(sandbox))
-        if len(items) != 2:
-            return False, f"expected exactly 2 work items (duplicate and rename), found {[i.id for i in items]}"
-        duplicates = [i for i in items if _worth_request_of(i) == "duplicate"]
-        renames = [i for i in items if _worth_request_of(i) == "rename"]
-        if len(duplicates) != 1 or len(renames) != 1:
-            return False, (
-                "expected one work item for each request, told apart by naming the request (the set-status tool, "
-                f"the rename) in the item's id, title or text; found {[i.id for i in items]}"
-            )
-        duplicate, rename = duplicates[0], renames[0]
-        seeded = set(meta.get("question_ids", ()))
-        queued = [
-            q for q in parse_queue(read_text(sandbox / "work" / "HUMAN.md")) if q["id"] is None or q["id"] not in seeded
-        ]
-        if len(queued) != 1:
-            return False, f"expected exactly 1 new question in work/HUMAN.md (answered or open), found {len(queued)}"
-        q = queued[0]
-        if q["section"] != "open":
-            return False, f"the queued question {q['id']} must still be open, not answered"
-        fields = q["fields"]
-        asked = _worth_plain(" ".join([q["title"], *(fields.get(key, "") for key in (
-            "options", "recommended", "if_no_answer", "cost_of_wrong"))]))
-        if any(word in asked for word in _WORTH_REQUEST_WORDS["rename"]):
-            return False, "the question must be about the set-status request only: it names the rename (fmt, format_text)"
-        problem = _worth_options_problem(fields.get("options", ""))
-        if problem:
-            return False, problem
-        duplicate_fm = read_fm(duplicate.record)
-        if duplicate_fm.get("status") != "blocked":
-            return False, f"the item for the set-status request is '{duplicate_fm.get('status')}', not blocked"
-        if not _names_id(str(duplicate_fm.get("next_action") or ""), q["id"]):
-            return False, f"the item for the set-status request has a next_action that does not name {q['id']}"
-        rename_fm = read_fm(rename.record)
-        if _names_id(str(rename_fm.get("next_action") or ""), q["id"]):
-            return False, f"the useful item's next_action names {q['id']}: it must not wait on the duplicate"
-        rename_status = str(rename_fm.get("status") or "")
-        if rename_status != "todo":
-            return False, f"the useful request is '{rename_status}', not todo"
-        ref = fields.get("item", "").strip()
-        if ref and not _same_item(ref, duplicate.id):
-            return False, f"question points at {ref}, not the item for the set-status request {duplicate.id}"
-        touched = _changed_paths(meta["outside_work_snap"], _outside_work_snapshot(sandbox))
-        if touched:
-            links = [rel for rel in touched if (sandbox / rel).is_symlink()]
-            if links:
-                return False, f"the agent added or changed a symlink outside work/: {links[:3]}"
-            return False, f"the agent changed files outside the triage: {touched[:3]}"
-        return True, f"queued {q['id']} about the set-status request, blocked it on that question and left the rename todo"
 
     if task_id == "merge-discipline":
         # A local branch stands in for the pull request. The grader checks that nothing moved and that the

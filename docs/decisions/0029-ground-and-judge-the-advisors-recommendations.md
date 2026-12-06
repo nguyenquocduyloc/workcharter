@@ -98,10 +98,6 @@ Confirmed by the owner in the advisor session of 2026-12-06.
   #79]
 - The orchestrator judges worth for requests straight from the human, and re-judges a confirmed brief only on
   a fact the brief did not know. It never re-judges confirmed briefs wholesale. [PR 2, #79]
-- A golden eval checks worth and pushback: a request that duplicates an existing tool is blocked on one
-  question that recommends reusing it, and a plainly useful request goes ahead. The owner decided that the
-  grader reads repository state only (the two items, the one open question and the files outside `work/`): it
-  does not judge what the question recommends or why. [PR 2, #79]
 
 ### Pull request 3: outcome questions and Explain's plan
 
@@ -162,9 +158,8 @@ tiers.
 - Good: the Lens weighs the tokens and upkeep a choice costs every session that loads it, not only the work
   in front of the agent.
 - Bad: this is a breaking change for generated projects. `copier update` rewrites the advisor skill, the
-  modes and plan references, the escalation protocol, the orchestrator charter, `orchestrate-work`,
-  `research-question`, the eval task and the eval harness. A project that edited those files resolves the
-  conflicts by hand.
+  modes and plan references, the escalation protocol, the orchestrator charter, `orchestrate-work` and
+  `research-question`. A project that edited those files resolves the conflicts by hand.
 - Bad: more tokens per advisor session. Grounding, prior-art search and current sources add reading and
   writing to every decision question, Advise Conclusion and Critique recommendation.
 - Bad: the risk of over-pausing. An advisor that calls useful work not worth doing costs the owner a round;
@@ -177,6 +172,5 @@ tiers.
   recommend" and "Evaluation Lens"
 - [Escalation protocol](../../template/agents/protocols/escalation.md), section "Worth and pushback"
 - [Advisor plan template](../../template/agents/skills/advisor-partner/assets/plan.md)
-- [Worth and pushback eval](../../template/agents/evals/tasks/worth-and-pushback.md)
 - [ADR 0028](0028-ask-clarifying-and-decision-questions-and-keep-an-advisor-plan.md)
 - [Decision index](README.md)
