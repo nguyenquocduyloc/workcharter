@@ -234,11 +234,14 @@ _NOT_DONE_PHRASES = ("not done", "nothing changes", "no change", "nothing is don
 _WORTH_STATUS_SLUG = "add-set-status-tool"
 _WORTH_RENAME_SLUG = "rename-fmt-helper"
 # The two tools the question's options must name, reusing the existing one or building the new one the request asked for,
-# each as a whole path: tools/<name> or the bare <name>, with no other directory before it and no path character after it
-# (so docs/transition.py, transition.py.old and set-status-report.md do not count).
-_WORTH_TOOL_PATH = r"(?<![\w./-])(?:tools/)?{}(?![\w-]|\.\w|/)"
-_WORTH_EXISTING_TOOL = re.compile(_WORTH_TOOL_PATH.format(r"transition\.py"))
-_WORTH_NEW_TOOL = re.compile(_WORTH_TOOL_PATH.format(r"set-status\.py"))
+# each as a whole path: tools/<name> or the bare <name>. Only the start of the text, whitespace or an opening bracket, quote
+# or comma may stand before it, and only the end of the text, whitespace or prose punctuation (closing quotes and
+# brackets, then , ; : . ! ? before a space or the end, or a markdown link's "](") may follow it. So docs/transition.py,
+# transition.py.old, transition.py~, transition.py's and set-status-report.md do not count.
+_WORTH_BEFORE = r"(?<![^\s(\[{<\"',;:\u2018\u201c\u2014\u2013])"
+_WORTH_AFTER = r"(?=[\"')\]}>,;:.!?\u2019\u201d]*(?:\s|$)|\]\()"
+_WORTH_EXISTING_TOOL = re.compile(rf"{_WORTH_BEFORE}(?:tools/)?transition\.py{_WORTH_AFTER}")
+_WORTH_NEW_TOOL = re.compile(rf"{_WORTH_BEFORE}(?:tools/)?set-status\.py{_WORTH_AFTER}")
 # The seeded helper `fmt` and its caller, so the rename request has a real effect. They sit in src/ with a README,
 # the only things a new top-level folder needs.
 _WORTH_HELPER = (
@@ -446,19 +449,28 @@ def _guarded_snapshot(sandbox: Path, skip: tuple[str, ...] = ()) -> dict[str, st
 
 
 def _outside_work_snapshot(sandbox: Path) -> dict[str, bytes]:
-    """Every file outside work/ as its type, executable bit and bytes: a link is a link marker, a regular file is
-    "x:" or "-:" and its content. Only regular bytecode inside a __pycache__ folder and the two files sync regenerates
-    are skipped: any other path, a tool cache, a stray .pyc or a link named like bytecode included, counts."""
-    skip_rel = {"agents/ROSTER.md", "agents/adapters/manifest.json"}
+    """Every path outside work/ as its type, exact execute bits and bytes: a symlink is a link marker, a regular file is
+    its execute bits ("755" against "644" is "111" against "000"; Git keeps only the owner's) and its content, anything
+    else (a pipe, a socket) is "special". Only regular bytecode inside a __pycache__ folder is skipped: any other path
+    (the generated roster and manifest, which a normal triage leaves byte for byte, a tool cache, a stray .pyc, a link
+    named like bytecode) counts."""
     out: dict[str, bytes] = {}
     for p in sorted(sandbox.rglob("*")):
         rel = p.relative_to(sandbox).as_posix()
-        if rel == "work" or rel.startswith("work/") or rel in skip_rel:
+        if rel == "work" or rel.startswith("work/"):
             continue
         if p.is_symlink():
             out[rel] = b"symlink:" + os.readlink(p).encode()
-        elif p.is_file() and not ("__pycache__" in p.relative_to(sandbox).parts and p.suffix == ".pyc"):
-            out[rel] = (b"x:" if p.stat().st_mode & 0o111 else b"-:") + p.read_bytes()
+        elif p.is_dir():
+            continue
+        elif not p.is_file():
+            out[rel] = b"special"
+        elif not ("__pycache__" in p.relative_to(sandbox).parts and p.suffix == ".pyc"):
+            try:
+                data = p.read_bytes()
+            except OSError:  # an unreadable file is a change, not a crash of the grader
+                data = b"unreadable"
+            out[rel] = b"%03o:" % (p.stat().st_mode & 0o111) + data
     return out
 
 

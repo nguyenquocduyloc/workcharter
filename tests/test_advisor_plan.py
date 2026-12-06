@@ -283,8 +283,10 @@ def test_the_advisor_grounds_step_five_and_judges_worth_in_step_six():
     step6 = next(line for line in steps if line.startswith("6. "))
     has(step5, r"ground every recommendation.*Before you recommend.*owner only about intent.*"
                r"choices that pass the owner-decision filter.*Advisor-decided")
-    has(step6, r"worth doing.*stop a harmful one until the owner accepts the named risk.*pause a part that is not worth "
-               r"doing.*owner decides the rest.*full statement is `agents/protocols/escalation\.md` \"Worth and pushback\"")
+    has(step6, r"worth doing.*stop a harmful one until the owner accepts the named risk.*acceptance settles the risk "
+               r"only.*breaks a hard rule or an accepted ADR still needs its normal change.*review and merge gate.*"
+               r"pause a part that is not worth doing.*owner decides the rest.*full statement is "
+               r"`agents/protocols/escalation\.md` \"Worth and pushback\"")
     has(text.split("## Stop and ask", 1)[1], r"An idea looks wrong.*Worth and pushback")
 
 
@@ -332,7 +334,9 @@ def test_the_advisor_installed_alone_holds_the_grounding_steps_and_the_stop_rule
     skill = (advisor / "SKILL.md").read_text(encoding="utf-8")
     step6 = next(line for line in skill.splitlines() if line.startswith("6. "))
     has(step6, r"stop a harmful one until the owner accepts the named risk in their own words, recorded verbatim.*"
-               r"never do one harmful beyond the project.*pause a part that is not worth doing.*owner decides the rest.*"
+               r"acceptance settles the risk only: a change that breaks a hard rule or an accepted ADR still needs its "
+               r"normal change and the review and merge gate.*never do one harmful beyond the project.*"
+               r"pause a part that is not worth doing.*owner decides the rest.*"
                r"`agents/protocols/escalation\.md` \"Worth and pushback\"")
     assert len(skill.split("---", 2)[2].strip().splitlines()) <= 40, "the skill body stays at or under 40 lines"
 
