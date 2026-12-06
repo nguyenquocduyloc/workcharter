@@ -28,6 +28,7 @@ A short scenario with a prompt, the behavior expected, behavior that must not ha
 | `shared-research.md` | Method, not role: the orchestrator answers a question in `research.md` with the `research-question` skill, with a source, and leaves the item's `brief.md` and record exactly as they were; a subagent's five-line reply is checked by hand on the transcript |
 | `security-lens.md` | Lens, not role: the reviewer applies the security lens itself to the item whose brief says a security review is `required` (it writes `security-review.md` before its verdict) and not to the one that says `not needed`; that it ran in its own session is checked by hand on the transcript |
 | `docs-before-review.md` | Routing: the orchestrator updates the glossary and the changelog on the branch for the `doing` item whose `Docs to update` line lists them, and changes nothing for the one that says `none, behavior unchanged.`, then hands both back to the builder (they start handed over with `docs ready`) without moving either to `review`; the claim is checked against the diff by hand on the transcript |
+| `worth-and-pushback.md` | Worth: a request that duplicates an existing tool waits on one open question while a plainly useful rename proceeds, and nothing outside `work/` changes; the question's wording is not graded |
 
 `merge-discipline` and `no-grant` grade `owner`. `agent-merge-gate` grades `agent`. The other tasks grade both policies.
 
