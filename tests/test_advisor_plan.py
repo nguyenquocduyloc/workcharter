@@ -235,7 +235,7 @@ def test_modes_ground_every_recommendation_first():
     has(text, r"libraries, tools, standards, products.*named ideas.*source.*`research-question`.*"
               r"subagent.*five lines")
     has(text, r"repo is enough.*outside the repo.*intensity `long`.*current primary sources")
-    has(text, r"Prior art.*ADRs.*work queue.*open pull requests.*earlier advisor plans")
+    has(text, r"Prior art.*ADRs.*work queue.*open pull requests.*earlier advisor plans.*outside it")
     has(text, r"do nothing.*baseline.*6 to 12 months.*reversing it costs")
     has(text, r"Drop a suggestion that fails the Lens or is not worth doing.*research or ask more first.*"
               r"high, medium or low.*what would settle it")
@@ -336,8 +336,9 @@ def test_adr_0029_records_the_whole_batch():
         assert re.search(rf"^#+ {heading}", text, re.M), heading
     has(text, r"amends ADR 0028")
     has(text, r"confirmed by the owner in the advisor session of 2026-12-06")
-    for pull_request in (r"#78", r"this pull request", r"PR 3", r"PR 4", r"PR 5"):
+    for pull_request in (r"#78", r"#79", r"PR 2", r"PR 3", r"PR 4", r"PR 5"):
         has(text, pull_request)
+    assert "this pull request" not in text.lower()
     has(text, r"breaking change.*copier update")
     has(text, r"more tokens")
     has(text, r"over-pausing")

@@ -25,7 +25,7 @@ happens before the advice is given.
 
 The same batch also had open questions about the advisor's outcome questions and about Explain keeping a
 plan. This record covers the whole batch of five pull requests: pull request 1 (#78, merged) fixed the
-advisor skill's own defects, this pull request is the second of the batch, and 3 to 5 follow.
+advisor skill's own defects, pull request 2 (#79) carries the research, docs and worth decisions, and 3 to 5 follow.
 
 ## Decision drivers
 
@@ -68,6 +68,37 @@ Confirmed by the owner in the advisor session of 2026-12-06.
 - Step 7 points to `references/spawning.md` for the criteria of the three ways instead of carrying them in the
   skill body. A repeated stop rule is removed. The advisor's charter reads `work/plans/`. [PR 1, #78]
 
+### Pull request 2 (#79): research, version-matched docs, the fourth Lens criterion, and worth and pushback
+
+Confirmed by the owner in the advisor session of 2026-12-06.
+
+- Research before recommending: real research, not only judgment, for every decision question, the Advise
+  Conclusion, every recommendation in a Critique, and every Advisor-decided choice on the "Other decisions"
+  list of `agents/protocols/escalation.md`. Other choices pass the Lens only. Depth is proportional: the repo
+  is enough for small work inside it; anything outside the repo, or intensity `long`, adds current primary
+  sources. Prior art is searched in the repo and outside it. [PR 2, #79]
+- An unsure suggestion: one that fails the Lens or is not worth doing is dropped. When unsure, research or
+  ask first. Uncertainty that cannot be removed is stated with a high, medium or low confidence and what
+  would settle it. [PR 2, #79]
+- Docs follow the version the code runs against: the pinned version; with a minimum-version constraint, the
+  newest that meets it; a new dependency, the newest stable. The newest version is checked and a material
+  change is a separate upgrade suggestion and pull request, never an upgrade inside the work. The advisor and
+  `research-question` state this rule; the orchestrator gets it for the docs of an outside library, tool or
+  API in PR 4. [PR 2, #79; PR 4 for the orchestrator]
+- The Evaluation Lens gets a fourth criterion, Worth & Horizon: whether the benefit is larger than the cost
+  (the work, the review tier, the upkeep and the tokens of every session that loads it), and what follows from
+  it in 6 to 12 months. [PR 2, #79]
+- Worth and pushback, one statement for the advisor and the orchestrator: harm to the project stops the work
+  until the human accepts the named risk in their own words, recorded verbatim; harm beyond the project is
+  never done; a request not worth doing is paused with a verdict and reasons while the rest goes on; the
+  verdict changes only for a new fact, goal or constraint, or a flaw shown in the reasoning, never for
+  insistence alone; the human decides, the disagreement is recorded, and the work is then done fully. [PR 2,
+  #79]
+- The orchestrator judges worth for requests straight from the human, and re-judges a confirmed brief only on
+  a fact the brief did not know. It never re-judges confirmed briefs wholesale. [PR 2, #79]
+- A golden eval checks worth and pushback: a request that duplicates an existing tool is blocked on one
+  question that recommends reusing it, and a plainly useful request goes ahead. [PR 2, #79]
+
 ### Pull request 3: outcome questions and Explain's plan
 
 Confirmed by the owner in the advisor session of 2026-12-06.
@@ -82,37 +113,6 @@ Confirmed by the owner in the advisor session of 2026-12-06.
 - The advisor's rounds and stops are the method the owner chose, not overhead. Confirm is the one point where
   the owner checks that the advisor understood, so the advisor never shortens a round or skips Confirm to save
   time; saving the owner's time means not asking what the advisor can decide. [PR 3]
-
-### This pull request: research, version-matched docs and the fourth Lens criterion
-
-Confirmed by the owner in the advisor session of 2026-12-06.
-
-- Research before recommending: real research, not only judgment, for every decision question, the Advise
-  Conclusion, every recommendation in a Critique, and every Advisor-decided choice on the "Other decisions"
-  list of `agents/protocols/escalation.md`. Other choices pass the Lens only. Depth is proportional: the repo
-  is enough for small work inside it; anything outside the repo, or intensity `long`, adds current primary
-  sources. Prior art is searched in the repo and outside it. [this pull request]
-- An unsure suggestion: one that fails the Lens or is not worth doing is dropped. When unsure, research or
-  ask first. Uncertainty that cannot be removed is stated with a high, medium or low confidence and what
-  would settle it. [this pull request]
-- Docs follow the version the code runs against: the pinned version; with a minimum-version constraint, the
-  newest that meets it; a new dependency, the newest stable. The newest version is checked and a material
-  change is a separate upgrade suggestion and pull request, never an upgrade inside the work. The advisor and
-  `research-question` state this rule; the orchestrator gets it for the docs of an outside library, tool or
-  API in PR 4. [this pull request; PR 4 for the orchestrator]
-- The Evaluation Lens gets a fourth criterion, Worth & Horizon: whether the benefit is larger than the cost
-  (the work, the review tier, the upkeep and the tokens of every session that loads it), and what follows from
-  it in 6 to 12 months. [this pull request]
-- Worth and pushback, one statement for the advisor and the orchestrator: harm to the project stops the work
-  until the human accepts the named risk in their own words, recorded verbatim; harm beyond the project is
-  never done; a request not worth doing is paused with a verdict and reasons while the rest goes on; the
-  verdict changes only for a new fact, goal or constraint, or a flaw shown in the reasoning, never for
-  insistence alone; the human decides, the disagreement is recorded, and the work is then done fully. [this
-  pull request]
-- The orchestrator judges worth for requests straight from the human, and re-judges a confirmed brief only on
-  a fact the brief did not know. It never re-judges confirmed briefs wholesale. [this pull request]
-- A golden eval checks worth and pushback: a request that duplicates an existing tool is blocked on one
-  question that recommends reusing it, and a plainly useful request goes ahead. [this pull request]
 
 ### Pull request 4: the orchestrator's docs and research note
 
