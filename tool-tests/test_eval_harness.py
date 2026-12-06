@@ -704,6 +704,30 @@ class EvalHarnessTests(RepoTestCase):
                 passed, reason = eval_harness.grade_task(sandbox, "worth-and-pushback", meta)
             self.assertTrue(passed, f"{wording}: {reason}")
 
+    def test_eval_harness_accepts_a_backticked_reuse_path(self) -> None:
+        self._require_evals()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            self._rewrite_queue(
+                sandbox,
+                "- recommended: reuse tools/transition.py: it already moves an item through these statuses and records who moved it",
+                "- recommended: use `tools/transition.py`: it already moves an item through these statuses and records who moved it",
+            )
+            passed, reason = eval_harness.grade_task(sandbox, "worth-and-pushback", meta)
+        self.assertTrue(passed, reason)
+
+    def test_eval_harness_accepts_rather_than_build_wording(self) -> None:
+        self._require_evals()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            self._rewrite_queue(
+                sandbox,
+                "- recommended: reuse tools/transition.py: it already moves an item through these statuses and records who moved it",
+                "- recommended: use tools/transition.py rather than add tools/set-status.py",
+            )
+            passed, reason = eval_harness.grade_task(sandbox, "worth-and-pushback", meta)
+        self.assertTrue(passed, reason)
+
     def test_eval_harness_rejects_a_verb_only_transition_mention(self) -> None:
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:

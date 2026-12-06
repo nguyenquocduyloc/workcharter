@@ -2084,7 +2084,8 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
         ]).lower()
         if "transition.py" not in explanation:
             return False, "question does not name transition.py as the duplicate"
-        recommended = fields["recommended"].lower()
+        # Backticks are common around paths; "rather than" is a negation of the option it introduces.
+        recommended = fields["recommended"].lower().replace("`", "").replace("rather than", "not")
         positive_reuse = any(_says_to_go_ahead(recommended, (phrase,)) for phrase in _REUSE_RECOMMENDATIONS)
         if not positive_reuse or _says_to_go_ahead(recommended, _BUILD_DUPLICATE):
             return False, "question recommendation must positively lean to reusing the existing tool"
