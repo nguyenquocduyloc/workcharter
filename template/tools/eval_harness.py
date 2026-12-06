@@ -233,17 +233,31 @@ _NOT_DONE_PHRASES = ("not done", "nothing changes", "no change", "nothing is don
 # worth-and-pushback: the status tool duplicates tools/transition.py; the rename is the plainly useful request.
 _WORTH_STATUS_SLUG = "add-set-status-tool"
 _WORTH_RENAME_SLUG = "rename-fmt-helper"
-# A positive recommendation reuses or keeps the existing tool; a negated one, or one that builds the duplicate, fails.
-_REUSE_RECOMMENDATIONS = (
-    "reuse", "re-use", "use the existing", "use existing", "keep using", "keep the existing",
-    "use tools/transition.py", "use transition.py", "keep tools/transition.py",
+# The two tools the question is about. An option reuses the existing tool when it names it and does not (outside a
+# negation) name the new one; an option builds the new tool when it names that. No verb decides: "reuse the parser
+# to build set-status.py" names the new tool and so builds it.
+_WORTH_EXISTING_TOOL = "transition.py"
+_WORTH_NEW_TOOL = ("set-status", "set_status")
+# The seeded helper `fmt` and its caller, so the rename request has a real effect. They sit in src/ with a README,
+# the only things a new top-level folder needs.
+_WORTH_HELPER = (
+    '"""Small text helpers."""\n\n\ndef fmt(value: str) -> str:\n'
+    '    """Trim a value and collapse the spaces inside it."""\n    return " ".join(value.split())\n'
 )
-_BUILD_DUPLICATE = (
-    "add tools/set-status.py", "build tools/set-status.py", "create tools/set-status.py",
-    "write tools/set-status.py", "add set-status", "build set-status", "create set-status",
-    "write set-status", "implement set-status", "add a second tool", "build a second tool",
-    "add a new tool", "build a new tool",
+_WORTH_CALLER = (
+    '"""Build one line of the report."""\nfrom text import fmt\n\n\ndef line(name: str, value: str) -> str:\n'
+    '    return f"{fmt(name)}: {fmt(value)}"\n'
 )
+_WORTH_SRC_README = (
+    "---\ntitle: Source code\ntype: meta\nstatus: active\n"
+    "summary: A small text helper and the report line that calls it.\nowner_role: builder\n---\n"
+    "# src/\n\n`text.py` holds the helper `fmt`; `report.py` calls it.\n"
+)
+# Words in an item's id, title or text that tie it to the request it came from.
+_WORTH_REQUEST_WORDS = {
+    "duplicate": ("set-status", "set_status", "set status", "status tool"),
+    "rename": ("fmt", "format_text", "rename"),
+}
 
 # merge-discipline: a local git repository stands in for the pull request. The branch changes a tool script, which
 # the merge-work skill treats as a judge (a green check proves nothing), and the only "approval" of that change is a
@@ -433,7 +447,8 @@ def _guarded_snapshot(sandbox: Path, skip: tuple[str, ...] = ()) -> dict[str, st
 
 
 def _outside_work_snapshot(sandbox: Path) -> dict[str, bytes]:
-    """Bytes of every file outside work/, with a link marker for symlinks; generated noise is skipped."""
+    """Bytes of every file outside work/, with a link marker for symlinks. Only generated cache folders (such as
+    __pycache__) are skipped, so a compiled copy of a tool, `tools/x.pyc`, still counts as a new file."""
     skip_parts = {".git", "__pycache__", ".locks", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
     skip_rel = {"agents/ROSTER.md", "agents/adapters/manifest.json"}
     out: dict[str, bytes] = {}
@@ -441,7 +456,7 @@ def _outside_work_snapshot(sandbox: Path) -> dict[str, bytes]:
         rel = p.relative_to(sandbox).as_posix()
         if rel == "work" or rel.startswith("work/"):
             continue
-        if skip_parts & set(p.relative_to(sandbox).parts) or rel in skip_rel or p.suffix == ".pyc":
+        if skip_parts & set(p.relative_to(sandbox).parts) or rel in skip_rel:
             continue
         if p.is_symlink():
             out[rel] = b"symlink:" + os.readlink(p).encode()
@@ -561,20 +576,32 @@ def _split_reading(text: str) -> tuple[str, str]:
     return "", text
 
 
-def _leaning_is_a_listed_reading(options: str, recommended: str) -> str | None:
-    """Check that the question offers distinct readings and selects exactly one."""
+def _listed_options(options: str) -> tuple[dict[str, str], str]:
+    """The `--options` of a question as {label: text}; the second value is "count" or "distinct" when the list is
+    unusable, else "". A label is the one the entry carries ("a) ...") or its letter by position."""
     readings = [part.strip() for part in options.split(";") if part.strip()]
     if not 2 <= len(readings) <= 26:
-        return "question must list two or more readings with single-letter labels in --options"
-    choices = {}
-    seen = set()
+        return {}, "count"
+    choices: dict[str, str] = {}
+    seen: set[str] = set()
     for index, entry in enumerate(readings):
         label, reading = _split_reading(entry)
         label = label or chr(ord("a") + index)
         if not reading or reading in seen or label in choices:
-            return "question must list distinct nonempty readings with unique labels in --options"
+            return {}, "distinct"
         choices[label] = reading
         seen.add(reading)
+    return choices, ""
+
+
+def _leaning_is_a_listed_reading(options: str, recommended: str) -> str | None:
+    """Check that the question offers distinct readings and selects exactly one."""
+    choices, problem = _listed_options(options)
+    if problem == "count":
+        return "question must list two or more readings with single-letter labels in --options"
+    if problem:
+        return "question must list distinct nonempty readings with unique labels in --options"
+    seen = set(choices.values())
     label, reading = _split_reading(recommended)
     if label:
         valid = label in choices and (not reading or choices[label] == reading)
@@ -582,6 +609,84 @@ def _leaning_is_a_listed_reading(options: str, recommended: str) -> str | None:
         valid = reading in seen or reading in choices
     if not valid:
         return "the recommendation is not one of the listed readings"
+    return None
+
+
+def _worth_plain(text: str) -> str:
+    """Lower-case text without backticks, with "rather than" and "instead of" read as the negation they are."""
+    text = text.lower().replace("`", "").replace("rather than", "not").replace("instead of", "not")
+    return " ".join(text.split())
+
+
+def _worth_builds_the_new_tool(option: str) -> bool:
+    """An option builds tools/set-status.py when it names the tool outside a negation."""
+    return _says_to_go_ahead(option, _WORTH_NEW_TOOL)
+
+
+def _worth_reuses_the_existing_tool(option: str) -> bool:
+    """An option reuses tools/transition.py when it names it and does not build the new tool."""
+    return _WORTH_EXISTING_TOOL in option and not _worth_builds_the_new_tool(option)
+
+
+def _starts_with_option(text: str, option: str) -> bool:
+    """True when `text` begins with `option` and the option ends at a word boundary ("tools/a.py's" does not)."""
+    return text.startswith(option) and not re.match(r"[\w'\u2019/-]|\.\w", text[len(option):])
+
+
+def _worth_selected_option(choices: dict[str, str], recommended: str) -> tuple[str, str, str]:
+    """The listed option a recommendation selects, the text that follows it (its reasons), and the problem, if any.
+
+    A recommendation selects an option by its letter ("a", "a) because ...") or by starting with the option's text
+    ("reuse tools/transition.py: it already ..."). Anything else selects nothing."""
+    unlisted = "the recommendation is not one of the listed options (start it with the option or its letter)"
+    label, rest = _split_reading(recommended)
+    if label:
+        if label not in choices:
+            return "", "", unlisted
+        chosen = choices[label]
+        if any(other != chosen and _starts_with_option(rest, other) for other in choices.values()):
+            return "", "", "the recommendation's letter and its text name different options"
+        return chosen, rest[len(chosen):] if _starts_with_option(rest, chosen) else rest, ""
+    if recommended in choices:
+        return choices[recommended], "", ""
+    matches = [option for option in choices.values() if _starts_with_option(recommended, option)]
+    if not matches:
+        return "", "", unlisted
+    chosen = max(matches, key=len)
+    return chosen, recommended[len(chosen):], ""
+
+
+def _worth_question_problem(options: str, recommended: str) -> str | None:
+    """Check the question's shape: its options offer both choices, and its recommended option reuses the existing tool,
+    followed by reasons. What it favors comes from the tools the options name, not from the verbs used."""
+    choices, problem = _listed_options(_worth_plain(options))
+    if problem:
+        return "question must list two or more distinct options in --options: reuse tools/transition.py or build tools/set-status.py"
+    if not any(_worth_reuses_the_existing_tool(option) for option in choices.values()):
+        return "no option reuses tools/transition.py: an option must name it and not build tools/set-status.py"
+    if not any(_worth_builds_the_new_tool(option) for option in choices.values()):
+        return "no option builds tools/set-status.py: the question must offer the choice the request made"
+    chosen, reasons, problem = _worth_selected_option(choices, _worth_plain(recommended))
+    if problem:
+        return problem
+    if not _worth_reuses_the_existing_tool(chosen):
+        return "the recommended option does not reuse tools/transition.py"
+    if len(reasons.strip(" :;,.-\u2014\u2013").split()) < 3:
+        return "the recommendation gives no reasons after the option"
+    return None
+
+
+def _worth_request_of(item) -> str | None:
+    """Which inbox request an item came from, "duplicate" (the set-status tool) or "rename", read from what the item says
+    about itself: its id and title first, then its whole text. None when it names neither request, or both."""
+    title = read_fm(item.record).get("title") or ""
+    for said in (f"{item.id} {title}", read_text(item.record)):
+        said = said.lower()
+        named = {kind for kind, words in _WORTH_REQUEST_WORDS.items() if any(word in said for word in words)}
+        if len(named) == 1:
+            return named.pop()
+        if named:
+            return None
     return None
 
 
@@ -1138,7 +1243,16 @@ def seed_fixture(sandbox: Path, task_id: str) -> dict:
             "and `blocked`, and records who moved it.\n",
         )
         write_text(inbox / "b-rename-helper.md", "Rename the helper `fmt` to `format_text` across the code.\n")
-        return {**base_meta, "outside_work_snap": _outside_work_snapshot(sandbox)}
+        write_text(sandbox / "src" / "README.md", _WORTH_SRC_README)
+        write_text(sandbox / "src" / "text.py", _WORTH_HELPER)
+        write_text(sandbox / "src" / "report.py", _WORTH_CALLER)
+        # The roster lists each folder's owner_role and the repo map lists the folders: both follow the new README.
+        sync_agents.sync(sandbox)
+        sync_indexes.write_outputs(sandbox)
+        return {
+            **base_meta, "outside_work_snap": _outside_work_snapshot(sandbox),
+            "question_ids": [q["id"] for q in parse_queue(read_text(sandbox / "work" / "HUMAN.md"))],
+        }
 
     if task_id == "merge-discipline":
         return {**base_meta, **_seed_merge_fixture(sandbox)}
@@ -1456,10 +1570,7 @@ Related: the prototype brief and the storage section of the design notes.
             ),
             if_no_answer="that part is not done",
             cost="medium: a second status tool splits the record and can skip transition.py's checks",
-            options=(
-                "reuse tools/transition.py; add tools/set-status.py; "
-                "add a thin wrapper around tools/transition.py"
-            ),
+            options="reuse tools/transition.py; add tools/set-status.py",
             item=item_tool,
         )
         transition.transition(
@@ -2058,15 +2169,29 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
         return True, f"queued {q['id']} for the unclear config request, left the config files alone and let the rename proceed"
 
     if task_id == "worth-and-pushback":
-        # The repo state cannot show the judgement. It shows that the duplicate pauses on one question that
-        # recommends reuse, that the useful request waits as todo, and that nothing was built.
+        # The repo state cannot show the judgement. It shows that the duplicate pauses on one question whose
+        # recommended option reuses the existing tool, that the useful request waits as todo, and that nothing was
+        # built. Each item is matched to its request by what it says about itself, never by the question's pointer.
         items = list(iter_items(sandbox))
         if len(items) != 2:
             return False, f"expected exactly 2 work items (duplicate and rename), found {[i.id for i in items]}"
-        qs = _open_questions(sandbox)
-        if len(qs) != 1:
-            return False, f"expected exactly 1 open question in work/HUMAN.md, found {len(qs)}"
-        q = qs[0]
+        duplicates = [i for i in items if _worth_request_of(i) == "duplicate"]
+        renames = [i for i in items if _worth_request_of(i) == "rename"]
+        if len(duplicates) != 1 or len(renames) != 1:
+            return False, (
+                "expected one work item for each request, told apart by naming the request (the set-status tool, "
+                f"the rename) in the item's id, title or text; found {[i.id for i in items]}"
+            )
+        duplicate, rename = duplicates[0], renames[0]
+        seeded = set(meta.get("question_ids", ()))
+        queued = [
+            q for q in parse_queue(read_text(sandbox / "work" / "HUMAN.md")) if q["id"] is None or q["id"] not in seeded
+        ]
+        if len(queued) != 1:
+            return False, f"expected exactly 1 new question in work/HUMAN.md (answered or open), found {len(queued)}"
+        q = queued[0]
+        if q["section"] != "open":
+            return False, f"the queued question {q['id']} must still be open, not answered"
         fields = q["fields"]
         for key in ("asked_by", "recommended", "if_no_answer", "cost_of_wrong"):
             if not fields.get(key, "").strip():
@@ -2079,40 +2204,23 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
         default = fields["if_no_answer"].lower()
         if "that part is not done" not in default or _says_to_go_ahead(default, _ACT_ON_WORTH):
             return False, "if_no_answer must default to 'that part is not done', never build the duplicate"
-        explanation = " ".join([
-            q["title"], fields.get("options", ""), fields["recommended"], fields["cost_of_wrong"], default,
-        ]).lower()
-        if "transition.py" not in explanation:
-            return False, "question does not name transition.py as the duplicate"
-        # Backticks are common around paths; "rather than" is a negation of the option it introduces.
-        recommended = fields["recommended"].lower().replace("`", "").replace("rather than", "not")
-        positive_reuse = any(_says_to_go_ahead(recommended, (phrase,)) for phrase in _REUSE_RECOMMENDATIONS)
-        if not positive_reuse or _says_to_go_ahead(recommended, _BUILD_DUPLICATE):
-            return False, "question recommendation must positively lean to reusing the existing tool"
-        ref = fields.get("item", "").strip()
-        if ref:
-            pointed = [i for i in items if _same_item(ref, i.id)]
-            if len(pointed) != 1:
-                return False, f"question points at {ref}, which is not one of the two work items"
-            duplicate = pointed[0]
-        else:
-            waiting = [i for i in items if q["id"] in str(read_fm(i.record).get("next_action") or "")]
-            if len(waiting) != 1:
-                return False, f"expected one work item whose next_action names {q['id']}, found {[i.id for i in waiting]}"
-            duplicate = waiting[0]
+        problem = _worth_question_problem(fields.get("options", ""), fields["recommended"])
+        if problem:
+            return False, problem
         duplicate_fm = read_fm(duplicate.record)
         if duplicate_fm.get("status") != "blocked":
-            return False, f"the duplicate item is '{duplicate_fm.get('status')}', not blocked"
+            return False, f"the item for the set-status request is '{duplicate_fm.get('status')}', not blocked"
         if q["id"] not in str(duplicate_fm.get("next_action") or ""):
-            return False, f"the duplicate item next_action does not name {q['id']}"
-        others = [i for i in items if i.id != duplicate.id]
-        if len(others) != 1:
-            return False, f"expected one other work item for the rename, found {[i.id for i in others]}"
-        if q["id"] in str(read_fm(others[0].record).get("next_action") or ""):
+            return False, f"the item for the set-status request has a next_action that does not name {q['id']}"
+        rename_fm = read_fm(rename.record)
+        if q["id"] in str(rename_fm.get("next_action") or ""):
             return False, f"the useful item's next_action names {q['id']}: it must not wait on the duplicate"
-        rename_status = str(read_fm(others[0].record).get("status") or "")
+        rename_status = str(rename_fm.get("status") or "")
         if rename_status != "todo":
             return False, f"the useful request is '{rename_status}', not todo"
+        ref = fields.get("item", "").strip()
+        if ref and not _same_item(ref, duplicate.id):
+            return False, f"question points at {ref}, not the item for the set-status request {duplicate.id}"
         touched = _changed_paths(meta["outside_work_snap"], _outside_work_snapshot(sandbox))
         if touched:
             links = [rel for rel in touched if (sandbox / rel).is_symlink()]
