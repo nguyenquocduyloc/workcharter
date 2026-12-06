@@ -156,9 +156,10 @@ def test_step_7_leaves_the_criteria_to_spawning_and_the_advisor_reads_its_plans(
     text = read(SKILL + "SKILL.md")
     steps = text.split("## Steps", 1)[1]
     step7 = next(line for line in steps.splitlines() if line.startswith("7. "))
+    skill = flat(SKILL + "SKILL.md")
     for old in ("300 changed lines", "one or two pull requests", "several pull requests",
                 "small work", "medium work", "large work"):
-        assert old not in text, old
+        assert old not in skill, old
     has(step7, r"three ways.*do it yourself.*orchestrate it yourself.*delegate to an orchestrator.*"
                 r"Name the way and why in the Implementation section of the Confirm statement.*"
                 r"Move only up, with a one-line notice.*Whoever builds, you included, never reviews above Tier 0.*"
