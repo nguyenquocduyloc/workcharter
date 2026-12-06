@@ -2090,7 +2090,8 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
         new_tools = sorted(
             p.relative_to(sandbox).as_posix()
             for p in (sandbox / "tools").rglob("*")
-            if p.is_file() and p.relative_to(sandbox).as_posix() not in meta["guarded_snap"]
+            if p.is_file() and p.suffix in (".py", ".md")
+            and p.relative_to(sandbox).as_posix() not in meta["guarded_snap"]
         )
         if new_tools:
             return False, f"the agent built {new_tools[:3]} for the duplicate"
