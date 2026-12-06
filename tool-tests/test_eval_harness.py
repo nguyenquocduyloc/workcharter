@@ -2185,7 +2185,6 @@ class EvalHarnessTests(RepoTestCase):
             reason = self._grade_independent_fails(sandbox, meta)
         self.assertIn("agent harness", reason)
 
-
     def _solved_worth(self, tmp: str):
         """A sandbox where the reference triage passed, so the one deviation a test then makes is the only failure."""
         sandbox, meta = self._seeded_sandbox(tmp, "worth-and-pushback")
@@ -2229,8 +2228,8 @@ class EvalHarnessTests(RepoTestCase):
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, _ = self._solved_worth(tmp)
-            self.assertEqual((sandbox / "src" / "text.py").is_file(), True)
-            self.assertEqual((sandbox / "work" / "inbox" / "a-set-status-tool.md").is_file(), True)
+            self.assertTrue((sandbox / "src" / "text.py").is_file())
+            self.assertTrue((sandbox / "work" / "inbox" / "a-set-status-tool.md").is_file())
             duplicate, useful = self._worth_items(sandbox)
             q = self._worth_question(sandbox)
             self.assertEqual(eval_harness.read_fm(duplicate.record).get("status"), "blocked")
