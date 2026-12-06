@@ -2286,7 +2286,7 @@ class EvalHarnessTests(RepoTestCase):
             "does not name Q-",
         )
 
-    def test_eval_harness_worth_rejects_an_answered_second_or_misdirected_question(self) -> None:
+    def test_eval_harness_worth_rejects_an_answered_or_misdirected_question(self) -> None:
         self._require_evals()
         self._worth_case(
             lambda s: eval_harness.question.answer(s, self._worth_question(s)["id"], "reuse it", by="human"),

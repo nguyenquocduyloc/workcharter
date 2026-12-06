@@ -1665,6 +1665,8 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
         q = queued[0]
         if q["section"] != "open":
             return False, f"the new question {q['id']} must still be open, not answered"
+        if q["id"] is None:
+            return False, "the new question has no Q-#### id"
         fields = q["fields"]
         if fields.get("item", "").strip() and not _same_item(fields["item"].strip(), duplicate.id):
             return False, f"question points at {fields['item']}, not the set-status item {duplicate.id}"
