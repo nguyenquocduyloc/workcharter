@@ -152,6 +152,25 @@ def test_the_spawning_reference_moves_the_way_to_the_confirm_statement_and_cuts_
     has(spawning, r"Do not cut a brief from a `draft` plan")
 
 
+def test_step_7_leaves_the_criteria_to_spawning_and_the_advisor_reads_its_plans():
+    text = read(SKILL + "SKILL.md")
+    steps = text.split("## Steps", 1)[1]
+    step7 = next(line for line in steps.splitlines() if line.startswith("7. "))
+    skill = flat(SKILL + "SKILL.md")
+    for old in ("300 changed lines", "one or two pull requests", "several pull requests",
+                "small work", "medium work", "large work"):
+        assert old not in skill, old
+    has(step7, r"three ways.*do it yourself.*orchestrate it yourself.*delegate to an orchestrator.*"
+                r"Name the way and why in the Implementation section of the Confirm statement.*"
+                r"Move only up, with a one-line notice.*Whoever builds, you included, never reviews above Tier 0.*"
+                r"Do not spawn a builder for work you can do yourself.*"
+                r"The criteria for the three ways.*\[spawning\]\(references/spawning\.md\)")
+    charter = read("template/agents/roles/advisor/ROLE.md")
+    reads = re.search(r"^reads: \[(.*)\]$", charter, re.M)
+    assert reads, "the advisor charter has no reads list"
+    assert "work/plans/" in [entry.strip().strip('"') for entry in reads.group(1).split(",")]
+
+
 def test_every_file_that_restates_how_to_ask_points_to_the_one_statement():
     protocol = flat("template/agents/protocols/escalation.md")
     has(protocol, r"Two kinds of question This section is the one statement of the rules")
@@ -180,8 +199,11 @@ def test_sensitive_answers_are_never_copied_and_every_copy_point_points_to_the_o
 def test_stops_and_confirm_let_the_draft_plan_exist_before_confirm_and_list_unconfirmed_in_every_mode():
     modes = flat(SKILL + "references/modes.md")
     skill = flat(SKILL + "SKILL.md")
-    has(modes, r"Brief and Implement keep the draft advisor plan updated every round.*Implement starts no work before "
-               r"Confirm is accepted.*Brief writes the receiving agent's brief only after the owner accepts Confirm")
+    assert "Brief and Implement keep the draft advisor plan updated every round" not in modes
+    assert "Implement starts no work before Confirm is accepted" not in modes
+    assert "Brief writes the receiving agent's brief only after the owner accepts Confirm" not in modes
+    has(modes, r"Every mode with this phase stops here: Implement starts no work and Brief writes no brief before "
+               r"acceptance \(the draft plan is kept meanwhile\)")
     assert "Brief writes nothing before Confirm" not in modes
     has(skill, r"Brief and Implement keep the draft plan updated every round.*Implement starts no work.*Brief writes "
                r"the receiving agent's brief.*only after the owner accepts")
