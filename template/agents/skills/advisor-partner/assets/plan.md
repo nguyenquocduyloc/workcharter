@@ -15,9 +15,9 @@ The advisor plan is the advisor's record of what the owner confirmed. It is not 
 <The owner's words, quoted.>
 
 ## Outcome picture
-The owner's answers to the two open outcome questions, in the owner's words.
-Purpose: <the owner's words, verbatim: what they will use it for, and what tells them it succeeded>
-Picture: <the owner's words, verbatim: what the finished result looks like>
+The owner's answers to the two open outcome questions, recorded verbatim.
+Purpose: <what they will use it for, and what tells them it succeeded>
+Picture: <what the finished result looks like>
 
 ## Clarifications
 | Id | Question | Owner's answer (verbatim) |

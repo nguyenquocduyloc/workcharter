@@ -54,9 +54,9 @@ def test_the_plan_template_records_the_outcome_picture_and_admits_explain():
     assert re.search(r"^mode: <advise\|brief\|implement\|explain>$", front, re.M)
     assert "## Outcome picture" in text
     section = text.split("## Outcome picture", 1)[1].split("\n## ", 1)[0]
-    has(section, r"two open outcome questions.*owner's words")
-    has(section, r"Purpose:.*owner's words.*verbatim")
-    has(section, r"Picture:.*owner's words.*verbatim")
+    has(section, r"two open outcome questions, recorded verbatim")
+    has(section, r"Purpose: <what they will use it for, and what tells them it succeeded>")
+    has(section, r"Picture: <what the finished result looks like>")
 
 
 def test_check_skips_work_plans_and_would_not_skip_anything_else(full, tmp_path):
