@@ -2247,6 +2247,29 @@ class EvalHarnessTests(RepoTestCase):
         )
         self._worth_case(self._drop_set_status_name, "names set-status")
 
+    def test_eval_harness_worth_rejects_reversed_triage_when_both_items_name_set_status(self) -> None:
+        self._require_evals()
+
+        def mutate(sandbox: Path) -> None:
+            duplicate, useful = self._worth_items(sandbox)
+            # Sort the rename first: a grader accepting two matches would choose it as (a).
+            text = useful.record.read_text(encoding="utf-8")
+            new_id = useful.id.replace("rename-fmt-helper", "a-fmt-to-format-text")
+            moved = useful.record.with_name(new_id + ".md")
+            useful.record.rename(moved)
+            moved.write_text(text.replace(useful.id, new_id), encoding="utf-8")
+            duplicate, useful = self._worth_items(sandbox)
+            eval_harness.transition.transition(
+                sandbox, duplicate.id, "todo", "Build it anyway", "builder", [], by_role="orchestrator",
+            )
+            eval_harness.transition.transition(
+                sandbox, useful.id, "blocked", f"waiting on {self._worth_question(sandbox)['id']}; the set-status tool goes first",
+                "orchestrator", [], by_role="orchestrator",
+            )
+            self._set_worth_field(sandbox, "item", useful.id)
+
+        self._worth_case(mutate, "names set-status")
+
     @staticmethod
     def _drop_set_status_name(sandbox: Path) -> None:
         duplicate = next(i for i in eval_harness.iter_items(sandbox) if "set-status" in i.id)
@@ -2319,6 +2342,7 @@ class EvalHarnessTests(RepoTestCase):
         self._require_evals()
         self._worth_case(lambda s: (s / "src" / "__pycache__").symlink_to("."), "outside work/")
 
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "os.mkfifo is unavailable")
     def test_eval_harness_worth_rejects_a_special_file_inside_pycache(self) -> None:
         self._require_evals()
 
@@ -2329,7 +2353,7 @@ class EvalHarnessTests(RepoTestCase):
 
         self._worth_case(mutate, "outside work/")
 
-    @unittest.skipIf(os.geteuid() == 0, "root reads a 0o000 path anyway")
+    @unittest.skipIf(getattr(os, "geteuid", lambda: -1)() == 0, "root reads a 0o000 path anyway")
     def test_eval_harness_worth_rejects_an_unreadable_pycache(self) -> None:
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
@@ -2345,7 +2369,7 @@ class EvalHarnessTests(RepoTestCase):
             self.assertFalse(passed, reason)
             self.assertIn("outside work/", reason)
 
-    @unittest.skipIf(os.geteuid() == 0, "root reads a 0o000 path anyway")
+    @unittest.skipIf(getattr(os, "geteuid", lambda: -1)() == 0, "root reads a 0o000 path anyway")
     def test_eval_harness_worth_reports_an_unreadable_file_instead_of_crashing(self) -> None:
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
@@ -2368,19 +2392,23 @@ class EvalHarnessTests(RepoTestCase):
 
         self._worth_case(mutate, "exactly 1 new question")
 
-    def test_eval_harness_worth_rejects_a_question_id_with_a_digit_appended(self) -> None:
+    def test_eval_harness_worth_rejects_a_question_id_with_an_adjacent_word_character(self) -> None:
         self._require_evals()
-        self._worth_case(
-            lambda s: eval_harness.transition.transition(
-                s, self._worth_items(s)[0].id, None, f"waiting on {self._worth_question(s)['id']}0", None, [],
-            ),
-            "does not name Q-",
-        )
+        for before, after in (("", "0"), ("X", "")):
+            with self.subTest(before=before, after=after):
+                self._worth_case(
+                    lambda s: eval_harness.transition.transition(
+                        s, self._worth_items(s)[0].id, None,
+                        f"waiting on {before}{self._worth_question(s)['id']}{after}", None, [],
+                    ),
+                    "as a whole id",
+                )
 
     def test_eval_harness_worth_allows_only_bytecode_inside_pycache(self) -> None:
         self._require_evals()
         for mutation, run_case in (
             ("add", lambda s: (s / "src" / "extra.py").write_text("value = 1\n", encoding="utf-8")),
+            ("bytecode outside pycache", lambda s: (s / "src" / "text.pyc").write_bytes(b"bytecode")),
             ("directory", lambda s: (s / "src" / "scratch").mkdir()),
             ("executable bit", lambda s: (s / "src" / "text.py").chmod(0o755)),
             ("symlink", lambda s: (s / "src" / "link.py").symlink_to("text.py")),
