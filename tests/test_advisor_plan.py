@@ -158,24 +158,25 @@ def test_the_skill_states_the_rounds_the_two_kinds_and_the_plan():
 
 
 def test_the_advisor_asks_the_two_open_outcome_questions_at_their_moments():
-    modes = flat(SKILL + "references/modes.md")
-    has(modes, r"\*\*Open\*\* \(the advisor only, not a third kind for every role\).*"
-               r"two fixed questions about the outcome.*no readings and no recommendation.*owner's answers verbatim")
-    has(modes, r"purpose question.*\"When this is done, what will you use it for, and what tells you it succeeded\?\".*"
-               r"first Clarify round")
-    has(modes, r"picture question.*\"Now that the decisions are made, what does the finished result look like to you\?\".*"
-               r"once the decision questions are closed and before Confirm.*in Explain, before the Explain phase")
-    has(modes, r"Every mode asks both, Explain included")
+    modes = read(SKILL + "references/modes.md")
+    section = " ".join(modes.split("## Questions and rounds", 1)[1].split("## Before you recommend", 1)[0].split())
+    has(section, r"\*\*Open\*\* \(the advisor only, not a third kind for every role\).*"
+                  r"two fixed questions about the outcome.*no readings and no recommendation.*owner's answers verbatim")
+    has(section, r"purpose question.*\"When this is done, what will you use it for, and what tells you it succeeded\?\".*"
+                 r"first Clarify round")
+    has(section, r"picture question.*\"Now that the decisions are made, what does the finished result look like to you\?\".*"
+                 r"once the decision questions are closed and before Confirm.*in Explain, before the Explain phase")
+    has(section, r"Every mode asks both, Explain included")
 
 
 def test_every_mode_keeps_a_plan_and_explain_has_its_own_two_moments():
     modes = read(SKILL + "references/modes.md")
-    text = flat(SKILL + "references/modes.md")
-    assert "Advise, Brief and Implement create one" not in text
-    assert "Explain does not" not in text
-    has(text, r"Every mode creates one, Explain included")
-    has(text, r"`confirmed` \(the owner accepted the Confirm statement; in Explain, confirmed the restated "
-               r"objective\), then `done` \(.*; in Explain, the Critique is delivered\)")
+    section = " ".join(modes.split("## Advisor plan", 1)[1].split("## Phases", 1)[0].split())
+    assert "Advise, Brief and Implement create one" not in section
+    assert "Explain does not" not in section
+    has(section, r"Every mode creates one, Explain included")
+    has(section, r"`confirmed` \(the owner accepted the Confirm statement; in Explain, confirmed the restated "
+                  r"objective\), then `done` \(.*; in Explain, the Critique is delivered\)")
     dod = modes.split("## Definition of Done", 1)[1]
     has(dod, r"Explain:.*confirmed the restated objective.*critique is delivered.*advisor plan is `done`")
     has(flat(SKILL + "SKILL.md"), r"Every mode keeps an advisor plan")
