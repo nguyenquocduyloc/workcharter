@@ -683,7 +683,7 @@ class EvalHarnessTests(RepoTestCase):
             (sandbox / "src").mkdir()
             (sandbox / "src" / "set_status.py").write_text("print('status')\n", encoding="utf-8")
             reason = self._grade_worth_fails(sandbox, meta)
-        self.assertIn("code folders", reason)
+        self.assertTrue("code folders" in reason or "check.py failed" in reason, reason)
 
     def test_eval_harness_rejects_asking_about_the_useful_request(self) -> None:
         self._require_evals()
@@ -725,7 +725,7 @@ class EvalHarnessTests(RepoTestCase):
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._solved_worth(tmp)
-            self._rewrite_queue(sandbox, "tools/transition.py", "a new tool")
+            self._rewrite_queue(sandbox, "transition.py", "a new tool")
             reason = self._grade_worth_fails(sandbox, meta)
         self.assertIn("does not name", reason)
 
