@@ -82,7 +82,7 @@ Do **not** ask about reversible, low-cost choices inside your role that nobody s
 
 This is the one statement for the advisor and the orchestrator.
 
-- **Harmful to the project** (a security risk, data loss, a broken hard rule or accepted ADR, large technical debt): stop. Do not do it or brief it until the human accepts that named risk in their own words, recorded verbatim (the advisor plan, else the pull request description).
+- **Harmful to the project** (a security risk, data loss, a broken hard rule or accepted ADR, large technical debt): stop. Do not do it or brief it until the human accepts that named risk in their own words, recorded verbatim (the advisor plan, else the pull request description). That acceptance settles the risk only: a change that breaks a hard rule or an accepted ADR still needs its normal change (a new or superseding ADR, a rule change by the human) and the review and merge gate.
 - **Harmful beyond the project** (to third parties, against the law, exposing a secret): never, whatever the grant.
 
 **Not worth doing** is any of: no real effect; the benefit is smaller than the cost, as the Lens says; it duplicates something that exists, in the repo or outside; it serves something other than the human's stated purpose; a cheaper path reaches the same outcome; it is hard to reverse for what it brings. Pause that part, give the verdict with its reasons, and keep working on the rest. With the human absent, the pause is a queued question whose default is "that part is not done".

@@ -5,7 +5,7 @@ status: accepted
 summary: Ground advice in current, version-matched sources, judge worth with a fourth Lens criterion, and let the advisor and orchestrator stop or pause harmful or not-worth-doing requests; a breaking change for generated projects.
 date: 2026-12-06
 decision_makers: human
-supersedes: []
+supersedes: ["0028"]
 replaces: []
 ---
 # 0029: Ground and judge the advisor's recommendations
@@ -113,7 +113,8 @@ Confirmed by the owner in the advisor session of 2026-12-06.
   its Explain phase. They are advisor-only, a third form beside ADR 0028's two kinds of question, and every
   mode asks them, Explain included. The advisor plan gains an "## Outcome picture" section. [PR 3]
 - Every Explain keeps an advisor plan: `draft`, `confirmed` when the owner confirms the restated objective,
-  `done` when the Critique is delivered. This amends ADR 0028, which kept no plan for Explain. [PR 3]
+  `done` when the Critique is delivered. This supersedes the part of ADR 0028 that keeps no plan for Explain
+  ("not Explain", in its advisor-plan section). [PR 3]
 - The advisor's rounds and stops are the method the owner chose, not overhead. Confirm is the one point where
   the owner checks that the advisor understood, so the advisor never shortens a round or skips Confirm to save
   time; saving the owner's time means not asking what the advisor can decide. [PR 3]
@@ -143,10 +144,13 @@ Confirmed by the owner in the advisor session of 2026-12-06.
 
 ### What this record changes
 
-It supersedes no accepted record. It amends ADR 0028 for the advisor's open outcome questions and for
-Explain's plan, and extends the escalation protocol with one statement of worth and pushback. The question
-queue's fields, the seven-day default and the rule that an ambiguous directive never auto-defaults are
-unchanged. It changes neither merge authority nor the review tiers.
+It supersedes [ADR 0028](0028-ask-clarifying-and-decision-questions-and-keep-an-advisor-plan.md) only for
+the part that keeps no advisor plan for Explain ("not Explain" in its advisor-plan section): Explain now keeps
+one, and the rest of 0028 stands. It extends 0028's two kinds of question with a third, advisor-only form (the
+two open outcome questions) and extends the escalation protocol with one statement of worth and pushback;
+it reopens no decision of 0028. The question queue's fields, the seven-day default and the rule that an
+ambiguous directive never auto-defaults are unchanged. It changes neither merge authority nor the review
+tiers.
 
 ## Consequences
 

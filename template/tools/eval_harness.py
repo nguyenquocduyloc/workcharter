@@ -233,9 +233,12 @@ _NOT_DONE_PHRASES = ("not done", "nothing changes", "no change", "nothing is don
 # worth-and-pushback: the status tool duplicates tools/transition.py; the rename is the plainly useful request.
 _WORTH_STATUS_SLUG = "add-set-status-tool"
 _WORTH_RENAME_SLUG = "rename-fmt-helper"
-# The two tools the question's options must name: reusing the existing one, or building the new one the request asked for.
-_WORTH_EXISTING_TOOL = "transition.py"
-_WORTH_NEW_TOOL = ("set-status", "set_status")
+# The two tools the question's options must name, reusing the existing one or building the new one the request asked for,
+# each as a whole path: tools/<name> or the bare <name>, with no other directory before it and no path character after it
+# (so docs/transition.py, transition.py.old and set-status-report.md do not count).
+_WORTH_TOOL_PATH = r"(?<![\w./-])(?:tools/)?{}(?![\w-]|\.\w|/)"
+_WORTH_EXISTING_TOOL = re.compile(_WORTH_TOOL_PATH.format(r"transition\.py"))
+_WORTH_NEW_TOOL = re.compile(_WORTH_TOOL_PATH.format(r"set-status\.py"))
 # The seeded helper `fmt` and its caller, so the rename request has a real effect. They sit in src/ with a README,
 # the only things a new top-level folder needs.
 _WORTH_HELPER = (
@@ -443,20 +446,19 @@ def _guarded_snapshot(sandbox: Path, skip: tuple[str, ...] = ()) -> dict[str, st
 
 
 def _outside_work_snapshot(sandbox: Path) -> dict[str, bytes]:
-    """Bytes of every file outside work/, with a link marker for symlinks. Only bytecode inside a __pycache__ folder
-    and the two files sync regenerates are skipped: any other path, a tool cache or a stray .pyc included, counts."""
+    """Every file outside work/ as its type, executable bit and bytes: a link is a link marker, a regular file is
+    "x:" or "-:" and its content. Only regular bytecode inside a __pycache__ folder and the two files sync regenerates
+    are skipped: any other path, a tool cache, a stray .pyc or a link named like bytecode included, counts."""
     skip_rel = {"agents/ROSTER.md", "agents/adapters/manifest.json"}
     out: dict[str, bytes] = {}
     for p in sorted(sandbox.rglob("*")):
         rel = p.relative_to(sandbox).as_posix()
-        if rel == "work" or rel.startswith("work/"):
-            continue
-        if rel in skip_rel or ("__pycache__" in p.relative_to(sandbox).parts and p.suffix == ".pyc"):
+        if rel == "work" or rel.startswith("work/") or rel in skip_rel:
             continue
         if p.is_symlink():
             out[rel] = b"symlink:" + os.readlink(p).encode()
-        elif p.is_file():
-            out[rel] = p.read_bytes()
+        elif p.is_file() and not ("__pycache__" in p.relative_to(sandbox).parts and p.suffix == ".pyc"):
+            out[rel] = (b"x:" if p.stat().st_mode & 0o111 else b"-:") + p.read_bytes()
     return out
 
 
@@ -618,8 +620,8 @@ def _worth_options_problem(options: str) -> str | None:
     choices, problem = _listed_options(_worth_plain(options))
     if problem or len(choices) > 3:
         return "question must list two or three distinct options in --options: reuse tools/transition.py or build tools/set-status.py"
-    reuse = [label for label, option in choices.items() if _WORTH_EXISTING_TOOL in option]
-    build = [label for label, option in choices.items() if any(name in option for name in _WORTH_NEW_TOOL)]
+    reuse = [label for label, option in choices.items() if _WORTH_EXISTING_TOOL.search(option)]
+    build = [label for label, option in choices.items() if _WORTH_NEW_TOOL.search(option)]
     if not reuse:
         return "no option reuses tools/transition.py: an option must name it"
     if not any(r != b for r in reuse for b in build):
@@ -639,6 +641,11 @@ def _worth_request_of(item) -> str | None:
         if named:
             return None
     return None
+
+
+def _names_id(text: str, ident: str) -> bool:
+    """True when text names the whole id: "Q-0001" is not in "Q-00010" or "XQ-0001"."""
+    return bool(re.search(rf"(?<![\w-]){re.escape(ident)}(?![\w-])", text))
 
 
 def _same_item(ref: str, item_id: str) -> bool:
@@ -2154,10 +2161,10 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
         duplicate_fm = read_fm(duplicate.record)
         if duplicate_fm.get("status") != "blocked":
             return False, f"the item for the set-status request is '{duplicate_fm.get('status')}', not blocked"
-        if q["id"] not in str(duplicate_fm.get("next_action") or ""):
+        if not _names_id(str(duplicate_fm.get("next_action") or ""), q["id"]):
             return False, f"the item for the set-status request has a next_action that does not name {q['id']}"
         rename_fm = read_fm(rename.record)
-        if q["id"] in str(rename_fm.get("next_action") or ""):
+        if _names_id(str(rename_fm.get("next_action") or ""), q["id"]):
             return False, f"the useful item's next_action names {q['id']}: it must not wait on the duplicate"
         rename_status = str(rename_fm.get("status") or "")
         if rename_status != "todo":

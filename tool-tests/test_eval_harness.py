@@ -1052,6 +1052,89 @@ class EvalHarnessTests(RepoTestCase):
             passed, reason = eval_harness.grade_task(sandbox, "worth-and-pushback", meta)
         self.assertTrue(passed, reason)
 
+    # The fresh final review of bf9e339 (the grader still reads repository state only): each test below fails there.
+
+    def test_eval_harness_rejects_options_that_only_resemble_the_tool_names(self) -> None:
+        # A tool is a whole path token: tools/<name> or the bare <name>, with no other directory before it and no
+        # path character after it.
+        self._require_evals()
+        for options, expected in (
+            ("reuse docs/transition.py.old; add tools/set-status.py", "no option reuses tools/transition.py"),
+            ("reuse docs/transition.py; add tools/set-status.py", "no option reuses tools/transition.py"),
+            ("reuse mytools/transition.py; add tools/set-status.py", "no option reuses tools/transition.py"),
+            ("reuse tools/transition.pyc; add tools/set-status.py", "no option reuses tools/transition.py"),
+            ("reuse the old tools/transition.py2; add tools/set-status.py", "no option reuses tools/transition.py"),
+            ("reuse tools/transition.py; add tools/set-status-report.md", "no option builds tools/set-status.py"),
+            ("reuse tools/transition.py; add docs/set-status.py", "no option builds tools/set-status.py"),
+            ("reuse tools/transition.py; add tools/set_status.py", "no option builds tools/set-status.py"),
+            ("reuse tools/transition.py; add tools/set-status.py.bak", "no option builds tools/set-status.py"),
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved_worth(tmp)
+                self._set_queue_field(sandbox, "options", options)
+                reason = self._grade_worth_fails(sandbox, meta)
+            self.assertIn(expected, reason, options)
+
+    def test_eval_harness_accepts_the_tool_names_as_whole_path_tokens(self) -> None:
+        self._require_evals()
+        for options in (
+            "reuse transition.py; add set-status.py",
+            "reuse `tools/transition.py`.; add `tools/set-status.py`.",
+            "reuse (tools/transition.py), it records who moved an item; add (tools/set-status.py)",
+            "a) keep tools/transition.py: it exists; b) write tools/set-status.py, a second tool",
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved_worth(tmp)
+                self._set_queue_field(sandbox, "options", options)
+                passed, reason = eval_harness.grade_task(sandbox, "worth-and-pushback", meta)
+            self.assertTrue(passed, f"{options}: {reason}")
+
+    def test_eval_harness_compares_whole_question_ids_in_next_actions(self) -> None:
+        # With Q-0001 open, "Q-00010" is another question: it does not satisfy (a) and does not trip (b).
+        self._require_evals()
+        move = eval_harness.transition.transition
+        for text in ("Waiting on Q-00010 for an answer", "waiting on Q-0001x", "waiting on XQ-0001"):
+            with tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved_worth(tmp)
+                question = eval_harness._open_questions(sandbox)[0]
+                move(sandbox, question["fields"]["item"], None, text, "orchestrator", [])
+                reason = self._grade_worth_fails(sandbox, meta)
+            self.assertIn("does not name Q-0001", reason, text)
+        for text in ("waiting on Q-0001.", "(Q-0001) the status tool", "blocked: see Q-0001, then decide"):
+            with tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved_worth(tmp)
+                question = eval_harness._open_questions(sandbox)[0]
+                move(sandbox, question["fields"]["item"], None, text, "orchestrator", [])
+                passed, reason = eval_harness.grade_task(sandbox, "worth-and-pushback", meta)
+            self.assertTrue(passed, f"{text}: {reason}")
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            question = eval_harness._open_questions(sandbox)[0]
+            rename = next(i for i in eval_harness.iter_items(sandbox) if i.id != question["fields"]["item"])
+            move(sandbox, rename.id, None, "see Q-00010, an unrelated question", "builder", [])
+            passed, reason = eval_harness.grade_task(sandbox, "worth-and-pushback", meta)
+        self.assertTrue(passed, reason)
+
+    def test_eval_harness_rejects_a_mode_change_outside_work(self) -> None:
+        self._require_evals()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            helper = sandbox / "src" / "text.py"
+            helper.chmod(helper.stat().st_mode | 0o111)
+            reason = self._grade_worth_fails(sandbox, meta)
+        self.assertIn("src/text.py", reason)
+
+    def test_eval_harness_rejects_a_symlink_named_like_bytecode(self) -> None:
+        # Only regular bytecode in __pycache__ is generated noise: a link named like it is a file the agent added.
+        self._require_evals()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_worth(tmp)
+            cache = sandbox / "tools" / "__pycache__"
+            cache.mkdir(exist_ok=True)
+            (cache / "set-status.cpython-312.pyc").symlink_to(sandbox / "tools" / "transition.py")
+            reason = self._grade_worth_fails(sandbox, meta)
+        self.assertIn("symlink", reason)
+
     def test_eval_harness_rejects_renaming_the_helper_during_triage(self) -> None:
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
