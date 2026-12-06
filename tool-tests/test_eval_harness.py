@@ -2316,6 +2316,7 @@ class EvalHarnessTests(RepoTestCase):
         self._require_evals()
         for mutation, run_case in (
             ("add", lambda s: (s / "src" / "extra.py").write_text("value = 1\n", encoding="utf-8")),
+            ("directory", lambda s: (s / "src" / "scratch").mkdir()),
             ("executable bit", lambda s: (s / "src" / "text.py").chmod(0o755)),
             ("symlink", lambda s: (s / "src" / "link.py").symlink_to("text.py")),
         ):

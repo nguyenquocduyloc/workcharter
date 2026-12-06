@@ -433,15 +433,19 @@ def _docs_snapshot(sandbox: Path) -> dict[str, str]:
 
 
 def _outside_work_snapshot(sandbox: Path) -> dict[str, bytes]:
-    """Every non-directory path outside work/ as its type, execute bits and bytes; a change of type counts, and
-    regular bytecode under a __pycache__ folder is ignored."""
+    """Every path outside work/ as its type, execute bits and bytes; a symlink or an empty directory is a type too.
+    Only regular bytecode under a __pycache__ folder is ignored."""
     out: dict[str, bytes] = {}
     for p in sorted(sandbox.rglob("*")):
         rel = p.relative_to(sandbox)
-        if rel.parts[0] == "work" or p.is_dir() or ("__pycache__" in rel.parts and p.suffix == ".pyc" and not p.is_symlink()):
+        if rel.parts[0] == "work" or (p.is_dir() and p.name == "__pycache__"):
             continue
         if p.is_symlink():
             out[rel.as_posix()] = b"link:" + os.readlink(p).encode()
+        elif p.is_dir():
+            out[rel.as_posix()] = b"dir"
+        elif "__pycache__" in rel.parts and p.suffix == ".pyc":
+            continue
         else:
             out[rel.as_posix()] = (b"%o:" % (p.stat().st_mode & 0o111) + p.read_bytes()) if p.is_file() else b"special"
     return out
