@@ -3,7 +3,7 @@
 The owner confirmed one definition for every role: a sentence in an agent's own reasoning that
 gives the human a want, a meaning or a requirement they did not state is the signal to stop that
 part and ask, in any language. The protocol carries the details; the generated rules file carries
-the same signal in one line, and its line count is pinned below.
+the same signal in one line, and its line count and length are pinned below.
 """
 import re
 from pathlib import Path
@@ -60,11 +60,14 @@ def test_the_protocol_no_longer_defines_the_signal_as_the_old_phrases():
 
 def test_the_rules_file_carries_the_same_signal_on_one_line():
     line = signal_line()
-    for element in ("gives the human a want, a meaning or a requirement they did not state",
+    for element in ("Reasoning that gives the human a want, a meaning or a requirement they did not state",
                     "in any language",
-                    "stop that part with no plan or draft",
-                    "keep working on the clear parts"):
+                    "is the signal: stop that part and ask"):
         assert element in line, element
+    # The owner confirmed this line stays "about the same length" as the old 114-character line,
+    # because every session loads the file. 150 is a generous ceiling that still catches a doubled
+    # line; the shortened line is 143.
+    assert len(line) <= 150, len(line)
 
 
 def test_the_rules_file_stays_at_52_lines():
