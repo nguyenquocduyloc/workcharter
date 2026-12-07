@@ -15,7 +15,7 @@ The advisor plan records what the owner confirmed. It is not an item's `plan.md`
 <The owner's words, quoted.>
 
 ## Outcome picture
-The owner's answers to the two open outcome questions, verbatim.
+The owner's answers to the two open outcome questions, recorded verbatim.
 Purpose: <what they will use it for, and what tells them it succeeded>
 Picture: <what the finished result looks like>
 
