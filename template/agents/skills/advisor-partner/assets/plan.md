@@ -25,7 +25,7 @@ Picture: <what the finished result looks like>
 | <A1> | <question and its readings a), b), c)> | <the owner's words> |
 
 ## Terms
-Settled terms for the orchestrator, who owns the glossary: meanings only, no implementation detail.
+Settled terms to carry to the orchestrator, who owns the glossary. One row per term; meanings only, no implementation detail.
 | Term | Meaning | Source answer id |
 |---|---|---|
 | <canonical term> | <what it means in this project> | <A1> |

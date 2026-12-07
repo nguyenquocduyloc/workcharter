@@ -23,7 +23,7 @@ A second opinion comes from a different vendor than the main advisor when availa
 
 The mapping is one Markdown table (Slot, Model, Effort, How to start) naming each slot's model, effort and start method. Use the first that exists:
 
-1. `~/.agents/models.md`, the owner's personal file, never committed; edit it to change models in every project.
+1. `~/.agents/models.md`, the owner's personal file, never committed; the owner edits it to change models in every project.
 2. The project's `agents/models.md`, a committed default.
 3. Neither: judge by the tier definitions above.
 
