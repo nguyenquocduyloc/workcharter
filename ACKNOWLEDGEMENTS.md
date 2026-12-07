@@ -27,3 +27,9 @@ The record of who did what is in the history itself: `Co-Authored-By` trailers o
 - [OpenCode](https://opencode.ai)
 - [Antigravity CLI](https://antigravity.google) (Google)
 - Orca
+
+## Inspiration
+
+The advisor partner grew from [Matt Pocock's skills](https://github.com/mattpocock/skills): `grill-me`, `grill-with-docs`, `grilling` and `domain-modeling`.
+
+The advisor's rounds of questions, its habit of placing the recommendation on an option, and its glossary discipline grew from those skills. `model-domain` adapts `domain-modeling`; `advisor-partner` draws inspiration from all four and does not copy their text.

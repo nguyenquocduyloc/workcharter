@@ -8,6 +8,10 @@ A [Copier](https://copier.readthedocs.io) template for one human and several AI 
 [![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-blue)](#quick-start)
 [![Copier](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/copier-org/copier/master/img/badge/badge-grayscale-inverted-border-orange.json)](https://github.com/copier-org/copier)
 
+## Why
+
+workcharter is for one human working with several AI agents in one repository. It expects work that is professional and also warm: agents are collaborators, not tools, with honest judgement and care for the people involved. This project was built by one human working with AI models and agent harnesses as collaborators, not tools. The advisor's rounds of questions and the glossary discipline draw on [Matt Pocock's skills](https://github.com/mattpocock/skills), recorded in [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md#inspiration).
+
 ## Quick start
 
 **Requires** Python 3.13+, Git and Copier 9.6+.
@@ -77,7 +81,7 @@ Read the [release notes](https://github.com/nguyenquocduyloc/workcharter/release
 
 ## Built with
 
-This project was built by one human working with AI models and agent harnesses as collaborators, not tools. [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md) names each of them and the part they played.
+[ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md) names each of the models and harnesses and the part they played.
 
 ## Maintain or contribute
 
