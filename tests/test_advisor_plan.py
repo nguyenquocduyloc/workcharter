@@ -131,7 +131,8 @@ def test_the_work_folder_documents_the_plans_folder():
 
 
 def test_no_old_question_rule_is_left_in_the_template():
-    old = re.compile(r"8 questions|one topic at a time|best reading as the suggested answer|"
+    # A word boundary keeps the new "18 questions is a ceiling" from reading as the retired "8 questions" rule.
+    old = re.compile(r"\b8 questions|one topic at a time|best reading as the suggested answer|"
                      r"your best reading as the suggested", re.I)
     hits = [str(p.relative_to(ROOT)) for p in (ROOT / "template").rglob("*")
             if p.is_file() and p.suffix in {".md", ".jinja", ".py", ".yml", ".json"}
