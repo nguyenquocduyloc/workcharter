@@ -6,7 +6,7 @@ This is the template repository's decision sequence. A generated project has its
 
 Follow [ADR 0000](0000-use-madr-for-decision-records.md) when writing a root decision. Take the
 next number from `main` and check open pull requests for the same number first. The next number
-after this sequence is 0030. An accepted outcome changes through a new numbered record that
+after this sequence is 0031. An accepted outcome changes through a new numbered record that
 supersedes it. The `replaces` list records the origin of consolidated decisions. Local links
 resolve from this directory. Shipped files cited here are under `../../template/`.
 
@@ -42,6 +42,7 @@ resolve from this directory. Shipped files cited here are under `../../template/
 | [0027](0027-publish-the-skills-through-a-generated-mirror-repository.md) | Publish the skills through a generated mirror repository (relates to 0002, 0005 and 0009; supersedes none) |
 | [0028](0028-ask-clarifying-and-decision-questions-and-keep-an-advisor-plan.md) | Ask clarifying and decision questions and keep an advisor plan (extends 0023 and amends how the escalation protocol asks; supersedes none; the exclusion of Explain from keeping a plan superseded by 0029; the rest stands; a breaking change for generated projects) |
 | [0029](0029-ground-and-judge-the-advisors-recommendations.md) | Ground and judge the advisor's recommendations (supersedes 0028 only for its exclusion of Explain from keeping a plan and extends it with the outcome questions; the rest of 0028 stands; a breaking change for generated projects) |
+| [0030](0030-add-second-opinion-skill-and-drop-delegated-mode.md) | Add a second-opinion skill and drop delegated mode (a breaking change for generated projects) |
 
 Use the [guard audit instructions](0015-delegate-merges-under-a-guard.md#audit-across-the-cutover)
 to resolve a historical `Delegated-under: ADR-0015` trailer against the guard decision effective
@@ -63,3 +64,4 @@ Record 0025 moves the repository to the owner's personal account. ADR 0017's mer
 Record 0026 sets new-project defaults and removes three unmaintained adapters, with only the partial supersessions listed in its body.
 Record 0028 gives every role that asks the owner two kinds of question (clarifying, decision), moves the advisor to frontier rounds of at most 18 questions and adds the git-ignored advisor plan. It supersedes no accepted record: it extends the statement 0023 put in the escalation protocol, and the advisor's choice of way moves into the Confirm statement that 0020 already names. It is a breaking change for generated projects.
 Record 0029 grounds recommendations in current sources at the version the code runs, adds Worth & Horizon to the Evaluation Lens, and gives the advisor and orchestrator one statement of worth and pushback. It supersedes 0028 only for its exclusion of Explain from keeping an advisor plan, and extends 0028 with the advisor's open outcome questions; the rest of 0028 stands. It is a breaking change for generated projects.
+Record 0030 adds the `second-opinion` skill, a fresh session the advisor asks for an independent cross-vendor check judged through the Evaluation Lens, and removes delegated mode. It supersedes no accepted record: design decisions stay with the user and the advisor, and the orchestrator coordinates and escalates. It is a breaking change for generated projects.

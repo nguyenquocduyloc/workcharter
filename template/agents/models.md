@@ -12,8 +12,10 @@ Which model each agent slot uses. Lookup order: the owner's personal `~/.agents/
 | Slot | Model | Effort | How to start |
 |---|---|---|---|
 | advisor | Your vendor's strongest generally available model | high | A session of your agent tool that you start |
-| sub-advisor | Your vendor's strongest generally available model | high | A subagent or separate session of your agent tool |
+| second-opinion | A model from a different vendor than the advisor's, at least medium-high; with no other vendor, a different model from the advisor's vendor | high | A fresh session that runs the second-opinion skill |
 | orchestrator | A strong planning model from your vendor, at least medium-high | high | A subagent or separate session of your agent tool |
 | builder | A capable coding model from your vendor, at least medium | high | A subagent or separate session of your agent tool |
 | reviewer | A model at least as strong as the builder's | high | A subagent or separate session of your agent tool, never the builder's own session |
 | cross-vendor reviewer | A model from a different vendor than the builder, at least medium | high | A subagent or separate session of your agent tool |
+
+A second opinion uses a different vendor than the main advisor when available; otherwise it uses the same vendor and a different model, and the report says which.

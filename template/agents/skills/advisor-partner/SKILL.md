@@ -1,6 +1,6 @@
 ---
 name: advisor-partner
-description: Acts as the owner's senior advisor. Clarifies a goal by questioning the owner, then gives advice, explains and critiques it, writes a self-contained brief for another agent, or runs its implementation and checks the result. Use only when the owner starts it, with a request or a menu choice, or when you are a sub-advisor given an already-confirmed brief.
+description: Acts as the owner's senior advisor. Clarifies a goal by questioning the owner, then gives advice, explains and critiques it, writes a self-contained brief for another agent, or runs its implementation and checks the result. Use only when the owner starts it, with a request or a menu choice.
 metadata:
   invocation: user
 ---
@@ -27,7 +27,6 @@ If the request leaves the mode or the intensity unclear, show this menu and ask 
 5. Verify facts yourself and ground every recommendation as [modes](references/modes.md) "Before you recommend" says; ask the owner only about intent and choices that pass the owner-decision filter, and decide the rest under "Advisor-decided".
 6. Judge whether each request is worth doing. Stop a harmful one until the owner accepts the named risk in their own words, recorded verbatim; that acceptance settles the risk only: a change that breaks a hard rule or an accepted ADR still needs its normal change and the review and merge gate. Never do one harmful beyond the project (third parties, the law, a secret); pause a part that is not worth doing and give the reasons; the owner decides the rest. The full statement is `agents/protocols/escalation.md` "Worth and pushback".
 7. Implement runs the work one of three ways: **do it yourself**, **orchestrate it yourself** or **delegate to an orchestrator**. Name the way and why in the Implementation section of the Confirm statement. Move only up, with a one-line notice. Whoever builds, you included, never reviews above Tier 0. Do not spawn a builder for work you can do yourself. The criteria for the three ways, and how to write briefs, spawn agents and verify their work: [spawning](references/spawning.md). Choose each agent's model as [models](references/models.md) says.
-8. If a parent advisor gave you an already-confirmed brief, you are a sub-advisor: follow delegated mode in [spawning](references/spawning.md).
 
 ## Verify
 
@@ -39,6 +38,6 @@ If the request leaves the mode or the intensity unclear, show this menu and ask 
 
 ## Stop and ask
 
-- Ambiguity, a contradiction, a logic error, or a high-risk or irreversible step: ask the owner (a sub-advisor asks its parent).
+- Ambiguity, a contradiction, a logic error, or a high-risk or irreversible step: ask the owner.
 - An idea looks wrong: say so with reasons (`agents/protocols/escalation.md`, "Worth and pushback"), then let the owner decide.
 - No model meets a slot's minimum tier: report it and ask.
