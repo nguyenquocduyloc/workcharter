@@ -144,6 +144,8 @@ def test_the_skill_stays_tool_neutral_and_all_its_links_are_portable():
 
 def test_the_import_record_keeps_every_adr_0010_field_and_the_exact_license():
     text = read(SKILL + "CREDITS.md")
+    assert not re.search(r"\bADR[- ]?0\d{3}\b", text), \
+        "a shipped file must not cite a root decision record; state the import fields instead"
     for field in ("https://github.com/mattpocock/skills", "skills/engineering/domain-modeling/",
                   UPSTREAM_COMMIT, "Matt Pocock", "MIT", "2026-12-07"):
         assert field in text, field

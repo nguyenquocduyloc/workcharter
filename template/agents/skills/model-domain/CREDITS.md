@@ -1,7 +1,7 @@
 # Credits: model-domain
 
-`model-domain` adapts Matt Pocock's `domain-modeling` skill for workcharter. This record follows the
-import rules of ADR 0010: source, revision, author, license, local changes and import date.
+`model-domain` adapts Matt Pocock's `domain-modeling` skill for workcharter. This record keeps the
+source, revision, author, license, local changes and import date required of a third-party import.
 
 | Field | Value |
 |---|---|
