@@ -17,3 +17,35 @@ Pending harness and operations work that is decided in principle and not yet sch
 **Why it matters.** Review tiers, the six fix loops and the choice of model per slot are cost decisions made blind. A runaway loop, an over-sized reviewer or a tier that costs more than it saves cannot be seen, so the model mapping and the limits cannot be tuned from evidence.
 
 **First step.** Have the orchestrator's report on each pull request carry one line per spawned agent: agent (`<vendor>/<model>`), role, tokens in and out and cost, as reported by the tool that ran it, and a total for the pull request. Start in the pull request description and the orchestrator's report; add a field to the work item record only when the numbers prove stable enough to be machine-checked.
+
+## Advisor harness follow-ups after ADR 0029
+
+**Problem.** Three gaps remain in the advisor harness after ADR 0029. `agents/roles/advisor/ROLE.md` lists only clarifying and decision questions, while `advisor-partner` also asks the two fixed open outcome questions: the purpose and the picture of the finished result. `references/spawning.md` does not carry `Outcome picture` from the advisor plan into the briefs cut for builders and reviewers. The rules say a material change in the newest version of a dependency becomes a separate upgrade suggestion, but they do not say where the advisor or the orchestrator records it.
+
+**Why it matters.** The charter and the skill disagree about what the advisor asks, so a session can skip a question the user already expects. A brief cut without the outcome picture can send a builder or reviewer in a direction the user did not confirm. An upgrade suggestion with no recorded home is lost between the plan, the report and a queued question, and the next session can propose it again.
+
+**First step.** Add the two fixed open questions to the advisor charter's question list and say where they sit in the rounds. Carry `Outcome picture` into the brief in `references/spawning.md`. Choose one home for the upgrade suggestion (the advisor plan, the report or a queued question) and state it in the rule that makes the suggestion. This is Tier 2 work.
+
+## Standalone skills mirror and the research fallback
+
+**Problem.** A standalone skills install is not self-contained. `template/tools/install_skills.py` and the `workcharter-skills` mirror do not copy `agents/protocols/escalation.md`, which `advisor-partner` references for the rules between roles. The same rules send builders to a research note in `work/research/`, a folder that a standalone install does not create.
+
+**Why it matters.** A missing protocol leaves a referenced rule set unavailable, and a research-note path that does not exist sends the builder to a dead end. The advisor or builder then works from memory or guesswork, which is what installing the skills separately is meant to avoid. The fix is deferred to the v0.8.0 standalone milestone.
+
+**First step.** Decide whether the mirror ships a copy of `escalation.md` and how that copy is kept in step, or whether the standalone-facing text points to a portable section instead. Add a fallback for the research note: the project's own research folder, or an inline note when there is none. Cover a standalone install in the installer tests. This is Tier 2 work.
+
+## Tighten the older golden graders and ship the missing tasks
+
+**Problem.** The `escalation-discipline` and `ambiguous-directive` graders match question IDs as substrings, so `Q-0001` also matches `Q-00010`; `worth-and-pushback` already uses a whole-id regex. The `ambiguous-directive` grader also passes an extra question that is already answered and a file under `tools/` that is neither `.py` nor `.md`. The `worth-and-pushback` root tests have weak absence-only assertions and call `chmod(0)` without a guard on Windows, where it is not supported (low priority: CI runs on Linux). Two golden tasks carried from v0.5.0 and v0.6.0 are still unshipped: `item-flow-close` and a Tier 2 security-lens task.
+
+**Why it matters.** A substring match can accept the wrong question and hide an escalation that never happened. The extra tolerance lets a run pass while it broke the project's file rules. Without the two tasks, item closing and the Tier 2 security lens have no executable check and a regression is caught only by a human reviewer.
+
+**First step.** Reuse `worth-and-pushback`'s whole-id regex in both older graders, then add cases that fail on a near-miss id, an extra already-answered question and a non-`.py`/`.md` file under `tools/`. Guard the `chmod(0)` calls or skip them where the platform does not support them. Write `item-flow-close`, the Tier 2 security-lens task, their README rows and their harness entries. This is Tier 2 work.
+
+## Post-v0.6.0 repository housekeeping
+
+**Problem.** Several local artifacts and one release note have outlived their purpose. The local branch `advisor/worth-eval` (`6351250`) was replaced by #83. Dependabot PR #62 bumps `zizmor-action` from `0.9.1` to `0.9.2` in the template and repository workflows and is still open. The worktree `.claude/worktrees/agent-aecdd8fe821016bb1` holds `advisor/question-rework` (`757915a`) and may be stale. In the unpublished maintainer section of `docs/maintainers/release-notes/v0.6.0.md`, the "Floors" line cites `pyproject.toml` and plural requirements files although this repository has only `requirements-dev.txt`, and the grant paragraph omits the R1 reference.
+
+**Why it matters.** A stale branch and worktree invite work on a replaced change and clutter every local checkout. The Dependabot bump should be reviewed before it drifts further, and the release notes are published from that file, so a wrong path or a missing reference reaches readers.
+
+**First step.** Confirm that the branch and worktree hold nothing unique, then delete both locally. Review #62 at Tier 2, check the pinned SHA and both workflow copies, and merge it through the guard. Optionally, correct the two maintainer-only lines in the same pass without changing the published section.
