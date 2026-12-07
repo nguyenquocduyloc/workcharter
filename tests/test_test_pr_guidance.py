@@ -173,7 +173,8 @@ def test_the_backlog_covers_every_open_follow_up_area():
                    "advisor/worth-eval", "#62", "agent-aecdd8fe821016bb1",
                    "floors", "requirements-dev.txt"):
         assert phrase in text, phrase
-    assert "work/plans/" not in text, "the backlog must not point at a git-ignored advisor plan"
+    ignored_plan_folder = "work/" + "plans/"
+    assert ignored_plan_folder not in text, "the backlog must not point at a git-ignored advisor plan"
 
 
 def test_the_backlog_does_not_reopen_closed_or_expired_items():

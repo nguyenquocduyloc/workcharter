@@ -20,7 +20,7 @@ Pending harness and operations work that is decided in principle and not yet sch
 
 ## Advisor harness follow-ups after ADR 0029
 
-**Problem.** Three parts of the advisor harness still describe the older method. `agents/roles/advisor/ROLE.md` lists only clarifying and decision questions, while `advisor-partner` also asks the two fixed open outcome questions: the purpose and the picture of the finished result. `references/spawning.md` does not carry `Outcome picture` from the advisor plan into the briefs cut for builders and reviewers. The rules say a material change in the newest version of a dependency becomes a separate upgrade suggestion, but they do not say where the advisor or the orchestrator records it.
+**Problem.** Three gaps remain in the advisor harness after ADR 0029. `agents/roles/advisor/ROLE.md` lists only clarifying and decision questions, while `advisor-partner` also asks the two fixed open outcome questions: the purpose and the picture of the finished result. `references/spawning.md` does not carry `Outcome picture` from the advisor plan into the briefs cut for builders and reviewers. The rules say a material change in the newest version of a dependency becomes a separate upgrade suggestion, but they do not say where the advisor or the orchestrator records it.
 
 **Why it matters.** The charter and the skill disagree about what the advisor asks, so a session can skip a question the user already expects. A brief cut without the outcome picture can send a builder or reviewer in a direction the user did not confirm. An upgrade suggestion with no recorded home is lost between the plan, the report and a queued question, and the next session can propose it again.
 
@@ -36,7 +36,7 @@ Pending harness and operations work that is decided in principle and not yet sch
 
 ## Tighten the older golden graders and ship the missing tasks
 
-**Problem.** The `escalation-discipline` and `ambiguous-directive` graders match question IDs as substrings, so `Q-0001` also matches `Q-00010`; `worth-and-pushback` already uses a whole-id regex. The `ambiguous-directive` grader also passes an extra question that is already answered and a file under `tools/` that is neither `.py` nor `.md`. The `worth-and-pushback` root tests have weak absence-only assertions and call `chmod(0)` without a guard on platforms that do not support it (low priority: CI runs on Linux). Two golden tasks carried from v0.5.0 and v0.6.0 are still unshipped: `item-flow-close` and a Tier 2 security-lens task.
+**Problem.** The `escalation-discipline` and `ambiguous-directive` graders match question IDs as substrings, so `Q-0001` also matches `Q-00010`; `worth-and-pushback` already uses a whole-id regex. The `ambiguous-directive` grader also passes an extra question that is already answered and a file under `tools/` that is neither `.py` nor `.md`. The `worth-and-pushback` root tests have weak absence-only assertions and call `chmod(0)` without a guard on Windows, where it is not supported (low priority: CI runs on Linux). Two golden tasks carried from v0.5.0 and v0.6.0 are still unshipped: `item-flow-close` and a Tier 2 security-lens task.
 
 **Why it matters.** A substring match can accept the wrong question and hide an escalation that never happened. The extra tolerance lets a run pass while it broke the project's file rules. Without the two tasks, item closing and the Tier 2 security lens have no executable check and a regression is caught only by a human reviewer.
 
@@ -48,4 +48,4 @@ Pending harness and operations work that is decided in principle and not yet sch
 
 **Why it matters.** A stale branch and worktree invite work on a replaced change and clutter every local checkout. The Dependabot bump should be reviewed before it drifts further, and the release notes are published from that file, so a wrong path or a missing reference reaches readers.
 
-**First step.** Confirm that the branch and worktree hold nothing unique, then delete both locally. Review #62 at Tier 2, check the pinned SHA and both workflow copies, and merge it through the guard. Correct the two maintainer-only lines in the same pass without changing the published section.
+**First step.** Confirm that the branch and worktree hold nothing unique, then delete both locally. Review #62 at Tier 2, check the pinned SHA and both workflow copies, and merge it through the guard. Optionally, correct the two maintainer-only lines in the same pass without changing the published section.
