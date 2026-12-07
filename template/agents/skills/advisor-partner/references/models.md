@@ -15,7 +15,7 @@ Skills name a slot and its minimum model tier, never a model. Judge a tier by ca
 | advisor, orchestrator, second-opinion | medium-high |
 | builder, reviewer, cross-vendor reviewer | medium |
 
-A cross-vendor reviewer comes from a different vendor than the builder, when the project's review rules ask for one.
+A cross-vendor reviewer comes from a different vendor than the builder, when the review rules ask for one.
 
 A second opinion comes from a different vendor than the main advisor when available; otherwise it uses the same vendor and a different model, said in the report.
 
@@ -29,7 +29,7 @@ The mapping is one Markdown table (Slot, Model, Effort, How to start) naming eac
 
 ## Using it
 
-- Start each agent with the model, effort and method its slot's row gives.
+- Start each agent as its slot's row says.
 - If a row's model is below the slot's minimum tier, use a stronger one and say so in your report.
 - If a slot has no row, judge by tier.
 - If your tool cannot start the model, use the closest that meets the minimum; if none does, stop and ask. For the cross-vendor reviewer, never use the builder's vendor: with no other vendor, stop and ask.

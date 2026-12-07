@@ -59,7 +59,7 @@ The owner's choices from the Confirm statement's last section: mode, way, models
 - <choice>
 
 ## Resume
-Point to files, never copy; no secrets.
+Point to files, never copy; no secrets; mark any omission `[omitted: <kind>]`.
 - Phase and round: <phase, round n>
 - Topic letters used: <A, B>
 - Open questions: <id, date asked, wording; or "none">
@@ -74,7 +74,7 @@ Point to files, never copy; no secrets.
 - <point, its evidence and who must confirm it; or "none">
 
 ## Risks accepted and disagreements
-Each named risk the owner accepted, or verdict they overrode, in their words.
+Each risk the owner accepted, or verdict they overrode, in their words.
 | Id | Risk or disagreement | The owner's words (verbatim) |
 |---|---|---|
 | <R1> | <the named risk or the disagreement> | <the owner's words, or `[omitted: <kind>]`> |

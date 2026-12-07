@@ -41,7 +41,7 @@ After the lookup:
 
 This section is the one statement of the rules. Other files point here.
 
-Every question uses this closed marker list, at the start of the line only, with no other emoji anywhere:
+Every question, for every role, uses this closed marker list, at the start of the line only, with no other emoji anywhere:
 
 - `❓` a clarifying question.
 - `✅` the recommended option; other options stay unmarked.
