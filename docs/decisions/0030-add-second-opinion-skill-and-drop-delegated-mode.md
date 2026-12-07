@@ -61,12 +61,12 @@ the decision gains an independent check.
 
 `agents/skills/second-opinion/SKILL.md` takes the question, the options, the relevant excerpt of the advisor
 plan and the facts already verified. It grounds the options in the repository and, outside it, in current
-primary sources; it checks prior art; it judges every option and "do nothing" through the Evaluation Lens;
-and it states the 6-to-12-month commitment and the cost of reversing each choice. It returns a verdict per
-option (`✅` recommended, `❌` advise against, others unmarked), the Lens reasons, the confidence (`high`,
-`medium` or `low`) and what would settle it, and anything the main advisor missed. A fact only the user knows
-comes back as a question with advice for each branch; the advisor asks the user only when the branches lead
-to different recommendations. The skill never asks the user directly and never decides, builds, merges or
+primary sources; it checks prior art; it judges every option, with "do nothing" as the baseline, through
+the Evaluation Lens; and it states the 6-to-12-month commitment and the cost of reversing each choice. It
+returns a verdict per option (`✅` recommended, `❌` advise against, others unmarked), the Lens reasons, the
+confidence (`high`, `medium` or `low`) and what would settle it, and anything the main advisor missed. A fact only the user knows
+comes back as a question with advice for each branch; the main advisor asks the user only when the branches
+lead to different recommendations. The skill never asks the user directly and never decides, builds, merges or
 edits files. It carries no `metadata.invocation: user`, because the main advisor starts it.
 
 ### Delegated mode is removed

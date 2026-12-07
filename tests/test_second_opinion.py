@@ -35,6 +35,7 @@ def lens_section():
 
 
 def test_the_skill_has_the_right_front_matter_and_a_short_body():
+    assert (ROOT / SKILL / "SKILL.md").is_file()
     text = read(SKILL + "SKILL.md")
     front = text.split("---", 2)[1]
     assert re.search(r"^name: second-opinion$", front, re.M)
@@ -54,7 +55,8 @@ def test_the_skill_carries_all_six_behavioral_points():
     has(text, r"question, the options, the relevant excerpt of the advisor plan.*facts already verified")
     has(text, r"Ground every option in the repository.*outside it.*current primary sources.*"
               r"prior art.*ADRs.*work queue.*open pull requests.*advisor plans")
-    has(text, r"do nothing.*\[lens\]\(references/lens\.md\).*6 to 12 months.*reversing it costs")
+    has(text, r"judge it through the \[lens\]\(references/lens\.md\)")
+    has(text, r"do nothing.*baseline.*through the Evaluation Lens.*6 to 12 months.*reversing it costs")
     has(text, r"verdict per option: `✅` recommended, `❌` advise against, others unmarked")
     has(text, r"reasons, through the Evaluation Lens.*confidence \(`high`, `medium` or `low`\).*what would settle it.*"
               r"Anything the main advisor missed.*risk.*cheaper option.*fact.*conflict with an accepted decision")
@@ -110,7 +112,7 @@ def test_the_advisor_skill_and_spawning_reference_drop_delegation():
     spawning = read(ADVISOR + "references/spawning.md")
     assert "## Delegated mode" not in spawning and "sub-advisor" not in spawning
     assert "## Second opinion" in spawning
-    has(spawning, r"When the owner asks, or before a recommendation on a one-way or costly decision.*"
+    has(spawning, r"When the user asks, or before a recommendation on a one-way or costly decision.*"
                    r"spawn a fresh session.*`second-opinion`")
     has(spawning, r"question, the options, the relevant excerpt of the advisor plan.*facts already verified")
     has(spawning, r"different vendor when available.*otherwise.*same vendor and a different model.*"
