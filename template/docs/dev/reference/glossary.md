@@ -43,5 +43,6 @@ summary: Terms for the template, generated projects, documentation, the agent ha
 | Stale | An active work item not updated for 14 days. Computed, never a status: the checker prints a note that never fails. |
 | Template | The upstream Copier product. Its source repository supplies the `template/` payload. |
 | Tracker-bound skill | A skill using the project tracker's commands or artifacts and declaring `requires: work-tracker` in `metadata`. |
+| User | The person who starts a session and works with the agents; in a workcharter project, the owner. |
 | Work item | A tracked unit of work with a status, an owner role and a record in the front matter of its brief. |
 | Work tracker | The conventions and tools that manage work items, transitions, evidence and questions under `work/`. |

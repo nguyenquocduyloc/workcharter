@@ -653,7 +653,7 @@ class HealthTests(RepoTestCase):
 
     # --- roster Skills column (R7) ------------------------------------------------------------
     def test_roster_skills_column_links_the_charter_list(self) -> None:
-        self.set_skills("advisor", ["record-decision", "write-doc", "second-opinion"])
+        self.set_skills("advisor", ["record-decision", "write-doc", "second-opinion", "model-domain"])
         self.set_skills("builder", [])
         self.set_skills("orchestrator", [*self.charter_skills("orchestrator"), "tailor-template", "write-skill", "advisor-partner"])
         self.ok("sync_indexes")
@@ -663,6 +663,7 @@ class HealthTests(RepoTestCase):
         self.assertIn("[`record-decision`](skills/record-decision/SKILL.md)", row)
         self.assertIn("[`write-doc`](skills/write-doc/SKILL.md)", row)
         self.assertIn("[`second-opinion`](skills/second-opinion/SKILL.md)", row)
+        self.assertIn("[`model-domain`](skills/model-domain/SKILL.md)", row)
         self.assertLess(row.index("record-decision"), row.index("write-doc"), "charter order is kept")
         builder = next(r for r in text.splitlines() if r.startswith("| [`builder`]"))
         self.assertTrue(builder.rstrip().endswith("| — |"), builder)

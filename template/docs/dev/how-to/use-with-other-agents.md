@@ -54,7 +54,7 @@ python3 tools/install_skills.py --target opencode --all --project ../my-app
 | `opencode` | `.opencode/skills/<name>/` |
 | `agents` | `.agents/skills/<name>/` |
 
-With the shipped full skill set, `--all` selects `advisor-partner`, `orchestrate-work`, `record-decision`, `second-opinion`, `write-doc` and `write-skill`. The installer includes every skill without `metadata.requires`; add `--include-tracker-bound` to `--all` to include the dependent skills, or use a repeatable `--skill NAME` to copy a specific skill. A tracker-bound skill still needs a project with the work tracker. The [skill schema](../reference/front-matter.md#skills) explains the dependency.
+With the shipped full skill set, `--all` selects `advisor-partner`, `model-domain`, `orchestrate-work`, `record-decision`, `second-opinion`, `write-doc` and `write-skill`. The installer includes every skill without `metadata.requires`; add `--include-tracker-bound` to `--all` to include the dependent skills, or use a repeatable `--skill NAME` to copy a specific skill. A tracker-bound skill still needs a project with the work tracker. The [skill schema](../reference/front-matter.md#skills) explains the dependency.
 
 The installer copies whole folders. An existing destination is skipped with exit 1 unless you pass `--force`, which replaces the folder. A dry run writes nothing and gives the same exit for a would-be skip. Confirm the expected folders after copying and start a fresh client session to try a skill. The [command reference](../reference/commands.md) lists every flag.
 
