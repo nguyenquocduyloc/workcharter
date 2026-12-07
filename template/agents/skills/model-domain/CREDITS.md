@@ -23,8 +23,8 @@ only when it passes three tests. The rest changed for workcharter:
   `GLOSSARY-MAP.md` are dropped.
 - Role routing: in a project with roles, the advisor records settled terms in the `## Terms` section
   of its advisor plan, the brief carries them, and the orchestrator updates the glossary. A research
-  agent proposes outside-to-project term mappings in its research output. Without roles, the skill
-  edits the glossary directly.
+  agent using `research-question` proposes outside-to-project term mappings in its research output.
+  Without roles, the skill edits the glossary directly.
 - Decision records: the upstream `docs/adr/` format is replaced by the project's `record-decision`
   skill, used only when a decision is hard to reverse, surprising without context and the result of a
   real trade-off.

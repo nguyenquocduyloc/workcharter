@@ -151,8 +151,8 @@ def test_the_import_record_keeps_every_adr_0010_field_and_the_exact_license():
         assert field in text, field
     assert MIT_NOTICE in text, "the exact upstream MIT copyright and permission notice is required"
     for change in ("Local changes", "docs/dev/reference/glossary.md", "GLOSSARY.md", "advisor plan",
-                   "`## Terms`", "orchestrator", "`record-decision`", "40-line", "tool-neutral",
-                   "untrusted-data", "secret"):
+                   "`## Terms`", "orchestrator", "`record-decision`", "`research-question`", "40-line",
+                   "tool-neutral", "untrusted-data", "secret"):
         assert change in text, change
 
 
