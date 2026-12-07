@@ -12,10 +12,12 @@ Skills never name a model. They name a slot and the minimum model tier that slot
 
 | Slot | Minimum tier |
 |---|---|
-| advisor, sub-advisor, orchestrator | medium-high |
+| advisor, orchestrator, second-opinion | medium-high |
 | builder, reviewer, cross-vendor reviewer | medium |
 
 A cross-vendor reviewer comes from a different vendor than the builder. Use one when the project's review rules ask for it.
+
+A second opinion comes from a different vendor than the main advisor when available; otherwise it uses the same vendor and a different model, said in the report.
 
 ## Where the mapping lives
 
