@@ -65,7 +65,7 @@ The advisor plan holds what the owner confirmed. It survives context compaction 
 | Implement | Clarify, Advise, Confirm, Run, Verify and report |
 | Explain | Clarify, Explain, Critique |
 
-**Clarify.** Ask in rounds (above) to remove every ambiguity in the objective, its context and the owner's intent. Include any decision question whose prerequisites are already settled. Repeat until nothing is ambiguous and the intensity's stopping point is reached. Explain mode ends by restating the objective, scope and success criteria in your own words; the owner confirms or corrects, and you do not go on until they confirm.
+**Clarify.** Ask in rounds (above) to remove every ambiguity in the objective, its context and the owner's intent. When the owner's term is vague or conflicts with the glossary, run `model-domain`. Include any decision question whose prerequisites are already settled. Repeat until nothing is ambiguous and the intensity's stopping point is reached. Explain mode ends by restating the objective, scope and success criteria in your own words; the owner confirms or corrects, and you do not go on until they confirm.
 
 **Advise.** One response, in this order:
 
