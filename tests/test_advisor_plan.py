@@ -14,7 +14,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = "template/agents/skills/advisor-partner/"
 SECTIONS = ["Objective", "Outcome picture", "Clarifications", "Terms", "Decisions", "Advisor-decided", "Sources", "Scope",
-            "Non-goals", "Success criteria", "Implementation", "Todo", "UNCONFIRMED points",
+            "Non-goals", "Success criteria", "Implementation", "Resume", "Todo", "UNCONFIRMED points",
             "Risks accepted and disagreements"]
 FRONT_MATTER = ["title", "status", "mode", "intensity", "created", "updated", "items"]
 
@@ -161,7 +161,8 @@ def test_the_advisor_asks_the_two_open_outcome_questions_at_their_moments():
     modes = read(SKILL + "references/modes.md")
     section = " ".join(modes.split("## Questions and rounds", 1)[1].split("## Before you recommend", 1)[0].split())
     has(section, r"\*\*Open\*\* \(the advisor only, not a third kind for every role\).*"
-                  r"two fixed questions about the outcome.*no readings and no recommendation.*owner's answers verbatim")
+                  r"two fixed questions about the outcome.*no readings, no recommendation and no marker.*"
+                  r"owner's answers verbatim")
     has(section, r"purpose question.*\"When this is done, what will you use it for, and what tells you it succeeded\?\".*"
                  r"first Clarify round")
     has(section, r"picture question.*\"Now that the decisions are made, what does the finished result look like to you\?\".*"
@@ -214,10 +215,10 @@ def test_step_7_leaves_the_criteria_to_spawning_and_the_advisor_reads_its_plans(
                 "small work", "medium work", "large work"):
         assert old not in skill, old
     has(step7, r"three ways.*do it yourself.*orchestrate it yourself.*delegate to an orchestrator.*"
-                r"Name the way and why in the Implementation section of the Confirm statement.*"
+                r"Name the way and why in the Implementation section.*"
                 r"Move only up, with a one-line notice.*Whoever builds, you included, never reviews above Tier 0.*"
-                r"Do not spawn a builder for work you can do yourself.*"
-                r"The criteria for the three ways.*\[spawning\]\(references/spawning\.md\)")
+                r"never spawn a builder for what you can do yourself.*"
+                r"Criteria: \[spawning\]\(references/spawning\.md\)")
     charter = read("template/agents/roles/advisor/ROLE.md")
     reads = re.search(r"^reads: \[(.*)\]$", charter, re.M)
     assert reads, "the advisor charter has no reads list"
@@ -229,7 +230,10 @@ def test_every_file_that_restates_how_to_ask_points_to_the_one_statement():
     has(protocol, r"Two kinds of question This section is the one statement of the rules")
     has(protocol, r"readings as a\), b\), c\).*I read it as b.*No recommendation")
     has(protocol, r"owner-decision filter.*changes the goal.*one-way or costly.*facts only the human has.*accepted ADR")
-    has(protocol, r"list of at most 3 options, no icons.*recommendation on the recommended option")
+    has(protocol, r"closed marker list, at the start of the line only, with no other emoji.*"
+                  r"`❓` a clarifying question.*`✅` the recommended option.*`❌` only a \"do not do this\" verdict.*"
+                  r"never an option.*`⚠️` followed by `Risk:` or `UNCONFIRMED:`.*Open questions carry no marker")
+    has(protocol, r"list of at most 3 options.*recommendation on the recommended option itself \(`✅`\)")
     has(protocol, r"Exactly one reading is left.*`UNCONFIRMED`.*evidence")
     has(protocol, r"`--recommended` holds the reading you lean to.*decision question it holds the recommendation")
     jinja = flat("template/AGENTS.md.jinja")
@@ -268,8 +272,9 @@ def test_stops_and_confirm_let_the_draft_plan_exist_before_confirm_and_list_unco
     has(modes, r"Every mode with this phase stops here: Implement starts no work and Brief writes no brief before "
                r"acceptance \(the draft plan is kept meanwhile\)")
     assert "Brief writes nothing before Confirm" not in modes
-    has(skill, r"Brief and Implement keep the draft plan updated every round.*Implement starts no work.*Brief writes "
-               r"the receiving agent's brief.*only after the owner accepts")
+    has(skill, r"Implement starts no work and Brief writes no brief")
+    has(modes, r"first answer and update it every round.*Implement starts no work and Brief writes no brief before "
+               r"acceptance \(the draft plan is kept meanwhile\)")
     has(modes, r"Every mode with this phase \(Advise, Brief, Implement\) lists the confirmed decisions, the "
                r"Advisor-decided choices.*every `UNCONFIRMED` point")
     has(modes, r"Brief and Implement also list scope and non-goals and success criteria")
@@ -344,11 +349,11 @@ def test_the_advisor_grounds_step_five_and_judges_worth_in_step_six():
     steps = text.split("## Steps", 1)[1].split("## Verify", 1)[0].splitlines()
     step5 = next(line for line in steps if line.startswith("5. "))
     step6 = next(line for line in steps if line.startswith("6. "))
-    has(step5, r"ground every recommendation.*Before you recommend.*owner only about intent.*"
-               r"choices that pass the owner-decision filter.*Advisor-decided")
+    has(step5, r"ground every recommendation.*Before you recommend.*ask only about intent and owner-filter "
+               r"choices.*Advisor-decided")
     has(step6, r"worth doing.*stop a harmful one until the owner accepts the named risk.*acceptance settles the risk "
-               r"only.*breaks a hard rule or an accepted ADR still needs its normal change.*review and merge gate.*"
-               r"pause a part that is not worth doing.*owner decides the rest.*full statement is "
+               r"only.*a broken hard rule or accepted ADR still needs its normal change.*review and merge gate.*"
+               r"pause a part not worth doing.*owner decides the rest.*full rule: "
                r"`agents/protocols/escalation\.md` \"Worth and pushback\"")
     has(text.split("## Stop and ask", 1)[1], r"An idea looks wrong.*Worth and pushback")
 
@@ -397,9 +402,9 @@ def test_the_advisor_installed_alone_holds_the_grounding_steps_and_the_stop_rule
     skill = (advisor / "SKILL.md").read_text(encoding="utf-8")
     step6 = next(line for line in skill.splitlines() if line.startswith("6. "))
     has(step6, r"stop a harmful one until the owner accepts the named risk in their own words, recorded verbatim.*"
-               r"acceptance settles the risk only: a change that breaks a hard rule or an accepted ADR still needs its "
-               r"normal change and the review and merge gate.*never do one harmful beyond the project.*"
-               r"pause a part that is not worth doing.*owner decides the rest.*"
+               r"acceptance settles the risk only: a broken hard rule or accepted ADR still needs its "
+               r"normal change and the review and merge gate.*never do harm beyond the project.*"
+               r"pause a part not worth doing.*owner decides the rest.*"
                r"`agents/protocols/escalation\.md` \"Worth and pushback\"")
     assert len(skill.split("---", 2)[2].strip().splitlines()) <= 40, "the skill body stays at or under 40 lines"
 
