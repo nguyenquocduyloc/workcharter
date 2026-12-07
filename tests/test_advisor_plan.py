@@ -163,7 +163,7 @@ def test_the_advisor_asks_the_two_open_outcome_questions_at_their_moments():
     section = " ".join(modes.split("## Questions and rounds", 1)[1].split("## Before you recommend", 1)[0].split())
     has(section, r"\*\*Open\*\* \(the advisor only, not a third kind for every role\).*"
                   r"two fixed questions about the outcome.*no readings, no recommendation and no marker.*"
-                  r"owner's answers verbatim")
+                  r"user's answers verbatim")
     has(section, r"purpose question.*\"When this is done, what will you use it for, and what tells you it succeeded\?\".*"
                  r"first Clarify round")
     has(section, r"picture question.*\"Now that the decisions are made, what does the finished result look like to you\?\".*"
@@ -177,7 +177,7 @@ def test_every_mode_keeps_a_plan_and_explain_has_its_own_two_moments():
     assert "Advise, Brief and Implement create one" not in section
     assert "Explain does not" not in section
     has(section, r"Every mode creates one, Explain included")
-    has(section, r"`confirmed` \(the owner accepted the Confirm statement; in Explain, confirmed the restated "
+    has(section, r"`confirmed` \(the user accepted the Confirm statement; in Explain, confirmed the restated "
                   r"objective\), then `done` \(.*; in Explain, the Critique is delivered\)")
     dod = modes.split("## Definition of Done", 1)[1]
     has(dod, r"Explain:.*confirmed the restated objective.*critique is delivered.*advisor plan is `done`")
@@ -186,10 +186,10 @@ def test_every_mode_keeps_a_plan_and_explain_has_its_own_two_moments():
 
 def test_the_skill_says_the_method_is_not_overhead_and_confirm_is_the_one_gate():
     skill = flat(SKILL + "SKILL.md")
-    has(skill, r"The owner chose this skill.*rounds and stops are the method, not overhead.*"
-               r"Confirm is the only point where the owner checks that you understood the objective.*"
+    has(skill, r"The user chose this skill.*rounds and stops are the method, not overhead.*"
+               r"Confirm is the only point where the user checks that you understood the objective.*"
                r"never shorten a round or skip Confirm to save time.*"
-               r"saving the owner's time means not asking what you can decide")
+               r"saving the user's time means not asking what you can decide")
     body = read(SKILL + "SKILL.md").split("---", 2)[2]
     assert len(body.strip().splitlines()) <= 40, "the skill body stays at or under 40 lines (skill-size)"
 
@@ -197,7 +197,7 @@ def test_the_skill_says_the_method_is_not_overhead_and_confirm_is_the_one_gate()
 def test_confirm_restates_both_outcome_answers():
     modes = flat(SKILL + "references/modes.md")
     confirm = modes.split("**Confirm.**", 1)[1].split("**Write the brief", 1)[0]
-    has(confirm, r"restates the owner's answers to the two open outcome questions")
+    has(confirm, r"restates the user's answers to the two open outcome questions")
 
 
 def test_the_spawning_reference_moves_the_way_to_the_confirm_statement_and_cuts_briefs_from_the_plan():
@@ -269,7 +269,7 @@ def test_stops_and_confirm_let_the_draft_plan_exist_before_confirm_and_list_unco
     skill = flat(SKILL + "SKILL.md")
     assert "Brief and Implement keep the draft advisor plan updated every round" not in modes
     assert "Implement starts no work before Confirm is accepted" not in modes
-    assert "Brief writes the receiving agent's brief only after the owner accepts Confirm" not in modes
+    assert "Brief writes the receiving agent's brief only after the user accepts Confirm" not in modes
     has(modes, r"Every mode with this phase stops here: Implement starts no work and Brief writes no brief before "
                r"acceptance \(the draft plan is kept meanwhile\)")
     assert "Brief writes nothing before Confirm" not in modes
@@ -352,9 +352,9 @@ def test_the_advisor_grounds_step_five_and_judges_worth_in_step_six():
     step6 = next(line for line in steps if line.startswith("6. "))
     has(step5, r"ground every recommendation.*Before you recommend.*ask only about intent and owner-filter "
                r"choices.*Advisor-decided")
-    has(step6, r"worth doing.*stop a harmful one until the owner accepts the named risk.*acceptance settles the risk "
+    has(step6, r"worth doing.*stop a harmful one until the user accepts the named risk.*acceptance settles the risk "
                r"only.*a broken hard rule or accepted ADR still needs its normal change.*review and merge gate.*"
-               r"pause a part not worth doing.*owner decides the rest.*full rule: "
+               r"pause a part not worth doing.*user decides the rest.*full rule: "
                r"`agents/protocols/escalation\.md` \"Worth and pushback\"")
     has(text.split("## Stop and ask", 1)[1], r"An idea looks wrong.*Worth and pushback")
 
@@ -402,10 +402,10 @@ def test_the_advisor_installed_alone_holds_the_grounding_steps_and_the_stop_rule
     has(grounding, r"Prior art\..*Judge\..*do nothing.*baseline.*Confidence\..*high, medium or low.*Docs\..*pinned")
     skill = (advisor / "SKILL.md").read_text(encoding="utf-8")
     step6 = next(line for line in skill.splitlines() if line.startswith("6. "))
-    has(step6, r"stop a harmful one until the owner accepts the named risk in their own words, recorded verbatim.*"
+    has(step6, r"stop a harmful one until the user accepts the named risk in their own words, recorded verbatim.*"
                r"acceptance settles the risk only: a broken hard rule or accepted ADR still needs its "
                r"normal change and the review and merge gate.*never do harm beyond the project.*"
-               r"pause a part not worth doing.*owner decides the rest.*"
+               r"pause a part not worth doing.*user decides the rest.*"
                r"`agents/protocols/escalation\.md` \"Worth and pushback\"")
     assert len(skill.split("---", 2)[2].strip().splitlines()) <= 40, "the skill body stays at or under 40 lines"
 
@@ -415,7 +415,7 @@ def test_the_plan_records_sources_confidence_and_accepted_risks():
     has(text, r"## Sources.*Entity \| Source \| Date \| Version")
     decisions = next(line for line in text.splitlines() if line.startswith("| Id | Question | Choice"))
     has(decisions, r"Confidence")
-    has(text, r"## Risks accepted and disagreements.*Id \| Risk or disagreement \| The owner's words \(verbatim\)")
+    has(text, r"## Risks accepted and disagreements.*Id \| Risk or disagreement \| The user's words \(verbatim\)")
 
 
 def test_research_question_names_the_documented_version_and_treats_pages_as_data():

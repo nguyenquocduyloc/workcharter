@@ -9,20 +9,20 @@ items: []
 ---
 # Advisor plan: <short title>
 
-The advisor plan records what the owner confirmed. It is not an item's `plan.md` (the orchestrator's plan for that item). Status `draft` is not a grant: nobody builds from it; set `confirmed` when the owner accepts the Confirm statement and `done` when the work is delivered (in Explain, the confirmed objective and the delivered Critique). Owner answers are word for word: a summary is not their words. Never copy a secret or private personal data: keep the decision-bearing part and mark `[omitted: <kind>]` (`agents/protocols/escalation.md`, "Recording an answer"). File: `work/plans/<YYYY-MM-DD>-<slug>.md`.
+The advisor plan records what the user confirmed. It is not an item's `plan.md` (the orchestrator's plan for that item). Status `draft` is not a grant: nobody builds from it; set `confirmed` when the user accepts the Confirm statement and `done` when the work is delivered (in Explain, the confirmed objective and the delivered Critique). User answers are word for word: a summary is not their words. Never copy a secret or private personal data: keep the decision-bearing part and mark `[omitted: <kind>]` (`agents/protocols/escalation.md`, "Recording an answer"). File: `work/plans/<YYYY-MM-DD>-<slug>.md`.
 
 ## Objective
-<The owner's words, quoted.>
+<The user's words, quoted.>
 
 ## Outcome picture
-The owner's answers to the two open outcome questions, recorded verbatim.
+The user's answers to the two open outcome questions, recorded verbatim.
 Purpose: <what they will use it for, and what tells them it succeeded>
 Picture: <what the finished result looks like>
 
 ## Clarifications
-| Id | Question | Owner's answer (verbatim) |
+| Id | Question | User's answer (verbatim) |
 |---|---|---|
-| <A1> | <question and its readings a), b), c)> | <the owner's words> |
+| <A1> | <question and its readings a), b), c)> | <the user's words> |
 
 ## Terms
 Settled terms to carry to the orchestrator, who owns the glossary. One row per term; meanings only, no implementation detail.
@@ -33,10 +33,10 @@ Settled terms to carry to the orchestrator, who owns the glossary. One row per t
 ## Decisions
 | Id | Question | Choice | Rejected (why) | Reasons | Lens | Confidence | Consequence |
 |---|---|---|---|---|---|---|---|
-| <B1> | <question> | <the owner's choice> | <the options not chosen, and why> | <why> | <Evaluation Lens in one line> | <high, medium or low, and what would settle it> | <what it commits the project to> |
+| <B1> | <question> | <the user's choice> | <the options not chosen, and why> | <why> | <Evaluation Lens in one line> | <high, medium or low, and what would settle it> | <what it commits the project to> |
 
 ## Advisor-decided
-Choices the advisor made because they failed the owner-decision filter; the owner may veto any at Confirm.
+Choices the advisor made because they failed the owner-decision filter; the user may veto any at Confirm.
 - <choice and reason>
 
 ## Sources
@@ -55,7 +55,7 @@ The entities every recommendation rests on: source and version each covers.
 1. <criterion>. Check: `<command>`. Expected: <result>.
 
 ## Implementation
-The owner's choices from the Confirm statement's last section: mode, way, models, merge.
+The user's choices from the Confirm statement's last section: mode, way, models, merge.
 - <choice>
 
 ## Resume
@@ -65,7 +65,7 @@ Point to files, never copy; no secrets; mark any omission `[omitted: <kind>]`.
 - Open questions: <id, date asked, wording; or "none">
 - Next question or step: <what comes next>
 - In flight: <pointers only: pull requests, branches, agents, briefs>
-- If/then: <if the owner answers X, then do Y>
+- If/then: <if the user answers X, then do Y>
 
 ## Todo
 - [ ] <task> (<item id or pull request link>)
@@ -74,7 +74,7 @@ Point to files, never copy; no secrets; mark any omission `[omitted: <kind>]`.
 - <point, its evidence and who must confirm it; or "none">
 
 ## Risks accepted and disagreements
-Each risk the owner accepted, or verdict they overrode, in their words.
-| Id | Risk or disagreement | The owner's words (verbatim) |
+Each risk the user accepted, or verdict they overrode, in their words.
+| Id | Risk or disagreement | The user's words (verbatim) |
 |---|---|---|
-| <R1> | <the named risk or the disagreement> | <the owner's words, or `[omitted: <kind>]`> |
+| <R1> | <the named risk or the disagreement> | <the user's words, or `[omitted: <kind>]`> |

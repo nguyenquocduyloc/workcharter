@@ -1,0 +1,47 @@
+"""The shipped skills speak of the user, not the owner, except for named policy terms.
+
+Reads the template directly; generates nothing. The helpers follow `tests/test_advisor_plan.py`.
+"""
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ADVISOR = "template/agents/skills/advisor-partner/"
+BRIDGE = "the user (in a workcharter project, the owner)"
+DESCRIPTION = ("Your senior advisor and thinking partner. Grills you gently, in rounds, until the goal is clear; "
+               "then, in the mode you choose, recommends a next step, explains and critiques, writes a "
+               "self-contained brief for another agent, or does the work, itself or through other agents, and "
+               "checks the result. Runs only when you start it.")
+ALLOWED = (BRIDGE, "owner-decision filter", "owner-filter", "project's ambitious owner", "`owner`")
+FILES = [
+    *sorted((ROOT / ADVISOR).rglob("*.md")),
+    ROOT / "template/agents/skills/research-question/SKILL.md",
+    *sorted((ROOT / "template/agents/skills/write-skill").rglob("*.md")),
+    ROOT / "template/agents/skills/orchestrate-work/assets/builder-brief.md",
+    ROOT / "template/agents/skills/orchestrate-work/assets/reviewer-brief.md",
+]
+
+
+def test_the_advisor_description_is_the_new_user_facing_one():
+    front = (ROOT / ADVISOR / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[1]
+    description = next(line for line in front.splitlines() if line.startswith("description: "))
+    assert description == "description: " + DESCRIPTION
+
+
+def test_the_advisor_first_paragraph_carries_the_vocabulary_bridge():
+    body = (ROOT / ADVISOR / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[2].strip()
+    opening = next(paragraph for paragraph in body.split("\n\n") if not paragraph.startswith("#"))
+    assert BRIDGE in " ".join(opening.split())
+
+
+def test_every_remaining_owner_mention_is_an_allowed_term():
+    hits = []
+    for path in FILES:
+        text = path.read_text(encoding="utf-8")
+        for number, line in enumerate(text.splitlines(), 1):
+            stripped = line
+            for allowed in ALLOWED:
+                stripped = stripped.replace(allowed, "")
+            if re.search(r"owner", stripped, re.I):
+                hits.append(f"{path.relative_to(ROOT).as_posix()}:{number}: {line.strip()}")
+    assert not hits, "\n".join(hits)
