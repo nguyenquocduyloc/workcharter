@@ -49,3 +49,17 @@ Pending harness and operations work that is decided in principle and not yet sch
 **Why it matters.** A stale branch and worktree invite work on a replaced change and clutter every local checkout. The Dependabot bump should be reviewed before it drifts further, and the release notes are published from that file, so a wrong path or a missing reference reaches readers.
 
 **First step.** Confirm that the branch and worktree hold nothing unique, then delete both locally. Review #62 at Tier 2, check the pinned SHA and both workflow copies, and merge it through the guard. Optionally, correct the two maintainer-only lines in the same pass without changing the published section.
+
+## Minor review findings left open in v0.7.0
+
+**Problem.** The Tier 2 reviewers passed #86, #89 and #90 with non-blocking minor findings that were neither fixed nor filed:
+- #86, `template/agents/skills/advisor-partner/references/spawning.md`: the parenthetical "with the user's own words, minus any `[omitted: <kind>]` content" now follows the `## Terms` section instead of Clarifications, so it reads as if Terms holds verbatim quotes. Move the Terms item after the parenthetical and loosen the regex in `tests/test_model_domain.py`.
+- #86, `tests/test_model_domain.py`: the tool-neutrality and link test reads only `SKILL.md` and `references/*.md`, so it skips the shipped `CREDITS.md`; the "six disciplines in order" test checks that each step exists but not their order.
+- #89, `template/agents/skills/advisor-partner/CREDITS.md`: "this folder is rewritten for workcharter" suggests an adaptation, but the credit is for inspiration only ("written for workcharter"). `tests/test_collaborator_and_credits.py` checks that a relative link stays inside the folder, not that its target exists.
+- #90, `template/agents/skills/orchestrate-work/references/briefs.md`: "Cap the rounds" names no number or way to choose one, and the scratch-copy rule does not say to remove the copy afterwards.
+- #90, `tests/test_test_pr_guidance.py`: the pull request template checks match substrings, so they still pass if the `Door type:` and `Blast radius:` prompt lines or the checkbox syntax are removed.
+- #90, this file: "Post-v0.6.0 repository housekeeping" says the v0.6.0 notes are published from the lines it wants corrected, but those lines are in the unpublished maintainer section.
+
+**Why it matters.** Each is small, but together they leave wording that misleads an agent reading the skill and tests that would not catch a regression in the rule they pin.
+
+**First step.** One Tier 2 pull request (it touches `template/agents/`) with the exact fixes the reviewers gave, and a test that fails on `main` for each test gap.
