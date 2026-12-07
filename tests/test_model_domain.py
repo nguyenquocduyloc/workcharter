@@ -100,9 +100,9 @@ def test_the_skill_routes_every_settled_term_through_k1():
     text = flat(SKILL + "SKILL.md")
     has(text, r"`docs/dev/reference/glossary\.md`.*workcharter project.*otherwise `GLOSSARY\.md` at the "
                r"repository root.*create the file lazily")
-    has(text, r"With roles, the glossary belongs to the orchestrator.*As the advisor, record settled terms in "
-               r"the `## Terms` section of your advisor plan.*the brief carries them to the orchestrator, "
-               r"who updates the glossary")
+    has(text, r"With roles, the glossary belongs to the orchestrator.*the advisor records settled terms in "
+               r"the `## Terms` section of its advisor plan.*the brief carries them.*the orchestrator updates "
+               r"the glossary")
     has(text, r"A research agent proposes outside-to-project term mappings in its research output")
     has(text, r"Without roles, installed standalone, edit the glossary directly")
     has(text, r"Glossary rows hold meanings only: no implementation detail, specs or scratch notes")

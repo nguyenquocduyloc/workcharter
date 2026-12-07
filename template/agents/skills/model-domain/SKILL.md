@@ -13,7 +13,7 @@ Build the project's domain language actively while you design, research or read.
 4. Cross-check the user's description against the code. Surface every contradiction and ask which is right.
 5. Record each settled term at once; do not batch them.
    - Project glossary: `docs/dev/reference/glossary.md` in a workcharter project, otherwise `GLOSSARY.md` at the repository root. Create the file lazily when the first term settles.
-   - With roles, the glossary belongs to the orchestrator. As the advisor, record settled terms in the `## Terms` section of your advisor plan, and the brief carries them to the orchestrator, who updates the glossary. A research agent proposes outside-to-project term mappings in its research output.
+   - With roles, the glossary belongs to the orchestrator: the advisor records settled terms in the `## Terms` section of its advisor plan and the brief carries them; the orchestrator updates the glossary. A research agent proposes outside-to-project term mappings in its research output.
    - Without roles, installed standalone, edit the glossary directly.
    - Glossary rows hold meanings only: no implementation detail, specs or scratch notes.
 6. Offer a decision record sparingly, only when all three hold: the choice is hard to reverse, surprising without context, and the result of a real trade-off. Use `record-decision`; never start a separate `docs/adr/` format when it applies.
