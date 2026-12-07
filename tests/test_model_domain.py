@@ -159,7 +159,7 @@ def test_the_import_record_keeps_every_adr_0010_field_and_the_exact_license():
 def test_the_advisor_clarify_phase_and_plan_carry_terms():
     modes = read("template/agents/skills/advisor-partner/references/modes.md")
     clarify = modes.split("**Clarify.**", 1)[1].split("**Advise.**", 1)[0]
-    has(clarify, r"term is vague or conflicts with the glossary, run `model-domain`")
+    has(clarify, r"user's term is vague or conflicts with the glossary, run `model-domain`")
     plan = read("template/agents/skills/advisor-partner/assets/plan.md")
     assert "## Terms" in plan
     assert "| Term | Meaning | Source answer id |" in plan
@@ -170,14 +170,15 @@ def test_the_advisor_clarify_phase_and_plan_carry_terms():
 def test_the_brief_carries_the_plans_terms():
     spawning = read("template/agents/skills/advisor-partner/references/spawning.md")
     briefs = spawning.split("## Briefs", 1)[1].split("## Escalation", 1)[0]
-    has(briefs, r"cut it from the confirmed advisor plan.*confirmed Decisions, Clarifications and settled Terms")
+    has(briefs, r"cut it from the confirmed advisor plan.*confirmed Decisions and Clarifications, "
+                r"the `## Terms` section")
     has(briefs, r"cite the plan as the source")
 
 
 def test_research_maps_outside_vocabulary_onto_project_terms():
     text = flat("template/agents/skills/research-question/SKILL.md")
     has(text, r"outside docs use a different word for a project term.*map it to the project's term with "
-               r"`model-domain`.*propose the glossary row in your output")
+               r"`model-domain`.*propose glossary rows in your output")
     body = read("template/agents/skills/research-question/SKILL.md").split("---", 2)[2]
     assert len(body.strip().splitlines()) <= 40, "the research skill body stays at or under 40 lines"
 
