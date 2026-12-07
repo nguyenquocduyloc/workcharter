@@ -32,4 +32,4 @@ A spawned agent reports to its parent instead of asking the owner (`agents/proto
 
 ## Second opinion
 
-When the user asks, or before a recommendation on a one-way or costly decision, spawn a fresh session that runs `second-opinion`. Give it the question, the options, the relevant excerpt of the advisor plan and the facts already verified. Use a model from a different vendor when available; otherwise use the same vendor and a different model, and say so in the report. Its answer is advice you weigh, not a decision.
+When the user asks, or before a recommendation on a one-way or costly decision, spawn a fresh session that runs `second-opinion`. Give it the question, the options, the relevant excerpt of the advisor plan (never a secret or private data) and the facts already verified. Use a model from a different vendor when available; otherwise use the same vendor and a different model, and say so in the report. Its answer is advice you weigh, not a decision.

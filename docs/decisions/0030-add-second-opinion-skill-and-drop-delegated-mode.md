@@ -2,7 +2,7 @@
 title: Add a second-opinion skill and drop delegated mode
 type: decision
 status: accepted
-summary: The advisor can ask a fresh, cross-vendor session for an independent second opinion judged through the Evaluation Lens, and delegated mode is removed so design decisions stay with the user and the advisor; a breaking change for generated projects.
+summary: The advisor can ask a fresh, cross-vendor session for an independent second opinion judged through the Evaluation Lens, and delegated mode is removed; a breaking change for generated projects.
 date: 2026-12-07
 decision_makers: human
 supersedes: []
@@ -32,8 +32,9 @@ itself. No shipped skill offered it.
 - One fact lives in one place. The advisor's method stays in `advisor-partner`; the second opinion gets its
   own skill; the Evaluation Lens has one source and one byte-identical copy where portability requires it.
 - A skill installed alone must work: it can link only inside its own folder, and it names outside files in
-  backticks ([ADR 0005](0005-keep-the-harness-tool-neutral.md)).
-- The template is tool-neutral. No skill under `template/` names a tool, a vendor or a model.
+  backticks ([ADR 0009](0009-declare-skill-dependencies-for-standalone-installation.md)).
+- The template is tool-neutral ([ADR 0005](0005-keep-the-harness-tool-neutral.md)). No skill under `template/`
+  names a tool, a vendor or a model.
 - The advisor's always-loaded set pays for every word in every session; the skill body stays near 30 lines
   and the method detail lives in the skill's `references/`.
 
@@ -93,9 +94,10 @@ section from `modes.md` and compares the bytes, so an edit to one without the ot
 
 ### Tests
 
-`tests/test_second_opinion.py` pins the skill's front matter, its body limit, its return format, the Lens
-copy, the absence of delegated mode and the sub-advisor across `template/agents/`, the slot in both model
-tables, the advisor charter's skill list, and this record's index row.
+`tests/test_second_opinion.py` pins the skill's front matter, its body limit, its return format, the
+untrusted-data and secret boundary, the Lens copy, the absence of delegated mode and the sub-advisor across
+`template/agents/`, the slot in both model tables, the advisor charter's skill list, and this record's index
+row.
 
 ### What this record changes
 
@@ -114,8 +116,8 @@ the user are unchanged.
 - Bad: this is a breaking change for generated projects. `copier update` rewrites the advisor skill,
   `references/spawning.md` and `references/models.md`, the advisor charter and `agents/models.md`, and adds the
   `second-opinion` skill folder. A project that edited those files resolves the conflicts by hand.
-- Bad: a second opinion costs a session and its tokens. The skill is not always loaded, so the cost falls
-  only on the decisions that ask for it.
+- Bad: a second opinion costs a separate session and its tokens when requested. Adapters that preload the
+  advisor's listed skills also load this skill at advisor startup.
 - Bad: the same-vendor fallback is weaker than a cross-vendor check; the report must say when it was used,
   and the user decides whether to wait for another vendor.
 
