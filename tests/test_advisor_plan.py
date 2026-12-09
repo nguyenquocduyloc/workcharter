@@ -235,7 +235,7 @@ def test_every_file_that_restates_how_to_ask_points_to_the_one_statement():
     has(protocol, r"closed marker list, at the start of the line only, with no other emoji.*"
                   r"`❓` a clarifying question.*`✅` the recommended option.*`❌` only a \"do not do this\" verdict.*"
                   r"never an option.*`⚠️` followed by `Risk:` or `UNCONFIRMED:`.*Open questions carry no marker")
-    has(protocol, r"single-choice question offers at most 3.*multi-select question.*at most 6.*B2 a,c.*"
+    has(protocol, r"single-choice question offers at most 3.*multi-select.*at most 6.*B2 a,c.*"
                   r"recommended option `✅ a\) \(Recommended\) <option>`.*`❌ Advise against: <verdict>`")
     has(protocol, r"Exactly one reading is left.*`UNCONFIRMED`.*evidence")
     has(protocol, r"`--recommended` holds the reading you lean to.*decision question it holds the recommendation")

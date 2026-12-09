@@ -39,6 +39,7 @@ B2. Decide (pick any): Which checks should the release gate run?
 ✅ a) (Recommended) Unit tests: fast, catches regressions.
 b) Lint: cheap.
 ❌ Advise against: A full end-to-end suite on every push; too slow for the gate.
+I answer B2 a,c.
 ```
 
 ## Before you recommend

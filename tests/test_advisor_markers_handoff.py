@@ -62,6 +62,7 @@ def test_the_modes_examples_show_the_type_labels_and_the_recommended_text():
     assert re.search(r"^✅ a\) \(Recommended\) One file at the repo root", modes, re.M), \
         "the recommended option starts with ✅ and says (Recommended)"
     assert re.search(r"^❌ Advise against: ", modes, re.M), "the verdict carries its label"
+    assert re.search(r"^I answer B2 a,c\.$", modes, re.M), "the multi-select answer uses letters"
     assert not re.search(r"^✅ b\)", modes, re.M), "the other option stays unmarked"
     assert "(recommended)" not in modes, "the old inline label is gone"
 
@@ -70,8 +71,8 @@ def test_the_protocol_states_the_type_labels_the_caps_and_the_verdict():
     protocol = flat(PROTOCOL)
     has(protocol, r"one-word type label right after its id, in the user's language, not bold: "
                   r"`❓ A1\. Clarify: <question>`, `B1\. Decide: <question>`")
-    has(protocol, r"plain list of lettered options")
-    has(protocol, r"single-choice question offers at most 3; a multi-select question says "
+    has(protocol, r"plain list of lettered options, never numbered")
+    has(protocol, r"single-choice question offers at most 3; a multi-select says "
                   r"`B2\. Decide \(pick any\):`, offers at most 6 and takes letters \(\"B2 a,c\"\), "
                   r"splitting beyond 6")
     has(protocol, r"`✅ a\) \(Recommended\) <option>`")
