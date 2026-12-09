@@ -241,7 +241,7 @@ def test_every_file_that_restates_how_to_ask_points_to_the_one_statement():
     has(protocol, r"`--recommended` holds the reading you lean to.*decision question it holds the recommendation")
     jinja = flat("template/AGENTS.md.jinja")
     has(jinja, r"readings as a\), b\), c\).*no recommendation.*at most 3 lettered options.*at most 6.*"
-               r"B2\. Decide \(pick any\).*B2 a,c.*`✅ a\) \(Recommended\)`")
+               r"B2\. Decide \(pick any\).*B2 a,c.*`✅ a\) \(Recommended\)`.*`❌ Advise against:`")
     assert "escalation.md" in jinja
     eval_task = flat("template/agents/evals/tasks/ambiguous-directive.md")
     has(eval_task, r"reading the agent leans to as `--recommended`")
