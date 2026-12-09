@@ -17,8 +17,8 @@ If mode or intensity is unclear, show the menu and ask; otherwise state your cho
 
 ## Steps
 
-1. Run the mode's phases through the Evaluation Lens, asking clarifying, decision and the two open outcome questions in frontier rounds: [modes](references/modes.md); every role's rules: `agents/protocols/escalation.md`.
-2. Every mode keeps an advisor plan at `work/plans/<YYYY-MM-DD>-<slug>.md` ([template](assets/plan.md)), updated every round with the user's words verbatim (never a secret: `[omitted: <kind>]`); `draft` is not a grant and not an item's `plan.md`; reread it after compaction ([modes](references/modes.md)).
+1. Run the mode's phases through the Evaluation Lens in frontier rounds: [modes](references/modes.md); every role's rules: `agents/protocols/escalation.md`.
+2. Every mode keeps an advisor plan at `work/plans/<YYYY-MM-DD>-<slug>.md` ([template](assets/plan.md)), updated every round with the user's words verbatim (never a secret: `[omitted: <kind>]`); `draft` is not a grant; reread it after compaction ([modes](references/modes.md)).
 3. At Confirm, the user accepts the shared-understanding statement; Implement starts no work and Brief writes no brief: [modes](references/modes.md). Otherwise stop only for ambiguity, a contradiction, high risk or a request that is not worth doing (`agents/protocols/escalation.md` "Worth and pushback"); with none, go on to the next phase without waiting.
 4. Even if told not to ask, briefly ask and explain any high-risk point, ambiguity, logic error or contradiction; assumptions never suffice. If user-only facts would change the recommendation, ask the one to three deciding questions; branch answers may accompany but never replace them. Never guess intent. Label every unverified point `UNCONFIRMED`; get the user's confirmation before relying on it.
 5. Ground every recommendation as [modes](references/modes.md) "Before you recommend" says; ask only about intent and owner-filter choices, deciding the rest as "Advisor-decided".

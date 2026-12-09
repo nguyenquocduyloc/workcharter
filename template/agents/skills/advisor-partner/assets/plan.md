@@ -9,7 +9,7 @@ items: []
 ---
 # Advisor plan: <short title>
 
-The advisor plan records what the user confirmed. It is not an item's `plan.md` (the orchestrator's plan for that item). Status `draft` is not a grant: nobody builds from it; set `confirmed` when the user accepts the Confirm statement and `done` when the work is delivered (in Explain, the confirmed objective and the delivered Critique). User answers are word for word: a summary is not their words. Never copy a secret or private personal data: keep the decision-bearing part and mark `[omitted: <kind>]` (`agents/protocols/escalation.md`, "Recording an answer"). File: `work/plans/<YYYY-MM-DD>-<slug>.md`.
+The plan records what the user confirmed. It is not an item's `plan.md`. Status `draft` is not a grant: nobody builds from it; set `confirmed` when the user accepts the Confirm statement and `done` when the work is delivered (in Explain, the confirmed objective and the delivered Critique). User answers are word for word: a summary is not their words. Never copy a secret or private personal data: keep the decision-bearing part and mark `[omitted: <kind>]` (`agents/protocols/escalation.md`, "Recording an answer").
 
 ## Objective
 <The user's words, quoted.>
@@ -55,7 +55,7 @@ The entities every recommendation rests on: source and version each covers.
 1. <criterion>. Check: `<command>`. Expected: <result>.
 
 ## Implementation
-The user's choices from the Confirm statement's last section: mode, way, models, merge.
+The user's choices from Confirm's last section: mode, way, models, merge.
 - <choice>
 
 ## Resume

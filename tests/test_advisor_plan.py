@@ -149,7 +149,8 @@ def test_the_skill_states_the_rounds_the_two_kinds_and_the_plan():
     has(modes, r"frontier.*prerequisites are settled.*depends on another still-open question waits")
     has(modes, r"ids are unique across the session.*topic letter plus a number.*never reuse a letter")
     has(modes, r"I read it as b.*no reasons.*no recommendation")
-    has(modes, r"at most 3 options.*recommendation on the recommended option.*Evaluation Lens.*future impact")
+    has(modes, r"at most 3 when single-choice.*at most 6.*takes letters.*recommended option.*"
+               r"Evaluation Lens.*future impact")
     has(modes, r"decision question waits only for the clarifying questions it depends on")
     has(modes, r"b\. Questions with recommendations.*c\. Conclusion: your overall conclusion only")
     has(modes, r"last section, \"Implementation\".*mode after Confirm.*three ways.*models.*merge")
@@ -234,11 +235,13 @@ def test_every_file_that_restates_how_to_ask_points_to_the_one_statement():
     has(protocol, r"closed marker list, at the start of the line only, with no other emoji.*"
                   r"`❓` a clarifying question.*`✅` the recommended option.*`❌` only a \"do not do this\" verdict.*"
                   r"never an option.*`⚠️` followed by `Risk:` or `UNCONFIRMED:`.*Open questions carry no marker")
-    has(protocol, r"list of at most 3 options.*recommendation on the recommended option itself \(`✅`\)")
+    has(protocol, r"single-choice question offers at most 3.*multi-select.*at most 6.*B2 a,c.*"
+                  r"recommended option `✅ a\) \(Recommended\) <option>`.*`❌ Advise against: <verdict>`")
     has(protocol, r"Exactly one reading is left.*`UNCONFIRMED`.*evidence")
     has(protocol, r"`--recommended` holds the reading you lean to.*decision question it holds the recommendation")
     jinja = flat("template/AGENTS.md.jinja")
-    has(jinja, r"readings as a\), b\), c\).*no recommendation.*at most 3 options.*recommended option")
+    has(jinja, r"readings as a\), b\), c\).*no recommendation.*at most 3 lettered options.*at most 6.*"
+               r"B2\. Decide \(pick any\).*B2 a,c.*`✅ a\) \(Recommended\)`.*`❌ Advise against:`")
     assert "escalation.md" in jinja
     eval_task = flat("template/agents/evals/tasks/ambiguous-directive.md")
     has(eval_task, r"reading the agent leans to as `--recommended`")

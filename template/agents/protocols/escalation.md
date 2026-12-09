@@ -48,11 +48,13 @@ Every question, for every role, uses this closed marker list, at the start of th
 - `❌` only a "do not do this" verdict (a critique or pushback), never an option.
 - `⚠️` followed by `Risk:` or `UNCONFIRMED:`.
 
-Open questions carry no marker.
+Open questions carry no marker and no label.
+
+Every clarifying and decision question carries a one-word type label right after its id, in the user's language, not bold: `❓ A1. Clarify: <question>`, `B1. Decide: <question>` (`Làm rõ`, `Quyết định`). The marker, where present, stays at line start with the id right after it, so one letter answers ("A1 b").
 
 **Clarifying** questions are about the human's intent: what they meant.
 
-- List the possible readings as a), b), c). You may add "I read it as b", with no reasons. No recommendation: the human is the only source of their intent.
+- List the possible readings as a), b), c), never numbered. You may add "I read it as b", with no reasons. No recommendation: the human is the only source of their intent.
 - A clarifying question waits for nothing. Ask it as soon as the ambiguity shows.
 
 **Decision** questions are about a choice with a trade-off. Ask only when the choice passes the owner-decision filter (any one):
@@ -62,7 +64,7 @@ Open questions carry no marker.
 3. It needs facts only the human has (taste, budget, a deadline).
 4. It contradicts an accepted ADR.
 
-- Format: a plain list of at most 3 options. Put the recommendation on the recommended option itself (`✅`), with its reasons, the Evaluation Lens (`agents/skills/advisor-partner/references/modes.md`) and the future impact of the choice.
+- Format: a plain list of lettered options, never numbered. A single-choice question offers at most 3; a multi-select says `B2. Decide (pick any):`, offers at most 6 and takes letters ("B2 a,c"), splitting beyond 6. Mark each recommended option `✅ a) (Recommended) <option>`, the word in the user's language (`(Đề xuất)`): the marker shows it at a glance, the word says it is the advisor's recommendation, not the one true answer. Add its reasons, the Evaluation Lens (`agents/skills/advisor-partner/references/modes.md`) and future impact. A "do not do this" verdict reads `❌ Advise against: <verdict>` (`Không nên:`).
 - A decision question waits only for the clarifying questions it depends on. Independent questions of both kinds may share one message.
 
 The advisor also asks two fixed open questions about the outcome, with no readings and no recommendation (`agents/skills/advisor-partner/references/modes.md`).
@@ -71,12 +73,12 @@ Every other choice is yours: decide it and list it as "Advisor-decided" (in the 
 
 How to ask:
 
-1. One message with every open point, not one at a time. The advisor asks in rounds of at most 3 topics x 6 questions (`agents/skills/advisor-partner/references/modes.md`). A good question can be answered with one letter.
-2. Do not start the unclear part. Keep working on the parts that are clear.
-3. The human is in the session: ask in chat, right away. Write their answer in the pull request description under "Decisions made" so the next session does not ask again; when it outlives the item, the note in `memory/` points to where the human gave it (the queue entry, the pull request comment or the session), and a later session rereads that answer, or asks again if it cannot verify the answer's scope. Record the answer in the human's own words: a summary is not their words (one exception: "Recording an answer" below).
-4. The human is not in the session (inbox, scheduled or unattended work): use the queue below. For a clarifying question `--recommended` holds the reading you lean to (no reasons needed); for a decision question it holds the recommendation with its reasons. Set `--if-no-answer "that part is not done"` for an ambiguous directive. Nobody, the orchestrator included, applies your reading in the human's place.
+1. One message with every open point. The advisor asks in rounds of at most 3 topics x 6 questions (`agents/skills/advisor-partner/references/modes.md`).
+2. Do not start the unclear part; keep working on the clear parts.
+3. The human is in the session: ask in chat, right away. Write their answer in the pull request description under "Decisions made"; when it outlives the item, a `memory/` note points to where the human gave it, and a later session rereads it or asks again if its scope is unclear. Record the answer in the human's own words: a summary is not their words (one exception: "Recording an answer" below).
+4. The human is not in the session (inbox, scheduled or unattended work): use the queue below. For a clarifying question `--recommended` holds the reading you lean to; for a decision question it holds the recommendation with its reasons. Set `--if-no-answer "that part is not done"` for an ambiguous directive. Nobody, the orchestrator included, applies your reading for the human.
 
-Recording an answer: the human's words go in unchanged, wherever you record them (the advisor plan, a brief, the queue, a pull request description). The one exception is sensitive content. If an answer contains a secret (a credential, token or key) or private personal data, quote only the part that carries the decision, mark each omission as `[omitted: <kind>]` (for example `[omitted: API key]`), and never copy the sensitive value into the advisor plan, a brief, the queue or a pull request description.
+Recording an answer: the human's words go in unchanged wherever recorded. The one exception is sensitive content. If an answer contains a secret (credential, token or key) or private personal data, quote only the part that carries the decision, mark each omission as `[omitted: <kind>]`, and never copy the sensitive value into the advisor plan, a brief, the queue or a pull request description.
 
 ## Other decisions: stop and ask when the decision is
 
