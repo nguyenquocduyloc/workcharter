@@ -36,10 +36,11 @@ B1. Decide: Where should settings live?
 b) One file per environment: a shared key is edited twice.
 
 B2. Decide (pick any): Which checks should the release gate run?
-✅ a) (Recommended) Unit tests: fast, catches regressions.
+✅ a) (Recommended) Unit tests: catches regressions.
 b) Lint: cheap.
-❌ Advise against: A full end-to-end suite on every push; too slow for the gate.
-I answer B2 a,c.
+✅ c) (Recommended) Type check: cheap.
+❌ Advise against: an end-to-end suite on every push: too slow.
+The user answers "B2 a,c".
 ```
 
 ## Before you recommend

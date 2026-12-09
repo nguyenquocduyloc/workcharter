@@ -62,7 +62,8 @@ def test_the_modes_examples_show_the_type_labels_and_the_recommended_text():
     assert re.search(r"^✅ a\) \(Recommended\) One file at the repo root", modes, re.M), \
         "the recommended option starts with ✅ and says (Recommended)"
     assert re.search(r"^❌ Advise against: ", modes, re.M), "the verdict carries its label"
-    assert re.search(r"^I answer B2 a,c\.$", modes, re.M), "the multi-select answer uses letters"
+    assert re.search(r'^The user answers "B2 a,c"\.$', modes, re.M), "the multi-select answer uses letters"
+    assert re.search(r"^✅ c\) \(Recommended\) ", modes, re.M), "a multi-select may recommend more than one option"
     assert not re.search(r"^✅ b\)", modes, re.M), "the other option stays unmarked"
     assert "(recommended)" not in modes, "the old inline label is gone"
 
