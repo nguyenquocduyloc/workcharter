@@ -3,7 +3,7 @@
 ## Intensity
 
 - **normal**: ask until the must-haves of the objective are settled, then stop.
-- **long** (grill): go on until every branch of the decision tree is closed, edge cases included. Keep the objective's tree of open questions current.
+- **long** (grill): go on until every branch of the decision tree is closed, edge cases included. Keep the objective's tree of open questions, updated after every answer.
 
 Both use the same rounds. Look facts up; put only what the user must answer.
 
@@ -11,9 +11,9 @@ Both use the same rounds. Look facts up; put only what the user must answer.
 
 Two kinds of question exist for every role; `agents/protocols/escalation.md` ("Two kinds of question") is the one statement. This file adds the advisor's rounds and open questions.
 
-Markers follow the protocol's closed list, at line start only and with no other emoji; open questions carry none. A clarifying or decision question carries its type label after the id, in the user's language and not bold: `❓ A1. Clarify:`, `B1. Decide:` or `B2. Decide (pick any):`.
+Markers follow the protocol's closed list, with no other emoji; open questions carry none. A clarifying or decision question carries its type label after the id, in the user's language and not bold: `❓ A1. Clarify:`, `B1. Decide:` or `B2. Decide (pick any):`.
 
-- **Clarifying** (the user's intent): the possible readings as lettered a), b), c); you may add "I read it as b", no reasons, no recommendation. Stop at once on ambiguity; one question is fine; one lookup, for facts only. Exactly one reading left: record it `UNCONFIRMED` with evidence and show it at Confirm.
+- **Clarifying** (the user's intent): the possible readings as lettered a), b), c); you may add "I read it as b", no reasons, no recommendation. Stop at once on ambiguity; one lookup, for facts only. Exactly one reading left: record it `UNCONFIRMED` with evidence and show it at Confirm.
 - **Decision** (a trade-off that passes the owner-decision filter): a plain list of lettered options, at most 3 when single-choice. A multi-select question says `Decide (pick any)`, offers at most 6 and takes letters ("B2 a,c"); split beyond 6. Mark each recommended option `✅ a) (Recommended)`, with its reasons, the Evaluation Lens and future impact; a "do not do this" verdict reads `❌ Advise against:`.
 - **Open** (the advisor only, not a third kind for every role): two fixed questions about the outcome, with no readings, no recommendation and no marker; record the user's answers verbatim. Ask the purpose question, "When this is done, what will you use it for, and what tells you it succeeded?", in the first Clarify round. Ask the picture question, "Now that the decisions are made, what does the finished result look like to you?", once the decision questions are closed and before Confirm; in Explain, before the Explain phase. Every mode asks both, Explain included.
 - A decision question waits only for the clarifying questions it depends on. Independent questions may share a round.
@@ -75,7 +75,7 @@ The advisor plan holds what the user confirmed; it survives compaction and sourc
 | Implement | Clarify, Advise, Confirm, Run, Verify and report |
 | Explain | Clarify, Explain, Critique |
 
-**Clarify.** Ask in rounds until the objective, context and intent are unambiguous, including decision questions whose prerequisites are settled; stop at the intensity's point. When the user's term is vague or conflicts with the glossary, run `model-domain`. Explain restates the objective, scope and success criteria; the user confirms or corrects.
+**Clarify.** Ask in rounds until the objective, context and intent are unambiguous, including decision questions whose prerequisites are settled; stop at the intensity's point. When the user's term is vague or conflicts with the glossary, run `model-domain`. Explain restates the objective, scope and success criteria in your own words; the user confirms or corrects.
 
 **Advise.** One response, in this order:
 
