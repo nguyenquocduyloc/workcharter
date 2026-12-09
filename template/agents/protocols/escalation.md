@@ -48,7 +48,7 @@ Every question, for every role, uses this closed marker list, at the start of th
 - `❌` only a "do not do this" verdict (a critique or pushback), never an option.
 - `⚠️` followed by `Risk:` or `UNCONFIRMED:`.
 
-Open questions carry no marker.
+Open questions carry no marker and no label.
 
 Every clarifying and decision question carries a one-word type label right after its id, in the user's language, not bold: `❓ A1. Clarify: <question>`, `B1. Decide: <question>` (`Làm rõ`, `Quyết định`). The marker, where there is one, stays at the line start and the id right after it, so one letter answers ("A1 b").
 
@@ -64,7 +64,7 @@ Every clarifying and decision question carries a one-word type label right after
 3. It needs facts only the human has (taste, budget, a deadline).
 4. It contradicts an accepted ADR.
 
-- Format: a plain list of lettered options. A single-choice question offers at most 3; a multi-select question says `B2. Decide (pick any):`, offers at most 6 and takes letters ("B2 a,c"), splitting beyond 6. Mark each recommended option `✅ a) (Recommended) <option>`, the word in the user's language (`(Đề xuất)`): the marker shows it at a glance, the word says it is advice, not the one true answer. Add its reasons, the Evaluation Lens (`agents/skills/advisor-partner/references/modes.md`) and the future impact. A "do not do this" verdict reads `❌ Advise against: <verdict>` (`Không nên:`).
+- Format: a plain list of lettered options. A single-choice question offers at most 3; a multi-select question says `B2. Decide (pick any):`, offers at most 6 and takes letters ("B2 a,c"), splitting beyond 6. Mark each recommended option `✅ a) (Recommended) <option>`, the word in the user's language (`(Đề xuất)`): the marker shows it at a glance, the word says it is the advisor's recommendation, not the one true answer. Add its reasons, the Evaluation Lens (`agents/skills/advisor-partner/references/modes.md`) and the future impact. A "do not do this" verdict reads `❌ Advise against: <verdict>` (`Không nên:`).
 - A decision question waits only for the clarifying questions it depends on. Independent questions of both kinds may share one message.
 
 The advisor also asks two fixed open questions about the outcome, with no readings and no recommendation (`agents/skills/advisor-partner/references/modes.md`).
