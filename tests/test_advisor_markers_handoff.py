@@ -70,6 +70,7 @@ def test_the_protocol_states_the_type_labels_the_caps_and_the_verdict():
     protocol = flat(PROTOCOL)
     has(protocol, r"one-word type label right after its id, in the user's language, not bold: "
                   r"`❓ A1\. Clarify: <question>`, `B1\. Decide: <question>`")
+    has(protocol, r"plain list of lettered options")
     has(protocol, r"single-choice question offers at most 3; a multi-select question says "
                   r"`B2\. Decide \(pick any\):`, offers at most 6 and takes letters \(\"B2 a,c\"\), "
                   r"splitting beyond 6")
