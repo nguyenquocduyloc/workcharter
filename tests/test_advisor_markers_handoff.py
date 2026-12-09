@@ -42,7 +42,7 @@ def test_the_protocol_defines_the_closed_marker_list():
     has(protocol, r"`✅` the recommended option; other options stay unmarked")
     has(protocol, r"`❌` only a \"do not do this\" verdict.*never an option")
     has(protocol, r"`⚠️` followed by `Risk:` or `UNCONFIRMED:`")
-    has(protocol, r"Open questions carry no marker")
+    has(protocol, r"Open questions carry no marker and no label")
     assert "no icons" not in protocol, "the old no-icons rule is gone"
 
 
