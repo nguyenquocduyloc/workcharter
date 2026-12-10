@@ -271,6 +271,13 @@ def test_a_spawned_agent_reports_up_and_the_queue_is_storage():
     has(flat("template/AGENTS.md.jinja"), r"a spawned agent never queues")
 
 
+def test_the_escalation_path_owns_the_upgrade_suggestion():
+    clause = (r"separate upgrade suggestion, raised as a decision question by the escalation path "
+              r"\(`agents/protocols/escalation\.md`\)")
+    has(flat(SKILL + "references/modes.md"), clause)
+    has(flat("template/agents/skills/orchestrate-work/SKILL.md"), clause)
+
+
 def test_the_protocol_points_to_the_advisor_only_outcome_questions():
     protocol = read("template/agents/protocols/escalation.md")
     section = protocol.split("## Two kinds of question", 1)[1].split("## Other decisions", 1)[0]
