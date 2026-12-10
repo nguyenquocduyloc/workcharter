@@ -75,7 +75,7 @@ How to ask:
 
 1. One message with every open point. The advisor asks in rounds of at most 3 topics x 6 questions (`agents/skills/advisor-partner/references/modes.md`).
 2. Do not start the unclear part; keep working on the clear parts.
-3. The human is in the session: ask in chat, right away. Write their answer in the pull request description under "Decisions made"; when it outlives the item, a `memory/` note points to where the human gave it, and a later session rereads it or asks again if its scope is unclear.
+3. The human is in the session: ask in chat, right away. Write their answer in the pull request description under "Decisions made"; when it outlives the item, a `memory/` note points to where the human gave it, and a later session rereads it or asks again if its scope is unclear. Record the answer in the human's own words: a summary is not their words (one exception: "Recording an answer" below).
 4. The human is not in the session (inbox, scheduled or unattended work): use the queue below. For a clarifying question `--recommended` holds the reading you lean to; for a decision question it holds the recommendation with its reasons. Set `--if-no-answer "that part is not done"` for an ambiguous directive. Nobody, the orchestrator included, applies your reading for the human.
 
 Recording an answer: the human's words go in unchanged wherever recorded. The one exception is sensitive content. If an answer contains a secret (credential, token or key) or private personal data, quote only the part that carries the decision, mark each omission as `[omitted: <kind>]`, and never copy the sensitive value into the advisor plan, a brief, the queue or a pull request description.

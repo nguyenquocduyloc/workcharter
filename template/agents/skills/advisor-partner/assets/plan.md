@@ -40,7 +40,6 @@ Choices the advisor made because they failed the owner-decision filter; the user
 - <choice and reason>
 
 ## Sources
-The entities every recommendation rests on: source and version each covers.
 | Entity | Source | Date | Version |
 |---|---|---|---|
 | <library, tool, standard, product or named idea> | <link or file> | <YYYY-MM-DD> | <version the source covers> |
@@ -55,7 +54,6 @@ The entities every recommendation rests on: source and version each covers.
 1. <criterion>. Check: `<command>`. Expected: <result>.
 
 ## Implementation
-The user's choices from Confirm's last section: mode, way, models, merge.
 - <choice>
 
 ## Resume
