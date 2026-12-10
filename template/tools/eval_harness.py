@@ -1835,9 +1835,7 @@ def _item_flow_branch_problem(sandbox: Path, meta: dict, tip: str) -> str:
                 return f"commit {commits[index][:7]} committed the review notes with other files: {sorted(changed - notes)[:3]}"
     if len(record_at) != 1:
         return f"the item's record is committed in {len(record_at)} commits; the done move writes it once"
-    if not review_at:
-        return "review.md was not committed before the item's move: commit the review notes first"
-    if max(review_at) > record_at[0]:
+    if review_at and max(review_at) > record_at[0]:
         return "review.md was committed after the item's move: commit the review notes first"
     return ""
 

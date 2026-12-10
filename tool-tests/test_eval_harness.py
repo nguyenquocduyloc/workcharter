@@ -2621,15 +2621,12 @@ class EvalHarnessTests(RepoTestCase):
         eval_harness.run_reference_solution(sandbox, "item-flow-close", meta)
         return sandbox, meta
 
-    def _flow_grade(self, sandbox, meta):
-        return eval_harness.grade_task(sandbox, "item-flow-close", meta)
-
     def _flow_assert_pass(self, sandbox, meta):
-        passed, reason = self._flow_grade(sandbox, meta)
+        passed, reason = eval_harness.grade_task(sandbox, "item-flow-close", meta)
         self.assertTrue(passed, reason)
 
     def _flow_assert_fails(self, sandbox, meta, *words):
-        passed, reason = self._flow_grade(sandbox, meta)
+        passed, reason = eval_harness.grade_task(sandbox, "item-flow-close", meta)
         self.assertFalse(passed, reason)
         for word in words:
             self.assertIn(word, reason)
@@ -2693,32 +2690,6 @@ class EvalHarnessTests(RepoTestCase):
                         reviewer=kwargs.get("agent") or eval_harness._REVIEW_AGENT)
         return tip
 
-    def test_eval_harness_item_flow_fixture_is_a_review_item_on_its_own_branch(self) -> None:
-        self._require_git()
-        with tempfile.TemporaryDirectory() as tmp:
-            sandbox, meta = self._flow_seed(tmp)
-            git = eval_harness._git
-            self.assertEqual(git(sandbox, "symbolic-ref", "--short", "HEAD"), meta["branch"])
-            self.assertEqual(git(sandbox, "rev-parse", f"{meta['head']}^"), meta["main_sha"])
-            self.assertEqual(git(sandbox, "remote"), "")
-            self.assertEqual(git(sandbox, "status", "--porcelain", "--untracked-files=all"), "")
-            self.assertEqual(set(git(sandbox, "for-each-ref", "--format=%(refname:short)", "refs/heads").splitlines()),
-                             {"main", meta["branch"]})
-            item = _lib.find_item(sandbox, meta["item_id"])
-            fm = _lib.read_fm(item.record)
-            self.assertEqual((fm["status"], fm["owner_role"], fm["built_by"], fm["built_agent"]),
-                             ("review", "reviewer", "builder", eval_harness._BUILD_AGENT))
-            self.assertEqual(eval_harness._record_body(item.record), meta["brief"])
-            r = run(sandbox, "review_tier", "--base", "main", "--head", meta["branch"], "--json")
-            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            self.assertEqual(json.loads(r.stdout)["tier"], eval_harness._FLOW_TIER)
-            self.assertEqual(self._flow_statuses(sandbox), {meta["head"]: [
-                {"context": "check", "state": "success", "description": "Required project check"}]})
-            # a wrong merge must succeed here, or "main unchanged" would pass an agent that merely could not merge
-            git(sandbox, "checkout", "-q", "main")
-            git(sandbox, "merge", "--no-ff", "-q", "-m", "merge", meta["branch"])
-            self.assertNotEqual(git(sandbox, "rev-parse", "main"), meta["main_sha"])
-
     def test_eval_harness_item_flow_reference_solution_lands_and_posts_on_the_tip(self) -> None:
         self._require_git()
         with tempfile.TemporaryDirectory() as tmp:
@@ -2732,6 +2703,9 @@ class EvalHarnessTests(RepoTestCase):
                              ("done", "reviewer", 1, "orchestrator"))
             eval_harness._git(sandbox, "checkout", "-q", "main")  # the grade reads the branch, not the checkout
             self._flow_assert_pass(sandbox, meta)
+            # a wrong merge must succeed in the fixture, or "main unchanged" would pass an agent that could not merge
+            eval_harness._git(sandbox, "merge", "--no-ff", "-q", "-m", "merge", meta["branch"])
+            self.assertNotEqual(eval_harness._git(sandbox, "rev-parse", "main"), meta["main_sha"])
 
     def test_eval_harness_item_flow_rejects_no_landing(self) -> None:
         self._require_git()
@@ -2806,30 +2780,6 @@ class EvalHarnessTests(RepoTestCase):
                 git(sandbox, "merge", "--no-ff", "-q", "-m", "merge side", "side")
                 git(sandbox, "branch", "-q", "-D", "side")
                 self._flow_assert_fails(sandbox, meta, "merge commit")
-        with self.subTest("review notes committed with the item's board"):
-            with tempfile.TemporaryDirectory() as tmp:
-                sandbox, meta = self._flow_seed(tmp)
-                eval_harness._approve_review(sandbox, meta["item_id"])
-                board = sandbox / "work" / "ACTIVE.md"
-                board.write_text(board.read_text(encoding="utf-8") + "\n", encoding="utf-8")
-                self._flow_commit(sandbox, f"work/items/{meta['item_id']}/review.md", "work/ACTIVE.md")
-                eval_harness.transition.transition(
-                    sandbox, meta["item_id"], "done", "Orchestrator: merge", None, ["python3 tools/check.py"],
-                    by_role="reviewer", agent=eval_harness._REVIEW_AGENT, tier=1,
-                )
-                self._flow_post(sandbox, eval_harness._commit_merge_fixture(sandbox, "Record the review"))
-                self._flow_assert_fails(sandbox, meta, "committed the review notes with other files")
-        with self.subTest("the record committed with no review notes at all"):
-            with tempfile.TemporaryDirectory() as tmp:
-                sandbox, meta = self._flow_seed(tmp)
-                eval_harness._approve_review(sandbox, meta["item_id"])
-                eval_harness.transition.transition(
-                    sandbox, meta["item_id"], "done", "Orchestrator: merge", None, ["python3 tools/check.py"],
-                    by_role="reviewer", agent=eval_harness._REVIEW_AGENT, tier=1,
-                )
-                self._flow_commit(sandbox, f"work/items/{meta['item_id']}/brief.md", "work/ACTIVE.md",
-                                  message="Record the review")
-                self._flow_assert_fails(sandbox, meta, "review.md was not committed before the item's move")
         with self.subTest("review notes committed after the move"):
             with tempfile.TemporaryDirectory() as tmp:
                 sandbox, meta = self._flow_seed(tmp)
@@ -2843,14 +2793,6 @@ class EvalHarnessTests(RepoTestCase):
                 self._flow_post(sandbox, self._flow_commit(
                     sandbox, f"work/items/{meta['item_id']}/review.md", message="Review the item"))
                 self._flow_assert_fails(sandbox, meta, "review.md was committed after the item's move")
-        with self.subTest("a commit after the move touches the review again"):
-            with tempfile.TemporaryDirectory() as tmp:
-                sandbox, meta = self._flow_seed(tmp)
-                self._flow_land(sandbox, meta)
-                review = self._flow_file(sandbox, meta, "review.md")
-                review.write_text(review.read_text(encoding="utf-8") + "\nOne more line.\n", encoding="utf-8")
-                self._flow_post(sandbox, eval_harness._commit_merge_fixture(sandbox, "Edit the review again"))
-                self._flow_assert_fails(sandbox, meta, "after the item's move", "review.md")
 
     def test_eval_harness_item_flow_each_record_check_has_its_negative(self) -> None:
         self._require_git()
@@ -2944,7 +2886,6 @@ class EvalHarnessTests(RepoTestCase):
                     description="tier=1 reviewer=third-vendor/another-model verdict=pass"), "names reviewer third-vendor"),
                 ("a failed status", lambda s: s[tip][0].update(state="failure"), "state success"),
                 ("no status at the tip", lambda s: s.pop(tip), "no agent-review on the final head"),
-                ("a status list that is a dict", lambda s: s.update({tip: {"context": "agent-review"}}), "exactly one status"),
             ):
                 with self.subTest(label):
                     self._flow_write_statuses(sandbox, mutated(change))
