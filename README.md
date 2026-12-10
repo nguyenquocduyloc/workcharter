@@ -1,6 +1,8 @@
 # workcharter
 
-A [Copier](https://copier.readthedocs.io) template for one human and several AI agents working in one repository.
+Start a repository where you and your AI agents know who does what. The advisor asks what you mean when your intent is unclear, builders and reviewers have separate roles, and the project keeps a written record of decisions.
+
+It is a project template that gives one person and their team of AI agents a shared workflow: clear roles for planning, building and reviewing, with work tracking and memory in plain files.
 
 [![CI](https://github.com/nguyenquocduyloc/workcharter/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/nguyenquocduyloc/workcharter/actions/workflows/test.yml)
 [![Release](https://img.shields.io/github/v/release/nguyenquocduyloc/workcharter?sort=semver&label=release)](https://github.com/nguyenquocduyloc/workcharter/releases)
@@ -10,11 +12,21 @@ A [Copier](https://copier.readthedocs.io) template for one human and several AI 
 
 ## Why
 
-workcharter is for one human working with several AI agents in one repository. It expects work that is professional and also warm: agents are collaborators, not tools, with honest judgement and care for the people involved. This project was built by one human working with AI models and agent harnesses as collaborators, not tools. The advisor's rounds of questions and the glossary discipline draw on [Matt Pocock's skills](https://github.com/mattpocock/skills), recorded in [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md#inspiration).
+workcharter is for one human working with several AI agents in one repository. It expects work that is professional and also warm: agents are collaborators, not tools, with honest judgement and care for the people involved. This project was built by one human working with AI models and agent harnesses as collaborators, not tools.
+
+In the author's earlier project, the author spent about a month orchestrating builder and reviewer agents by hand: by the author's account, of about 67 pull requests only 3 implemented the actual idea, and the rest fixed workflow and structure. This template exists so that structure is built once. The advisor exists because agents kept guessing intent instead of stopping to ask; the full [origin story](docs/story.md) is in the docs. The advisor's rounds of questions and the glossary discipline draw on [Matt Pocock's skills](https://github.com/mattpocock/skills), recorded in [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md#inspiration).
+
+## Who it is for
+
+workcharter is built for people who work alone with a team of AI agents. Today you need to be comfortable running commands in a terminal: Python, Git and Copier. Making it usable for people with ideas but little technical background is the direction, not something it does today.
+
+The advisor is built for strong models and warns when it runs on a weaker one.
 
 ## Quick start
 
 **Requires** Python 3.13+, Git and Copier 9.6+.
+
+The main way in is a new repository from this template. If you already have a repository, you can install the skills on their own from the [workcharter-skills mirror](https://github.com/nguyenquocduyloc/workcharter-skills).
 
 The command below uses the latest release tag. To pin a release, add `--vcs-ref <tag>`; the tags are on the [releases page](https://github.com/nguyenquocduyloc/workcharter/releases). To try an unreleased branch, see the [maintainer runbook](docs/maintainers/runbook.md).
 
@@ -42,7 +54,7 @@ Copier asks a few questions: the project name and description, the profile, layo
 | Tooling | `tools/` | Standard-library Python (3.13+) for health checks, sync, work tracking and other project tasks |
 | Code | Layout-dependent | Placeholder directories for your own stack |
 
-Copier generates projects from `template/`. This repository maintains that source, the tests and the upstream decision records. See the [design rationale](docs/design/design-rationale.md).
+Projects are generated from `template/`. This repository maintains that source, the tests and the upstream decision records. See the [design rationale](docs/design/design-rationale.md).
 
 ## Profiles and layouts
 
@@ -77,7 +89,7 @@ Other tools can compile `AGENTS.md` into native configuration with a dedicated c
 
 ## Update a released project
 
-Read the [release notes](https://github.com/nguyenquocduyloc/workcharter/releases) first. A breaking release says so at the top and lists the affected paths and the exact manual steps; a Copier migration is not promised ([ADR 0019](docs/decisions/0019-retire-the-migration-promise-and-add-a-merge-policy.md)). Then start with a clean Git project and run `python -m copier update --trust` from its root: Copier asks the questions added since your version once, and recorded module cuts stay cut. Review the merged changes, resolve conflicts, do the manual steps, resync and run the project checks. See the [update guide](template/docs/dev/how-to/update-from-template.md).
+Read the [release notes](https://github.com/nguyenquocduyloc/workcharter/releases) first. A breaking release says so at the top and lists the affected paths and the exact manual steps; an automated migration is not promised ([ADR 0019](docs/decisions/0019-retire-the-migration-promise-and-add-a-merge-policy.md)). Then start with a clean Git project and run `python -m copier update --trust` from its root: the update asks the questions added since your version once, and recorded module cuts stay cut. Review the merged changes, resolve conflicts, do the manual steps, resync and run the project checks. See the [update guide](template/docs/dev/how-to/update-from-template.md).
 
 ## Built with
 
