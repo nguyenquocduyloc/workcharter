@@ -1511,3 +1511,9 @@ def test_changelog_source_is_pristine_and_copier_never_names_it():
     assert source.read_text(encoding="utf-8") == PRISTINE_CHANGELOG
     assert not source.with_suffix(".md.jinja").exists()
     assert not re.search(r"CHANGELOG\.md", (TEMPLATE / "copier.yml").read_text(encoding="utf-8"), re.I)
+
+
+def test_the_generated_decision_rule_restates_a_whole_topic_and_never_supersedes_in_part():
+    text = " ".join((TEMPLATE / "template/docs/decisions/README.md").read_text(encoding="utf-8").split())
+    assert "The new ADR restates the whole topic and supersedes the old record fully, never in part." in text
+    assert "renumber" not in text.lower()
