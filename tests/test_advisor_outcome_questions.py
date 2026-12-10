@@ -33,12 +33,19 @@ def test_the_advisor_charter_names_the_same_two_questions_and_points_to_modes():
     role = flat(ROLE)
     has(role, r"clarifying or decision, each in its format, or one of the two fixed open outcome questions "
               r"\(the purpose, the picture of the finished result\)")
-    has(role, r"`advisor-partner/references/modes\.md` places in the rounds")
-    assert (ROOT / SKILL / "references/modes.md").is_file(), "the charter's pointer resolves"
+    pointer = re.search(r"`(agents/skills/advisor-partner/references/modes\.md)` places in the rounds", role)
+    assert pointer, "the charter points to modes.md by its path from the project root"
+    assert (ROOT / "template" / pointer.group(1)).is_file(), "the charter's pointer resolves under template/"
 
 
-def test_the_brief_cut_from_the_plan_carries_the_outcome_picture():
+def test_the_brief_cut_from_the_plan_carries_the_outcome_picture_to_both_briefs():
     text = (ROOT / SPAWNING).read_text(encoding="utf-8")
     briefs = " ".join(re.search(r"^## Briefs\n(.*?)(?=^## )", text, re.M | re.S).group(1).split())
-    has(briefs, r"the `## Terms` section.*, the `Outcome picture` \(the user's two answers to the open outcome "
-                r"questions\), the Advisor-decided choices, Scope")
+    has(briefs, r"put the `Outcome picture` \(the user's two answers to the open outcome questions\) "
+                r"under `Objective` in a builder brief and under `What to review` in a reviewer brief, and cite")
+
+
+def test_the_named_destinations_exist_in_the_brief_templates():
+    assets = ROOT / "template/agents/skills/orchestrate-work/assets"
+    has((assets / "builder-brief.md").read_text(encoding="utf-8"), r"(?m)^## Objective$")
+    has((assets / "reviewer-brief.md").read_text(encoding="utf-8"), r"(?m)^## What to review$")
