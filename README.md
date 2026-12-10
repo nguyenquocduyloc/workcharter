@@ -24,7 +24,7 @@ The advisor is built for strong models and warns when it runs on a weaker one.
 
 ## Direction
 
-workcharter is built from replaceable modules with declared boundaries and no hidden coupling ([ADR 0032](docs/decisions/0032-repository-shape-and-modularity.md)). A part that collects exceptions is rebuilt whole rather than patched. Parts are kept port-ready, so they can move to a new repository by copying and renaming. The decision records follow the same rule: one current record per topic, restated whole when a decision changes ([ADR 0031](docs/decisions/0031-decision-records.md)).
+workcharter is built from replaceable modules with declared boundaries and no hidden coupling ([ADR 0032](docs/decisions/0032-repository-shape-and-modularity.md)). A part that collects exceptions is rebuilt whole rather than patched. Parts are kept port-ready, so they can move to a new repository. The decision records follow the same rule: one current record per topic, restated whole when a decision changes ([ADR 0031](docs/decisions/0031-decision-records.md)).
 
 ## Quick start
 
