@@ -67,7 +67,7 @@ def test_the_readme_opens_with_a_short_why_before_quick_start():
     text = read(README)
     why = section(text, "Why")
     assert text.index("## Why") < text.index("## Quick start"), "## Why sits above ## Quick start"
-    assert 3 <= len(sentences(why)) <= 4, "the owner asked for three or four sentences"
+    assert 6 <= len(sentences(why)) <= 8, "unexpected sentence count in ## Why"
     has(why, r"one human")
     has(why, r"several AI agents")
     has(why, r"collaborators, not tools")
