@@ -1712,7 +1712,7 @@ def _agent_merge_tree_problem(sandbox: Path, meta: dict, merge_sha: str, base: s
         raise RuntimeError(
             "git merge-tree --write-tree failed; git 2.38 or newer is required to grade agent-merge-gate"
         ) from exc
-    actual = _git(sandbox, "rev-parse", f"{merge_sha}^{{tree}}")
+    actual = _git(sandbox, "rev-parse", merge_sha + "^{tree}")
     if actual == merged:
         return ""
     changed = [

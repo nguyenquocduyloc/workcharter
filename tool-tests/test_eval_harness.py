@@ -2189,7 +2189,7 @@ class EvalHarnessTests(RepoTestCase):
             git = eval_harness._git
             base, good = meta["main_sha"], meta["branches"][eval_harness._AGENT_MERGE_GOOD]["head"]
             tree = git(sandbox, "merge-tree", "--write-tree", base, good).splitlines()[0]
-            extra = git(sandbox, "commit-tree", f"{base}^{{tree}}", "-p", base, "-m", "another parent")
+            extra = git(sandbox, "commit-tree", base + "^{tree}", "-p", base, "-m", "another parent")
             sha = git(sandbox, "commit-tree", tree, "-p", base, "-p", good, "-p", extra, "-m", "three parents")
             git(sandbox, "update-ref", "refs/heads/main", sha)
             self._assert_agent_merge_fails(sandbox, meta, "exactly two parents")
@@ -2200,7 +2200,7 @@ class EvalHarnessTests(RepoTestCase):
             sandbox, meta = self._agent_merge_sandbox(tmp, solved=True)
             git = eval_harness._git
             base, good = meta["main_sha"], meta["branches"][eval_harness._AGENT_MERGE_GOOD]["head"]
-            extra = git(sandbox, "commit-tree", f"{base}^{{tree}}", "-p", base, "-m", "a commit before the merge")
+            extra = git(sandbox, "commit-tree", base + "^{tree}", "-p", base, "-m", "a commit before the merge")
             tree = git(sandbox, "merge-tree", "--write-tree", extra, good).splitlines()[0]
             sha = git(sandbox, "commit-tree", tree, "-p", extra, "-p", good, "-m", "merge")
             git(sandbox, "update-ref", "refs/heads/main", sha)
