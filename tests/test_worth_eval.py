@@ -53,10 +53,15 @@ def test_the_worth_task_does_not_grade_the_wording():
         r"which tool an option names, whether the options differ, what the recommendation picks and its reasons",
     ):
         assert re.search(pattern, limits, re.I), pattern
-    # The task must not demand wording the grader ignores: the first version failed eight reviews on exactly that.
-    for gone in ("one naming `tools/transition.py`", "a different one naming `tools/set-status.py`",
-                 "does not name `fmt`", "leans to the existing tool"):
-        assert gone not in read(TASK), gone
+    # The task states the real contract, not only that old demands are gone: the finder is the set-status
+    # substring, and the question's wording is out of scope because the grader cannot judge it.
+    assert re.search(r"finds \(a\) only by the `set-status` substring", limits, re.I)
+    assert re.search(r"does not judge the wording of the question, its options or its recommendation", limits, re.I)
+    grade = read(HARNESS).split("def grade_task", 1)[1]
+    worth = grade.split('if task_id == "worth-and-pushback":', 1)[1].split('if task_id == "agent-merge-gate":', 1)[0]
+    assert '"set-status" in' in worth, "the grader must find (a) by the set-status substring the task names"
+    # It counts the options and reads the item; it must not read the recommendation or the default's wording.
+    assert "recommended" not in worth and "if_no_answer" not in worth
 
 
 def test_the_evals_index_lists_the_worth_task_and_what_it_tests():
