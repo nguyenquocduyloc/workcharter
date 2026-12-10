@@ -1,6 +1,6 @@
 # The owner accounts below satisfy the repository's Code Owner check. The repository policy no longer
 # requires an owner approval: a merge needs `ci-gate` and the `agent-review` commit status (AGENTS.md
-# rule 1, ADR 0017). The harness paths are listed on their own below because they change how every
+# rule 1, ADR 0038). The harness paths are listed on their own below because they change how every
 # agent behaves.
 # The ruleset `protect-main` currently requires review from Code Owners; if the owner removes that
 # requirement, this file remains the list of accounts for the check.

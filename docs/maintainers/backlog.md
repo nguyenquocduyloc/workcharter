@@ -6,9 +6,9 @@ Pending harness and operations work that is decided in principle and not yet sch
 
 **Problem.** An agent that merges runs with a token, and nothing in this repository says which one or what it can do. If it is the owner's own login, it can do everything the owner can: change rulesets and settings, delete branches and tags, publish releases and read every repository. The [merge guard](../../.github/scripts/merge_guarded.sh) refuses a bad merge, but it runs with whatever token it is given and cannot narrow it; the agent invokes it itself. Secrets also reach agent sessions by accident: a token in an environment variable is printed by a failing command or pasted into a log, and a prompt-injected pull request can ask the agent to run `env`.
 
-**Why it matters.** [ADR 0017](../decisions/0017-agent-review-replaces-owner-approval.md) removes the owner from the per-pull-request path and keeps the settings, rulesets and irreversible actions reserved to the owner. That reservation is policy; only a limited credential makes it a control. A leaked or misused owner token defeats every other gate, and the repository is public, so pull request text is hostile input.
+**Why it matters.** [ADR 0038](../decisions/0038-merge-gate-and-governance.md) removes the owner from the per-pull-request path and keeps the settings, rulesets and irreversible actions reserved to the owner. That reservation is policy; only a limited credential makes it a control. A leaked or misused owner token defeats every other gate, and the repository is public, so pull request text is hostile input.
 
-**First step.** Write down what the merge token can do today (`gh auth status`, the scopes and the repositories it covers). Then create a fine-grained token for the guard alone, limited to this repository, with only contents, pull requests and commit statuses write, no administration scope and a short expiry, and have the merge procedure read it from a place an agent session does not inherit. Record the result in the [runbook](runbook.md). Creating or rotating the token is an owner action under ADR 0017.
+**First step.** Write down what the merge token can do today (`gh auth status`, the scopes and the repositories it covers). Then create a fine-grained token for the guard alone, limited to this repository, with only contents, pull requests and commit statuses write, no administration scope and a short expiry, and have the merge procedure read it from a place an agent session does not inherit. Record the result in the [runbook](runbook.md). Creating or rotating the token is an owner action under ADR 0038.
 
 ## M4: Token and cost observability for agent runs
 
@@ -18,9 +18,9 @@ Pending harness and operations work that is decided in principle and not yet sch
 
 **First step.** Have the orchestrator's report on each pull request carry one line per spawned agent: agent (`<vendor>/<model>`), role, tokens in and out and cost, as reported by the tool that ran it, and a total for the pull request. Start in the pull request description and the orchestrator's report; add a field to the work item record only when the numbers prove stable enough to be machine-checked.
 
-## Advisor harness follow-ups after ADR 0029
+## Advisor harness follow-ups after ADR 0037
 
-**Problem.** Three gaps remain in the advisor harness after ADR 0029. `agents/roles/advisor/ROLE.md` lists only clarifying and decision questions, while `advisor-partner` also asks the two fixed open outcome questions: the purpose and the picture of the finished result. `references/spawning.md` does not carry `Outcome picture` from the advisor plan into the briefs cut for builders and reviewers. The rules say a material change in the newest version of a dependency becomes a separate upgrade suggestion, but they do not say where the advisor or the orchestrator records it.
+**Problem.** Three gaps remain in the advisor harness after ADR 0037. `agents/roles/advisor/ROLE.md` lists only clarifying and decision questions, while `advisor-partner` also asks the two fixed open outcome questions: the purpose and the picture of the finished result. `references/spawning.md` does not carry `Outcome picture` from the advisor plan into the briefs cut for builders and reviewers. The rules say a material change in the newest version of a dependency becomes a separate upgrade suggestion, but they do not say where the advisor or the orchestrator records it.
 
 **Why it matters.** The charter and the skill disagree about what the advisor asks, so a session can skip a question the user already expects. A brief cut without the outcome picture can send a builder or reviewer in a direction the user did not confirm. An upgrade suggestion with no recorded home is lost between the plan, the report and a queued question, and the next session can propose it again.
 
@@ -71,3 +71,28 @@ Pending harness and operations work that is decided in principle and not yet sch
 **Why it matters.** The README now says who the project is for and where it is heading, so a reader can tell that easy entry is a direction and not a present feature. Leaving the gap unwritten invites the opposite reading. Making the path from an idea to a working repository shorter is the work that would close it.
 
 **First step.** Write down the smallest first-run path that needs no local Python or Git setup, then try it with one person who has an idea but no terminal experience and record where they stop. Keep the terminal path for people who want it.
+
+## Per-major decision rule for generated projects
+
+**Problem.** The shipped decision rule (`template/docs/decisions/README.md`) still says supersede, never edit; this repository now restates a topic whole and consolidates at each major (ADR 0031). Decide whether generated projects get the same rule, and how a project without semver defines a major.
+
+**Why it matters.** A generated project follows a different decision rule from the one this repository learned to use, so a practice that works here does not carry over, and "at each major" means nothing to a project that never releases a version.
+
+**First step.** Read `template/docs/decisions/README.md` beside ADR 0031, list the sentences that differ, and ask the owner which rule generated projects should follow; then write down what counts as a major for a project without a version (a recorded milestone, or the owner's call).
+
+## Decision follow-ups found during consolidation
+
+**Problem.** Each line is a possible change of a decision, for the owner to decide:
+- 0038's owner-reserved list still names organization settings, although the repository moved to the owner's personal account.
+- 0035 sizes small work at about 300 changed lines, while `advisor-partner/references/spawning.md` sizes it by review tier.
+- Security's charter and skill: 0007 said one optional module, 0018 says every project ships them; 0033 and 0035 follow 0018.
+- `handoff.md` and the state machine: 0018 says retained, 0019's context says removed, with six states replacing nine; the current records carry neither sentence.
+- Skill count: 0027 says the bundle has 11 skills, `template/agents/skills/` holds 14 (13 without `tailor-template`); 0034 states no count.
+- Provenance: 0010 points to ADR `replaces` entries, which the new set has none of; 0034 says repository history is the record.
+- Ruleset changes: 0017 says agents cannot change one with their credentials, 0025 says agents run under the owner's; 0038 states it as owner-only without claiming a credential restriction.
+- Binary files: 0018 says the guard and the local tier tool can differ, 0038 and 0039 no longer claim the same tier; the mechanics stay in the runbook.
+- 0020's front matter fails `yaml.safe_load` (an unquoted colon in `summary`), the same on `origin/main`; it was left because old records change only `status` and `superseded_by`.
+
+**Why it matters.** A record that keeps a stale fact sends an agent to the wrong file or rule, and consolidation is the moment these contradictions are cheapest to settle, while both sides are still in view.
+
+**First step.** Ask the owner for a decision on each line, then open one change per accepted decision: a restated record for a rule change, a factual fix for the rest. Tier 2 where a record or the harness changes.

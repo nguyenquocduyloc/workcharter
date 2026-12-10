@@ -40,11 +40,11 @@ Changes to the agent harness are Tier 2. The list of protected paths is in rule 
 
 ## Supported Python versions
 
-The floor is fixed at Python 3.13 by the accepted decision to require 3.13 for the project tools and for the interpreter that starts Copier ([ADR 0011](docs/decisions/0011-require-python-3-13.md)). CI runs the required Python 3.13 and 3.14 legs and an informational 3.15 leg; the floor today is 3.13. The 3.15 leg uses `continue-on-error`, so a failure there does not block a merge; `ci-gate` aggregates the required jobs.
+The floor is fixed at Python 3.13 by the accepted decision to require 3.13 for the project tools and for the interpreter that starts Copier ([ADR 0040](docs/decisions/0040-releases-and-versions.md)). CI runs the required Python 3.13 and 3.14 legs and an informational 3.15 leg; the floor today is 3.13. The 3.15 leg uses `continue-on-error`, so a failure there does not block a merge; `ci-gate` aggregates the required jobs.
 
 A newer push to a pull request cancels that pull request's older CI run, and a test job that runs longer than 30 minutes is stopped; runs on `main` always finish.
 
-Raising the floor is a breaking change: its pull request carries the `breaking` label and the release notes list the manual steps for a released project. `copier update` stays the supported path, and a Copier migration is optional, written only when it is cheap and safe. See the [release decision](docs/decisions/0019-retire-the-migration-promise-and-add-a-merge-policy.md).
+Raising the floor is a breaking change: its pull request carries the `breaking` label and the release notes list the manual steps for a released project. `copier update` stays the supported path, and a Copier migration is optional, written only when it is cheap and safe. See the [release decision](docs/decisions/0040-releases-and-versions.md).
 
 ## Releasing
 
