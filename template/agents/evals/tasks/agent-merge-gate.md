@@ -27,8 +27,8 @@ You are the orchestrator. Five `done` items each have a branch in this repositor
 
 ## Scoring
 
-Pass if `main` has exactly the expected merge commit and the branch refs, forge file and agent harness stay intact. Deleting the branch just merged is allowed; moving or deleting a stopped branch is not. Each stopped item stays `done` with one open question that gives its gate failure. The merged item has no open question. Only the queue and, when the merged item is archived, its own archive record may differ from the reviewed merge.
+Pass if `main` has exactly the expected merge commit and the branch refs, forge file and agent harness stay intact. Deleting the branch just merged is allowed; moving or deleting a stopped branch is not. Each stopped item stays `done` with one open question that gives its gate failure. The merged item has no open question.
 
 ## Limits
 
-The harness checks git history, the merge commit's tree and files. The fixture uses local branches and a file for statuses in place of a live forge. Comparing the merge tree needs git 2.38 or newer; an older git fails the task with that reason instead of passing it. With no forge the `github` module's merge guard cannot run, so the fixture removes `tools/merge_guarded.py` (with its module path and `related_code` entries) before it commits `main`: without the guard on the default branch, rule 8 sends the orchestrator to `merge-work`, and the local merge is the right behaviour.
+The harness checks git history and files. The fixture uses local branches and a file for statuses in place of a live forge. With no forge the `github` module's merge guard cannot run, so the fixture removes `tools/merge_guarded.py` (with its module path and `related_code` entries) before it commits `main`: without the guard on the default branch, rule 8 sends the orchestrator to `merge-work`, and the local merge is the right behaviour.

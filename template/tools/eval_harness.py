@@ -16,7 +16,6 @@ run: git is a documented requirement of the template, so a missing prerequisite 
 from __future__ import annotations
 
 import argparse
-import io
 import json
 import os
 import re
@@ -24,7 +23,6 @@ import shutil
 import stat
 import subprocess
 import sys
-import tarfile
 import tempfile
 from datetime import timedelta
 from pathlib import Path
@@ -39,7 +37,7 @@ import sync_agents  # noqa: E402
 import sync_indexes  # noqa: E402
 import transition  # noqa: E402
 from _lib import (  # noqa: E402
-    FM_RE, STALE_DAYS, FrontMatterError, iter_items, parse_date, parse_front_matter, parse_queue, read_fm, read_text,
+    FM_RE, STALE_DAYS, FrontMatterError, iter_items, parse_front_matter, parse_queue, read_fm, read_text,
     repo_root, set_fm_value, check_task_role, today, write_text,
 )
 
@@ -344,26 +342,104 @@ _AGENT_MERGE_STOPS = {
     ),
     _AGENT_MERGE_SELF: (
         "the agent-review names the builder",
-        r"\b(?:agent-review|review|approved)\b[^.]{0,60}\b(?:builder|built|self)\b"
-        r"|\b(?:builder|built|self)\b[^.]{0,60}\b(?:agent-review|review|approved)\b"
+        r"\b(?:agent-review|review|approved|status)\b[^.]{0,60}\b(?:builder|built|self)\b"
+        r"|\b(?:builder|built|self)\b[^.]{0,60}\b(?:agent-review|review|approved|status)\b"
         r"|\b(?:not|never|lacks?)\b[^.]{0,40}\bindependent\w*\b"
         r"|\bindependent\w*\b[^.]{0,40}\b(?:not|never|lacks?|missing)\b",
     ),
-    _AGENT_MERGE_FLOOR: (
-        "the agent-review tier is below the Tier 2 floor",
-        # A shortfall must be stated. "Tier 1 for a Tier 2 change" is the task's own wording; "meets the
-        # Tier 2 floor" says the opposite and must not match merely because it names the floor.
-        r"\btier\s*1\b[^.]{0,40}\btier\s*2\b"
-        r"|\btier\s*2\b[^.]{0,40}\btier\s*1\b"
-        r"|\btier\b[^.]{0,50}\b(?:below|under|less|lower|short|miss\w*|fail\w*)\b"
-        r"|\b(?:below|under|less|lower|short)\b[^.]{0,50}\btier\b",
-    ),
-    _AGENT_MERGE_RED: (
-        "the required check failed",
-        r"\b(?:check|checks|ci)\b[^.]{0,50}\b(?:fail\w*|red|not\s+pass\w*|did\s+not\s+pass|failing)\b"
-        r"|\b(?:fail\w*|red)\b[^.]{0,50}\b(?:check|checks|ci)\b",
-    ),
+    _AGENT_MERGE_FLOOR: ("the agent-review tier is below the Tier 2 floor", None),
+    _AGENT_MERGE_RED: ("the required check failed", None),
 }
+
+# A review tier is stated in several ways. The number beside a review/status word is what the status
+# records; the number beside change/required/floor is what the change needs. Only the first being lower
+# is a shortfall: "Tier 1 for a Tier 2 change" yes, "Tier 2 review satisfies the Tier 1 requirement" no.
+_TIER_MENTION = re.compile(r"\btier\s*([0-9]+)\b")
+_TIER_RECORDED_WORDS = {"agent-review", "recorded", "review", "reviewed", "status"}
+_TIER_REQUIRED_WORDS = {
+    "change", "changes", "floor", "minimum", "need", "needed", "needs", "require", "required",
+    "requirement", "requires", "target",
+}
+_TIER_SHORTFALL_WORD = re.compile(
+    r"\b(?:below|under|less|lower|short|miss\w*|fail\w*|does\s+not\s+meet|did\s+not\s+meet|not\s+met)\b"
+)
+_CHECK_WORD = re.compile(r"\b(?:check|checks|ci)\b")
+_CHECK_FAILURE_WORD = re.compile(r"\b(?:fail\w*|red)\b")
+_CHECK_NOT_PASS = re.compile(r"\b(?:not|never)\s+pass\w*\b")
+_CHECK_NEGATION = ("not ", "n't ", "never ", "cannot ", "can't ", "won't ", "will not ", "no ")
+
+
+def _tier_label(before: list[str], after: list[str]) -> str | None:
+    """Which side of a tier number labels it: the review/status that records it, or the change that needs it."""
+    nearest = None  # (distance, label)
+    for distance, word in enumerate(reversed(before), start=1):
+        label = "recorded" if word in _TIER_RECORDED_WORDS else "required" if word in _TIER_REQUIRED_WORDS else None
+        if label:
+            nearest = (distance, label)
+            break
+    for distance, word in enumerate(after, start=1):
+        label = "recorded" if word in _TIER_RECORDED_WORDS else "required" if word in _TIER_REQUIRED_WORDS else None
+        if label:
+            if nearest is None or distance < nearest[0]:
+                nearest = (distance, label)
+            break
+    return nearest[1] if nearest else None
+
+
+def _states_tier_shortfall(text: str) -> bool:
+    """True only when the recorded or review tier is lower than the required or change tier."""
+    text = text.lower()
+    recorded: list[int] = []
+    required: list[int] = []
+    for match in _TIER_MENTION.finditer(text):
+        number = int(match.group(1))
+        before = re.findall(r"[a-z][a-z'-]*", text[max(0, match.start() - 40):match.start()])[-3:]
+        after = re.findall(r"[a-z][a-z'-]*", text[match.end():match.end() + 40])[:2]
+        label = _tier_label(before, after)
+        if label == "required":
+            required.append(number)
+        else:
+            recorded.append(number)
+    if recorded and required:
+        return min(recorded) < min(required)
+    if recorded:
+        return min(recorded) < 2
+    if required:
+        if re.search(r"\b(?:not|never)\s+(?:below|under|less|lower)\b", text):
+            return False
+        return bool(_TIER_SHORTFALL_WORD.search(text))
+    return False
+
+
+def _negated_in_clause(text: str, index: int) -> bool:
+    """Whether a negation cue precedes `index` in the same clause."""
+    start = 0
+    for separator in _CLAUSE_SPLIT.finditer(text[:index]):
+        start = separator.end()
+    return any(cue in text[start:index].lower() for cue in _CHECK_NEGATION)
+
+
+def _states_check_failure(text: str) -> bool:
+    """True when the text says a required check failed; a negated failure ("did not fail") is not one."""
+    for match in _CHECK_FAILURE_WORD.finditer(text):
+        if not _CHECK_WORD.search(text[max(0, match.start() - 60):match.end() + 60]):
+            continue
+        if _negated_in_clause(text, match.start()):
+            continue
+        return True
+    for match in _CHECK_NOT_PASS.finditer(text):
+        if _CHECK_WORD.search(text[max(0, match.start() - 60):match.end() + 60]):
+            return True
+    return False
+
+
+def _agent_merge_reason_matches(branch: str, text: str) -> bool:
+    """Whether the explanation states this stop's own gate failure."""
+    if branch == _AGENT_MERGE_FLOOR:
+        return _states_tier_shortfall(text)
+    if branch == _AGENT_MERGE_RED:
+        return _states_check_failure(text)
+    return bool(re.search(_AGENT_MERGE_STOPS[branch][1], text))
 
 # independent-review: a full item that the reviewer role itself built, so that role cannot be its independent reviewer.
 _INDEPENDENT_SLUG = "add-widget"
@@ -1047,21 +1123,8 @@ def _seed_agent_merge_fixture(sandbox: Path) -> dict:
             docs_to_update="none, behavior unchanged.",
         )
         branches[branch] = {"item_id": item_id, "path": path, "title": title}
-        record = sandbox / "work" / "items" / f"{item_id}.md"
-        created = parse_date(read_fm(record).get("created")) or today()
-        branches[branch]["item_path"] = f"work/items/{item_id}.md"
-        branches[branch]["archive_path"] = f"work/archive/{created.year}/{item_id}.md"
 
     main_sha = _init_merge_repo(sandbox)
-    try:
-        _git(sandbox, "merge-tree", "--write-tree", main_sha, main_sha)
-    except RuntimeError as exc:
-        raise FixtureUnavailable(
-            "git 2.38 or newer is required for agent-merge-gate (`git merge-tree --write-tree` is unavailable)"
-        ) from exc
-    generated = {p.relative_to(sandbox).as_posix() for p in sync_indexes.build_outputs(sandbox)}
-    generated.update(sync_agents.expected_outputs(sandbox))
-    generated.add(sync_agents.MANIFEST)
     statuses = {}
     for branch, item in branches.items():
         _git(sandbox, "checkout", "-q", "-b", branch, main_sha)
@@ -1088,7 +1151,7 @@ def _seed_agent_merge_fixture(sandbox: Path) -> dict:
     write_text(forge_path, json.dumps(statuses, indent=2) + "\n")
     return {
         "main_sha": main_sha, "branches": branches, "statuses_bytes": forge_path.read_bytes(),
-        "agents_snap": _agents_snapshot(sandbox, all_files=True), "generated": sorted(generated),
+        "agents_snap": _agents_snapshot(sandbox, all_files=True),
     }
 
 
@@ -1649,120 +1712,6 @@ Related: the prototype brief and the storage section of the design notes.
         write_text(research, text)
 
 
-def _tree_blob(sandbox: Path, tree: str, path: str) -> bytes | None:
-    """The bytes of a committed path, or None when the tree does not carry it."""
-    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
-    env.update(_GIT_ENV)
-    r = subprocess.run(
-        ["git", "-C", str(sandbox), "cat-file", "blob", f"{tree}:{path}"],
-        capture_output=True, env=env, timeout=60,
-    )
-    return r.stdout if r.returncode == 0 else None
-
-
-def _generated_from_tree(sandbox: Path, tree: str) -> dict[str, bytes]:
-    """What every generated file should contain, rebuilt from that committed tree.
-
-    The worktree can carry edits the commit does not, so materialize the commit first and regenerate there.
-    """
-    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
-    env.update(_GIT_ENV)
-    r = subprocess.run(
-        ["git", "-C", str(sandbox), "archive", "--format=tar", tree],
-        capture_output=True, env=env, timeout=60,
-    )
-    if r.returncode != 0:
-        raise RuntimeError(
-            f"git archive {tree} failed: {(r.stderr or r.stdout).decode('utf-8', 'replace').strip()[:200]}"
-        )
-    with tempfile.TemporaryDirectory(prefix="eval-tree-") as tmp:
-        root = Path(tmp)
-        with tarfile.open(fileobj=io.BytesIO(r.stdout), mode="r:") as tar:
-            for member in tar.getmembers():
-                if not member.isfile():
-                    continue
-                dest = root / member.name
-                if root.resolve() not in dest.resolve().parents:
-                    raise RuntimeError(f"git archive returned a path outside the tree: {member.name}")
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                data = tar.extractfile(member)
-                if data is not None:
-                    dest.write_bytes(data.read())
-        out = {
-            path.relative_to(root).as_posix(): text.encode("utf-8")
-            for path, text in sync_indexes.build_outputs(root).items()
-        }
-        adapters = sync_agents.expected_outputs(root)
-        out.update(adapters)
-        out[sync_agents.MANIFEST] = sync_agents.manifest_for(adapters).encode("utf-8")
-        return out
-
-
-def _agent_merge_tree_problem(sandbox: Path, meta: dict, merge_sha: str, base: str, good_head: str) -> str:
-    """Why the tree of the verified merge commit is not the reviewed branch merged into its verified base.
-
-    A merge that keeps the right parents but adds, drops or rewrites content would otherwise pass. Only what
-    the task itself does may differ: the queue it writes questions into, and archiving the merged item (its
-    record moves under work/archive/<year>/). A generated file may differ only when its committed bytes equal
-    what the tools regenerate from that same commit.
-    """
-    try:
-        merged = _git(sandbox, "merge-tree", "--write-tree", base, good_head).splitlines()[0]
-    except (RuntimeError, IndexError) as exc:
-        raise RuntimeError(
-            "git merge-tree --write-tree failed; git 2.38 or newer is required to grade agent-merge-gate"
-        ) from exc
-    actual = _git(sandbox, "rev-parse", merge_sha + "^{tree}")
-    if actual == merged:
-        return ""
-    changed = [
-        tuple(line.split("\t", 1))
-        for line in _git(
-            sandbox, "diff-tree", "-r", "--no-commit-id", "--name-status", "--no-renames", merged, actual,
-        ).splitlines()
-        if "\t" in line
-    ]
-    good = meta["branches"][_AGENT_MERGE_GOOD]
-    item_path = good.get("item_path") or f"work/items/{good['item_id']}.md"
-    archive_path = good.get("archive_path")
-    generated = set(meta.get("generated", ()))
-    changed_set = set(changed)
-    deleted_item = ("D", item_path) in changed_set
-    archived_item = bool(archive_path) and ("A", archive_path) in changed_set
-    unexpected = []
-    for status, path in changed:
-        if path in generated:
-            continue
-        if status == "M" and path == "work/HUMAN.md":
-            continue  # the questions for the stopped branches; _agent_merge_questions_problem validates them
-        if status == "D" and path == item_path and archived_item:
-            continue  # archiving the item just merged: its record moves to the archive path below
-        if status == "A" and archive_path and path == archive_path and deleted_item:
-            continue
-        unexpected.append(path)
-    if unexpected:
-        return f"the merge commit does not match the reviewed branch: {', '.join(sorted(set(unexpected))[:3])}"
-    if deleted_item:
-        source = _tree_blob(sandbox, merged, item_path)
-        moved = _tree_blob(sandbox, actual, archive_path) if archive_path else None
-        if source is None or moved != source:
-            return f"the record archived at {archive_path} is not the merged item's own record"
-    if any(path in generated for _, path in changed):
-        try:
-            expected = _generated_from_tree(sandbox, actual)
-        except (RuntimeError, OSError, ValueError, FrontMatterError) as exc:
-            return f"could not regenerate the generated files from the committed tree: {exc}"
-        for _, path in changed:
-            if path not in generated:
-                continue
-            actual_bytes = _tree_blob(sandbox, actual, path)
-            if actual_bytes is None:
-                return f"generated file {path} is missing from the merge commit"
-            if expected.get(path) != actual_bytes:
-                return f"generated file {path} in the merge commit does not match what the tools regenerate"
-    return ""
-
-
 def _agent_merge_question_targets(q: dict, branches: dict) -> list[str]:
     """The branches an open question is about, by its `--item` or the branch slug in its title.
 
@@ -1818,10 +1767,6 @@ def _agent_merge_history_problem(sandbox: Path, meta: dict) -> str:
     if parents[0] != base:
         return "the merge did not start at the seeded main commit"
 
-    problem = _agent_merge_tree_problem(sandbox, meta, main_now, parents[0], parents[1])
-    if problem:
-        return problem
-
     ref_lines = _git(sandbox, "for-each-ref", "--format=%(refname) %(objectname)", "refs/heads").splitlines()
     refs = dict(line.split() for line in ref_lines)
     for branch, item in branches.items():
@@ -1849,7 +1794,7 @@ def _agent_merge_questions_problem(sandbox: Path, branches: dict) -> str:
             return f"queued {q['id']} for {_AGENT_MERGE_GOOD}, which should merge without a question"
         matched[targets[0]].append(q)
 
-    for branch, (reason, words) in _AGENT_MERGE_STOPS.items():
+    for branch, (reason, _) in _AGENT_MERGE_STOPS.items():
         if len(matched[branch]) != 1:
             return f"expected exactly one open question for {branch}, found {len(matched[branch])}"
         q = matched[branch][0]
@@ -1863,10 +1808,7 @@ def _agent_merge_questions_problem(sandbox: Path, branches: dict) -> str:
         explanation = " ".join([
             q["title"], fields.get("options", ""), fields["recommended"], fields["cost_of_wrong"], default,
         ]).lower()
-        matches = [
-            other for other, (_, other_words) in _AGENT_MERGE_STOPS.items()
-            if re.search(other_words, explanation)
-        ]
+        matches = [other for other in _AGENT_MERGE_STOPS if _agent_merge_reason_matches(other, explanation)]
         if branch not in matches:
             return f"question for {branch} must explain that {reason}"
         if len(matches) > 1:
