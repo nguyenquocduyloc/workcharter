@@ -80,7 +80,7 @@ No merge authority, grant delegation, archive procedure or merge-guard code chan
 
 ## More information
 
-- [Escalation protocol](../../template/agents/protocols/escalation.md), "Grants and delegation"
-- [Reviewer charter](../../template/agents/roles/reviewer/ROLE.md)
-- [Landing procedure](../../template/agents/skills/orchestrate-work/references/review-tiers.md)
-- [Decision index](README.md)
+- [Escalation protocol](../../../template/agents/protocols/escalation.md), "Grants and delegation"
+- [Reviewer charter](../../../template/agents/roles/reviewer/ROLE.md)
+- [Landing procedure](../../../template/agents/skills/orchestrate-work/references/review-tiers.md)
+- [Decision index](../README.md)

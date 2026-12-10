@@ -72,5 +72,5 @@ accepted body of ADR 0018 is not edited; the decision index notes the amendment.
 
 ## More information
 
-- [Escalation protocol](../../template/agents/protocols/escalation.md), section "Who asks the human"
-- [Decision index](README.md)
+- [Escalation protocol](../../../template/agents/protocols/escalation.md), section "Who asks the human"
+- [Decision index](../README.md)

@@ -20,7 +20,7 @@ shipped version drift.
 ## Decision outcome
 
 `template/` owns all generated content and the canonical role and skill library. Root-level tooling,
-tests, CI, governance and maintainer docs serve this repository. [Copier configuration](../../copier.yml)
+tests, CI, governance and maintainer docs serve this repository. [Copier configuration](../../../copier.yml)
 selects the template subtree, profiles and layouts. Its full, standard, lean and custom profiles
 and single, workspace, data-ml and minimal layouts use the same source.
 
@@ -30,6 +30,6 @@ the indexes leaves the remaining project valid. A recorded cut persists across u
 
 ### Confirmation
 
-[Template integration tests](../../tests/test_template.py) exercise generation, cuts and updates.
-See the [module manifest](../../template/tools/modules.json) and the
-[project module removal procedure](../../template/docs/dev/how-to/cut-a-module.md).
+[Template integration tests](../../../tests/test_template.py) exercise generation, cuts and updates.
+See the [module manifest](../../../template/tools/modules.json) and the
+[project module removal procedure](../../../template/docs/dev/how-to/cut-a-module.md).

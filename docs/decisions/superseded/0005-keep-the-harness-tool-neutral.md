@@ -30,7 +30,7 @@ by regeneration and a drift check.
 
 ### Confirmation
 
-The [adapter config](../../template/agents/adapters/targets.json.jinja),
-[sync](../../template/tools/sync_agents.py) and [standalone installer](../../template/tools/install_skills.py)
+The [adapter config](../../../template/agents/adapters/targets.json.jinja),
+[sync](../../../template/tools/sync_agents.py) and [standalone installer](../../../template/tools/install_skills.py)
 define the supported paths. [ADR 0009](0009-declare-skill-dependencies-for-standalone-installation.md)
 covers standalone portability.

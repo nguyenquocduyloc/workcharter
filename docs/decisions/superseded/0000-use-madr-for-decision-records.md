@@ -40,11 +40,11 @@ preserve the original record for audit.
 
 ### Confirmation
 
-[Root reference tests](../../tests/test_root_references.py) check record numbers, citations and
-the `replaces` format. A generated project's [ADR guide](../../template/docs/dev/how-to/write-an-adr.md)
-and [numbering tool](../../template/tools/new_adr.py) operate in the project's own sequence.
+[Root reference tests](../../../tests/test_root_references.py) check record numbers, citations and
+the `replaces` format. A generated project's [ADR guide](../../../template/docs/dev/how-to/write-an-adr.md)
+and [numbering tool](../../../template/tools/new_adr.py) operate in the project's own sequence.
 
 ## More information
 
 - [MADR](https://adr.github.io/madr/)
-- [Root decision index and numbering procedure](README.md)
+- [Root decision index and numbering procedure](../README.md)

@@ -67,7 +67,7 @@ owns the project, without a second source of truth.
   maintainer follows those steps on a project generated from the previous release before the release is
   tagged, and records the result.
 - `copier update` remains the supported path. The smoke test in
-  [the template tests](../../tests/test_template.py) updates a real generated project across a template
+  [the template tests](../../../tests/test_template.py) updates a real generated project across a template
   change, keeps a local edit and a cut module, and gives a new question its default. It stays and must pass.
 - A Copier migration is optional. Write one when it is cheap and safe: a deterministic move or rename, no
   prose rewriting, no judgment. A release that ships one says so in its notes and updates a real generated
@@ -118,14 +118,14 @@ ruleset is the only machine check.
 
 ### Confirmation
 
-- [Template tests](../../tests/test_template.py) generate a project for each policy and run the health and
+- [Template tests](../../../tests/test_template.py) generate a project for each policy and run the health and
   sync checks, and check that rule 8, the orchestrator charter and the ruleset carry the chosen policy, that
   nothing is left of the template syntax, and that the default is `agent`. They check that the `merge-work`
   and `orchestrate-work` skills are the same plain files in both projects, and that the explanation page
   ships in both and states the risk. They update a real generated project across a template change,
   including one whose answers file lacks the question, and again with `--data merge_policy=owner`.
 - The release notes for the next breaking release, `docs/maintainers/release-notes/v0.2.0.md`, are the first
-  use of the policy, and the [runbook release steps](../maintainers/runbook.md#release) require that the
+  use of the policy, and the [runbook release steps](../../maintainers/runbook.md#release) require that the
   manual steps are run before tagging.
 
 ## Pros and cons of the options
@@ -164,5 +164,5 @@ ruleset is the only machine check.
 - [ADR 0012](0012-start-releases-at-v0-1-0.md), whose migration and upgrade-test obligation this record
   supersedes; [ADR 0017](0017-agent-review-replaces-owner-approval.md), which announces the question;
   [ADR 0018](0018-fold-the-harness-into-four-roles.md), which names the later migration record.
-- [Maintainer release policy](../maintainers/decisions.md#releases) and
-  [release procedure](../maintainers/runbook.md#release).
+- [Maintainer release policy](../../maintainers/decisions.md#releases) and
+  [release procedure](../../maintainers/runbook.md#release).

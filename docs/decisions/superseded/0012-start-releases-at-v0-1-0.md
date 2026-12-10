@@ -30,6 +30,6 @@ changes and cut-module persistence where the migration can affect them.
 
 ### Confirmation
 
-Follow the [maintainer release procedure](../maintainers/runbook.md#release) and its
-[release policy](../maintainers/decisions.md#releases). Keep an actual generated-project
-upgrade path in the [template tests](../../tests/test_template.py).
+Follow the [maintainer release procedure](../../maintainers/runbook.md#release) and its
+[release policy](../../maintainers/decisions.md#releases). Keep an actual generated-project
+upgrade path in the [template tests](../../../tests/test_template.py).

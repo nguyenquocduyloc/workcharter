@@ -68,6 +68,6 @@ The question and both policy choices remain; the rest of ADR 0019 stands.
 
 ## More information
 
-- [Merge policy](../../template/docs/dev/explanation/merge-policy.md)
-- [Use the repo with other agent tools](../../template/docs/dev/how-to/use-with-other-agents.md)
-- [Decision index](README.md)
+- [Merge policy](../../../template/docs/dev/explanation/merge-policy.md)
+- [Use the repo with other agent tools](../../../template/docs/dev/how-to/use-with-other-agents.md)
+- [Decision index](../README.md)

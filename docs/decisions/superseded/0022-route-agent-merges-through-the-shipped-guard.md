@@ -129,7 +129,7 @@ then sends the graded orchestrator to `merge-work`, the route that task grades.
 
 ## Confirmation
 
-- [The template-level tests](../../tests/test_generated_merge_guard.py) run the bootstrap, the merge-policy
+- [The template-level tests](../../../tests/test_generated_merge_guard.py) run the bootstrap, the merge-policy
   check, the recipe and the manifest and reconcile blocks of a generated project against fake `gh` and real
   git. They cover rule 8 under both policies, the check's refusals, a moved default branch, a branch name
   with `%`, a trunk-only clone, an item that is behind, and a checkout copy of the reference that must
@@ -162,7 +162,7 @@ then sends the graded orchestrator to `merge-work`, the route that task grades.
 - [ADR 0021](0021-ship-a-merge-guard-to-generated-projects.md) for the guard and what it checks,
   [ADR 0019](0019-retire-the-migration-promise-and-add-a-merge-policy.md) for the merge policy question
   and [ADR 0017](0017-agent-review-replaces-owner-approval.md) for the review tiers.
-- The [merge-work skill](../../template/agents/skills/merge-work/SKILL.md), its
-  [GitHub reference](../../template/agents/skills/merge-work/references/github.md), the
-  [review tiers](../../template/agents/skills/orchestrate-work/references/review-tiers.md) and the
-  [merge policy page](../../template/docs/dev/explanation/merge-policy.md).
+- The [merge-work skill](../../../template/agents/skills/merge-work/SKILL.md), its
+  [GitHub reference](../../../template/agents/skills/merge-work/references/github.md), the
+  [review tiers](../../../template/agents/skills/orchestrate-work/references/review-tiers.md) and the
+  [merge policy page](../../../template/docs/dev/explanation/merge-policy.md).

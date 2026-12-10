@@ -55,7 +55,7 @@ The orchestrator may, without asking per PR:
 Every PR, harness paths included, still needs the owner's **in-person approving review of its latest
 commit**. Agents never approve. A push after the approval makes it stale; the PR needs a new approval.
 
-The [guard](../../.github/scripts/merge_guarded.sh) resolves trusted `origin/main` to one commit
+The [guard](../../../.github/scripts/merge_guarded.sh) resolves trusted `origin/main` to one commit
 when selecting policy. It uses that snapshot for `CODEOWNERS` and the unique regular canonical
 guard record. An empty tree result or a missing, ambiguous or nonregular guard record excludes
 delegated merging. The guard enforces the following PR checks in order and refuses with a reason
@@ -93,7 +93,7 @@ has its own meaning in this sequence.
 ### Reserved to the owner at all times
 
 The owner keeps, and no delegation covers: rulesets and repository or organization settings; tags and
-releases; [`CODEOWNERS`](../../.github/CODEOWNERS); this ADR and any access ADR; secrets, tokens
+releases; [`CODEOWNERS`](../../../.github/CODEOWNERS); this ADR and any access ADR; secrets, tokens
 and GitHub Apps; billing;
 changing repository visibility; choosing a licence for a repository; deleting repositories; and
 anything irreversible.
@@ -134,9 +134,9 @@ still requires the human in person. Organization changes follow a separate owner
 
 ### Confirmation
 
-- [Guard tests](../../tests/test_merge_guard.py) run against fakes and cover both record layouts,
+- [Guard tests](../../../tests/test_merge_guard.py) run against fakes and cover both record layouts,
   refusals, the pinned merge request and post-merge verification.
-- [Governance tests](../../tests/test_repo_governance.py) keep the guard path protected and fail
+- [Governance tests](../../../tests/test_repo_governance.py) keep the guard path protected and fail
   if root rule 1 names an owner account again.
 - The owner can audit the applicable trailer and first-parent policy from `git log`.
 - Branch deletion is a repository setting (on today). A post-merge check that fails (two parents,
@@ -166,6 +166,6 @@ still requires the human in person. Organization changes follow a separate owner
 ## More information
 
 - [Organization context](https://github.com/The-Urcydo/.github/blob/main/AGENTS.md)
-- [Maintainer merge procedure](../maintainers/runbook.md#merge)
+- [Maintainer merge procedure](../../maintainers/runbook.md#merge)
 - The original Phase 1 decision was accepted on 2026-11-18. Git history preserves its
   original applicability and the prior audit number.

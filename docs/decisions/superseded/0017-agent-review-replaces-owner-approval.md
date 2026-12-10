@@ -85,7 +85,7 @@ self-check in its own session.
 Tier 0 requires every changed file to end in `.md`. A non-Markdown file floors the tier at 1 even
 when the diff is short.
 
-Sensitive paths are listed in [`.github/sensitive-paths.txt`](../../.github/sensitive-paths.txt). The
+Sensitive paths are listed in [`.github/sensitive-paths.txt`](../../../.github/sensitive-paths.txt). The
 guard reads the list from trusted main; the review-tier tool reuses the same file. It covers the
 harness paths of `AGENTS.md` rule 3, CI and workflows, the merge policy and its guard, work-state
 tools, the Copier configuration and the shipped harness. Any deletion is also Tier 2. The review-tier
@@ -167,10 +167,10 @@ unchanged for audit. Historical merges keep their `Delegated-under: ADR-0015` tr
 
 ### Confirmation
 
-- [Guard tests](../../tests/test_merge_guard.py) exercise every refusal against fakes, including a
+- [Guard tests](../../../tests/test_merge_guard.py) exercise every refusal against fakes, including a
   missing, failed or malformed `agent-review` status, a tier below the computed floor, and the pinned
   merge request. No test merges anything.
-- [Governance tests](../../tests/test_repo_governance.py) keep the protected paths in step and check
+- [Governance tests](../../../tests/test_repo_governance.py) keep the protected paths in step and check
   that the policy documents and the guard name both required gates.
 - The owner can read the gate from the pull request: `ci-gate`, `agent-review`, the status
   description, and the `Delegated-under: ADR-0017` trailer.
@@ -202,5 +202,5 @@ unchanged for audit. Historical merges keep their `Delegated-under: ADR-0015` tr
 - [ADR 0015](0015-delegate-merges-under-a-guard.md), the superseded merge decision.
 - [ADR 0013](0013-single-owner-organization-access.md), the access decision.
 - [ADR 0014](0014-protect-main-and-report-security-privately.md), the `main` protection decision.
-- [Maintainer merge procedure](../maintainers/runbook.md#merge).
+- [Maintainer merge procedure](../../maintainers/runbook.md#merge).
 - The organization context (<https://github.com/The-Urcydo/.github/blob/main/AGENTS.md>).
