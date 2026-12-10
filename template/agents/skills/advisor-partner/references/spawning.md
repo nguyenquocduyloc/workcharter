@@ -28,7 +28,7 @@ For an orchestrator (way 3), start from the builder template and substitute: its
 
 ## Escalation
 
-A spawned agent reports to its parent instead of asking the user (`agents/protocols/escalation.md` says who asks). When it meets ambiguity, a contradiction or a high-risk decision, it stops and reports. The question travels up, session by session, until it reaches a session the user is in: the advisor, or a session the user started. In way 2 you are the orchestrator the user is in, so the questions reach you. In a Brief the user starts the receiving agent, so its parent is the user.
+A spawned agent reports to its parent instead of asking the user (`agents/protocols/escalation.md` says who asks). When it meets ambiguity, a contradiction or a high-risk decision, it stops and reports. The question travels up, session by session, until it reaches a session the user is in: the advisor, or a session the user started. A parent that ends while a question is pending forwards it first, or leaves a recoverable handoff to its parent or successor; a spawned agent never queues. In way 2 you are the orchestrator the user is in, so the questions reach you. In a Brief the user starts the receiving agent, so its parent is the user.
 
 ## Second opinion
 

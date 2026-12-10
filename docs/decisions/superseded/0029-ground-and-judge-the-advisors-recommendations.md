@@ -6,7 +6,7 @@ summary: Ground advice in current, version-matched sources, judge worth with a f
 date: 2026-12-06
 decision_makers: human
 supersedes: ["0028"]
-superseded_by: ["0037", "0041"]
+superseded_by: ["0036", "0037"]
 replaces: []
 ---
 # 0029: Ground and judge the advisor's recommendations

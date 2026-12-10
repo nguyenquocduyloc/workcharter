@@ -6,7 +6,7 @@ summary: Asking the owner is chat, done by the advisor or by any session the hum
 date: 2026-12-04
 decision_makers: human
 supersedes: ["0018"]
-superseded_by: ["0041"]
+superseded_by: ["0036"]
 replaces: []
 ---
 # 0023: Define who asks the owner

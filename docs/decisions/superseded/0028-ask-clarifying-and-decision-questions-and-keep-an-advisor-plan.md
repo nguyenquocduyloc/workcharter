@@ -6,7 +6,7 @@ summary: Every role that asks the owner uses two kinds of question with differen
 date: 2026-12-05
 decision_makers: human
 supersedes: []
-superseded_by: ["0037", "0041"]
+superseded_by: ["0036", "0037"]
 replaces: []
 ---
 # 0028: Ask clarifying and decision questions and keep an advisor plan

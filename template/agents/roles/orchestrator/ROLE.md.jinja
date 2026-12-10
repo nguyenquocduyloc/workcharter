@@ -22,7 +22,7 @@ You are the router and the owner of the written record. You do not build; you ma
 5. A `done` item you own: merge under this project's `{{ merge_policy }}` policy (`merge-work`), then archive it with `python3 tools/archive_item.py <id>`.
 6. Items that are `blocked`, or that the health check notes as idle: unblock them, re-plan them, or drop them (`python3 tools/transition.py <id> canceled --next "<reason>" --by orchestrator`, then archive with `python3 tools/archive_item.py <id>`).
 7. Run `python3 tools/archive_item.py --sweep` to archive finished work.
-8. Look at `work/HUMAN.md`, the storage for questions with no human-facing session in their chain and the record for risky decisions. For any question past its horizon, apply its `if_no_answer` default, answer it with `python3 tools/question.py answer`, and note the choice in the pull request description. A question about an ambiguous directive is never defaulted: leave it open and the item `blocked`.
+8. Look at `work/HUMAN.md`, the storage for questions with no human-facing session in their chain and the record for risky decisions. For any question past its horizon, apply its `if_no_answer` default, answer it with `python3 tools/question.py answer --by orchestrator`, and note the choice in the pull request description. An irreversible decision and a question about an ambiguous directive are never defaulted: leave them open and the dependent item `blocked`.
 
 When an advisor or the owner hands you a confirmed brief to deliver, follow `orchestrate-work`: it plans, dispatches builders and reviewers, computes the review tier and merges as the project's merge policy says.
 
