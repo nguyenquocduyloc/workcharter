@@ -1,7 +1,7 @@
 """The `second-opinion` skill, its copied Evaluation Lens, and the removal of delegated mode.
 
 Reads the template and the root decision records directly; generates nothing. The helpers follow
-`tests/test_advisor_plan.py`. See ADR 0030.
+`tests/test_advisor_plan.py`. See ADR 0037 for the current second-opinion method.
 """
 import re
 from pathlib import Path

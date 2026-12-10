@@ -1383,7 +1383,7 @@ def test_shipped_issue_forms_and_release_notes_belong_to_the_github_module_and_s
 
 # --- the template ships no decision records -----------------------------------------------------------------------
 
-_ADR_CITATION = re.compile(r"\bADR[- ]?0\d{3}\b|decisions/\d{4}")
+_ADR_CITATION = re.compile(r"\bADR[- ]?0\d{3}\b|decisions/(?:superseded/)?\d{4}")
 _ADR_CITATION_ALLOWED = {
     "template/tools/new_adr.py",              # uses ADR-0003 as accepted input syntax
     "template/docs/dev/reference/commands.md.jinja",

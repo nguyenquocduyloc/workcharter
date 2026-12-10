@@ -165,7 +165,7 @@ check is completed success, neutral or skipped and `ci-gate` is completed succes
 the `agent-review` commit status on the head is success, names a tier and a reviewer, and is not below the tier floor
 computed from the changed files; and `mergeable_state` is clean. Then it merges with
 `merge_method=merge`, pins `sha=<head>`, appends `Merged-under: merge_policy=agent`, and verifies the result.
-Merges made before this change carry a `Delegated-under: ADR-0011`, `ADR-0015` or `ADR-0017` trailer; it names the decision record that governed the merge at the time. Branch-sync and early merges carry none, and history is not rewritten.
+Delegated merges made before this change carry a `Delegated-under: ADR-0011`, `ADR-0015` or `ADR-0017` trailer; it names the decision record that governed the merge at the time. Branch-sync and early merges carry none, and history is not rewritten.
 
 Without the guard, the owner merges in the UI. For the manual API path, right before merging re-read the live PR:
 ```

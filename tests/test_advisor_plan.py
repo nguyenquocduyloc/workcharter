@@ -1,6 +1,6 @@
 """The advisor plan: its template, its git-ignored folder in a generated project, and the question rules.
 
-Generates nothing itself; it copies the shared read-only `full` project. See ADR 0028 and ADR 0029.
+Generates nothing itself; it copies the shared read-only `full` project. See ADR 0036 for question rules and ADR 0037 for the advisor plan.
 """
 import os
 import re
@@ -450,8 +450,7 @@ def test_adr_0029_records_the_whole_batch():
     for heading in ("Context and problem statement", "Decision drivers", "Considered options", "Decision outcome",
                     "Consequences", "More information"):
         assert re.search(rf"^#+ {heading}", text, re.M), heading
-    # ADR 0031: an accepted outcome is immutable and changes through `supersedes`. 0028 excludes Explain from keeping
-    # a plan and 0029 reverses only that; 0028's file stays as it was and the index rows say so, as for 0005 and 0018.
+    # Under the then-current ADR 0000, 0029 superseded only the Explain-plan part of 0028.
     has(text, r"supersedes \[ADR 0028\].*only for the part that keeps no advisor plan for Explain.*the rest of 0028 "
               r"stands.*extends 0028's two kinds of question with a third, advisor-only form.*reopens no decision of 0028")
     assert "amends ADR 0028" not in text

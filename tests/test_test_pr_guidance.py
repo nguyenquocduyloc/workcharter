@@ -17,7 +17,7 @@ SKILL_DIR = (ROOT / "template" / "agents" / "skills" / "orchestrate-work").resol
 # The same tool and vendor tokens the other shipped-skill tests refuse (ADR 0033 keeps skills neutral).
 TOOL_TOKENS = ("anthropic", "claude", "openai", "gpt", "gemini", "copilot", "cursor", "codex",
                "opencode", "sonnet", "opus", "haiku", ".claude", ".cursor", ".gemini")
-ADR_CITATION = re.compile(r"\bADR[- ]?0\d{3}\b|decisions/\d{4}")
+ADR_CITATION = re.compile(r"\bADR[- ]?0\d{3}\b|decisions/(?:superseded/)?\d{4}")
 
 
 def read(path):

@@ -588,7 +588,7 @@ def test_gh_exit_4_during_setup_is_exit_1(agent_project, tmp_path, step):
 
 def test_an_origin_on_another_commit_is_refused(agent_project, tmp_path):
     # An unsynchronized fork, another repository or a stale origin: the commits differ. A synchronized fork passes
-    # this check; the repository acted on is the one `gh repo view` names (the docs and ADR 0039 say so).
+    # this check; the repository acted on is the one `gh repo view` names (see the GitHub reference linked by ADR 0039).
     r, calls, _ = _run_recipe(agent_project, tmp_path, FAKE_ORIGIN_SHA="9999999999999999999999999999999999999999")
     assert r.returncode == 1 and "origin does not hold that commit" in r.stderr, r.stderr
     assert _guard_runs(calls) == []

@@ -26,7 +26,7 @@ THIS_FILE = Path(__file__).resolve().relative_to(ROOT).as_posix()
 # Citation shapes that name a record; capture group 1 is the four-digit number.
 DECISION_CITATIONS = (
     re.compile(r"\bADR[- ]?(\d{4})\b"),
-    re.compile(r"decisions/(\d{4})-[a-z0-9-]+\.md"),
+    re.compile(r"decisions/(?:superseded/)?(\d{4})-[a-z0-9-]+\.md"),
     re.compile(r"\b[Dd]ecision (\d{4})\b"),
 )
 # Front-matter key a consolidated record uses for the old records it replaces.

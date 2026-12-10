@@ -15,8 +15,10 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   names the owner account. The owner keeps the ruleset, repository settings and every irreversible
   action; agents do not approve and do not change settings.
 - **Main and security.** [ADR 0038](../decisions/0038-merge-gate-and-governance.md)
-  records merge commits, pinned workflows and private reporting, and replaces the earlier
-  owner-approval and Code Owner review requirements. The required gates are `ci-gate`
+  records merge commits, pinned workflows and private reporting.
+  [ADR 0017](../decisions/superseded/0017-agent-review-replaces-owner-approval.md) replaced the
+  owner-approval and Code Owner review requirements of
+  [ADR 0014](../decisions/superseded/0014-protect-main-and-report-security-privately.md). The required gates are `ci-gate`
   and the `agent-review` commit status. Use the [live ruleset lookup](runbook.md#check-live-rulesets)
   to confirm `protect-main` and any tag rules. The owner handles settings changes in the GitHub UI.
 - **Protected paths.** Follow root rule 3. A change there is Tier 2: a reviewer from a different
@@ -57,7 +59,8 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
 [ADR 0035](../decisions/0035-roles.md) governs the four-role roster
 (advisor, orchestrator, builder, reviewer), where the planner, scribe, architect, researcher and
 security roles went, and the admission test, which stays in force with role hats and fresh
-independent review; it supersedes the eight-role roster of
+independent review. [ADR 0018](../decisions/superseded/0018-fold-the-harness-into-four-roles.md)
+superseded the eight-role roster of
 [ADR 0006](../decisions/superseded/0006-keep-the-role-roster-and-admission-test.md).
 [ADR 0038](../decisions/0038-merge-gate-and-governance.md) governs the review-tier tool.
 [ADR 0033](../decisions/0033-agent-harness.md) governs the flat skill library and checked lists,
@@ -71,7 +74,10 @@ the advisor's rule of [ADR 0018](../decisions/superseded/0018-fold-the-harness-i
 it builds nothing and merges nothing. The review tiers, the guard and the permissions do not change:
 whoever builds never reviews their own work above Tier 0, the advisor included.
 
-[ADR 0039](../decisions/0039-generated-merge-policy.md) adds the
+[ADR 0019](../decisions/superseded/0019-retire-the-migration-promise-and-add-a-merge-policy.md)
+introduced the question and
+[ADR 0026](../decisions/superseded/0026-default-to-owner-merges-and-the-standard-profile-and-drop-unmaintained-adapters.md)
+changed its default. [ADR 0039](../decisions/0039-generated-merge-policy.md) governs the
 `merge_policy` Copier question (`owner` by default, or `agent`) that rule 8 of a generated project's
 root `AGENTS.md`, its orchestrator charter, its default-branch ruleset and its merge docs follow. A
 shipped merge text must read right for both values: the template tests render each.

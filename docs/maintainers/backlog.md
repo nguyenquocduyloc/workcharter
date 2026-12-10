@@ -18,9 +18,9 @@ Pending harness and operations work that is decided in principle and not yet sch
 
 **First step.** Have the orchestrator's report on each pull request carry one line per spawned agent: agent (`<vendor>/<model>`), role, tokens in and out and cost, as reported by the tool that ran it, and a total for the pull request. Start in the pull request description and the orchestrator's report; add a field to the work item record only when the numbers prove stable enough to be machine-checked.
 
-## Advisor harness follow-ups after ADR 0037
+## Advisor harness follow-ups after ADR 0029
 
-**Problem.** Three gaps remain in the advisor harness after ADR 0037. `agents/roles/advisor/ROLE.md` lists only clarifying and decision questions, while `advisor-partner` also asks the two fixed open outcome questions: the purpose and the picture of the finished result. `references/spawning.md` does not carry `Outcome picture` from the advisor plan into the briefs cut for builders and reviewers. The rules say a material change in the newest version of a dependency becomes a separate upgrade suggestion, but they do not say where the advisor or the orchestrator records it.
+**Problem.** Three gaps were recorded after ADR 0029 and remain open under ADR 0037. `agents/roles/advisor/ROLE.md` lists only clarifying and decision questions, while `advisor-partner` also asks the two fixed open outcome questions: the purpose and the picture of the finished result. `references/spawning.md` does not carry `Outcome picture` from the advisor plan into the briefs cut for builders and reviewers. The rules say a material change in the newest version of a dependency becomes a separate upgrade suggestion, but they do not say where the advisor or the orchestrator records it.
 
 **Why it matters.** The charter and the skill disagree about what the advisor asks, so a session can skip a question the user already expects. A brief cut without the outcome picture can send a builder or reviewer in a direction the user did not confirm. An upgrade suggestion with no recorded home is lost between the plan, the report and a queued question, and the next session can propose it again.
 
@@ -85,8 +85,8 @@ Pending harness and operations work that is decided in principle and not yet sch
 **Problem.** Each line is a possible change of a decision, for the owner to decide:
 - 0038's owner-reserved list still names organization settings, although the repository moved to the owner's personal account.
 - 0035 sizes small work at about 300 changed lines, while `advisor-partner/references/spawning.md` sizes it by review tier.
-- Security's charter and skill: 0007 said one optional module, 0018 says every project ships them; 0033 and 0035 follow 0018.
-- `handoff.md` and the state machine: 0018 says retained, 0019's context says removed, with six states replacing nine; the current records carry neither sentence.
+- 0007 put the security charter and skill in one optional module. 0018 folded security into the reviewer and shipped the review skill and review record in every project.
+- 0018 retained `handoff.md`, `write-handoff` and the state machine. 0019 records the removal of `handoff.md` and the change from nine states to six.
 - Skill count: 0027 says the bundle has 11 skills, `template/agents/skills/` holds 14 (13 without `tailor-template`); 0034 states no count.
 - Provenance: 0010 points to ADR `replaces` entries, which the new set has none of; 0034 says repository history is the record.
 - Ruleset changes: 0017 says agents cannot change one with their credentials, 0025 says agents run under the owner's; 0038 states it as owner-only without claiming a credential restriction.
