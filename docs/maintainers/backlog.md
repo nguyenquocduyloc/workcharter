@@ -66,7 +66,7 @@ Pending harness and operations work that is decided in principle and not yet sch
 
 ## Onboarding for people with little technical background
 
-**Problem.** workcharter is built for one person working alone with a team of AI agents, but getting started today means opening a terminal and running Python, Git and Copier commands. A person with an idea and little technical background cannot follow the current Quick start, even though they are the audience the project wants to reach. The advisor is built for strong models and warns on a weaker one, but it still needs a model to run on.
+**Problem.** workcharter is built for one person working alone with a team of AI agents, but getting started today means opening a terminal and running Python, Git and Copier commands. A person with an idea and little technical background cannot follow the current Quick start, even though they are the audience the project wants to reach.
 
 **Why it matters.** The README now says who the project is for and where it is heading, so a reader can tell that easy entry is a direction and not a present feature. Leaving the gap unwritten invites the opposite reading. Making the path from an idea to a working repository shorter is the work that would close it.
 

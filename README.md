@@ -14,11 +14,11 @@ It is a project template that gives one person and their team of AI agents a sha
 
 workcharter is for one human working with several AI agents in one repository. It expects work that is professional and also warm: agents are collaborators, not tools, with honest judgement and care for the people involved. This project was built by one human working with AI models and agent harnesses as collaborators, not tools.
 
-In the author's earlier project, one person spent about a month orchestrating builder and reviewer agents by hand: of about 67 pull requests, only 3 implemented the actual idea, and the rest fixed workflow and structure. This template exists so that structure is built once. The advisor exists because agents kept guessing intent instead of stopping to ask; the full [origin story](docs/story.md) is in the docs. The advisor's rounds of questions and the glossary discipline draw on [Matt Pocock's skills](https://github.com/mattpocock/skills), recorded in [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md#inspiration).
+In the author's earlier project, the author spent about a month orchestrating builder and reviewer agents by hand: by the author's account, of about 67 pull requests only 3 implemented the actual idea, and the rest fixed workflow and structure. This template exists so that structure is built once. The advisor exists because agents kept guessing intent instead of stopping to ask; the full [origin story](docs/story.md) is in the docs. The advisor's rounds of questions and the glossary discipline draw on [Matt Pocock's skills](https://github.com/mattpocock/skills), recorded in [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md#inspiration).
 
 ## Who it is for
 
-workcharter is built for people who work alone with a team of AI agents. Today you need to be comfortable running commands in a terminal: Python, Git and Copier. Making it usable for people with ideas but little technical background is the direction we are heading, not a present claim.
+workcharter is built for people who work alone with a team of AI agents. Today you need to be comfortable running commands in a terminal: Python, Git and Copier. Making it usable for people with ideas but little technical background is the direction, not something it does today.
 
 The advisor is built for strong models and warns when it runs on a weaker one.
 
@@ -54,7 +54,7 @@ Copier asks a few questions: the project name and description, the profile, layo
 | Tooling | `tools/` | Standard-library Python (3.13+) for health checks, sync, work tracking and other project tasks |
 | Code | Layout-dependent | Placeholder directories for your own stack |
 
-Copier generates projects from `template/`. This repository maintains that source, the tests and the upstream decision records. See the [design rationale](docs/design/design-rationale.md).
+Projects are generated from `template/`. This repository maintains that source, the tests and the upstream decision records. See the [design rationale](docs/design/design-rationale.md).
 
 ## Profiles and layouts
 
@@ -89,7 +89,7 @@ Other tools can compile `AGENTS.md` into native configuration with a dedicated c
 
 ## Update a released project
 
-Read the [release notes](https://github.com/nguyenquocduyloc/workcharter/releases) first. A breaking release says so at the top and lists the affected paths and the exact manual steps; a Copier migration is not promised ([ADR 0019](docs/decisions/0019-retire-the-migration-promise-and-add-a-merge-policy.md)). Then start with a clean Git project and run `python -m copier update --trust` from its root: Copier asks the questions added since your version once, and recorded module cuts stay cut. Review the merged changes, resolve conflicts, do the manual steps, resync and run the project checks. See the [update guide](template/docs/dev/how-to/update-from-template.md).
+Read the [release notes](https://github.com/nguyenquocduyloc/workcharter/releases) first. A breaking release says so at the top and lists the affected paths and the exact manual steps; an automated migration is not promised ([ADR 0019](docs/decisions/0019-retire-the-migration-promise-and-add-a-merge-policy.md)). Then start with a clean Git project and run `python -m copier update --trust` from its root: the update asks the questions added since your version once, and recorded module cuts stay cut. Review the merged changes, resolve conflicts, do the manual steps, resync and run the project checks. See the [update guide](template/docs/dev/how-to/update-from-template.md).
 
 ## Built with
 
