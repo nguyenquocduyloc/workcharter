@@ -473,5 +473,8 @@ def test_adr_0029_records_the_whole_batch():
     has(text, r"over-pausing")
     index = read("docs/decisions/README.md")
     for number in ("0028", "0029"):
+        record = next((ROOT / "docs/decisions").glob(f"{number}-*.md"))
+        title = re.search(r"^title: (.*)$", record.read_text(encoding="utf-8").split("---", 2)[1], re.M).group(1)
         row = next(line for line in index.splitlines() if line.startswith(f"| [{number}]"))
+        assert row.startswith(f"| [{number}]({record.name}) | {title} |"), row
         assert "[0036](0036-asking-and-authority.md)" in row and "[0037](0037-advisor-method.md)" in row, row
