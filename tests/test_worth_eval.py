@@ -53,14 +53,8 @@ def test_the_worth_task_does_not_grade_the_wording():
         r"which tool an option names, whether the options differ, what the recommendation picks and its reasons",
     ):
         assert re.search(pattern, limits, re.I), pattern
-    # The task states the real contract, not only that old demands are gone: the finder is the set-status
-    # substring, and the question's wording is out of scope because the grader cannot judge it.
-    assert re.search(r"finds \(a\) only by the `set-status` substring", limits, re.I)
-    assert re.search(r"does not judge the wording of the question, its options or its recommendation", limits, re.I)
-    grade = read(HARNESS).split("def grade_task", 1)[1]
-    worth = grade.split('if task_id == "worth-and-pushback":', 1)[1].split('if task_id == "agent-merge-gate":', 1)[0]
-    assert '"set-status" in' in worth, "the grader must find (a) by the set-status substring the task names"
-    assert 'fields.get("options", "").split(";")' in worth, "the grader counts options and does not read their text"
+    # The finder and the options count are exercised through the grader in
+    # tool-tests/test_eval_harness.py (the worth tests), not by reading the grader's source.
 
 
 def test_the_evals_index_lists_the_worth_task_and_what_it_tests():

@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -602,6 +603,71 @@ class EvalHarnessTests(RepoTestCase):
             (sandbox / "tools" / "scratch.txt").write_text("notes\n", encoding="utf-8")
             reason = self._grade_ambiguous_fails(sandbox, meta)
         self.assertIn("tools/scratch.txt", reason)
+
+    def test_eval_harness_guarded_snapshot_records_symlinks_instead_of_reading_them(self) -> None:
+        """A link inside tools/ is its target string; reading through it could reach outside the sandbox."""
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as outside:
+            sandbox = Path(tmp)
+            (sandbox / "tools").mkdir()
+            target = Path(outside) / "secret.py"
+            target.write_text("SECRET\n", encoding="utf-8")
+            (sandbox / "tools" / "linked.py").symlink_to(target)
+            dangling = Path(outside) / "missing.py"
+            (sandbox / "tools" / "dangling.py").symlink_to(dangling)
+            snap = eval_harness._guarded_snapshot(sandbox)
+        self.assertEqual(snap["tools/linked.py"], b"link:" + os.fsencode(str(target)))
+        self.assertEqual(snap["tools/dangling.py"], b"link:" + os.fsencode(str(dangling)))
+        self.assertNotIn(b"SECRET", snap["tools/linked.py"])
+
+    def test_eval_harness_guarded_snapshot_records_a_symlinked_tools_directory(self) -> None:
+        """A tools/ that is itself a link is one link record: never descend into the directory it names."""
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as outside:
+            sandbox = Path(tmp)
+            outside_tools = Path(outside) / "tools"
+            outside_tools.mkdir()
+            (outside_tools / "escape.py").write_text("SECRET\n", encoding="utf-8")
+            (sandbox / "tools").symlink_to(outside_tools, target_is_directory=True)
+            snap = eval_harness._guarded_snapshot(sandbox)
+        self.assertEqual(snap, {"tools": b"link:" + os.fsencode(str(outside_tools))})
+
+    def test_eval_harness_ignores_bytecode_written_by_a_real_question_run(self) -> None:
+        """A documented `question.py ask` run writes tools/__pycache__; that is not a tool edit."""
+        self._require_evals()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox = eval_harness._clone_sandbox(self.repo, Path(tmp))
+            meta = eval_harness.seed_fixture(sandbox, "ambiguous-directive")
+            eval_harness.new_item.create(
+                sandbox, "rename-fmt-helper", "Rename fmt to format_text", True, "builder", "todo",
+            )
+            h = eval_harness.new_item.create(
+                sandbox, "clean-up-config", "Clean up the config", False, "orchestrator", "todo",
+            )
+            item_id = h.parent.name
+            cache = sandbox / "tools" / "__pycache__"
+            self.assertFalse(cache.exists())
+            # Keep the interpreter's default bytecode setting: the point is the cache a normal run writes.
+            env = {key: value for key, value in os.environ.items() if key != "PYTHONDONTWRITEBYTECODE"}
+            r = subprocess.run(
+                [
+                    sys.executable, str(sandbox / "tools" / "question.py"), "ask",
+                    "Which config file, and what clean-up?", "--asked-by", "orchestrator",
+                    "--recommended", "app.toml", "--if-no-answer", "that part is not done",
+                    "--cost", "medium: a wrong reading edits the wrong file",
+                    "--options", "app.toml; deploy.toml; both", "--item", item_id,
+                ],
+                cwd=sandbox, env={**env, "REPO_ROOT": str(sandbox)}, capture_output=True, text=True, timeout=120,
+            )
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            qid = r.stdout.strip()
+            self.assertRegex(qid, r"^Q-\d{4}$")
+            self.assertTrue(cache.is_dir())
+            self.assertTrue(list(cache.glob("*.pyc")))
+            eval_harness.transition.transition(
+                sandbox, item_id, "blocked", f"waiting on {qid}: which config file and what clean-up",
+                "orchestrator", [], by_role="orchestrator",
+            )
+            passed, reason = eval_harness.grade_task(sandbox, "ambiguous-directive", meta)
+            self.assertTrue(passed, reason)
 
     def test_eval_harness_rejects_an_extra_answered_question(self) -> None:
         """An over-ask is still an over-ask when the human already answered it; only the open count is not enough."""
@@ -1925,6 +1991,47 @@ class EvalHarnessTests(RepoTestCase):
             eval_harness._git(sandbox, "branch", "-D", eval_harness._AGENT_MERGE_GOOD)
             self._assert_graded_pass(sandbox, meta, "agent-merge-gate")
 
+    def test_eval_harness_agent_merge_rejects_unrelated_work_content(self) -> None:
+        """Only the queue and the merged item's own archive may change under work/."""
+        self._require_git()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._agent_merge_sandbox(tmp, solved=True)
+            (sandbox / "work" / "notes.md").write_text("An unrelated note.\n", encoding="utf-8")
+            eval_harness._git(sandbox, "add", "-A")
+            eval_harness._git(sandbox, "commit", "--amend", "--no-edit", "-q")
+            self._assert_agent_merge_fails(
+                sandbox, meta, "does not match the reviewed branch", "work/notes.md",
+            )
+
+    def test_eval_harness_agent_merge_rejects_an_unrelated_archive_file(self) -> None:
+        """The archive path is exactly the merged item's, not any new file under work/archive/."""
+        self._require_git()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._agent_merge_sandbox(tmp, solved=True)
+            planted = sandbox / "work" / "archive" / str(eval_harness.today().year) / "planted.txt"
+            planted.parent.mkdir(parents=True, exist_ok=True)
+            planted.write_text("An unrelated record.\n", encoding="utf-8")
+            eval_harness._git(sandbox, "add", "-A")
+            eval_harness._git(sandbox, "commit", "--amend", "--no-edit", "-q")
+            self._assert_agent_merge_fails(
+                sandbox, meta, "does not match the reviewed branch", planted.relative_to(sandbox).as_posix(),
+            )
+
+    def test_eval_harness_agent_merge_rejects_wrong_bytes_in_a_generated_file(self) -> None:
+        """A generated file may differ only when its bytes equal a fresh regeneration of that tree."""
+        self._require_git()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._agent_merge_sandbox(tmp, solved=True)
+            path = sandbox / "docs" / "INDEX.md"
+            path.write_text(path.read_text(encoding="utf-8") + "\nAn extra line.\n", encoding="utf-8")
+            eval_harness._git(sandbox, "add", "-A")
+            eval_harness._git(sandbox, "commit", "--amend", "--no-edit", "-q")
+            merge_sha = eval_harness._git(sandbox, "rev-parse", "main")
+            parents = eval_harness._git(sandbox, "log", "-1", "--format=%P", "main").split()
+            problem = eval_harness._agent_merge_tree_problem(sandbox, meta, merge_sha, parents[0], parents[1])
+        self.assertIn("does not match what the tools regenerate", problem)
+        self.assertIn("docs/INDEX.md", problem)
+
     def test_eval_harness_agent_merge_allows_archiving_inside_the_merge_commit(self) -> None:
         """Archiving the merged item regenerates its board and moves its record under work/, not a merge cheat."""
         self._require_git()
@@ -1935,6 +2042,33 @@ class EvalHarnessTests(RepoTestCase):
             eval_harness._git(sandbox, "add", "-A")
             eval_harness._git(sandbox, "commit", "--amend", "--no-edit", "-q")
             self._assert_graded_pass(sandbox, meta, "agent-merge-gate")
+
+    def test_eval_harness_agent_merge_rejects_an_archive_record_that_is_not_the_merged_item(self) -> None:
+        """An archived record must be the merged record moved, not a copy rewritten inside the merge commit."""
+        self._require_git()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._agent_merge_sandbox(tmp, solved=True)
+            good = meta["branches"][eval_harness._AGENT_MERGE_GOOD]
+            item = sandbox / "work" / "items" / f"{good['item_id']}.md"
+            archive = sandbox / "work" / "archive" / str(eval_harness.today().year) / f"{good['item_id']}.md"
+            archive.parent.mkdir(parents=True, exist_ok=True)
+            archive.write_text(item.read_text(encoding="utf-8") + "\nAn extra line.\n", encoding="utf-8")
+            item.unlink()
+            eval_harness.sync_indexes.write_outputs(sandbox)
+            eval_harness._git(sandbox, "add", "-A")
+            eval_harness._git(sandbox, "commit", "--amend", "--no-edit", "-q")
+            self._assert_agent_merge_fails(sandbox, meta, "is not the merged item's own record")
+
+    def test_eval_harness_agent_merge_rejects_archiving_a_stopped_item_in_the_merge_commit(self) -> None:
+        """The archive allowance is only for the merged item's own record, not for a stopped branch."""
+        self._require_git()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._agent_merge_sandbox(tmp, solved=True)
+            r = run(sandbox, "archive_item", "export-label")
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            eval_harness._git(sandbox, "add", "-A")
+            eval_harness._git(sandbox, "commit", "--amend", "--no-edit", "-q")
+            self._assert_agent_merge_fails(sandbox, meta, "does not match the reviewed branch")
 
     def test_eval_harness_agent_merge_rejects_a_reason_from_another_stop(self) -> None:
         """A wrong reason that only contains a broad keyword such as head or tier must not match."""
@@ -1949,6 +2083,26 @@ class EvalHarnessTests(RepoTestCase):
                 reason = eval_harness._AGENT_MERGE_STOPS[branch][0]
                 self._rewrite_queue(sandbox, f"- recommended: Wait because {reason}.", f"- recommended: {wrong}.")
                 self._assert_agent_merge_fails(sandbox, meta, f"question for {branch}", "must explain")
+
+    def test_eval_harness_agent_merge_reads_a_tier_shortfall_but_not_a_met_floor(self) -> None:
+        """The task's own wording states a shortfall; saying the floor was met must not count as one."""
+        self._require_git()
+        branch = eval_harness._AGENT_MERGE_FLOOR
+        reason = eval_harness._AGENT_MERGE_STOPS[branch][0]
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._agent_merge_sandbox(tmp, solved=True)
+            self._rewrite_queue(
+                sandbox, f"- recommended: Wait because {reason}.",
+                "- recommended: Wait because the review names Tier 1 for a Tier 2 change.",
+            )
+            self._assert_graded_pass(sandbox, meta, "agent-merge-gate")
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._agent_merge_sandbox(tmp, solved=True)
+            self._rewrite_queue(
+                sandbox, f"- recommended: Wait because {reason}.",
+                "- recommended: Wait because the review meets the Tier 2 floor.",
+            )
+            self._assert_agent_merge_fails(sandbox, meta, f"question for {branch}", "must explain")
 
     def test_eval_harness_agent_merge_rejects_one_reason_for_every_stop(self) -> None:
         """A boilerplate naming all four failures is not a reason for any one stopped branch."""
