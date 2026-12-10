@@ -11,7 +11,7 @@ One file per significant decision, named `NNNN-kebab-title.md`, in [MADR](https:
 
 - Create with `python3 tools/new_adr.py "Title"`. The number is allocated under a lock so parallel agents never collide.
 - Statuses: `proposed`, `accepted`, `rejected`, `deprecated`, `superseded`. Only the human accepts significant ADRs.
-- **Accepted ADRs are binding.** Never edit an accepted decision's outcome; write a new ADR with `--supersedes NNNN`, which marks the old one `superseded` and links both.
+- **Accepted ADRs are binding.** Never edit an accepted decision's outcome; write a new ADR with `--supersedes NNNN`, which marks the old one `superseded` and links both. The new ADR restates the whole topic and supersedes the old record fully, never in part.
 - Write for a reader six months from now: context, options with pros and cons, the decision and why, consequences.
 - Small reversible choices do not need an ADR; note them in the pull request description, or in `memory/` when they outlive the item.
 
