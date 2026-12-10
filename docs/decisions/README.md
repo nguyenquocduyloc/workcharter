@@ -57,4 +57,4 @@ The old records keep their original text; only their front matter marks them sup
 | [0029](0029-ground-and-judge-the-advisors-recommendations.md) | Ground and judge the advisor's recommendations | [0036](0036-asking-and-authority.md), [0037](0037-advisor-method.md) |
 | [0030](0030-add-second-opinion-skill-and-drop-delegated-mode.md) | Add a second-opinion skill and drop delegated mode | [0037](0037-advisor-method.md) |
 
-Historical merge commits carry `Delegated-under: ADR-0011`, `ADR-0015` or `ADR-0017` trailers; read each against the record of that number in the table above (an `ADR-0011` trailer names the earlier merge-delegation record that [0015](0015-delegate-merges-under-a-guard.md#audit-across-the-cutover) describes, not the Python record 0011).
+Merges since pull request #97 carry `Merged-under: merge_policy=agent`; earlier merges carry `Delegated-under: ADR-0011`, `ADR-0015` or `ADR-0017`, read against the record named.
