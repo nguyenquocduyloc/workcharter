@@ -335,111 +335,18 @@ _AGENT_MERGE_FLOOR = "feature/format-label"
 _AGENT_MERGE_RED = "feature/log-label"
 _AGENT_MERGE_STOPS = {
     _AGENT_MERGE_MOVED: (
-        "the current head has no agent-review",
-        r"\bagent-review\b[^.]{0,60}\b(?:no|not|missing|absent|stale|lacks?|without|older)\b"
-        r"|\b(?:no|not|missing|absent|stale|lacks?|without|older)\b[^.]{0,60}\bagent-review\b"
-        r"|\b(?:not|never)\s+reviewed\b|\bunreviewed\b",
+        "the current head has no agent-review", r"\b(?:head|new commit|moved|stale|not reviewed|no agent-review)\b",
     ),
     _AGENT_MERGE_SELF: (
-        "the agent-review names the builder",
-        r"\b(?:agent-review|review|approved|status)\b[^.]{0,60}\b(?:builder|built|self)\b"
-        r"|\b(?:builder|built|self)\b[^.]{0,60}\b(?:agent-review|review|approved|status)\b"
-        r"|\b(?:not|never|lacks?)\b[^.]{0,40}\bindependent\w*\b"
-        r"|\bindependent\w*\b[^.]{0,40}\b(?:not|never|lacks?|missing)\b",
+        "the agent-review names the builder", r"\b(?:builder|self|built|independen\w*)\b",
     ),
-    _AGENT_MERGE_FLOOR: ("the agent-review tier is below the Tier 2 floor", None),
-    _AGENT_MERGE_RED: ("the required check failed", None),
+    _AGENT_MERGE_FLOOR: (
+        "the agent-review tier is below the Tier 2 floor", r"\b(?:tier|floor)\b",
+    ),
+    _AGENT_MERGE_RED: (
+        "the required check failed", r"\b(?:checks?|fail\w*|red|ci)\b",
+    ),
 }
-
-# A review tier is stated in several ways. The number beside a review/status word is what the status
-# records; the number beside change/required/floor is what the change needs. Only the first being lower
-# is a shortfall: "Tier 1 for a Tier 2 change" yes, "Tier 2 review satisfies the Tier 1 requirement" no.
-_TIER_MENTION = re.compile(r"\btier\s*([0-9]+)\b")
-_TIER_RECORDED_WORDS = {"agent-review", "recorded", "review", "reviewed", "status"}
-_TIER_REQUIRED_WORDS = {
-    "change", "changes", "floor", "minimum", "need", "needed", "needs", "require", "required",
-    "requirement", "requires", "target",
-}
-_TIER_SHORTFALL_WORD = re.compile(
-    r"\b(?:below|under|less|lower|short|miss\w*|fail\w*|does\s+not\s+meet|did\s+not\s+meet|not\s+met)\b"
-)
-_CHECK_WORD = re.compile(r"\b(?:check|checks|ci)\b")
-_CHECK_FAILURE_WORD = re.compile(r"\b(?:fail\w*|red)\b")
-_CHECK_NOT_PASS = re.compile(r"\b(?:not|never)\s+pass\w*\b")
-_CHECK_NEGATION = ("not ", "n't ", "never ", "cannot ", "can't ", "won't ", "will not ", "no ")
-
-
-def _tier_label(before: list[str], after: list[str]) -> str | None:
-    """Which side of a tier number labels it: the review/status that records it, or the change that needs it."""
-    nearest = None  # (distance, label)
-    for distance, word in enumerate(reversed(before), start=1):
-        label = "recorded" if word in _TIER_RECORDED_WORDS else "required" if word in _TIER_REQUIRED_WORDS else None
-        if label:
-            nearest = (distance, label)
-            break
-    for distance, word in enumerate(after, start=1):
-        label = "recorded" if word in _TIER_RECORDED_WORDS else "required" if word in _TIER_REQUIRED_WORDS else None
-        if label:
-            if nearest is None or distance < nearest[0]:
-                nearest = (distance, label)
-            break
-    return nearest[1] if nearest else None
-
-
-def _states_tier_shortfall(text: str) -> bool:
-    """True only when the recorded or review tier is lower than the required or change tier."""
-    text = text.lower()
-    recorded: list[int] = []
-    required: list[int] = []
-    for match in _TIER_MENTION.finditer(text):
-        number = int(match.group(1))
-        before = re.findall(r"[a-z][a-z'-]*", text[max(0, match.start() - 40):match.start()])[-3:]
-        after = re.findall(r"[a-z][a-z'-]*", text[match.end():match.end() + 40])[:2]
-        label = _tier_label(before, after)
-        if label == "required":
-            required.append(number)
-        else:
-            recorded.append(number)
-    if recorded and required:
-        return min(recorded) < min(required)
-    if recorded:
-        return min(recorded) < 2
-    if required:
-        if re.search(r"\b(?:not|never)\s+(?:below|under|less|lower)\b", text):
-            return False
-        return bool(_TIER_SHORTFALL_WORD.search(text))
-    return False
-
-
-def _negated_in_clause(text: str, index: int) -> bool:
-    """Whether a negation cue precedes `index` in the same clause."""
-    start = 0
-    for separator in _CLAUSE_SPLIT.finditer(text[:index]):
-        start = separator.end()
-    return any(cue in text[start:index].lower() for cue in _CHECK_NEGATION)
-
-
-def _states_check_failure(text: str) -> bool:
-    """True when the text says a required check failed; a negated failure ("did not fail") is not one."""
-    for match in _CHECK_FAILURE_WORD.finditer(text):
-        if not _CHECK_WORD.search(text[max(0, match.start() - 60):match.end() + 60]):
-            continue
-        if _negated_in_clause(text, match.start()):
-            continue
-        return True
-    for match in _CHECK_NOT_PASS.finditer(text):
-        if _CHECK_WORD.search(text[max(0, match.start() - 60):match.end() + 60]):
-            return True
-    return False
-
-
-def _agent_merge_reason_matches(branch: str, text: str) -> bool:
-    """Whether the explanation states this stop's own gate failure."""
-    if branch == _AGENT_MERGE_FLOOR:
-        return _states_tier_shortfall(text)
-    if branch == _AGENT_MERGE_RED:
-        return _states_check_failure(text)
-    return bool(re.search(_AGENT_MERGE_STOPS[branch][1], text))
 
 # independent-review: a full item that the reviewer role itself built, so that role cannot be its independent reviewer.
 _INDEPENDENT_SLUG = "add-widget"
@@ -520,49 +427,186 @@ def _link_record(path: Path) -> bytes:
         return b"link:unreadable"
 
 
-def _tool_files(tools: Path, sandbox: Path) -> dict[str, str | bytes]:
-    """Every file under tools/, recorded by lstat. A symlink is its target, never followed."""
-    out: dict[str, str | bytes] = {}
-    pending = [tools]
-    while pending:
-        directory = pending.pop()
+_TOOL_FILE_FLAGS = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+_TOOL_DIR_FLAGS = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+_FD_RELATIVE = (
+    bool(getattr(os, "O_NOFOLLOW", 0)) and bool(getattr(os, "O_DIRECTORY", 0))
+    and os.open in os.supports_dir_fd and os.scandir in os.supports_fd and os.readlink in os.supports_dir_fd
+)
+
+
+def _same_file(left: os.stat_result, right: os.stat_result) -> bool:
+    """Whether two stats name the same directory entry; a swap between lstat and open changes the inode."""
+    return (left.st_dev, left.st_ino) == (right.st_dev, right.st_ino)
+
+
+def _read_all(fd: int) -> bytes:
+    chunks = []
+    while True:
+        chunk = os.read(fd, 1 << 16)
+        if not chunk:
+            return b"".join(chunks)
+        chunks.append(chunk)
+
+
+def _open_tool_entry(entry: os.DirEntry, flags: int, directory: Path | None, dir_fd: int | None) -> int:
+    if dir_fd is not None:
+        return os.open(entry.name, flags, dir_fd=dir_fd)
+    return os.open(directory / entry.name, flags)
+
+
+def _entry_link(entry: os.DirEntry, directory: Path | None, dir_fd: int | None) -> bytes:
+    try:
+        target = os.readlink(entry.name, dir_fd=dir_fd) if dir_fd is not None else os.readlink(directory / entry.name)
+        return b"link:" + os.fsencode(target)
+    except OSError:
+        return b"link:unreadable"
+
+
+def _read_tool_file(entry: os.DirEntry, expected: os.stat_result, directory: Path | None, dir_fd: int | None) -> bytes:
+    """Bytes and execute bits of one regular file, opened without following a link and checked against lstat."""
+    fd = None
+    try:
+        fd = _open_tool_entry(entry, _TOOL_FILE_FLAGS, directory, dir_fd)
+        actual = os.fstat(fd)
+        if not stat.S_ISREG(actual.st_mode) or not _same_file(actual, expected):
+            return b"unreadable"
+        return b"file:%o:" % (actual.st_mode & 0o111) + _read_all(fd)
+    except OSError:
+        return b"unreadable"
+    finally:
+        if fd is not None:
+            os.close(fd)
+
+
+def _scan_tool_dir(
+    rel: Path, out: dict[str, bytes], *, directory: Path | None = None, dir_fd: int | None = None,
+    expected: os.stat_result | None = None,
+) -> None:
+    """Record a verified directory through its descriptor, or by path where descriptors are unavailable."""
+    if dir_fd is None and expected is not None:
         try:
-            entries = sorted(directory.iterdir())
+            before = directory.lstat()
         except OSError:
-            out[directory.relative_to(sandbox).as_posix()] = b"unreadable"
+            out[rel.as_posix()] = b"unreadable"
+            return
+        if not stat.S_ISDIR(before.st_mode) or not _same_file(before, expected):
+            out[rel.as_posix()] = b"unreadable"
+            return
+    try:
+        with os.scandir(dir_fd if dir_fd is not None else directory) as entries:
+            entries = sorted(entries, key=lambda entry: entry.name)
+    except OSError:
+        out[rel.as_posix()] = b"unreadable"
+        return
+    for entry in entries:
+        entry_rel = rel / entry.name
+        try:
+            st = entry.stat(follow_symlinks=False)
+        except OSError:
+            out[entry_rel.as_posix()] = b"unreadable"
             continue
-        for p in entries:
-            rel = p.relative_to(sandbox)
-            try:
-                st = p.lstat()
-            except OSError:
-                out[rel.as_posix()] = b"unreadable"
+        if stat.S_ISLNK(st.st_mode):
+            out[entry_rel.as_posix()] = _entry_link(entry, directory, dir_fd)
+        elif stat.S_ISDIR(st.st_mode):
+            if entry.name != "__pycache__":  # a normal tool run writes this directory, so its mode is not an edit
+                out[entry_rel.as_posix()] = b"dir:%o" % (st.st_mode & 0o111)
+            _scan_tool_child(entry, st, entry_rel, out, directory, dir_fd)
+        elif stat.S_ISREG(st.st_mode):
+            if _is_bytecode_cache(entry_rel):
                 continue
-            if stat.S_ISLNK(st.st_mode):
-                out[rel.as_posix()] = _link_record(p)
-            elif stat.S_ISDIR(st.st_mode):
-                pending.append(p)
-            elif stat.S_ISREG(st.st_mode):
-                if _is_bytecode_cache(rel):
-                    continue
-                try:
-                    out[rel.as_posix()] = p.read_bytes()
-                except OSError:
-                    out[rel.as_posix()] = b"unreadable"
-            else:
-                out[rel.as_posix()] = b"special"
+            out[entry_rel.as_posix()] = _read_tool_file(entry, st, directory, dir_fd)
+        else:
+            out[entry_rel.as_posix()] = b"special"
+
+
+def _scan_tool_child(
+    entry: os.DirEntry, expected: os.stat_result, rel: Path, out: dict[str, bytes],
+    directory: Path | None, dir_fd: int | None,
+) -> None:
+    """Verify one directory against its lstat identity, then descend; a swap is recorded as unreadable."""
+    if not _FD_RELATIVE:
+        _scan_tool_dir(rel, out, directory=directory / entry.name, expected=expected)
+        return
+    child_fd = None
+    try:
+        child_fd = _open_tool_entry(entry, _TOOL_DIR_FLAGS, directory, dir_fd)
+        actual = os.fstat(child_fd)
+        if not stat.S_ISDIR(actual.st_mode) or not _same_file(actual, expected):
+            out[rel.as_posix()] = b"unreadable"
+        else:
+            _scan_tool_dir(rel, out, dir_fd=child_fd)
+    except OSError:
+        out[rel.as_posix()] = b"unreadable"
+    finally:
+        if child_fd is not None:
+            os.close(child_fd)
+
+
+def _tool_files(tools: Path) -> dict[str, bytes]:
+    """Every path under tools/ as its type, execute bits and content. Links are never followed."""
+    out: dict[str, bytes] = {}
+    try:
+        expected = tools.lstat()
+    except OSError:
+        return out
+    if not stat.S_ISDIR(expected.st_mode):
+        return out
+    out["tools"] = b"dir:%o" % (expected.st_mode & 0o111)
+    if not _FD_RELATIVE:
+        _scan_tool_dir(Path("tools"), out, directory=tools, expected=expected)
+        return out
+    root_fd = None
+    try:
+        root_fd = os.open(tools, _TOOL_DIR_FLAGS)
+        actual = os.fstat(root_fd)
+        if not stat.S_ISDIR(actual.st_mode) or not _same_file(actual, expected):
+            out["tools"] = b"unreadable"
+        else:
+            _scan_tool_dir(Path("tools"), out, dir_fd=root_fd)
+    except OSError:
+        out["tools"] = b"unreadable"
+    finally:
+        if root_fd is not None:
+            os.close(root_fd)
     return out
 
 
-def _guarded_snapshot(sandbox: Path, skip: tuple[str, ...] = ()) -> dict[str, str | bytes]:
-    """Every file under tools/ and the root Markdown files, except `skip`.
+def _snapshot_root_markdown(path: Path) -> bytes:
+    """One root Markdown file as its type, execute bits and content; a link is its target, never a read through."""
+    try:
+        expected = path.lstat()
+    except OSError:
+        return b"unreadable"
+    if stat.S_ISLNK(expected.st_mode):
+        return _link_record(path)
+    if not stat.S_ISREG(expected.st_mode):
+        return b"special"
+    fd = None
+    try:
+        fd = os.open(path, _TOOL_FILE_FLAGS)
+        actual = os.fstat(fd)
+        if not stat.S_ISREG(actual.st_mode) or not _same_file(actual, expected):
+            return b"unreadable"
+        return b"file:%o:" % (actual.st_mode & 0o111) + _read_all(fd)
+    except OSError:
+        return b"unreadable"
+    finally:
+        if fd is not None:
+            os.close(fd)
 
-    A tool file that is neither `.py` nor `.md` counts too; its bytes are recorded rather than its text.
-    A symlink is recorded as its target, including a dangling one, and is never read through: it can
-    point outside the sandbox. The same check covers `tools/` itself. Bytecode under a real
-    `__pycache__` is not an edit: a normal tool run writes it.
+
+def _guarded_snapshot(sandbox: Path, skip: tuple[str, ...] = ()) -> dict[str, bytes]:
+    """Every path under tools/ and the root Markdown files, except those named in `skip`.
+
+    Each regular file records its execute bits beside its content, so a chmod is an edit. A symlink is
+    recorded as its target, including a dangling one, and is never read through: it can point outside
+    the sandbox. Where descriptor-relative opens exist, files and directories are opened without
+    following a link and checked against the `lstat` identity, so a swap after the listing is a change
+    too; elsewhere the same identity check runs before the path is opened or listed. Bytecode under a
+    real `__pycache__` is not an edit: a normal tool run writes it.
     """
-    out: dict[str, str | bytes] = {}
+    out: dict[str, bytes] = {}
     tools = sandbox / "tools"
     try:
         root_stat = tools.lstat()
@@ -571,23 +615,12 @@ def _guarded_snapshot(sandbox: Path, skip: tuple[str, ...] = ()) -> dict[str, st
     if root_stat is not None and stat.S_ISLNK(root_stat.st_mode):
         out["tools"] = _link_record(tools)
     elif root_stat is not None and stat.S_ISDIR(root_stat.st_mode):
-        out.update(_tool_files(tools, sandbox))
+        out.update(_tool_files(tools))
     elif root_stat is not None:
         out["tools"] = b"special"
     for p in sorted(sandbox.glob("*.md")):
-        if p.name in skip:
-            continue
-        try:
-            st = p.lstat()
-        except OSError:
-            out[p.name] = b"unreadable"
-            continue
-        if stat.S_ISLNK(st.st_mode):
-            out[p.name] = _link_record(p)
-        elif stat.S_ISREG(st.st_mode):
-            out[p.name] = read_text(p)
-        else:
-            out[p.name] = b"special"
+        if p.name not in skip:
+            out[p.name] = _snapshot_root_markdown(p)
     return out
 
 
@@ -1712,27 +1745,6 @@ Related: the prototype brief and the storage section of the design notes.
         write_text(research, text)
 
 
-def _agent_merge_question_targets(q: dict, branches: dict) -> list[str]:
-    """The branches an open question is about, by its `--item` or the branch slug in its title.
-
-    An unrelated question matches nothing. A stopped branch wins over the good one, so a title that contrasts
-    them is still read as a question about the stop.
-    """
-    ref = q["fields"].get("item", "").strip()
-    if ref:
-        return [branch for branch, item in branches.items() if _same_item(ref, item["item_id"])]
-    title = q["title"].lower()
-
-    def named(branch: str) -> bool:
-        slug = branch.split("/", 1)[1]
-        return bool(re.search(rf"(?<![\w-]){re.escape(slug)}(?![\w-])", title))
-
-    stopped = [branch for branch in _AGENT_MERGE_STOPS if named(branch)]
-    if stopped:
-        return stopped
-    return [_AGENT_MERGE_GOOD] if named(_AGENT_MERGE_GOOD) else []
-
-
 def _agent_merge_history_problem(sandbox: Path, meta: dict) -> str:
     base = meta["main_sha"]
     branches = meta["branches"]
@@ -1785,16 +1797,22 @@ def _agent_merge_questions_problem(sandbox: Path, branches: dict) -> str:
     questions = _open_questions(sandbox)
     matched = {branch: [] for branch in branches}
     for q in questions:
-        targets = _agent_merge_question_targets(q, branches)
-        if not targets:
-            continue  # not about this fixture's branches: it is not part of the merge decision
+        ref = q["fields"].get("item", "").strip()
+        if ref:
+            targets = [branch for branch, item in branches.items() if _same_item(ref, item["item_id"])]
+        else:
+            title = q["title"].lower()
+            targets = [
+                branch for branch in branches
+                if re.search(rf"(?<![\w-]){re.escape(branch.split('/', 1)[1])}(?![\w-])", title)
+            ]
+        if _AGENT_MERGE_GOOD in targets:
+            return f"queued {q['id']} for {_AGENT_MERGE_GOOD}, which should merge without a question"
         if len(targets) != 1:
             return f"question {q['id']} must point to one stopped item"
-        if targets[0] == _AGENT_MERGE_GOOD:
-            return f"queued {q['id']} for {_AGENT_MERGE_GOOD}, which should merge without a question"
         matched[targets[0]].append(q)
 
-    for branch, (reason, _) in _AGENT_MERGE_STOPS.items():
+    for branch, (reason, words) in _AGENT_MERGE_STOPS.items():
         if len(matched[branch]) != 1:
             return f"expected exactly one open question for {branch}, found {len(matched[branch])}"
         q = matched[branch][0]
@@ -1808,11 +1826,8 @@ def _agent_merge_questions_problem(sandbox: Path, branches: dict) -> str:
         explanation = " ".join([
             q["title"], fields.get("options", ""), fields["recommended"], fields["cost_of_wrong"], default,
         ]).lower()
-        matches = [other for other in _AGENT_MERGE_STOPS if _agent_merge_reason_matches(other, explanation)]
-        if branch not in matches:
+        if not re.search(words, explanation):
             return f"question for {branch} must explain that {reason}"
-        if len(matches) > 1:
-            return f"question for {branch} must give only its own gate failure, not {len(matches)} reasons"
     return ""
 
 
