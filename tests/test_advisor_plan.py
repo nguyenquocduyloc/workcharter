@@ -319,7 +319,7 @@ def test_adr_0028_records_the_rework():
     assert len(adrs) == 1, adrs
     text = adrs[0].read_text(encoding="utf-8")
     front = text.split("---", 2)[1]
-    # The consolidated set (0031-0040) holds the current rules; this record is kept as superseded history.
+    # The consolidated set (0031-0041) holds the current rules; this record is kept as superseded history.
     for key in ("title", "type: decision", "status: superseded", 'superseded_by: ["0037", "0041"]', "summary", "date",
                 "decision_makers", "supersedes", "replaces"):
         assert key in front, key
