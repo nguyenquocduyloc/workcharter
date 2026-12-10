@@ -1,11 +1,12 @@
 ---
 title: Separate docs, work and harness
 type: decision
-status: accepted
+status: superseded
 summary: Give durable knowledge, changing work state and the agent harness their own lifecycles in one project checkout.
 date: 2026-11-01
 decision_makers: human
 supersedes: []
+superseded_by: ["0032"]
 replaces: ["Repo-Template 0001", "Repo-Template 0003"]
 ---
 # 0003: Separate docs, work and harness

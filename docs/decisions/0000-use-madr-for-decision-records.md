@@ -1,11 +1,12 @@
 ---
 title: Use MADR for decision records
 type: decision
-status: accepted
+status: superseded
 summary: Record significant decisions as numbered Markdown ADRs in docs/decisions using the MADR template.
 date: 2026-11-01
 decision_makers: human
 supersedes: []
+superseded_by: ["0031"]
 replaces: ["Repo-Template 0000"]
 ---
 # 0000: Use MADR for decision records

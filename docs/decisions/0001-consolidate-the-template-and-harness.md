@@ -1,11 +1,12 @@
 ---
 title: Consolidate the template and harness
 type: decision
-status: accepted
+status: superseded
 summary: Maintain the workflow, project structure and skill library as one product and review them together.
 date: 2026-11-21
 decision_makers: human
 supersedes: []
+superseded_by: ["0032"]
 replaces: ["Agents-Skills-Roles-Oriented 0001", "Agents-Skills-Roles-Oriented 0007"]
 ---
 # 0001: Consolidate the template and harness

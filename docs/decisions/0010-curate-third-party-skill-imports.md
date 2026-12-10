@@ -1,11 +1,12 @@
 ---
 title: Curate third-party skill imports
 type: decision
-status: accepted
+status: superseded
 summary: Adapt third-party skills and retain source, revision, license, changes and attribution.
 date: 2026-11-21
 decision_makers: human
 supersedes: []
+superseded_by: ["0034"]
 replaces: ["Agents-Skills-Roles-Oriented 0003"]
 ---
 # 0010: Curate third-party skill imports

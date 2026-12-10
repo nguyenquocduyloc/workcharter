@@ -1,11 +1,12 @@
 ---
 title: Route agent merges through the shipped guard
 type: decision
-status: accepted
+status: superseded
 summary: Under the agent policy the orchestrator merges through the shipped guard, tools/merge_guarded.py, run by a short bootstrap from the default branch's own commit, whenever the default branch has it, and through merge-work otherwise; under owner the guard stays optional after the grant. The guard itself is unchanged.
 date: 2026-12-03
 decision_makers: human
 supersedes: []
+superseded_by: ["0039"]
 replaces: []
 ---
 # 0022: Route agent merges through the shipped guard

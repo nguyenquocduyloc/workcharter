@@ -1,11 +1,12 @@
 ---
 title: Ship a merge guard to generated projects
 type: decision
-status: accepted
+status: superseded
 summary: Generated projects with the github module get a Python merge guard tool, tools/merge_guarded.py, that checks the machine conditions of a merge; shipping it changes no instruction about how to merge, and this repository keeps its bash guard.
 date: 2026-12-03
 decision_makers: human
 supersedes: ["0019"]
+superseded_by: ["0039"]
 replaces: []
 ---
 # 0021: Ship a merge guard to generated projects

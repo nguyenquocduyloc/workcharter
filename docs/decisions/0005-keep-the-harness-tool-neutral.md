@@ -1,11 +1,12 @@
 ---
 title: Keep the harness tool-neutral
 type: decision
-status: accepted
+status: superseded
 summary: Keep canonical harness sources portable and generate tool-specific behavior at adapter boundaries.
 date: 2026-11-21
 decision_makers: human
 supersedes: []
+superseded_by: ["0033"]
 replaces: ["Repo-Template 0002", "Agents-Skills-Roles-Oriented 0004"]
 ---
 # 0005: Keep the harness tool-neutral

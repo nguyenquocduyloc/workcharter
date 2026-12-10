@@ -1,11 +1,12 @@
 ---
 title: Start releases at v0.1.0
 type: decision
-status: accepted
+status: superseded
 summary: Start the release line at v0.1.0 and carry the migration and upgrade-test policy forward from that release.
 date: 2026-11-21
 decision_makers: human
 supersedes: []
+superseded_by: ["0040"]
 replaces: ["Repo-Template 0008"]
 ---
 # 0012: Start releases at v0.1.0

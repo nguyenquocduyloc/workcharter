@@ -6,6 +6,7 @@ summary: Keep four per-machine owner accounts and the admin default with require
 date: 2026-11-12
 decision_makers: human
 supersedes: []
+superseded_by: ["0038"]
 replaces: ["Agents-Skills-Roles-Oriented 0008"]
 ---
 # 0013: Keep single-owner organization access

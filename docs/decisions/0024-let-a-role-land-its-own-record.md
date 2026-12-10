@@ -1,11 +1,12 @@
 ---
 title: Let a role land its own record on the item branch
 type: decision
-status: accepted
+status: superseded
 summary: A role's own commits on its item's same-repository pull-request branch are briefed work and need no grant; the reviewer lands only the listed record files through one checked procedure, never code, a forge approval, a merge or a pull-request comment.
 date: 2026-12-04
 decision_makers: human
 supersedes: []
+superseded_by: ["0035"]
 replaces: []
 ---
 # 0024: Let a role land its own record on the item branch

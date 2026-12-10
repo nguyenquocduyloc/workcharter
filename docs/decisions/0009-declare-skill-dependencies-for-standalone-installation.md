@@ -1,11 +1,12 @@
 ---
 title: Declare skill dependencies for standalone installation
 type: decision
-status: accepted
+status: superseded
 summary: Install portable skills by default from the canonical library and declare the work-tracker dependency for other skills.
 date: 2026-11-21
 decision_makers: human
 supersedes: []
+superseded_by: ["0034"]
 replaces: []
 ---
 # 0009: Declare skill dependencies for standalone installation

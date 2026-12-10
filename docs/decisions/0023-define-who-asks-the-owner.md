@@ -1,11 +1,12 @@
 ---
 title: Define who asks the owner
 type: decision
-status: accepted
+status: superseded
 summary: Asking the owner is chat, done by the advisor or by any session the human started; an agent that another agent spawned reports to its parent instead, and may also queue the question; work/HUMAN.md is the record, not the channel. It amends the advisor-only rule of ADR 0018 in part.
 date: 2026-12-04
 decision_makers: human
 supersedes: ["0018"]
+superseded_by: ["0036"]
 replaces: []
 ---
 # 0023: Define who asks the owner

@@ -1,11 +1,12 @@
 ---
 title: Publish the skills through a generated mirror repository
 type: decision
-status: accepted
+status: superseded
 summary: Publish workcharter's canonical skills through a generated mirror so users can install the release bundle with common agent tools.
 date: 2026-12-05
 decision_makers: human
 supersedes: []
+superseded_by: ["0034"]
 replaces: []
 ---
 # 0027: Publish the skills through a generated mirror repository

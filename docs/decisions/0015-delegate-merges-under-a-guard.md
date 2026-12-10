@@ -1,11 +1,12 @@
 ---
 title: Delegate merges to the orchestrator under a guard
 type: decision
-status: accepted
+status: superseded
 summary: The orchestrator may press merge without a per-PR chat go-ahead, but only through a guard that requires the owner's in-person approval of the latest commit; every other irreversible action stays with the owner.
 date: 2026-11-18
 decision_makers: human
 supersedes: []
+superseded_by: ["0038"]
 replaces: ["Repo-Template 0011"]
 ---
 # 0015: Delegate merges to the orchestrator under a guard
