@@ -1,6 +1,6 @@
 """The advisor plan: its template, its git-ignored folder in a generated project, and the question rules.
 
-Generates nothing itself; it copies the shared read-only `full` project. See ADR 0036 for question rules and ADR 0037 for the advisor plan.
+Generates nothing itself; it copies the shared read-only `full` project. See ADR 0041 for question rules and ADR 0037 for the advisor plan.
 """
 import os
 import re
@@ -248,6 +248,29 @@ def test_every_file_that_restates_how_to_ask_points_to_the_one_statement():
     assert "best reading" not in eval_task
 
 
+def test_a_spawned_agent_reports_up_and_the_queue_is_storage():
+    protocol = flat("template/agents/protocols/escalation.md")
+    has(protocol, r"An agent that another agent spawned never asks and never queues.*"
+                  r"each parent passes the question up, session by session, until it reaches a session the human is in.*"
+                  r"which asks in chat")
+    has(protocol, r"The queue \(`work/HUMAN\.md`, below\) is storage, not a channel.*"
+                  r"no human-facing session anywhere in the chain.*"
+                  r"the advisor reads its open entries at the start of every session and asks them in chat")
+    has(protocol, r"No session in the chain has the human in it.*use the queue below")
+    has(flat(SKILL + "SKILL.md"),
+        r"At the start of a session, read the open entries in `work/HUMAN\.md` and ask them in chat")
+    charter = read("template/agents/roles/advisor/ROLE.md")
+    reads = re.search(r"^reads: \[(.*)\]$", charter, re.M)
+    assert reads, "the advisor charter has no reads list"
+    assert "work/HUMAN.md" in [entry.strip().strip('"') for entry in reads.group(1).split(",")]
+    has(flat("template/agents/roles/advisor/ROLE.md"),
+        r"At the start of every session you read the open entries in `work/HUMAN\.md` and ask them in chat")
+    has(flat("template/work/AGENTS.md"),
+        r"The queue.*is storage for work with no human-facing session in the chain.*"
+        r"the advisor reads its open entries at the start of every session and asks them in chat")
+    has(flat("template/AGENTS.md.jinja"), r"a spawned agent never queues")
+
+
 def test_the_protocol_points_to_the_advisor_only_outcome_questions():
     protocol = read("template/agents/protocols/escalation.md")
     section = protocol.split("## Two kinds of question", 1)[1].split("## Other decisions", 1)[0]
@@ -290,7 +313,7 @@ def test_adr_0028_records_the_rework():
     text = adrs[0].read_text(encoding="utf-8")
     front = text.split("---", 2)[1]
     # The consolidated set (0031-0040) holds the current rules; this record is kept as superseded history.
-    for key in ("title", "type: decision", "status: superseded", 'superseded_by: ["0036", "0037"]', "summary", "date",
+    for key in ("title", "type: decision", "status: superseded", 'superseded_by: ["0037", "0041"]', "summary", "date",
                 "decision_makers", "supersedes", "replaces"):
         assert key in front, key
     for heading in ("Context and problem statement", "Decision drivers", "Considered options", "Decision outcome",
@@ -444,7 +467,7 @@ def test_adr_0029_records_the_whole_batch():
     assert len(adrs) == 1, adrs
     text = adrs[0].read_text(encoding="utf-8")
     front = text.split("---", 2)[1]
-    for key in ("title", "type: decision", "status: superseded", 'superseded_by: ["0036", "0037"]', "summary",
+    for key in ("title", "type: decision", "status: superseded", 'superseded_by: ["0037", "0041"]', "summary",
                 "date: 2026-12-06", "decision_makers: human", 'supersedes: ["0028"]', "replaces: []"):
         assert key in front, key
     for heading in ("Context and problem statement", "Decision drivers", "Considered options", "Decision outcome",
@@ -476,4 +499,4 @@ def test_adr_0029_records_the_whole_batch():
         title = re.search(r"^title: (.*)$", record.read_text(encoding="utf-8").split("---", 2)[1], re.M).group(1)
         row = next(line for line in index.splitlines() if line.startswith(f"| [{number}]"))
         assert row.startswith(f"| [{number}](superseded/{record.name}) | {title} |"), row
-        assert "[0036](0036-asking-and-authority.md)" in row and "[0037](0037-advisor-method.md)" in row, row
+        assert "[0041](0041-asking-and-authority.md)" in row and "[0037](0037-advisor-method.md)" in row, row

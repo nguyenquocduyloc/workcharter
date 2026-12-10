@@ -6,7 +6,7 @@ summary: Bind delegated authority to a human grant and use the existing protocol
 date: 2026-11-16
 decision_makers: human
 supersedes: []
-superseded_by: ["0036"]
+superseded_by: ["0041"]
 replaces: ["Agents-Skills-Roles-Oriented 0010"]
 ---
 # 0016: Delegate authority by grant

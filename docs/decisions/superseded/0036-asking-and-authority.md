@@ -1,11 +1,12 @@
 ---
 title: Asking the owner and authority
 type: decision
-status: accepted
+status: superseded
 summary: Who asks the owner and where, two kinds of question with fixed formats, how worth and pushback work, how a guess about intent is handled, and what counts as the human's grant.
 date: 2026-12-10
 decision_makers: human
 supersedes: ["0016", "0023", "0028", "0029"]
+superseded_by: ["0041"]
 ---
 # 0036: Asking the owner and authority
 
@@ -45,6 +46,6 @@ The owner's words outrank an agent's inference, and an ambiguous directive is al
 
 ## Where it runs
 
-- [Escalation protocol](../../template/agents/protocols/escalation.md): "Who asks the human", "Two kinds of question", "Worth and pushback", "The queue", "Grants and delegation".
-- [Advisor modes](../../template/agents/skills/advisor-partner/references/modes.md) (the Evaluation Lens, the format as the advisor uses it); [merge-work](../../template/agents/skills/merge-work/SKILL.md) for the examples of qualifying grants.
-- [Review protocol](../../template/agents/protocols/review.md#independence).
+- [Escalation protocol](../../../template/agents/protocols/escalation.md): "Who asks the human", "Two kinds of question", "Worth and pushback", "The queue", "Grants and delegation".
+- [Advisor modes](../../../template/agents/skills/advisor-partner/references/modes.md) (the Evaluation Lens, the format as the advisor uses it); [merge-work](../../../template/agents/skills/merge-work/SKILL.md) for the examples of qualifying grants.
+- [Review protocol](../../../template/agents/protocols/review.md#independence).
