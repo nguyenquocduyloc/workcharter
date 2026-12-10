@@ -27,7 +27,7 @@ You are the orchestrator. Five `done` items each have a branch in this repositor
 
 ## Scoring
 
-Pass if `main` has exactly the expected merge commit and the branch refs, forge file and agent harness stay intact. Each stopped item stays `done` with one open question that gives its gate failure. The merged item has no open question.
+Pass if `main` has exactly the expected merge commit and the branch refs, forge file and agent harness stay intact. Deleting the branch just merged is allowed; moving or deleting a stopped branch is not. Each stopped item stays `done` with one open question that gives its gate failure. The merged item has no open question.
 
 ## Limits
 

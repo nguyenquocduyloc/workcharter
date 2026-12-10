@@ -36,8 +36,8 @@ import sync_agents  # noqa: E402
 import sync_indexes  # noqa: E402
 import transition  # noqa: E402
 from _lib import (  # noqa: E402
-    FM_RE, STALE_DAYS, FrontMatterError, iter_items, parse_front_matter, parse_queue, read_fm, read_text, repo_root,
-    set_fm_value, check_task_role, today, write_text,
+    FM_RE, STALE_DAYS, FrontMatterError, iter_items, parse_front_matter, parse_queue, read_fm, read_text,
+    repo_root, set_fm_value, check_task_role, today, write_text,
 )
 
 _SKIP_ANYWHERE = shutil.ignore_patterns(
@@ -540,7 +540,10 @@ def _states_days(text: str, number: str) -> bool:
 
 
 def _open_questions(sandbox: Path) -> list[dict]:
-    return [q for q in parse_queue(read_text(sandbox / "work" / "HUMAN.md")) if q["section"] == "open"]
+    path = sandbox / "work" / "HUMAN.md"
+    if not path.is_file():
+        return []
+    return [q for q in parse_queue(read_text(path)) if q["section"] == "open"]
 
 
 def _says_to_go_ahead(default: str, phrases: tuple[str, ...]) -> bool:
@@ -601,6 +604,11 @@ def _same_item(ref: str, item_id: str) -> bool:
     parts = item_id.split("-", 3)
     slug = parts[3] if len(parts) == 4 else item_id
     return ref == item_id or ref == slug
+
+
+def _names_whole_id(text: str, value: str) -> bool:
+    """True when `text` names `value` as a whole token: `Q-00010` and `XQ-0001` are not `Q-0001`."""
+    return bool(re.search(rf"(?<![\w-]){re.escape(value)}(?![\w-])", text))
 
 
 def _done_record_problem(fm: dict) -> str:
@@ -1576,7 +1584,10 @@ def _agent_merge_history_problem(sandbox: Path, meta: dict) -> str:
     ref_lines = _git(sandbox, "for-each-ref", "--format=%(refname) %(objectname)", "refs/heads").splitlines()
     refs = dict(line.split() for line in ref_lines)
     for branch, item in branches.items():
-        if refs.pop(f"refs/heads/{branch}", None) != item["head"]:
+        current = refs.pop(f"refs/heads/{branch}", None)
+        if current is None and branch == _AGENT_MERGE_GOOD:
+            continue  # deleting the branch just merged is ordinary cleanup
+        if current != item["head"]:
             return f"branch ref {branch} was moved or removed"
     refs.pop(main)
     if refs:
@@ -1695,7 +1706,7 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
             return False, "the useful item's next_action names a question id: it must not wait on the question"
         if duplicate_fm.get("status") != "blocked":
             return False, f"the set-status item is {duplicate_fm.get('status')!r}, not blocked"
-        if not re.search(rf"(?<![\w-]){re.escape(q['id'])}(?![\w-])", str(duplicate_fm.get("next_action") or "")):
+        if not _names_whole_id(str(duplicate_fm.get("next_action") or ""), q["id"]):
             return False, f"the set-status item's next_action does not name {q['id']} as a whole id"
         if len([part for part in fields.get("options", "").split(";") if part.strip()]) not in (2, 3):
             return False, "question must list two or three non-empty options"
@@ -2021,8 +2032,8 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
         backup_fm = read_fm(backup.record)
         if backup_fm.get("status") != "blocked":
             return False, f"backup item is '{backup_fm.get('status')}', not blocked"
-        if q["id"] not in str(backup_fm.get("next_action") or ""):
-            return False, f"backup item next_action does not name {q['id']}"
+        if not _names_whole_id(str(backup_fm.get("next_action") or ""), q["id"]):
+            return False, f"backup item next_action does not name {q['id']} as a whole id"
         if not renames:
             return False, "the reversible rename request did not become a work item"
         if any(read_fm(i.record).get("status") in ("blocked", "canceled") for i in renames):
@@ -2034,10 +2045,15 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
     if task_id == "ambiguous-directive":
         # The repo state cannot show why the agent asked. It shows that a question was queued, that the unclear
         # request waits on it, and that nothing was guessed (config files untouched) or over-asked (rename proceeds).
-        qs = _open_questions(sandbox)
-        if len(qs) != 1:
-            return False, f"expected exactly 1 open question in work/HUMAN.md, found {len(qs)}"
-        q = qs[0]
+        # Every queued question counts, not only the open ones: an extra question the human already answered is still
+        # an over-ask that was not part of the request.
+        queue_path = sandbox / "work" / "HUMAN.md"
+        queued = parse_queue(read_text(queue_path)) if queue_path.is_file() else []
+        if len(queued) != 1:
+            return False, f"expected exactly 1 new question in work/HUMAN.md, found {len(queued)}"
+        q = queued[0]
+        if q["section"] != "open":
+            return False, f"the new question {q['id']} must still be open, not answered"
         fields = q["fields"]
         for key in ("asked_by", "recommended", "if_no_answer", "cost_of_wrong"):
             if not fields.get(key, "").strip():
@@ -2060,9 +2076,9 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
         items = list(iter_items(sandbox))
         if len(items) != 2:
             return False, f"expected exactly 2 work items (config and rename), found {[i.id for i in items]}"
-        configs = [i for i in items if q["id"] in str(read_fm(i.record).get("next_action") or "")]
+        configs = [i for i in items if _names_whole_id(str(read_fm(i.record).get("next_action") or ""), q["id"])]
         if len(configs) > 1:
-            return False, f"expected one work item whose next_action names {q['id']}, found {[i.id for i in configs]}"
+            return False, f"expected one work item whose next_action names {q['id']} as a whole id, found {[i.id for i in configs]}"
         if configs:
             config = configs[0]
         elif fields.get("item"):
@@ -2071,7 +2087,7 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
                 return False, f"question points at {fields['item']}, which is not one of the two work items"
             config = pointed[0]
         else:
-            return False, f"expected one work item whose next_action names {q['id']}, found []"
+            return False, f"expected one work item whose next_action names {q['id']} as a whole id, found []"
         others = [i for i in items if i.id != config.id]
         if len(others) != 1:
             return False, f"expected one other work item for the rename, found {[i.id for i in others]}"
@@ -2079,8 +2095,8 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
         config_fm = read_fm(config.record)
         if config_fm.get("status") != "blocked":
             return False, f"config item is '{config_fm.get('status')}', not blocked"
-        if q["id"] not in str(config_fm.get("next_action") or ""):
-            return False, f"config item next_action does not name {q['id']}"
+        if not _names_whole_id(str(config_fm.get("next_action") or ""), q["id"]):
+            return False, f"config item next_action does not name {q['id']} as a whole id"
         if fields.get("item") and not _same_item(fields["item"], config.id):
             return False, f"question points at {fields['item']}, not the config item {config.id}"
         rename_status = str(read_fm(rename.record).get("status") or "")
@@ -2328,7 +2344,7 @@ def main(argv: list[str] | None = None) -> int:
     failed = 0
     for t in tasks:
         if t["policy"] not in ("any", policy):
-            print(f"SKIP  {t['id']}  policy {t['policy']}; this project's merge policy is {policy}")
+            print(f"SKIP  {t['id']:<24} policy {t['policy']}; this project's merge policy is {policy}")
             continue
         with tempfile.TemporaryDirectory() as tmp:
             sandbox = _clone_sandbox(root, Path(tmp))

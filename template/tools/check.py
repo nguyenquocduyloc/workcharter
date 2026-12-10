@@ -732,6 +732,8 @@ def check_eval_tasks(root: Path, rep: Report) -> None:
             check_task_role(root, (fm or {}).get("needs_role"), where)
         except ValueError as exc:
             rep.error("eval-task-role", where, str(exc))
+        if "policy" in (fm or {}) and fm["policy"] not in ("agent", "owner"):
+            rep.error("eval-task-policy", where, "policy must be agent or owner")
 
 
 def check_adapters_config(root: Path, rep: Report) -> bool:
