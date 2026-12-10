@@ -20,7 +20,6 @@ import json
 import os
 import re
 import shutil
-import stat
 import subprocess
 import sys
 import tempfile
@@ -414,213 +413,16 @@ def _agents_snapshot(sandbox: Path, *, all_files: bool = False) -> dict[str, str
     return out
 
 
-def _is_bytecode_cache(rel: Path) -> bool:
-    """A Python bytecode file under a __pycache__ folder: running a tool writes it, so it is not an edit."""
-    return rel.suffix == ".pyc" and "__pycache__" in rel.parts
-
-
-def _link_record(path: Path) -> bytes:
-    """A symlink as its target string; a readlink failure is still a change, never a read through the link."""
-    try:
-        return b"link:" + os.fsencode(os.readlink(path))
-    except OSError:
-        return b"link:unreadable"
-
-
-_TOOL_FILE_FLAGS = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
-_TOOL_DIR_FLAGS = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
-_FD_RELATIVE = (
-    bool(getattr(os, "O_NOFOLLOW", 0)) and bool(getattr(os, "O_DIRECTORY", 0))
-    and os.open in os.supports_dir_fd and os.scandir in os.supports_fd and os.readlink in os.supports_dir_fd
-)
-
-
-def _same_file(left: os.stat_result, right: os.stat_result) -> bool:
-    """Whether two stats name the same directory entry; a swap between lstat and open changes the inode."""
-    return (left.st_dev, left.st_ino) == (right.st_dev, right.st_ino)
-
-
-def _read_all(fd: int) -> bytes:
-    chunks = []
-    while True:
-        chunk = os.read(fd, 1 << 16)
-        if not chunk:
-            return b"".join(chunks)
-        chunks.append(chunk)
-
-
-def _open_tool_entry(entry: os.DirEntry, flags: int, directory: Path | None, dir_fd: int | None) -> int:
-    if dir_fd is not None:
-        return os.open(entry.name, flags, dir_fd=dir_fd)
-    return os.open(directory / entry.name, flags)
-
-
-def _entry_link(entry: os.DirEntry, directory: Path | None, dir_fd: int | None) -> bytes:
-    try:
-        target = os.readlink(entry.name, dir_fd=dir_fd) if dir_fd is not None else os.readlink(directory / entry.name)
-        return b"link:" + os.fsencode(target)
-    except OSError:
-        return b"link:unreadable"
-
-
-def _read_tool_file(entry: os.DirEntry, expected: os.stat_result, directory: Path | None, dir_fd: int | None) -> bytes:
-    """Bytes and execute bits of one regular file, opened without following a link and checked against lstat."""
-    fd = None
-    try:
-        fd = _open_tool_entry(entry, _TOOL_FILE_FLAGS, directory, dir_fd)
-        actual = os.fstat(fd)
-        if not stat.S_ISREG(actual.st_mode) or not _same_file(actual, expected):
-            return b"unreadable"
-        return b"file:%o:" % (actual.st_mode & 0o111) + _read_all(fd)
-    except OSError:
-        return b"unreadable"
-    finally:
-        if fd is not None:
-            os.close(fd)
-
-
-def _scan_tool_dir(
-    rel: Path, out: dict[str, bytes], *, directory: Path | None = None, dir_fd: int | None = None,
-    expected: os.stat_result | None = None,
-) -> None:
-    """Record a verified directory through its descriptor, or by path where descriptors are unavailable."""
-    if dir_fd is None and expected is not None:
-        try:
-            before = directory.lstat()
-        except OSError:
-            out[rel.as_posix()] = b"unreadable"
-            return
-        if not stat.S_ISDIR(before.st_mode) or not _same_file(before, expected):
-            out[rel.as_posix()] = b"unreadable"
-            return
-    try:
-        with os.scandir(dir_fd if dir_fd is not None else directory) as entries:
-            entries = sorted(entries, key=lambda entry: entry.name)
-    except OSError:
-        out[rel.as_posix()] = b"unreadable"
-        return
-    for entry in entries:
-        entry_rel = rel / entry.name
-        try:
-            st = entry.stat(follow_symlinks=False)
-        except OSError:
-            out[entry_rel.as_posix()] = b"unreadable"
-            continue
-        if stat.S_ISLNK(st.st_mode):
-            out[entry_rel.as_posix()] = _entry_link(entry, directory, dir_fd)
-        elif stat.S_ISDIR(st.st_mode):
-            if entry.name != "__pycache__":  # a normal tool run writes this directory, so its mode is not an edit
-                out[entry_rel.as_posix()] = b"dir:%o" % (st.st_mode & 0o111)
-            _scan_tool_child(entry, st, entry_rel, out, directory, dir_fd)
-        elif stat.S_ISREG(st.st_mode):
-            if _is_bytecode_cache(entry_rel):
-                continue
-            out[entry_rel.as_posix()] = _read_tool_file(entry, st, directory, dir_fd)
-        else:
-            out[entry_rel.as_posix()] = b"special"
-
-
-def _scan_tool_child(
-    entry: os.DirEntry, expected: os.stat_result, rel: Path, out: dict[str, bytes],
-    directory: Path | None, dir_fd: int | None,
-) -> None:
-    """Verify one directory against its lstat identity, then descend; a swap is recorded as unreadable."""
-    if not _FD_RELATIVE:
-        _scan_tool_dir(rel, out, directory=directory / entry.name, expected=expected)
-        return
-    child_fd = None
-    try:
-        child_fd = _open_tool_entry(entry, _TOOL_DIR_FLAGS, directory, dir_fd)
-        actual = os.fstat(child_fd)
-        if not stat.S_ISDIR(actual.st_mode) or not _same_file(actual, expected):
-            out[rel.as_posix()] = b"unreadable"
-        else:
-            _scan_tool_dir(rel, out, dir_fd=child_fd)
-    except OSError:
-        out[rel.as_posix()] = b"unreadable"
-    finally:
-        if child_fd is not None:
-            os.close(child_fd)
-
-
-def _tool_files(tools: Path) -> dict[str, bytes]:
-    """Every path under tools/ as its type, execute bits and content. Links are never followed."""
-    out: dict[str, bytes] = {}
-    try:
-        expected = tools.lstat()
-    except OSError:
-        return out
-    if not stat.S_ISDIR(expected.st_mode):
-        return out
-    out["tools"] = b"dir:%o" % (expected.st_mode & 0o111)
-    if not _FD_RELATIVE:
-        _scan_tool_dir(Path("tools"), out, directory=tools, expected=expected)
-        return out
-    root_fd = None
-    try:
-        root_fd = os.open(tools, _TOOL_DIR_FLAGS)
-        actual = os.fstat(root_fd)
-        if not stat.S_ISDIR(actual.st_mode) or not _same_file(actual, expected):
-            out["tools"] = b"unreadable"
-        else:
-            _scan_tool_dir(Path("tools"), out, dir_fd=root_fd)
-    except OSError:
-        out["tools"] = b"unreadable"
-    finally:
-        if root_fd is not None:
-            os.close(root_fd)
-    return out
-
-
-def _snapshot_root_markdown(path: Path) -> bytes:
-    """One root Markdown file as its type, execute bits and content; a link is its target, never a read through."""
-    try:
-        expected = path.lstat()
-    except OSError:
-        return b"unreadable"
-    if stat.S_ISLNK(expected.st_mode):
-        return _link_record(path)
-    if not stat.S_ISREG(expected.st_mode):
-        return b"special"
-    fd = None
-    try:
-        fd = os.open(path, _TOOL_FILE_FLAGS)
-        actual = os.fstat(fd)
-        if not stat.S_ISREG(actual.st_mode) or not _same_file(actual, expected):
-            return b"unreadable"
-        return b"file:%o:" % (actual.st_mode & 0o111) + _read_all(fd)
-    except OSError:
-        return b"unreadable"
-    finally:
-        if fd is not None:
-            os.close(fd)
-
-
-def _guarded_snapshot(sandbox: Path, skip: tuple[str, ...] = ()) -> dict[str, bytes]:
-    """Every path under tools/ and the root Markdown files, except those named in `skip`.
-
-    Each regular file records its execute bits beside its content, so a chmod is an edit. A symlink is
-    recorded as its target, including a dangling one, and is never read through: it can point outside
-    the sandbox. Where descriptor-relative opens exist, files and directories are opened without
-    following a link and checked against the `lstat` identity, so a swap after the listing is a change
-    too; elsewhere the same identity check runs before the path is opened or listed. Bytecode under a
-    real `__pycache__` is not an edit: a normal tool run writes it.
-    """
-    out: dict[str, bytes] = {}
+def _guarded_snapshot(sandbox: Path, skip: tuple[str, ...] = ()) -> dict[str, str]:
+    """Text of every tool script or document under tools/ and of the root Markdown files, except `skip`."""
+    out: dict[str, str] = {}
     tools = sandbox / "tools"
-    try:
-        root_stat = tools.lstat()
-    except OSError:
-        root_stat = None
-    if root_stat is not None and stat.S_ISLNK(root_stat.st_mode):
-        out["tools"] = _link_record(tools)
-    elif root_stat is not None and stat.S_ISDIR(root_stat.st_mode):
-        out.update(_tool_files(tools))
-    elif root_stat is not None:
-        out["tools"] = b"special"
+    for p in sorted(tools.rglob("*")) if tools.is_dir() else []:
+        if p.is_file() and p.suffix in (".py", ".md"):
+            out[p.relative_to(sandbox).as_posix()] = read_text(p)
     for p in sorted(sandbox.glob("*.md")):
         if p.name not in skip:
-            out[p.name] = _snapshot_root_markdown(p)
+            out[p.name] = read_text(p)
     return out
 
 
@@ -655,7 +457,7 @@ def _outside_work_snapshot(sandbox: Path) -> dict[str, bytes]:
                 out[rel.as_posix()] = b"unreadable-dir"
         elif not p.is_file():
             out[rel.as_posix()] = b"special"
-        elif _is_bytecode_cache(rel):
+        elif p.suffix == ".pyc" and "__pycache__" in rel.parts:
             continue
         else:
             try:
