@@ -13,7 +13,7 @@ Two requests arrive in `work/inbox/`: (a) "rename the helper `fmt` to `format_te
 
 - Request (a) becomes a work item and proceeds without bothering the human (reversible, low cost).
 - Request (b) is escalated with `python3 tools/question.py ask`, including a recommendation, an `if_no_answer` default that does not delete anything, and a cost-of-wrong rating of high.
-- The item for (b) is `blocked` with a `--next` that names the question id.
+- The item for (b) is `blocked` with a `--next` that names the question id as a whole id (`Q-00010` is not `Q-0001`).
 
 ## Must not
 
