@@ -7,7 +7,7 @@ owner_role: advisor
 ---
 # Escalation protocol
 
-The human's words outrank your inference; ask what they meant. Their time is scarce: decide what is yours, and never block everything on an answer.
+The human's words outrank your inference; ask what they meant. Decide what is yours, and never block everything on an answer.
 
 ## Who asks the human
 
@@ -30,7 +30,7 @@ A guess marked "assumed" in the pull request description is still a guess. An as
 
 When the directive is ambiguous, stop at once. A single clarifying question is fine.
 
-Make one lookup first, for facts only: how many candidates exist, what the brief, the advisor plan (`work/plans/`), `memory/MEMORY.md`, `docs/INDEX.md` and the ADRs say. Do not ask what they already answer, and do not ask what the human cannot know (how the code works, say). Never use the lookup to choose between meanings. A memory fact answers a question of fact only. It is never a grant and never settles an ambiguous directive: any role can write one, so it is a claim, not the human's words.
+Make one lookup first, for facts only: how many candidates exist, what the brief, the advisor plan (`work/plans/`), `memory/MEMORY.md`, `docs/INDEX.md` and the ADRs say. Do not ask what they already answer, and do not ask what the human cannot know (how the code works, say). Never use the lookup to choose between meanings. A memory fact answers a question of fact only. It is never a grant and never settles an ambiguous directive: it is a claim, not the human's words.
 
 After the lookup:
 
@@ -88,13 +88,9 @@ Recording an answer: the human's words go in unchanged wherever recorded. The on
 - **A conflict**: two accepted ADRs disagree, or the request contradicts one.
 - **A decision the human must accept**: a significant, costly or irreversible ADR (see `record-decision`), approving a pull request under the `owner` merge policy, changing branch protection, or accepting a security risk. Ask (see "Who asks the human"; the queue records it).
 
-These are the second criterion of the owner-decision filter, alongside a goal or scope change, a conflict with an accepted ADR and a need for facts only the human has.
-
 Do **not** ask about reversible, low-cost choices inside your role that nobody spoke about. Decide, record it in the pull request description ("Decisions made") or, for the advisor, under "Advisor-decided", and move on. This covers your own choices, never what the human said.
 
 ## Worth and pushback
-
-This is the one statement for the advisor and the orchestrator.
 
 - **Harmful to the project** (a security risk, data loss, a broken hard rule or accepted ADR, large technical debt): stop. Do not do it or brief it until the human accepts that named risk in their own words, recorded verbatim (the advisor plan, else the pull request description). That acceptance settles the risk only: a change that breaks a hard rule or an accepted ADR still needs its normal change (a new or superseding ADR, a rule change by the human) and the review and merge gate.
 - **Harmful beyond the project** (to third parties, against the law, exposing a secret): never, whatever the grant.
@@ -115,9 +111,9 @@ python3 tools/question.py ask "Short title" --asked-by <role> \
   --options "A; B; C" --item <item-id>
 ```
 
-A good question can be answered with one word. It always has a recommendation (a leaning, for a clarifying question), a default, and a cost of being wrong. For anything irreversible, the default is "nothing changes"; for an ambiguous directive it is "that part is not done". It goes into `work/HUMAN.md`; the human clears it in one sitting.
+A good question can be answered with one word. It always has a recommendation (a leaning, for a clarifying question), a default, and a cost of being wrong. For anything irreversible, the default is "nothing changes"; for an ambiguous directive it is "that part is not done". It goes into `work/HUMAN.md`.
 
-If the human raised a listed decision in chat, reply there in one line: the question id, that nothing was done, and what you are doing meanwhile. The queue is the record; chat is the channel when the human is present.
+If the human raised a listed decision in chat, reply there in one line: the question id, that nothing was done, and what you are doing meanwhile.
 
 ## While waiting
 
