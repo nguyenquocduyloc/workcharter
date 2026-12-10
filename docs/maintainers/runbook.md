@@ -147,10 +147,10 @@ gh api --paginate repos/nguyenquocduyloc/workcharter/pulls/<N>/files --jq '.[].f
 .github/scripts/merge_guarded.sh <N> <reviewed head sha> /tmp/reviewed-files.txt
 ```
 Run the guard from a verified checkout with the canonical remote and normal `origin/main` tracking. It
-fetches main and reads the unique agent-review merge-policy record from the resolved commit, so a stale
-local policy cannot change the trailer. The files file must list exactly the changed files the reviewer
-saw; the guard refuses a file name containing a newline or carriage return, which a line-per-file list
-cannot represent. Exit codes:
+fetches main and reads the sensitive-path list from the resolved commit, so a stale local list cannot
+change the tier floor. The merge policy is a constant; the guard reads no decision record. The files
+file must list exactly the changed files the reviewer saw; the guard refuses a file name containing a
+newline or carriage return, which a line-per-file list cannot represent. Exit codes:
 - **0:** merged and verified: two parents, branch deleted, `ci-gate` green on `main`.
 - **2:** refused; the `REFUSE:` line says why. Nothing was merged: the guard either refused before calling merge,
   or GitHub declined the merge. Fix the cause and retry, or leave it to the owner.
@@ -160,11 +160,13 @@ cannot represent. Exit codes:
 
 The guard checks, in order: the PR is open, not a draft and on a branch of this repository; base `main`; head equals
 the reviewed commit; the changed-file list equals the reviewed list (fewer than 3000 entries, no name containing a
-newline or carriage return); exactly one regular agent-review merge-policy record and a non-empty sensitive-path list on
-trusted main; the latest run of every check is completed success, neutral or skipped and `ci-gate` is completed success;
+newline or carriage return); a non-empty sensitive-path list on trusted main; the latest run of every
+check is completed success, neutral or skipped and `ci-gate` is completed success;
 the `agent-review` commit status on the head is success, names a tier and a reviewer, and is not below the tier floor
 computed from the changed files; and `mergeable_state` is clean. Then it merges with
-`merge_method=merge`, pins `sha=<head>`, appends `Delegated-under: ADR-0017`, and verifies the result.
+`merge_method=merge`, pins `sha=<head>`, appends `Merged-under: merge_policy=agent`, and verifies the result.
+Merges made before this change carry a `Delegated-under: ADR-<n>` trailer; it names the decision record
+that governed the merge at the time, and history is not rewritten.
 
 Without the guard, the owner merges in the UI. For the manual API path, right before merging re-read the live PR:
 ```

@@ -40,8 +40,8 @@ scaffold described in [ADR 0004](../decisions/0004-organize-docs-by-audience-and
   agent merges only through `.github/scripts/merge_guarded.sh`. The guard checks the open PR, the
   same-repository head, base `main`, the reviewed head and file list, `ci-gate`, `agent-review`,
   every check run and `mergeable_state`; it pins the merge to the head and writes
-  `Delegated-under: ADR-0017`. If `main` breaks after a merge, an agent may open and merge a revert
-  under the same gate. The owner is notified only on failure.
+  `Merged-under: merge_policy=agent`. If `main` breaks after a merge, an agent may open and merge a
+  revert under the same gate. The owner is notified only on failure.
 - **Owner decisions.** The owner keeps GitHub settings and rulesets, organization settings, and
   security-risk acceptance that depends on those settings. Irreversible actions need an explicit owner
   request, quoted with the date, in the pull request or the session: deleting or archiving a
