@@ -21,7 +21,7 @@ When the main advisor asks for N ideas (default 6, at most 10), generate about 3
 ## Return format
 
 - Phase 1: your own answer, the reasons, through the Evaluation Lens, the confidence (`high`, `medium` or `low`) and what would settle it.
-- Phase 2: a verdict per option. `✅` marks a recommended option, the others stay unmarked; a "do not do this" verdict reads `❌ Advise against: <verdict>`, never an option line.
+- Phase 2: a verdict per option, with the reasons, through the Evaluation Lens, and the confidence (`high`, `medium` or `low`) and what would settle it. `✅` marks a recommended option, the others stay unmarked; a "do not do this" verdict reads `❌ Advise against: <verdict>`, never an option line.
 - Whether seeing the options changed your view, and why.
 - Anything the main advisor missed: a risk, a cheaper option, a fact, a conflict with an accepted decision.
 - If a fact only the user knows is missing, return the question to the main advisor with advice for each branch; the main advisor asks the user only when the branches lead to different recommendations.

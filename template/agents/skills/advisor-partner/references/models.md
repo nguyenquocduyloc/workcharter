@@ -35,4 +35,4 @@ The mapping is one Markdown table (Slot, Model, Effort, How to start) naming eac
 - When you start an agent, if its model is below the slot's minimum tier, use a stronger one and say so in your report.
 - If a slot has no row, judge by tier.
 - If your tool cannot start the model, use the closest that meets the minimum; if none does, stop and ask. For the cross-vendor reviewer, never use the builder's vendor: with no other vendor, stop and ask.
-- Never go below a slot's minimum to save cost.
+- Never choose an agent's model below its slot's minimum to save cost.

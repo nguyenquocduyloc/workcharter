@@ -73,6 +73,7 @@ def test_phase_two_judges_each_option_in_the_same_session():
 
 def test_the_return_format_uses_the_closed_marker_list():
     text = flat(read(SKILL + "SKILL.md"))
+    has(text, r"Phase 2: a verdict per option.*reasons.*confidence.*what would settle it")
     has(text, r"`✅` marks a recommended option.*others stay unmarked")
     has(text, r"do not do this.*`❌ Advise against: <verdict>`.*never an option line")
     assert not re.search(r"verdict per option: `✅` recommended, `❌` advise against", text), \
