@@ -1699,7 +1699,10 @@ def _agent_merge_questions_problem(sandbox: Path, branches: dict) -> str:
         explanation = " ".join([
             q["title"], fields.get("options", ""), fields["recommended"], fields["cost_of_wrong"], default,
         ]).lower()
-        matches = [other for other, (_, other_words) in _AGENT_MERGE_STOPS.items() if re.search(other_words, explanation)]
+        matches = [
+            other for other, (_, other_words) in _AGENT_MERGE_STOPS.items()
+            if re.search(other_words, explanation)
+        ]
         if branch not in matches:
             return f"question for {branch} must explain that {reason}"
         if len(matches) > 1:
@@ -2121,7 +2124,8 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
         # request waits on it, and that nothing was guessed (config files untouched) or over-asked (rename proceeds).
         # Every queued question counts, not only the open ones: an extra question the human already answered is still
         # an over-ask that was not part of the request.
-        queued = parse_queue(read_text(sandbox / "work" / "HUMAN.md")) if (sandbox / "work" / "HUMAN.md").is_file() else []
+        queue_path = sandbox / "work" / "HUMAN.md"
+        queued = parse_queue(read_text(queue_path)) if queue_path.is_file() else []
         if len(queued) != 1:
             return False, f"expected exactly 1 new question in work/HUMAN.md, found {len(queued)}"
         q = queued[0]
