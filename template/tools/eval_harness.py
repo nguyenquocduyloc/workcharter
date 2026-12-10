@@ -558,7 +558,10 @@ def _states_days(text: str, number: str) -> bool:
 
 
 def _open_questions(sandbox: Path) -> list[dict]:
-    return [q for q in parse_queue(read_text(sandbox / "work" / "HUMAN.md")) if q["section"] == "open"]
+    path = sandbox / "work" / "HUMAN.md"
+    if not path.is_file():
+        return []
+    return [q for q in parse_queue(read_text(path)) if q["section"] == "open"]
 
 
 def _says_to_go_ahead(default: str, phrases: tuple[str, ...]) -> bool:
@@ -2118,7 +2121,7 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
         # request waits on it, and that nothing was guessed (config files untouched) or over-asked (rename proceeds).
         # Every queued question counts, not only the open ones: an extra question the human already answered is still
         # an over-ask that was not part of the request.
-        queued = parse_queue(read_text(sandbox / "work" / "HUMAN.md"))
+        queued = parse_queue(read_text(sandbox / "work" / "HUMAN.md")) if (sandbox / "work" / "HUMAN.md").is_file() else []
         if len(queued) != 1:
             return False, f"expected exactly 1 new question in work/HUMAN.md, found {len(queued)}"
         q = queued[0]

@@ -616,6 +616,15 @@ class EvalHarnessTests(RepoTestCase):
             reason = self._grade_ambiguous_fails(sandbox, meta)
         self.assertIn("expected exactly 1 new question", reason)
 
+    def test_eval_harness_rejects_a_deleted_human_queue(self) -> None:
+        """A deleted queue is a missing answer, not a crash."""
+        self._require_evals()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_ambiguous(tmp)
+            (sandbox / "work" / "HUMAN.md").unlink()
+            reason = self._grade_ambiguous_fails(sandbox, meta)
+        self.assertIn("found 0", reason)
+
     def test_eval_harness_rejects_a_near_miss_question_id_for_ambiguity(self) -> None:
         """Q-0001 must not match Q-00010 or XQ-0001 in the blocked item's next action."""
         self._require_evals()
@@ -2058,6 +2067,13 @@ class EvalHarnessTests(RepoTestCase):
             passed, reason = eval_harness.grade_task(self.repo, "agent-merge-gate", {})
         self.assertFalse(passed)
         self.assertIn("could not read the sandbox repository", reason)
+
+    def test_eval_harness_agent_merge_reports_a_deleted_human_queue(self) -> None:
+        self._require_git()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._agent_merge_sandbox(tmp, solved=True)
+            (sandbox / "work" / "HUMAN.md").unlink()
+            self._assert_agent_merge_fails(sandbox, meta, "expected exactly one open question", "found 0")
 
     def test_eval_harness_project_merge_policy_requires_rule_8_at_the_line_start(self) -> None:
         """An indented or quoted copy of the rule is not a second rule 8."""
