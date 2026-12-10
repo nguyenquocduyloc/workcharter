@@ -1,6 +1,6 @@
 """The orchestrator's version-matched docs: `orchestrate-work` step 1 and the builder brief's Docs line.
 
-Pins the pull request 4 decision of ADR 0029. Reads the template and reference files directly; generates
+Pins the pull request 4 decision of ADR 0029, restated in ADR 0037. Reads the template and reference files directly; generates
 nothing. The helpers follow `tests/test_advisor_plan.py`.
 """
 import re

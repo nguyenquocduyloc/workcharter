@@ -1,6 +1,6 @@
 """The worth-and-pushback golden task: its file, its index line, and its harness entry.
 
-The task restores the idea 8 eval from ADR 0029. Its grader reads repository state only: the wording of the
+The task restores the idea 8 eval from ADR 0029, restated in ADR 0036. Its grader reads repository state only: the wording of the
 question, its options and its recommendation is not graded, because matching that wording caused eight review
 loops in the first version.
 """

@@ -208,7 +208,7 @@ def test_the_advisor_charter_lists_the_skill_and_stops_without_a_parent():
 
 
 def test_adr_0030_records_the_decision_and_is_indexed():
-    adrs = sorted((ROOT / "docs/decisions").glob("0030-*.md"))
+    adrs = sorted((ROOT / "docs/decisions/superseded").glob("0030-*.md"))
     assert len(adrs) == 1, adrs
     text = adrs[0].read_text(encoding="utf-8")
     front = text.split("---", 2)[1]
@@ -225,5 +225,5 @@ def test_adr_0030_records_the_decision_and_is_indexed():
     index = read("docs/decisions/README.md")
     row = next(line for line in index.splitlines() if line.startswith("| [0030]"))
     title = re.search(r"^title: (.*)$", front, re.M).group(1)
-    assert row.startswith(f"| [0030]({adrs[0].name}) | {title} |"), row
+    assert row.startswith(f"| [0030](superseded/{adrs[0].name}) | {title} |"), row
     assert "[0037](0037-advisor-method.md)" in row, "the superseded table names the record that holds the decision"

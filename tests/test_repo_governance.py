@@ -34,7 +34,7 @@ CI = ".github/workflows/test.yml"
 RULES = "AGENTS.md"
 DECISIONS = "docs/maintainers/decisions.md"
 RUNBOOK = "docs/maintainers/runbook.md"
-POLICY_RECORD = "docs/decisions/0017-agent-review-replaces-owner-approval.md"
+POLICY_RECORD = "docs/decisions/0038-merge-gate-and-governance.md"
 GUARD_SCRIPT = ".github/scripts/merge_guarded.sh"
 GOVERNANCE_FILES = [CODEOWNERS, CI, RULES, DECISIONS, RUNBOOK, POLICY_RECORD, GUARD_SCRIPT]
 
