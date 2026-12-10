@@ -84,7 +84,7 @@ def test_diverge_generates_widely_and_never_pads():
     has(section, r"main advisor asks for N ideas \(default 6, at most 10\)")
     has(section, r"generate about 30 widely first.*do not return them all")
     has(section, r"Remove near-duplicates.*return at most N.*each judged through the Lens")
-    has(section, r"Mark at least 2 `unconventional`")
+    has(section, r"Mark at least 2 as `unconventional`")
     has(section, r"Never pad to reach N")
 
 
