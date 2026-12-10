@@ -1,11 +1,12 @@
 ---
 title: Protect main and report security privately
 type: decision
-status: accepted
+status: superseded
 summary: Require owner review and ci-gate on main, pin workflows and keep vulnerability reporting private.
 date: 2026-11-21
 decision_makers: human
 supersedes: []
+superseded_by: ["0038"]
 replaces: ["Agents-Skills-Roles-Oriented 0006"]
 ---
 # 0014: Protect main and report security privately

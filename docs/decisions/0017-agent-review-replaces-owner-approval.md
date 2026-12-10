@@ -1,11 +1,12 @@
 ---
 title: Agent review replaces owner approval for merges
 type: decision
-status: accepted
+status: superseded
 summary: A merge needs a successful `ci-gate` and an `agent-review` commit status on the exact head, not a human approval; only branches in this repository are eligible.
 date: 2026-12-01
 decision_makers: human
 supersedes: ["0015"]
+superseded_by: ["0038"]
 replaces: []
 ---
 # 0017: Agent review replaces owner approval for merges

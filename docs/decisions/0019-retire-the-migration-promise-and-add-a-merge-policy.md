@@ -1,11 +1,12 @@
 ---
 title: Retire the migration promise and add a merge policy question
 type: decision
-status: accepted
+status: superseded
 summary: A breaking release is labelled and documented with exact manual steps instead of promising a Copier migration, and a generated project chooses its merge policy, agent by default, through a Copier question.
 date: 2026-12-02
 decision_makers: human
 supersedes: ["0012"]
+superseded_by: ["0039", "0040"]
 replaces: []
 ---
 # 0019: Retire the migration promise and add a merge policy question

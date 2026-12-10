@@ -1,11 +1,12 @@
 ---
 title: Organize docs by audience and type
 type: decision
-status: accepted
+status: superseded
 summary: Group docs by audience and Diátaxis type and give each generated project its own decision sequence.
 date: 2026-11-21
 decision_makers: human
 supersedes: []
+superseded_by: ["0032"]
 replaces: ["Repo-Template 0006", "Repo-Template 0010"]
 ---
 # 0004: Organize docs by audience and type

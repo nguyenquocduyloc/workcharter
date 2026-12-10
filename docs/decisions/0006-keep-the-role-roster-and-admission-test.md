@@ -1,11 +1,12 @@
 ---
 title: Keep the role roster and admission test
 type: decision
-status: accepted
+status: superseded
 summary: Retain eight roles, run roles as hats by default and require fresh independent review and an admission test for new roles.
 date: 2026-11-21
 decision_makers: human
 supersedes: []
+superseded_by: ["0035"]
 replaces: ["Repo-Template 0007"]
 ---
 # 0006: Keep the role roster and admission test

@@ -1,11 +1,12 @@
 ---
 title: Fold the harness into four roles
 type: decision
-status: accepted
+status: superseded
 summary: The harness has four roles (advisor, orchestrator, builder, reviewer); planner, scribe, architect, researcher and security fold into them, and a review-tier tool computes the minimum tier from a diff.
 date: 2026-12-02
 decision_makers: human
 supersedes: ["0006", "0016"]
+superseded_by: ["0035", "0038"]
 replaces: []
 ---
 # 0018: Fold the harness into four roles

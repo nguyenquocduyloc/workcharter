@@ -1,11 +1,12 @@
 ---
 title: Separate charter routing from skill method
 type: decision
-status: accepted
+status: superseded
 summary: Keep routing and limits in role charters and reusable procedures in skills.
 date: 2026-11-21
 decision_makers: human
 supersedes: []
+superseded_by: ["0033"]
 replaces: ["Repo-Template 0009", "Agents-Skills-Roles-Oriented 0009"]
 ---
 # 0008: Separate charter routing from skill method

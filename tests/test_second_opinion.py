@@ -212,8 +212,8 @@ def test_adr_0030_records_the_decision_and_is_indexed():
     assert len(adrs) == 1, adrs
     text = adrs[0].read_text(encoding="utf-8")
     front = text.split("---", 2)[1]
-    for key in ("title", "type: decision", "status: accepted", "summary", "date: 2026-12-07",
-                "decision_makers: human", "supersedes: []", "replaces: []"):
+    for key in ("title", "type: decision", "status: superseded", 'superseded_by: ["0037"]', "summary",
+                "date: 2026-12-07", "decision_makers: human", "supersedes: []", "replaces: []"):
         assert key in front, key
     for heading in ("Context and problem statement", "Decision drivers", "Considered options", "Decision outcome",
                     "Consequences", "More information"):
@@ -224,5 +224,6 @@ def test_adr_0030_records_the_decision_and_is_indexed():
     has(text, r"byte.*identical|byte-identical")
     index = read("docs/decisions/README.md")
     row = next(line for line in index.splitlines() if line.startswith("| [0030]"))
-    assert "second-opinion" in row and "delegated mode" in row.lower()
-    assert "after this sequence is 0031" in index, "the index records the next free number"
+    title = re.search(r"^title: (.*)$", front, re.M).group(1)
+    assert row.startswith(f"| [0030]({adrs[0].name}) | {title} |"), row
+    assert "[0037](0037-advisor-method.md)" in row, "the superseded table names the record that holds the decision"

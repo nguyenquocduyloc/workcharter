@@ -1,67 +1,60 @@
 # Decision records
 
-This is the template repository's decision sequence. A generated project has its own
-[decision directory](../../template/docs/decisions/README.md) and
-[ADR scaffold](../../template/docs/_templates/adr.md). Its first project ADR is 0000.
+This is the template repository's decision sequence. [ADR 0031](0031-decision-records.md) sets the rules for writing a record: one current record per topic, an accepted record immutable within a major version, and a change of mind restated whole in a new record. Find a topic in the table below and read that one record. Local links resolve from this directory; shipped files cited here are under `../../template/`.
 
-Follow [ADR 0000](0000-use-madr-for-decision-records.md) when writing a root decision. Take the
-next number from `main` and check open pull requests for the same number first. The next number
-after this sequence is 0031. An accepted outcome changes through a new numbered record that
-supersedes it. The `replaces` list records the origin of consolidated decisions. Local links
-resolve from this directory. Shipped files cited here are under `../../template/`.
+A generated project has its own [decision directory](../../template/docs/decisions/README.md) and [ADR scaffold](../../template/docs/_templates/adr.md). Its first project ADR is 0000.
 
-| Record | Decision |
-|---|---|
-| [0000](0000-use-madr-for-decision-records.md) | Use MADR for decision records |
-| [0001](0001-consolidate-the-template-and-harness.md) | Consolidate the template and harness |
-| [0002](0002-use-template-as-the-single-source.md) | Use `template/` as the single source |
-| [0003](0003-separate-docs-work-and-harness.md) | Separate docs, work and harness |
-| [0004](0004-organize-docs-by-audience-and-type.md) | Organize docs by audience and type |
-| [0005](0005-keep-the-harness-tool-neutral.md) | Keep the harness tool-neutral (the sentence retaining three disabled adapters superseded by 0026; the rest stands) |
-| [0006](0006-keep-the-role-roster-and-admission-test.md) | Keep the role roster and admission test (roster superseded by 0018; admission test restated there) |
-| [0007](0007-use-flat-skills-and-charter-skill-lists.md) | Use flat skills and charter skill lists |
-| [0008](0008-separate-charter-routing-from-skill-method.md) | Separate charter routing from skill method |
-| [0009](0009-declare-skill-dependencies-for-standalone-installation.md) | Declare skill dependencies for standalone installation |
-| [0010](0010-curate-third-party-skill-imports.md) | Curate third-party skill imports |
-| [0011](0011-require-python-3-13.md) | Require Python 3.13 |
-| [0012](0012-start-releases-at-v0-1-0.md) | Start releases at v0.1.0 (migration and upgrade-test promise superseded by 0019; the start at v0.1.0 stands) |
-| [0013](0013-single-owner-organization-access.md) | Keep single-owner organization access (superseded by 0025) |
-| [0014](0014-protect-main-and-report-security-privately.md) | Protect main and report security privately |
-| [0015](0015-delegate-merges-under-a-guard.md) | Delegate merges to the orchestrator under a guard (superseded by 0017) |
-| [0016](0016-delegate-authority-by-grant.md) | Delegate authority by grant (superseded by 0018) |
-| [0017](0017-agent-review-replaces-owner-approval.md) | Agent review replaces owner approval for merges |
-| [0018](0018-fold-the-harness-into-four-roles.md) | Fold the harness into four roles (advisor builds-nothing and merges-nothing rule superseded by 0020; the advisor-only rule for talking to the owner superseded by 0023; the rest stands) |
-| [0019](0019-retire-the-migration-promise-and-add-a-merge-policy.md) | Retire the migration promise and add a merge policy question (the sentence that a generated project gets no merge guard superseded by 0021; the default answer `agent` superseded by 0026; the rest stands) |
-| [0020](0020-let-the-advisor-do-orchestrate-or-delegate.md) | Let the advisor do, orchestrate or delegate the work |
-| [0021](0021-ship-a-merge-guard-to-generated-projects.md) | Ship a merge guard to generated projects (the tool only; it changes no instruction about how to merge; the routing it deferred is taken by 0022) |
-| [0022](0022-route-agent-merges-through-the-shipped-guard.md) | Route agent merges through the shipped guard (extends 0021) |
-| [0023](0023-define-who-asks-the-owner.md) | Define who asks the owner (supersedes 0018 only for the advisor-only rule; the rest of 0018 stands) |
-| [0024](0024-let-a-role-land-its-own-record.md) | Let a role land its own record on the item branch (clarifies rule 8; supersedes no accepted record) |
-| [0025](0025-move-the-repository-to-the-owners-personal-account.md) | Move the repository to the owner's personal account (supersedes 0013) |
-| [0026](0026-default-to-owner-merges-and-the-standard-profile-and-drop-unmaintained-adapters.md) | Default to owner merges and the standard profile, and drop unmaintained adapters (supersedes 0005 only for its adapter-support sentence and 0019 only for the default `merge_policy` answer) |
-| [0027](0027-publish-the-skills-through-a-generated-mirror-repository.md) | Publish the skills through a generated mirror repository (relates to 0002, 0005 and 0009; supersedes none) |
-| [0028](0028-ask-clarifying-and-decision-questions-and-keep-an-advisor-plan.md) | Ask clarifying and decision questions and keep an advisor plan (extends 0023 and amends how the escalation protocol asks; supersedes none; the exclusion of Explain from keeping a plan superseded by 0029; the rest stands; a breaking change for generated projects) |
-| [0029](0029-ground-and-judge-the-advisors-recommendations.md) | Ground and judge the advisor's recommendations (supersedes 0028 only for its exclusion of Explain from keeping a plan and extends it with the outcome questions; the rest of 0028 stands; a breaking change for generated projects) |
-| [0030](0030-add-second-opinion-skill-and-drop-delegated-mode.md) | Add a second-opinion skill and drop delegated mode (a breaking change for generated projects) |
+## Current
 
-Use the [guard audit instructions](0015-delegate-merges-under-a-guard.md#audit-across-the-cutover)
-to resolve a historical `Delegated-under: ADR-0015` trailer against the guard decision effective
-when the merge ran. New merges carry `Delegated-under: ADR-0017`. Record 0017 also replaces the
-owner-approval requirement in records 0013, 0014 and 0016; their other decisions stand unless later superseded.
-Record 0025 supersedes the remaining access model of 0013. Record 0018
-replaces the eight-role roster of 0006 and supersedes 0016; the admission test of 0006 stays in force.
-Record 0019 retires the migration and upgrade-test promise of 0012 (its start at v0.1.0 stands) and adds the
-`merge_policy` question that 0017 announced.
-Record 0020 lets the advisor build or merge in small work and orchestrate medium work itself, and supersedes only the advisor's
-builds-nothing and merges-nothing rule of 0018; the review rules stand.
-Record 0021 ships a Python merge guard tool to generated projects with the `github` module, and supersedes only the
-sentence of 0019 that says a generated project does not get the guard. It changes no instruction about how to
-merge, the ruleset stays the enforced gate, and this repository keeps its bash guard.
-Record 0022 extends 0021 and takes the routing decision it deferred: under `agent` the orchestrator merges through the shipped guard, run from the default branch's own commit, when the default branch has it, and under `owner` the guard stays optional. It supersedes nothing, and the guard's code does not change.
-Record 0023 defines who asks the owner: chat, by the advisor or any session the human started; a spawned agent reports to its parent; `work/HUMAN.md` is the record, not the channel. It supersedes only the sentence of 0018 that makes the advisor the only role that talks to the owner.
-Record 0024 treats a role's own commits on its item's same-repository pull-request branch as briefed work, and limits the reviewer to one checked record-landing procedure. It changes neither merge authority nor grant delegation.
-Record 0025 moves the repository to the owner's personal account. ADR 0017's merge gate and review tiers stand; the organization access context no longer applies.
-Record 0026 sets new-project defaults and removes three unmaintained adapters, with only the partial supersessions listed in its body.
-Record 0028 gives every role that asks the owner two kinds of question (clarifying, decision), moves the advisor to frontier rounds of at most 18 questions and adds the git-ignored advisor plan. It supersedes no accepted record: it extends the statement 0023 put in the escalation protocol, and the advisor's choice of way moves into the Confirm statement that 0020 already names. It is a breaking change for generated projects.
-Record 0029 grounds recommendations in current sources at the version the code runs, adds Worth & Horizon to the Evaluation Lens, and gives the advisor and orchestrator one statement of worth and pushback. It supersedes 0028 only for its exclusion of Explain from keeping an advisor plan, and extends 0028 with the advisor's open outcome questions; the rest of 0028 stands. It is a breaking change for generated projects.
-Record 0030 adds the `second-opinion` skill, a fresh session the advisor asks for an independent cross-vendor check judged through the Evaluation Lens, and removes delegated mode. It supersedes no accepted record: design decisions stay with the user and the advisor, and the orchestrator coordinates and escalates. It is a breaking change for generated projects.
+| Topic | Record | Decision |
+|---|---|---|
+| Decision records | [0031](0031-decision-records.md) | Use MADR records, one current record per topic, immutable within a major version, restated whole on change, renumbered at a new major version or repository. |
+| Repository | [0032](0032-repository-shape-and-modularity.md) | One Copier product with `template/` as the single source, separate docs, work and harness, docs by audience and type, the standard profile by default, and a modularity principle. |
+| Harness | [0033](0033-agent-harness.md) | Portable, tool-neutral harness under `agents/`: flat skills, checked charter lists, routing in charters and method in skills, Claude Code adapters plus the open-standard paths. |
+| Harness | [0034](0034-skill-distribution.md) | Skills run alone or declare the work-tracker dependency, third-party imports keep provenance, and a generated mirror publishes the skills. |
+| Harness | [0035](0035-roles.md) | Four roles chosen by an admission test, the advisor's three ways to run confirmed work, and a role landing its own record on its item branch. |
+| Working with the owner | [0036](0036-asking-and-authority.md) | Who asks the owner, two kinds of question and their format, worth and pushback, and what counts as the human's grant. |
+| Working with the owner | [0037](0037-advisor-method.md) | Frontier rounds, the advisor plan, grounded and version-matched advice, the Evaluation Lens, and a blind second opinion on high-tier models. |
+| Governance and releases | [0038](0038-merge-gate-and-governance.md) | This repository's merge gate (`ci-gate` and `agent-review`, review tiers, the head-pinned guard), protected main and the owner's single account. |
+| Governance and releases | [0039](0039-generated-merge-policy.md) | A generated project's merge policy question (owner by default), its Python merge guard and the routing under `agent`. |
+| Governance and releases | [0040](0040-releases-and-versions.md) | Python 3.13 and Copier 9.6 floors, breaking releases with manual steps instead of a promised migration, and the v0.x release line. |
+
+## Superseded
+
+The old records keep their original text; only their front matter marks them superseded. Read the current record named in the last column.
+
+| Record | Title | Superseded by |
+|---|---|---|
+| [0000](0000-use-madr-for-decision-records.md) | Use MADR for decision records | [0031](0031-decision-records.md) |
+| [0001](0001-consolidate-the-template-and-harness.md) | Consolidate the template and harness | [0032](0032-repository-shape-and-modularity.md) |
+| [0002](0002-use-template-as-the-single-source.md) | Use template/ as the single source | [0032](0032-repository-shape-and-modularity.md) |
+| [0003](0003-separate-docs-work-and-harness.md) | Separate docs, work and harness | [0032](0032-repository-shape-and-modularity.md) |
+| [0004](0004-organize-docs-by-audience-and-type.md) | Organize docs by audience and type | [0032](0032-repository-shape-and-modularity.md) |
+| [0005](0005-keep-the-harness-tool-neutral.md) | Keep the harness tool-neutral | [0033](0033-agent-harness.md) |
+| [0006](0006-keep-the-role-roster-and-admission-test.md) | Keep the role roster and admission test | [0035](0035-roles.md) |
+| [0007](0007-use-flat-skills-and-charter-skill-lists.md) | Use flat skills and charter skill lists | [0033](0033-agent-harness.md) |
+| [0008](0008-separate-charter-routing-from-skill-method.md) | Separate charter routing from skill method | [0033](0033-agent-harness.md) |
+| [0009](0009-declare-skill-dependencies-for-standalone-installation.md) | Declare skill dependencies for standalone installation | [0034](0034-skill-distribution.md) |
+| [0010](0010-curate-third-party-skill-imports.md) | Curate third-party skill imports | [0034](0034-skill-distribution.md) |
+| [0011](0011-require-python-3-13.md) | Require Python 3.13 | [0040](0040-releases-and-versions.md) |
+| [0012](0012-start-releases-at-v0-1-0.md) | Start releases at v0.1.0 | [0040](0040-releases-and-versions.md) |
+| [0013](0013-single-owner-organization-access.md) | Keep single-owner organization access | [0038](0038-merge-gate-and-governance.md) |
+| [0014](0014-protect-main-and-report-security-privately.md) | Protect main and report security privately | [0038](0038-merge-gate-and-governance.md) |
+| [0015](0015-delegate-merges-under-a-guard.md) | Delegate merges to the orchestrator under a guard | [0038](0038-merge-gate-and-governance.md) |
+| [0016](0016-delegate-authority-by-grant.md) | Delegate authority by grant | [0036](0036-asking-and-authority.md) |
+| [0017](0017-agent-review-replaces-owner-approval.md) | Agent review replaces owner approval for merges | [0038](0038-merge-gate-and-governance.md) |
+| [0018](0018-fold-the-harness-into-four-roles.md) | Fold the harness into four roles | [0035](0035-roles.md), [0038](0038-merge-gate-and-governance.md) |
+| [0019](0019-retire-the-migration-promise-and-add-a-merge-policy.md) | Retire the migration promise and add a merge policy question | [0039](0039-generated-merge-policy.md), [0040](0040-releases-and-versions.md) |
+| [0020](0020-let-the-advisor-do-orchestrate-or-delegate.md) | Let the advisor do, orchestrate or delegate the work | [0035](0035-roles.md) |
+| [0021](0021-ship-a-merge-guard-to-generated-projects.md) | Ship a merge guard to generated projects | [0039](0039-generated-merge-policy.md) |
+| [0022](0022-route-agent-merges-through-the-shipped-guard.md) | Route agent merges through the shipped guard | [0039](0039-generated-merge-policy.md) |
+| [0023](0023-define-who-asks-the-owner.md) | Define who asks the owner | [0036](0036-asking-and-authority.md) |
+| [0024](0024-let-a-role-land-its-own-record.md) | Let a role land its own record on the item branch | [0035](0035-roles.md) |
+| [0025](0025-move-the-repository-to-the-owners-personal-account.md) | Move the repository to the owner's personal account | [0038](0038-merge-gate-and-governance.md) |
+| [0026](0026-default-to-owner-merges-and-the-standard-profile-and-drop-unmaintained-adapters.md) | Default to owner merges and the standard profile, and drop unmaintained adapters | [0032](0032-repository-shape-and-modularity.md), [0033](0033-agent-harness.md), [0039](0039-generated-merge-policy.md) |
+| [0027](0027-publish-the-skills-through-a-generated-mirror-repository.md) | Publish the skills through a generated mirror repository | [0034](0034-skill-distribution.md) |
+| [0028](0028-ask-clarifying-and-decision-questions-and-keep-an-advisor-plan.md) | Ask clarifying and decision questions and keep an advisor plan | [0036](0036-asking-and-authority.md), [0037](0037-advisor-method.md) |
+| [0029](0029-ground-and-judge-the-advisors-recommendations.md) | Ground and judge the advisor's recommendations | [0036](0036-asking-and-authority.md), [0037](0037-advisor-method.md) |
+| [0030](0030-add-second-opinion-skill-and-drop-delegated-mode.md) | Add a second-opinion skill and drop delegated mode | [0037](0037-advisor-method.md) |
+
+Merges since pull request #97 carry `Merged-under: merge_policy=agent`; earlier merges carry `Delegated-under: ADR-0011`, `ADR-0015` or `ADR-0017`, read against the record named.

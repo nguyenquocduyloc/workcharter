@@ -1,11 +1,12 @@
 ---
 title: Ground and judge the advisor's recommendations
 type: decision
-status: accepted
+status: superseded
 summary: Ground advice in current, version-matched sources, judge worth with a fourth Lens criterion, and let the advisor and orchestrator stop or pause harmful or not-worth-doing requests; a breaking change for generated projects.
 date: 2026-12-06
 decision_makers: human
 supersedes: ["0028"]
+superseded_by: ["0036", "0037"]
 replaces: []
 ---
 # 0029: Ground and judge the advisor's recommendations

@@ -1,11 +1,12 @@
 ---
 title: Default to owner merges and the standard profile, and drop unmaintained adapters
 type: decision
-status: accepted
+status: superseded
 summary: New projects start with the standard profile and owner-granted merges, while the template keeps Claude Code and open-standard guidance and removes three unmaintained adapters.
 date: 2026-12-04
 decision_makers: human
 supersedes: ["0005", "0019"]
+superseded_by: ["0032", "0033", "0039"]
 replaces: []
 ---
 # 0026: Default to owner merges and the standard profile, and drop unmaintained adapters

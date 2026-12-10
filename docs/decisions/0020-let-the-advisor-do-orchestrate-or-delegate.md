@@ -1,11 +1,12 @@
 ---
 title: Let the advisor do, orchestrate or delegate the work
 type: decision
-status: accepted
+status: superseded
 summary: In Implement mode the advisor runs confirmed work one of three ways, by its size: it does small work itself, orchestrates medium work itself or delegates large work to an orchestrator. The review rules do not change.
 date: 2026-12-02
 decision_makers: human
 supersedes: ["0018"]
+superseded_by: ["0035"]
 replaces: []
 ---
 # 0020: Let the advisor do, orchestrate or delegate the work

@@ -1,11 +1,12 @@
 ---
 title: Require Python 3.13
 type: decision
-status: accepted
+status: superseded
 summary: Require Python 3.13 or newer for project tools and the interpreter that runs Copier tasks.
 date: 2026-11-21
 decision_makers: human
 supersedes: []
+superseded_by: ["0040"]
 replaces: []
 ---
 # 0011: Require Python 3.13

@@ -1,11 +1,12 @@
 ---
 title: Ask clarifying and decision questions and keep an advisor plan
 type: decision
-status: accepted
+status: superseded
 summary: Every role that asks the owner uses two kinds of question with different formats (clarifying with readings and no recommendation, decision with a reasoned recommendation); the advisor asks in frontier rounds of at most 18 questions and keeps the confirmed decisions in an advisor plan file that survives compaction. A breaking change for generated projects.
 date: 2026-12-05
 decision_makers: human
 supersedes: []
+superseded_by: ["0036", "0037"]
 replaces: []
 ---
 # 0028: Ask clarifying and decision questions and keep an advisor plan

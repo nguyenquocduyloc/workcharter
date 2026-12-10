@@ -289,7 +289,9 @@ def test_adr_0028_records_the_rework():
     assert len(adrs) == 1, adrs
     text = adrs[0].read_text(encoding="utf-8")
     front = text.split("---", 2)[1]
-    for key in ("title", "type: decision", "status: accepted", "summary", "date", "decision_makers", "supersedes", "replaces"):
+    # The consolidated set (0031-0040) holds the current rules; this record is kept as superseded history.
+    for key in ("title", "type: decision", "status: superseded", 'superseded_by: ["0036", "0037"]', "summary", "date",
+                "decision_makers", "supersedes", "replaces"):
         assert key in front, key
     for heading in ("Context and problem statement", "Decision drivers", "Considered options", "Decision outcome",
                     "Consequences"):
@@ -442,8 +444,8 @@ def test_adr_0029_records_the_whole_batch():
     assert len(adrs) == 1, adrs
     text = adrs[0].read_text(encoding="utf-8")
     front = text.split("---", 2)[1]
-    for key in ("title", "type: decision", "status: accepted", "summary", "date: 2026-12-06",
-                "decision_makers: human", 'supersedes: ["0028"]', "replaces: []"):
+    for key in ("title", "type: decision", "status: superseded", 'superseded_by: ["0036", "0037"]', "summary",
+                "date: 2026-12-06", "decision_makers: human", 'supersedes: ["0028"]', "replaces: []"):
         assert key in front, key
     for heading in ("Context and problem statement", "Decision drivers", "Considered options", "Decision outcome",
                     "Consequences", "More information"):
@@ -470,10 +472,9 @@ def test_adr_0029_records_the_whole_batch():
     has(text, r"more tokens")
     has(text, r"over-pausing")
     index = read("docs/decisions/README.md")
-    row = next(line for line in index.splitlines() if line.startswith("| [0029]"))
-    assert row.startswith("| [0029](0029-ground-and-judge-the-advisors-recommendations.md) | Ground and judge ")
-    assert "supersedes 0028 only for its exclusion of Explain from keeping a plan" in row and "the rest of 0028 stands" in row
-    row_0028 = next(line for line in index.splitlines() if line.startswith("| [0028]"))
-    assert "the exclusion of Explain from keeping a plan superseded by 0029; the rest stands" in row_0028
-    summary = next(line for line in index.splitlines() if line.startswith("Record 0029 "))
-    assert "supersedes 0028 only for its exclusion of Explain from keeping an advisor plan" in summary
+    for number in ("0028", "0029"):
+        record = next((ROOT / "docs/decisions").glob(f"{number}-*.md"))
+        title = re.search(r"^title: (.*)$", record.read_text(encoding="utf-8").split("---", 2)[1], re.M).group(1)
+        row = next(line for line in index.splitlines() if line.startswith(f"| [{number}]"))
+        assert row.startswith(f"| [{number}]({record.name}) | {title} |"), row
+        assert "[0036](0036-asking-and-authority.md)" in row and "[0037](0037-advisor-method.md)" in row, row

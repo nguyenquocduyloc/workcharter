@@ -1,11 +1,12 @@
 ---
 title: Move the repository to the owner's personal account
 type: decision
-status: accepted
+status: superseded
 summary: Keep the repository in the owner's personal GitHub account and use the ruleset and independent review tiers as the merge gate while agents share the owner's credentials.
 date: 2026-12-04
 decision_makers: human
 supersedes: ["0013"]
+superseded_by: ["0038"]
 replaces: []
 ---
 # 0025: Move the repository to the owner's personal account

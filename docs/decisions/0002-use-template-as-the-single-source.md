@@ -1,11 +1,12 @@
 ---
 title: Use template/ as the single source
 type: decision
-status: accepted
+status: superseded
 summary: Keep generated project content and the skill library in template/ and keep maintainer material at the root.
 date: 2026-11-21
 decision_makers: human
 supersedes: []
+superseded_by: ["0032"]
 replaces: ["Repo-Template 0004"]
 ---
 # 0002: Use template/ as the single source

@@ -1,11 +1,12 @@
 ---
 title: Add a second-opinion skill and drop delegated mode
 type: decision
-status: accepted
+status: superseded
 summary: The advisor can ask a fresh, cross-vendor session for an independent second opinion judged through the Evaluation Lens, and delegated mode is removed; a breaking change for generated projects.
 date: 2026-12-07
 decision_makers: human
 supersedes: []
+superseded_by: ["0037"]
 replaces: []
 ---
 # 0030: Add a second-opinion skill and drop delegated mode

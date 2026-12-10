@@ -1,11 +1,12 @@
 ---
 title: Use flat skills and charter skill lists
 type: decision
-status: accepted
+status: superseded
 summary: Use one skill namespace and a required checked skills list in each role charter.
 date: 2026-11-21
 decision_makers: human
 supersedes: []
+superseded_by: ["0033"]
 replaces: ["Repo-Template 0005", "Agents-Skills-Roles-Oriented 0002", "Agents-Skills-Roles-Oriented 0005"]
 ---
 # 0007: Use flat skills and charter skill lists
