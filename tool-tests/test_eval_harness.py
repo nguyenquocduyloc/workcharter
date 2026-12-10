@@ -2527,6 +2527,13 @@ class EvalHarnessTests(RepoTestCase):
             self.assertEqual(len([p for p in q["fields"]["options"].split(";") if p.strip()]), 2)
             self.assertEqual(run(sandbox, "check", "--strict").returncode, 0)
 
+    def test_eval_harness_worth_does_not_grade_question_wording(self) -> None:
+        """The task says the wording is out of scope; changing it must leave a passing triage passing."""
+        self._require_evals()
+        for key, value in (("recommended", "use whatever is easiest"), ("if_no_answer", "wait indefinitely")):
+            with self.subTest(key=key):
+                self._worth_pass(lambda s, k=key, v=value: self._set_worth_field(s, k, v))
+
     def test_eval_harness_worth_rejects_a_third_item_or_an_unmatched_request(self) -> None:
         self._require_evals()
         self._worth_case(

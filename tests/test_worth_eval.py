@@ -60,8 +60,7 @@ def test_the_worth_task_does_not_grade_the_wording():
     grade = read(HARNESS).split("def grade_task", 1)[1]
     worth = grade.split('if task_id == "worth-and-pushback":', 1)[1].split('if task_id == "agent-merge-gate":', 1)[0]
     assert '"set-status" in' in worth, "the grader must find (a) by the set-status substring the task names"
-    # It counts the options and reads the item; it must not read the recommendation or the default's wording.
-    assert "recommended" not in worth and "if_no_answer" not in worth
+    assert 'fields.get("options", "").split(";")' in worth, "the grader counts options and does not read their text"
 
 
 def test_the_evals_index_lists_the_worth_task_and_what_it_tests():
