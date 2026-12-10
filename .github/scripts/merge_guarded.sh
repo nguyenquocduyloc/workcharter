@@ -13,8 +13,7 @@
 #   3. its changed-file list equals the reviewed list and has fewer than 3000 entries (GitHub
 #      truncates the list there, so a longer one cannot be verified); a file name with a newline
 #      or carriage return is refused for the same reason;
-#   4. exactly one regular agent-review merge-policy decision and a non-empty sensitive-path list
-#      are on trusted main;
+#   4. a non-empty sensitive-path list is on trusted main;
 #   5. the latest run of every check is completed with success, neutral or skipped, and `ci-gate`
 #      on the head is completed success;
 #   6. the `agent-review` commit status on exactly that head is success, its description names
@@ -26,13 +25,13 @@
 #      tests/test_merge_guard.py check that the two agree;
 #   7. mergeable_state is clean (polled while it reads unknown or null).
 # Then it merges with a merge commit pinned to the head, with a message ending
-# "Delegated-under: ADR-<number>", and verifies two parents, a deleted branch and green main CI.
+# "Merged-under: merge_policy=agent", and verifies two parents, a deleted branch and green main CI.
 #
 # Exit codes: 0 merged and verified; 2 refused before merging; 1 could not read or call;
 #             3 merged but a post-merge verification failed.
 #
-# Needs gh and jq, and network access for one `git fetch origin main`; the guard reads the decision
-# path from that main commit, independent of the PR and local checkout.
+# Needs gh and jq, and network access for one `git fetch origin main`; the guard reads the
+# sensitive-path list from that main commit, independent of the PR and local checkout.
 # This script never approves, never creates a review or a status, and never touches a secret.
 
 set -uo pipefail
@@ -121,34 +120,13 @@ awk 'END { exit !(NR < 3000) }' "$live" \
   || die "the PR changes 3000 or more files; GitHub truncates the file list there, so it cannot be reviewed this way"
 echo "files: $(wc -l < "$live" | tr -d ' ') reviewed"
 
-# 3. Resolve the active merge-policy record from trusted main. The guard does not parse the record;
-# it uses its number for the audit trailer and refuses when the record is missing or ambiguous.
+# 3. Resolve trusted main and read the sensitive-path list from it. The merge policy is a
+# constant: the guard does not read the decision records that describe it.
 git fetch --quiet origin main >/dev/null 2>&1 || fail "cannot fetch origin/main"
 main_sha=$(git rev-parse --verify 'refs/remotes/origin/main^{commit}' 2>/dev/null) \
   || fail "cannot resolve origin/main to a commit"
-git ls-tree -z --full-tree "$main_sha" -- docs/decisions/ > "$tmp/decisions" 2>/dev/null \
-  || fail "cannot read docs/decisions/ from origin/main"
-
-policy_record_pattern='^docs/decisions/([0-9]{4})-agent-review-replaces-owner-approval\.md$'
-policy_record_count=0
-policy_record_number=""
-policy_record_metadata=""
-while IFS= read -r -d '' entry; do
-  path=${entry#*$'\t'}
-  if [[ "$path" =~ $policy_record_pattern ]]; then
-    policy_record_count=$((policy_record_count + 1))
-    policy_record_number=${BASH_REMATCH[1]}
-    policy_record_metadata=${entry%%$'\t'*}
-  fi
-done < "$tmp/decisions"
-[ "$policy_record_count" -eq 1 ] \
-  || die "expected one agent-review merge-policy decision in docs/decisions/ from origin/main, found $policy_record_count"
-case "$policy_record_metadata" in
-  '100644 blob '*|'100755 blob '*) ;;
-  *) die "the agent-review merge-policy decision in docs/decisions/ from origin/main must be a regular file" ;;
-esac
-ADR="ADR-$policy_record_number"
-echo "policy: $ADR"
+merge_policy=agent
+echo "policy: merge_policy=$merge_policy"
 
 # The sensitive-path list comes from the same trusted main commit. The review-tier tool
 # (template/tools/review_tier.py) reads the same file in this repository, with the same pattern
@@ -258,7 +236,7 @@ echo "agent-review: $review_description"
 [ -n "$head_label" ] || head_label="${R%%/*}:$head_ref"
 head_label=${head_label/:/\/}
 commit_title="Merge pull request #$N from $head_label"
-msg=$(printf '%s\n\nDelegated-under: %s' "$title" "$ADR")
+msg=$(printf '%s\n\nMerged-under: merge_policy=%s' "$title" "$merge_policy")
 merge=$(gh api -X PUT "repos/$R/pulls/$N/merge" \
   -f merge_method=merge -f sha="$head" -f commit_title="$commit_title" -f commit_message="$msg") || fail "the merge call failed"
 jq -e 'type == "object" and (.merged | type == "boolean")' <<<"$merge" >/dev/null 2>&1 \

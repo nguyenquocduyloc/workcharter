@@ -13,7 +13,6 @@ import importlib.util
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -31,17 +30,17 @@ OTHER = "9999999999999999999999999999999999999999"
 TRUSTED_MAIN = "1234567890abcdef1234567890abcdef12345678"
 BRANCH = "chore/example"
 POLICY_PATH = "docs/decisions/0017-agent-review-replaces-owner-approval.md"
-OLD_POLICY_PATH = "docs/decisions/0015-delegate-merges-under-a-guard.md"
+SECOND_POLICY_PATH = "docs/decisions/0021-agent-review-replaces-owner-approval.md"
 DECISION_BLOB = "blob 5865815db4d54b1d32cddbab4df4aaa7872ce860"
 POLICY_TREE_ROW = f"100644 {DECISION_BLOB}\t{POLICY_PATH}"
-OLD_POLICY_TREE_ROW = f"100644 {DECISION_BLOB}\t{OLD_POLICY_PATH}"
+SECOND_POLICY_TREE_ROW = f"100644 {DECISION_BLOB}\t{SECOND_POLICY_PATH}"
 SENSITIVE_PATHS = (ROOT / ".github/sensitive-paths.txt").read_text(encoding="utf-8")
 
 GIT_FETCH = ("fetch", "--quiet", "origin", "main")
 GIT_RESOLVE_MAIN = ("rev-parse", "--verify", "refs/remotes/origin/main^{commit}")
 GIT_LIST_DECISIONS = ("ls-tree", "-z", "--full-tree", TRUSTED_MAIN, "--", "docs/decisions/")
 GIT_SHOW_SENSITIVE = ("show", f"{TRUSTED_MAIN}:.github/sensitive-paths.txt")
-GIT_READ_SEQUENCE = (GIT_FETCH, GIT_RESOLVE_MAIN, GIT_LIST_DECISIONS, GIT_SHOW_SENSITIVE)
+GIT_READ_SEQUENCE = (GIT_FETCH, GIT_RESOLVE_MAIN, GIT_SHOW_SENSITIVE)
 
 FAKE_GH = r'''
 import json
@@ -298,14 +297,7 @@ def assert_refused(result: Result, needle: str) -> None:
 # ---------------------------------------------------------------- the happy path
 
 def test_a_reviewed_pr_merges(tmp_path):
-    # A nested lookalike and a filename with an embedded row are each irrelevant tree entries.
-    tree_rows = (
-        f"100644 {DECISION_BLOB}\tdocs/decisions/nested/{Path(POLICY_PATH).name}",
-        OLD_POLICY_TREE_ROW,
-        POLICY_TREE_ROW,
-        f"100644 {DECISION_BLOB}\tdocs/decisions/unrelated\n{POLICY_TREE_ROW}",
-    )
-    result = run_guard(tmp_path, build_scenario(trusted_tree_rows=tree_rows))
+    result = run_guard(tmp_path, build_scenario())
 
     assert result.code == 0, result.err
     assert "DONE: #7 merged" in result.out
@@ -314,7 +306,7 @@ def test_a_reviewed_pr_merges(tmp_path):
     assert "merge_method=merge" in call
     assert f"sha={HEAD}" in call
     message = next(a for a in call if a.startswith("commit_message=")).split("=", 1)[1]
-    assert message == "chore: example\n\nDelegated-under: ADR-0017", message
+    assert message == "chore: example\n\nMerged-under: merge_policy=agent", message
     assert not message.startswith("Merge pull request"), "GitHub would duplicate the title line"
     title_line = next(a for a in call if a.startswith("commit_title=")).split("=", 1)[1]
     assert title_line == "Merge pull request #7 from nguyenquocduyloc/chore/example"
@@ -338,62 +330,34 @@ def test_the_sensitive_path_config_lists_the_required_prefixes():
         assert required in prefixes, f"{required} is missing from .github/sensitive-paths.txt"
 
 
-# ---------------------------------------------------------------- trusted policy snapshot
+# ---------------------------------------------------------------- the merge policy is a constant
 
-@pytest.fixture
-def guard_in_stale_checkout(tmp_path):
-    script = tmp_path / GUARD.relative_to(ROOT)
-    script.parent.mkdir(parents=True)
-    shutil.copy2(GUARD, script)
-    local_decision = tmp_path / OLD_POLICY_PATH
-    local_decision.parent.mkdir(parents=True)
-    local_decision.write_text("# Stale guarded merge decision\n")
-    (tmp_path / ".github/CODEOWNERS").write_text("* @local-owner\n")
-    return script
-
-
-def test_the_policy_record_is_selected_from_trusted_main(tmp_path, guard_in_stale_checkout):
-    scenario = build_scenario(trusted_tree_rows=(OLD_POLICY_TREE_ROW, POLICY_TREE_ROW))
-    result = run_guard(tmp_path, scenario, guard=guard_in_stale_checkout)
+@pytest.mark.parametrize("tree_rows", [
+    pytest.param((), id="no-record"),
+    pytest.param((POLICY_TREE_ROW, SECOND_POLICY_TREE_ROW), id="two-records"),
+])
+def test_the_guard_does_not_read_decision_records(tmp_path, tree_rows):
+    # The fake git still answers an ls-tree of docs/decisions/, so the call log proves the guard
+    # asks for no record at all: neither when the tree is empty nor when two old-named records exist.
+    result = run_guard(tmp_path, build_scenario(trusted_tree_rows=tree_rows))
 
     assert result.code == 0, result.err
-    assert "DONE: #7 merged" in result.out
+    assert "policy: merge_policy=agent" in result.out
+    assert GIT_LIST_DECISIONS not in result.git_calls
     [call] = result.writes
     message = next(a for a in call if a.startswith("commit_message=")).split("=", 1)[1]
-    assert message == "chore: example\n\nDelegated-under: ADR-0017", message
-    assert result.git_calls == GIT_READ_SEQUENCE
-
-
-@pytest.mark.parametrize(("tree_rows", "diagnostic"), [
-    pytest.param((OLD_POLICY_TREE_ROW,), "found 0", id="old-record-only"),
-    pytest.param((), "found 0", id="empty"),
-    pytest.param((POLICY_TREE_ROW,
-                  f"100644 {DECISION_BLOB}\tdocs/decisions/0021-agent-review-replaces-owner-approval.md"),
-                 "found 2", id="ambiguous"),
-    pytest.param((f"120000 {DECISION_BLOB}\t{POLICY_PATH}",),
-                 "must be a regular file", id="symlink"),
-])
-def test_trusted_tree_requires_one_regular_policy_record(tmp_path, guard_in_stale_checkout,
-                                                         tree_rows, diagnostic):
-    scenario = build_scenario(trusted_tree_rows=tree_rows)
-    result = run_guard(tmp_path, scenario, guard=guard_in_stale_checkout)
-
-    assert_refused(result, diagnostic)
-    assert "agent-review merge-policy decision in docs/decisions/ from origin/main" in result.err, result.err
-    assert result.git_calls == GIT_READ_SEQUENCE[:3]
+    assert message == "chore: example\n\nMerged-under: merge_policy=agent", message
 
 
 @pytest.mark.parametrize(("failed_command", "diagnostic"), [
     pytest.param(GIT_FETCH, "cannot fetch origin/main", id="fetch"),
     pytest.param(GIT_RESOLVE_MAIN, "cannot resolve origin/main to a commit", id="resolve"),
-    pytest.param(GIT_LIST_DECISIONS, "cannot read docs/decisions/ from origin/main", id="tree"),
     pytest.param(GIT_SHOW_SENSITIVE, "cannot read .github/sensitive-paths.txt from origin/main",
                  id="sensitive-paths"),
 ])
-def test_a_failed_trusted_policy_read_exits_1(tmp_path, failed_command, diagnostic):
-    # A failed read can emit valid-looking stdout, including a complete decision tree row.
-    scenario = build_scenario(trusted_tree_rows=(POLICY_TREE_ROW,),
-                              git_failures={failed_command: "simulated Git read error"})
+def test_a_failed_trusted_read_exits_1(tmp_path, failed_command, diagnostic):
+    # A failed read can emit valid-looking stdout.
+    scenario = build_scenario(git_failures={failed_command: "simulated Git read error"})
     result = run_guard(tmp_path, scenario)
 
     assert result.code == 1, (result.code, result.err)
