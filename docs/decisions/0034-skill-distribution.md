@@ -39,5 +39,6 @@ The template's procedures are useful outside generated projects, but some depend
 ## Where it runs
 
 - [Standalone installer](../../template/tools/install_skills.py) and its tests in [`tests/test_template.py`](../../tests/test_template.py); [project checks](../../template/tools/check.py) inspect portable references.
+- [Adding a skill](../../template/docs/dev/how-to/add-a-skill.md) and the [`write-skill` checklist](../../template/agents/skills/write-skill/references/checklist.md) hold the import provenance record.
 - [Installation guide and mirror routes](../../template/docs/dev/how-to/use-with-other-agents.md) and the [skill schema](../../template/docs/dev/reference/front-matter.md).
 - The mirror's own workflow runs in the mirror repository, not here.
