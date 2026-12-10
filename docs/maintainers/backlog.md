@@ -30,7 +30,7 @@ Pending harness and operations work that is decided in principle and not yet sch
 
 **Problem.** A standalone skills install is not self-contained. `template/tools/install_skills.py` and the `workcharter-skills` mirror do not copy `agents/protocols/escalation.md`, which `advisor-partner` references for the rules between roles. The same rules send builders to a research note in `work/research/`, a folder that a standalone install does not create.
 
-**Why it matters.** A missing protocol leaves a referenced rule set unavailable, and a research-note path that does not exist sends the builder to a dead end. The advisor or builder then works from memory or guesswork, which is what installing the skills separately is meant to avoid. The fix is deferred to the v0.8.0 standalone milestone.
+**Why it matters.** A missing protocol leaves a referenced rule set unavailable, and a research-note path that does not exist sends the builder to a dead end. The advisor or builder then works from memory or guesswork, which is what installing the skills separately is meant to avoid. The fix is deferred to a TBD standalone milestone.
 
 **First step.** Decide whether the mirror ships a copy of `escalation.md` and how that copy is kept in step, or whether the standalone-facing text points to a portable section instead. Add a fallback for the research note: the project's own research folder, or an inline note when there is none. Cover a standalone install in the installer tests. This is Tier 2 work.
 
@@ -63,3 +63,11 @@ Pending harness and operations work that is decided in principle and not yet sch
 **Why it matters.** Each is small, but together they leave wording that misleads an agent reading the skill and tests that would not catch a regression in the rule they pin.
 
 **First step.** One Tier 2 pull request (it touches `template/agents/`) with the exact fixes the reviewers gave, and a test that fails on `main` for each test gap.
+
+## Onboarding for people with little technical background
+
+**Problem.** workcharter is built for one person working alone with a team of AI agents, but getting started today means opening a terminal and running Python, Git and Copier commands. A person with an idea and little technical background cannot follow the current Quick start, even though they are the audience the project wants to reach. The advisor is built for strong models and warns on a weaker one, but it still needs a model to run on.
+
+**Why it matters.** The README now says who the project is for and where it is heading, so a reader can tell that easy entry is a direction and not a present feature. Leaving the gap unwritten invites the opposite reading. Making the path from an idea to a working repository shorter is the work that would close it.
+
+**First step.** Write down the smallest first-run path that needs no local Python or Git setup, then try it with one person who has an idea but no terminal experience and record where they stop. Keep the terminal path for people who want it.
