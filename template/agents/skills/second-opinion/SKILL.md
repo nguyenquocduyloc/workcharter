@@ -16,7 +16,7 @@ The main advisor resumes this same session and reveals its options and any candi
 
 ## Diverge (on request)
 
-When the main advisor asks for N ideas (default 6, at most 10), generate about 30 widely first and do not return them all. Remove near-duplicates and return at most N, each judged through the Lens. Mark at least 2 as `unconventional`. Never pad to reach N.
+When the main advisor asks for N ideas (default 6, at most 10), generate about 30 widely first and do not return them all. Remove near-duplicates and return at most N, each judged through the Lens. Mark at least 2 as `unconventional` (all, if N is below 2). Never pad to reach N.
 
 ## Return format
 

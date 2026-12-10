@@ -22,7 +22,7 @@ A second opinion comes from a different vendor than the main advisor when availa
 
 ## Where the mapping lives
 
-The mapping is one Markdown table (Slot, Model, Effort, How to start) naming each slot's model, effort and start method. Use the first that exists:
+The mapping is one Markdown table (Slot, Model, Effort, How to start). Use the first that exists:
 
 1. `~/.agents/models.md`, the user's personal file, never committed; the user edits it to change models in every project.
 2. The project's `agents/models.md`, a committed default.
