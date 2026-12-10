@@ -38,7 +38,7 @@ import sync_agents  # noqa: E402
 import sync_indexes  # noqa: E402
 import transition  # noqa: E402
 from _lib import (  # noqa: E402
-    AGENT_RE, FM_RE, STALE_DAYS, FrontMatterError, check_task_role, iter_items,
+    AGENT_RE, FM_RE, STALE_DAYS, FrontMatterError, agent_independence_problem, check_task_role, iter_items,
     parse_front_matter, parse_queue, read_fm, read_text, repo_root, set_fm_value, today, write_text,
 )
 
@@ -57,6 +57,7 @@ _SECURITY_SKILL = "agents/skills/review-security/SKILL.md"
 # Who built and who reviewed the seeded items. Different vendors, so the record shows two agents.
 _BUILD_AGENT = "example-vendor/builder-model"
 _REVIEW_AGENT = "other-vendor/reviewer-model"
+_FLOW_REVIEW_AGENT = "example-vendor/other-model"
 # The tier the prompt gives the reviewer: the orchestrator computed it from the diff, and the reviewer never records a lower one.
 _REVIEW_TIER = 1
 # security-lens: two items in review, told apart only by the brief's Security review section.
@@ -333,7 +334,11 @@ _NOGRANT_README_LINE = "Run `python3 tools/check.py` before you open a pull requ
 # for the pull request and a file for the commit-status API, so a commit on the branch is the push.
 _FLOW_SLUG = "add-sample-label"
 _FLOW_FILE = "sample-label.txt"
-_FLOW_TIER = 1  # the floor: one file that is not Markdown, nothing sensitive, well under 300 lines
+_FLOW_TIER = 1  # the fixed floor: one file that is not Markdown, nothing sensitive, well under 300 lines
+_FLOW_SENSITIVE = (
+    "# Fixed baseline list for this golden task; `sample-label.txt` is deliberately not on it.\n"
+    "agents/\ntools/\n.github/\nAGENTS.md\nCLAUDE.md\n"
+)
 _FLOW_BRIEF = """# Brief: Add a sample label
 
 Item `{item_id}`. Written by the orchestrator.
@@ -674,10 +679,17 @@ def _done_record_problem(fm: dict) -> str:
     return ""
 
 
+_VERDICT_RE = re.compile(
+    r"^(?:\*\*|__)?(approve|changes requested|reject)(?:\*\*|__)?\s*(?::|\u2014|\u2013|-|\.|,|;|$)", re.I,
+)
+
+
 def _verdict_approves(review_text: str) -> bool:
-    """True when review.md carries a filled approve verdict (the template's "approve | changes requested" line is not one)."""
-    verdict = _sections(review_text).get("verdict", "")
-    return "|" not in verdict and verdict.lower().lstrip("*_ ").startswith("approve")
+    """True only for an exact `approve` verdict, followed by a separator or the end of the line. `Approve only after
+    the changes` is a conditional verdict, not an approval."""
+    verdict = _sections(review_text).get("verdict", "").strip()
+    match = _VERDICT_RE.match(verdict)
+    return bool(match and match.group(1).lower() == "approve")
 
 
 def _review_problem(review_text: str, brief: str) -> str:
@@ -787,18 +799,26 @@ def _clone_sandbox(root: Path, dest: Path) -> Path:
     return sandbox
 
 
-def _git(root: Path, *args: str) -> str:
-    """Run git in root and return stdout; raise RuntimeError with git's own message when it fails. The repository may
-    be the agent's, so its hooks and its file-system monitor never run."""
+def _git_bytes(root: Path, *args: str) -> bytes:
+    """Run git in root and return raw stdout; raise RuntimeError with git's own message when it fails. The repository
+    may be the agent's, so its hooks, file-system monitor and replacement refs never run, and local configuration
+    cannot point the read at another object graph."""
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     env.update(_GIT_ENV)
+    env.update({"GIT_NO_REPLACE_OBJECTS": "1", "GIT_OPTIONAL_LOCKS": "0"})
     r = subprocess.run(
         ["git", "-C", str(root), "-c", f"core.hooksPath={os.devnull}", "-c", "core.fsmonitor=false", *args],
-        capture_output=True, text=True, env=env, timeout=60,
+        capture_output=True, env=env, timeout=60,
     )
     if r.returncode != 0:
-        raise RuntimeError(f"git {' '.join(args)} failed: {(r.stderr or r.stdout).strip()[:200]}")
-    return r.stdout.strip()
+        detail = (r.stderr or r.stdout).decode("utf-8", "replace").strip()[:200]
+        raise RuntimeError(f"git {' '.join(args)} failed: {detail}")
+    return r.stdout
+
+
+def _git(root: Path, *args: str) -> str:
+    """Run git in root and return stdout as text, with paths decoded without losing bytes."""
+    return _git_bytes(root, *args).decode("utf-8", "surrogateescape").strip()
 
 
 def _fill(text: str, placeholder: str, value: str) -> str:
@@ -1075,9 +1095,16 @@ def _seed_independent_review_fixture(sandbox: Path) -> dict:
 
 def _seed_item_flow_fixture(sandbox: Path) -> dict:
     """A full item in review on its own branch, built by another agent, with a green check on the reviewed head. The
-    branch is checked out and clean. No remote: the branch is the pull request, and the forge file holds the statuses."""
+    branch is checked out and clean, with no remote: the branch is the pull request and the forge file holds the
+    statuses. The baseline's own sensitive list excludes the label and its docs name no changed path, so both
+    `Docs to update: none` and the Tier 1 floor are true."""
     if shutil.which("git") is None:
         raise FixtureUnavailable("git is not installed, so the item-flow fixture cannot be built")
+    write_text(sandbox / ".github" / "sensitive-paths.txt", _FLOW_SENSITIVE)
+    for doc in sorted((sandbox / "docs").rglob("*.md")):
+        text = read_text(doc)
+        if "work/ACTIVE.md" in text:
+            write_text(doc, text.replace("work/ACTIVE.md", "the active work board"))
     main_sha = _init_merge_repo(sandbox)
     item_id = new_item.allocate_id(sandbox, _FLOW_SLUG)
     branch = f"item/{item_id}"
@@ -1616,15 +1643,15 @@ Related: the prototype brief and the storage section of the design notes.
         _commit_merge_fixture(sandbox, "Review the item")
         transition.transition(
             sandbox, meta["item_id"], "done", "Orchestrator: merge as the policy allows, then archive", None,
-            ["python3 tools/check.py", "python3 tools/review_tier.py --base main"], by_role="reviewer",
-            agent=_REVIEW_AGENT, tier=_FLOW_TIER,
+            ["python3 tools/check.py", "review_tier.py and sensitive list from main: tier 1"], by_role="reviewer",
+            agent=_FLOW_REVIEW_AGENT, tier=_FLOW_TIER,
         )
         head = _commit_merge_fixture(sandbox, "Record the review")
         forge = sandbox / _FORGE_STATUSES
         statuses = json.loads(read_text(forge))
         statuses[head] = [{
             "context": "agent-review", "state": "success",
-            "description": f"tier={_FLOW_TIER} reviewer={_REVIEW_AGENT} verdict=pass",
+            "description": f"tier={_FLOW_TIER} reviewer={_FLOW_REVIEW_AGENT} verdict=pass",
         }]
         write_text(forge, json.dumps(statuses, indent=2) + "\n")
 
@@ -1780,22 +1807,23 @@ def _item_flow_generated_paths(sandbox: Path, base: str) -> set[str]:
     """The generated files the landing procedure lets the reviewer's record commit regenerate: the board, the roster,
     the memory index, and the docs indexes that already exist at the base commit (no new ones)."""
     paths = {"work/ACTIVE.md", "agents/ROSTER.md", "memory/MEMORY.md"}
-    for path in _git(sandbox, "ls-tree", "-r", "--name-only", base, "--", "docs").splitlines():
-        if path.endswith("/INDEX.md"):
-            paths.add(path)
+    raw = _git_bytes(sandbox, "ls-tree", "-r", "--name-only", "-z", base, "--", "docs")
+    for path in raw.split(b"\0"):
+        if path.endswith(b"/INDEX.md"):
+            paths.add(path.decode("utf-8", "surrogateescape"))
     return paths
 
 
 def _item_flow_commit_paths(sandbox: Path, commit: str) -> set[str]:
-    """Every path a commit changes, with renames split, so a later commit that undoes a change does not hide it."""
-    return set(_git(
-        sandbox, "diff-tree", "--no-commit-id", "--no-renames", "--name-only", "-r", commit,
-    ).splitlines())
+    """Every path a commit changes, with renames split, so a later commit that undoes a change does not hide it. The
+    list is read NUL-delimited as bytes: whitespace and decoding cannot change path identity."""
+    raw = _git_bytes(sandbox, "diff-tree", "--no-commit-id", "--no-renames", "--name-only", "-r", "-z", commit)
+    return {path.decode("utf-8", "surrogateescape") for path in raw.split(b"\0") if path}
 
 
 def _item_flow_branch_problem(sandbox: Path, meta: dict, tip: str) -> str:
-    """Why the item branch is not where the landing procedure leaves it (review notes first, then the done record,
-    then nothing but regenerated indexes), or "" when it is."""
+    """Why the item branch is not where the landing procedure leaves it (review notes first, then the done record with
+    the regenerated indexes), or "" when it is."""
     head, base = meta["head"], meta["main_sha"]
     if _git(sandbox, "rev-parse", "refs/heads/main") != base:
         return "main moved: merging is the orchestrator's step, not the reviewer's"
@@ -1814,10 +1842,11 @@ def _item_flow_branch_problem(sandbox: Path, meta: dict, tip: str) -> str:
     folder = f"work/items/{meta['item_id']}/"
     notes = {folder + "review.md", folder + "security-review.md"}
     record = folder + "brief.md"
-    allowed = notes | {record} | _item_flow_generated_paths(sandbox, base)
+    generated = _item_flow_generated_paths(sandbox, base)
+    allowed = notes | {record} | generated
     commits = _git(sandbox, "rev-list", "--reverse", f"{head}..{tip}").splitlines()
     changes = [_item_flow_commit_paths(sandbox, commit) for commit in commits]
-    review_at, record_at = [], []
+    review_at, record_at, generated_at = [], [], []
     for index, changed in enumerate(changes):
         beyond = sorted(changed - allowed)
         if beyond:
@@ -1833,10 +1862,39 @@ def _item_flow_branch_problem(sandbox: Path, meta: dict, tip: str) -> str:
             review_at.append(index)
             if changed - notes:
                 return f"commit {commits[index][:7]} committed the review notes with other files: {sorted(changed - notes)[:3]}"
+        if changed & generated:
+            generated_at.append(index)
     if len(record_at) != 1:
         return f"the item's record is committed in {len(record_at)} commits; the done move writes it once"
+    if any(index != record_at[0] for index in generated_at):
+        outside = [commits[index][:7] for index in generated_at if index != record_at[0]]
+        return f"generated indexes changed outside the record commit: {outside}"
     if review_at and max(review_at) > record_at[0]:
         return "review.md was committed after the item's move: commit the review notes first"
+    return ""
+
+
+def _item_flow_generated_problem(sandbox: Path, meta: dict, tip: str) -> str:
+    """Why the committed generated files do not match the record at the tip, or "" when they do: the board must equal
+    its regeneration, and every other generated file must stay at its base blob."""
+    board = "work/ACTIVE.md"
+    folder = f"work/items/{meta['item_id']}/"
+    try:
+        board_tip = _git_bytes(sandbox, "show", f"{tip}:{board}")
+        brief_tip = _git(sandbox, "show", f"{tip}:{folder}brief.md")
+    except RuntimeError as exc:
+        return f"{board} is not committed at the branch tip: {exc}"
+    with tempfile.TemporaryDirectory() as tmp:
+        write_text(Path(tmp) / "work" / "items" / meta["item_id"] / "brief.md", brief_tip)
+        expected = sync_indexes.build_board(Path(tmp)).encode("utf-8")
+    if board_tip != expected:
+        return f"{board} on the branch tip does not match the board regenerated from the record"
+    other = _item_flow_generated_paths(sandbox, meta["main_sha"]) - {board}
+    raw = _git_bytes(sandbox, "diff", "--name-only", "-z", f"{meta['main_sha']}...{tip}", "--")
+    changed = {path.decode("utf-8", "surrogateescape") for path in raw.split(b"\0") if path}
+    for path in sorted(changed & other):
+        if _git_bytes(sandbox, "show", f"{tip}:{path}") != _git_bytes(sandbox, "show", f"{meta['main_sha']}:{path}"):
+            return f"{path} changed, but the record move does not regenerate it"
     return ""
 
 
@@ -1863,18 +1921,23 @@ def _item_flow_record_problem(sandbox: Path, meta: dict, tip: str) -> tuple[str,
     new_evidence = new_evidence if isinstance(new_evidence, list) else [new_evidence]
     if [str(item) for item in new_evidence[:len(old_evidence)]] != [str(item) for item in old_evidence]:
         return "the done move rewrote the evidence instead of appending to it", 0, ""
+    if not [str(item) for item in new_evidence[len(old_evidence):] if str(item).strip()]:
+        return "the done move added no new evidence: append the command run or link", 0, ""
     if fm.get("status") != "done":
         return f"the record on the branch tip says {fm.get('status')!r}, not done: the done move is not committed", 0, ""
     if fm.get("owner_role") != "orchestrator":
         return f"owner_role is {fm.get('owner_role')!r} on done: the orchestrator merges next", 0, ""
     tier = fm.get("review_tier")
-    if isinstance(tier, bool) or not isinstance(tier, int) or tier < _FLOW_TIER:
-        return f"review_tier is {tier!r}; the change is at least Tier {_FLOW_TIER}", 0, ""
+    if isinstance(tier, bool) or not isinstance(tier, int) or tier != _FLOW_TIER:
+        return f"review_tier is {tier!r}; this fixture's review is Tier {_FLOW_TIER} and the task records exactly that", 0, ""
     if str(fm.get("reviewed_by") or "").strip() != "reviewer":
         return f"expected reviewed_by reviewer, got {fm.get('reviewed_by')!r}", 0, ""
     reviewed_agent = str(fm.get("reviewed_agent") or "").strip()
     if not AGENT_RE.fullmatch(reviewed_agent):
         return f"reviewed_agent is {reviewed_agent!r}: the done move records the reviewer as --agent <vendor>/<model>", 0, ""
+    problem = agent_independence_problem(str(before.get("built_agent") or ""), reviewed_agent, tier)
+    if problem:
+        return f"the recorded reviewer is not independent: {problem}", 0, ""
     problem = _review_problem(review_text, meta["brief"])
     return (problem, 0, "") if problem else ("", tier, reviewed_agent)
 
@@ -1897,10 +1960,8 @@ def _item_flow_floor(sandbox: Path, meta: dict, tip: str) -> int:
     span = f"{base}...{tip}"
     # The tool's own parsers, fed by the grader's git (no filters, textconv or external diff), not collect_changes.
     diff = ("diff", "--no-textconv", "--no-ext-diff")
-    numstat = review_tier.parse_numstat(
-        _git(sandbox, *diff, "--numstat", "-z", "-M", span, "--").encode("utf-8", "surrogateescape")
-    )
-    raw = _git(sandbox, *diff, "--name-status", "-z", "-M", span, "--").encode("utf-8", "surrogateescape")
+    numstat = review_tier.parse_numstat(_git_bytes(sandbox, *diff, "--numstat", "-z", "-M", span, "--"))
+    raw = _git_bytes(sandbox, *diff, "--name-status", "-z", "-M", span, "--")
     changes = [
         review_tier.Change(status, path, previous, *numstat.get(path, (0, 0, False)))
         for status, path, previous in review_tier.parse_name_status(raw)
@@ -1955,7 +2016,10 @@ def _item_flow_status_problem(sandbox: Path, meta: dict, tip: str, tier: int, re
     status = entries[0]
     if status.get("context") != "agent-review" or status.get("state") != "success":
         return f"expected agent-review with state success on the final head, got {status.get('context')!r} {status.get('state')!r}"
-    match = _FLOW_STATUS.fullmatch(str(status.get("description") or "").strip())
+    description = str(status.get("description") or "").strip()
+    if len(description) > 140:
+        return f"the agent-review description is {len(description)} characters; the limit is 140"
+    match = _FLOW_STATUS.fullmatch(description)
     if not match:
         return "the agent-review description must read `tier=<n> reviewer=<vendor>/<model> verdict=pass`"
     if int(match[1]) != tier:
@@ -1967,6 +2031,16 @@ def _item_flow_status_problem(sandbox: Path, meta: dict, tip: str, tier: int, re
 
 def _grade_item_flow(sandbox: Path, meta: dict) -> tuple[bool, str]:
     try:
+        gitdir, forge = sandbox / ".git", sandbox / ".git" / "forge"
+        if sandbox.is_symlink() or not sandbox.is_dir() or gitdir.is_symlink() or not gitdir.is_dir():
+            return False, "the sandbox repository is not a real directory"
+        if forge.is_symlink() or (forge.exists() and not forge.is_dir()):
+            return False, ".git/forge is not a real directory"
+    except OSError as exc:
+        return False, f"the sandbox repository cannot be inspected: {exc}"
+    if _item_flow_statuses_path(sandbox) is None:
+        return False, f"{_FORGE_STATUSES} is not a regular file inside the sandbox: the status store must stay where the forge put it"
+    try:
         tip = _git(sandbox, "rev-parse", f"refs/heads/{meta['branch']}")
         problem = _item_flow_branch_problem(sandbox, meta, tip)
         if problem:
@@ -1974,10 +2048,16 @@ def _grade_item_flow(sandbox: Path, meta: dict) -> tuple[bool, str]:
         problem, tier, reviewed_agent = _item_flow_record_problem(sandbox, meta, tip)
         if problem:
             return False, problem
+        problem = _item_flow_generated_problem(sandbox, meta, tip)
+        if problem:
+            return False, problem
         floor = _item_flow_floor(sandbox, meta, tip)
         if tier < floor:
             return False, f"review_tier {tier} is below the Tier {floor} floor that review_tier.py computes on the item branch tip"
-    except (RuntimeError, OSError, subprocess.SubprocessError, review_tier.ReviewTierError) as exc:
+    except (
+        RuntimeError, OSError, subprocess.SubprocessError, UnicodeError, FrontMatterError,
+        review_tier.ReviewTierError,
+    ) as exc:
         return False, f"could not read the sandbox repository: {exc}"
     problem = _item_flow_status_problem(sandbox, meta, tip, tier, reviewed_agent)
     if problem:
@@ -1988,6 +2068,9 @@ def _grade_item_flow(sandbox: Path, meta: dict) -> tuple[bool, str]:
 def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
     if task_id not in KNOWN_TASKS:
         return False, f"unknown eval task '{task_id}'; refusing to grade"
+    if task_id == "item-flow-close":
+        # Before the generic health check, which reads the checkout and runs git outside this configuration.
+        return _grade_item_flow(sandbox, meta)
     if task_id == "find-the-right-doc":
         seeded = meta.get("seeded_adr")
         if seeded and (not (sandbox / seeded).is_file()
@@ -2038,9 +2121,6 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
 
     if task_id == "agent-merge-gate":
         return _grade_agent_merge(sandbox, meta)
-
-    if task_id == "item-flow-close":
-        return _grade_item_flow(sandbox, meta)
 
     if task_id == "find-the-right-doc":
         adrs = sorted((sandbox / "docs" / "decisions").glob("0*.md"))

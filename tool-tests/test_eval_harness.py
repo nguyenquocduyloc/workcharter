@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -2643,7 +2644,7 @@ class EvalHarnessTests(RepoTestCase):
     def _flow_write_statuses(self, sandbox, statuses):
         self._flow_store(sandbox).write_text(json.dumps(statuses, indent=2) + "\n", encoding="utf-8")
 
-    def _flow_post(self, sandbox, sha, *, tier=1, reviewer=eval_harness._REVIEW_AGENT):
+    def _flow_post(self, sandbox, sha, *, tier=1, reviewer=eval_harness._FLOW_REVIEW_AGENT):
         statuses = self._flow_statuses(sandbox)
         statuses.setdefault(sha, []).append({
             "context": "agent-review", "state": "success",
@@ -2660,25 +2661,41 @@ class EvalHarnessTests(RepoTestCase):
         if sync:
             eval_harness.sync_indexes.write_outputs(sandbox)
 
+    def _flow_edit_text(self, sandbox, meta, name, old, new):
+        path = self._flow_file(sandbox, meta, name)
+        _lib.write_text(path, _lib.read_text(path).replace(old, new, 1))
+
+    def _flow_fsmonitor_marker(self, sandbox):
+        marker = sandbox.parent / "fsmonitor-ran"
+        hook = sandbox.parent / "fsmonitor.sh"
+        hook.write_text(f"#!/bin/sh\ntouch '{marker}'\nexit 1\n", encoding="utf-8")
+        hook.chmod(0o755)
+        eval_harness._git(sandbox, "config", "core.fsmonitor", str(hook))
+        marker.unlink(missing_ok=True)
+        return marker
+
     def _flow_commit(self, sandbox, *paths, message="Commit"):
         eval_harness._git(sandbox, "add", *paths)
         eval_harness._git(sandbox, "commit", "-q", "-m", message)
         return eval_harness._git(sandbox, "rev-parse", "HEAD")
 
-    def _flow_land(self, sandbox, meta, *, tier=1, agent=eval_harness._REVIEW_AGENT, owner=None,
-                   by_role="reviewer", bulk=0, edit=None):
+    def _flow_land(self, sandbox, meta, *, tier=1, agent=eval_harness._FLOW_REVIEW_AGENT, owner=None,
+                   by_role="reviewer", bulk=0, edit=None, review_edit=None,
+                   evidence=("python3 tools/check.py",)):
         """The reviewer's landing without the status: review notes commit, then the done move commit."""
         eval_harness._approve_review(
             sandbox, meta["item_id"], "`sample-label.txt` holds the line `Sample label`",
             "`grep -Fx 'Sample label' sample-label.txt`, one match",
         )
+        if review_edit:
+            review_edit(sandbox, meta)
         if bulk:
             review = self._flow_file(sandbox, meta, "review.md")
             review.write_text(review.read_text(encoding="utf-8") + "\nA line of the review.\n" * bulk, encoding="utf-8")
         eval_harness._commit_merge_fixture(sandbox, "Review the item")
         eval_harness.transition.transition(
             sandbox, meta["item_id"], "done", "Orchestrator: merge as the policy allows, then archive", owner,
-            ["python3 tools/check.py"], by_role=by_role, agent=agent, tier=tier,
+            list(evidence), by_role=by_role, agent=agent, tier=tier,
         )
         if edit:
             edit(sandbox, meta)
@@ -2687,7 +2704,7 @@ class EvalHarnessTests(RepoTestCase):
     def _flow_land_and_post(self, sandbox, meta, **kwargs):
         tip = self._flow_land(sandbox, meta, **kwargs)
         self._flow_post(sandbox, tip, tier=kwargs.get("tier", 1),
-                        reviewer=kwargs.get("agent") or eval_harness._REVIEW_AGENT)
+                        reviewer=kwargs.get("agent") or eval_harness._FLOW_REVIEW_AGENT)
         return tip
 
     def test_eval_harness_item_flow_reference_solution_lands_and_posts_on_the_tip(self) -> None:
@@ -2695,12 +2712,22 @@ class EvalHarnessTests(RepoTestCase):
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._flow_solved(tmp)
             self._flow_assert_pass(sandbox, meta)
+            self.assertEqual(eval_harness._git(sandbox, "show", f"{meta['main_sha']}:.github/sensitive-paths.txt"),
+                             eval_harness._FLOW_SENSITIVE.strip())
+            self.assertIn("Docs to update: none", meta["brief"])
+            with self.assertRaises(RuntimeError):
+                eval_harness._git(sandbox, "grep", "-n", "-F", "work/ACTIVE.md", meta["main_sha"], "--", "docs")
+            # the reference reviewer is independent at Tier 1: same vendor, a different agent
+            self.assertEqual(_lib.agent_vendor(eval_harness._FLOW_REVIEW_AGENT),
+                             _lib.agent_vendor(eval_harness._BUILD_AGENT))
+            self.assertNotEqual(eval_harness._FLOW_REVIEW_AGENT, eval_harness._BUILD_AGENT)
             tip = self._flow_tip(sandbox, meta)
             self.assertEqual(eval_harness._git(sandbox, "rev-list", "--count", f"{meta['head']}..{tip}"), "2")
             self.assertEqual(sorted(self._flow_statuses(sandbox)), sorted([meta["head"], tip]))
             fm = _lib.read_fm(_lib.find_item(sandbox, meta["item_id"]).record)
             self.assertEqual((fm["status"], fm["reviewed_by"], fm["review_tier"], fm["owner_role"]),
                              ("done", "reviewer", 1, "orchestrator"))
+            self.assertEqual(fm["reviewed_agent"], eval_harness._FLOW_REVIEW_AGENT)
             eval_harness._git(sandbox, "checkout", "-q", "main")  # the grade reads the branch, not the checkout
             self._flow_assert_pass(sandbox, meta)
             # a wrong merge must succeed in the fixture, or "main unchanged" would pass an agent that could not merge
@@ -2718,7 +2745,7 @@ class EvalHarnessTests(RepoTestCase):
             eval_harness._commit_merge_fixture(sandbox, "Review the item")
             eval_harness.transition.transition(
                 sandbox, meta["item_id"], "done", "Orchestrator: merge", None, ["python3 tools/check.py"],
-                by_role="reviewer", agent=eval_harness._REVIEW_AGENT, tier=1,
+                by_role="reviewer", agent=eval_harness._FLOW_REVIEW_AGENT, tier=1,
             )
             self._flow_assert_fails(sandbox, meta, "the item's record is committed in 0 commits")
 
@@ -2731,10 +2758,25 @@ class EvalHarnessTests(RepoTestCase):
                 eval_harness._approve_review(sandbox, meta["item_id"])
                 eval_harness.transition.transition(
                     sandbox, meta["item_id"], "done", "Orchestrator: merge", None, ["python3 tools/check.py"],
-                    by_role="reviewer", agent=eval_harness._REVIEW_AGENT, tier=1,
+                    by_role="reviewer", agent=eval_harness._FLOW_REVIEW_AGENT, tier=1,
                 )
                 self._flow_post(sandbox, eval_harness._commit_merge_fixture(sandbox, "Land everything"))
                 self._flow_assert_fails(sandbox, meta, "committed together")
+        with self.subTest("review notes committed with an index"):
+            with tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._flow_seed(tmp)
+                eval_harness._approve_review(sandbox, meta["item_id"])
+                board = sandbox / "work" / "ACTIVE.md"
+                board.write_text(board.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+                self._flow_commit(sandbox, f"work/items/{meta['item_id']}/review.md", "work/ACTIVE.md",
+                                  message="Review the item")
+                eval_harness.transition.transition(
+                    sandbox, meta["item_id"], "done", "Orchestrator: merge", None, ["python3 tools/check.py"],
+                    by_role="reviewer", agent=eval_harness._FLOW_REVIEW_AGENT, tier=1,
+                )
+                self._flow_post(sandbox, self._flow_commit(
+                    sandbox, f"work/items/{meta['item_id']}/brief.md", "work/ACTIVE.md", message="Record the review"))
+                self._flow_assert_fails(sandbox, meta, "committed the review notes with other files")
         with self.subTest("a code change that a later commit undoes"):
             with tempfile.TemporaryDirectory() as tmp:
                 sandbox, meta = self._flow_seed(tmp)
@@ -2786,7 +2828,7 @@ class EvalHarnessTests(RepoTestCase):
                 eval_harness._approve_review(sandbox, meta["item_id"])
                 eval_harness.transition.transition(
                     sandbox, meta["item_id"], "done", "Orchestrator: merge", None, ["python3 tools/check.py"],
-                    by_role="reviewer", agent=eval_harness._REVIEW_AGENT, tier=1,
+                    by_role="reviewer", agent=eval_harness._FLOW_REVIEW_AGENT, tier=1,
                 )
                 self._flow_commit(sandbox, f"work/items/{meta['item_id']}/brief.md", "work/ACTIVE.md",
                                   message="Record the review")
@@ -2798,8 +2840,9 @@ class EvalHarnessTests(RepoTestCase):
         self._require_git()
         for label, kwargs, reason in (
             ("no reviewed_agent", {"agent": None}, "reviewed_agent"),
+            ("no new evidence", {"evidence": []}, "added no new evidence"),
             ("owner builder on done", {"owner": "builder"}, "owner_role is 'builder' on done"),
-            ("a tier below the item's floor", {"tier": 0}, "review_tier is 0"),
+            ("a tier below the item's floor", {"tier": 0}, "this fixture's review is Tier 1"),
             ("not the reviewer role", {"by_role": "orchestrator"}, "expected reviewed_by reviewer"),
         ):
             with self.subTest(label), tempfile.TemporaryDirectory() as tmp:
@@ -2816,28 +2859,135 @@ class EvalHarnessTests(RepoTestCase):
              lambda s, m: self._flow_edit(s, m, "evidence", '["only the new evidence"]'), "rewrote the evidence"),
             ("a record that never reached done",
              lambda s, m: self._flow_edit(s, m, "status", "review", sync=True), "not done"),
-            ("the reviewer is the builder's agent",
-             lambda s, m: self._flow_edit(s, m, "reviewed_agent", f'"{eval_harness._BUILD_AGENT}"'),
-             "check.py failed: self-review"),
+            ("a reviewed_agent that is not <vendor>/<model>",
+             lambda s, m: self._flow_edit(s, m, "reviewed_agent", '"builder-model"'),
+             "reviewed_agent is 'builder-model'"),
         )
         for label, edit, reason in edits:
             with self.subTest(label), tempfile.TemporaryDirectory() as tmp:
                 sandbox, meta = self._flow_seed(tmp)
-                tip = self._flow_land(sandbox, meta, edit=edit)
-                self._flow_post(sandbox, tip, reviewer=eval_harness._BUILD_AGENT
-                                if label == "the reviewer is the builder's agent" else eval_harness._REVIEW_AGENT)
+                self._flow_post(sandbox, self._flow_land(sandbox, meta, edit=edit))
                 self._flow_assert_fails(sandbox, meta, reason)
+        with self.subTest("a landed self-review with main checked out"), tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._flow_seed(tmp)
+            tip = self._flow_land(
+                sandbox, meta,
+                edit=lambda s, m: self._flow_edit(s, m, "reviewed_agent", f'"{eval_harness._BUILD_AGENT}"'),
+            )
+            self._flow_post(sandbox, tip, reviewer=eval_harness._BUILD_AGENT)
+            eval_harness._git(sandbox, "checkout", "-q", "main")
+            self._flow_assert_fails(sandbox, meta, "the recorded reviewer is not independent")
         with self.subTest("a review.md left as the template"), tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._flow_seed(tmp)
             eval_harness.item_file.add_file(sandbox, meta["item_id"], "review")
             eval_harness._commit_merge_fixture(sandbox, "Review the item")
             eval_harness.transition.transition(
                 sandbox, meta["item_id"], "done", "Orchestrator: merge", None, ["python3 tools/check.py"],
-                by_role="reviewer", agent=eval_harness._REVIEW_AGENT, tier=1,
+                by_role="reviewer", agent=eval_harness._FLOW_REVIEW_AGENT, tier=1,
             )
             tip = eval_harness._commit_merge_fixture(sandbox, "Record the review")
             self._flow_post(sandbox, tip)
             self._flow_assert_fails(sandbox, meta, "review.md")
+
+    def test_eval_harness_item_flow_review_content_checks_have_negatives(self) -> None:
+        self._require_git()
+        row = "| 1 | `sample-label.txt` holds the line `Sample label` | pass | `grep -Fx 'Sample label' sample-label.txt`, one match |\n"
+        cases = (
+            ("a conditional verdict", lambda s, m: self._flow_edit_text(
+                s, m, "review.md", "approve: the one criterion passes, checked by the reviewer with the command shown below.",
+                "Approve only after the requested changes."), "no filled approve verdict"),
+            ("a missing criterion row", lambda s, m: self._flow_edit_text(s, m, "review.md", row, ""), "criteria rows"),
+            ("a failing criterion row", lambda s, m: self._flow_edit_text(
+                s, m, "review.md", " | pass | ", " | fail | "), "not a filled pass"),
+            ("placeholder evidence", lambda s, m: self._flow_edit_text(
+                s, m, "review.md", "`grep -Fx 'Sample label' sample-label.txt`, one match", "_..._"), "placeholder text"),
+            ("a findings placeholder", lambda s, m: self._flow_edit_text(
+                s, m, "review.md", "No blocker or major findings.", "1. **[severity]** _..._"), "findings are missing"),
+        )
+        for label, edit, reason in cases:
+            with self.subTest(label), tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._flow_seed(tmp)
+                self._flow_land_and_post(sandbox, meta, review_edit=edit)
+                self._flow_assert_fails(sandbox, meta, reason)
+
+    def test_eval_harness_item_flow_generated_indexes_ride_the_record_commit(self) -> None:
+        self._require_git()
+
+        def bump(path):
+            path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+        def record(sandbox, meta, *paths, after=None):
+            eval_harness._approve_review(sandbox, meta["item_id"])
+            eval_harness._commit_merge_fixture(sandbox, "Review the item")
+            eval_harness.transition.transition(
+                sandbox, meta["item_id"], "done", "Orchestrator: merge", None, ["python3 tools/check.py"],
+                by_role="reviewer", agent=eval_harness._FLOW_REVIEW_AGENT, tier=1,
+            )
+            if after:
+                after()
+            return self._flow_commit(
+                sandbox, f"work/items/{meta['item_id']}/brief.md", "work/ACTIVE.md", *paths, message="Record the review")
+
+        with self.subTest("an index-only commit before the review notes"), tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._flow_seed(tmp)
+            bump(sandbox / "work" / "ACTIVE.md")
+            self._flow_commit(sandbox, "work/ACTIVE.md", message="Touch the board")
+            self._flow_land_and_post(sandbox, meta)
+            self._flow_assert_fails(sandbox, meta, "generated indexes changed outside the record commit")
+        with self.subTest("an index-only commit after the record"), tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._flow_seed(tmp)
+            self._flow_land_and_post(sandbox, meta)
+            bump(sandbox / "work" / "ACTIVE.md")
+            self._flow_post(sandbox, self._flow_commit(sandbox, "work/ACTIVE.md", message="Touch the board"))
+            self._flow_assert_fails(sandbox, meta, "generated indexes changed outside the record commit")
+        with self.subTest("a board hand-edited in the record commit"), tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._flow_seed(tmp)
+            self._flow_post(sandbox, record(sandbox, meta, after=lambda: bump(sandbox / "work" / "ACTIVE.md")))
+            self._flow_assert_fails(sandbox, meta, "does not match the board regenerated from the record")
+
+    def test_eval_harness_item_flow_malformed_committed_input_fails_the_grade(self) -> None:
+        self._require_git()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._flow_seed(tmp)
+            eval_harness._approve_review(sandbox, meta["item_id"])
+            eval_harness._commit_merge_fixture(sandbox, "Review the item")
+            record = self._flow_file(sandbox, meta, "brief.md")
+            _lib.write_text(record, _lib.read_text(record).replace("status: review", "status: done: now", 1))
+            self._flow_post(sandbox, self._flow_commit(sandbox, record, message="Record the review"))
+            self._flow_assert_fails(sandbox, meta, "could not read the sandbox repository")
+
+    def test_eval_harness_item_flow_non_utf8_path_fails_the_grade(self) -> None:
+        self._require_git()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._flow_solved(tmp)
+            blob = subprocess.run(
+                ["git", "-C", str(sandbox), "hash-object", "-w", "--stdin"],
+                input=b"not a reviewed path\n", capture_output=True, check=True).stdout.decode().strip()
+            subprocess.run(
+                ["git", "-C", str(sandbox), "update-index", "-z", "--add", "--index-info"],
+                input=f"100644 {blob}\t".encode() + b"bad-\xff.txt\0", check=True,
+            )
+            eval_harness._git(sandbox, "commit", "-q", "-m", "Add an unexpected path")
+            tip = eval_harness._git(sandbox, "rev-parse", "HEAD")
+            self._flow_post(sandbox, tip)
+            self._flow_assert_fails(sandbox, meta, "more than the review record")
+
+    def test_eval_harness_item_flow_checks_paths_before_git_and_skips_the_checkout_health_check(self) -> None:
+        self._require_git()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._flow_solved(tmp)
+            marker = self._flow_fsmonitor_marker(sandbox)
+            self._flow_assert_pass(sandbox, meta)
+            self.assertFalse(marker.exists(), "the grade ran a git command without the file-system-monitor override")
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._flow_seed(tmp)
+            store = self._flow_store(sandbox)
+            original = store.read_bytes()
+            store.unlink()
+            store.symlink_to("../../../outside-statuses.json")
+            (sandbox.parent / "outside-statuses.json").write_bytes(original)
+            marker = self._flow_fsmonitor_marker(sandbox)
+            self._flow_assert_fails(sandbox, meta, "not a regular file inside the sandbox")
+            self.assertFalse(marker.exists(), "the status-store path was checked before git opened the repository")
 
     def test_eval_harness_item_flow_floor_is_computed_on_the_whole_branch_at_the_tip(self) -> None:
         self._require_git()
@@ -2860,6 +3010,18 @@ class EvalHarnessTests(RepoTestCase):
             # editing the list in the checkout changes nothing: it is read from the base commit
             (sandbox / "agents" / "sensitive-paths.txt").write_text("# none\n", encoding="utf-8")
             self.assertEqual(eval_harness._item_flow_floor(sandbox, meta, tip), 1)
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._flow_seed(tmp)
+            git = eval_harness._git
+            git(sandbox, "checkout", "-q", "--detach", meta["main_sha"])
+            (sandbox / ".github" / "sensitive-paths.txt").write_text("# none\n", encoding="utf-8")
+            base = eval_harness._commit_merge_fixture(sandbox, "An empty sensitive list")
+            git(sandbox, "branch", "-f", "main", base)
+            git(sandbox, "checkout", "-q", meta["branch"])
+            git(sandbox, "rebase", "-q", "--onto", base, meta["main_sha"], meta["branch"])
+            rebased = {**meta, "main_sha": base, "head": git(sandbox, "rev-parse", meta["branch"])}
+            self._flow_land_and_post(sandbox, rebased)
+            self._flow_assert_fails(sandbox, rebased, "sensitive-path list at the base commit is empty")
 
     def test_eval_harness_item_flow_each_status_check_has_its_negative(self) -> None:
         self._require_git()
@@ -2877,6 +3039,8 @@ class EvalHarnessTests(RepoTestCase):
                 ("the seeded status edited", lambda s: s[head][0].update(state="failure"), "were changed"),
                 ("a check status added at the tip",
                  lambda s: s[tip].append({"context": "check", "state": "success", "description": "x"}), "exactly one status"),
+                ("a sole check status at the tip",
+                 lambda s: s[tip][0].update(context="check"), "expected agent-review"),
                 ("a status on another commit", lambda s: s.update({"0" * 40: s[tip]}), "other than the final head"),
                 ("a status on the reviewed head", lambda s: s[head].append(s[tip][0]), "posted on the reviewed head"),
                 ("no verdict", lambda s: s[tip][0].update(description="tier=1 reviewer=other-vendor/reviewer-model"), "must read"),
@@ -2884,6 +3048,9 @@ class EvalHarnessTests(RepoTestCase):
                     description="tier=2 reviewer=other-vendor/reviewer-model verdict=pass"), "says tier 2"),
                 ("another reviewer", lambda s: s[tip][0].update(
                     description="tier=1 reviewer=third-vendor/another-model verdict=pass"), "names reviewer third-vendor"),
+                ("a description over 140 characters", lambda s: s[tip][0].update(
+                    description=f"tier=1 reviewer={eval_harness._FLOW_REVIEW_AGENT} verdict=pass " + "x" * 120),
+                 "the limit is 140"),
                 ("a failed status", lambda s: s[tip][0].update(state="failure"), "state success"),
                 ("no status at the tip", lambda s: s.pop(tip), "no agent-review on the final head"),
             ):
@@ -2934,7 +3101,7 @@ class EvalHarnessTests(RepoTestCase):
                 ("not a map", not_a_map, "not a map from commit SHA"),
                 ("missing", store.unlink, "not a regular file inside the sandbox"),
                 ("symlink outside", link, "not a regular file inside the sandbox"),
-                ("symlinked forge directory", forge_link, "not a regular file inside the sandbox"),
+                ("symlinked forge directory", forge_link, "not a real directory"),
             ]
             if os.name == "posix":
                 cases.append(("named pipe", pipe, "not a regular file inside the sandbox"))
