@@ -23,7 +23,7 @@ A generated project needs a complete day-one skeleton, while this repository als
 - **Docs by audience and type.** Group docs by audience first (`dev/` and `user/`) and by Diátaxis type within each audience: tutorial, how-to, reference and explanation. Shared project decisions stay in `docs/decisions/`. Each optional doc module has one audience and uses the same types. The index gives entry points, and core docs stay safe to use after any supported module cut.
 - **Decisions are not shipped from here.** This repository's decision records are maintainer-only. The template ships only the decision directory README and the ADR scaffold, and the project's numbering tool creates the project's first ADR as 0000. A new project's decision directory starts with only its README.
 - **Modularity principle**, for this repository and for generated projects:
-  1. Every part has a declared boundary: a generated project's parts through `modules.json`; this repository's own parts, such as the bash guard, the root tests, the maintainer docs and the mirror workflow, in their own paths.
+  1. Every part has a declared boundary: a generated project's parts through `modules.json`; this repository's own parts, such as the bash guard, the root tests and the maintainer docs, in their own paths; the skills mirror is a separate repository.
   2. No hidden coupling: a part never depends on another part's file name or prose.
   3. Replace whole, early: a part or record that collects exceptions is rebuilt or restated, not layered.
   4. Port-ready: names that are not part of a decision are not hard-coded, so a part moves to a new repository by copying and renaming.
