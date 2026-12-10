@@ -30,4 +30,4 @@ separates it from the code and adds a checkout to every handoff.
 
 Each folder has one lifecycle and reader intent. Work-state changes add history to the project,
 and ordinary branch, worktree and single-writer practices keep concurrent edits manageable.
-See the [ownership and handoffs explanation](../../template/docs/dev/explanation/ownership-and-handoffs.md).
+See the [ownership and handoffs explanation](../../../template/docs/dev/explanation/ownership-and-handoffs.md).

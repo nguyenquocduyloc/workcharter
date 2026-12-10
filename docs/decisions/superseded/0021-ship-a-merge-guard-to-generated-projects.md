@@ -202,7 +202,7 @@ ADR 0019 is not edited; the decision index notes the supersession.
 - The shipped tool tests, `tool-tests/test_merge_guarded.py`, run in a generated project with a fake `gh`.
   They prove every refusal, the post-merge exit-3 cases, that the only write is the merge call, and that the
   policy and the sensitive list come from the default branch even when the pull request changes them.
-- [The template-level tests](../../tests/test_generated_merge_guard.py) check that the guard ships under
+- [The template-level tests](../../../tests/test_generated_merge_guard.py) check that the guard ships under
   both policies with the `github` module, is absent from a lean project and after
   `remove_module.py github --apply` while `check.py --strict` passes, that its required check matches the
   workflow and the ruleset, that no shipped instruction names it, and that it, `review_tier.py` and the bash
@@ -235,4 +235,4 @@ ADR 0019 is not edited; the decision index notes the supersession.
 - [ADR 0017](0017-agent-review-replaces-owner-approval.md) for the review tiers and this repository's
   merge gate, and [ADR 0019](0019-retire-the-migration-promise-and-add-a-merge-policy.md) for the merge
   policy question.
-- The shipped [guard](../../template/tools/merge_guarded.py).
+- The shipped [guard](../../../template/tools/merge_guarded.py).

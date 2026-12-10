@@ -169,9 +169,9 @@ tiers.
 
 ## More information
 
-- [Advisor modes](../../template/agents/skills/advisor-partner/references/modes.md), sections "Before you
+- [Advisor modes](../../../template/agents/skills/advisor-partner/references/modes.md), sections "Before you
   recommend" and "Evaluation Lens"
-- [Escalation protocol](../../template/agents/protocols/escalation.md), section "Worth and pushback"
-- [Advisor plan template](../../template/agents/skills/advisor-partner/assets/plan.md)
+- [Escalation protocol](../../../template/agents/protocols/escalation.md), section "Worth and pushback"
+- [Advisor plan template](../../../template/agents/skills/advisor-partner/assets/plan.md)
 - [ADR 0028](0028-ask-clarifying-and-decision-questions-and-keep-an-advisor-plan.md)
-- [Decision index](README.md)
+- [Decision index](../README.md)

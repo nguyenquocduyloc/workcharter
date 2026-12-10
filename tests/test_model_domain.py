@@ -136,7 +136,7 @@ def test_the_skill_stays_tool_neutral_and_all_its_links_are_portable():
             assert resolved.exists(), f"{path.name}:{number}: missing link target {target}"
             assert resolved.is_relative_to(SKILL_DIR.resolve()), \
                 f"{path.name}:{number}: link leaves the skill folder {target}"
-    # The files outside the folder are named in backticks, never linked: the folder installs alone (ADR 0009).
+    # The files outside the folder are named in backticks, never linked: the folder installs alone (ADR 0034).
     skill = read(SKILL + "SKILL.md")
     for outside in ("`docs/dev/reference/glossary.md`", "`GLOSSARY.md`", "`record-decision`"):
         assert outside in skill, outside

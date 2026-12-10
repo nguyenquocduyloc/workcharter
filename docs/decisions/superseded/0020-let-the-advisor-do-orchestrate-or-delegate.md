@@ -113,7 +113,7 @@ not edited; the decision index notes the supersession.
 ### Confirmation
 
 - The advisor charter, the `advisor-partner` skill with its references and the `orchestrate-work` skill
-  of the shipped template say the same three ways. [Template tests](../../tests/test_template.py)
+  of the shipped template say the same three ways. [Template tests](../../../tests/test_template.py)
   generate projects and run `check.py --strict`, which keeps the skill body within its line limit. The
   stale statement that changes under `agents/` need the human's approval before merge, which the charter
   repeated, is replaced by the project's merge policy in the charter and the nested rules.
@@ -146,6 +146,6 @@ not edited; the decision index notes the supersession.
 
 - [ADR 0017](0017-agent-review-replaces-owner-approval.md) for the tiers and the merge gate, and
   [ADR 0018](0018-fold-the-harness-into-four-roles.md) for the roster this record adjusts.
-- The shipped [advisor skill](../../template/agents/skills/advisor-partner/references/spawning.md), the
-  [advisor charter](../../template/agents/roles/advisor/ROLE.md) and the
-  [orchestrate-work skill](../../template/agents/skills/orchestrate-work/SKILL.md).
+- The shipped [advisor skill](../../../template/agents/skills/advisor-partner/references/spawning.md), the
+  [advisor charter](../../../template/agents/roles/advisor/ROLE.md) and the
+  [orchestrate-work skill](../../../template/agents/skills/orchestrate-work/SKILL.md).

@@ -61,5 +61,5 @@ gate and review tiers; this record does not change them.
 
 - [ADR 0013](0013-single-owner-organization-access.md), the superseded access decision.
 - [ADR 0017](0017-agent-review-replaces-owner-approval.md), the unchanged merge gate and review tiers.
-- [Maintainer decisions](../maintainers/decisions.md), current access and merge rules.
-- [Decision index](README.md).
+- [Maintainer decisions](../../maintainers/decisions.md), current access and merge rules.
+- [Decision index](../README.md).

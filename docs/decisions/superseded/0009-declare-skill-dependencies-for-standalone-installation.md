@@ -25,12 +25,12 @@ or declares `metadata.requires: work-tracker`. Tracker-bound methods can speak c
 work items and project tools. A portable skill must work from its installed folder without the
 tracker.
 
-The [standalone installer](../../template/tools/install_skills.py) is a by-product of the template
+The [standalone installer](../../../template/tools/install_skills.py) is a by-product of the template
 and copies the same canonical skill folders, including their supporting files. Bulk installation
 defaults to portable skills. An explicit skill name or the tracker-bound bulk opt-in can install
 a dependent skill, whose standalone operation is outside the support promise.
 
 ### Confirmation
 
-[Project checks](../../template/tools/check.py) inspect portable references. The
-[installer tests](../../tests/test_template.py) cover selection, content and targets.
+[Project checks](../../../template/tools/check.py) inspect portable references. The
+[installer tests](../../../tests/test_template.py) cover selection, content and targets.

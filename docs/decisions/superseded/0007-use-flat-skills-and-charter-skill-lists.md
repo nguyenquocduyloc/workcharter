@@ -29,6 +29,6 @@ and the adapter's preload behavior in [ADR 0008](0008-separate-charter-routing-f
 
 ### Confirmation
 
-[Project checks](../../template/tools/check.py) validate the relationship and the flat namespace.
-[Project index sync](../../template/tools/sync_indexes.py) generates the roster. The
-[module manifest](../../template/tools/modules.json) defines which paths security owns.
+[Project checks](../../../template/tools/check.py) validate the relationship and the flat namespace.
+[Project index sync](../../../template/tools/sync_indexes.py) generates the roster. The
+[module manifest](../../../template/tools/modules.json) defines which paths security owns.

@@ -20,13 +20,13 @@ Copying the template runs project tools with Copier's own Python. A newer interp
 
 Use Python 3.13 as the minimum for project tools and for the interpreter that starts Copier.
 This is the owner-accepted Understanding version 3 of 2026-11-21, clauses 2 and 5.
-The [quick start](../../README.md#quick-start) uses Python 3.13 first. The standard-library
-[tool bootstrap](../../template/tools/_lib.py) gives older interpreters a clear error and shows
+The [quick start](../../../README.md#quick-start) uses Python 3.13 first. The standard-library
+[tool bootstrap](../../../template/tools/_lib.py) gives older interpreters a clear error and shows
 how to restart the tool or Copier with a supported interpreter.
 
 ### Confirmation
 
-[Supported-version tests](../../tests/test_supported_versions.py) compare the documented
-floor and workflow configuration. The [root test workflow](../../.github/workflows/test.yml)
+[Supported-version tests](../../../tests/test_supported_versions.py) compare the documented
+floor and workflow configuration. The [root test workflow](../../../.github/workflows/test.yml)
 runs the required 3.13 and 3.14 legs and the informational 3.15 leg. See the
-[contributor support policy](../../CONTRIBUTING.md#supported-python-versions).
+[contributor support policy](../../../CONTRIBUTING.md#supported-python-versions).

@@ -1383,7 +1383,7 @@ def test_shipped_issue_forms_and_release_notes_belong_to_the_github_module_and_s
 
 # --- the template ships no decision records -----------------------------------------------------------------------
 
-_ADR_CITATION = re.compile(r"\bADR[- ]?0\d{3}\b|decisions/\d{4}")
+_ADR_CITATION = re.compile(r"\bADR[- ]?0\d{3}\b|decisions/(?:superseded/)?\d{4}")
 _ADR_CITATION_ALLOWED = {
     "template/tools/new_adr.py",              # uses ADR-0003 as accepted input syntax
     "template/docs/dev/reference/commands.md.jinja",
@@ -1424,17 +1424,20 @@ def test_no_shipped_file_cites_a_decision_record():
 
 def test_root_decision_records_have_unique_numbers_and_resolving_links():
     root = TEMPLATE / "docs" / "decisions"
-    adrs = sorted(root.glob("[0-9][0-9][0-9][0-9]-*.md"))
+    # Superseded records keep their numbers and live in superseded/; numbers are unique across both folders.
+    folders = (root, root / "superseded")
+    adrs = sorted(p for folder in folders for p in folder.glob("[0-9][0-9][0-9][0-9]-*.md"))
     numbers = [p.name[:4] for p in adrs]
     assert numbers, "no decision records at the repo root"
     assert len(numbers) == len(set(numbers)), numbers
-    for doc in sorted(root.glob("*.md")):
-        for target in re.findall(r"\[[^\]]*\]\(([^)]+)\)", doc.read_text(encoding="utf-8")):
-            if target.startswith(("http://", "https://", "mailto:", "#")):
-                continue
-            rel = target.split("#", 1)[0]
-            if rel:
-                assert (root / rel).resolve().is_file(), f"{doc.name}: broken relative link {target}"
+    for folder in folders:
+        for doc in sorted(folder.glob("*.md")):
+            for target in re.findall(r"\[[^\]]*\]\(([^)]+)\)", doc.read_text(encoding="utf-8")):
+                if target.startswith(("http://", "https://", "mailto:", "#")):
+                    continue
+                rel = target.split("#", 1)[0]
+                if rel:
+                    assert (folder / rel).resolve().is_file(), f"{doc.name}: broken relative link {target}"
 
 
 def _answers(project: Path) -> str:

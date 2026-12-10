@@ -25,12 +25,12 @@ Each optional doc module is associated with one audience and uses the same types
 provides entry points while core docs remain safe to use after any supported module cut.
 
 The root decision sequence is maintainer-only. Under `template/`, ship the
-[decision-directory README](../../template/docs/decisions/README.md) and the
-[ADR scaffold](../../template/docs/_templates/adr.md). The
-[project numbering tool](../../template/tools/new_adr.py) creates that project's first ADR as
+[decision-directory README](../../../template/docs/decisions/README.md) and the
+[ADR scaffold](../../../template/docs/_templates/adr.md). The
+[project numbering tool](../../../template/tools/new_adr.py) creates that project's first ADR as
 0000. A new generated project's decision directory starts with only its README.
 
 ### Confirmation
 
-[Template reference tests](../../tests/test_template.py) check the shipped scaffold, project-local
+[Template reference tests](../../../tests/test_template.py) check the shipped scaffold, project-local
 citations and absence of numbered root records. See the [Copier boundary in ADR 0002](0002-use-template-as-the-single-source.md).

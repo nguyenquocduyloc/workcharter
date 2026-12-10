@@ -113,7 +113,7 @@ Each of these found a real defect in an earlier PR.
 - **Charter text has exceptions:** re-read `never`, `done_when` and `escalate_when` against the steps.
 
 ## Merge
-Follow [ADR 0017](../decisions/0017-agent-review-replaces-owner-approval.md). A merge needs a successful
+Follow [ADR 0038](../decisions/0038-merge-gate-and-governance.md). A merge needs a successful
 `ci-gate` and a successful `agent-review` commit status on the exact head; required approvals are zero.
 Only a head branch in this repository is eligible.
 
@@ -148,7 +148,7 @@ gh api --paginate repos/nguyenquocduyloc/workcharter/pulls/<N>/files --jq '.[].f
 ```
 Run the guard from a verified checkout with the canonical remote and normal `origin/main` tracking. It
 fetches main and reads the sensitive-path list from the resolved commit, so a stale local list cannot
-change the tier floor. The merge policy is a constant; the guard reads no decision record. The files
+change the tier floor. The merge policy is a constant. The files
 file must list exactly the changed files the reviewer saw; the guard refuses a file name containing a
 newline or carriage return, which a line-per-file list cannot represent. Exit codes:
 - **0:** merged and verified: two parents, branch deleted, `ci-gate` green on `main`.
@@ -165,8 +165,7 @@ check is completed success, neutral or skipped and `ci-gate` is completed succes
 the `agent-review` commit status on the head is success, names a tier and a reviewer, and is not below the tier floor
 computed from the changed files; and `mergeable_state` is clean. Then it merges with
 `merge_method=merge`, pins `sha=<head>`, appends `Merged-under: merge_policy=agent`, and verifies the result.
-Merges made before this change carry a `Delegated-under: ADR-<n>` trailer; it names the decision record
-that governed the merge at the time, and history is not rewritten.
+Delegated merges made before this change carry a `Delegated-under: ADR-0011`, `ADR-0015` or `ADR-0017` trailer; it names the decision record that governed the merge at the time. Branch-sync and early merges carry none, and history is not rewritten.
 
 Without the guard, the owner merges in the UI. For the manual API path, right before merging re-read the live PR:
 ```
@@ -207,8 +206,7 @@ is part of the `github` module and takes effect only if a generated project's ow
 
 ## Release
 
-1. Follow [ADR 0012](../decisions/0012-start-releases-at-v0-1-0.md) and
-   [ADR 0019](../decisions/0019-retire-the-migration-promise-and-add-a-merge-policy.md). The owner authorizes
+1. Follow [ADR 0040](../decisions/0040-releases-and-versions.md). The owner authorizes
    the release after the required checks and golden eval evidence are accounted for. Verify that all PRs to
    ship are merged and required checks passed on the exact `main` commit to be tagged. Record the golden
    fixture results and the status of live agent runs. The [eval guide](../../template/agents/evals/README.md)
@@ -228,7 +226,7 @@ is part of the `github` module and takes effect only if a generated project's ow
    (cd "$probe" && python -B tools/check.py --strict)
    ```
 
-   A Copier migration is optional (ADR 0019): ship one only when it is cheap and safe, and then test
+   A Copier migration is optional (ADR 0040): ship one only when it is cheap and safe, and then test
    that it updates a real generated project across the change.
 3. Compare the pins in `template/.github/workflows/` with `.github/workflows/` and bump by hand where they differ.
    `workflow-lint` lints both sets. [Check live rulesets](#check-live-rulesets) for tag controls.

@@ -27,11 +27,11 @@ tracker when they declare its dependency in [ADR 0009](0009-declare-skill-depend
 The Claude adapter preloads a skill into a subagent only when exactly one charter lists it,
 the skill file exists and its metadata does not set `invocation: user`. Shared skills stay
 discoverable without preloading them into every charter that lists them. The
-[sync source](../../template/tools/sync_agents.py) owns the rule, and the
-[front-matter reference](../../template/docs/dev/reference/front-matter.md) describes the schema.
+[sync source](../../../template/tools/sync_agents.py) owns the rule, and the
+[front-matter reference](../../../template/docs/dev/reference/front-matter.md) describes the schema.
 
 ### Consequences
 
 Each role still needs to find and load the skill for a task. A small preload set keeps startup
-reads bounded. See the [context budget](../design/context-budget.md) and
+reads bounded. See the [context budget](../../design/context-budget.md) and
 [flat library decision](0007-use-flat-skills-and-charter-skill-lists.md).

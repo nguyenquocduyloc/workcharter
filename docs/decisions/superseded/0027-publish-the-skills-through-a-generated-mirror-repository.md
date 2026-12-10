@@ -77,9 +77,9 @@ standalone-installation boundary. It supersedes none of them.
 ### Confirmation
 
 The mirror workflow validates generated files and opens its update pull request from a workcharter
-release tag. The [installation guide](../../template/docs/dev/how-to/use-with-other-agents.md)
+release tag. The [installation guide](../../../template/docs/dev/how-to/use-with-other-agents.md)
 documents the bundle routes and the remaining tracker dependency; the
-[standalone installer](../../template/tools/install_skills.py) remains available in generated
+[standalone installer](../../../template/tools/install_skills.py) remains available in generated
 projects.
 
 ## More information
@@ -88,5 +88,5 @@ projects.
 - [ADR 0005](0005-keep-the-harness-tool-neutral.md)
 - [ADR 0009](0009-declare-skill-dependencies-for-standalone-installation.md)
 - [Workcharter skills mirror](https://github.com/nguyenquocduyloc/workcharter-skills)
-- [Use the repo with other agent tools](../../template/docs/dev/how-to/use-with-other-agents.md)
-- [Decision index](README.md)
+- [Use the repo with other agent tools](../../../template/docs/dev/how-to/use-with-other-agents.md)
+- [Decision index](../README.md)

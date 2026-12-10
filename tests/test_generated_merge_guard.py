@@ -1,7 +1,7 @@
 """Template-level tests for the merge guard that generated projects get: `template/tools/merge_guarded.py`.
 
 The guard ships with the `github` module as a tool, and under policy `agent` rule 8 and `merge-work` route a merge
-through it (ADR 0022). Its unit tests live in root-level `tool-tests/test_merge_guarded.py` and run inside a
+through it (ADR 0039). Its unit tests live in root-level `tool-tests/test_merge_guarded.py` and run inside a
 generated project, like the other tool tests. This file checks what only the template can: the guard ships under both
 merge policies and disappears with the `github` module; rule 8, `merge-work`, its GitHub reference (the bootstrap,
 the merge-policy check and the merge-guard recipe, run against fake `gh` and real git) and the reviewer's manifest
@@ -176,7 +176,7 @@ def test_the_tools_readme_row_stands_alone(agent_project):
 
 
 def test_adr_0021_states_what_the_guard_does_and_does_not_do():
-    raw = next((TEMPLATE / "docs/decisions").glob("0021-*.md")).read_text(encoding="utf-8")
+    raw = next((TEMPLATE / "docs/decisions/superseded").glob("0021-*.md")).read_text(encoding="utf-8")
     adr = " ".join(raw.split())
     _anchor(adr, rf"GitHub Actions app id {_constant('GITHUB_ACTIONS_APP_ID')}.*no host check")
     assert "`remove_module.py github --apply` removes it" in adr
@@ -196,7 +196,7 @@ def test_adr_0021_states_what_the_guard_does_and_does_not_do():
 
 
 def test_adr_0022_takes_the_routing_decision_that_adr_0021_deferred():
-    raw = next((TEMPLATE / "docs/decisions").glob("0022-*.md")).read_text(encoding="utf-8")
+    raw = next((TEMPLATE / "docs/decisions/superseded").glob("0022-*.md")).read_text(encoding="utf-8")
     adr = " ".join(raw.split())
     assert "supersedes: []" in adr
     _anchor(adr, r"extends ADR 0021.*supersedes nothing")
@@ -204,7 +204,7 @@ def test_adr_0022_takes_the_routing_decision_that_adr_0021_deferred():
     _anchor(adr, r"default branch.*`tools/merge_guarded\.py`.*`merge-work`.*otherwise")
     _anchor(adr, r"The guard's code does not change")
     assert len(re.findall(r"running the guard grants no authority", adr, re.I)) == 1
-    old = " ".join(next((TEMPLATE / "docs/decisions").glob("0021-*.md")).read_text(encoding="utf-8").split())
+    old = " ".join(next((TEMPLATE / "docs/decisions/superseded").glob("0021-*.md")).read_text(encoding="utf-8").split())
     _anchor(old, r"Deferred.*required under `agent`.*optional under `owner`")
     index = (TEMPLATE / "docs/decisions/README.md").read_text(encoding="utf-8")
     assert "0022-route-agent-merges-through-the-shipped-guard.md" in index
@@ -335,7 +335,7 @@ def test_the_merge_policy_page_does_not_overstate_binary_files(agent_project):
 def test_the_source_check_is_named_with_its_limit(agent_project):
     guard = (agent_project / "tools/merge_guarded.py").read_text(encoding="utf-8")
     github = (agent_project / "agents/skills/merge-work/references/github.md").read_text(encoding="utf-8")
-    adr = next((TEMPLATE / "docs/decisions").glob("0021-*.md")).read_text(encoding="utf-8")
+    adr = next((TEMPLATE / "docs/decisions/superseded").glob("0021-*.md")).read_text(encoding="utf-8")
     for name, text in (("guard", guard), ("github.md", github), ("ADR 0021", adr)):
         assert re.search(r"source consistency check", text, re.I), name
         assert "guard code: equal" not in text and "compares its own code" not in text, name
@@ -520,7 +520,7 @@ def test_the_bootstrap_is_short_and_says_so(agent_project):
     assert len(bootstrap.splitlines()) <= 30
     _anchor(github, r"bootstrap.*executable part.*trusted commit.*short.*read before")
     assert "/tmp/merge-guard.sh" not in github, "the old fixed-path launcher must be gone"
-    adr = " ".join(next((TEMPLATE / "docs/decisions").glob("0022-*.md")).read_text(encoding="utf-8").split())
+    adr = " ".join(next((TEMPLATE / "docs/decisions/superseded").glob("0022-*.md")).read_text(encoding="utf-8").split())
     _anchor(adr, r"synchronized fork.*commit comparison")
     assert not re.search(r"a fork `origin` stops it", adr, re.I)
 
@@ -588,7 +588,7 @@ def test_gh_exit_4_during_setup_is_exit_1(agent_project, tmp_path, step):
 
 def test_an_origin_on_another_commit_is_refused(agent_project, tmp_path):
     # An unsynchronized fork, another repository or a stale origin: the commits differ. A synchronized fork passes
-    # this check; the repository acted on is the one `gh repo view` names (the docs and ADR 0021 say so).
+    # this check; the repository acted on is the one `gh repo view` names (see the GitHub reference linked by ADR 0039).
     r, calls, _ = _run_recipe(agent_project, tmp_path, FAKE_ORIGIN_SHA="9999999999999999999999999999999999999999")
     assert r.returncode == 1 and "origin does not hold that commit" in r.stderr, r.stderr
     assert _guard_runs(calls) == []

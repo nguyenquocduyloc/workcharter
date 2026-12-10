@@ -20,7 +20,7 @@ MOVED = ("This project was built by one human working with AI models and agent h
          "collaborators, not tools.")
 SENTENCE = ("Work with the human as a collaborator: give your honest judgement, say when you "
             "disagree and why.")
-ADR_CITATION = re.compile(r"\bADR[- ]?0\d{3}\b|decisions/\d{4}")
+ADR_CITATION = re.compile(r"\bADR[- ]?0\d{3}\b|decisions/(?:superseded/)?\d{4}")
 TOOL_TOKENS = ("anthropic", "claude", "openai", "gpt", "gemini", "copilot", "cursor", "codex",
                "opencode", "sonnet", "opus", "haiku", ".claude", ".cursor", ".gemini")
 

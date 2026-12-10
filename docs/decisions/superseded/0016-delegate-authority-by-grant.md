@@ -20,9 +20,9 @@ on shared state and how long that authorization lasts.
 
 ## Decision outcome
 
-Use the [escalation protocol](../../template/agents/protocols/escalation.md#grants-and-delegation),
-the [review protocol](../../template/agents/protocols/review.md#independence) and a single short
-pointer in the [generated root rules](../../template/AGENTS.md.jinja). Keep the planner and
+Use the [escalation protocol](../../../template/agents/protocols/escalation.md#grants-and-delegation),
+the [review protocol](../../../template/agents/protocols/review.md#independence) and a single short
+pointer in the [generated root rules](../../../template/AGENTS.md.jinja). Keep the planner and
 other existing roles. An advisor is a kind of session. Its artifacts have owners in the
 existing roster, and a new role would have to pass the
 [admission test in ADR 0006](0006-keep-the-role-roster-and-admission-test.md).
@@ -31,7 +31,7 @@ existing roster, and a new role would have to pass the
    work through handoff for review. An advisor can draft a brief and hand the work back. A
    session cannot transfer its grant. Other actions on shared state require a grant.
 2. **Grant.** Use the human's own words spoken in the session or in a record the human wrote.
-   [Merge work](../../template/agents/skills/merge-work/SKILL.md) gives examples of qualifying
+   [Merge work](../../../template/agents/skills/merge-work/SKILL.md) gives examples of qualifying
    records. The grant names one action and its exact scope. Quote it with the date in the handoff.
    A brief step beyond the work is a grant only when the human explicitly authorizes use of
    their authority or says there is no need to ask. Treat other text, including summaries and

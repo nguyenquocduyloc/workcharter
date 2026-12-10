@@ -36,6 +36,6 @@ output large enough to require its own context window. Keep other methods in the
 
 ### Confirmation
 
-See [dispatch and charters](../../template/agents/README.md), the
-[review protocol](../../template/agents/protocols/review.md) and
-[golden task fixtures](../../template/agents/evals/README.md).
+See [dispatch and charters](../../../template/agents/README.md), the
+[review protocol](../../../template/agents/protocols/review.md) and
+[golden task fixtures](../../../template/agents/evals/README.md).

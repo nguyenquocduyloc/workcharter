@@ -120,7 +120,7 @@ the rules of ADR 0017, and the clarifications below also bind the guard, which s
 - a pattern that ends in `/` is a directory prefix, also when it contains `*`; every regex character
   other than the stars is literal; `**` crosses directories and newlines.
 
-[The guard tests](../../tests/test_merge_guard.py) feed the same changed files and sensitive lists to the
+[The guard tests](../../../tests/test_merge_guard.py) feed the same changed files and sensitive lists to the
 guard and to the tool and require the same tier, so the two cannot drift. GitHub reports no line
 counts for a binary file, so the guard cannot apply the first rule; the tool is the stricter of the two
 there.
@@ -132,20 +132,20 @@ there.
   a change is a command, not a judgment.
 - Bad: the orchestrator now writes briefs, keeps the docs and merges, so it is the busiest role; the
   reviewer carries two methods; the brief's author is the orchestrator for a request, so the rule that
-  an author is never its only reviewer matters more ([review protocol](../../template/agents/protocols/review.md#independence)).
+  an author is never its only reviewer matters more ([review protocol](../../../template/agents/protocols/review.md#independence)).
   A project generated from a released template (v0.1.0, v0.1.1) keeps eight charters until a later migration record.
 - Neutral: the state machine, `handoff.md`, the owner's grant in `merge-work` and the Copier questions
   are unchanged. A simpler state machine, repo memory and a `merge_policy` question are later records.
 
 ### Confirmation
 
-- [Template tests](../../tests/test_template.py) check that the lean, standard and full profiles and a
+- [Template tests](../../../tests/test_template.py) check that the lean, standard and full profiles and a
   custom profile without the `security` module each ship exactly the four roles, that no shipped file
   names a removed role, and that the security lens ships with every module choice.
-- [Tool tests](../../tool-tests/test_tools.py) check the review-tier tool against a real git repository.
+- [Tool tests](../../../tool-tests/test_tools.py) check the review-tier tool against a real git repository.
   The golden tasks `shared-research`, `security-lens` and `docs-after-verified` replace the three tasks
   of the removed roles, and `eval_harness.py --verify-fixtures` passes in a full project (the lean profile has no `evals` module).
-- The [guard tests](../../tests/test_merge_guard.py) check the four tier-floor fixes and the parity with
+- The [guard tests](../../../tests/test_merge_guard.py) check the four tier-floor fixes and the parity with
   the tool.
 
 ## Pros and cons of the options
@@ -185,5 +185,5 @@ there.
   [ADR 0008](0008-separate-charter-routing-from-skill-method.md), which keep the flat skill library and
   the line between charter and skill.
 - [ADR 0017](0017-agent-review-replaces-owner-approval.md), whose tiers the tool implements.
-- [Dispatch and charters](../../template/agents/README.md) and the
-  [review tiers](../../template/agents/skills/orchestrate-work/references/review-tiers.md).
+- [Dispatch and charters](../../../template/agents/README.md) and the
+  [review tiers](../../../template/agents/skills/orchestrate-work/references/review-tiers.md).

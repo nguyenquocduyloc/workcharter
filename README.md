@@ -22,6 +22,10 @@ workcharter is built for people who work alone with a team of AI agents. Today y
 
 The advisor is built for strong models and warns when it runs on a weaker one.
 
+## Direction
+
+workcharter is built from replaceable modules with declared boundaries and no hidden coupling ([ADR 0032](docs/decisions/0032-repository-shape-and-modularity.md)). A part that collects exceptions is rebuilt whole rather than patched. Parts are kept port-ready, so they can move to a new repository. The decision records follow the same rule: one current record per topic, restated whole when a decision changes ([ADR 0031](docs/decisions/0031-decision-records.md)).
+
 ## Quick start
 
 **Requires** Python 3.13+, Git and Copier 9.6+.
@@ -83,13 +87,13 @@ The question `merge_policy` decides who merges. With `owner` (the default), the 
 - **Claude Code** uses generated `.claude/` adapters and `CLAUDE.md` shims, enabled by default.
 - **OpenCode** follows `AGENTS.md` and its pointers into the Markdown harness. The skill installer can copy portable skills to `.opencode/skills/`.
 - **Codex** discovers `AGENTS.md` and can load project skills from `.agents/skills/`. See [Use Codex](template/docs/dev/how-to/use-with-other-agents.md#use-codex).
-- Install skills for Claude Code, Codex, OpenCode and other tools from the [generated workcharter-skills mirror](https://github.com/nguyenquocduyloc/workcharter-skills); see [ADR 0027](docs/decisions/0027-publish-the-skills-through-a-generated-mirror-repository.md).
+- Install skills for Claude Code, Codex, OpenCode and other tools from the [generated workcharter-skills mirror](https://github.com/nguyenquocduyloc/workcharter-skills); see [ADR 0034](docs/decisions/0034-skill-distribution.md).
 
 Other tools can compile `AGENTS.md` into native configuration with a dedicated compiler such as rulesync or ruler. Golden task fixtures verify the scenario setup and grading against reference outcomes. Live agent evaluations run separately with an agent CLI.
 
 ## Update a released project
 
-Read the [release notes](https://github.com/nguyenquocduyloc/workcharter/releases) first. A breaking release says so at the top and lists the affected paths and the exact manual steps; an automated migration is not promised ([ADR 0019](docs/decisions/0019-retire-the-migration-promise-and-add-a-merge-policy.md)). Then start with a clean Git project and run `python -m copier update --trust` from its root: the update asks the questions added since your version once, and recorded module cuts stay cut. Review the merged changes, resolve conflicts, do the manual steps, resync and run the project checks. See the [update guide](template/docs/dev/how-to/update-from-template.md).
+Read the [release notes](https://github.com/nguyenquocduyloc/workcharter/releases) first. A breaking release says so at the top and lists the affected paths and the exact manual steps; an automated migration is not promised ([ADR 0040](docs/decisions/0040-releases-and-versions.md)). Then start with a clean Git project and run `python -m copier update --trust` from its root: the update asks the questions added since your version once, and recorded module cuts stay cut. Review the merged changes, resolve conflicts, do the manual steps, resync and run the project checks. See the [update guide](template/docs/dev/how-to/update-from-template.md).
 
 ## Built with
 

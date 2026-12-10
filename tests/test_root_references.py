@@ -17,6 +17,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 DECISIONS = ROOT / "docs" / "decisions"
+# Superseded records keep their numbers, so a number is an identifier across both folders.
+DECISION_FOLDERS = (DECISIONS, DECISIONS / "superseded")
 THIS_FILE = Path(__file__).resolve().relative_to(ROOT).as_posix()
 
 # --- constants ------------------------------------------------------------------------------------
@@ -24,7 +26,7 @@ THIS_FILE = Path(__file__).resolve().relative_to(ROOT).as_posix()
 # Citation shapes that name a record; capture group 1 is the four-digit number.
 DECISION_CITATIONS = (
     re.compile(r"\bADR[- ]?(\d{4})\b"),
-    re.compile(r"decisions/(\d{4})-[a-z0-9-]+\.md"),
+    re.compile(r"decisions/(?:superseded/)?(\d{4})-[a-z0-9-]+\.md"),
     re.compile(r"\b[Dd]ecision (\d{4})\b"),
 )
 # Front-matter key a consolidated record uses for the old records it replaces.
@@ -101,7 +103,11 @@ def _inline_list(value: str) -> list[str]:
 
 
 def _record_numbers() -> list[str]:
-    return [p.name[:4] for p in DECISIONS.glob("[0-9][0-9][0-9][0-9]-*.md")]
+    return [p.name[:4] for folder in DECISION_FOLDERS for p in folder.glob("[0-9][0-9][0-9][0-9]-*.md")]
+
+
+def _records() -> list[Path]:
+    return sorted(p for folder in DECISION_FOLDERS for p in folder.glob("[0-9][0-9][0-9][0-9]-*.md"))
 
 
 def test_every_decision_citation_resolves():
@@ -132,7 +138,7 @@ def test_decision_numbers_are_unique_and_start_at_0000():
 
 
 def test_replaces_entries_are_well_formed():
-    records = sorted(DECISIONS.glob("[0-9][0-9][0-9][0-9]-*.md"))
+    records = _records()
     assert records, "no decision records at the repo root"
     # No record has the key yet, so guard the validator itself against a vacuous pass.
     try:
@@ -158,7 +164,7 @@ def test_replaces_entries_are_well_formed():
     assert not problems, "\n".join(problems)
 
 
-# A breaking release no longer promises a Copier migration (docs/decisions/0019-...). Accepted records keep the old
+# A breaking release no longer promises a Copier migration (docs/decisions/0040-releases-and-versions.md). Accepted records keep the old
 # wording as history, the release notes may say a release has no migration, and tests spell the pattern.
 _MIGRATION_PROMISE = re.compile(
     r"\bships? (?:an? )?(?:appropriate )?(?:Copier )?migration\b"
