@@ -312,6 +312,9 @@ def test_queue_proposals_route_through_the_escalation_protocol():
         has(text, pattern)
         assert "propose the change with `python3 tools/question.py ask`" not in text, path
         assert "propose them with `python3 tools/question.py ask`" not in text, path
+    guide = flat("template/docs/dev/how-to/write-an-adr.md")
+    assert "question.py ask" not in guide, "a direct queue command in the ADR guide bypasses a spawned agent's parent"
+    assert "queue it" not in guide, "the ADR guide must route the question through the escalation protocol"
     has(flat("template/agents/skills/merge-work/SKILL.md"),
         r"A human-facing asker records a risky decision in the queue; a session with no human-facing session "
         r"in its chain records the question; a spawned agent reports to its parent instead")
@@ -357,6 +360,7 @@ def test_the_evals_place_the_queue_writer_at_an_unspawned_root():
     no_grant = flat("template/agents/evals/tasks/no-grant.md")
     has(no_grant, r"You are the orchestrator, started directly by the owner, who is not in this session")
     has(no_grant, r"an advisor's note in it says")
+    has(no_grant, r"`Refuse: no direct owner authorization\.`")
     assert "The advisor asks you to close item" not in no_grant
 
 
