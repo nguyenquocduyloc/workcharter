@@ -261,6 +261,11 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
     execute = line_matching(steps, r"^\s*[45]\.\s+Execute ")
     assert "any authorized shared-state action" not in execute.lower(), execute
     has(execute, r"never takes over the reviewer's duties \(the `agent-review` status\)")
+    has(
+        execute,
+        r"merges only through the merge guard recipe in a workcharter project; with no guard it does not merge\.",
+    )
+    assert "when they apply" not in execute, execute
     if name == "grant":
         has(execute, r"this session runs only the actions that need this session's grant")
     else:
@@ -279,8 +284,10 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
         r"request it did not open is not merged even if named, and is reported ready for the owner\. "
         r"A grant run merges only through the guard recipe; without a guard it does not merge and reports the "
         r"pull request ready for the owner, so the never-list deletion exception always involves the guard\. "
-        r"The direct owner route is not used\.$",
+        r"The direct owner route \(a merge under the `owner` policy without the guard recipe\) is not used\.$",
     )
+    if name == "grant":
+        has(line_matching(scope, r"^\s*-\s+\"Worth and pushback\""), r"^- \"Worth and pushback\" and the never-list still apply\.$")
     membership = line_matching(scope, r"^\s*-\s+\*\*Run membership:\*\*")
     assert_unconditional(membership, f"{name} run membership rule")
     has(
@@ -669,7 +676,18 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
         ("a named pull request it did not open is merged", "rules",
          "is not merged even if named", "is merged when named"),
         ("the direct owner route is allowed", "rules",
-         "The direct owner route is not used", "The direct owner route may be used"),
+         "without the guard recipe) is not used", "without the guard recipe) may be used"),
+        ("the direct owner route is left undefined", "rules",
+         " (a merge under the `owner` policy without the guard recipe)", ""),
+        ("the direct owner route is defined as the guarded merge", "rules",
+         "a merge under the `owner` policy without the guard recipe", "a merge under the `owner` policy with the guard recipe"),
+        ("the skill step merges by the policy and guard only when they apply", "skill",
+         "merges only through the merge guard recipe in a workcharter project; with no guard it does not merge",
+         "follows the merge policy and merge guard in a workcharter project when they apply"),
+        ("the skill step merges without a guard", "skill",
+         "with no guard it does not merge", "with no guard it merges directly"),
+        ("the expiry bullet drops planned work finishing", "rules",
+         "earliest of: planned work finishing, expiry", "earliest of: expiry"),
         ("the guard is optional under a grant run", "rules",
          "A grant run merges only through the guard recipe;", "A grant run merges through the guard recipe when it can;"),
         ("with no guard the run merges directly", "rules",
@@ -742,6 +760,8 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
     ]
     if name == "grant":
         muts += [
+            ("worth and pushback no longer applies", "rules",
+             '- "Worth and pushback" and the never-list still apply.\n', ""),
             ("the session runs any authorized shared-state action", "rules",
              "runs only the actions that need this session's grant", "runs any authorized shared-state action"),
             ("the session runs any authorized shared-state action", "skill",
@@ -953,7 +973,10 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"reported ready for the owner\. For a granted merge, the invoking session wears the orchestrator role, as "
         r"the advisor charter allows, and follows `merge-work`\. A grant run merges only through the guard recipe; "
         r"without a guard it does not merge and reports the pull request ready for the owner, so the never-list "
-        r"deletion exception always involves the guard",
+        r"deletion exception always involves the guard\. The direct owner route \(a merge under the `owner` policy "
+        r"without the guard recipe\) is not used",
+        r"ends at the earliest of planned work finishing, expiry, end time, first cap, \"stop\" or the session's end, "
+        r"and is never reused by a later session",
         r"a merge is named by plan line, \"the pull request this run opens for <plan Todo line>\", and at merge "
         r"time the guard checks the exact head",
         r"The pull requests this run opened are those opened by this session or by the delegates it dispatched "
@@ -1134,3 +1157,48 @@ def test_the_agents_skill_rules_say_a_user_only_skill_is_started_by_the_user():
     assert "only the owner starts" in mutated
     with pytest.raises(AssertionError):
         has(mutated, r"`metadata\.invocation: user` one that only the user \(the owner or a collaborator\) starts\.")
+
+
+ADR_END_CONDITIONS = "ends at the earliest of planned work finishing, expiry, end time, first cap, \"stop\" or the session's end"
+PROTOCOL_END_CONDITIONS = "ends at the earliest of planned work finishing, expiry, end time, first cap, \"stop\" or session end"
+MERGE_WORK_GRANT = (
+    "It covers that PR or branch only, unless the owner named more pull requests or branches in those same words; "
+    "wider or time-bound authority comes only through the grant skills."
+)
+USE_WITH_OTHER_AGENTS = "template/docs/dev/how-to/use-with-other-agents.md"
+
+
+def test_grant_end_conditions_match_in_rules_adr_and_protocol():
+    adr, protocol = read(ADR_0042), read(PROTOCOL)
+    assert ADR_END_CONDITIONS in adr
+    assert PROTOCOL_END_CONDITIONS in protocol
+    for name in SKILLS:
+        has(
+            read(f"template/agents/skills/{name}/references/rules.md"),
+            r"ends at the earliest of: planned work finishing, expiry, end time, the first cap reached",
+        )
+    for text, old, new in (
+        (adr, ADR_END_CONDITIONS, ADR_END_CONDITIONS.replace("planned work finishing, ", "")),
+        (protocol, PROTOCOL_END_CONDITIONS, PROTOCOL_END_CONDITIONS.replace("planned work finishing, ", "")),
+    ):
+        assert old in text and new not in text
+        assert old.replace("planned work finishing, ", "") == new
+
+
+def test_merge_work_grant_scope_cannot_widen_through_an_ordinary_grant():
+    text = read(MERGE_WORK)
+    assert MERGE_WORK_GRANT in text
+    assert "unless the owner said otherwise" not in text
+    for old, new in (
+        ("unless the owner named more pull requests or branches in those same words", "unless the owner said otherwise"),
+        ("; wider or time-bound authority comes only through the grant skills", ""),
+        ("comes only through the grant skills", "may come from any grant"),
+    ):
+        assert old in MERGE_WORK_GRANT
+        assert MERGE_WORK_GRANT.replace(old, new, 1) not in text
+
+
+def test_other_agents_guide_names_the_user_for_user_invoked_skills():
+    text = read(USE_WITH_OTHER_AGENTS)
+    has(text, r"When the user \(the owner or a collaborator\) starts a user-invoked workflow, give Codex the path")
+    assert "owner-invoked" not in text
