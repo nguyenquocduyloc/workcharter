@@ -2,7 +2,7 @@
 title: <short title of the objective>
 status: draft
 mode: <advise|brief|implement|explain>
-intensity: <normal|long>
+intensity: <normal|long|extreme>
 created: <YYYY-MM-DD>
 updated: <YYYY-MM-DD>
 items: []

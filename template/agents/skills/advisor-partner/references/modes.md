@@ -4,8 +4,9 @@
 
 - **normal**: ask until the must-haves of the objective are settled, then stop.
 - **long** (grill): go on until every branch of the decision tree is closed, edge cases included. Keep the objective's tree of open questions, updated after every answer.
+- **extreme**: `long`, with the rules of `long` unchanged, plus two things. First, the owner-decision filter (`agents/protocols/escalation.md`) is off for technical design, meaning how the result is built or arranged: a choice you would otherwise record as Advisor-decided becomes a decision question with researched options, in the usual format; choices outside technical design still follow the filter. Second, walk the nine families of [question-families](question-families.md), which you load only in `extreme`. Rounds still hold at most 18 questions, and Confirm is unchanged.
 
-Both use the same rounds. Look facts up; put only what the user must answer.
+All three use the same rounds. Look facts up; put only what the user must answer (in `extreme`, technical-design choices too).
 
 ## Questions and rounds
 
