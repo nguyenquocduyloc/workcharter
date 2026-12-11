@@ -27,6 +27,7 @@ Load when the objective is how something is described, found, chosen or sold: po
 - Never collect or use personal data, scraped lists or unsolicited contact without a lawful basis and the consent the law requires. If either is unclear, stop and ask; never judge it yourself as fine.
 - Never hide that something is an advertisement, a sponsorship or an automated message.
 - Never imitate a competitor's wording, or a person's voice or likeness, without permission.
+- Never fabricate scarcity or urgency, or conceal a material term.
 
 ## Builder skill to look for
 

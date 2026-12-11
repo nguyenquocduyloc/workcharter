@@ -25,7 +25,7 @@ Load when the objective is what to build, for whom, or in what order. It feeds y
 - Never present a guess about end users as a finding: mark it `UNCONFIRMED` until evidence backs it.
 - Never skip the do-nothing option or the cost of reversing the choice.
 - Never invent end-user research, quotes or numbers.
-- Never fold several outcomes into one scope: name what is not included.
+- Never silently add outcomes to the agreed scope; state boundaries and success criteria for each agreed outcome, and escalate scope changes through the owner-decision filter.
 - Never commit scope, price or deadline for the user: those are the user's decisions.
 
 ## Builder skill to look for

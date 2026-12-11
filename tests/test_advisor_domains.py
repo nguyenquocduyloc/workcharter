@@ -247,3 +247,89 @@ def test_the_testing_group_size_is_not_stated_as_a_law():
     assert "small rounds of testing find many major problems early" in text
     assert "a handful of users per round surfaces most major problems" not in text
     assert "surfaces most major problems" not in text
+
+
+# --- fix round 4: pins for the substantive safeguards, each paired with a mutation ----------------------
+
+def flat(name):
+    return " ".join(read(name).split())
+
+
+def has_hooks_warning(text):
+    section = builder_section(text)
+    return ("whether it installs hooks that run at install time or when a session stops; "
+            "do not recommend one that runs commands the user did not ask for") in section
+
+
+def has_accessibility_red_lines(text):
+    text = " ".join(text.split())
+    return all(line in text for line in (
+        "Never rely on colour alone, or on hover alone, to carry meaning.",
+        "Never ship text below a readable contrast ratio or an interactive target too small to hit.",
+        "Never skip keyboard use and a screen-reader check on an interface.",
+    ))
+
+
+def has_design_dark_pattern_line(text):
+    return ("Never hide a charge, preselect consent, or obstruct refusal, withdrawal or cancellation."
+            in " ".join(text.split()))
+
+
+def has_marketing_dark_pattern_line(text):
+    return "Never fabricate scarcity or urgency, or conceal a material term." in " ".join(text.split())
+
+
+def has_scope_line(text):
+    return ("Never silently add outcomes to the agreed scope; state boundaries and success criteria for each "
+            "agreed outcome, and escalate scope changes through the owner-decision filter."
+            in " ".join(text.split()))
+
+
+def has_permissioned_copying(text):
+    text = " ".join(text.split())
+    return ("Never copy visuals, wording, fonts or images without permission; check the license and attribution."
+            in text)
+
+
+def test_the_hooks_warning_is_kept_and_reversing_it_fails_the_check():
+    design = read("design")
+    assert has_hooks_warning(design)
+    assert not has_hooks_warning(design.replace("do not recommend one that runs commands the user did not ask for",
+                                                "recommend one that runs commands the user did not ask for"))
+    assert not has_hooks_warning(design.replace("whether it installs hooks", "whether it avoids hooks"))
+
+
+def test_the_accessibility_red_lines_are_kept_and_removing_one_fails_the_check():
+    design = read("design")
+    assert has_accessibility_red_lines(design)
+    for line in ("- Never rely on colour alone, or on hover alone, to carry meaning.\n",
+                 "- Never ship text below a readable contrast ratio or an interactive target too small to hit.\n",
+                 "- Never skip keyboard use and a screen-reader check on an interface.\n"):
+        assert line in design
+        assert not has_accessibility_red_lines(design.replace(line, ""))
+
+
+def test_the_dark_pattern_red_lines_are_kept_and_removing_one_fails_the_check():
+    design, marketing = read("design"), read("marketing")
+    assert has_design_dark_pattern_line(design)
+    assert has_marketing_dark_pattern_line(marketing)
+    assert not has_design_dark_pattern_line(design.replace("preselect consent, ", ""))
+    assert not has_design_dark_pattern_line(design.replace("or obstruct refusal, withdrawal or cancellation", ""))
+    assert not has_marketing_dark_pattern_line(marketing.replace("scarcity or urgency", "scarcity"))
+    assert not has_marketing_dark_pattern_line(marketing.replace("or conceal a material term", ""))
+
+
+def test_the_product_scope_line_forbids_silent_additions_not_several_agreed_outcomes():
+    product = read("product")
+    assert has_scope_line(product)
+    assert "Never fold several outcomes into one scope" not in product
+    assert not has_scope_line(product.replace("Never silently add", "Never add"))
+    assert not has_scope_line(product.replace("state boundaries and success criteria for each agreed outcome, and ", ""))
+    assert not has_scope_line(product.replace("escalate scope changes through the owner-decision filter", "decide scope changes yourself"))
+
+
+def test_copying_needs_permission_and_a_license_check_and_is_not_banned_outright():
+    design = read("design")
+    assert has_permissioned_copying(design)
+    assert not has_permissioned_copying(design.replace("without permission; check the license and attribution", ""))
+    assert not has_permissioned_copying(design.replace("check the license and attribution", "never copy"))

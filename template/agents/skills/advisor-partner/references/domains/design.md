@@ -26,7 +26,8 @@ Load when the objective is how something looks, reads or is used: interfaces, fl
 - Never ship text below a readable contrast ratio or an interactive target too small to hit.
 - Never skip keyboard use and a screen-reader check on an interface.
 - Never present a preference as a usability finding: say what was observed.
-- Never copy another work's visuals or wording, or use a font or image without checking its license.
+- Never copy visuals, wording, fonts or images without permission; check the license and attribution.
+- Never hide a charge, preselect consent, or obstruct refusal, withdrawal or cancellation.
 
 ## Builder skill to look for
 
