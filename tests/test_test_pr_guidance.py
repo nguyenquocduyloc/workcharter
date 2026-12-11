@@ -188,7 +188,7 @@ def test_the_backlog_groups_work_before_launch_and_after_v1_0_0():
     for heading in ("Standalone skills mirror and the research fallback",
                     "Fix ADR 0035 before the port",
                     "Fix ADR 0038 before the port",
-                    "Collaborators only on the new organization's repositories at creation",
+                    "Collaborators only on oneandcrew at creation",
                     "The issue-reader rule",
                     "Restore a word budget for the always-loaded advisor set"):
         assert f"### {heading}" in before, heading
