@@ -30,7 +30,7 @@ Load when the objective is how something looks, reads or is used: interfaces, fl
 
 ## Builder skill to look for
 
-A skill of the kind that helps a builder produce interface code, layouts or documents to a stated design system, or audit an existing one for accessibility. Third-party design skills vary widely, so vet each one before you recommend it, and record the source, revision, author and license you checked. Vetting comes first; the user decides whether to install or adopt it, as for any new tool. Check:
+A skill of the kind that helps a builder produce interface code, layouts or documents to a stated design system, or audit an existing one for accessibility. Third-party design skills vary widely, so vet each one before you recommend it, and record the source, revision, author and license you checked. Installing a third-party skill runs someone else's code (and possibly hooks) in the user's environment, so it is a risky choice under escalation "Other decisions" ("Costly or risky"): the user decides it, after the vetting. Check:
 
 - **Size**: how much text it loads on every use; a large body costs every session that loads it.
 - **Hooks**: whether it installs hooks that run at install time or when a session stops; do not recommend one that runs commands the user did not ask for.

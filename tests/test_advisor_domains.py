@@ -96,7 +96,8 @@ def test_modes_routes_to_the_matching_checklist_at_most_two_at_a_time():
         assert f"(domains/{name}.md)" in modes, name
         assert (MODES.parent / "domains" / f"{name}.md").is_file()
     line = next(l for l in modes.splitlines() if ROUTING.search(l))
-    assert re.search(r"never replaces them or changes who decides", line)
+    assert re.search(r"never replaces them or changes who decides, and it is a prompt for research, not a source", line)
+    assert not re.search(r"a prompt for research, not a source", line.replace("a prompt for research, not a source", "a source"))
 
 
 # --- mutation tests: each pin must be able to fail --------------------------------------------------
@@ -189,22 +190,30 @@ def test_the_routing_line_breaks_ties_and_still_checks_a_third_fields_red_lines(
     assert not has_tiebreak(line.replace("if a third field also applies, still check its red lines", ""))
 
 
+def builder_section(text):
+    return " ".join(text.split()).split("## Builder skill to look for")[-1]
+
+
 def vet_first_user_decides(text):
-    """Vetting gates only the recommendation; installing or adopting a third-party skill stays the user's decision."""
-    text = " ".join(text.split())
-    return ("before you recommend it" in text
-            and "the user decides whether to install or adopt it" in text
-            and "record the source, revision, author and license you checked" in text
-            and "before you recommend, install or use it" not in text)
+    """Vetting gates the recommendation; installing a third-party skill is a risky choice the user decides."""
+    section = builder_section(text)
+    return ("before you recommend it" in section
+            and "Installing a third-party skill runs someone else's code (and possibly hooks) in the user's environment" in section
+            and "a risky choice under escalation \"Other decisions\" (\"Costly or risky\"): the user decides it, after the vetting" in section
+            and "record the source, revision, author and license you checked" in section
+            and "adopt" not in section
+            and "as for any new tool" not in section
+            and "before you recommend, install or use it" not in section)
 
 
 def points_to_design_vet(text):
-    text = " ".join(text.split())
-    return ("before you recommend it, and leave the decision to install or adopt it to the user, as design says" in text
-            and "before you recommend, install or use it" not in text)
+    section = builder_section(text)
+    return ("before you recommend it. Installing one is the user's decision; vet it first, see design." in section
+            and "adopt" not in section
+            and "before you recommend, install or use it" not in section)
 
 
-def test_vetting_comes_first_and_the_user_decides_whether_to_install_or_adopt():
+def test_vetting_comes_first_and_the_user_decides_installing():
     assert vet_first_user_decides(read("design"))
     for name in ("product", "marketing"):
         assert points_to_design_vet(read(name)), name
@@ -214,12 +223,15 @@ def test_vetting_comes_first_and_the_user_decides_whether_to_install_or_adopt():
 def test_a_vet_that_lets_the_advisor_install_a_skill_fails_the_check():
     design = read("design")
     assert not vet_first_user_decides(design.replace("before you recommend it", "before you recommend, install or use it"))
-    assert not vet_first_user_decides(design.replace("the user decides whether to install or adopt it", "install it once vetted"))
+    assert not vet_first_user_decides(design.replace("the user decides it, after the vetting", "install it once vetted"))
+    assert not vet_first_user_decides(design.replace("a risky choice under escalation", "a choice under escalation"))
+    assert not vet_first_user_decides(design.replace("the user decides it, after the vetting", "the user decides whether to install or adopt it, as for any new tool"))
     assert not vet_first_user_decides(design.replace("record the source, revision, author and license you checked", "note what you checked"))
     for name in ("product", "marketing"):
         text = read(name)
-        assert not points_to_design_vet(text.replace("before you recommend it, and leave the decision to install or adopt it to the user, as design says", "before you recommend, install or use it"))
-        assert not points_to_design_vet(text.replace("leave the decision to install or adopt it to the user", "install it"))
+        assert not points_to_design_vet(text.replace("before you recommend it. Installing one is the user's decision; vet it first, see design.", "before you recommend, install or use it."))
+        assert not points_to_design_vet(text.replace("Installing one is the user's decision", "Install one"))
+        assert not points_to_design_vet(text.replace("Installing one", "Installing or adopting one"))
 
 
 def test_the_marketing_data_red_line_is_absolute_and_stops_to_ask():
