@@ -389,8 +389,10 @@ def check_harness_paths_are_sensitive(root: Path) -> list[str]:  # h
     return [f"{SENSITIVE} has no entry matching the harness path {path} (named in {CODEOWNERS} or {RULES} rule 3): "
             "add one, or the path would be Tier 2 by rule and Tier 1 by the tool"
             for path in sorted(harness)
-            # a file written as a directory is check c's finding; judge its name here, not its slash
-            if not any(tool.matches(pattern, candidate) for pattern in patterns for candidate in {path, path.rstrip('/')})]
+            # a file written as a directory is check c's finding; judge its name here, not its slash. A real
+            # directory keeps its slash: a bare `template/agents` entry would not cover what is under it.
+            if not any(tool.matches(pattern, candidate) for pattern in patterns
+                       for candidate in ({path} if (ROOT / path.rstrip('/')).is_dir() else {path, path.rstrip('/')}))]
 
 
 CHECKS = {
@@ -601,6 +603,10 @@ def remove_a_sensitive_entry(root: Path) -> None:
     replace_once(root, SENSITIVE, "template/agents/\n", "")
 
 
+def make_a_sensitive_prefix_exact(root: Path) -> None:
+    replace_once(root, SENSITIVE, "template/agents/\n", "template/agents\n")
+
+
 def remove_the_github_entry(root: Path) -> None:
     replace_once(root, SENSITIVE, ".github/\n", "")
 
@@ -642,6 +648,7 @@ MUTATIONS = {
     "rule_4_loses_the_head_flag": (revert_rule_4_head_flag, "g_rules_restate_policy"),
     "runbook_says_no_test_checks_the_third_place": (revert_runbook_third_place_untested, "g_rules_restate_policy"),
     "sensitive_list_loses_a_harness_directory": (remove_a_sensitive_entry, "h_harness_paths_are_sensitive"),
+    "sensitive_list_makes_a_directory_prefix_exact": (make_a_sensitive_prefix_exact, "h_harness_paths_are_sensitive"),
     "sensitive_list_loses_the_github_prefix": (remove_the_github_entry, "h_harness_paths_are_sensitive"),
     "rule_3_loses_the_status_description": (revert_rule_3_status_description, "g_rules_restate_policy"),
     "codeowners_claims_a_code_owner_ruleset": (revert_codeowners_ruleset_comment, "g_rules_restate_policy"),
