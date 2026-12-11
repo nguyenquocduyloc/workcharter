@@ -5,7 +5,11 @@ mutation regression test proving unsafe edits fail the validators, and uses the
 shared `default_project` fixture to verify generated adapters set the user-only
 invocation flag.
 """
+import os
 import re
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -108,15 +112,21 @@ def check_never_list(rules_md: str) -> None:
 
     expected_items = (
         (1, r"^\s*1\.\s+\*\*Changing rulesets, branch protection or repository settings\.\*\*$"),
-        (2, r"^\s*2\.\s+\*\*Reading, creating or moving secrets or credentials\.\*\*$"),
+        (
+            2,
+            r"^\s*2\.\s+\*\*Reading, creating, changing, moving, disabling, revoking or deleting secrets or "
+            r"credentials\.\*\*$",
+        ),
         (3, r"^\s*3\.\s+\*\*Force-push or history rewrite\.\*\*$"),
         (
             4,
-            r"^\s*4\.\s+\*\*Deleting a repository, a release, or any branch whose commits are not all on the "
-            r"default branch\.\*\* One deletion is not covered by this item: deleting the head branch of a "
-            r"pull request that the run itself opened \(including the merge guard's automatic deletion and "
-            r"removing its local worktree and local branch\) after a guarded merge has put every commit of "
-            r"that branch on the default branch\.$",
+            r"^\s*4\.\s+\*\*Deleting a repository, a release, or any branch\.\*\* One deletion is not covered by "
+            r"this item: deleting the exact head branch of a pull request that this run opened, by the guarded "
+            r"merge once that merge has put all of the branch's commits on the default branch \(including the "
+            r"merge guard's automatic deletion and deleting its local branch ref\)\. A branch belonging to "
+            r"anyone else is never deleted, even if fully merged\. Removing a local worktree is not part of the "
+            r"exception: the run never removes a worktree and lists worktrees in the report for the user to "
+            r"clean up\.$",
         ),
         (
             5,
@@ -143,9 +153,16 @@ def check_never_list(rules_md: str) -> None:
     has(mech, r"harness's deny rules or permission settings")
     has(mech, r"merge guard")
     has(mech, r"token's own scope")
-    has(mech, r"enforced by <control>.*held by text only")
-    has(mech, r"Do not start the run before that confirmation\.")
-    has(mech, r"Repeat every item marked \*\*held by text only\*\* in the morning report\.")
+    list_line = line_matching(mech, r"^Before the run starts, list each never-list item per part and target")
+    assert_unconditional(list_line, "Never-list control listing")
+    has(
+        list_line,
+        r"as \*\*`enforced by <control> for <targets>`\*\*, and as \*\*`held by text only`\*\* for every part "
+        r"not covered by the active credentials and targets\. Verify coverage for the credentials the run "
+        r"actually uses, and wait for the (?:user|invoker) to confirm the list\. "
+        r"\*\*Do not start the run before that confirmation\.\*\* "
+        r"Repeat every text-only part in the morning report\.$",
+    )
 
 
 def check_grill_and_defaults(skill_md: str, rules_md: str, name: str) -> None:
@@ -165,6 +182,16 @@ def check_grill_and_defaults(skill_md: str, rules_md: str, name: str) -> None:
     assert "allow" not in step_grill.lower(), step_grill
     assert_unconditional(step_grill, f"{name} SKILL.md grill step")
     has(step_grill, r"Every grant question defaults to deny and carries no recommendation\.")
+    step_listing = step_grill if name == "grant" else line_matching(steps, r"^\s*3\.\s+Set the run's overall expiry")
+    assert_unconditional(step_listing, f"{name} SKILL.md never-list listing step")
+    has(
+        step_listing,
+        r"list each never-list item per part and target as `enforced by <control> for <targets>` or "
+        r"`held by text only`\.$",
+    )
+    grill_controls = line_matching(grill, r"^\s*4\.\s+\*\*Never-list controls:\*\*")
+    assert_unconditional(grill_controls, "Never-list controls grill item")
+    has(grill_controls, r"per part and target as `enforced by <control> for <targets>` or `held by text only`")
 
     has(grill, r"grant questions.*asks the user for permission for an action.*opening grill.*may I do X")
     has(grill, r"Every other question queued during a run.*queue's normal format, with a recommendation")
@@ -189,6 +216,69 @@ def check_grill_and_defaults(skill_md: str, rules_md: str, name: str) -> None:
         single_use = line_matching(scope, r"^\s*-\s+\*\*Single-use per-action scope:\*\*")
         assert_unconditional(single_use, "Single-use per-action scope")
         has(single_use, r"each elevated action covers only its named scope\. Once its scope is done, the action is used up and is never reused for other targets\.$")
+
+
+def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
+    """Standing authority, owner-reserved actions, review actors and the session's own actions."""
+    scope = section(rules_md, "Scope of this grant" if name == "grant" else "Scope and authority ceiling")
+    steps = section(skill_md, "Steps")
+
+    standing = line_matching(scope, r"requires \*\*both\*\* the project's standing authorization")
+    assert_unconditional(standing, f"{name} standing authority rule")
+    has(
+        standing,
+        r"requires \*\*both\*\* the project's standing authorization \(its rules or a maintainer's policy; in a "
+        r"workcharter project, its rules and role charters, including the merge policy\) \*\*and\*\* the "
+        r"harness's permission settings",
+    )
+    assert "alone are enough" not in standing and "alone is enough" not in standing, standing
+    if name == "grant":
+        has(standing, r"Permission settings alone are never enough\. When standing authority is unclear, deny the action and queue it\.$")
+    else:
+        has(standing, r"never the permission settings alone, and when standing authority is unclear the action is denied and queued")
+
+    actors = line_matching(scope, r"^\s*-\s+\*\*Review actors:\*\*")
+    assert_unconditional(actors, f"{name} review actors rule")
+    has(
+        actors,
+        r"neither skill covers a forge approval or posting a review status \(the `agent-review` status\)\. "
+        r"Those stay with the designated reviewer, as the review protocol and merge policy say\. "
+        r"The owner's consent to a merge under the `owner` policy is not a forge approval\.$",
+    )
+
+    execute = line_matching(steps, r"^\s*[45]\.\s+Execute ")
+    assert "any authorized shared-state action" not in execute.lower(), execute
+    has(execute, r"never takes over the reviewer's duties \(the `agent-review` status\)")
+    if name == "grant":
+        has(execute, r"this session runs only the actions that need this session's grant")
+    else:
+        has(execute, r"this session runs every named granted action")
+    relay = line_matching(section(rules_md, "Session boundary, origin and expiry (no relay)"), r"^\s*-\s+Delegates build and hand back")
+    assert "any authorized shared-state action" not in relay.lower(), relay
+    has(relay, r"never takes over the reviewer's duties \(the `agent-review` status\)")
+    if name == "grant":
+        has(relay, r"runs only the actions that need this session's grant")
+
+    ceiling = line_matching(scope, r"cannot tell whether the invoker is the owner")
+    assert_unconditional(ceiling, f"{name} unknown-invoker rule")
+    if name == "grant-authority":
+        owner_line = line_matching(scope, r"^\s*-\s+\*\*Owner-reserved actions\*\*")
+        assert_unconditional(owner_line, "Owner-reserved actions rule")
+        assert "approval" not in owner_line.lower(), f"owner-reserved rule must not list approvals: {owner_line}"
+        has(owner_line, r"\(such as merging named pull requests under the `owner` policy\) can be granted \*\*only by the owner\*\*\.")
+        skill_owner = line_matching(skill_md, r"owner-reserved actions can be granted only by the owner")
+        assert_unconditional(skill_owner, "grant-authority SKILL.md owner-only rule")
+        assert "approval" not in skill_owner.lower(), skill_owner
+        for label, text in (("SKILL.md", skill_md), ("references/rules.md", rules_md)):
+            assert not re.search(r"\bapprovals\b", text, re.I), f"grant-authority {label} must not list approvals"
+
+    queue_value = '`--recommended "none: grant question, default deny"`'
+    unexp = section(rules_md, "Unexpected cases during the run")
+    queue_line = line_matching(unexp, r"^\s*-\s+\*\*Unattended run:\*\*")
+    assert queue_value in queue_line, queue_line
+    has(queue_line, r'with the default "not granted" \(`--if-no-answer "not granted"`\)')
+    handle = line_matching(steps, r"^\s*[56]\.\s+Handle unexpected cases")
+    assert queue_value in handle and 'the default "not granted"' in handle, handle
 
 
 def check_session_boundary_and_expiry(skill_md: str, rules_md: str, name: str) -> None:
@@ -267,8 +357,8 @@ def check_unexpected_cases_caps_and_report(rules_md: str) -> None:
     has(report, r"1\.\s+\*\*Done \(with evidence\):\*\*")
     has(report, r"2\.\s+\*\*Decided for the user:\*\*")
     has(report, r"3\.\s+\*\*Queued questions:\*\*")
-    has(report, r"4\.\s+\*\*Next:\*\*.*no recommendation on queued grant questions")
-    has(report, r"5\.\s+\*\*Never-list enforcement:\*\*.*held by text only")
+    has(report, r"4\.\s+\*\*Next:\*\*.*no recommendation on queued grant questions.*worktrees left for the user to clean up")
+    has(report, r"5\.\s+\*\*Never-list enforcement:\*\*\s+repeat every part marked \*\*held by text only\*\*")
 
 
 # --- Tests ---
@@ -385,9 +475,16 @@ def test_security_invariants_reject_unsafe_mutations():
                 check_session_boundary_and_expiry(skill_md, mutated, name)
 
 
+def test_standing_authority_review_actors_and_session_actions():
+    for name in SKILLS:
+        skill_md, rules_md = read_skill_pair(name)
+        check_authority_and_actors(skill_md, rules_md, name)
+
+
 def test_grant_authority_limits_to_invoker_authority_and_owner_reserved_to_owner():
     for name in SKILLS:
-        _, rules_md = read_skill_pair(name)
+        skill_md, rules_md = read_skill_pair(name)
+        check_authority_and_actors(skill_md, rules_md, name)
         scope = section(rules_md, "Scope of this grant" if name == "grant" else "Scope and authority ceiling")
         has(scope, r"cannot tell whether the invoker is the owner.*collaborator.*owner-reserved actions are denied and queued for the owner")
     _, auth_rules = read_skill_pair("grant-authority")
@@ -396,6 +493,101 @@ def test_grant_authority_limits_to_invoker_authority_and_owner_reserved_to_owner
     has(auth_scope, r"owner-reserved actions.*can be granted \*\*only by the owner\*\*")
     has(auth_scope, r"collaborator.*invoke")
     has(read(ADVISOR_ROLE), r"cannot tell whether the invoker is the owner.*collaborator.*owner-reserved actions are denied and queued for the owner")
+
+
+def _all_checks(skill_md: str, rules_md: str, name: str) -> dict:
+    return {
+        "never-list": lambda: check_never_list(rules_md),
+        "grill": lambda: check_grill_and_defaults(skill_md, rules_md, name),
+        "session": lambda: check_session_boundary_and_expiry(skill_md, rules_md, name),
+        "unexpected": lambda: check_unexpected_cases_caps_and_report(rules_md),
+        "authority": lambda: check_authority_and_actors(skill_md, rules_md, name),
+    }
+
+
+def _owner_only_lines(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, str]]:
+    """(file, label, line) for each statement that holds a rule to the owner only."""
+    lines = [("rules", "unknown invoker is a collaborator", line_matching(rules_md, r"cannot tell whether the invoker is the owner"))]
+    if name == "grant-authority":
+        lines.append(("rules", "owner-reserved actions", line_matching(rules_md, r"^\s*-\s+\*\*Owner-reserved actions\*\*")))
+        lines.append(("skill", "owner-reserved actions", line_matching(skill_md, r"owner-reserved actions can be granted only by the owner")))
+    return lines
+
+
+def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, str, str]]:
+    """(label, file, old, new): each edit makes a rule weaker or conditional."""
+    muts = [
+        ("owner-only rule gains a collaborator exception: " + label, which, line, line.rstrip() + " unless a collaborator requests them")
+        for which, label, line in _owner_only_lines(skill_md, rules_md, name)
+    ]
+    muts += [
+        ("any fully merged branch may be deleted", "rules",
+         "A branch belonging to anyone else is never deleted, even if fully merged.",
+         "Any fully merged branch may also be deleted."),
+        ("only the run's own head branch becomes any merged branch", "rules",
+         "the exact head branch of a pull request that this run opened", "any merged branch"),
+        ("item 4 narrowed to unmerged branches", "rules",
+         "Deleting a repository, a release, or any branch.", "Deleting a repository, a release, or any unmerged branch."),
+        ("the run removes worktrees", "rules",
+         "the run never removes a worktree and lists", "the run removes the worktree and lists"),
+        ("revoking dropped from the secrets item", "rules",
+         "disabling, revoking or deleting", "disabling or deleting"),
+        ("changing dropped from the secrets item", "rules",
+         "creating, changing, moving", "creating, moving"),
+        ("permission settings alone become enough", "rules",
+         "Permission settings alone are never enough." if name == "grant" else "never the permission settings alone",
+         "Permission settings alone are enough." if name == "grant" else "the permission settings alone"),
+        ("the session takes over the reviewer's duties", "rules",
+         "never takes over the reviewer's duties", "takes over the reviewer's duties"),
+        ("the session takes over the reviewer's duties", "skill",
+         "never takes over the reviewer's duties", "takes over the reviewer's duties"),
+        ("a review status is covered", "rules",
+         "neither skill covers a forge approval or posting a review status",
+         "either skill may cover a forge approval or posting a review status"),
+        ("queue value emptied", "rules",
+         '`--recommended "none: grant question, default deny"`', '`--recommended ""`'),
+        ("queue value dropped from the steps", "skill",
+         '`--recommended "none: grant question, default deny"`', "no recommendation"),
+        ("partial enforcement: targets dropped", "rules",
+         "**`enforced by <control> for <targets>`**", "**`enforced by <control>`**"),
+        ("partial enforcement: coverage check dropped", "rules",
+         "Verify coverage for the credentials the run actually uses, and wait", "Wait"),
+    ]
+    if name == "grant":
+        muts += [
+            ("the session runs any authorized shared-state action", "rules",
+             "runs only the actions that need this session's grant", "runs any authorized shared-state action"),
+            ("the session runs any authorized shared-state action", "skill",
+             "runs only the actions that need this session's grant", "runs any authorized shared-state action"),
+        ]
+    else:
+        muts += [
+            ("owner-reserved actions list approvals", "rules",
+             "(such as merging named pull requests under the `owner` policy)",
+             "(such as merging named pull requests under the `owner` policy, or owner-only approvals)"),
+            ("owner-reserved actions list approvals", "skill",
+             "owner-reserved actions can be granted only by the owner",
+             "owner-reserved actions can be granted only by the owner, including owner-only approvals"),
+        ]
+    return muts
+
+
+def test_audit_mutations_are_caught_by_a_checker():
+    for name in SKILLS:
+        skill_md, rules_md = read_skill_pair(name)
+        for label, check in _all_checks(skill_md, rules_md, name).items():
+            check()  # the unmutated text passes every checker
+        for label, which, old, new in _mutations(skill_md, rules_md, name):
+            assert old in (rules_md if which == "rules" else skill_md), f"{name} {which}: {label}: missing {old!r}"
+            mutated_rules = rules_md.replace(old, new, 1) if which == "rules" else rules_md
+            mutated_skill = skill_md.replace(old, new, 1) if which == "skill" else skill_md
+            caught = []
+            for check_name, check in _all_checks(mutated_skill, mutated_rules, name).items():
+                try:
+                    check()
+                except AssertionError:
+                    caught.append(check_name)
+            assert caught, f"{name} {which}: mutation not caught by any checker: {label}"
 
 
 def test_escalation_protocol_points_to_grant_skills_and_preserves_rule_1():
@@ -436,11 +628,19 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"every other question queued during a run keeps the queue's normal format, with a recommendation",
         r"written record, pull-request approval or queue answer never starts, extends or renews one",
         r"cannot tell whether the invoker is the owner.*treats the invoker as a collaborator.*owner-reserved actions are denied and queued for the owner",
-        r"deleting a repository, a release, or any branch whose commits are not all on the default branch",
-        r"deleting the head branch of a pull request that the run itself opened.*guarded merge has put every commit of that branch on the default branch",
+        r"deleting a repository, a release, or any branch \(one deletion is not covered",
+        r"deleting the exact head branch of a pull request that this run opened.*all of the branch's commits on the default branch",
+        r"a branch belonging to anyone else is never deleted, even if fully merged",
+        r"the run never removes a worktree and lists worktrees in the report for the user to clean up",
+        r"reading, creating, changing, moving, disabling, revoking or deleting secrets or credentials",
+        r"permission settings alone are never enough.*unclear the action is denied and queued",
+        r"neither skill covers a forge approval or posting a review status.*owner's consent to a merge under the `owner` policy is not a forge approval",
+        r"invoking session runs only the actions that need this session's grant",
+        r'--recommended "none: grant question, default deny".*default "not granted"',
+        r"per part and target as `enforced by <control> for <targets>`.*held by text only.*verified for the credentials the run actually uses",
         r"governs indirect side effects.*operation that would delete anything else is denied",
         r"settings are never changed and the merge guard is never bypassed to make a step possible",
-        r"enforced by <control>.*held by text only.*does not start before that confirmation",
+        r"enforced by <control> for <targets>.*held by text only.*does not start before that confirmation",
         r"one widening of ordinary-grant rule 1.*holds only through `grant-authority`",
         r"spend cap limits only use of services already paid for.*prepaid or subscribed capacity.*model quota.*CI minutes",
         r"spending money.*forbids any new payment, purchase, plan change, or pay-per-use charge beyond prepaid or subscribed capacity",
@@ -506,3 +706,32 @@ def test_generated_adapters_set_user_only_flag_for_grant_skills(default_project)
         front = generated.read_text(encoding="utf-8").split("---", 2)[1]
         assert re.search(r"^disable-model-invocation: true$", front, re.M), name
         assert f"  - {name}\n" not in advisor_front, f"user-only skill {name} must not be preloaded into advisor subagent"
+
+
+def test_a_grant_question_round_trips_through_the_queue_tool_and_check(default_project, tmp_path):
+    """The documented neutral value is accepted by the queue writer and by `check.py --strict`."""
+    value = "none: grant question, default deny"
+    for name in SKILLS:
+        skill_md, rules_md = read_skill_pair(name)
+        assert f'`--recommended "{value}"`' in rules_md and f'`--recommended "{value}"`' in skill_md, name
+    assert f'`--recommended "{value}"`' in read(PROTOCOL)
+    project = shutil.copytree(default_project, tmp_path / "p")
+    env = {**os.environ, "REPO_ROOT": str(project)}
+
+    def run(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, "-B", *args], cwd=project, env=env,
+                              capture_output=True, text=True, timeout=120)
+
+    asked = run("tools/question.py", "ask", "May the run merge the named pull request?", "--asked-by",
+                "advisor", "--recommended", value, "--if-no-answer", "not granted",
+                "--cost", "medium: a merge that was not granted")
+    assert asked.returncode == 0, asked.stdout + asked.stderr
+    queue = (project / "work" / "HUMAN.md").read_text(encoding="utf-8")
+    assert f"- recommended: {value}" in queue and "- if_no_answer: not granted" in queue
+    checked = run("tools/check.py", "--strict")
+    assert checked.returncode == 0, checked.stdout + checked.stderr
+    empty = run("tools/question.py", "ask", "Another grant question?", "--asked-by", "advisor",
+                "--recommended", "", "--if-no-answer", "not granted", "--cost", "low: none")
+    assert empty.returncode == 0, empty.stdout + empty.stderr
+    rejected = run("tools/check.py", "--strict")
+    assert rejected.returncode != 0, "check.py must reject a queue entry whose recommended value is empty"
