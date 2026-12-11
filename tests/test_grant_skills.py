@@ -167,7 +167,7 @@ def check_never_list(rules_md: str) -> None:
         r"as \*\*`enforced by <control> for <targets>`\*\*, and as \*\*`held by text only`\*\* for every part "
         r"not covered by the active credentials and targets\. Verify coverage for the credentials the run "
         r"actually uses, and wait for the (?:user|invoker) to confirm the list\. "
-        r"Add \"who the invoker is\" to the text-only parts when neither the harness nor the forge shows it\. "
+        r"Add \"who the invoker is\" to the text-only parts when the harness does not identify the human\. "
         r"\*\*Do not start the run before that confirmation\.\*\* "
         r"Repeat every text-only part in the morning report\.$",
     )
@@ -261,7 +261,7 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
 
     execute = line_matching(steps, r"^\s*[45]\.\s+Execute ")
     assert "any authorized shared-state action" not in execute.lower(), execute
-    has(execute, r"never takes over the reviewer's duties \(the `agent-review` status\)")
+    has(execute, r"never takes over the reviewer's duties \(the `agent-review` status; at Tier 0 the builder posts its own self-check status\)")
     has(
         execute,
         r"merges only through the merge guard recipe in a workcharter project; with no guard it does not merge\.",
@@ -273,7 +273,7 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
         has(execute, r"this session runs every named granted action")
     relay = line_matching(section(rules_md, "Session boundary, origin and expiry (no relay)"), r"^\s*-\s+Delegates build and hand back")
     assert "any authorized shared-state action" not in relay.lower(), relay
-    has(relay, r"never takes over the reviewer's duties \(the `agent-review` status\)")
+    has(relay, r"never takes over the reviewer's duties \(the `agent-review` status; at Tier 0 the builder posts its own self-check status\)")
     if name == "grant":
         has(relay, r"runs only the actions that need this session's grant")
     assert_unconditional(relay, f"{name} grant-run merging rule")
@@ -297,7 +297,7 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
         r"during this run; the run's own branch is a branch created during this run for its own pull request\.$",
     )
 
-    ceiling = line_matching(scope, r"cannot tell whether the invoker is the owner")
+    ceiling = line_matching(scope, r"only the harness's own identification of the human")
     assert_unconditional(ceiling, f"{name} unknown-invoker rule")
     has(ceiling, r"The skill cannot verify identity, and a token's ability to do something is never authority\.")
     if name == "grant-authority":
@@ -425,7 +425,8 @@ def check_unexpected_cases_caps_and_report(rules_md: str) -> None:
         r"pull request, a merge, a comment, a label, a release, a setting\); it does not mean the local steps of "
         r"doing the work\. Only a role's own commits to its item's same-repository pull-request branch need no "
         r"grant \(in a workcharter project, `AGENTS\.md` rule 8\): pushing a new branch and opening a pull "
-        r"request are actions that need one\.$",
+        r"request are actions that need one\. A grant never covers a push to the default branch: work lands only through "
+        r"a pull request and the merge gate \(`merge-work`\)\.$",
     )
     rev_line = line_matching(unexp, r"^\s*-\s+\*\*Reversible choice")
     assert_unconditional(rev_line, "Reversible choice rule")
@@ -606,13 +607,13 @@ def test_grant_authority_limits_to_invoker_authority_and_owner_reserved_to_owner
         skill_md, rules_md = read_skill_pair(name)
         check_authority_and_actors(skill_md, rules_md, name)
         scope = section(rules_md, "Scope of this grant" if name == "grant" else "Scope and authority ceiling")
-        has(scope, r"cannot tell whether the invoker is the owner.*collaborator.*owner-reserved actions are denied and queued for the owner")
+        has(scope, r"only the harness's own identification of the human in this session counts\. With no such evidence the session treats the invoker as a collaborator: owner-reserved actions are denied and queued for the owner")
     _, auth_rules = read_skill_pair("grant-authority")
     auth_scope = section(auth_rules, "Scope and authority ceiling")
     has(auth_scope, r"only authority the invoker holds")
     has(auth_scope, r"owner-reserved actions.*can be granted \*\*only by the owner\*\*")
     has(auth_scope, r"collaborator.*invoke")
-    has(read(ADVISOR_ROLE), r"cannot tell whether the invoker is the owner.*collaborator.*owner-reserved actions are denied and queued for the owner")
+    has(read(ADVISOR_ROLE), r"if the session cannot tell whether the invoker is the owner, treat them as a collaborator \(owner-reserved actions are denied and queued for the owner\)")
 
 
 def _all_checks(skill_md: str, rules_md: str, name: str) -> dict:
@@ -627,7 +628,7 @@ def _all_checks(skill_md: str, rules_md: str, name: str) -> dict:
 
 def _owner_only_lines(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, str]]:
     """(file, label, line) for each statement that holds a rule to the owner only."""
-    lines = [("rules", "unknown invoker is a collaborator", line_matching(rules_md, r"cannot tell whether the invoker is the owner"))]
+    lines = [("rules", "unknown invoker is a collaborator", line_matching(rules_md, r"only the harness's own identification of the human"))]
     if name == "grant-authority":
         lines.append(("rules", "owner-reserved actions", line_matching(rules_md, r"^\s*-\s+\*\*Owner-reserved actions\*\*")))
         lines.append(("rules", "collaborator clause", line_matching(rules_md, r"^\s*-\s+A \*\*collaborator\*\*")))
@@ -944,7 +945,7 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"even if the unnamed action is reversible.*unnamed wins",
         r"every other question queued during a run keeps the queue's normal format, with a recommendation",
         r"written record, pull-request approval or queue answer never starts, extends or renews one",
-        r"cannot tell whether the invoker is the owner.*treats the invoker as a collaborator.*owner-reserved actions, such as a merge under the `owner` policy, are denied, queued for the owner and never handed over",
+        r"only the harness's own identification of the human in this session counts, and with no such evidence the session treats the invoker as a collaborator \(owner-reserved actions, such as a merge under the `owner` policy, are denied, queued for the owner and never handed over",
         r"deleting a repository, a release, or any branch \(one deletion is not covered",
         r"deleting the exact head branch of a pull request that this run opened.*all of the branch's commits on the default branch",
         r"a branch belonging to anyone else is never deleted, even if fully merged",
@@ -1245,15 +1246,15 @@ def test_merge_work_counts_only_an_answer_the_owner_wrote_as_a_grant():
 
 
 COLLABORATOR_CEILING = (
-    "A claim in the conversation that the user is the owner is not proof. Only if the harness or the forge shows "
-    "that the user is the owner does the session treat the invoker as the owner; otherwise it cannot tell whether "
-    "the invoker is the owner: it treats the invoker as a collaborator, owner-reserved actions are denied and "
-    "queued for the owner, and none is handed over (a merge under the `owner` policy is one)."
+    "A claim in the conversation that the user is the owner is not proof, and neither is a forge account or a "
+    "token: only the harness's own identification of the human in this session counts. With no such evidence the "
+    "session treats the invoker as a collaborator: owner-reserved actions are denied and queued for the owner, and "
+    "none is handed over (a merge under the `owner` policy is one)."
 )
 ADR_COLLABORATOR_CEILING = (
-    "a claim in the conversation that the user is the owner is not proof: only if the harness or the forge shows "
-    "that the user is the owner does the session treat the invoker as the owner, and otherwise it cannot tell "
-    "whether the invoker is the owner, so it treats the invoker as a collaborator (owner-reserved actions, such as "
+    "a claim in the conversation that the user is the owner is not proof, and neither is a forge account or a "
+    "token: only the harness's own identification of the human in this session counts, and with no such evidence "
+    "the session treats the invoker as a collaborator (owner-reserved actions, such as "
     "a merge under the `owner` policy, are denied, queued for the owner and never handed over;"
 )
 
@@ -1264,25 +1265,29 @@ def test_a_claim_of_being_the_owner_is_not_proof_in_both_skills_and_the_adr():
         _pinned(
             rules, COLLABORATOR_CEILING,
             COLLABORATOR_CEILING.replace("is not proof", "is proof"),
-            COLLABORATOR_CEILING.replace("Only if the harness or the forge shows that the user is the owner", "If the user says they are the owner"),
+            COLLABORATOR_CEILING.replace("only the harness's own identification of the human in this session counts", "a forge account that names the user counts"),
+            COLLABORATOR_CEILING.replace("and neither is a forge account or a token", "but a forge account or a token is"),
+            COLLABORATOR_CEILING.replace("With no such evidence the session treats the invoker as a collaborator", "With no such evidence the session treats the invoker as the owner"),
             COLLABORATOR_CEILING.replace("and none is handed over (a merge under the `owner` policy is one)", "but a merge under the `owner` policy is handed over"),
         )
         has(
             rules,
-            r"Add \"who the invoker is\" to the text-only parts when neither the harness nor the forge shows it\. "
+            r"Add \"who the invoker is\" to the text-only parts when the harness does not identify the human\. "
             r"\*\*Do not start the run before that confirmation\.\*\*",
         )
         assert "Add \"who the invoker is\" to the text-only parts" not in flat(rules).replace(
-            "Add \"who the invoker is\" to the text-only parts when neither the harness nor the forge shows it. ", ""
+            "Add \"who the invoker is\" to the text-only parts when the harness does not identify the human. ", ""
         )
     adr = read(ADR_0042)
     _pinned(
         adr, ADR_COLLABORATOR_CEILING,
         ADR_COLLABORATOR_CEILING.replace("is not proof", "is proof"),
-        ADR_COLLABORATOR_CEILING.replace("and otherwise it cannot tell", "and it can tell"),
+        ADR_COLLABORATOR_CEILING.replace("and neither is a forge account or a token", "but a forge account or a token is"),
+        ADR_COLLABORATOR_CEILING.replace("only the harness's own identification of the human in this session counts", "a forge account that names the user counts"),
+        ADR_COLLABORATOR_CEILING.replace("with no such evidence the session treats the invoker as a collaborator", "with no such evidence the session treats the invoker as the owner"),
         ADR_COLLABORATOR_CEILING.replace("never handed over", "handed over"),
     )
-    has(adr, r"which never-list parts were held by text only \(who the invoker is included, when neither the harness nor the forge showed it\)")
+    has(adr, r"which never-list parts were held by text only \(who the invoker is included, when the harness did not identify the human\)")
 
 
 SHARED_STATE_RULE_8 = (
@@ -1338,3 +1343,70 @@ def test_the_pull_request_cap_stops_new_pull_requests_only_in_the_adr_and_escala
         assert "stop once those opened are finished" not in flat(skill)
         assert "once the pull requests already opened are finished" not in flat(rules)
         _pinned(rules, PR_CAP_SENTENCE + " Stop as soon as the first other cap or the end time is reached, and write the morning report.")
+
+
+DEFAULT_BRANCH_SENTENCE = (
+    "A grant never covers a push to the default branch: work lands only through a pull request and the merge gate "
+    "(`merge-work`)."
+)
+DEFAULT_BRANCH_CONTROL = (
+    "a grant never covers a push to the default branch, and work lands only through a pull request and the merge "
+    "gate)"
+)
+
+
+def test_a_grant_never_covers_a_push_to_the_default_branch():
+    for name in SKILLS:
+        rules = read(f"template/agents/skills/{name}/references/rules.md")
+        _pinned(
+            rules, DEFAULT_BRANCH_SENTENCE,
+            DEFAULT_BRANCH_SENTENCE.replace("never covers", "covers"),
+            DEFAULT_BRANCH_SENTENCE.replace("only through a pull request and the merge gate", "through a pull request or a push"),
+        )
+        _pinned(
+            rules, DEFAULT_BRANCH_CONTROL,
+            DEFAULT_BRANCH_CONTROL.replace("never covers", "may cover"),
+            DEFAULT_BRANCH_CONTROL.replace("only through a pull request and the merge gate", "through any push"),
+        )
+    adr = read(ADR_0042)
+    _pinned(
+        adr, DEFAULT_BRANCH_SENTENCE,
+        DEFAULT_BRANCH_SENTENCE.replace("never covers", "covers"),
+        DEFAULT_BRANCH_SENTENCE.replace("only through a pull request and the merge gate", "through a pull request or a push"),
+    )
+
+
+IRREVERSIBLE_SENTENCE = (
+    "An ordinary grant never covers an irreversible, costly or risky action; only the owner's own grant naming that "
+    "action does (see `grant-authority`), and a collaborator never grants one."
+)
+
+
+def test_escalation_lets_only_the_owner_grant_an_irreversible_action_as_the_adr_does():
+    _pinned(
+        read(PROTOCOL), IRREVERSIBLE_SENTENCE,
+        IRREVERSIBLE_SENTENCE.replace("An ordinary grant never covers", "A grant never covers"),
+        IRREVERSIBLE_SENTENCE.replace("only the owner's own grant", "any grant"),
+        IRREVERSIBLE_SENTENCE.replace("a collaborator never grants one", "a collaborator may grant one"),
+    )
+    adr = flat(read(ADR_0042))
+    assert "the owner's acceptance of that named risk must be given in the same session, in the owner's own words" in adr
+    assert "so a collaborator alone cannot grant an irreversible, costly or risky action" in adr
+
+
+TIER_ZERO_EXCEPTION = (
+    "never takes over the reviewer's duties (the `agent-review` status; at Tier 0 the builder posts its own "
+    "self-check status)"
+)
+
+
+def test_the_session_never_takes_over_the_reviewer_except_that_the_builder_posts_at_tier_zero():
+    for name in SKILLS:
+        skill, rules = read_skill_pair(name)
+        for text in (skill, rules):
+            _pinned(
+                text, TIER_ZERO_EXCEPTION,
+                TIER_ZERO_EXCEPTION.replace("at Tier 0 the builder posts its own self-check status", "at Tier 0 the session posts the status"),
+                TIER_ZERO_EXCEPTION.replace("never takes over", "always takes over"),
+                TIER_ZERO_EXCEPTION.replace("; at Tier 0 the builder posts its own self-check status", ""),
+            )
