@@ -7,8 +7,8 @@ owner_role: orchestrator
 ---
 # Human decision queue
 
-Clear this in one sitting. Each entry has a recommendation: answering "go with the recommendation" is a valid answer.
-Agents add entries with `python3 tools/question.py ask` and the orchestrator records answers with `python3 tools/question.py answer`. Do not edit entries by hand.
+The advisor asks these in chat at the start of a session. Each entry has a recommendation: answering "go with the recommendation" is a valid answer.
+Agents add entries with `python3 tools/question.py ask`. The orchestrator records the human's answer with `python3 tools/question.py answer --by <role>`; an agent's transcription never uses the `human` default. Do not edit entries by hand.
 
 ## Open
 

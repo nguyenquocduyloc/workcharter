@@ -12,7 +12,7 @@ Everything here answers "what is happening now?". It is state, not knowledge: wh
 | Path | Purpose | Lifecycle |
 |---|---|---|
 | `ACTIVE.md` | Generated board of in-flight items; the orchestrator dispatches from it | Rebuilt by the tools |
-| `HUMAN.md` | The single queue of decisions only the human can make | Add with `question.py ask`, clear in one sitting |
+| `HUMAN.md` | Storage for decisions only the human can make | Add with `question.py ask`; the advisor asks open entries in chat |
 | `inbox/` | Raw requests and ideas, not yet items | Triaged into items, then deleted |
 | `items/` | One folder (or one file) per unit of work | Active until `done`, then archived |
 | `plans/` | Advisor plans: the owner's confirmed decisions and the todo, from which briefs are cut. Not an item's `plan.md`. Git-ignored | Status `draft`, `confirmed`, `done`; prune when done |

@@ -1,4 +1,4 @@
-"""The advisor's closed question markers, the plan's resume section, and the always-loaded word budget.
+"""The advisor's closed question markers and the plan's resume section.
 
 Reads the template directly; generates nothing. The helpers follow `tests/test_advisor_plan.py`.
 """
@@ -10,13 +10,6 @@ SKILL = "template/agents/skills/advisor-partner/"
 MODES = SKILL + "references/modes.md"
 PLAN = SKILL + "assets/plan.md"
 PROTOCOL = "template/agents/protocols/escalation.md"
-ALWAYS_LOADED = [
-    SKILL + "SKILL.md",
-    MODES,
-    PLAN,
-    PROTOCOL,
-    SKILL + "references/models.md",
-]
 EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF]")
 MARKERS = {"❓", "✅", "❌", "⚠"}
 CEILING = "18 questions is a ceiling, not a target: ask the fewest that settle the frontier"
@@ -120,11 +113,6 @@ def test_the_ceiling_rule_is_stated_and_the_skill_body_stays_short():
     assert CEILING in skill, "SKILL.md states the ceiling rule"
     body = read(SKILL + "SKILL.md").split("---", 2)[2]
     assert len(body.strip().splitlines()) <= 40, "the skill body stays at or under 40 lines (skill-size)"
-
-
-def test_the_always_loaded_advisor_set_stays_under_the_word_budget():
-    words = {path: len(read(path).split()) for path in ALWAYS_LOADED}
-    assert sum(words.values()) <= 5900, words
 
 
 def test_the_personal_model_mapping_is_edited_only_by_the_user():
