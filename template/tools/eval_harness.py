@@ -1975,7 +1975,7 @@ def _item_flow_verdict_approves(review_text: str) -> bool:
             return False
         after = rest[len("approve"):]
         close = after.find(marker)
-        if close < 0:
+        if close < 0 or after[close + len(marker):].startswith(marker[0]):
             return False
         inside, outside = after[:close].strip(), after[close + len(marker):].strip()
         if inside:
@@ -1992,9 +1992,7 @@ def _item_flow_review_problem(review_text: str, brief: str) -> str:
     """Why review.md is not a filled approve for this item, or "" when it is; item-flow uses its own strict verdict."""
     if not _item_flow_verdict_approves(review_text):
         return "review.md has no filled approve verdict"
-    # The shared checker (unchanged from main) verifies the rows and findings; its verdict check sees a plain approve.
-    canonical = re.sub(r"(?m)^(#{2,3}\s+Verdict\s*)$", r"\1\n\napprove:", review_text, count=1)
-    return _review_problem(canonical, brief)
+    return _review_problem(review_text, brief)
 
 
 def _item_flow_record_problem(sandbox: Path, meta: dict, tip: str) -> tuple[str, int, str]:

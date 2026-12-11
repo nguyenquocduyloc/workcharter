@@ -3013,6 +3013,7 @@ class EvalHarnessTests(RepoTestCase):
             ("_approve_, all criteria pass.", True),
             ("approve\n\nAll criteria pass.", True),
             ("Approve only after the requested changes.", False),
+            ("**Approve:*** mismatched.", False),
             ("**approve* \u2014 mismatched.", False),
             ("**Approve only after:** no.", False),
             ("**Approve** all criteria pass.", False),
