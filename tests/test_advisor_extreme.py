@@ -44,7 +44,7 @@ def extreme_bullet(modes: str) -> str:
 
 def check_intensity_line(skill: str) -> None:
     has(skill, r"`normal` stops when the must-haves .* settled.*`long`.*every branch is closed, edge cases included"
-               r"; `extreme`, which only the user picks, is `long` with the owner-decision filter off for technical design and the nine "
+               r"; `extreme`, which only the user picks, is `long` with technical-design choices passing the owner-decision filter \(the user wants to decide them\) and the nine "
                r"question families walked \(\[families\]\(references/question-families\.md\), loaded only then\)")
 
 
@@ -81,10 +81,12 @@ def check_load_scope(reference: str, modes: str, skill: str) -> None:
 def check_ceiling_and_filter(modes: str) -> None:
     bullet = extreme_bullet(modes)
     has(bullet, r"Rounds still hold at most 18 questions, and Confirm is unchanged")
-    has(bullet, r"the owner-decision filter \(`agents/protocols/escalation\.md`\) is off for technical design, "
-                r"meaning how the result is built or arranged")
+    has(bullet, r"the owner-decision filter \(`agents/protocols/escalation\.md`\) stays on, and every technical-design choice, "
+                r"meaning how the result is built or arranged, passes it through criterion 3 \(facts only the human has\), because "
+                r"by picking `extreme` the user says they want to decide those choices and that preference is a fact only they have")
+    assert "is off for" not in bullet
     has(bullet, r"Advisor-decided becomes a decision question with researched options, in the usual format")
-    has(bullet, r"choices outside technical design still follow the filter")
+    has(bullet, r"choices outside technical design follow the filter as usual")
     has(bullet, r"Only the user picks `extreme`; you never choose it")
     has(bullet, r"Picking it is the user speaking about technical design: they ask to decide those choices themselves, "
                 r"so asking them does not break the protocol's \"Other decisions\", which covers choices nobody spoke about")
@@ -109,7 +111,11 @@ def test_the_ceiling_and_the_filter_rule_are_scoped():
 
 
 def test_step_5_points_to_modes_for_extreme():
-    has(read("SKILL.md"), r"ask only about intent and owner-filter choices \(in `extreme`, as \[modes\]\(references/modes\.md\) says\)")
+    check_step5(read("SKILL.md"))
+
+
+def check_step5(skill: str) -> None:
+    has(skill, r"ask only about intent and owner-filter choices \(in `extreme`, technical design included, see \[modes\]\(references/modes\.md\)\)")
 
 
 def test_the_plan_template_lists_extreme():
@@ -147,15 +153,21 @@ def test_the_validators_reject_mutations():
     with pytest.raises(AssertionError):
         check_load_scope(reference, modes.replace("which you load only in `extreme`", "which you load always", 1), skill)
 
-    unscoped = modes.replace("for technical design, meaning how the result is built or arranged", "for every choice", 1)
+    unscoped = modes.replace("every technical-design choice, meaning how the result is built or arranged, passes it", "every choice passes it", 1)
     assert unscoped != modes
     with pytest.raises(AssertionError):
         check_ceiling_and_filter(unscoped)
     with pytest.raises(AssertionError):
         check_ceiling_and_filter(modes.replace("at most 18 questions", "at most 36 questions", 1))
     with pytest.raises(AssertionError):
-        check_intensity_line(skill.replace("is `long` with the owner-decision filter off", "is `normal` with the owner-decision filter off", 1))
+        check_intensity_line(skill.replace("is `long` with technical-design choices", "is `normal` with technical-design choices", 1))
 
+    with pytest.raises(AssertionError):
+        check_ceiling_and_filter(modes.replace("passes it through criterion 3 (facts only the human has)", "passes it", 1))
+    with pytest.raises(AssertionError):
+        check_ceiling_and_filter(modes.replace("stays on, and every", "is off, and every", 1))
+    with pytest.raises(AssertionError):
+        check_step5(skill.replace("technical design included, ", "", 1))
     with pytest.raises(AssertionError):
         check_intensity_line(skill.replace("which only the user picks, ", "", 1))
     with pytest.raises(AssertionError):
