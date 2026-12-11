@@ -392,8 +392,9 @@ def check_session_boundary_and_expiry(skill_md: str, rules_md: str, name: str) -
     assert_unconditional(expiry_line, "Expiry rule")
     has(
         expiry_line,
-        r"ends at the earliest of: planned work finishing, expiry, end time, the first cap reached, "
-        r'"stop", or the session\'s end\. A later session never reuses it\.$',
+        r"ends at the earliest of: planned work finishing, expiry, end time, the first cap reached "
+        r'\(for the pull-request cap, see "Unattended option and caps"\), "stop", or the session\'s end\. '
+        r"A later session never reuses it\.$",
     )
     if name == "grant-authority":
         has(
@@ -700,6 +701,8 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
          " (at the pull-request cap, once the pull requests already opened are finished)", ""),
         ("the stop step loses the pull-request cap exception", "skill",
          " (at the pull-request cap, open no new pull request and stop once those opened are finished)", ""),
+        ("the expiry bullet drops the pull-request cap pointer", "rules",
+         ' (for the pull-request cap, see "Unattended option and caps")', ""),
         ("a detail may change the plan's targets", "rules",
          "the acceptance criteria, the set of files or targets the plan names, or the kinds of action taken",
          "the acceptance criteria"),
