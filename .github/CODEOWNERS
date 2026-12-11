@@ -1,9 +1,7 @@
-# The owner accounts below satisfy the repository's Code Owner check. The repository policy no longer
-# requires an owner approval: a merge needs `ci-gate` and the `agent-review` commit status (AGENTS.md
+# This file names the owner account; it does not drive a required review. Required approvals are zero and
+# no Code Owner review is required: a merge needs `ci-gate` and the `agent-review` commit status (AGENTS.md
 # rule 1, ADR 0038). The harness paths are listed on their own below because they change how every
-# agent behaves.
-# The ruleset `protect-main` currently requires review from Code Owners; if the owner removes that
-# requirement, this file remains the list of accounts for the check.
+# agent behaves; `.github/sensitive-paths.txt` decides their review tier.
 # Keep the harness paths here in step with AGENTS.md rule 3.
 # The last matching pattern wins, so the catch-all comes first.
 *                                       @nguyenquocduyloc

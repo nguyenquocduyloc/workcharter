@@ -10,8 +10,8 @@ Lists compared (derived from the files, never hard-coded here):
   path kinds      a CODEOWNERS line ending in / must name a directory, and one without must name a file
   CI check names  .github/workflows/test.yml and the constants below
   merge gates     AGENTS.md, the maintainer notes, the policy record and the guard
-  rules restate   AGENTS.md rules 1, 3 and 4 against the sensitive-path list, the Tier 0 floor in review_tier.py
-                  and the policy record (zero required approvals, no Code Owner review)
+  rules restate   AGENTS.md rules 1, 3 and 4, the CODEOWNERS comment, the maintainer notes against the sensitive-path
+                  list, the tier limits in review_tier.py and the policy record (zero approvals, no Code Owner review)
 
 The ruleset itself lives in GitHub, not in this repo, so it cannot be read here. The constants
 below record the names it requires.
@@ -286,16 +286,30 @@ def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
     """Rules 1, 3 and 4 restate ADR 0038: the Tier 0 floor, the gate that covers a merge, the list that
     decides Tier 2, and the approval model. The ADR, the path list and the tier tool are the source."""
     problems = []
-    floor = re.search(r"^TIER_ONE_LINES = (\d+)", read(root, REVIEW_TIER), re.MULTILINE)
-    if not floor:
-        raise GovernanceError(f"{REVIEW_TIER}: no TIER_ONE_LINES constant found")
+    tier_tool = read(root, REVIEW_TIER)
+    limits = {}
+    for constant in ("TIER_ONE_LINES", "TIER_TWO_LINES"):
+        found = re.search(rf"^{constant} = (\d+)", tier_tool, re.MULTILINE)
+        if not found:
+            raise GovernanceError(f"{REVIEW_TIER}: no {constant} constant found")
+        limits[constant] = found.group(1)
     rule_4 = " ".join(rule_block(root, 4).split())
-    for needed in (f"at most {floor.group(1)} changed lines", "no sensitive path", "no deleted or renamed file"):
+    for needed in (f"at most {limits['TIER_ONE_LINES']} changed lines", "no sensitive path", "no deleted or renamed file"):
         if needed not in rule_4:
             problems.append(f"{RULES} rule 4 does not state the Tier 0 floor ({needed!r}, see {REVIEW_TIER} and {POLICY_RECORD})")
+    for needed in ("`template/tools/review_tier.py`", f"more than {limits['TIER_TWO_LINES']} changed lines",
+                   "any sensitive path", "any deleted or renamed file", f"more than {limits['TIER_ONE_LINES']} changed lines",
+                   "any non-Markdown file", "different vendor", "same vendor as the builder"):
+        if needed not in rule_4:
+            problems.append(f"{RULES} rule 4 does not state the Tier 1 or Tier 2 trigger or reviewer ({needed!r}, see {POLICY_RECORD})")
+    commands = " ".join(read(root, RULES).split())
+    if "a builder never posts" in commands or "posts only at Tier 0" not in commands:
+        problems.append(f"{RULES} must say a builder posts the review status only at Tier 0, not that it never posts it")
     rule_1 = " ".join(rule_block(root, 1).split())
     if "Tier 2 gate" in rule_1 or "at the PR's computed tier" not in rule_1:
         problems.append(f"{RULES} rule 1 must say the merge gate works at the PR's computed tier, not 'the Tier 2 gate'")
+    if "fix the cause and retry" not in rule_1 or "when the cause is the owner's" not in rule_1:
+        problems.append(f"{RULES} rule 1 must follow the runbook on a refused guard: fix the cause and retry, or leave it to the owner when the cause is the owner's")
     rule_3 = " ".join(rule_block(root, 3).split())
     if f"`{SENSITIVE}`" not in rule_3 or "decides what is Tier 2" not in rule_3:
         problems.append(f"{RULES} rule 3 must say {SENSITIVE} decides what is Tier 2: its list line is only the harness part")
@@ -304,8 +318,18 @@ def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
         problems.append(f"{SENSITIVE} no longer lists {sorted(missing)}: update the example in {RULES} rule 3")
     if "Code Owner review" in rule_3 and "no Code Owner review is required" not in rule_3:
         problems.append(f"{RULES} rule 3 claims Code Owner review; {POLICY_RECORD} says approvals are zero and it is not required")
+    if "vendor/model named" not in rule_3:
+        problems.append(f"{RULES} rule 3 must say the status names the reviewer's vendor/model ({POLICY_RECORD})")
     if "no longer requires an owner approval" in rule_3:
         problems.append(f"{RULES} rule 3 still carries the stale owner-approval sentence")
+    owners_file = " ".join(read(root, CODEOWNERS).split()).lower()
+    if "currently requires" in owners_file or "required approvals are zero" not in owners_file:
+        problems.append(f"{CODEOWNERS} must say required approvals are zero and no Code Owner review is required, not that the ruleset requires one")
+    if "Tier 2 gate" in " ".join(read(root, DECISIONS).split()):
+        problems.append(f"{DECISIONS} says an ordinary merge goes through 'the Tier 2 gate'; the gate works at the PR's computed tier")
+    runbook = " ".join(read(root, RUNBOOK).split())
+    if "Edit the protected paths" in runbook or "`.github/sensitive-paths.txt` decides the review tier" not in runbook:
+        problems.append(f"{RUNBOOK} must call the CODEOWNERS and rule 3 list the Code Owner list, and say {SENSITIVE} decides the tier")
     policy = " ".join(read(root, POLICY_RECORD).split())
     if "required approvals are zero" not in policy or "required approvals are zero" not in rule_3:
         problems.append(f"{RULES} rule 3 and {POLICY_RECORD} must both say 'required approvals are zero'")
@@ -400,6 +424,42 @@ def revert_rule_4_tier_0_floor(root: Path) -> None:
                  "Markdown-only changes")
 
 
+def revert_rule_4_tier_1_and_2_triggers(root: Path) -> None:
+    replace_once(root, RULES, "Tier 2 is any sensitive path, any deleted or renamed file, or more than 300 changed lines",
+                 "Tier 2 is a risky change")
+
+
+def revert_rule_4_tier_1_reviewer(root: Path) -> None:
+    replace_once(root, RULES, "Tier 1 is any non-Markdown file or more than 50 changed lines: an independent reviewer in a fresh context, of the same vendor as the builder",
+                 "Tier 1 an independent reviewer in a fresh context")
+
+
+def revert_commands_builder_never_posts(root: Path) -> None:
+    replace_once(root, RULES, "the review status that a builder posts only at Tier 0", "the review status a builder never posts")
+
+
+def revert_rule_1_guard_refusal(root: Path) -> None:
+    replace_once(root, RULES, "fix the cause and retry, or leave the merge to the owner when the cause is the owner's (rulesets, settings)",
+                 "leave the merge to the owner")
+
+
+def revert_rule_3_status_description(root: Path) -> None:
+    replace_once(root, RULES, "with the tier and the reviewer's vendor/model named", "with the tier and reviewer named")
+
+
+def revert_codeowners_ruleset_comment(root: Path) -> None:
+    replace_once(root, CODEOWNERS, "# no Code Owner review is required:",
+                 "# The ruleset `protect-main` currently requires review from Code Owners:")
+
+
+def revert_decisions_tier_2_gate(root: Path) -> None:
+    replace_once(root, DECISIONS, "the merge gate at the PR's computed tier", "the Tier 2 gate")
+
+
+def revert_runbook_protected_paths(root: Path) -> None:
+    replace_once(root, RUNBOOK, "`.github/sensitive-paths.txt` decides the review tier", "the tier follows the path list")
+
+
 def revert_rule_1_gate_wording(root: Path) -> None:
     replace_once(root, RULES, "the merge gate (`ci-gate` and `agent-review` at the PR's computed tier)", "the Tier 2 gate")
 
@@ -423,6 +483,14 @@ MUTATIONS = {
     "ci_matrix_version_changes": (
         lambda r: replace_once(r, CI, 'python-version: "3.14"', 'python-version: "3.13"'), "e_ci_job_names"),
     "rule_4_loses_the_tier_0_floor": (revert_rule_4_tier_0_floor, "g_rules_restate_policy"),
+    "rule_4_loses_the_tier_1_and_2_triggers": (revert_rule_4_tier_1_and_2_triggers, "g_rules_restate_policy"),
+    "rule_4_loses_the_tier_1_reviewer": (revert_rule_4_tier_1_reviewer, "g_rules_restate_policy"),
+    "commands_say_a_builder_never_posts_the_status": (revert_commands_builder_never_posts, "g_rules_restate_policy"),
+    "rule_1_loses_the_guard_refusal_wording": (revert_rule_1_guard_refusal, "g_rules_restate_policy"),
+    "rule_3_loses_the_status_description": (revert_rule_3_status_description, "g_rules_restate_policy"),
+    "codeowners_claims_a_code_owner_ruleset": (revert_codeowners_ruleset_comment, "g_rules_restate_policy"),
+    "decisions_names_the_tier_2_gate": (revert_decisions_tier_2_gate, "g_rules_restate_policy"),
+    "runbook_loses_the_sensitive_list_pointer": (revert_runbook_protected_paths, "g_rules_restate_policy"),
     "rule_1_names_the_tier_2_gate": (revert_rule_1_gate_wording, "g_rules_restate_policy"),
     "rule_3_loses_the_sensitive_list_pointer": (revert_rule_3_sensitive_list_pointer, "g_rules_restate_policy"),
     "rule_3_claims_code_owner_review": (revert_rule_3_approval_sentence, "g_rules_restate_policy"),

@@ -56,7 +56,7 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   repository, changing visibility, force-pushing or deleting a protected branch, deleting tags or
   releases, publishing a release, creating or rotating secrets or tokens, changing rulesets or
   organization settings, and deleting data outside git history. An ordinary merge is not irreversible:
-  a merge commit can be reverted, and it stays automated through the Tier 2 gate. Decision records,
+  a merge commit can be reverted, and it stays automated through the merge gate at the PR's computed tier. Decision records,
   `CODEOWNERS`, the harness files and every other tracked file are accepted by merging their PR
   through that gate.
 

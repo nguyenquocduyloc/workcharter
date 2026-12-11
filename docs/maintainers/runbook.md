@@ -69,8 +69,10 @@ never appears. The matrix is safe to change because the ruleset requires `ci-gat
    and `template/.github/workflows/check.yml` together; `tests/test_supported_versions.py` fails if one is missed.
    Release as a breaking change.
 
-## Edit the protected paths
-Adding or removing a harness path is a two-place edit in one PR, because the governance test compares them:
+## Edit the Code Owner list and rule 3
+The path lines of `.github/CODEOWNERS` and the first line of `AGENTS.md` rule 3 are the Code Owner list of harness
+paths. `.github/sensitive-paths.txt` decides the review tier, so a path counts as sensitive only when it is listed there.
+Adding or removing a harness path in the Code Owner list is a two-place edit in one PR, because the governance test compares them:
 1. the path lines of `.github/CODEOWNERS` (a directory needs a directory line, for example `/.github/workflows/`,
    and no separate line for a file inside it);
 2. the first line of `AGENTS.md` rule 3 (keep the list on that one line; do not wrap it).
