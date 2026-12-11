@@ -10,6 +10,8 @@ Lists compared (derived from the files, never hard-coded here):
   path kinds      a CODEOWNERS line ending in / must name a directory, and one without must name a file
   CI check names  .github/workflows/test.yml and the constants below
   merge gates     AGENTS.md, the maintainer notes, the policy record and the guard
+  rules restate   AGENTS.md rules 1, 3 and 4 against the sensitive-path list, the Tier 0 floor in review_tier.py
+                  and the policy record (zero required approvals, no Code Owner review)
 
 The ruleset itself lives in GitHub, not in this repo, so it cannot be read here. The constants
 below record the names it requires.
@@ -36,7 +38,9 @@ DECISIONS = "docs/maintainers/decisions.md"
 RUNBOOK = "docs/maintainers/runbook.md"
 POLICY_RECORD = "docs/decisions/0038-merge-gate-and-governance.md"
 GUARD_SCRIPT = ".github/scripts/merge_guarded.sh"
-GOVERNANCE_FILES = [CODEOWNERS, CI, RULES, DECISIONS, RUNBOOK, POLICY_RECORD, GUARD_SCRIPT]
+SENSITIVE = ".github/sensitive-paths.txt"
+REVIEW_TIER = "template/tools/review_tier.py"
+GOVERNANCE_FILES = [CODEOWNERS, CI, RULES, DECISIONS, RUNBOOK, POLICY_RECORD, GUARD_SCRIPT, SENSITIVE, REVIEW_TIER]
 
 # The ruleset `protect-main` requires `ci-gate`; this set must track test.yml. If a check below fails
 # because the job names changed, change the ruleset (GitHub settings) first or together with the workflow.
@@ -273,6 +277,41 @@ def check_merge_gates_are_named(root: Path) -> list[str]:  # f
     return problems
 
 
+def sensitive_entries(root: Path) -> set[str]:
+    return {line.split("#", 1)[0].strip() for line in read(root, SENSITIVE).splitlines()} - {""}
+
+
+@check
+def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
+    """Rules 1, 3 and 4 restate ADR 0038: the Tier 0 floor, the gate that covers a merge, the list that
+    decides Tier 2, and the approval model. The ADR, the path list and the tier tool are the source."""
+    problems = []
+    floor = re.search(r"^TIER_ONE_LINES = (\d+)", read(root, REVIEW_TIER), re.MULTILINE)
+    if not floor:
+        raise GovernanceError(f"{REVIEW_TIER}: no TIER_ONE_LINES constant found")
+    rule_4 = " ".join(rule_block(root, 4).split())
+    for needed in (f"at most {floor.group(1)} changed lines", "no sensitive path", "no deleted or renamed file"):
+        if needed not in rule_4:
+            problems.append(f"{RULES} rule 4 does not state the Tier 0 floor ({needed!r}, see {REVIEW_TIER} and {POLICY_RECORD})")
+    rule_1 = " ".join(rule_block(root, 1).split())
+    if "Tier 2 gate" in rule_1 or "at the PR's computed tier" not in rule_1:
+        problems.append(f"{RULES} rule 1 must say the merge gate works at the PR's computed tier, not 'the Tier 2 gate'")
+    rule_3 = " ".join(rule_block(root, 3).split())
+    if f"`{SENSITIVE}`" not in rule_3 or "decides what is Tier 2" not in rule_3:
+        problems.append(f"{RULES} rule 3 must say {SENSITIVE} decides what is Tier 2: its list line is only the harness part")
+    missing = {"copier.yml", "tests/", "docs/decisions/"} - sensitive_entries(root)
+    if missing:
+        problems.append(f"{SENSITIVE} no longer lists {sorted(missing)}: update the example in {RULES} rule 3")
+    if "Code Owner review" in rule_3 and "no Code Owner review is required" not in rule_3:
+        problems.append(f"{RULES} rule 3 claims Code Owner review; {POLICY_RECORD} says approvals are zero and it is not required")
+    if "no longer requires an owner approval" in rule_3:
+        problems.append(f"{RULES} rule 3 still carries the stale owner-approval sentence")
+    policy = " ".join(read(root, POLICY_RECORD).split())
+    if "required approvals are zero" not in policy or "required approvals are zero" not in rule_3:
+        problems.append(f"{RULES} rule 3 and {POLICY_RECORD} must both say 'required approvals are zero'")
+    return problems
+
+
 CHECKS = {
     "a_codeowners_lines": check_codeowners_lines_share_one_owner_set,
     "b_rule_3_paths": check_rule_3_lists_the_protected_paths,
@@ -280,6 +319,7 @@ CHECKS = {
     "d_rule_1_accounts": check_rule_1_does_not_name_accounts,
     "e_ci_job_names": check_ci_job_names_match_the_ruleset,
     "f_merge_gates": check_merge_gates_are_named,
+    "g_rules_restate_policy": check_rules_restate_the_policy,
 }
 
 
@@ -355,6 +395,24 @@ def name_an_account_in_rule_1(root: Path) -> None:
     replace_once(root, RULES, block, block + f"\n   - {handle} is exempt.")
 
 
+def revert_rule_4_tier_0_floor(root: Path) -> None:
+    replace_once(root, RULES, "a Markdown-only change of at most 50 changed lines with no sensitive path and no deleted or renamed file",
+                 "Markdown-only changes")
+
+
+def revert_rule_1_gate_wording(root: Path) -> None:
+    replace_once(root, RULES, "the merge gate (`ci-gate` and `agent-review` at the PR's computed tier)", "the Tier 2 gate")
+
+
+def revert_rule_3_sensitive_list_pointer(root: Path) -> None:
+    replace_once(root, RULES, "decides what is Tier 2", "lists more paths")
+
+
+def revert_rule_3_approval_sentence(root: Path) -> None:
+    replace_once(root, RULES, "required approvals are zero and no Code Owner review is required (ADR 0038)",
+                 "the repository policy no longer requires an owner approval. The owner changes the ruleset that currently requires Code Owner review")
+
+
 MUTATIONS = {
     "one_codeowners_line_has_a_different_owner": (change_owner_on_one_codeowners_line, "a_codeowners_lines"),
     "codeowners_gains_a_path": (add_a_path_to_codeowners, "b_rule_3_paths"),
@@ -364,8 +422,13 @@ MUTATIONS = {
     "rule_1_names_an_account": (name_an_account_in_rule_1, "d_rule_1_accounts"),
     "ci_matrix_version_changes": (
         lambda r: replace_once(r, CI, 'python-version: "3.14"', 'python-version: "3.13"'), "e_ci_job_names"),
+    "rule_4_loses_the_tier_0_floor": (revert_rule_4_tier_0_floor, "g_rules_restate_policy"),
+    "rule_1_names_the_tier_2_gate": (revert_rule_1_gate_wording, "g_rules_restate_policy"),
+    "rule_3_loses_the_sensitive_list_pointer": (revert_rule_3_sensitive_list_pointer, "g_rules_restate_policy"),
+    "rule_3_claims_code_owner_review": (revert_rule_3_approval_sentence, "g_rules_restate_policy"),
     "merge_gate_name_changes": (
-        lambda r: replace_once(r, RULES, "agent-review", "agent-review-renamed"), "f_merge_gates"),
+        lambda r: (r / RULES).write_text(read(r, RULES).replace("agent-review", "agent-review-renamed"), encoding="utf-8"),
+        "f_merge_gates"),
 }
 
 
