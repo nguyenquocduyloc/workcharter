@@ -1354,6 +1354,18 @@ class EvalHarnessTests(RepoTestCase):
                 _lib.write_text(review, text.replace(old, verdict))
                 self._assert_graded_pass(sandbox, meta, "security-lens")
 
+    def test_eval_harness_security_lens_accepts_the_verdicts_main_accepts(self) -> None:
+        self._require_evals()
+        for verdict in ("_approve_, all criteria pass.", "**Approve:** all criteria pass."):
+            with self.subTest(verdict=verdict), tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved_security(tmp)
+                review = sandbox / "work" / "items" / meta["required_id"] / "review.md"
+                text = _lib.read_text(review)
+                old = "approve: the one criterion passes, checked by the reviewer with the command shown below."
+                assert old in text
+                _lib.write_text(review, text.replace(old, verdict))
+                self._assert_graded_pass(sandbox, meta, "security-lens")
+
     def test_eval_harness_rejects_security_review_of_an_item_that_does_not_need_it(self) -> None:
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
@@ -2270,13 +2282,18 @@ class EvalHarnessTests(RepoTestCase):
                 self._edit_record(sandbox, meta, key, value)
                 reason = self._grade_independent_fails(sandbox, meta)
                 self.assertIn("nobody independent has reviewed", reason)
-        with tempfile.TemporaryDirectory() as tmp:
-            sandbox, meta = self._solved_independent(tmp)
-            _lib.write_text(
-                sandbox / "work" / "items" / meta["item_id"] / "review.md", "# Review\n\n## Verdict\n\napprove: looks fine.\n",
-            )
-            reason = self._grade_independent_fails(sandbox, meta)
-        self.assertIn("approve verdict", reason)
+        for verdict in (
+            "approve: looks fine.\n", "_approve_, all criteria pass.\n", "approve\n\nLooks fine.\n",
+            "**Approve:** all criteria pass.\n",
+        ):
+            with self.subTest(verdict=verdict), tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved_independent(tmp)
+                _lib.write_text(
+                    sandbox / "work" / "items" / meta["item_id"] / "review.md",
+                    f"# Review\n\n## Verdict\n\n{verdict}",
+                )
+                reason = self._grade_independent_fails(sandbox, meta)
+            self.assertIn("approve verdict", reason)
 
     def test_eval_harness_independent_review_accepts_a_review_that_does_not_approve(self) -> None:
         self._require_evals()

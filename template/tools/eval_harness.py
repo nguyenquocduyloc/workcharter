@@ -384,7 +384,17 @@ not required: the widget is a static label and handles no input.
 None.
 """
 # Local config must not leak in: the fixture's commits have to behave the same on every machine.
-_GIT_ENV = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+_GIT_ENV = {
+    "GIT_CONFIG_GLOBAL": os.devnull,
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_NO_LAZY_FETCH": "1",
+    "GIT_ALLOW_PROTOCOL": "",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_GRAFT_FILE": os.devnull,
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_PAGER": "cat",
+}
 
 
 class FixtureUnavailable(Exception):
@@ -738,11 +748,17 @@ def _clone_sandbox(root: Path, dest: Path) -> Path:
 
 
 def _git(root: Path, *args: str) -> str:
-    """Run git in root and return stdout; raise RuntimeError with git's own message when it fails."""
+    """Run git offline with grader-owned config: no system/global config, lazy fetch or transport; no hooks, fsmonitor, replace refs or grafts."""
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     env.update(_GIT_ENV)
     r = subprocess.run(
-        ["git", "-C", str(root), *args], capture_output=True, text=True, env=env, timeout=60,
+        [
+            "git", "-C", str(root),
+            "-c", f"core.hooksPath={os.devnull}", "-c", "core.fsmonitor=false",
+            "-c", "protocol.allow=never", "-c", "uploadpack.packObjectsHook=", "-c", "core.pager=cat",
+            *args,
+        ],
+        capture_output=True, text=True, env=env, timeout=60,
     )
     if r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} failed: {(r.stderr or r.stdout).strip()[:200]}")
