@@ -313,16 +313,20 @@ def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
         if needed not in rule_4:
             problems.append(f"{RULES} rule 4 does not state this tier clause or trusted-tool rule ({needed!r}, see {REVIEW_TIER} and {POLICY_RECORD})")
     commands = " ".join(read(root, RULES).split())
-    if "a builder never posts" in commands or "posts only at Tier 0" not in commands:
-        problems.append(f"{RULES} must say a builder posts the review status only at Tier 0, not that it never posts it")
+    if "a builder never posts" in commands or "The reviewer posts that status (a builder only at Tier 0)" not in commands:
+        problems.append(f"{RULES} must say the reviewer posts the review status and a builder only at Tier 0, not that a builder posts it or never does")
     rule_1 = " ".join(rule_block(root, 1).split())
     if "Tier 2 gate" in rule_1 or "at the PR's computed tier" not in rule_1:
         problems.append(f"{RULES} rule 1 must say the merge gate works at the PR's computed tier, not 'the Tier 2 gate'")
-    if "fix the cause and retry" not in rule_1 or "when the cause is the owner's" not in rule_1:
-        problems.append(f"{RULES} rule 1 must follow the runbook on a refused guard: fix the cause and retry, or leave it to the owner when the cause is the owner's")
+    if ("when the guard refuses (exit 2), fix the cause and retry" not in rule_1 or "when the cause is the owner's" not in rule_1
+            or "On any other non-zero exit, do not retry blindly" not in rule_1):
+        problems.append(f"{RULES} rule 1 must follow the runbook on the guard: on a refusal (exit 2) fix the cause and retry, or leave it to the owner "
+                        "when the cause is the owner's; on any other non-zero exit do not retry blindly")
     rule_3 = " ".join(rule_block(root, 3).split())
-    if f"`{SENSITIVE}`" not in rule_3 or "decides what is Tier 2" not in rule_3:
-        problems.append(f"{RULES} rule 3 must say {SENSITIVE} decides what is Tier 2: its list line is only the harness part")
+    if f"`{SENSITIVE}`" not in rule_3 or "decides which paths are sensitive" not in rule_3 or "decides what is Tier 2" in rule_3:
+        problems.append(f"{RULES} rule 3 must say {SENSITIVE} decides which paths are sensitive, not what is Tier 2: its list line is only the harness part")
+    if "deleted or renamed files, binary files and size (rule 4)" not in rule_3:
+        problems.append(f"{RULES} rule 3 must say the tier also follows deleted or renamed files, binary files and size (rule 4)")
     missing = {"copier.yml", "tests/", "docs/decisions/"} - sensitive_entries(root)
     if missing:
         problems.append(f"{SENSITIVE} no longer lists {sorted(missing)}: update the example in {RULES} rule 3")
@@ -338,8 +342,15 @@ def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
     if "Tier 2 gate" in " ".join(read(root, DECISIONS).split()):
         problems.append(f"{DECISIONS} says an ordinary merge goes through 'the Tier 2 gate'; the gate works at the PR's computed tier")
     runbook = " ".join(read(root, RUNBOOK).split())
-    if "Edit the protected paths" in runbook or "`.github/sensitive-paths.txt` decides the review tier" not in runbook:
-        problems.append(f"{RUNBOOK} must call the CODEOWNERS and rule 3 list the Code Owner list, and say {SENSITIVE} decides the tier")
+    if "Edit the protected paths" in runbook or "`.github/sensitive-paths.txt` decides which paths are sensitive" not in runbook \
+            or "decides the review tier" in runbook:
+        problems.append(f"{RUNBOOK} must call the CODEOWNERS and rule 3 list the Code Owner list, and say {SENSITIVE} decides which paths are sensitive, not the tier")
+    if "The tier also follows deleted or renamed files, binary files and size" not in runbook:
+        problems.append(f"{RUNBOOK} must say the tier also follows deleted or renamed files, binary files and size, not only the path list")
+    if "touches three places" not in runbook or "3. `.github/sensitive-paths.txt`: a harness path must match an entry there" not in runbook:
+        problems.append(f"{RUNBOOK} must list {SENSITIVE} as the third place to edit for a harness path, and say no test checks it")
+    if "from the main checkout on the default branch, so it uses the default branch's copies" not in runbook:
+        problems.append(f"{RUNBOOK} must say the review-tier command runs from the main checkout on the default branch, as rule 4 requires")
     if "only when it matches an entry in that file" not in runbook:
         problems.append(f"{RUNBOOK} must say a path is sensitive when it matches an entry (a prefix or a pattern) in {SENSITIVE}, not only when listed by name")
     policy = " ".join(read(root, POLICY_RECORD).split())
@@ -474,13 +485,26 @@ def runbook_lists_paths_by_name_only(root: Path) -> None:
     replace_once(root, RUNBOOK, "only when it matches an\nentry in that file (a directory prefix, an exact path or a pattern)", "only when it is listed there")
 
 
-def revert_commands_builder_never_posts(root: Path) -> None:
-    replace_once(root, RULES, "the review status that a builder posts only at Tier 0", "the review status a builder never posts")
+def revert_commands_tie_status_to_builder(root: Path) -> None:
+    replace_once(root, RULES, "The reviewer posts that status (a builder only at Tier 0)", "A builder posts that status only at Tier 0")
+
+
+def revert_commands_builder_posts(root: Path) -> None:
+    replace_once(root, RULES, "which also waits for the review status. The reviewer posts that status (a builder only at Tier 0).",
+                 "which also waits for the review status a builder never posts.")
 
 
 def revert_rule_1_guard_refusal(root: Path) -> None:
     replace_once(root, RULES, "fix the cause and retry, or leave the merge to the owner when the cause is the owner's (rulesets, settings)",
                  "leave the merge to the owner")
+
+
+def revert_rule_1_exit_2(root: Path) -> None:
+    replace_once(root, RULES, "when the guard refuses (exit 2),", "when the guard refuses,")
+
+
+def revert_rule_1_other_exits(root: Path) -> None:
+    replace_once(root, RULES, " On any other non-zero exit, do not retry blindly: follow the runbook's Merge section.", "")
 
 
 def revert_rule_3_status_description(root: Path) -> None:
@@ -497,7 +521,7 @@ def revert_decisions_tier_2_gate(root: Path) -> None:
 
 
 def revert_runbook_protected_paths(root: Path) -> None:
-    replace_once(root, RUNBOOK, "`.github/sensitive-paths.txt` decides the review tier", "the tier follows the path list")
+    replace_once(root, RUNBOOK, "`.github/sensitive-paths.txt` decides which paths are sensitive", "`.github/sensitive-paths.txt` decides the review tier")
 
 
 def revert_rule_1_gate_wording(root: Path) -> None:
@@ -505,7 +529,24 @@ def revert_rule_1_gate_wording(root: Path) -> None:
 
 
 def revert_rule_3_sensitive_list_pointer(root: Path) -> None:
-    replace_once(root, RULES, "decides what is Tier 2", "lists more paths")
+    replace_once(root, RULES, "decides which paths are sensitive", "decides what is Tier 2")
+
+
+def revert_rule_3_tier_follows_more(root: Path) -> None:
+    replace_once(root, RULES, " The tier also follows deleted or renamed files, binary files and size (rule 4).", "")
+
+
+def revert_runbook_tier_follows_more(root: Path) -> None:
+    replace_once(root, RUNBOOK, " The tier also follows deleted or renamed files,\nbinary files and size (see Merge).", "")
+
+
+def revert_runbook_two_place_edit(root: Path) -> None:
+    replace_once(root, RUNBOOK, "touches three places in one PR. The governance test compares the first two; no test\nchecks the third:",
+                 "is a two-place edit in one PR, because the governance test compares them:")
+
+
+def revert_runbook_tier_command_location(root: Path) -> None:
+    replace_once(root, RUNBOOK, ", from the main checkout on the\ndefault branch, so it uses the default branch's copies of the tool and the path list:", ":")
 
 
 def revert_rule_3_approval_sentence(root: Path) -> None:
@@ -532,8 +573,15 @@ MUTATIONS = {
     "rule_4_drops_the_trusted_tool_copies": (drop_rule_4_trusted_tool_copies, "g_rules_restate_policy"),
     "codeowners_requires_code_owner_review": (require_code_owner_review_in_codeowners, "g_rules_restate_policy"),
     "runbook_says_sensitive_means_listed_by_name": (runbook_lists_paths_by_name_only, "g_rules_restate_policy"),
-    "commands_say_a_builder_never_posts_the_status": (revert_commands_builder_never_posts, "g_rules_restate_policy"),
+    "commands_tie_the_status_to_the_builder": (revert_commands_tie_status_to_builder, "g_rules_restate_policy"),
+    "commands_say_a_builder_posts_the_status": (revert_commands_builder_posts, "g_rules_restate_policy"),
     "rule_1_loses_the_guard_refusal_wording": (revert_rule_1_guard_refusal, "g_rules_restate_policy"),
+    "rule_1_loses_the_exit_2_wording": (revert_rule_1_exit_2, "g_rules_restate_policy"),
+    "rule_1_loses_the_other_exit_wording": (revert_rule_1_other_exits, "g_rules_restate_policy"),
+    "rule_3_loses_the_other_tier_inputs": (revert_rule_3_tier_follows_more, "g_rules_restate_policy"),
+    "runbook_loses_the_other_tier_inputs": (revert_runbook_tier_follows_more, "g_rules_restate_policy"),
+    "runbook_calls_the_edit_two_place": (revert_runbook_two_place_edit, "g_rules_restate_policy"),
+    "runbook_loses_the_tier_command_location": (revert_runbook_tier_command_location, "g_rules_restate_policy"),
     "rule_3_loses_the_status_description": (revert_rule_3_status_description, "g_rules_restate_policy"),
     "codeowners_claims_a_code_owner_ruleset": (revert_codeowners_ruleset_comment, "g_rules_restate_policy"),
     "decisions_names_the_tier_2_gate": (revert_decisions_tier_2_gate, "g_rules_restate_policy"),
