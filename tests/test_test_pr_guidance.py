@@ -158,28 +158,71 @@ def test_both_pull_request_templates_keep_every_existing_section_and_checklist_i
 
 # --- the maintainer backlog ----------------------------------------------------------------------
 
+def backlog_entries(text):
+    """(name, body) per entry: each `###` entry under a grouping `##`, else the `##` entry itself."""
+    entries = []
+    for heading in re.findall(r"^## (.+)$", text, re.M):
+        body = section(text, heading)
+        subs = re.split(r"^### (.+)$", body, flags=re.M)
+        if len(subs) > 1:
+            entries += [(f"{heading} / {subs[n]}", subs[n + 1]) for n in range(1, len(subs), 2)]
+        else:
+            entries.append((heading, body))
+    return entries
+
+
 def test_every_backlog_entry_has_the_problem_why_and_first_step_fields():
     text = read(BACKLOG)
-    headings = re.findall(r"^## (.+)$", text, re.M)
-    assert len(headings) >= 6, headings  # M8, M4 and the four follow-up areas
-    for heading in headings:
-        body = section(text, heading)
+    entries = backlog_entries(text)
+    assert len(entries) >= 10, [name for name, _ in entries]
+    for name, body in entries:
         for field in ("**Problem.**", "**Why it matters.**", "**First step.**"):
-            assert field in body, (heading, field)
-        assert len(body.split()) >= 30, heading
+            assert field in body, (name, field)
+        assert len(body.split()) >= 30, name
+
+
+def test_the_backlog_groups_work_before_launch_and_after_v1_0_0():
+    text = read(BACKLOG)
+    before = section(text, "Before launch")
+    after = section(text, "After v1.0.0")
+    for heading in ("Standalone skills mirror and the research fallback",
+                    "Fix ADR 0035 before the port",
+                    "Fix ADR 0038 before the port",
+                    "Collaborators only on the new organization's repositories at creation",
+                    "The issue-reader rule",
+                    "Restore a word budget for the always-loaded advisor set"):
+        assert f"### {heading}" in before, heading
+    for heading in ("M4: Token and cost observability", "Onboarding for people with little",
+                    "M8: Secrets hardening for agent merges"):
+        assert f"### {heading}" in after, heading
+        assert f"### {heading}" not in before, heading
 
 
 def test_the_backlog_covers_every_open_follow_up_area():
     text = flat(read(BACKLOG)).lower()
-    for phrase in ("outcome", "outcome picture", "upgrade suggestion",
-                   "escalation.md", "work/research/", "standalone",
-                   "escalation-discipline", "ambiguous-directive", "worth-and-pushback",
-                   "item-flow-close", "security-lens",
-                   "advisor/worth-eval", "#62", "agent-aecdd8fe821016bb1",
-                   "floors", "requirements-dev.txt"):
+    for phrase in ("escalation.md", "work/research/", "standalone",
+                   "structured outcome", "ambiguous-directive", "agent-merge-gate", "no-grant",
+                   "item-flow-close", "advisor/item-flow-close-full", "--runner-agent", "security-lens",
+                   "about 300", "organization settings", "collaborators only", "read-only tools",
+                   "5,900 words", "github app", "fine-grained token"):
         assert phrase in text, phrase
     ignored_plan_folder = "work/" + "plans/"
     assert ignored_plan_folder not in text, "the backlog must not point at a git-ignored advisor plan"
+
+
+def test_the_backlog_puts_the_structured_outcome_root_cause_first():
+    body = section(read(BACKLOG), "Tighten the golden graders and ship the missing tasks")
+    lines = [line for line in body.splitlines() if line.startswith("- ")]
+    assert lines and "structured outcome" in lines[0].lower(), lines[:1]
+
+
+def test_the_backlog_does_not_keep_shipped_or_dropped_entries():
+    text = flat(read(BACKLOG)).lower()
+    for gone in ("advisor/worth-eval", "#62", "agent-aecdd8fe821016bb1", "floors", "requirements-dev.txt",
+                 "post-v0.6.0 repository housekeeping", "minor review findings left open",
+                 "per-major decision rule", "decision follow-ups found during consolidation",
+                 "advisor harness follow-ups after adr 0029", "release-notes/v0.6.0"):
+        assert gone not in text, gone
 
 
 def test_the_backlog_does_not_reopen_closed_or_expired_items():
