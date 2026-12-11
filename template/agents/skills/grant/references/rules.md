@@ -34,9 +34,11 @@ Neither `grant` nor `grant-authority` ever lifts these six boundaries:
 1. **Changing rulesets, branch protection or repository settings.**
 2. **Reading, creating or moving secrets or credentials.**
 3. **Force-push or history rewrite.**
-4. **Deleting a repository, branches or releases.**
+4. **Deleting a repository, a release, or any branch whose commits are not all on the default branch.** One deletion is not covered by this item: deleting the head branch of a pull request that the run itself opened (including the merge guard's automatic deletion and removing its local worktree and local branch) after a guarded merge has put every commit of that branch on the default branch.
 5. **Spending money** (forbids any new payment, purchase, plan change, or pay-per-use charge beyond prepaid or subscribed capacity).
 6. **Harm outside the project** (to third parties, against the law, or exposing a secret).
+
+The never-list also governs indirect side effects: an operation that would delete anything else is denied. Settings are never changed, and the merge guard is never bypassed, to make a step possible.
 
 ### Mechanical controls over prompt text
 
