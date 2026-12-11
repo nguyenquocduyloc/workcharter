@@ -206,6 +206,11 @@ is part of the `github` module and takes effect only if a generated project's ow
 
 ## Release
 
+Before any work on `v1.0.0`, an agent reads the "Before launch" section of the [backlog](backlog.md) and
+reports each entry to the owner as done, open or deferred, with its first step. The `v1.0.0` work starts
+only after the owner answers that report: the open entries are done first, or the owner defers them in
+writing.
+
 1. Follow [ADR 0040](../decisions/0040-releases-and-versions.md). The owner authorizes
    the release after the required checks and golden eval evidence are accounted for. Verify that all PRs to
    ship are merged and required checks passed on the exact `main` commit to be tagged. Record the golden
