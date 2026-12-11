@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ("grant", "grant-authority")
 PROTOCOL = "template/agents/protocols/escalation.md"
 ADVISOR_ROLE = "template/agents/roles/advisor/ROLE.md"
+MERGE_WORK = "template/agents/skills/merge-work/SKILL.md"
+ORCHESTRATOR_ROLE = "template/agents/roles/orchestrator/ROLE.md.jinja"
 ADR_0042 = "docs/decisions/0042-asking-and-authority.md"
 ADR_0041_OLD = "docs/decisions/0041-asking-and-authority.md"
 ADR_0041_SUPERSEDED = "docs/decisions/superseded/0041-asking-and-authority.md"
@@ -125,8 +127,9 @@ def check_never_list(rules_md: str) -> None:
             r"merge once that merge has put all of the branch's commits on the default branch \(including the "
             r"merge guard's automatic deletion and deleting its local branch ref\)\. A branch belonging to "
             r"anyone else is never deleted, even if fully merged\. Removing a local worktree is not part of the "
-            r"exception: the run never removes a worktree and lists worktrees in the report for the user to "
-            r"clean up\.$",
+            r"exception: a run removes only a temporary worktree that a recipe creates and removes within the "
+            r"same step, never any other worktree \(including the item's worktree\), and lists those worktrees "
+            r"in the report for the user to clean up\.$",
         ),
         (
             5,
@@ -241,8 +244,8 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
     assert_unconditional(actors, f"{name} review actors rule")
     has(
         actors,
-        r"neither skill covers a forge approval or posting a review status \(the `agent-review` status\)\. "
-        r"Those stay with the designated reviewer, as the review protocol and merge policy say\. "
+        r"the agent reviewer posts its `agent-review` status, and a forge approval stays with the authorized "
+        r"human; neither skill covers a forge approval or takes over the reviewer's status\. "
         r"The owner's consent to a merge under the `owner` policy is not a forge approval\.$",
     )
 
@@ -262,6 +265,13 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
     ceiling = line_matching(scope, r"cannot tell whether the invoker is the owner")
     assert_unconditional(ceiling, f"{name} unknown-invoker rule")
     if name == "grant-authority":
+        collaborator = line_matching(scope, r"^\s*-\s+A \*\*collaborator\*\*")
+        assert_unconditional(collaborator, "Collaborator rule")
+        has(
+            collaborator,
+            r"may invoke `grant-authority` only for authority that collaborator holds, never for owner-reserved "
+            r"actions \(which is why this skill is not named after the owner\)\.$",
+        )
         owner_line = line_matching(scope, r"^\s*-\s+\*\*Owner-reserved actions\*\*")
         assert_unconditional(owner_line, "Owner-reserved actions rule")
         assert "approval" not in owner_line.lower(), f"owner-reserved rule must not list approvals: {owner_line}"
@@ -271,6 +281,10 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
         assert "approval" not in skill_owner.lower(), skill_owner
         for label, text in (("SKILL.md", skill_md), ("references/rules.md", rules_md)):
             assert not re.search(r"\bapprovals\b", text, re.I), f"grant-authority {label} must not list approvals"
+
+    verify = line_matching(section(skill_md, "Verify"), r"^\s*-\s+No branch was deleted")
+    assert_unconditional(verify, f"{name} SKILL.md branch and worktree check")
+    has(verify, r"no worktree was removed except a recipe's own temporary one, and every text-only part")
 
     queue_value = '`--recommended "none: grant question, default deny"`'
     unexp = section(rules_md, "Unexpected cases during the run")
@@ -510,6 +524,7 @@ def _owner_only_lines(skill_md: str, rules_md: str, name: str) -> list[tuple[str
     lines = [("rules", "unknown invoker is a collaborator", line_matching(rules_md, r"cannot tell whether the invoker is the owner"))]
     if name == "grant-authority":
         lines.append(("rules", "owner-reserved actions", line_matching(rules_md, r"^\s*-\s+\*\*Owner-reserved actions\*\*")))
+        lines.append(("rules", "collaborator clause", line_matching(rules_md, r"^\s*-\s+A \*\*collaborator\*\*")))
         lines.append(("skill", "owner-reserved actions", line_matching(skill_md, r"owner-reserved actions can be granted only by the owner")))
     return lines
 
@@ -528,8 +543,16 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
          "the exact head branch of a pull request that this run opened", "any merged branch"),
         ("item 4 narrowed to unmerged branches", "rules",
          "Deleting a repository, a release, or any branch.", "Deleting a repository, a release, or any unmerged branch."),
-        ("the run removes worktrees", "rules",
-         "the run never removes a worktree and lists", "the run removes the worktree and lists"),
+        ("the run removes any worktree", "rules",
+         "never any other worktree (including the item's worktree), and lists",
+         "and any other worktree (including the item's worktree), and lists"),
+        ("the run removes only the item's worktree", "rules",
+         "a run removes only a temporary worktree that a recipe creates and removes within the same step",
+         "a run removes only the item's worktree"),
+        ("a recipe's temporary worktree outlives its step", "rules",
+         "creates and removes within the same step", "creates"),
+        ("the worktree rule dropped from the steps check", "skill",
+         "no worktree was removed except a recipe's own temporary one", "worktrees were removed"),
         ("revoking dropped from the secrets item", "rules",
          "disabling, revoking or deleting", "disabling or deleting"),
         ("changing dropped from the secrets item", "rules",
@@ -541,9 +564,13 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
          "never takes over the reviewer's duties", "takes over the reviewer's duties"),
         ("the session takes over the reviewer's duties", "skill",
          "never takes over the reviewer's duties", "takes over the reviewer's duties"),
-        ("a review status is covered", "rules",
-         "neither skill covers a forge approval or posting a review status",
-         "either skill may cover a forge approval or posting a review status"),
+        ("a forge approval is covered", "rules",
+         "neither skill covers a forge approval or takes over the reviewer's status",
+         "either skill may cover a forge approval or take over the reviewer's status"),
+        ("the agent reviewer approves on the forge", "rules",
+         "a forge approval stays with the authorized human", "a forge approval stays with the agent reviewer"),
+        ("the reviewer does not post its status", "rules",
+         "the agent reviewer posts its `agent-review` status, and", "the session posts the `agent-review` status, and"),
         ("queue value emptied", "rules",
          '`--recommended "none: grant question, default deny"`', '`--recommended ""`'),
         ("queue value dropped from the steps", "skill",
@@ -562,6 +589,8 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
         ]
     else:
         muts += [
+            ("collaborator may request owner-reserved actions", "rules",
+             "never for owner-reserved actions", "never for owner-reserved actions unless a collaborator requests them"),
             ("owner-reserved actions list approvals", "rules",
              "(such as merging named pull requests under the `owner` policy)",
              "(such as merging named pull requests under the `owner` policy, or owner-only approvals)"),
@@ -631,10 +660,14 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"deleting a repository, a release, or any branch \(one deletion is not covered",
         r"deleting the exact head branch of a pull request that this run opened.*all of the branch's commits on the default branch",
         r"a branch belonging to anyone else is never deleted, even if fully merged",
-        r"the run never removes a worktree and lists worktrees in the report for the user to clean up",
+        r"a run removes only a temporary worktree that a recipe creates and removes within the same step, never any "
+        r"other worktree, including the item's worktree, and lists those worktrees in the report for the user to "
+        r"clean up; under a grant run the item worktree is kept and reported instead of removed after the merge",
         r"reading, creating, changing, moving, disabling, revoking or deleting secrets or credentials",
         r"permission settings alone are never enough.*unclear the action is denied and queued",
-        r"neither skill covers a forge approval or posting a review status.*owner's consent to a merge under the `owner` policy is not a forge approval",
+        r"agent reviewer posts its `agent-review` status, and a forge approval stays with the authorized human; "
+        r"neither skill covers a forge approval or takes over the reviewer's status.*owner's consent to a merge "
+        r"under the `owner` policy is not a forge approval",
         r"invoking session runs only the actions that need this session's grant",
         r'--recommended "none: grant question, default deny".*default "not granted"',
         r"per part and target as `enforced by <control> for <targets>`.*held by text only.*verified for the credentials the run actually uses",
@@ -735,3 +768,51 @@ def test_a_grant_question_round_trips_through_the_queue_tool_and_check(default_p
     assert empty.returncode == 0, empty.stdout + empty.stderr
     rejected = run("tools/check.py", "--strict")
     assert rejected.returncode != 0, "check.py must reject a queue entry whose recommended value is empty"
+
+
+def check_merge_work_permission_question(text: str) -> None:
+    """A merge that stops for a permission that was not granted queues a neutral grant question."""
+    steps = text
+    scope = line_matching(steps, r"^3\.\s+\*\*Scope\.\*\*")
+    has(scope, r"`owner`: merge only if the owner approved that specific change.*otherwise stop \(step 7, as a grant question\)")
+    stop = line_matching(steps, r"^7\.\s+\*\*Stop and ask\*\*")
+    has(
+        stop,
+        r"When the stop is a permission that was not granted \(no owner grant, or a change the owner did not approve\), "
+        r"the queued question is a grant question: use `--recommended \"none: grant question, default deny\"` and "
+        r"`--if-no-answer \"not granted\"` instead of the values above, and still supply the case-specific `--cost`\.",
+    )
+    assert stop.index("--recommended \"<your pick>\"") < stop.index("When the stop is a permission"), stop
+
+
+def test_merge_work_routes_a_permission_stop_through_the_grant_question():
+    text = read(MERGE_WORK)
+    check_merge_work_permission_question(text)
+    for old, new in (
+        ('`--recommended "none: grant question, default deny"` and', '`--recommended "<your pick>"` and'),
+        ('`--if-no-answer "not granted"` instead', '`--if-no-answer "nothing is merged"` instead'),
+        ("still supply the case-specific `--cost`", "leave out the cost"),
+        ("otherwise stop (step 7, as a grant question)", "otherwise stop (step 7)"),
+    ):
+        assert old in text, old
+        with pytest.raises(AssertionError):
+            check_merge_work_permission_question(text.replace(old, new, 1))
+
+
+def test_generated_project_keeps_the_item_worktree_and_scopes_the_grant_charter(default_project):
+    protocol = (default_project / "agents" / "protocols" / "parallel-work.md").read_text(encoding="utf-8")
+    has(protocol, r"Remove the sibling worktree when the item is `done` or `canceled`.*Under a `grant` or `grant-authority` run, keep it and list it in the run's report instead\.")
+    merge_work = (default_project / "agents" / "skills" / "merge-work" / "SKILL.md").read_text(encoding="utf-8")
+    check_merge_work_permission_question(merge_work)
+
+    charter = (default_project / "agents" / "roles" / "orchestrator" / "ROLE.md").read_text(encoding="utf-8")
+    assert "merge_policy: owner" in (default_project / ".copier-answers.yml").read_text(encoding="utf-8")
+    has(
+        charter,
+        r"only with the owner's merge grant \(`merge-work`\)\. A merge grant is the owner's own words, in the "
+        r"session or in a record they wrote.*a grant is never relayed.*Any other action on shared state follows "
+        r"rule 8 in `AGENTS\.md`\.",
+    )
+    assert "A grant is the owner's own words" not in flat(charter)
+    rule8 = line_matching((default_project / "AGENTS.md").read_text(encoding="utf-8"), r"^8\. Merge policy")
+    has(rule8, r"Other shared-state actions need that grant, or a collaborator's grant through `grant-authority`")
