@@ -6,26 +6,26 @@ metadata:
 ---
 # Grant authority
 
-Use this skill when the invoker wants to hand the advisor's session everything `grant` covers plus specific higher-level actions named one by one from a confirmed plan — including for an unattended run (for example overnight). The invoker can hand over only authority the invoker holds; owner-reserved actions can be granted only by the owner (a collaborator may invoke this skill for authority they hold, never for owner-reserved actions). Full rules, the fixed never-list, caps and the report format live in [rules](references/rules.md).
+Use this skill when the invoker (the owner or a collaborator) wants to hand the invoking session — in a workcharter project, the advisor's session — everything `grant` covers plus specific higher-level actions named one by one from a confirmed plan, including for an unattended run (for example overnight). The invoker can hand over only authority the invoker holds; owner-reserved actions can be granted only by the owner (if the session cannot tell whether the invoker is the owner, treat them as a collaborator and deny and queue owner-reserved actions for the owner). Full rules, the fixed never-list, caps and the report format live in [rules](references/rules.md).
 
 ## Steps
 
 1. Verify a confirmed plan exists (in a workcharter project, an advisor plan in `work/plans/` with status `confirmed`; a `draft` plan is not a grant). Extract the candidate higher-level actions from that plan.
-2. Grill the invoker ([rules](references/rules.md)). Every grant question defaults to deny and carries no recommendation. Ask the higher-level actions as one multi-select list taken from the confirmed plan, with none preselected; no answer means none granted. For each selected action, verify the invoker holds that authority (owner-reserved actions require the owner) and set its exact scope and expiry.
-3. Set the run's overall expiry, optional unattended end time and caps (time, pull requests, fix loops, spend on already-paid services), and which never-list items the harness enforces mechanically versus by text only.
-4. Restate the full grant (each named action with its scope and expiry, caps, never-list enforcement status) and wait for the invoker's explicit confirmation verbatim before starting.
-5. Execute within the confirmed grant. Keep the grant in the advisor's own session: never relay it to delegates. Delegates build and hand back; this session runs every named granted action (and follows the merge policy and merge guard in a workcharter project when they apply).
-6. Handle unexpected cases by [rules](references/rules.md): reversible cases — decide, log the decision and reason, continue; irreversible cases or any action the grant did not name — deny it (do not perform it), queue the question (`work/HUMAN.md` in a workcharter project, or the report's queued questions standalone), continue with other work.
-7. Stop immediately at the first cap reached, at expiry (or the unattended end time), on "stop", or when the session ends. Write the morning report ([rules](references/rules.md)).
+2. Grill the invoker in this session ([rules](references/rules.md)). Every grant question defaults to deny and carries no recommendation. Ask the higher-level actions as one multi-select question split into lists of at most 6 options each, with none preselected; no answer means nothing is granted. For each selected action, verify the invoker holds that authority (treat unknown identity as collaborator; owner-reserved actions require the owner) and set its exact scope and expiry.
+3. Set the run's overall expiry, optional unattended end time and caps (time, distinct pull requests opened, fix loops, spend on prepaid or subscribed capacity), and list every never-list item as `enforced by <control>` or `held by text only`.
+4. Restate the full grant (each named action with its single-use scope and expiry, caps, and the never-list control table) and wait for the invoker's explicit confirmation verbatim in this session before starting. Do not start before the invoker confirms the never-list control list; a written record, PR approval or queue answer never starts, extends or renews this grant.
+5. Execute within the confirmed grant. The session the invoker started this skill in holds the grant (in a workcharter project, the advisor's session) and never relays it to delegates. Delegates build and hand back; this session runs every named granted action (and follows the merge policy and merge guard in a workcharter project when they apply). Once an action's named scope is done, it is used up and never reused for other targets.
+6. Handle unexpected cases by [rules](references/rules.md): a reversible choice of how to do the granted work or a named action — decide, log the decision and reason, continue; an irreversible choice, goal/scope ambiguity, or any new action the grant did not name (even if reversible; unnamed wins) — deny it (do not perform it), ask in chat (attended) or queue the question (unattended), continue with other work.
+7. Stop immediately at the earliest of expiry, end time, first cap reached, "stop", or session end (never reused by a later session). Write the morning report ([rules](references/rules.md)).
 
 ## Verify
 
-- Every granted higher-level action came from the confirmed plan, was selected from an unpreselected default-deny list with no recommendation, carries an explicit scope and expiry, and stayed within the invoker's own authority.
+- Every granted higher-level action came from the confirmed plan, was selected from unpreselected default-deny lists (at most 6 options each) with no recommendation, stayed within the invoker's authority and single-use scope, and the invoker confirmed the never-list control list in-session before the run started.
 - No never-list item was crossed, no authority was relayed to a delegate, and every unexpected reversible decision was logged.
 - The report lists completed work with evidence, advisor decisions, queued questions, next steps, and every never-list item held by text only.
 
 ## Stop and ask
 
-- No confirmed plan exists, or the invoker tries to grant authority they do not hold (including a collaborator attempting to grant an owner-reserved action).
+- No confirmed plan exists, or the invoker tries to grant authority they do not hold (including a collaborator or unverified invoker attempting to grant an owner-reserved action).
 - A never-list boundary is reached: refuse unconditionally.
-- An irreversible unexpected case or an unnamed action arises: deny, queue the question, and keep working on independent tasks.
+- An irreversible case, goal/scope ambiguity or an unnamed action (even if reversible) arises: deny, ask in chat (attended) or queue (unattended), and keep working on independent tasks.

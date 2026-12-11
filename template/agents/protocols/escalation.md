@@ -15,7 +15,7 @@ To ask is to put the question to the human in chat, in their session. The adviso
 
 ## Ambiguous directives: always ask
 
-This section outranks every "ask rarely" and "decide and move on" line in this repo.
+This section outranks every "ask rarely" and "decide and move on" line in this repo. One bounded exception: inside work a `grant` or `grant-authority` run covers, a reversible choice of how to do that work (including a choice between readings of a detail) is decided and logged; the goal, the scope or a new action is never decided that way and is asked in chat (attended) or queued (unattended).
 
 A directive is ambiguous when any of these is true:
 
@@ -86,7 +86,7 @@ Recording an answer: the human's words go in unchanged wherever recorded. The on
 - **Costly or risky**: spends money, touches production, credentials or personal data, or changes access.
 - **A scope or goal change**: the work would now do something the brief did not ask for.
 - **A conflict**: two accepted ADRs disagree, or the request contradicts one.
-- **A decision the human must accept**: a significant, costly or irreversible ADR (see `record-decision`), approving a pull request under the `owner` merge policy, changing branch protection, or accepting a security risk. Ask (see "Who asks the human"; the queue records it).
+- **A decision the human must accept**: a significant, costly or irreversible ADR (see `record-decision`), approving a pull request under the `owner` merge policy (unless named by the owner in `grant-authority` within its scope and expiry), changing branch protection, or accepting a security risk. Ask (see "Who asks the human"; the queue records it).
 
 Do **not** ask about reversible, low-cost choices inside your role that nobody spoke about. Decide, record it in the pull request description ("Decisions made") or, for the advisor, under "Advisor-decided", and move on. This covers your own choices, never what the human said.
 
@@ -111,7 +111,7 @@ python3 tools/question.py ask "Short title" --asked-by <role> \
   --options "A; B; C" --item <item-id>
 ```
 
-A good question can be answered with one word. It always has a recommendation (a leaning, for a clarifying question), a default, and a cost of being wrong. For anything irreversible, the default is "nothing changes"; for an ambiguous directive it is "that part is not done". It goes into `work/HUMAN.md` when no human-facing session is in its chain, and the human-facing asker records a risky decision there even when it asks in chat. The advisor reads the open entries at the start of every session and asks them in chat.
+A good question can be answered with one word. It always has a recommendation (a leaning, for a clarifying question), a default, and a cost of being wrong — except a grant question (asking permission for an action under `grant` or `grant-authority`), which defaults to deny with no recommendation. For anything irreversible, the default is "nothing changes"; for an ambiguous directive it is "that part is not done". It goes into `work/HUMAN.md` when no human-facing session is in its chain, and the human-facing asker records a risky decision there even when it asks in chat. The advisor reads the open entries at the start of every session and asks them in chat.
 
 If the human raised a listed decision in chat, reply there in one line: the question id, that nothing was done, and what you are doing meanwhile.
 
@@ -132,7 +132,7 @@ A grant is the human's own words, in the session or in a record the human wrote 
 3. A grant given in a session ends when the action is done, on "stop", or when that session ends. A record the human wrote, such as an approval on the pull request, stays readable: a later session rereads it and checks that it still covers the exact head. A summary is not the human's words: reread them, or ask again. On "stop", halt and record what was and was not done.
 4. A pre-authorized merge never covers an irreversible, costly or risky action, or a decision the human must accept. Merging follows `merge-work`.
 
-A wider, time-bound grant (including an unattended run) is given only through the `grant` or `grant-authority` skill, under its rules (scope, expiry or cap, decision log and fixed never-list): it stays in the advisor's session and is never relayed (rules 2 and 3 hold, ending at expiry, first cap, "stop" or session end). Rule 1 still holds for any other grant.
+A wider, time-bound grant (including an unattended run) is given only in the session, in the invoker's own words, through the `grant` or `grant-authority` skill under its rules (scope, expiry or cap, decision log, fixed never-list); a written record, PR approval or queue answer never starts, extends or renews one (the written-record rule above stays for ordinary grants only). It stays in the invoking session (the advisor's session), is never relayed, ends at the earliest of expiry, end time, first cap, "stop" or session end (rules 2 and 3 hold), and is never reused by a later session. Rule 1 still holds for any other grant.
 
 ## Never
 

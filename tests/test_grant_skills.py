@@ -84,7 +84,7 @@ def test_each_skill_contains_every_never_list_item_and_mechanical_controls():
         r"reading, creating or moving secrets or credentials",
         r"force-push or history rewrite",
         r"deleting a repository, branches or releases",
-        r"spending money.*forbids any new payment, purchase or plan change",
+        r"spending money.*forbids any new payment, purchase, plan change, or pay-per-use charge beyond prepaid or subscribed capacity",
         r"harm outside the project",
     )
     for name in SKILLS:
@@ -94,7 +94,9 @@ def test_each_skill_contains_every_never_list_item_and_mechanical_controls():
         has(text, r"harness's deny rules or permission settings")
         has(text, r"merge guard")
         has(text, r"token's own scope")
-        has(text, r"held by text only")
+        has(text, r"enforced by <control>.*held by text only")
+        has(text, r"do not start the run before that confirmation")
+        has(text, r"repeat every item marked.*held by text only.*morning report")
 
 
 def test_grant_questions_default_to_deny_with_no_recommendation():
@@ -102,37 +104,44 @@ def test_grant_questions_default_to_deny_with_no_recommendation():
         text = skill_text(name)
         has(text, r"default(?:s)? to deny")
         has(text, r"no recommendation")
+        has(text, r"grant questions.*permission for an action.*opening grill.*may I do X")
+        has(text, r"every other question queued during a run.*normal format.*with a recommendation")
 
     grant = skill_text("grant")
     has(grant, r"only what agents may already do in the project")
     has(grant, r"decisions the user answered beforehand")
     has(grant, r"no new kind of action")
+    has(grant, r"never.*covers an `owner`-policy merge")
 
     auth = skill_text("grant-authority")
-    has(auth, r"multi-select list")
+    has(auth, r"one multi-select question.*lists of at most 6 options each")
     has(auth, r"confirmed plan")
     has(auth, r"none preselected")
-    has(auth, r"no answer means none granted")
+    has(auth, r"no answer means nothing is granted")
     has(auth, r"scope.*expiry|expiry.*scope")
+    has(auth, r"once its scope is done.*used up.*not reused for other targets")
 
 
 def test_unexpected_case_rule_no_relay_unattended_caps_and_morning_report():
     for name in SKILLS:
         text = skill_text(name)
-        # Unexpected cases: reversible -> decide and log; irreversible or unnamed -> deny and queue.
-        has(text, r"reversible.*decide.*log.*reason")
-        has(text, r"irreversible.*(?:unnamed|did not name).*deny.*do not perform it.*queue.*continue with other work")
-        # No relay: grants stay in advisor session.
-        has(text, r"advisor's own session.*never relay|never relay.*delegates")
+        # Unexpected cases: reversible choice inside granted work -> decide and log; unnamed wins even if reversible.
+        has(text, r"unexpected case.*choice that comes up while doing the granted work")
+        has(text, r"reversible choice.*how to do that work.*decided and logged")
+        has(text, r"irreversible.*(?:unnamed|did not name).*deny.*do not perform it.*even if the unnamed action is reversible.*unnamed wins")
+        # Origin (in-session only, no reuse) and no relay.
+        has(text, r"only in the session.*invoker's own words.*written record.*never starts, extends or renews")
+        has(text, r"later session never reuses it")
+        has(text, r"advisor's session.*never relays it|never relays it.*delegates")
         has(text, r"delegates build and hand back")
         # Unattended option with caps and spend-cap clarification.
         has(text, r"end time")
         has(text, r"time cap")
-        has(text, r"pull requests cap")
+        has(text, r"pull requests cap.*distinct pull requests that the run opens")
         has(text, r"fix loops cap")
         has(text, r"spend cap")
-        has(text, r"spend cap limits only use of services already paid for.*model quota.*CI minutes")
-        has(text, r"spending money.*forbids any new payment, purchase or plan change")
+        has(text, r"spend cap limits only use of services already paid for.*prepaid or subscribed capacity.*model quota.*CI minutes")
+        has(text, r"spending money.*forbids any new payment, purchase, plan change, or pay-per-use charge beyond prepaid or subscribed capacity")
         has(text, r"first cap.*end time|end time.*first cap")
         # Morning report contents.
         has(text, r"morning report")
@@ -145,15 +154,26 @@ def test_unexpected_case_rule_no_relay_unattended_caps_and_morning_report():
 
 
 def test_grant_authority_limits_to_invoker_authority_and_owner_reserved_to_owner():
-    text = skill_text("grant-authority")
-    has(text, r"only authority the invoker holds")
-    has(text, r"owner-reserved actions.*granted only by the owner|owner-reserved actions.*can be granted only by the owner")
-    has(text, r"collaborator.*invoke")
+    for name in SKILLS:
+        text = skill_text(name)
+        has(text, r"cannot tell whether the invoker is the owner.*collaborator.*owner-reserved actions are denied and queued for the owner")
+    auth = skill_text("grant-authority")
+    has(auth, r"only authority the invoker holds")
+    has(auth, r"owner-reserved actions.*granted only by the owner|owner-reserved actions.*can be granted only by the owner")
+    has(auth, r"collaborator.*invoke")
+    has(read(ADVISOR_ROLE), r"cannot tell whether the invoker is the owner.*collaborator.*owner-reserved actions are denied and queued for the owner")
 
 
 def test_escalation_protocol_points_to_grant_skills_and_preserves_rule_1():
-    grants = read(PROTOCOL).split("## Grants and delegation", 1)[1].split("\n## ", 1)[0]
+    protocol = read(PROTOCOL)
+    ambiguous = protocol.split("## Ambiguous directives", 1)[1].split("\n## ", 1)[0]
+    has(ambiguous, r"bounded exception.*`grant` or `grant-authority`.*reversible choice of how to do that work.*goal, the scope or a new action is never decided that way")
+    queue = protocol.split("## The queue", 1)[1].split("\n## ", 1)[0]
+    has(queue, r"except a grant question.*`grant` or `grant-authority`.*defaults to deny with no recommendation")
+    grants = protocol.split("## Grants and delegation", 1)[1].split("\n## ", 1)[0]
     has(grants, r"wider, time-bound grant.*`grant` or `grant-authority` skill")
+    has(grants, r"written record, PR approval or queue answer never starts, extends or renews one")
+    has(grants, r"never reused by a later session")
     has(grants, r"rule 1 still holds for any other grant")
     has(grants, r"rules 2 and 3 hold")
     has(grants, r"advisor's session.*never relayed")
@@ -178,8 +198,14 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"AC-6",
         r"AC-2\(2\)",
         r"break-glass",
-        r"spend cap limits only use of services already paid for.*model quota.*CI minutes",
-        r"spending money.*forbids any new payment, purchase or plan change",
+        r"even if the unnamed action is reversible.*unnamed wins",
+        r"every other question queued during a run keeps the queue's normal format, with a recommendation",
+        r"written record, pull-request approval or queue answer never starts, extends or renews one",
+        r"cannot tell whether the invoker is the owner.*treats the invoker as a collaborator.*owner-reserved actions are denied and queued for the owner",
+        r"enforced by <control>.*held by text only.*does not start before that confirmation",
+        r"one widening of ordinary-grant rule 1.*holds only through `grant-authority`",
+        r"spend cap limits only use of services already paid for.*prepaid or subscribed capacity.*model quota.*CI minutes",
+        r"spending money.*forbids any new payment, purchase, plan change, or pay-per-use charge beyond prepaid or subscribed capacity",
         r"progress-report",
         r"weights summing to 100",
         r"in-progress.*apart",
