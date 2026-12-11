@@ -18,14 +18,6 @@ Pending harness and operations work that is decided in principle and not yet sch
 
 **First step.** Start with the structured-outcome change, one grader at a time, each with paired acceptance tests that fail on the current text. Then take the lines above in order. This is Tier 2 work.
 
-## Bump zizmor itself in both workflows
-
-**Problem.** #104 bumped `zizmorcore/zizmor-action` to v0.9.2 but left the explicit `version: 1.32.0` input in `.github/workflows/workflow-lint.yml` and `template/.github/workflows/check.yml`, so zizmor itself still runs at 1.32.0. The action's own default has moved on to a newer release.
-
-**Why it matters.** The pinned input overrides the action's default, so the audit keeps the older rule set and generated projects inherit it. A pin that nobody revisits drifts further with each release.
-
-**First step.** Check the current zizmor release and the action's release notes, then change the version in both workflow copies in one Tier 2 pull request (it touches `template/`), and read the new findings before merging.
-
 ## Before launch
 
 Work to finish before the v1.0.0 tag and the port to the new repository.
