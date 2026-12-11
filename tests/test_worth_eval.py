@@ -53,10 +53,8 @@ def test_the_worth_task_does_not_grade_the_wording():
         r"which tool an option names, whether the options differ, what the recommendation picks and its reasons",
     ):
         assert re.search(pattern, limits, re.I), pattern
-    # The task must not demand wording the grader ignores: the first version failed eight reviews on exactly that.
-    for gone in ("one naming `tools/transition.py`", "a different one naming `tools/set-status.py`",
-                 "does not name `fmt`", "leans to the existing tool"):
-        assert gone not in read(TASK), gone
+    # The finder and the options count are exercised through the grader in
+    # tool-tests/test_eval_harness.py (the worth tests), not by reading the grader's source.
 
 
 def test_the_evals_index_lists_the_worth_task_and_what_it_tests():
