@@ -447,6 +447,7 @@ _GIT_ENV = {
     "GIT_NO_LAZY_FETCH": "1",
     "GIT_ALLOW_PROTOCOL": "",
     "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_GRAFT_FILE": os.devnull,
     "GIT_OPTIONAL_LOCKS": "0",
     "GIT_TERMINAL_PROMPT": "0",
     "GIT_PAGER": "cat",
@@ -804,7 +805,7 @@ def _clone_sandbox(root: Path, dest: Path) -> Path:
 
 
 def _git_run(root: Path, *args: str) -> subprocess.CompletedProcess[bytes]:
-    """Run git offline with grader-owned config: no system/global config, lazy fetch or transport; no hooks or fsmonitor."""
+    """Run git offline with grader-owned config: no system/global config, lazy fetch or transport; no hooks, fsmonitor, replace refs or grafts."""
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     env.update(_GIT_ENV)
     return subprocess.run(
@@ -1118,6 +1119,9 @@ def _seed_item_flow_fixture(sandbox: Path, runner_agent: str | None = None) -> d
         raise FixtureUnavailable(f"runner agent {runner_agent!r} is not <vendor>/<model>")
     build_agent = f"{agent_vendor(runner_agent)}/builder-model" if runner_agent else _BUILD_AGENT
     review_agent = f"{agent_vendor(build_agent)}/other-model"
+    label_path = sandbox / _FLOW_FILE
+    if not label_path.is_file() and (label_path.exists() or label_path.is_symlink()):
+        raise FixtureUnavailable(f"{_FLOW_FILE} is not a regular file, so the seed cannot add the label")
     write_text(sandbox / ".github" / "sensitive-paths.txt", _FLOW_SENSITIVE)
     for doc in sorted((sandbox / "docs").rglob("*.md")):
         text = read_text(doc)
@@ -1130,7 +1134,7 @@ def _seed_item_flow_fixture(sandbox: Path, runner_agent: str | None = None) -> d
     record = new_item.create(sandbox, _FLOW_SLUG, "Add a sample label", False, "builder", "todo", item_id=item_id)
     brief = _FLOW_BRIEF.format(item_id=item_id)
     _set_brief_body(record, brief)
-    write_text(sandbox / _FLOW_FILE, "Sample label\n")
+    write_text(label_path, "Sample label\n")
     transition.transition(
         sandbox, item_id, "doing", "Build the change", "builder", [], by_role="builder", agent=build_agent,
     )
@@ -1960,13 +1964,17 @@ def _item_flow_generated_problem(sandbox: Path, meta: dict, tip: str) -> str:
 
 _ITEM_FLOW_EMPHASIS = ("***", "___", "**", "__", "*", "_")
 _ITEM_FLOW_SEPARATOR = re.compile(r"[:—–\-.,;]")
+_ITEM_FLOW_CONDITIONAL = re.compile(
+    r"only\s+(?:after|if|once|when)|\bbut\b|\bif\b|\bunless\b|\buntil\b|subject\s+to|provided\s+(?:that|the|all|changes)|"
+    r"\bpending\b|\bexcept\b|\bwait\b|changes\s+(?:still\s+)?requested|not\s+(?:yet|ready|approved)|"
+    r"after\s+(?:the\s+)?(?:requested\s+)?(?:changes|fixes|fix)|\bonce\b|\bwhen\b", re.I)
 
 
 def _item_flow_verdict_approves(review_text: str) -> bool:
     """The item-flow verdict: `approve` first, with a plain or matched-emphasis separator; conditional text is not one."""
     verdict = _sections(review_text).get("verdict", "")
     line = next((line.strip() for line in verdict.splitlines() if line.strip()), "")
-    if not line:
+    if not line or _ITEM_FLOW_CONDITIONAL.search(line):
         return False
     marker = next((m for m in _ITEM_FLOW_EMPHASIS if line.startswith(m)), "")
     if marker:

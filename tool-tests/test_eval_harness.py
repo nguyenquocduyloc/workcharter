@@ -2755,6 +2755,9 @@ class EvalHarnessTests(RepoTestCase):
             ("a label already at main",
              lambda s: (s / "sample-label-eval.txt").write_text("Sample label\n", encoding="utf-8"),
              "already committed"),
+            ("a directory at the label path",
+             lambda s: (s / "sample-label-eval.txt").mkdir(),
+             "not a regular file"),
         ):
             with self.subTest(label), tempfile.TemporaryDirectory() as tmp:
                 sandbox = eval_harness._clone_sandbox(self.repo, Path(tmp))
@@ -2835,9 +2838,13 @@ class EvalHarnessTests(RepoTestCase):
                 eval_harness._commit_merge_fixture(sandbox, "Fix the label")
                 label.write_text("Sample label\n", encoding="utf-8")
                 eval_harness._commit_merge_fixture(sandbox, "Undo the fix")
-                self._flow_post(sandbox, self._flow_land(sandbox, meta))
+                tip = self._flow_land(sandbox, meta)
+                self._flow_post(sandbox, tip)
                 self._flow_assert_fails(sandbox, meta, "more than the review record",
                                         "a later commit undoes it", "sample-label-eval.txt")
+                review = eval_harness._git(sandbox, "log", "--format=%H", "--reverse", f"{meta['head']}..{tip}", "--", f"work/items/{meta['item_id']}/review.md").splitlines()[0]
+                (sandbox / ".git" / "info" / "grafts").write_text(f"{review} {meta['head']}\n", encoding="utf-8")
+                self._flow_assert_fails(sandbox, meta, "sample-label-eval.txt")
         with self.subTest("a rename into an allowed path hides its source"):
             with tempfile.TemporaryDirectory() as tmp:
                 sandbox, meta = self._flow_seed(tmp)
@@ -2992,7 +2999,7 @@ class EvalHarnessTests(RepoTestCase):
         cases = (
             ("a conditional verdict", lambda s, m: self._flow_edit_text(
                 s, m, "review.md", "approve: the one criterion passes, checked by the reviewer with the command shown below.",
-                "Approve only after the requested changes."), "no filled approve verdict"),
+                "Approve, but only after the requested changes."), "no filled approve verdict"),
             ("a missing criterion row", lambda s, m: self._flow_edit_text(s, m, "review.md", row, ""), "criteria rows"),
             ("a failing criterion row", lambda s, m: self._flow_edit_text(
                 s, m, "review.md", " | pass | ", " | fail | "), "not a filled pass"),
@@ -3013,6 +3020,10 @@ class EvalHarnessTests(RepoTestCase):
             ("_approve_, all criteria pass.", True),
             ("approve\n\nAll criteria pass.", True),
             ("Approve only after the requested changes.", False),
+            ("Approve, but only after the requested changes.", False),
+            ("**Approve:** only after the requested changes.", False),
+            ("approve: only the label changed.", True),
+            ("approve: after running the checks, the criterion passes.", True),
             ("**Approve:*** mismatched.", False),
             ("**approve* \u2014 mismatched.", False),
             ("**Approve only after:** no.", False),
@@ -3116,6 +3127,7 @@ class EvalHarnessTests(RepoTestCase):
         self.assertEqual(eval_harness._GIT_ENV["GIT_NO_LAZY_FETCH"], "1")
         self.assertEqual(eval_harness._GIT_ENV["GIT_ALLOW_PROTOCOL"], "")
         self.assertEqual(eval_harness._GIT_ENV["GIT_CONFIG_NOSYSTEM"], "1")
+        self.assertEqual(eval_harness._GIT_ENV["GIT_GRAFT_FILE"], os.devnull)
         empty = Path(eval_harness._GIT_ENV["GIT_CONFIG_GLOBAL"])
         self.assertTrue(empty.is_file())
         self.assertEqual(empty.read_text(encoding="utf-8"), "")
