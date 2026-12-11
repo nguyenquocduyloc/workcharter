@@ -434,7 +434,7 @@ not required: the widget is a static label and handles no input.
 
 None.
 """
-# Local config must not leak in: the fixture's commits have to behave the same on every machine.
+# System/global config does not leak in; the sandbox's own config and includes are still read (follow-up: grader-owned copy).
 _GIT_CONFIG_DIR = tempfile.TemporaryDirectory(prefix="eval-git-config-")
 _GIT_CONFIG = Path(_GIT_CONFIG_DIR.name) / "config"
 _GIT_CONFIG.write_text("", encoding="utf-8")
