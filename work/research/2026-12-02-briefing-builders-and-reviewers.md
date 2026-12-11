@@ -15,7 +15,7 @@ What do primary vendor guides and empirical studies show about (1) what belongs 
 
 ## Answer
 
-**Confidence: Medium-High** that minimal standalone briefs, fresh-context independent review, and deterministic/command-based verification outperform generic prose checklists; **Medium** on exact instruction-cost magnitude and on whether any specific brief template or rule reduces measured failure rates (no reviewed primary source A/B-tests fill-in brief templates or prose lenses directly).  
+**Confidence: Medium-High** on the vendor consensus favoring minimal standalone briefs, fresh-context independent review, and deterministic/command-based checks; **Medium** on exact instruction-cost magnitude and on the synthesis that targeted, command-backed checks beat generic prose checklists (no reviewed primary source directly A/B-tests fill-in brief templates or prose lenses against each other).  
 *What would change this:* Controlled studies measuring whether structured brief templates or prose quality checklists reduce agent defects without inflating cost, or new empirical evidence reconciling the conflicting context-file cost findings of Gloaguen et al. and Lulla et al.
 
 1. **Subagent and reviewer briefing consensus (vendor guidance):**
@@ -61,4 +61,4 @@ What do primary vendor guides and empirical studies show about (1) what belongs 
 - **No direct intervention evidence:** None of the reviewed sources measure whether fill-in brief templates or prose "lenses" actually reduce the observed failure rates (weak tests, unmeasured performance, low reuse, hallucinated packages); applying failure-mode studies to prompt rules is an assumption that needs baseline-vs-treatment evaluation.
 - **Disagreement on context-file cost:** Gloaguen et al. (>20% higher cost, no significant gain in controlled benchmarks) and Lulla et al. (lower runtime/output in 10-repo PR observations) have opposite signs due to study design; treat >20% as an upper-risk warning for generic always-on text rather than a universal constant.
 - **Snippet-only and undated sources:** Several papers (`2310.01798`, `2406.10279`, `2406.09834`, `2507.12367`, `2511.16858`), Cognition's 2025 post, and Codex GitHub integration docs were read only via search snippets/summaries; vendor docs were undated (fetched 2026-12-02); several 2026 papers (`2609.37985`, `2611.29822`, `2602.07900` v3) are preprints.
-- **Uncovered domains and harnesses:** No agent-specific empirical evidence was found for API/compatibility, data/migrations, or observability checks; OpenCode and DeepSeek skill-folder behavior and whether Claude Code skill preloading includes `assets/` were not verified.
+- **Uncovered domains and harnesses:** No agent-specific empirical evidence was found for API/compatibility, data/migrations, or observability checks; skill-folder behavior on harnesses beyond Claude Code and Codex, and whether Claude Code skill preloading includes `assets/`, were not verified.

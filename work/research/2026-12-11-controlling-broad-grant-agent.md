@@ -15,7 +15,7 @@ What privileged access patterns map to a two-level grant (normal vs. broad/"full
 
 ## Answer
 
-**Confidence: High** for NIST/Microsoft/CISA/`sudo` standards, live December 2026 Claude Code, OpenAI Codex, and Agent Skills specifications, and the three cited incidents; **Medium** on mapping human PAM invariants and incident root causes onto agent-grant policies (**Assumption**).  
+**Confidence: High** for live December 2026 Claude Code, OpenAI Codex, Agent Skills, Microsoft Entra, and `sudoers` documentation and for the Replit and Claude Code incidents read in primary sources; **Medium** for the OpenClaw incident (reported via TechCrunch rather than the original post), for NIST SP 800-53 / CISA ZTMM full-text details not extracted from binary PDFs, and for mapping human PAM invariants and incident root causes onto agent-grant policies (**Assumption**).  
 *What would change this:* Addition of a standard user-only invocation field to `agentskills.io`, or changes to Claude Code / OpenAI Codex managed-policy precedence after December 2026.
 
 1. **Privileged access patterns for a two-level grant:**
