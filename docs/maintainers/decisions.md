@@ -27,8 +27,8 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
 - **Review.** Keep one topic per pull request, branched from `main`. Follow the
   [pull request template](../../.github/pull_request_template.md). Compute the tier from the diff:
   Tier 0 (at most 50 changed lines, Markdown only, no sensitive path, no deletion) is the builder's
-  self-check; Tier 1 (at most 300 lines, or any short non-Markdown change) needs an independent
-  reviewer in a fresh context; Tier 2 (more than 300 lines, any sensitive path, or any deleted or
+  self-check; Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than 50 changed lines)
+  needs an independent reviewer of the same vendor in a fresh context; Tier 2 (more than 300 lines, any sensitive path, or any deleted or
   renamed file) needs a reviewer from a different vendor plus a security lens. `template/tools/review_tier.py`
   computes the tier from the diff and the [sensitive-path list](../../.github/sensitive-paths.txt); the
   merge guard computes the same floor, and a test keeps the two equal; the one exception is a binary
