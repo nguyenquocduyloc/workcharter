@@ -42,4 +42,4 @@ jobs:
         with:
           inputs: . template/.github # the default (.) audits only this repo's own files, not the workflows it ships
           advanced-security: false # the default uploads SARIF and needs security-events: write
-          version: 1.32.0
+          version: 1.33.1
