@@ -60,12 +60,14 @@ def test_each_blocking_finding_carries_an_exact_fix_checked_in_a_scratch_copy():
     has(loop, r"scratch copy outside the pull request worktree")
     has(loop, r"against the same rules")
     has(loop, r"adds no new finding")
+    has(loop, r"remove the copy afterwards")
     has(loop, r"reviewer never edits tracked files")
 
 
 def test_fixtures_graders_and_golden_tasks_have_a_round_cap_and_a_follow_up():
     loop = section(read(BRIEFS), "Fix loop")
     has(loop, r"cap the rounds spent on fixtures, graders and golden tasks")
+    has(loop, r"at two rounds on one fixture, grader or golden task")
     has(loop, r"when one stalls")
     has(loop, r"split that part into a follow-up")
     has(loop, r"whole loop limit")
@@ -112,10 +114,11 @@ def test_the_build_test_run_guidance_renders_into_a_generated_project(default_pr
 def test_both_pull_request_templates_state_the_door_type_and_the_blast_radius():
     for path in (ROOT_TEMPLATE, SHIPPED_TEMPLATE):
         danger = section(read(path), "Merge danger")
-        has(danger, r"door type")
+        lines = {line.strip() for line in danger.splitlines()}
+        assert "Door type:" in lines, (path, "the Door type: prompt line is gone")
+        assert "Blast radius:" in lines, (path, "the Blast radius: prompt line is gone")
         has(danger, r"one-way")
         has(danger, r"two-way")
-        has(danger, r"blast radius")
         has(danger, r"\b(?:low|medium|high)\b")
 
 
@@ -149,6 +152,8 @@ def test_both_pull_request_templates_keep_every_existing_section_and_checklist_i
             assert heading in text, (path, heading)
         for item in spec["items"]:
             assert item in text, (path, item)
+            assert re.search(r"^- \[ \] .*" + re.escape(item), text, re.M), \
+                (path, f"the checkbox is gone from: {item}")
 
 
 # --- the maintainer backlog ----------------------------------------------------------------------

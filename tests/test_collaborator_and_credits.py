@@ -106,6 +106,7 @@ def test_advisor_partner_credits_inspiration_and_states_no_text_was_copied():
         assert phrase in text, phrase
     has(text, r"inspired by Matt Pocock's skills")
     has(text, r"does not copy their text")
+    has(text, r"this folder is written for workcharter")
 
 
 def test_advisor_partner_credits_stay_tool_neutral_and_portable():
@@ -121,6 +122,7 @@ def test_advisor_partner_credits_stay_tool_neutral_and_portable():
         resolved = (SKILL_DIR / local).resolve()
         assert resolved.is_relative_to(SKILL_DIR.resolve()), \
             f"{CREDITS}:{number}: link leaves the skill folder {target}"
+        assert resolved.exists(), f"{CREDITS}:{number}: missing link target {target}"
 
 
 # --- the shipped collaborator sentence --------------------------------------------------------

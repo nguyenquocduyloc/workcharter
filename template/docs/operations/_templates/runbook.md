@@ -24,7 +24,7 @@ Impact if ignored: _what gets worse and how fast_.
 
 ## If it does not work
 
-_Next diagnostic step, who to escalate to (a human question goes through `work/HUMAN.md`), and what not to try._
+_Next diagnostic step, who to escalate to (a human question follows `agents/protocols/escalation.md`), and what not to try._
 
 ## After
 

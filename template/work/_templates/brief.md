@@ -45,4 +45,4 @@ _The brief's expectation. The builder states its own line in the pull request de
 
 ## Open questions
 
-_Anything unresolved. Decisions only the human can make go to `work/HUMAN.md` instead._
+_Anything unresolved. Decisions only the human can make follow `agents/protocols/escalation.md`, never this section._

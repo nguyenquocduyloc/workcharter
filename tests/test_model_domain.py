@@ -92,8 +92,12 @@ def test_the_skill_holds_all_six_disciplines_in_order():
         r"^5\. Record each settled term at once; do not batch them",
         r"^6\. Offer a decision record sparingly, only when all three hold",
     )
+    positions = []
     for pattern in steps:
-        assert re.search(pattern, body, re.M), pattern
+        match = re.search(pattern, body, re.M)
+        assert match, pattern
+        positions.append(match.start())
+    assert positions == sorted(positions), "the six disciplines keep their order"
 
 
 def test_the_skill_routes_every_settled_term_through_k1():
@@ -121,7 +125,8 @@ def test_the_skill_keeps_the_untrusted_data_and_secret_boundary():
 
 
 def test_the_skill_stays_tool_neutral_and_all_its_links_are_portable():
-    files = [SKILL_DIR / "SKILL.md", *sorted((SKILL_DIR / "references").glob("*.md"))]
+    files = [SKILL_DIR / "SKILL.md", SKILL_DIR / "CREDITS.md",
+             *sorted((SKILL_DIR / "references").glob("*.md"))]
     for path in files:
         text = path.read_text(encoding="utf-8")
         for token in ("anthropic", "claude", "openai", "gpt", "gemini", "copilot", "cursor", "codex",
@@ -170,9 +175,15 @@ def test_the_advisor_clarify_phase_and_plan_carry_terms():
 def test_the_brief_carries_the_plans_terms():
     spawning = read("template/agents/skills/advisor-partner/references/spawning.md")
     briefs = spawning.split("## Briefs", 1)[1].split("## Escalation", 1)[0]
-    has(briefs, r"cut it from the confirmed advisor plan.*confirmed Decisions and Clarifications, "
+    has(briefs, r"cut it from the confirmed advisor plan.*confirmed Decisions and Clarifications.*"
                 r"the `## Terms` section")
     has(briefs, r"cite the plan as the source")
+    briefs_flat = " ".join(briefs.split())
+    clarifications = briefs_flat.index("confirmed Decisions and Clarifications")
+    omitted = briefs_flat.index("minus any `[omitted: <kind>]` content")
+    terms = briefs_flat.index("the `## Terms` section")
+    assert clarifications < omitted < terms, \
+        "the Terms item follows the verbatim-words parenthetical; it is not a quote"
 
 
 def test_research_maps_outside_vocabulary_onto_project_terms():
