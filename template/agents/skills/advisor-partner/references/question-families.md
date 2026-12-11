@@ -2,9 +2,11 @@
 
 Load this file only when the intensity is `extreme`; in `normal` and `long` it stays unread. The examples are deliberately generic: they fit a house renovation, a course or a policy as well as a program, so reword them to the subject.
 
-The families steer what you research and check; they are not a script of questions for the user. A question reaches the user only in the usual format of [modes](modes.md): a decision question carries researched options and a recommendation, and a clarifying question asks only about intent. Do the research behind a family yourself first.
+The families steer what you research and check; they are not a script of questions for the user. The examples below prompt your own research and are not text to send. Every question that reaches the user is written in the usual format of [modes](modes.md): a clarifying question with lettered readings and no recommendation, or a decision question with researched options and a marked recommendation. Do the research behind a family yourself first.
 
-Walk the nine families in this order, as frontier rounds ([modes](modes.md)). A family the earlier answers or your research already settled needs no question: say so in one line and go on. A technical-design choice follows the `extreme` rule in [modes](modes.md).
+Technical design, which the `extreme` rule of [modes](modes.md) covers, is how the result is built or arranged: in software, its structure, data, interfaces and tooling; elsewhere, its structure, method, materials or format. What the result is for, what it says and who it serves are not technical design: they follow the owner-decision filter as usual.
+
+Walk the nine families in this order, as frontier rounds ([modes](modes.md)). A family the earlier answers or your research already settled needs no question: say so in one line and go on.
 
 1. **Framing.** Purpose: name the problem, who has it and what the work is for, before any solution.
    - What happens today, and why is that not good enough?

@@ -57,8 +57,12 @@ def check_families(reference: str) -> None:
         examples = [line for line in block.splitlines() if line.startswith("   - ")]
         assert 2 <= len(examples) <= 4, f"family {number} has {len(examples)} examples"
     has(reference, r"The families steer what you research and check; they are not a script of questions for the user")
-    has(reference, r"A question reaches the user only in the usual format of \[modes\]\(modes\.md\): a decision question "
-                   r"carries researched options and a recommendation, and a clarifying question asks only about intent")
+    has(reference, r"The examples below prompt your own research and are not text to send")
+    has(reference, r"Every question that reaches the user is written in the usual format of \[modes\]\(modes\.md\): a clarifying "
+                   r"question with lettered readings and no recommendation, or a decision question with researched options and a marked recommendation")
+    has(reference, r"Technical design, which the `extreme` rule of \[modes\]\(modes\.md\) covers, is how the result is built or arranged: "
+                   r"in software, its structure, data, interfaces and tooling; elsewhere, its structure, method, materials or format\. "
+                   r"What the result is for, what it says and who it serves are not technical design: they follow the owner-decision filter as usual")
     for number in (5, 6, 8):
         block = re.search(rf"(?ms)^{number}\. \*\*.*?(?=^\d\. \*\*|\Z)", reference).group(0)
         assert re.search(r"Purpose: [^\n]*(research|attack|work out)", block), f"family {number} does not start with research"
@@ -82,7 +86,8 @@ def check_ceiling_and_filter(modes: str) -> None:
     bullet = extreme_bullet(modes)
     has(bullet, r"Rounds still hold at most 18 questions, and Confirm is unchanged")
     has(bullet, r"the owner-decision filter \(`agents/protocols/escalation\.md`\) stays on, and every technical-design choice, "
-                r"meaning how the result is built or arranged, passes it through criterion 3 \(facts only the human has\), because "
+                r"meaning how the result is built or arranged \(in software its structure, data, interfaces and tooling; elsewhere its structure, "
+                r"method, materials or format; what the result is for, what it says and who it serves are not technical design\), passes it through criterion 3 \(facts only the human has\), because "
                 r"by picking `extreme` the user says they want to decide those choices and that preference is a fact only they have")
     assert "is off for" not in bullet
     has(bullet, r"Advisor-decided becomes a decision question with researched options, in the usual format")
@@ -153,7 +158,11 @@ def test_the_validators_reject_mutations():
     with pytest.raises(AssertionError):
         check_load_scope(reference, modes.replace("which you load only in `extreme`", "which you load always", 1), skill)
 
-    unscoped = modes.replace("every technical-design choice, meaning how the result is built or arranged, passes it", "every choice passes it", 1)
+    boundary = "(in software its structure, data, interfaces and tooling; elsewhere its structure, method, materials or format; what the result is for, what it says and who it serves are not technical design)"
+    assert boundary in modes
+    with pytest.raises(AssertionError):
+        check_ceiling_and_filter(modes.replace(boundary, "", 1))
+    unscoped = modes.replace("every technical-design choice, meaning how the result is built or arranged " + boundary + ", passes it", "every choice passes it", 1)
     assert unscoped != modes
     with pytest.raises(AssertionError):
         check_ceiling_and_filter(unscoped)
@@ -179,5 +188,13 @@ def test_the_validators_reject_mutations():
     with pytest.raises(AssertionError):
         check_families(reference.replace("- Which failure would you not forgive, whatever else is gained? (clarifying)",
                                          "- What would you bet is the first thing to go wrong?", 1))
+    with pytest.raises(AssertionError):
+        check_families(reference.replace("what it says and who it serves are not technical design: they follow", "what it says is technical design too: they follow", 1))
+    with pytest.raises(AssertionError):
+        check_families(reference.replace("elsewhere, its structure, method, materials or format", "elsewhere, anything", 1))
+    with pytest.raises(AssertionError):
+        check_families(reference.replace("are not text to send", "may be sent as they are", 1))
+    with pytest.raises(AssertionError):
+        check_families(reference.replace("a clarifying question with lettered readings and no recommendation, or a decision question with researched options and a marked recommendation", "a question", 1))
     with pytest.raises(AssertionError):
         check_families(reference.replace("research the real alternatives", "ask the owner for the alternatives", 1))
