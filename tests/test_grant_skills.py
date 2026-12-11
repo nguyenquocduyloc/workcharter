@@ -150,8 +150,9 @@ def check_never_list(rules_md: str) -> None:
     has(
         core,
         r"The never-list also governs indirect side effects: an operation that would delete any other branch, "
-        r"tag, release, repository, worktree or data outside the run's own commits is denied \(deleting files "
-        r"inside the run's own commits on its own branch is ordinary work\)\. Settings are never changed, and "
+        r"tag, release, repository, worktree or data outside the run's own commits is denied \(deleting a file "
+        r"in a commit on the run's own branch is a code change, reviewed like any other, and is not a deletion "
+        r"under this item\)\. Settings are never changed, and "
         r"the merge guard is never bypassed, to make a step possible\.",
     )
 
@@ -206,7 +207,7 @@ def check_grill_and_defaults(skill_md: str, rules_md: str, name: str) -> None:
         per_action = line_matching(grill, r"^\s*2\.\s+\*\*Per-action scope, expiry and authority check:\*\*")
         assert_unconditional(per_action, "Per-action grill item")
         has(per_action, r"for an irreversible, costly or risky action, also state the risk and record the owner's acceptance \(named-action ceiling\)\.$")
-        has(step_grill, r"for an irreversible, costly or risky one, state the risk and record the owner's acceptance in their words, else it is not granted\.")
+        has(step_grill, r"for an irreversible, costly or risky one, state the risk; the owner must accept it in this session, in their own words, else it is not granted \(a collaborator alone cannot grant it\)\.")
     if name == "grant":
         scope = section(rules_md, "Scope of this grant")
         has(scope, r"only what agents may already do in the project")
@@ -272,9 +273,20 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
     assert_unconditional(relay, f"{name} grant-run merging rule")
     has(
         relay,
+        r"merges still follow the project's merge policy \(`merge-work`\); for a granted merge, the invoking "
+        r"session wears the orchestrator role, as the advisor charter allows, and follows `merge-work`\. "
         r"A grant run merges only pull requests it opened, because a merge deletes the head branch; a pull "
-        r"request it did not open is not merged even if named, and is reported ready for the owner\. The merge "
-        r"always goes through the guard recipe when the project has one; the direct owner route is not used\.$",
+        r"request it did not open is not merged even if named, and is reported ready for the owner\. "
+        r"A grant run merges only through the guard recipe; without a guard it does not merge and reports the "
+        r"pull request ready for the owner, so the never-list deletion exception always involves the guard\. "
+        r"The direct owner route is not used\.$",
+    )
+    membership = line_matching(scope, r"^\s*-\s+\*\*Run membership:\*\*")
+    assert_unconditional(membership, f"{name} run membership rule")
+    has(
+        membership,
+        r"the pull requests this run opened are those opened by this session or by the delegates it dispatched "
+        r"during this run; the run's own branch is a branch created during this run for its own pull request\.$",
     )
 
     ceiling = line_matching(scope, r"cannot tell whether the invoker is the owner")
@@ -293,17 +305,27 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
         has(
             ceiling_line,
             r"naming an action grants the permission only\. For each selected action that is irreversible, costly "
-            r"or risky, the grill states the risk and the owner's acceptance of that named risk is recorded in "
-            r"their own words; without it the action is not granted\. \"Worth and pushback\" and the never-list "
-            r"still apply\.$",
+            r"or risky, the grill states the risk and the owner's acceptance of that named risk must be given in "
+            r"the same session, in the owner's own words; without it the action is not granted, so a collaborator "
+            r"alone cannot grant an irreversible, costly or risky action\. \"Worth and pushback\" and the "
+            r"never-list still apply\.$",
+        )
+        merge_naming = line_matching(scope, r"^\s*-\s+\*\*Naming a merge:\*\*")
+        assert_unconditional(merge_naming, "Naming a merge rule")
+        has(
+            merge_naming,
+            r"because the pull request does not exist yet, a merge is named by plan line \(\"the pull request this "
+            r"run opens for <plan Todo line>\"\); at merge time the guard checks the exact head\.$",
         )
         sensitive_line = line_matching(scope, r"^\s*-\s+\*\*Sensitive changes:\*\*")
         assert_unconditional(sensitive_line, "Sensitive changes rule")
         has(
             sensitive_line,
-            r"naming \"merge pull request N\" does not approve its changes to tests, tools, `\.github/`, `agents/` "
-            r"or `AGENTS\.md`; those need the owner's explicit approval of that change, else the merge stops and "
-            r"the question is queued as a grant question\.$",
+            r"under the `owner` policy, naming \"merge pull request N\" does not approve its changes to or "
+            r"deletions of existing tests or their config, `tools/`, `\.github/`, `agents/` or `AGENTS\.md` "
+            r"\(new test files on their own do not count\); those need the owner's explicit approval of that "
+            r"change, else the merge stops and the question is queued as a grant question\. Under `agent`, the "
+            r"tier review in `merge-work` step 3 applies unchanged\.$",
         )
         owner_line = line_matching(scope, r"^\s*-\s+\*\*Owner-reserved actions\*\*")
         assert_unconditional(owner_line, "Owner-reserved actions rule")
@@ -358,6 +380,14 @@ def check_session_boundary_and_expiry(skill_md: str, rules_md: str, name: str) -
     has(exec_step, r"holds the grant.*never relays it to delegates\.")
     has(sec, r"Delegates build and hand back")
 
+    stop_step = line_matching(steps, r"^\s*[67]\.\s+Stop immediately")
+    assert_unconditional(stop_step, f"{name} SKILL.md stop step")
+    has(
+        stop_step,
+        r"first cap reached \(at the pull-request cap, open no new pull request and stop once those opened are "
+        r"finished\), \"stop\", or session end",
+    )
+
     expiry_line = line_matching(sec, r"^\s*-\s+\*\*Expiry")
     assert_unconditional(expiry_line, "Expiry rule")
     has(
@@ -377,9 +407,23 @@ def check_session_boundary_and_expiry(skill_md: str, rules_md: str, name: str) -
 def check_unexpected_cases_caps_and_report(rules_md: str) -> None:
     unexp = section(rules_md, "Unexpected cases during the run")
     has(unexp, r"An \*\*unexpected case\*\* is a choice that comes up while doing the granted work")
+    action_line = line_matching(unexp, r"^An \*\*action\*\* here means")
+    assert_unconditional(action_line, "Action definition")
+    has(
+        action_line,
+        r"An \*\*action\*\* here means a kind of action on shared state \(a push to a new remote branch, opening a "
+        r"pull request, a merge, a comment, a label, a release, a setting\); it does not mean the local steps of "
+        r"doing the work\.$",
+    )
     rev_line = line_matching(unexp, r"^\s*-\s+\*\*Reversible choice")
     assert_unconditional(rev_line, "Reversible choice rule")
-    has(rev_line, r"reversible choice of how to do that work is decided and logged.*never the goal, the scope or a new action\.$")
+    has(rev_line, r"reversible choice of how to do that work is decided and logged.*never the goal, the scope or a new action\. ")
+    has(
+        rev_line,
+        r"A detail is a choice that changes none of these: the acceptance criteria, the set of files or targets "
+        r"the plan names, or the kinds of action taken; anything that changes one of them is scope, handled by "
+        r"the next bullet\.$",
+    )
 
     irrev_line = line_matching(unexp, r"^\s*-\s+\*\*Irreversible choice")
     assert_unconditional(irrev_line, "Irreversible/unnamed denial rule")
@@ -395,7 +439,11 @@ def check_unexpected_cases_caps_and_report(rules_md: str) -> None:
     caps = section(rules_md, "Unattended option and caps")
     has(caps, r"\*\*end time\*\* \(wall-clock expiry")
     has(caps, r"\*\*Time cap\*\*")
-    has(caps, r"\*\*Pull requests cap\*\* \(maximum distinct pull requests that the run opens\)")
+    has(
+        caps,
+        r"\*\*Pull requests cap\*\* \(the run opens at most N pull requests and may finish the ones it opened; at "
+        r"the cap it opens no new one\)",
+    )
     has(caps, r"\*\*Fix loops cap\*\*")
     has(caps, r"\*\*Spend cap\*\* \(limits only use of services already paid for, counting only prepaid or subscribed capacity: model quota, CI minutes\)")
     has(
@@ -404,7 +452,13 @@ def check_unexpected_cases_caps_and_report(rules_md: str) -> None:
         r'capacity \(model quota, CI minutes\); the never-list item "spending money" forbids any new payment, '
         r'purchase, plan change, or pay-per-use charge beyond prepaid or subscribed capacity\.',
     )
-    has(caps, r"first cap or the end time is reached")
+    stop_line = line_matching(caps, r"^Stop as soon as")
+    assert_unconditional(stop_line, "Stop sentence")
+    has(
+        stop_line,
+        r"^Stop as soon as the first cap or the end time is reached \(at the pull-request cap, once the pull "
+        r"requests already opened are finished\), and write the morning report\.$",
+    )
 
     report = section(rules_md, "Morning report")
     has(report, r"1\.\s+\*\*Done \(with evidence\):\*\*")
@@ -614,9 +668,48 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
         ("a named pull request it did not open is merged", "rules",
          "is not merged even if named", "is merged when named"),
         ("the direct owner route is allowed", "rules",
-         "the direct owner route is not used", "the direct owner route may be used"),
+         "The direct owner route is not used", "The direct owner route may be used"),
         ("the guard is optional under a grant run", "rules",
-         "always goes through the guard recipe when the project has one", "goes through the guard recipe"),
+         "A grant run merges only through the guard recipe;", "A grant run merges through the guard recipe when it can;"),
+        ("with no guard the run merges directly", "rules",
+         "without a guard it does not merge and reports the pull request ready for the owner",
+         "without a guard it merges directly"),
+        ("the guard exception link dropped", "rules",
+         "so the never-list deletion exception always involves the guard", "so the never-list deletion exception is unchanged"),
+        ("the merging session keeps no role", "rules",
+         "the invoking session wears the orchestrator role, as the advisor charter allows, and follows `merge-work`",
+         "the invoking session merges as it sees fit"),
+        ("run membership widened to any pull request", "rules",
+         "those opened by this session or by the delegates it dispatched during this run",
+         "those opened by anyone"),
+        ("run membership drops the delegates", "rules",
+         "opened by this session or by the delegates it dispatched during this run", "opened by this session"),
+        ("run's own branch widened to any branch", "rules",
+         "a branch created during this run for its own pull request", "any branch"),
+        ("deleting a file becomes ordinary work again", "rules",
+         "is a code change, reviewed like any other, and is not a deletion under this item",
+         "is ordinary work"),
+        ("deleting a file is unreviewed", "rules",
+         "a code change, reviewed like any other,", "a code change,"),
+        ("the pull-request cap closes at the first pull request", "rules",
+         "the run opens at most N pull requests and may finish the ones it opened; at the cap it opens no new one",
+         "maximum distinct pull requests that the run opens"),
+        ("the pull-request cap may open more", "rules",
+         "at the cap it opens no new one", "at the cap it may open one more"),
+        ("the stop sentence loses the pull-request cap exception", "rules",
+         " (at the pull-request cap, once the pull requests already opened are finished)", ""),
+        ("the stop step loses the pull-request cap exception", "skill",
+         " (at the pull-request cap, open no new pull request and stop once those opened are finished)", ""),
+        ("a detail may change the plan's targets", "rules",
+         "the acceptance criteria, the set of files or targets the plan names, or the kinds of action taken",
+         "the acceptance criteria"),
+        ("a detail that changes scope is decided", "rules",
+         "anything that changes one of them is scope, handled by the next bullet",
+         "anything that changes one of them is a detail too"),
+        ("an action includes the local steps", "rules",
+         "it does not mean the local steps of doing the work", "it includes the local steps of doing the work"),
+        ("an action is any kind of action", "rules",
+         "a kind of action on shared state", "any kind of step"),
         ("revoking dropped from the secrets item", "rules",
          "disabling, revoking or deleting", "disabling or deleting"),
         ("changing dropped from the secrets item", "rules",
@@ -660,11 +753,30 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
             ("risk acceptance is no longer the owner's", "rules",
              "the owner's acceptance of that named risk", "the acceptance of that named risk"),
             ("naming a merge approves its sensitive changes", "rules",
-             "does not approve its changes to tests, tools", "also approves its changes to tests, tools"),
+             "does not approve its changes to or deletions of existing tests", "also approves its changes to or deletions of existing tests"),
             ("sensitive changes need no explicit approval", "rules",
              "those need the owner's explicit approval of that change", "those need no further approval"),
             ("the grill step drops the risk acceptance", "skill",
-             "state the risk and record the owner's acceptance in their words, else it is not granted", "set it"),
+             "the owner must accept it in this session, in their own words, else it is not granted (a collaborator alone cannot grant it)", "set it"),
+            ("the owner's risk acceptance may come from a record", "rules",
+             "must be given in the same session, in the owner's own words", "may be given in any record"),
+            ("a collaborator alone may grant a risky action", "rules",
+             "so a collaborator alone cannot grant an irreversible, costly or risky action",
+             "so a collaborator alone can grant an irreversible, costly or risky action"),
+            ("a merge is named only by a pull request that exists", "rules",
+             "a merge is named by plan line (\"the pull request this run opens for <plan Todo line>\"); at merge time the guard checks the exact head",
+             "a merge is named by pull request number"),
+            ("the guard no longer checks the exact head", "rules",
+             "at merge time the guard checks the exact head", "at merge time the guard is skipped"),
+            ("sensitive changes also bind the agent policy", "rules",
+             "Under `agent`, the tier review in `merge-work` step 3 applies unchanged.",
+             "Under `agent`, the owner's approval is needed too."),
+            ("sensitive changes drop deletions", "rules",
+             "its changes to or deletions of existing tests or their config", "its changes to tests"),
+            ("sensitive changes count new test files", "rules",
+             "(new test files on their own do not count)", ""),
+            ("sensitive changes apply under every policy", "rules",
+             "under the `owner` policy, naming", "naming"),
             ("collaborator may request owner-reserved actions", "rules",
              "never for owner-reserved actions", "never for owner-reserved actions unless a collaborator requests them"),
             ("owner-reserved actions list approvals", "rules",
@@ -725,8 +837,15 @@ def check_ambiguity_recommendation_and_grant_clauses(protocol: str, root_rules: 
     )
     has(
         grants,
-        r"An ordinary grant comes from the owner; a collaborator grants only through `grant-authority`, within "
-        r"authority that collaborator holds\.",
+        r"An ordinary grant \(one given outside the grant skills\) comes from the owner; a collaborator grants "
+        r"only through the `grant` or `grant-authority` skill, within authority that collaborator holds\.",
+    )
+    for rule in (line_matching(root_rules, r"^\{% if merge_policy == 'agent' %\}8\."),
+                 line_matching(root_rules, r"^\{% else %\}8\.")):
+        has(rule, r"a collaborator's grant through `grant` or `grant-authority` within authority that collaborator holds")
+    has(
+        line_matching(orchestrator, r"^\{% if merge_policy == 'agent' %\}You merge under"),
+        r"a collaborator's grant through `grant` or `grant-authority` within authority that collaborator holds",
     )
 
 
@@ -741,9 +860,11 @@ def test_grant_exceptions_in_the_always_loaded_rules_are_scoped_and_pinned(defau
         (" (except a grant question: no recommendation, default deny)", ""),
         (", except a grant question (no recommendation, default deny)", ""),
         (" only as the human's own answer to that very decision (for example, the owner's merge grant for a named pull request)", ""),
-        ("An ordinary grant comes from the owner; a collaborator grants only through `grant-authority`, within authority that collaborator holds. ", ""),
-        ("a collaborator grants only through `grant-authority`", "a collaborator grants through any skill"),
-        ("An ordinary grant comes from the owner;", "An ordinary grant comes from the human;"),
+        (" An ordinary grant (one given outside the grant skills) comes from the owner; a collaborator grants only through the `grant` or `grant-authority` skill, within authority that collaborator holds.", ""),
+        ("a collaborator grants only through the `grant` or `grant-authority` skill", "a collaborator grants through any skill"),
+        ("An ordinary grant (one given outside the grant skills) comes from the owner;", "An ordinary grant comes from the human;"),
+        ("a collaborator grants only through the `grant` or `grant-authority` skill", "a collaborator grants only through the `grant-authority` skill"),
+        ("a collaborator's grant through `grant` or `grant-authority` within authority", "a collaborator's grant within authority"),
     ):
         mutated = [x.replace(old, new, 1) for x in (protocol, root_rules, orchestrator)]
         assert mutated != [protocol, root_rules, orchestrator], old
@@ -808,21 +929,38 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"one widening of ordinary-grant rule 1.*holds only through `grant-authority`",
         r"It covers a decision the human must accept only as the human's own answer to that very decision \(for "
         r"example, the owner's merge grant for a named pull request\)",
-        r"An ordinary grant comes from the owner; a collaborator grants only through `grant-authority`, within "
-        r"authority that collaborator holds",
+        r"An ordinary grant \(one given outside the grant skills\) comes from the owner; a collaborator grants "
+        r"only through the `grant` or `grant-authority` skill, within authority that collaborator holds",
         r"the skill cannot verify identity, and a token's ability to do something is never authority",
         r"standing authority is unclear the action is denied \(asked in chat when the run is attended, queued when "
         r"unattended\)",
         r"delete any other branch, tag, release, repository, worktree or data outside the run's own commits is "
-        r"denied; deleting files inside the run's own commits on its own branch is ordinary work",
+        r"denied; deleting a file in a commit on the run's own branch is a code change, reviewed like any other, "
+        r"and is not a deletion under this item",
         r"Naming an action grants the permission only: for each selected action that is irreversible, costly or "
-        r"risky, the grill states the risk and the owner's acceptance of that named risk is recorded in their own "
-        r"words, else the action is not granted",
-        r"Naming \"merge pull request N\" does not approve its changes to tests, tools, `\.github/`, `agents/` or "
-        r"`AGENTS\.md`; those need the owner's explicit approval of that change, else the merge stops and the "
-        r"question is queued as a grant question",
+        r"risky, the grill states the risk and the owner's acceptance of that named risk must be given in the same "
+        r"session, in the owner's own words, else the action is not granted, so a collaborator alone cannot grant "
+        r"an irreversible, costly or risky action",
+        r"Under the `owner` policy, naming \"merge pull request N\" does not approve its changes to or deletions of "
+        r"existing tests or their config, `tools/`, `\.github/`, `agents/` or `AGENTS\.md` \(new test files on "
+        r"their own do not count\); those need the owner's explicit approval of that change, else the merge stops "
+        r"and the question is queued as a grant question; under `agent`, the tier review in `merge-work` step 3 "
+        r"applies unchanged",
         r"A grant run merges only pull requests it opened, because a merge deletes the head branch; any other is "
-        r"reported ready for the owner, and the merge always goes through the guard recipe when the project has one",
+        r"reported ready for the owner\. For a granted merge, the invoking session wears the orchestrator role, as "
+        r"the advisor charter allows, and follows `merge-work`\. A grant run merges only through the guard recipe; "
+        r"without a guard it does not merge and reports the pull request ready for the owner, so the never-list "
+        r"deletion exception always involves the guard",
+        r"a merge is named by plan line, \"the pull request this run opens for <plan Todo line>\", and at merge "
+        r"time the guard checks the exact head",
+        r"The pull requests this run opened are those opened by this session or by the delegates it dispatched "
+        r"during this run, and the run's own branch is a branch created during this run for its own pull request",
+        r"An action means a kind of action on shared state \(a push to a new remote branch, opening a pull request, "
+        r"a merge, a comment, a label, a release, a setting\), not the local steps of doing the work",
+        r"A detail is a choice that changes none of these: the acceptance criteria, the set of files or targets the "
+        r"plan names, or the kinds of action taken; anything that changes one of them is scope and is denied and "
+        r"asked or queued",
+        r"the run opens at most N pull requests and may finish the ones it opened, and at the cap it opens no new one",
         r"spend cap limits only use of services already paid for.*prepaid or subscribed capacity.*model quota.*CI minutes",
         r"spending money.*forbids any new payment, purchase, plan change, or pay-per-use charge beyond prepaid or subscribed capacity",
         r"progress-report",
@@ -928,9 +1066,9 @@ def check_merge_work_permission_question(text: str) -> None:
     has(
         merge,
         r"Under `owner`, after the grant, the recipe with `OWNER_GRANTED=1` is optional, except under a `grant` or "
-        r"`grant-authority` run: there the guard recipe is required when the project has one, and the run merges "
-        r"only a pull request it opened \(a merge deletes the head branch\); it reports any other ready for the "
-        r"owner\.",
+        r"`grant-authority` run\. Under such a run \(either policy\) merge only through the guard recipe and only a "
+        r"pull request the run opened \(a merge deletes the head branch\); with no guard, or for any other pull "
+        r"request, do not merge and report it ready for the owner\.",
     )
     stop = line_matching(steps, r"^7\.\s+\*\*Stop and ask\*\*")
     has(
@@ -953,9 +1091,11 @@ def test_merge_work_routes_a_permission_stop_through_the_grant_question():
         ("Under a `grant` or `grant-authority` run, when the stop", "When the stop"),
         ("step 7; under a `grant` or `grant-authority` run, as a grant question", "step 7, as a grant question"),
         ("; naming the pull request in `grant-authority` is not that approval", ""),
-        ("is optional, except under a `grant` or `grant-authority` run: there the guard recipe is required", "is optional: there the guard recipe is required"),
-        ("the run merges only a pull request it opened", "the run merges any named pull request"),
-        ("it reports any other ready for the owner", "it merges any other"),
+        ("is optional, except under a `grant` or `grant-authority` run. Under such a run (either policy)", "is optional. Under such a run (either policy)"),
+        ("merge only through the guard recipe and only a pull request the run opened", "merge through the guard recipe or directly, and any named pull request"),
+        ("merge only through the guard recipe and only", "merge through the guard recipe when there is one and only"),
+        ("with no guard, or for any other pull request, do not merge and report it ready for the owner", "with no guard, merge directly"),
+        ("or for any other pull request, do not merge and report it ready for the owner", "or for any other pull request, merge it"),
     ):
         assert old in text, old
         with pytest.raises(AssertionError):
@@ -978,4 +1118,16 @@ def test_generated_project_keeps_the_item_worktree_and_scopes_the_grant_charter(
     )
     assert "A grant is the owner's own words" not in flat(charter)
     rule8 = line_matching((default_project / "AGENTS.md").read_text(encoding="utf-8"), r"^8\. Merge policy")
-    has(rule8, r"Other shared-state actions need that grant, or a collaborator's grant through `grant-authority`")
+    has(rule8, r"Other shared-state actions need that grant, or a collaborator's grant through `grant` or `grant-authority`")
+
+
+def test_the_agents_skill_rules_say_a_user_only_skill_is_started_by_the_user():
+    text = read("template/agents/AGENTS.md")
+    line = line_matching(text, r"^- A skill is a folder")
+    has(line, r"`metadata\.invocation: user` one that only the user \(the owner or a collaborator\) starts\.")
+    assert "only the owner starts" not in line
+    mutated = line.replace("only the user (the owner or a collaborator) starts", "only the owner starts")
+    assert mutated != line
+    assert "only the owner starts" in mutated
+    with pytest.raises(AssertionError):
+        has(mutated, r"`metadata\.invocation: user` one that only the user \(the owner or a collaborator\) starts\.")
