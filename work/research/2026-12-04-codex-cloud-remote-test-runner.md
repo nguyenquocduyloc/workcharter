@@ -23,7 +23,7 @@ As of December 2026, can `codex cloud` (`codex-cli 0.173.0`) run tests remotely 
    - Tasks execute against a pushed git ref/branch on GitHub, not the local working tree (uncommitted local changes are not included).
    - `codex cloud exec --env <ENV_ID> [--branch <BRANCH>] [--attempts 1-4] <QUERY>` submits a task and prints a task URL without waiting for completion.
    - `codex cloud status <TASK_ID>` prints title, environment, relative time, and diff summary, exiting `1` unless status is `READY`; it does **not** print assistant messages or test output. `codex cloud diff` and `codex cloud apply` show or apply diffs only.
-   - Because `0.173.0` has **no non-interactive command to read assistant messages or test reports** (requiring the web UI or TUI) and had two reported open issues on new-generation environment discovery (`#50182`, `#56350`, **unconfirmed**), it is poorly suited as an automated non-interactive test runner without verification.
+   - Because `0.173.0` has **no non-interactive command to read assistant messages or test reports** (requiring the web UI or TUI) and had two reported open issues on new-generation environment discovery (`#50182`, `#56350`, **unconfirmed**), non-interactive test reporting is not available through the CLI alone and CLI reliability must be verified directly before depending on it.
 2. **CI result retrieval via `gh` CLI:**
    - Verified commands for watching and inspecting a workflow run on a pushed commit:
      - `gh run list --workflow test.yml --commit <sha> --json databaseId,headSha,status,conclusion`
@@ -38,7 +38,7 @@ As of December 2026, can `codex cloud` (`codex-cli 0.173.0`) run tests remotely 
 |---|---|---|---|
 | Codex Cloud VM specs: Pro/Business/Enterprise 4 vCPU / 16 GiB RAM / 32 GiB disk; Plus/Edu Plus 2 vCPU / 8 GiB / 8 GiB; standard environments have no separate VM charge while model runs count against Codex limits | Codex Cloud documentation table (URL not recorded in 2026-12-04 notes) | 2026-12-04 | ChatGPT Team VM spec not listed separately (**unconfirmed**) |
 | `codex cloud exec` / `status` / `diff` / `apply` behavior, exit `1` unless `READY`, runs on GitHub git ref/branch only, and no non-interactive command for assistant messages or test output | Observed `codex-cli 0.173.0` | 2026-12-04 | Direct CLI inspection |
-| Open issues `#50182` (`codex cloud` reads legacy environment catalogue) and `#56350` (new-generation environments invisible to CLI; model/reasoning-effort overrides silently ignored) | Reported OpenAI Codex issues `#50182` and `#56350` (URLs not recorded in 2026-12-04 notes) | 2026-12-04 | Reported only (**unconfirmed** in direct testing) |
+| Open issues `#50182` (`codex cloud` reads legacy environment catalogue) and `#56350` (new-generation environments invisible to CLI; model/reasoning-effort overrides silently ignored) | Reported issues `#50182` and `#56350` (repository URLs not recorded in 2026-12-04 notes) | 2026-12-04 | Reported only (**unconfirmed** in direct testing) |
 | `gh run list`, `gh run watch --exit-status`, `gh run view --log-failed`, `gh pr checks` exit `8` when pending, `gh pr checks --watch --fail-fast` | Observed installed `gh` CLI | 2026-12-04 | Direct CLI verification; `gh pr checks --watch` `agent-review` caveat is a **design inference** |
 
 ## Gaps and risks
