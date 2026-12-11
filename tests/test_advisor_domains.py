@@ -124,3 +124,88 @@ def test_removing_the_routing_line_or_its_limit_fails_the_check():
 def test_a_vendor_or_product_name_fails_the_check():
     assert vendor_tokens(read("design") + "\nUse Figma.") == ["figma"]
     assert vendor_tokens(read("marketing") + "\nAsk Claude.") == ["claude"]
+
+
+# --- comprehension round 1: wording pins, each paired with a mutation ------------------------------
+
+BARE_USER = re.compile(r"(?<!the )(?<!end )(?<!end-)(?<![A-Za-z])users?(?![A-Za-z])", re.I)
+
+
+def bare_users(text):
+    """`user` names only the person the advisor works for; the product's people are end users, customers or audience."""
+    return BARE_USER.findall(text)
+
+
+def routing_line(modes):
+    return next(l for l in modes.splitlines() if ROUTING.search(l))
+
+
+def has_tiebreak(line):
+    return bool(re.search(r"the one or two checklists closest to the objective", line)
+                and re.search(r"if a third field also applies, still check its red lines", line))
+
+
+def has_clarifying_carve_out(text):
+    text = " ".join(text.split())
+    return ("decision questions reach the user only through the owner-decision filter" in text
+            and "clarifying questions about intent are asked as usual" in text)
+
+
+def has_absolute_data_red_line(text):
+    text = " ".join(text.split())
+    return ("Never collect or use personal data, scraped lists or unsolicited contact without a lawful basis "
+            "and the consent the law requires. If either is unclear, stop and ask; never judge it yourself as fine."
+            ) in text
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_user_means_only_the_person_the_advisor_works_for(name):
+    assert bare_users(read(name)) == [], name
+
+
+def test_the_product_checklist_names_its_people_end_users():
+    assert "Who are the end users," in read("product")
+    assert "Who is the user" not in read("product")
+
+
+def test_a_bare_users_wording_fails_the_check():
+    assert bare_users(read("product").replace("what end users expect", "what users expect")) == ["users"]
+    assert "Who are the end users," not in read("product").replace("Who are the end users", "Who are the users")
+    assert bare_users(read("design").replace("real end users", "real users")) == ["users"]
+    assert bare_users(read("design").replace("End-user journey", "User journey")) == ["User"]
+
+
+def test_the_product_checklist_does_not_forbid_clarifying_questions():
+    text = read("product")
+    assert has_clarifying_carve_out(text)
+    assert "only the owner-decision filter sends a question" not in text
+    assert not has_clarifying_carve_out(text.replace(", and clarifying questions about intent are asked as usual", ""))
+
+
+def test_the_routing_line_breaks_ties_and_still_checks_a_third_fields_red_lines():
+    line = routing_line(MODES.read_text(encoding="utf-8"))
+    assert has_tiebreak(line)
+    assert not has_tiebreak(line.replace("the one or two checklists closest to the objective", "the matching checklist"))
+    assert not has_tiebreak(line.replace("if a third field also applies, still check its red lines", ""))
+
+
+@pytest.mark.parametrize("name", ("product", "design", "marketing"))
+def test_vetting_gates_install_and_use_as_well_as_the_recommendation(name):
+    text = " ".join(read(name).split())
+    assert "before you recommend, install or use it" in text, name
+    assert "before you recommend it" not in text, name
+
+
+def test_the_marketing_data_red_line_is_absolute_and_stops_to_ask():
+    text = read("marketing")
+    assert has_absolute_data_red_line(text)
+    assert "the user's agreement" not in text
+    assert not has_absolute_data_red_line(text.replace("the consent the law requires", "the user's agreement"))
+    assert not has_absolute_data_red_line(text.replace("stop and ask; never judge it yourself as fine", "use your judgement"))
+
+
+def test_the_testing_group_size_is_not_stated_as_a_law():
+    text = read("design")
+    assert "small rounds of testing find many major problems early" in text
+    assert "a handful of users per round surfaces most major problems" not in text
+    assert "surfaces most major problems" not in text

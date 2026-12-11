@@ -5,20 +5,20 @@ Load when the objective is how something looks, reads or is used: interfaces, fl
 ## Key questions to settle
 
 - Who uses it, in what situation, on what device or medium, and with what ability or constraint?
-- What is the one task it must make easy, and what does failure look like for the user?
+- What is the one task it must make easy, and what does failure look like for the end user?
 - Is there an existing design system, brand guide or convention to follow, or is this a first decision?
 - What must be accessible, and to which level of standard?
-- How will you test it with real users, and what would make you change it?
+- How will you test it with real end users, and what would make you change it?
 - What states exist beyond the happy path: empty, loading, error, long text, no network?
 
 ## Frameworks to draw on
 
 - Usability heuristics: a short list of general rules (visibility of status, error prevention, consistency) for reviewing a flow.
 - WCAG accessibility: the testable criteria for perceivable, operable, understandable and robust content; state the target level.
-- Information architecture and card sorting: group and name content the way users expect to find it.
-- User journey and task flow: map steps and decisions end to end before drawing screens.
+- Information architecture and card sorting: group and name content the way end users expect to find it.
+- End-user journey and task flow: map steps and decisions end to end before drawing screens.
 - Design tokens and a component system: keep colour, type and spacing as shared named values.
-- Usability testing with a small group: a handful of users per round surfaces most major problems.
+- Usability testing with a small group: small rounds of testing find many major problems early.
 
 ## Red lines
 
@@ -30,7 +30,7 @@ Load when the objective is how something looks, reads or is used: interfaces, fl
 
 ## Builder skill to look for
 
-A skill of the kind that helps a builder produce interface code, layouts or documents to a stated design system, or audit an existing one for accessibility. Third-party design skills vary widely, so vet each one before you recommend it:
+A skill of the kind that helps a builder produce interface code, layouts or documents to a stated design system, or audit an existing one for accessibility. Third-party design skills vary widely, so vet each one before you recommend, install or use it:
 
 - **Size**: how much text it loads on every use; a large body costs every session that loads it.
 - **Hooks**: whether it installs hooks that run at install time or when a session stops; do not recommend one that runs commands the user did not ask for.

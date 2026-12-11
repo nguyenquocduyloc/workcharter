@@ -24,10 +24,10 @@ Load when the objective is how something is described, found, chosen or sold: po
 
 - Never make a claim you cannot support, or invent testimonials, statistics or endorsements.
 - Never promise a result, price or date for the user: those are the user's decisions.
-- Never use personal data, scraped lists or unsolicited contact without a lawful basis and the user's agreement.
+- Never collect or use personal data, scraped lists or unsolicited contact without a lawful basis and the consent the law requires. If either is unclear, stop and ask; never judge it yourself as fine.
 - Never hide that something is an advertisement, a sponsorship or an automated message.
 - Never imitate a competitor's wording, or a person's voice or likeness, without permission.
 
 ## Builder skill to look for
 
-A skill of the kind that helps a builder draft copy to an approved message, outline a launch plan, or analyse results against a stated measure. Prefer one that keeps claims tied to sources. Vet it with the criteria in [design](design.md) (size, hooks, audit flags, license, scope) before you recommend it.
+A skill of the kind that helps a builder draft copy to an approved message, outline a launch plan, or analyse results against a stated measure. Prefer one that keeps claims tied to sources. Vet it with the criteria in [design](design.md) (size, hooks, audit flags, license, scope) before you recommend, install or use it.
