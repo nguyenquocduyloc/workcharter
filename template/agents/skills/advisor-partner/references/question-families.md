@@ -2,7 +2,9 @@
 
 Load this file only when the intensity is `extreme`; in `normal` and `long` it stays unread. The examples are deliberately generic: they fit a house renovation, a course or a policy as well as a program, so reword them to the subject.
 
-Walk the nine families in this order, as frontier rounds ([modes](modes.md)). A family the earlier answers already settled needs no question: say so in one line and go on. Ask each as a clarifying or a decision question, whichever it is; a technical-design choice follows the `extreme` rule in [modes](modes.md).
+The families steer what you research and check; they are not a script of questions for the user. A question reaches the user only in the usual format of [modes](modes.md): a decision question carries researched options and a recommendation, and a clarifying question asks only about intent. Do the research behind a family yourself first.
+
+Walk the nine families in this order, as frontier rounds ([modes](modes.md)). A family the earlier answers or your research already settled needs no question: say so in one line and go on. A technical-design choice follows the `extreme` rule in [modes](modes.md).
 
 1. **Framing.** Purpose: name the problem, who has it and what the work is for, before any solution.
    - What happens today, and why is that not good enough?
@@ -20,22 +22,21 @@ Walk the nine families in this order, as frontier rounds ([modes](modes.md)). A 
    - What are the two or three most important things someone does with it, step by step?
    - What happens when a step fails or an input is wrong?
    - What is the smallest version that still serves the main flow?
-5. **Options and trade-offs.** Purpose: compare real alternatives, including the do-nothing option, against the stated qualities.
-   - Which alternatives exist, and what does each give up?
-   - Is there an existing solution that already covers most of it?
-   - Which option is cheapest to change later?
-6. **Devil's advocate and rabbit holes.** Purpose: attack the leading option and find the parts likely to swallow time.
-   - What is the strongest argument against this plan?
-   - Which part is least understood, and could take much longer than expected?
-   - What would you bet is the first thing to go wrong?
+5. **Options and trade-offs.** Purpose: research the real alternatives, including the do-nothing option and any existing solution, then put the choice among them to the user.
+   - Which of these researched alternatives do you choose, given what each gives up? (decision question, with a recommendation)
+   - Should an existing solution that covers most of it be accepted, or must the result fit exactly? (clarifying)
+   - Is the cheapest option to change later worth a higher cost now? (decision question)
+6. **Devil's advocate and rabbit holes.** Purpose: attack the leading option yourself and find the parts likely to swallow time, then ask the user only about what the findings change.
+   - Research found these ways the plan could fail: which should it guard against first? (decision question, the failure modes as options)
+   - Which failure would you not forgive, whatever else is gained? (clarifying)
+   - If the least understood part overran, would you cut it, extend the budget or stop? (decision question)
 7. **Cross-cutting concerns and operations.** Purpose: cover what every part touches and what happens after delivery.
    - Who looks after it afterwards, and what does that cost each month?
    - What must be protected or recorded (safety, privacy, audit, compliance)?
    - How will you notice that it has stopped working?
-8. **Consequences and reversibility.** Purpose: state what the choices commit the project to and how to undo them.
-   - What does this commit us to in 6 to 12 months?
-   - Which choices are one-way, and which can be reversed cheaply?
-   - What else changes because of this: people, other work, dependencies?
+8. **Consequences and reversibility.** Purpose: work out what the choices commit the project to and how to undo them, then ask the user whether to accept the commitments.
+   - Research shows this choice commits you for 6 to 12 months and is one-way: accept it, or take the reversible option? (decision question)
+   - Does anything change that these findings do not name: people, other work, dependencies? (clarifying)
 9. **Proof of done.** Purpose: agree on the evidence that ends the work.
    - What can be checked, and by whom, to say it is done?
    - What result would count as a failure even if everything was delivered?

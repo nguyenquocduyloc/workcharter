@@ -44,7 +44,7 @@ def extreme_bullet(modes: str) -> str:
 
 def check_intensity_line(skill: str) -> None:
     has(skill, r"`normal` stops when the must-haves .* settled.*`long`.*every branch is closed, edge cases included"
-               r"; `extreme` is `long` with the owner-decision filter off for technical design and the nine "
+               r"; `extreme`, which only the user picks, is `long` with the owner-decision filter off for technical design and the nine "
                r"question families walked \(\[families\]\(references/question-families\.md\), loaded only then\)")
 
 
@@ -56,6 +56,17 @@ def check_families(reference: str) -> None:
         assert "Purpose:" in block, f"family {number} has no purpose"
         examples = [line for line in block.splitlines() if line.startswith("   - ")]
         assert 2 <= len(examples) <= 4, f"family {number} has {len(examples)} examples"
+    has(reference, r"The families steer what you research and check; they are not a script of questions for the user")
+    has(reference, r"A question reaches the user only in the usual format of \[modes\]\(modes\.md\): a decision question "
+                   r"carries researched options and a recommendation, and a clarifying question asks only about intent")
+    for number in (5, 6, 8):
+        block = re.search(rf"(?ms)^{number}\. \*\*.*?(?=^\d\. \*\*|\Z)", reference).group(0)
+        assert re.search(r"Purpose: [^\n]*(research|attack|work out)", block), f"family {number} does not start with research"
+        examples = [line for line in block.splitlines() if line.startswith("   - ")]
+        assert all(line.rstrip().endswith(("(clarifying)", "question)", "question, with a recommendation)",
+                                           "question, the failure modes as options)")) for line in examples), \
+            f"family {number} has an example that is neither a clarifying nor a decision question"
+    assert "bet is the first thing to go wrong" not in reference
     has(reference, r"fit a house renovation, a course or a policy as well as a program")
 
 
@@ -74,6 +85,9 @@ def check_ceiling_and_filter(modes: str) -> None:
                 r"meaning how the result is built or arranged")
     has(bullet, r"Advisor-decided becomes a decision question with researched options, in the usual format")
     has(bullet, r"choices outside technical design still follow the filter")
+    has(bullet, r"Only the user picks `extreme`; you never choose it")
+    has(bullet, r"Picking it is the user speaking about technical design: they ask to decide those choices themselves, "
+                r"so asking them does not break the protocol's \"Other decisions\", which covers choices nobody spoke about")
     has(modes, r"3 topics x 6 questions = 18")
 
 
@@ -92,6 +106,10 @@ def test_the_reference_loads_only_in_extreme():
 
 def test_the_ceiling_and_the_filter_rule_are_scoped():
     check_ceiling_and_filter(read("references/modes.md"))
+
+
+def test_step_5_points_to_modes_for_extreme():
+    has(read("SKILL.md"), r"ask only about intent and owner-filter choices \(in `extreme`, as \[modes\]\(references/modes\.md\) says\)")
 
 
 def test_the_plan_template_lists_extreme():
@@ -136,4 +154,18 @@ def test_the_validators_reject_mutations():
     with pytest.raises(AssertionError):
         check_ceiling_and_filter(modes.replace("at most 18 questions", "at most 36 questions", 1))
     with pytest.raises(AssertionError):
-        check_intensity_line(skill.replace("; `extreme` is `long`", "; `extreme` is `normal`", 1))
+        check_intensity_line(skill.replace("is `long` with the owner-decision filter off", "is `normal` with the owner-decision filter off", 1))
+
+    with pytest.raises(AssertionError):
+        check_intensity_line(skill.replace("which only the user picks, ", "", 1))
+    with pytest.raises(AssertionError):
+        check_ceiling_and_filter(modes.replace("Only the user picks `extreme`; you never choose it.", "", 1))
+    with pytest.raises(AssertionError):
+        check_ceiling_and_filter(modes.replace("which covers choices nobody spoke about", "which covers other choices", 1))
+    with pytest.raises(AssertionError):
+        check_families(reference.replace("they are not a script of questions for the user", "they are a script", 1))
+    with pytest.raises(AssertionError):
+        check_families(reference.replace("- Which failure would you not forgive, whatever else is gained? (clarifying)",
+                                         "- What would you bet is the first thing to go wrong?", 1))
+    with pytest.raises(AssertionError):
+        check_families(reference.replace("research the real alternatives", "ask the owner for the alternatives", 1))
