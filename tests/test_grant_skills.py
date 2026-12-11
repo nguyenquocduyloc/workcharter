@@ -255,7 +255,8 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
     has(
         actors,
         r"the agent reviewer posts its `agent-review` status, and a forge approval stays with the authorized "
-        r"human; neither skill covers a forge approval or takes over the reviewer's status\. "
+        r"human; neither skill covers a forge approval or takes over the reviewer's status \(at Tier 0 the "
+        r"builder posts its own self-check status\)\. "
         r"The owner's consent to a merge under the `owner` policy is not a forge approval\.$",
     )
 
@@ -421,11 +422,12 @@ def check_unexpected_cases_caps_and_report(rules_md: str) -> None:
     assert_unconditional(action_line, "Action definition")
     has(
         action_line,
-        r"An \*\*action\*\* here means a kind of action on shared state \(a push to a new remote branch, opening a "
-        r"pull request, a merge, a comment, a label, a release, a setting\); it does not mean the local steps of "
-        r"doing the work\. Only a role's own commits to its item's same-repository pull-request branch need no "
-        r"grant \(in a workcharter project, `AGENTS\.md` rule 8\): pushing a new branch and opening a pull "
-        r"request are actions that need one\. A grant never covers a push to the default branch: work lands only through "
+        r"An \*\*action\*\* here means a kind of action on shared state \(a merge, a comment, a label, a release, "
+        r"a setting, or a push or pull request outside the named work\); it does not mean the local steps of "
+        r"doing the work\. The human's request or brief authorizes the work it names, including pushing that "
+        r"work's own same-repository branch and opening its pull request \(in a workcharter project, the item's "
+        r"own branch and pull request, `AGENTS\.md` rule 8\): neither needs a grant\. A push to any other "
+        r"branch, and a pull request outside the named work, are actions that need one\. A grant never covers a push to the default branch: work lands only through "
         r"a pull request and the merge gate \(`merge-work`\)\.$",
     )
     rev_line = line_matching(unexp, r"^\s*-\s+\*\*Reversible choice")
@@ -868,7 +870,7 @@ def check_ambiguity_recommendation_and_grant_clauses(protocol: str, root_rules: 
     rule1 = line_matching(grants, r"^1\. A grant covers one action and never widens\.")
     has(
         rule1,
-        r"It covers a decision the human must accept \(see \"Other decisions\"\) only as the human's own answer to "
+        r"An ordinary grant covers a decision the human must accept \(see \"Other decisions\"\) only as the human's own answer to "
         r"that very decision \(for example, the owner's merge grant for a named pull request\)\.$",
     )
     has(
@@ -955,7 +957,8 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"reading, creating, changing, moving, disabling, revoking or deleting secrets or credentials",
         r"permission settings alone are never enough.*unclear the action is denied \(asked in chat when the run is attended, queued when unattended\)",
         r"agent reviewer posts its `agent-review` status, and a forge approval stays with the authorized human; "
-        r"neither skill covers a forge approval or takes over the reviewer's status.*owner's consent to a merge "
+        r"neither skill covers a forge approval or takes over the reviewer's status \(at Tier 0 the builder posts its "
+        r"own self-check status\).*owner's consent to a merge "
         r"under the `owner` policy is not a forge approval",
         r"invoking session runs only the actions that need this session's grant",
         r'--recommended "none: grant question, default deny".*default "not granted"',
@@ -963,7 +966,7 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"settings are never changed and the merge guard is never bypassed to make a step possible",
         r"enforced by <control> for <targets>.*held by text only.*does not start before that confirmation",
         r"one widening of ordinary-grant rule 1.*holds only through `grant-authority`",
-        r"It covers a decision the human must accept only as the human's own answer to that very decision \(for "
+        r"An ordinary grant covers a decision the human must accept only as the human's own answer to that very decision \(for "
         r"example, the owner's merge grant for a named pull request\)",
         r"An ordinary grant \(one given outside the grant skills\) comes from the owner; a collaborator grants "
         r"only through the `grant` or `grant-authority` skill, within authority that collaborator holds",
@@ -994,8 +997,8 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"time the guard checks the exact head",
         r"The pull requests this run opened are those opened by this session or by the delegates it dispatched "
         r"during this run, and the run's own branch is a branch created during this run for its own pull request",
-        r"An action means a kind of action on shared state \(a push to a new remote branch, opening a pull request, "
-        r"a merge, a comment, a label, a release, a setting\), not the local steps of doing the work",
+        r"An action means a kind of action on shared state \(a merge, a comment, a label, a release, a setting, or a "
+        r"push or pull request outside the named work\), not the local steps of doing the work",
         r"A detail is a choice that changes none of these: the acceptance criteria, the set of files or targets the "
         r"plan names, or the kinds of action taken; anything that changes one of them is scope and is denied and "
         r"asked or queued",
@@ -1291,35 +1294,75 @@ def test_a_claim_of_being_the_owner_is_not_proof_in_both_skills_and_the_adr():
 
 
 SHARED_STATE_RULE_8 = (
-    "Only a role's own commits to its item's same-repository pull-request branch need no grant (in a workcharter "
-    "project, `AGENTS.md` rule 8): pushing a new branch and opening a pull request are actions that need one."
+    "The human's request or brief authorizes the work it names, including pushing that work's own same-repository "
+    "branch and opening its pull request (in a workcharter project, the item's own branch and pull request, "
+    "`AGENTS.md` rule 8): neither needs a grant. A push to any other branch, and a pull request outside the named "
+    "work, are actions that need one."
+)
+ACTION_LIST = (
+    "a kind of action on shared state (a merge, a comment, a label, a release, a setting, or a push or pull request "
+    "outside the named work)"
+)
+ESCALATION_OWN_WORK = (
+    "That work includes pushing the item's own same-repository branch and opening that item's pull request, and a "
+    "role's own commits to it (the builder's code and records, or the reviewer's record landing as its charter "
+    "allows): none of these is shared state, and none needs a grant under either merge policy. That branch is "
+    "neither a fork nor the default branch. Shared state is "
+    "everything else: forks, merges, forge approvals, pull-request comments, and any branch or pull request "
+    "outside the named work. Any such action needs a grant;"
+)
+ESCALATION_DEFAULT_BRANCH = (
+    "A push to the default branch is never granted: work lands only through a pull request and the merge gate "
+    "(`merge-work`)."
+)
+ADR_OWN_WORK = (
+    "The human's request or a brief they hand over authorizes the work it names, including pushing that work's own "
+    "same-repository branch and opening its pull request. Any other action on shared state needs a grant, and a "
+    "push to the default branch is never granted;"
 )
 
 
-def test_pushing_a_new_branch_and_opening_a_pull_request_need_a_grant_as_rule_8_says():
+def test_the_requested_work_includes_the_items_own_branch_and_pull_request_everywhere():
     escalation = read(PROTOCOL)
-    phrase = (
-        "the default branch, forks, merges, forge approvals, pull-request comments, pushing a new branch and opening "
-        "a pull request stay shared state. Any such action needs a grant;"
+    _pinned(
+        escalation, ESCALATION_OWN_WORK,
+        ESCALATION_OWN_WORK.replace("none of these is shared state, and none needs a grant", "each of these needs a grant"),
+        ESCALATION_OWN_WORK.replace("pushing the item's own same-repository branch and opening that item's pull request", "its own commits"),
+        ESCALATION_OWN_WORK.replace("forks, merges,", "forks, merges, pushing a new branch, opening a pull request,"),
+        ESCALATION_OWN_WORK.replace("outside the named work", "of any kind"),
     )
     _pinned(
-        escalation, phrase,
-        phrase.replace(", pushing a new branch and opening a pull request", ""),
-        phrase.replace("Any such action needs a grant", "Any such action needs no grant"),
+        escalation, ESCALATION_DEFAULT_BRANCH,
+        ESCALATION_DEFAULT_BRANCH.replace("never granted", "granted by a brief"),
+        ESCALATION_DEFAULT_BRANCH.replace("only through a pull request and the merge gate", "through a pull request or a push"),
     )
-    assert "Any other action on shared state needs a grant" not in flat(escalation)
+    flat_escalation = flat(escalation)
+    assert "pushing a new branch and opening a pull request stay shared state" not in flat_escalation
+    assert "the default branch, forks, merges" not in flat_escalation
     for name in SKILLS:
         rules = read(f"template/agents/skills/{name}/references/rules.md")
         _pinned(
             rules, SHARED_STATE_RULE_8,
-            SHARED_STATE_RULE_8.replace("pushing a new branch and opening a pull request are actions that need one", "pushing a new branch and opening a pull request need none"),
-            SHARED_STATE_RULE_8.replace("Only a role's own commits", "A role's commits and new branches"),
+            SHARED_STATE_RULE_8.replace("neither needs a grant", "each needs a grant"),
+            SHARED_STATE_RULE_8.replace("including pushing that work's own same-repository branch and opening its pull request", "excluding any push or pull request"),
+            SHARED_STATE_RULE_8.replace("outside the named work, are actions", "of any kind, are actions"),
+            SHARED_STATE_RULE_8.replace("A push to any other branch, and a pull request outside the named work, are actions that need one", "No push needs one"),
         )
-    adr_phrase = SHARED_STATE_RULE_8.replace("(in a workcharter project, `AGENTS.md` rule 8)", "(`AGENTS.md` rule 8)")
+        _pinned(rules, ACTION_LIST, ACTION_LIST.replace("a push or pull request outside the named work", "a push to a new remote branch, opening a pull request"))
+    adr = read(ADR_0042)
+    adr_phrase = SHARED_STATE_RULE_8.replace("(in a workcharter project, the item's own branch and pull request, `AGENTS.md` rule 8)", "(in a workcharter project, the item's own branch and pull request, `AGENTS.md` rule 8)")
     _pinned(
-        read(ADR_0042), adr_phrase,
-        adr_phrase.replace("are actions that need one", "need none"),
+        adr, adr_phrase,
+        adr_phrase.replace("neither needs a grant", "each needs a grant"),
+        adr_phrase.replace("outside the named work, are actions", "of any kind, are actions"),
     )
+    _pinned(
+        adr, ADR_OWN_WORK,
+        ADR_OWN_WORK.replace("including pushing that work's own same-repository branch and opening its pull request", "excluding every push"),
+        ADR_OWN_WORK.replace("a push to the default branch is never granted", "a push to the default branch may be granted"),
+    )
+    adr_action = "An action means " + ACTION_LIST + ", not the local steps of doing the work."
+    _pinned(adr, adr_action, adr_action.replace("a push or pull request outside the named work", "a push to a new remote branch, opening a pull request"))
 
 
 PR_CAP_SENTENCE = (
@@ -1377,21 +1420,57 @@ def test_a_grant_never_covers_a_push_to_the_default_branch():
 
 
 IRREVERSIBLE_SENTENCE = (
-    "An ordinary grant never covers an irreversible, costly or risky action; only the owner's own grant naming that "
-    "action does (see `grant-authority`), and a collaborator never grants one."
+    "An ordinary grant never covers an irreversible, costly or risky action; only `grant-authority`, invoked by "
+    "the owner, can hand one over, naming that action, with the owner accepting the risk in the same session."
 )
 
 
-def test_escalation_lets_only_the_owner_grant_an_irreversible_action_as_the_adr_does():
-    _pinned(
-        read(PROTOCOL), IRREVERSIBLE_SENTENCE,
-        IRREVERSIBLE_SENTENCE.replace("An ordinary grant never covers", "A grant never covers"),
-        IRREVERSIBLE_SENTENCE.replace("only the owner's own grant", "any grant"),
-        IRREVERSIBLE_SENTENCE.replace("a collaborator never grants one", "a collaborator may grant one"),
-    )
+def test_escalation_and_the_adr_say_the_same_about_who_can_hand_over_an_irreversible_action():
+    for label, text in (("escalation", read(PROTOCOL)), ("adr", read(ADR_0042))):
+        _pinned(
+            text, IRREVERSIBLE_SENTENCE,
+            IRREVERSIBLE_SENTENCE.replace("An ordinary grant never covers", "A grant never covers"),
+            IRREVERSIBLE_SENTENCE.replace("An ordinary grant never covers", "An ordinary grant covers"),
+            IRREVERSIBLE_SENTENCE.replace("only `grant-authority`, invoked by the owner,", "any grant"),
+            IRREVERSIBLE_SENTENCE.replace("invoked by the owner", "invoked by a collaborator"),
+            IRREVERSIBLE_SENTENCE.replace("with the owner accepting the risk in the same session", "with no further acceptance"),
+        )
+        assert "It never covers an irreversible" not in flat(text), label
     adr = flat(read(ADR_0042))
     assert "the owner's acceptance of that named risk must be given in the same session, in the owner's own words" in adr
     assert "so a collaborator alone cannot grant an irreversible, costly or risky action" in adr
+
+
+GRANT_QUESTION_RULE = (
+    "A question that asks to allow an action, an irreversible one included, is a grant question: it carries no "
+    "recommendation and defaults to deny, so it uses the neutral value `--recommended \"none: grant question, "
+    "default deny\"` with the default \"not granted\" (`--if-no-answer \"not granted\"`). Every other question "
+    "keeps a recommendation, and the default \"nothing changes\" when the choice is irreversible."
+)
+
+
+def test_a_question_asking_to_allow_an_irreversible_action_is_a_grant_question_with_no_recommendation():
+    for name in SKILLS:
+        rules = read(f"template/agents/skills/{name}/references/rules.md")
+        _pinned(
+            rules, GRANT_QUESTION_RULE,
+            GRANT_QUESTION_RULE.replace("an irreversible one included, is a grant question", "an irreversible one excepted, is a grant question"),
+            GRANT_QUESTION_RULE.replace("it carries no recommendation and defaults to deny, so it uses", "it keeps a recommendation, so it uses"),
+            GRANT_QUESTION_RULE.replace("Every other question keeps a recommendation, and the default \"nothing changes\" when the choice is irreversible.", "Other questions about an irreversible action keep a recommendation."),
+        )
+        assert "other questions keep a recommendation and the default" not in flat(rules)
+        _pinned(
+            rules, "any question that asks the user for permission for an action, an irreversible one included.",
+            "any question that asks the user for permission for an action.",
+        )
+    escalation_phrase = "except a grant question (any question asking to allow an action, an irreversible one included, under `grant` or `grant-authority`), which defaults to deny with no recommendation"
+    _pinned(read(PROTOCOL), escalation_phrase, escalation_phrase.replace(", an irreversible one included,", ","))
+    _pinned(
+        read(PROTOCOL), "For anything irreversible, the default is \"nothing changes\" (for a grant question, \"not granted\")",
+        "For anything irreversible, the default is \"nothing changes\";",
+    )
+    adr_phrase = "any question asking the user for permission for an action, an irreversible one included (both the opening grill"
+    _pinned(read(ADR_0042), adr_phrase, adr_phrase.replace(", an irreversible one included", ""))
 
 
 TIER_ZERO_EXCEPTION = (
@@ -1410,3 +1489,24 @@ def test_the_session_never_takes_over_the_reviewer_except_that_the_builder_posts
                 TIER_ZERO_EXCEPTION.replace("never takes over", "always takes over"),
                 TIER_ZERO_EXCEPTION.replace("; at Tier 0 the builder posts its own self-check status", ""),
             )
+
+
+REVIEW_ACTORS_TIER_ZERO = (
+    "neither skill covers a forge approval or takes over the reviewer's status (at Tier 0 the builder posts its "
+    "own self-check status)."
+)
+
+
+def test_the_review_actors_rule_and_the_adr_carry_the_same_tier_zero_exception():
+    for name in SKILLS:
+        rules = read(f"template/agents/skills/{name}/references/rules.md")
+        _pinned(
+            rules, REVIEW_ACTORS_TIER_ZERO,
+            REVIEW_ACTORS_TIER_ZERO.replace(" (at Tier 0 the builder posts its own self-check status)", ""),
+            REVIEW_ACTORS_TIER_ZERO.replace("the builder posts", "the session posts"),
+        )
+    _pinned(
+        read(ADR_0042), REVIEW_ACTORS_TIER_ZERO,
+        REVIEW_ACTORS_TIER_ZERO.replace(" (at Tier 0 the builder posts its own self-check status)", ""),
+        REVIEW_ACTORS_TIER_ZERO.replace("the builder posts", "the session posts"),
+    )
