@@ -8,6 +8,7 @@ Lists compared (derived from the files, never hard-coded here):
   accounts        .github/CODEOWNERS only; AGENTS.md rule 1 must not copy a handle
   protected paths the path lines of CODEOWNERS, AGENTS.md rule 3
   path kinds      a CODEOWNERS line ending in / must name a directory, and one without must name a file
+  sensitive       every CODEOWNERS and rule 3 path must match an entry of the sensitive-path list (the tool's matching)
   CI check names  .github/workflows/test.yml and the constants below
   merge gates     AGENTS.md, the maintainer notes, the policy record and the guard
   rules restate   AGENTS.md rules 1, 3 and 4, the CODEOWNERS comment, the maintainer notes against the sensitive-path
@@ -301,7 +302,7 @@ def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
     # Each tier's whole clause: its label, its triggers and its reviewer move together or the check fails.
     clauses = (
         "`template/tools/review_tier.py`",
-        "the default branch's copies of both, not the PR's own",
+        "the default branch's copies of both, not the PR's own, and `--head` set to the PR's head sha.",
         f"Tier 2 is any sensitive path, any deleted or renamed file, any binary file or more than {tier_2} changed lines: "
         "a reviewer from a different vendor plus a security lens.",
         f"Tier 1 (at most {tier_2} changed lines, no Tier 2 trigger) is any non-Markdown file or more than {tier_1} changed lines: "
@@ -347,16 +348,49 @@ def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
         problems.append(f"{RUNBOOK} must call the CODEOWNERS and rule 3 list the Code Owner list, and say {SENSITIVE} decides which paths are sensitive, not the tier")
     if "The tier also follows deleted or renamed files, binary files and size" not in runbook:
         problems.append(f"{RUNBOOK} must say the tier also follows deleted or renamed files, binary files and size, not only the path list")
-    if "touches three places" not in runbook or "3. `.github/sensitive-paths.txt`: a harness path must match an entry there" not in runbook:
-        problems.append(f"{RUNBOOK} must list {SENSITIVE} as the third place to edit for a harness path, and say no test checks it")
-    if "from the main checkout on the default branch, so it uses the default branch's copies" not in runbook:
-        problems.append(f"{RUNBOOK} must say the review-tier command runs from the main checkout on the default branch, as rule 4 requires")
+    if "touches three places" not in runbook or "3. `.github/sensitive-paths.txt`: a harness path must match an entry there" not in runbook \
+            or "The governance test enforces all three" not in runbook or "no test checks the third" in runbook:
+        problems.append(f"{RUNBOOK} must list {SENSITIVE} as the third place to edit for a harness path, and say the governance test enforces all three")
+    if "from the main checkout on the default branch, so it uses the default branch's copies of the tool and the path list against the PR's pinned head" not in runbook \
+            or "review_tier.py --base origin/main --head <head sha> --sensitive" not in runbook:
+        problems.append(f"{RUNBOOK} must say the review-tier command runs from the main checkout on the default branch, as rule 4 requires, "
+                        "against the PR's pinned head, with `--head <head sha>` (the tool's default `HEAD` is main itself)")
     if "only when it matches an entry in that file" not in runbook:
         problems.append(f"{RUNBOOK} must say a path is sensitive when it matches an entry (a prefix or a pattern) in {SENSITIVE}, not only when listed by name")
     policy = " ".join(read(root, POLICY_RECORD).split())
     if "required approvals are zero" not in policy or "required approvals are zero" not in rule_3:
         problems.append(f"{RULES} rule 3 and {POLICY_RECORD} must both say 'required approvals are zero'")
     return problems
+
+
+_TIER_TOOL = None
+
+
+def tier_tool():
+    """The review-tier tool, loaded once from the real repository: only its matching code is used, never its
+    data, so a mutated copy of the governance files is judged by the same rules the guard's parity test pins."""
+    global _TIER_TOOL
+    if _TIER_TOOL is None:
+        from test_merge_guard import _load_review_tier  # loads the tool without leaving bytecode or sys.path behind
+        _TIER_TOOL = _load_review_tier()
+    return _TIER_TOOL
+
+
+@check
+def check_harness_paths_are_sensitive(root: Path) -> list[str]:  # h
+    """A harness path in CODEOWNERS or rule 3 that matches no entry of the sensitive-path list would be Tier 2
+    by rule and Tier 1 by the tool and the guard. The same `matches` the tool applies decides."""
+    tool = tier_tool()
+    patterns = tool.parse_patterns(read(root, SENSITIVE))
+    harness = {pattern.lstrip("/") for pattern, _ in parse_codeowners(root) if pattern != "*"}
+    harness |= {token for token in backticked(rule_list_line(root, 3)) if token != SENSITIVE}
+    if re.search(r"\bthis file\b", rule_list_line(root, 3), re.IGNORECASE):
+        harness.add(RULES)
+    return [f"{SENSITIVE} has no entry matching the harness path {path} (named in {CODEOWNERS} or {RULES} rule 3): "
+            "add one, or the path would be Tier 2 by rule and Tier 1 by the tool"
+            for path in sorted(harness)
+            # a file written as a directory is check c's finding; judge its name here, not its slash
+            if not any(tool.matches(pattern, candidate) for pattern in patterns for candidate in {path, path.rstrip('/')})]
 
 
 CHECKS = {
@@ -367,6 +401,7 @@ CHECKS = {
     "e_ci_job_names": check_ci_job_names_match_the_ruleset,
     "f_merge_gates": check_merge_gates_are_named,
     "g_rules_restate_policy": check_rules_restate_the_policy,
+    "h_harness_paths_are_sensitive": check_harness_paths_are_sensitive,
 }
 
 
@@ -541,12 +576,33 @@ def revert_runbook_tier_follows_more(root: Path) -> None:
 
 
 def revert_runbook_two_place_edit(root: Path) -> None:
-    replace_once(root, RUNBOOK, "touches three places in one PR. The governance test compares the first two; no test\nchecks the third:",
+    replace_once(root, RUNBOOK, "touches three places in one PR. The governance test enforces all three: it\ncompares the first two, and fails when a harness path in either matches no entry in the third:",
                  "is a two-place edit in one PR, because the governance test compares them:")
 
 
 def revert_runbook_tier_command_location(root: Path) -> None:
-    replace_once(root, RUNBOOK, ", from the main checkout on the\ndefault branch, so it uses the default branch's copies of the tool and the path list:", ":")
+    replace_once(root, RUNBOOK, ", from the main checkout on the\ndefault branch, so it uses the default branch's copies of the tool and the path list against the PR's pinned head.", ".")
+
+
+def revert_runbook_tier_command_head(root: Path) -> None:
+    replace_once(root, RUNBOOK, "--base origin/main --head <head sha> --sensitive", "--base origin/main --sensitive")
+
+
+def revert_rule_4_head_flag(root: Path) -> None:
+    replace_once(root, RULES, ", and `--head` set to the PR's head sha.", ".")
+
+
+def revert_runbook_third_place_untested(root: Path) -> None:
+    replace_once(root, RUNBOOK, "The governance test enforces all three: it\ncompares the first two, and fails when a harness path in either matches no entry in the third:",
+                 "The governance test compares the first two; no test\nchecks the third:")
+
+
+def remove_a_sensitive_entry(root: Path) -> None:
+    replace_once(root, SENSITIVE, "template/agents/\n", "")
+
+
+def remove_the_github_entry(root: Path) -> None:
+    replace_once(root, SENSITIVE, ".github/\n", "")
 
 
 def revert_rule_3_approval_sentence(root: Path) -> None:
@@ -582,6 +638,11 @@ MUTATIONS = {
     "runbook_loses_the_other_tier_inputs": (revert_runbook_tier_follows_more, "g_rules_restate_policy"),
     "runbook_calls_the_edit_two_place": (revert_runbook_two_place_edit, "g_rules_restate_policy"),
     "runbook_loses_the_tier_command_location": (revert_runbook_tier_command_location, "g_rules_restate_policy"),
+    "runbook_tier_command_loses_the_head_flag": (revert_runbook_tier_command_head, "g_rules_restate_policy"),
+    "rule_4_loses_the_head_flag": (revert_rule_4_head_flag, "g_rules_restate_policy"),
+    "runbook_says_no_test_checks_the_third_place": (revert_runbook_third_place_untested, "g_rules_restate_policy"),
+    "sensitive_list_loses_a_harness_directory": (remove_a_sensitive_entry, "h_harness_paths_are_sensitive"),
+    "sensitive_list_loses_the_github_prefix": (remove_the_github_entry, "h_harness_paths_are_sensitive"),
     "rule_3_loses_the_status_description": (revert_rule_3_status_description, "g_rules_restate_policy"),
     "codeowners_claims_a_code_owner_ruleset": (revert_codeowners_ruleset_comment, "g_rules_restate_policy"),
     "decisions_names_the_tier_2_gate": (revert_decisions_tier_2_gate, "g_rules_restate_policy"),
