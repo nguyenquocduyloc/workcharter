@@ -71,7 +71,8 @@ never appears. The matrix is safe to change because the ruleset requires `ci-gat
 
 ## Edit the Code Owner list and rule 3
 The path lines of `.github/CODEOWNERS` and the first line of `AGENTS.md` rule 3 are the Code Owner list of harness
-paths. `.github/sensitive-paths.txt` decides the review tier, so a path counts as sensitive only when it is listed there.
+paths. `.github/sensitive-paths.txt` decides the review tier, so a path counts as sensitive only when it matches an
+entry in that file (a directory prefix, an exact path or a pattern).
 Adding or removing a harness path in the Code Owner list is a two-place edit in one PR, because the governance test compares them:
 1. the path lines of `.github/CODEOWNERS` (a directory needs a directory line, for example `/.github/workflows/`,
    and no separate line for a file inside it);
