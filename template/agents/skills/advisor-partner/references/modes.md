@@ -4,8 +4,9 @@
 
 - **normal**: ask until the must-haves of the objective are settled, then stop.
 - **long** (grill): go on until every branch of the decision tree is closed, edge cases included. Keep the objective's tree of open questions, updated after every answer.
+- **extreme**: `long`, with the rules of `long` unchanged, plus two things. First, the owner-decision filter (`agents/protocols/escalation.md`) stays on, and every technical-design choice, meaning how the result is built or arranged (in software its structure, data, interfaces and tooling; elsewhere its structure, method, materials or format; what the result is for, what it says and who it serves are not technical design), passes it through criterion 3 (facts only the human has), because by picking `extreme` the user says they want to decide those choices and that preference is a fact only they have: a choice you would otherwise record as Advisor-decided becomes a decision question with researched options, in the usual format; choices outside technical design follow the filter as usual. Second, walk the nine families of [question-families](question-families.md), which you load only in `extreme`. Rounds still hold at most 18 questions, and Confirm is unchanged. Only the user picks `extreme`; you never choose it. Picking it is the user speaking about technical design: they ask to decide those choices themselves, so asking them does not break the protocol's "Other decisions", which covers choices nobody spoke about.
 
-Both use the same rounds. Look facts up; put only what the user must answer.
+All three use the same rounds. Look facts up; put only what the user must answer (in `extreme`, technical-design choices too).
 
 ## Questions and rounds
 
@@ -47,7 +48,7 @@ The user answers "B2 a,c".
 
 Ground every recommendation before you make it: every decision question, the Advise Conclusion, every recommendation in a Critique, and every Advisor-decided choice on the "Other decisions" list of `agents/protocols/escalation.md`. Every other choice passes the Lens only.
 
-- **Ground.** List the entities the objective and the recommendation rest on: libraries, tools, standards, products and named ideas. Give each one a source, researched with `research-question` when it is installed, otherwise by yourself or through a subagent that replies in at most five lines. Small work inside the repo: the repo is enough. Anything outside the repo, or intensity `long`, also needs current primary sources from outside.
+- **Ground.** List the entities the objective and the recommendation rest on: libraries, tools, standards, products and named ideas. Give each one a source, researched with `research-question` when it is installed, otherwise by yourself or through a subagent that replies in at most five lines. Small work inside the repo: the repo is enough. Anything outside the repo, or intensity `long` or `extreme`, also needs current primary sources from outside.
 - **Domain.** When the objective falls in product, design and UX, or marketing, load the one or two checklists closest to the objective ([product](domains/product.md), [design](domains/design.md), [marketing](domains/marketing.md)), at most two; if a third field also applies, still check its red lines. A checklist feeds the research and the questions; it never replaces them or changes who decides, and it is a prompt for research, not a source.
 - **Prior art.** Search the repo (ADRs, the backlog or work queue, open pull requests, earlier advisor plans) and outside it for the same idea already done, rejected or available.
 - **Judge.** Run the Evaluation Lens with "do nothing" as the baseline option. Say what the choice commits the project to in 6 to 12 months and what reversing it costs.
