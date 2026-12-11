@@ -58,8 +58,9 @@ def check_families(reference: str) -> None:
         assert 2 <= len(examples) <= 4, f"family {number} has {len(examples)} examples"
     has(reference, r"The families steer what you research and check; they are not a script of questions for the user")
     has(reference, r"The examples below prompt your own research and are not text to send")
-    has(reference, r"Every question that reaches the user is written in the usual format of \[modes\]\(modes\.md\): a clarifying "
-                   r"question with lettered readings and no recommendation, or a decision question with researched options and a marked recommendation")
+    has(reference, r"Every question a family produces is written in the usual format of \[modes\]\(modes\.md\): a clarifying "
+                   r"question with lettered readings and no recommendation, or a decision question with researched options and a marked recommendation\. "
+                   r"The two open outcome questions of \[modes\]\(modes\.md\) are asked as usual")
     has(reference, r"Technical design, which the `extreme` rule of \[modes\]\(modes\.md\) covers, is how the result is built or arranged: "
                    r"in software, its structure, data, interfaces and tooling; elsewhere, its structure, method, materials or format\. "
                    r"What the result is for, what it says and who it serves are not technical design: they follow the owner-decision filter as usual")
@@ -72,6 +73,10 @@ def check_families(reference: str) -> None:
             f"family {number} has an example that is neither a clarifying nor a decision question"
     assert "bet is the first thing to go wrong" not in reference
     has(reference, r"fit a house renovation, a course or a policy as well as a program")
+
+
+def check_research_floor(modes: str) -> None:
+    has(modes, r"Anything outside the repo, or intensity `long` or `extreme`, also needs current primary sources from outside")
 
 
 def check_load_scope(reference: str, modes: str, skill: str) -> None:
@@ -131,6 +136,10 @@ def test_no_tool_vendor_or_model_names_in_the_reference():
     text = read("references/question-families.md").lower()
     for token in ("claude", "anthropic", "openai", "gpt", "gemini", "codex", "opus", "sonnet", "haiku"):
         assert token not in text, token
+
+
+def test_extreme_keeps_the_research_floor_and_the_outcome_questions():
+    check_research_floor(read("references/modes.md"))
 
 
 def test_the_validators_reject_mutations():
@@ -196,5 +205,11 @@ def test_the_validators_reject_mutations():
         check_families(reference.replace("are not text to send", "may be sent as they are", 1))
     with pytest.raises(AssertionError):
         check_families(reference.replace("a clarifying question with lettered readings and no recommendation, or a decision question with researched options and a marked recommendation", "a question", 1))
+    with pytest.raises(AssertionError):
+        check_research_floor(modes.replace("intensity `long` or `extreme`, also", "intensity `long`, also", 1))
+    with pytest.raises(AssertionError):
+        check_families(reference.replace("The two open outcome questions of [modes](modes.md) are asked as usual.", "", 1))
+    with pytest.raises(AssertionError):
+        check_families(reference.replace("Every question a family produces", "Every question that reaches the user", 1))
     with pytest.raises(AssertionError):
         check_families(reference.replace("research the real alternatives", "ask the owner for the alternatives", 1))

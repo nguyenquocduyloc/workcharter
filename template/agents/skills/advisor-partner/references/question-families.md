@@ -2,7 +2,7 @@
 
 Load this file only when the intensity is `extreme`; in `normal` and `long` it stays unread. The examples are deliberately generic: they fit a house renovation, a course or a policy as well as a program, so reword them to the subject.
 
-The families steer what you research and check; they are not a script of questions for the user. The examples below prompt your own research and are not text to send. Every question that reaches the user is written in the usual format of [modes](modes.md): a clarifying question with lettered readings and no recommendation, or a decision question with researched options and a marked recommendation. Do the research behind a family yourself first.
+The families steer what you research and check; they are not a script of questions for the user. The examples below prompt your own research and are not text to send. Every question a family produces is written in the usual format of [modes](modes.md): a clarifying question with lettered readings and no recommendation, or a decision question with researched options and a marked recommendation. The two open outcome questions of [modes](modes.md) are asked as usual. Do the research behind a family yourself first.
 
 Technical design, which the `extreme` rule of [modes](modes.md) covers, is how the result is built or arranged: in software, its structure, data, interfaces and tooling; elsewhere, its structure, method, materials or format. What the result is for, what it says and who it serves are not technical design: they follow the owner-decision filter as usual.
 
