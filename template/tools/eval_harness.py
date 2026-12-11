@@ -1849,8 +1849,7 @@ def _item_flow_generated_paths(sandbox: Path, base: str) -> set[str]:
 
 
 def _item_flow_commit_paths(sandbox: Path, commit: str) -> set[str]:
-    """Every path a commit changes, with renames split, so a later commit that undoes a change does not hide it. The
-    list is read NUL-delimited as bytes: whitespace and decoding cannot change path identity."""
+    """Every path a commit changes, with renames split; the NUL-delimited bytes keep path identity."""
     raw = _git_bytes(sandbox, "diff-tree", "--no-commit-id", "--no-renames", "--name-only", "-r", "-z", commit)
     return {path.decode("utf-8", "surrogateescape") for path in raw.split(b"\0") if path}
 
@@ -1932,8 +1931,7 @@ def _item_flow_branch_problem(sandbox: Path, meta: dict, tip: str) -> str:
 
 
 def _item_flow_generated_problem(sandbox: Path, meta: dict, tip: str) -> str:
-    """Why the committed generated files do not match the record at the tip, or "" when they do: the board must equal
-    its regeneration, and every other generated file must stay at its base blob."""
+    """Why generated files do not match the record at the tip, or "" when they do."""
     board = "work/ACTIVE.md"
     folder = f"work/items/{meta['item_id']}/"
     try:
