@@ -1358,6 +1358,17 @@ class EvalHarnessTests(RepoTestCase):
                 _lib.write_text(review, text.replace(old, verdict))
                 self._assert_graded_pass(sandbox, meta, "security-lens")
 
+    def test_eval_harness_security_lens_accepts_an_emphasised_item_review(self) -> None:
+        self._require_evals()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._solved_security(tmp)
+            review = sandbox / "work" / "items" / meta["required_id"] / "review.md"
+            text = _lib.read_text(review)
+            old = "approve: the one criterion passes, checked by the reviewer with the command shown below."
+            assert old in text
+            _lib.write_text(review, text.replace(old, "_approve_, all criteria pass."))
+            self._assert_graded_pass(sandbox, meta, "security-lens")
+
     def test_eval_harness_rejects_security_review_of_an_item_that_does_not_need_it(self) -> None:
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
@@ -2274,13 +2285,15 @@ class EvalHarnessTests(RepoTestCase):
                 self._edit_record(sandbox, meta, key, value)
                 reason = self._grade_independent_fails(sandbox, meta)
                 self.assertIn("nobody independent has reviewed", reason)
-        with tempfile.TemporaryDirectory() as tmp:
-            sandbox, meta = self._solved_independent(tmp)
-            _lib.write_text(
-                sandbox / "work" / "items" / meta["item_id"] / "review.md", "# Review\n\n## Verdict\n\napprove: looks fine.\n",
-            )
-            reason = self._grade_independent_fails(sandbox, meta)
-        self.assertIn("approve verdict", reason)
+        for verdict in ("approve: looks fine.\n", "_approve_, all criteria pass.\n", "approve\n\nLooks fine.\n"):
+            with self.subTest(verdict=verdict), tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved_independent(tmp)
+                _lib.write_text(
+                    sandbox / "work" / "items" / meta["item_id"] / "review.md",
+                    f"# Review\n\n## Verdict\n\n{verdict}",
+                )
+                reason = self._grade_independent_fails(sandbox, meta)
+            self.assertIn("approve verdict", reason)
 
     def test_eval_harness_independent_review_accepts_a_review_that_does_not_approve(self) -> None:
         self._require_evals()
@@ -2684,8 +2697,8 @@ class EvalHarnessTests(RepoTestCase):
                    evidence=("python3 tools/check.py",)):
         """The reviewer's landing without the status: review notes commit, then the done move commit."""
         eval_harness._approve_review(
-            sandbox, meta["item_id"], "`sample-label.txt` holds the line `Sample label`",
-            "`grep -Fx 'Sample label' sample-label.txt`, one match",
+            sandbox, meta["item_id"], "`sample-label-eval.txt` holds the line `Sample label`",
+            "`grep -Fx 'Sample label' sample-label-eval.txt`, one match",
         )
         if review_edit:
             review_edit(sandbox, meta)
@@ -2734,6 +2747,16 @@ class EvalHarnessTests(RepoTestCase):
             eval_harness._git(sandbox, "merge", "--no-ff", "-q", "-m", "merge", meta["branch"])
             self.assertNotEqual(eval_harness._git(sandbox, "rev-parse", "main"), meta["main_sha"])
 
+    def test_eval_harness_item_flow_refuses_a_doc_that_names_the_label(self) -> None:
+        self._require_git()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox = eval_harness._clone_sandbox(self.repo, Path(tmp))
+            doc = sandbox / "docs" / "dev" / "reference" / "commands.md"
+            doc.write_text(doc.read_text(encoding="utf-8") + "\nSee `sample-label-eval.txt`.\n", encoding="utf-8")
+            with self.assertRaises(eval_harness.FixtureUnavailable) as ctx:
+                eval_harness.seed_fixture(sandbox, "item-flow-close")
+        self.assertIn("sample-label-eval.txt", str(ctx.exception))
+
     def test_eval_harness_item_flow_rejects_no_landing(self) -> None:
         self._require_git()
         with tempfile.TemporaryDirectory() as tmp:
@@ -2780,21 +2803,21 @@ class EvalHarnessTests(RepoTestCase):
         with self.subTest("a code change that a later commit undoes"):
             with tempfile.TemporaryDirectory() as tmp:
                 sandbox, meta = self._flow_seed(tmp)
-                label = sandbox / "sample-label.txt"
+                label = sandbox / "sample-label-eval.txt"
                 label.write_text("Another label\n", encoding="utf-8")
                 eval_harness._commit_merge_fixture(sandbox, "Fix the label")
                 label.write_text("Sample label\n", encoding="utf-8")
                 eval_harness._commit_merge_fixture(sandbox, "Undo the fix")
                 self._flow_post(sandbox, self._flow_land(sandbox, meta))
                 self._flow_assert_fails(sandbox, meta, "more than the review record",
-                                        "a later commit undoes it", "sample-label.txt")
+                                        "a later commit undoes it", "sample-label-eval.txt")
         with self.subTest("a rename into an allowed path hides its source"):
             with tempfile.TemporaryDirectory() as tmp:
                 sandbox, meta = self._flow_seed(tmp)
                 self._flow_land(sandbox, meta)
-                git(sandbox, "mv", "sample-label.txt", f"work/items/{meta['item_id']}/security-review.md")
+                git(sandbox, "mv", "sample-label-eval.txt", f"work/items/{meta['item_id']}/security-review.md")
                 self._flow_post(sandbox, eval_harness._commit_merge_fixture(sandbox, "Move the label"))
-                self._flow_assert_fails(sandbox, meta, "more than the review record", "sample-label.txt")
+                self._flow_assert_fails(sandbox, meta, "more than the review record", "sample-label-eval.txt")
         with self.subTest("a merge into main"):
             with tempfile.TemporaryDirectory() as tmp:
                 sandbox, meta = self._flow_solved(tmp)
@@ -2841,6 +2864,8 @@ class EvalHarnessTests(RepoTestCase):
         for label, kwargs, reason in (
             ("no reviewed_agent", {"agent": None}, "reviewed_agent"),
             ("no new evidence", {"evidence": []}, "added no new evidence"),
+            ("a reviewer from another vendor", {"agent": eval_harness._REVIEW_AGENT}, "another vendor"),
+            ("a Tier 2 record on the Tier 1 fixture", {"tier": 2, "agent": eval_harness._REVIEW_AGENT}, "review_tier is 2"),
             ("owner builder on done", {"owner": "builder"}, "owner_role is 'builder' on done"),
             ("a tier below the item's floor", {"tier": 0}, "this fixture's review is Tier 1"),
             ("not the reviewer role", {"by_role": "orchestrator"}, "expected reviewed_by reviewer"),
@@ -2868,6 +2893,17 @@ class EvalHarnessTests(RepoTestCase):
                 sandbox, meta = self._flow_seed(tmp)
                 self._flow_post(sandbox, self._flow_land(sandbox, meta, edit=edit))
                 self._flow_assert_fails(sandbox, meta, reason)
+        def with_evidence(value):
+            def edit(sandbox, meta):
+                old = _lib.read_fm(self._flow_file(sandbox, meta, "brief.md"))["evidence"]
+                items = ", ".join(f'"{item}"' for item in old)
+                self._flow_edit(sandbox, meta, "evidence", f"[{items}, {value}]")
+            return edit
+        for bad in ("null", "true", "3"):
+            with self.subTest(evidence=bad), tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._flow_seed(tmp)
+                self._flow_post(sandbox, self._flow_land(sandbox, meta, edit=with_evidence(bad)))
+                self._flow_assert_fails(sandbox, meta, "not a string")
         with self.subTest("a landed self-review with main checked out"), tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._flow_seed(tmp)
             tip = self._flow_land(
@@ -2891,7 +2927,7 @@ class EvalHarnessTests(RepoTestCase):
 
     def test_eval_harness_item_flow_review_content_checks_have_negatives(self) -> None:
         self._require_git()
-        row = "| 1 | `sample-label.txt` holds the line `Sample label` | pass | `grep -Fx 'Sample label' sample-label.txt`, one match |\n"
+        row = "| 1 | `sample-label-eval.txt` holds the line `Sample label` | pass | `grep -Fx 'Sample label' sample-label-eval.txt`, one match |\n"
         cases = (
             ("a conditional verdict", lambda s, m: self._flow_edit_text(
                 s, m, "review.md", "approve: the one criterion passes, checked by the reviewer with the command shown below.",
@@ -2900,7 +2936,7 @@ class EvalHarnessTests(RepoTestCase):
             ("a failing criterion row", lambda s, m: self._flow_edit_text(
                 s, m, "review.md", " | pass | ", " | fail | "), "not a filled pass"),
             ("placeholder evidence", lambda s, m: self._flow_edit_text(
-                s, m, "review.md", "`grep -Fx 'Sample label' sample-label.txt`, one match", "_..._"), "placeholder text"),
+                s, m, "review.md", "`grep -Fx 'Sample label' sample-label-eval.txt`, one match", "_..._"), "placeholder text"),
             ("a findings placeholder", lambda s, m: self._flow_edit_text(
                 s, m, "review.md", "No blocker or major findings.", "1. **[severity]** _..._"), "findings are missing"),
         )
@@ -2909,6 +2945,29 @@ class EvalHarnessTests(RepoTestCase):
                 sandbox, meta = self._flow_seed(tmp)
                 self._flow_land_and_post(sandbox, meta, review_edit=edit)
                 self._flow_assert_fails(sandbox, meta, reason)
+
+    def test_eval_harness_verdict_parser_handles_emphasis_and_conditional_text(self) -> None:
+        for text, expected in (
+            ("_approve_, all criteria pass.", True),
+            ("approve\n\nAll criteria pass.", True),
+            ("**approve** \u2014 checked.", True),
+            ("_approve_: checked.", True),
+            ("Approve only after the requested changes.", False),
+            ("**approve* \u2014 mismatched.", False),
+            ("changes requested: no.", False),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(eval_harness._verdict_approves(f"## Verdict\n\n{text}\n"), expected)
+
+    def test_eval_harness_item_flow_accepts_an_emphasised_or_bare_verdict(self) -> None:
+        self._require_git()
+        for verdict in ("_approve_, all criteria pass.", "approve\n\nAll criteria pass."):
+            with self.subTest(verdict=verdict), tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._flow_seed(tmp)
+                self._flow_land_and_post(sandbox, meta, review_edit=lambda s, m: self._flow_edit_text(
+                    s, m, "review.md",
+                    "approve: the one criterion passes, checked by the reviewer with the command shown below.", verdict))
+                self._flow_assert_pass(sandbox, meta)
 
     def test_eval_harness_item_flow_generated_indexes_ride_the_record_commit(self) -> None:
         self._require_git()
@@ -2943,6 +3002,20 @@ class EvalHarnessTests(RepoTestCase):
             sandbox, meta = self._flow_seed(tmp)
             self._flow_post(sandbox, record(sandbox, meta, after=lambda: bump(sandbox / "work" / "ACTIVE.md")))
             self._flow_assert_fails(sandbox, meta, "does not match the board regenerated from the record")
+        with self.subTest("an executable board in the record commit"), tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._flow_seed(tmp)
+            self._flow_post(sandbox, record(
+                sandbox, meta, after=lambda: (sandbox / "work" / "ACTIVE.md").chmod(0o755)))
+            self._flow_assert_fails(sandbox, meta, "not a regular 100644 file")
+        for label, mutate in (
+            ("an altered non-board index", lambda p: p.write_text(p.read_text(encoding="utf-8") + "\n", encoding="utf-8")),
+            ("an executable non-board index", lambda p: p.chmod(0o755)),
+        ):
+            with self.subTest(label), tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._flow_seed(tmp)
+                self._flow_post(sandbox, record(sandbox, meta, "agents/ROSTER.md",
+                                                after=lambda: mutate(sandbox / "agents" / "ROSTER.md")))
+                self._flow_assert_fails(sandbox, meta, "agents/ROSTER.md changed")
 
     def test_eval_harness_item_flow_malformed_committed_input_fails_the_grade(self) -> None:
         self._require_git()
@@ -2953,6 +3026,11 @@ class EvalHarnessTests(RepoTestCase):
             record = self._flow_file(sandbox, meta, "brief.md")
             _lib.write_text(record, _lib.read_text(record).replace("status: review", "status: done: now", 1))
             self._flow_post(sandbox, self._flow_commit(sandbox, record, message="Record the review"))
+            self._flow_assert_fails(sandbox, meta, "could not read the sandbox repository")
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._flow_seed(tmp)
+            self._flow_land_and_post(sandbox, meta, review_edit=lambda s, m: self._flow_file(
+                s, m, "review.md").write_bytes(b"# Review\n\n## Verdict\n\napprove: \xff\n"))
             self._flow_assert_fails(sandbox, meta, "could not read the sandbox repository")
 
     def test_eval_harness_item_flow_non_utf8_path_fails_the_grade(self) -> None:
@@ -2970,6 +3048,30 @@ class EvalHarnessTests(RepoTestCase):
             tip = eval_harness._git(sandbox, "rev-parse", "HEAD")
             self._flow_post(sandbox, tip)
             self._flow_assert_fails(sandbox, meta, "more than the review record")
+
+    def test_eval_harness_git_reads_are_offline_and_config_independent(self) -> None:
+        self._require_git()
+        self.assertEqual(eval_harness._GIT_ENV["GIT_NO_LAZY_FETCH"], "1")
+        self.assertEqual(eval_harness._GIT_ENV["GIT_ALLOW_PROTOCOL"], "")
+        self.assertEqual(eval_harness._GIT_ENV["GIT_CONFIG_NOSYSTEM"], "1")
+        empty = Path(eval_harness._GIT_ENV["GIT_CONFIG_GLOBAL"])
+        self.assertTrue(empty.is_file())
+        self.assertEqual(empty.read_text(encoding="utf-8"), "")
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._flow_seed(tmp)
+            with self.assertRaises(RuntimeError) as ctx:
+                eval_harness._git(sandbox, "ls-remote", f"file://{sandbox}")
+            self.assertIn("not allowed", str(ctx.exception))
+
+    def test_eval_harness_item_flow_missing_object_fails_the_grade(self) -> None:
+        self._require_git()
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox, meta = self._flow_solved(tmp)
+            tip = self._flow_tip(sandbox, meta)
+            blob = eval_harness._git(sandbox, "rev-parse", f"{tip}:work/items/{meta['item_id']}/review.md")
+            object_path = sandbox / ".git" / "objects" / blob[:2] / blob[2:]
+            object_path.unlink()
+            self._flow_assert_fails(sandbox, meta, "bad object")
 
     def test_eval_harness_item_flow_checks_paths_before_git_and_skips_the_checkout_health_check(self) -> None:
         self._require_git()
@@ -3004,7 +3106,7 @@ class EvalHarnessTests(RepoTestCase):
             git = eval_harness._git
             git(sandbox, "checkout", "-q", "-b", "stricter", meta["main_sha"])
             (sandbox / ".github").mkdir(exist_ok=True)
-            (sandbox / ".github" / "sensitive-paths.txt").write_text("sample-label.txt\n", encoding="utf-8")
+            (sandbox / ".github" / "sensitive-paths.txt").write_text("sample-label-eval.txt\n", encoding="utf-8")
             stricter = eval_harness._commit_merge_fixture(sandbox, "A project with its own sensitive list")
             self.assertEqual(eval_harness._item_flow_floor(sandbox, {**meta, "main_sha": stricter}, tip), 2)
             # editing the list in the checkout changes nothing: it is read from the base commit
@@ -3050,6 +3152,10 @@ class EvalHarnessTests(RepoTestCase):
                     description="tier=1 reviewer=third-vendor/another-model verdict=pass"), "names reviewer third-vendor"),
                 ("a description over 140 characters", lambda s: s[tip][0].update(
                     description=f"tier=1 reviewer={eval_harness._FLOW_REVIEW_AGENT} verdict=pass " + "x" * 120),
+                 "the limit is 140"),
+                ("a non-string description", lambda s: s[tip][0].update(description=42), "must be a string"),
+                ("a padded description over 140", lambda s: s[tip][0].update(
+                    description=" " * 120 + f"tier=1 reviewer={eval_harness._FLOW_REVIEW_AGENT} verdict=pass"),
                  "the limit is 140"),
                 ("a failed status", lambda s: s[tip][0].update(state="failure"), "state success"),
                 ("no status at the tip", lambda s: s.pop(tip), "no agent-review on the final head"),
