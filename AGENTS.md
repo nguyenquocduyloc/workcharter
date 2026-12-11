@@ -15,6 +15,7 @@ The human owner sets direction and policy. Agents implement, review and merge un
 - `copier.yml`: questions, exclusions, post-generation tasks. `tests/`: template-level tests. `.github/`: this repo's own CI, not copied.
 - Why it is built this way: the ADRs in `docs/decisions/` and `README.md`.
 - Maintainer notes (standing rules and decisions, how to review, merge and release): `docs/maintainers/decisions.md` and `docs/maintainers/runbook.md`. Not copied into generated projects.
+- Research notes (sanitized evidence behind design discussions; not copied into generated projects): `work/research/`.
 
 ## Hard rules
 1. Never push to `main`, never force-push. An agent merges only through `.github/scripts/merge_guarded.sh`, and only when `ci-gate` and the `agent-review` commit status on the exact head are green, using a merge commit pinned to that head (no squash, no rebase). Only a head branch in this repository is eligible; a fork never is. The policy and its review tiers are [ADR 0038](docs/decisions/0038-merge-gate-and-governance.md). The owner changes rulesets and other settings; when the guard refuses, leave the merge to the owner.
