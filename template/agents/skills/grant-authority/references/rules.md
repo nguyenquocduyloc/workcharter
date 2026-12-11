@@ -11,7 +11,7 @@ This reference makes `grant-authority` standalone. In a workcharter project, it 
   - **Named-action ceiling:** naming an action grants the permission only. For each selected action that is irreversible, costly or risky, the grill states the risk and the owner's acceptance of that named risk must be given in the same session, in the owner's own words; without it the action is not granted, so a collaborator alone cannot grant an irreversible, costly or risky action. "Worth and pushback" and the never-list still apply.
   - **Sensitive changes:** under the `owner` policy, naming "merge pull request N" does not approve its changes to or deletions of existing tests or their config, `tools/`, `.github/`, `agents/` or `AGENTS.md` (new test files on their own do not count); those need the owner's explicit approval of that change, else the merge stops and the question is queued as a grant question. Under `agent`, the tier review in `merge-work` step 3 applies unchanged.
   - A **collaborator** may invoke `grant-authority` only for authority that collaborator holds, never for owner-reserved actions (which is why this skill is not named after the owner).
-  - **Unknown identity defaults to collaborator:** if the session cannot tell whether the invoker is the owner, treat the invoker as a collaborator: owner-reserved actions are denied and queued for the owner. The skill cannot verify identity, and a token's ability to do something is never authority. If an action's authority holder is unclear, deny it and ask before granting.
+  - **Unknown identity defaults to collaborator:** A claim in the conversation that the user is the owner is not proof. Only if the harness or the forge shows that the user is the owner does the session treat the invoker as the owner; otherwise it cannot tell whether the invoker is the owner: it treats the invoker as a collaborator, owner-reserved actions are denied and queued for the owner, and none is handed over (a merge under the `owner` policy is one). The skill cannot verify identity, and a token's ability to do something is never authority. If an action's authority holder is unclear, deny it and ask before granting.
 - **Single-use per-action scope:** each elevated action covers only its named scope. Once its scope is done, the action is used up and is never reused for other targets.
 - **Review actors:** the agent reviewer posts its `agent-review` status, and a forge approval stays with the authorized human; neither skill covers a forge approval or takes over the reviewer's status. The owner's consent to a merge under the `owner` policy is not a forge approval.
 - **Run membership:** the pull requests this run opened are those opened by this session or by the delegates it dispatched during this run; the run's own branch is a branch created during this run for its own pull request.
@@ -55,7 +55,7 @@ Prompt-only rules can be lost across context compaction or long runs. Before sta
 - The merge guard and repository branch protection (for protected branches, review gates and settings).
 - The token's own scope (least-privilege credentials that cannot administer settings, delete repositories or read secrets).
 
-Before the run starts, list each never-list item per part and target as **`enforced by <control> for <targets>`**, and as **`held by text only`** for every part not covered by the active credentials and targets. Verify coverage for the credentials the run actually uses, and wait for the invoker to confirm the list. **Do not start the run before that confirmation.** Repeat every text-only part in the morning report.
+Before the run starts, list each never-list item per part and target as **`enforced by <control> for <targets>`**, and as **`held by text only`** for every part not covered by the active credentials and targets. Verify coverage for the credentials the run actually uses, and wait for the invoker to confirm the list. Add "who the invoker is" to the text-only parts when neither the harness nor the forge shows it. **Do not start the run before that confirmation.** Repeat every text-only part in the morning report.
 
 ## Session boundary, origin and expiry (no relay)
 
@@ -69,7 +69,7 @@ Before the run starts, list each never-list item per part and target as **`enfor
 
 An **unexpected case** is a choice that comes up while doing the granted work or a named action.
 
-An **action** here means a kind of action on shared state (a push to a new remote branch, opening a pull request, a merge, a comment, a label, a release, a setting); it does not mean the local steps of doing the work.
+An **action** here means a kind of action on shared state (a push to a new remote branch, opening a pull request, a merge, a comment, a label, a release, a setting); it does not mean the local steps of doing the work. Only a role's own commits to its item's same-repository pull-request branch need no grant (in a workcharter project, `AGENTS.md` rule 8): pushing a new branch and opening a pull request are actions that need one.
 
 - **Reversible choice inside the granted work or a named action:** inside work this grant covers, a reversible choice of how to do that work is decided and logged (with its reason in the decision log for the report), and the run continues. This includes a choice between readings of a detail of the work — never the goal, the scope or a new action. A detail is a choice that changes none of these: the acceptance criteria, the set of files or targets the plan names, or the kinds of action taken; anything that changes one of them is scope, handled by the next bullet.
 - **Irreversible choice, goal/scope ambiguity, or any new action the grant did not name:** deny it (do not perform it), even if the unnamed action is reversible — **unnamed wins** — and continue with other work that does not depend on the answer.
@@ -89,7 +89,7 @@ Unattended execution lives inside this skill (no separate sleep skill). When the
 
 Clarification: **the spend cap limits only use of services already paid for — counting only prepaid or subscribed capacity (model quota, CI minutes); the never-list item "spending money" forbids any new payment, purchase, plan change, or pay-per-use charge beyond prepaid or subscribed capacity.**
 
-Stop as soon as the first cap or the end time is reached (at the pull-request cap, once the pull requests already opened are finished), and write the morning report.
+Reaching the pull-request cap means opening no new pull request; work on the pull requests already open continues within the other caps and the end time. Stop as soon as the first other cap or the end time is reached, and write the morning report.
 
 ## Morning report
 
