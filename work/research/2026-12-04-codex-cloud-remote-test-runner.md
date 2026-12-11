@@ -16,7 +16,7 @@ As of December 2026, can `codex cloud` (`codex-cli 0.173.0`) run tests remotely 
 ## Answer
 
 **Confidence: Medium-High** on subcommands and exit codes observed with `codex-cli 0.173.0` and the `gh` CLI; **Low** on the CLI environment-discovery behavior, which rests on two user-filed issues in `openai/codex` (`#50182`, `#56350`) and was not confirmed in direct end-to-end testing.  
-*What would change this:* A newer `codex-cli` release adding non-interactive log/report retrieval and fixing new-generation environment discovery, or direct verification of the behavior reported in `openai/codex#50182` and `#56350`.
+*What would change this:* A newer `codex-cli` release adding non-interactive log/report retrieval and a version-specific test confirming or ruling out the reported discovery failure, or direct verification of the behavior reported in `openai/codex#50182` and `#56350`.
 
 1. **Codex Cloud (`codex-cli 0.173.0`) limitations for non-interactive test runs:**
    - The public [VM specifications table](https://learn.chatgpt.com/docs/environments/cloud-environments#vm-specifications) lists default sizes of 4 vCPU, 16 GiB RAM, 32 GiB disk (Pro, Business, Enterprise, Edu, Edu Pro) and 2 vCPU, 8 GiB RAM, 8 GiB disk (Plus, Edu Plus). *Reported only (not confirmed in that table):* the 2026-12-04 notes said standard environments carry no separate VM charge and that model runs count against Codex limits.
