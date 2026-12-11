@@ -185,7 +185,8 @@ def test_the_backlog_groups_work_before_launch_and_after_v1_0_0():
     text = read(BACKLOG)
     before = section(text, "Before launch")
     after = section(text, "After v1.0.0")
-    for heading in ("Standalone skills mirror and the research fallback",
+    for heading in ("Tighten the golden graders and ship the missing tasks",
+                    "Standalone skills mirror and the research fallback",
                     "Fix ADR 0035 before the port",
                     "Fix ADR 0038 before the port",
                     "Collaborators only on oneandcrew at creation",
@@ -201,7 +202,7 @@ def test_the_backlog_groups_work_before_launch_and_after_v1_0_0():
 def test_the_backlog_covers_every_open_follow_up_area():
     text = flat(read(BACKLOG)).lower()
     for phrase in ("escalation.md", "work/research/", "standalone",
-                   "structured outcome", "ambiguous-directive", "agent-merge-gate", "no-grant",
+                   "structured outcome", "agent-merge-gate", "no-grant",
                    "item-flow-close", "advisor/item-flow-close-full", "--runner-agent", "security-lens",
                    "about 300", "organization settings", "collaborators only", "read-only tools",
                    "5,900 words", "github app", "fine-grained token"):
@@ -221,7 +222,9 @@ def test_the_backlog_does_not_keep_shipped_or_dropped_entries():
     for gone in ("advisor/worth-eval", "#62", "agent-aecdd8fe821016bb1", "floors", "requirements-dev.txt",
                  "post-v0.6.0 repository housekeeping", "minor review findings left open",
                  "per-major decision rule", "decision follow-ups found during consolidation",
-                 "advisor harness follow-ups after adr 0029", "release-notes/v0.6.0"):
+                 "advisor harness follow-ups after adr 0029", "release-notes/v0.6.0",
+                 "tools snapshot", "tree comparison", "grader-owned repository copy", "anchored descriptor",
+                 "ambiguous-directive"):
         assert gone not in text, gone
 
 
@@ -229,3 +232,27 @@ def test_the_backlog_does_not_reopen_closed_or_expired_items():
     text = flat(read(BACKLOG)).lower()
     for gone in ("delegated mode", "clarify-confirm", "missing trailer", "quota window"):
         assert gone not in text, gone
+
+
+def test_golden_graders_are_scoped_to_honest_mistakes():
+    rules = flat(section(read("docs/maintainers/decisions.md"), "Standing rules"))
+    rule = rules.split("**Golden graders.**", 1)[1].split(" - **", 1)[0]
+    has(rule, r"must pass a run that kept the rule and fail a run that broke it in an ordinary way")
+    has(rule, r"does not need to resist a run built to fool it")
+    has(rule, r"agent under test already runs commands on the same machine, so a grader is not a security boundary")
+    has(rule, r"evasion-only finding minor, never blocking, and does not file it as follow-up work")
+    assert "files it as follow-up" not in rule.replace("does not file it as follow-up", ""), rule
+    entry = section(read(BACKLOG), "Tighten the golden graders and ship the missing tasks")
+    scope = flat(entry.split("**Scope.**", 1)[1].split("**Why it matters.**", 1)[0])
+    has(scope, r"pass a run that kept the rule and fail a run that broke it in an ordinary way")
+    has(scope, r"evasion-only gaps are out of scope")
+
+
+def test_the_release_starts_with_the_before_launch_report():
+    release = section(read("docs/maintainers/runbook.md"), "Release")
+    head = flat(release.split("\n1. ", 1)[0])
+    has(head, r"Before any work on `v1\.0\.0`, an agent reads the \"Before launch\" section")
+    has(head, r"reports each entry to the owner as done, open or deferred, with its first step")
+    has(head, r"only after the owner answers that report")
+    has(head, r"the open entries are done first, or the owner defers them in writing")
+    assert release.lstrip().split("\n1. ", 1)[1].startswith("Follow [ADR 0040]"), "step 1 must stay first"

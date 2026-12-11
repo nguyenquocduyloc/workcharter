@@ -38,6 +38,12 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
 - **Findings.** Blocking: red CI, a spec mismatch, a security issue, data loss or a broken contract.
   A minor finding is fixed in the same pull request if it takes one round; otherwise it is filed to
   the inbox. Six fix loops, then escalate.
+- **Golden graders.** A golden-task grader must pass a run that kept the rule and fail a run that
+  broke it in an ordinary way: a wrong reason, a missing step, a self-review, a wrong file. It does not
+  need to resist a run built to fool it, such as symlinks, files swapped mid-check, special files, or
+  git configuration planted in the sandbox repository. The agent under test already runs commands on
+  the same machine, so a grader is not a security boundary, and fooling it gains that agent nothing.
+  A reviewer ranks an evasion-only finding minor, never blocking, and does not file it as follow-up work.
 - **Merging.** [ADR 0038](../decisions/0038-merge-gate-and-governance.md) governs. An
   agent merges only through `.github/scripts/merge_guarded.sh`. The guard checks the open PR, the
   same-repository head, base `main`, the reviewed head and file list, `ci-gate`, `agent-review`,
