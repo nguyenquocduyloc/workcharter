@@ -84,7 +84,7 @@ def test_each_skill_contains_every_never_list_item_and_mechanical_controls():
         r"reading, creating or moving secrets or credentials",
         r"force-push or history rewrite",
         r"deleting a repository, branches or releases",
-        r"spending money",
+        r"spending money.*forbids any new payment, purchase or plan change",
         r"harm outside the project",
     )
     for name in SKILLS:
@@ -121,7 +121,7 @@ def test_unexpected_case_rule_no_relay_unattended_caps_and_morning_report():
         text = skill_text(name)
         # Unexpected cases: reversible -> decide and log; irreversible or unnamed -> deny and queue.
         has(text, r"reversible.*decide.*log.*reason")
-        has(text, r"irreversible.*(?:unnamed|did not name).*deny.*queue.*continue with other work")
+        has(text, r"irreversible.*(?:unnamed|did not name).*deny.*do not perform it.*queue.*continue with other work")
         # No relay: grants stay in advisor session.
         has(text, r"advisor's own session.*never relay|never relay.*delegates")
         has(text, r"delegates build and hand back")
@@ -131,8 +131,8 @@ def test_unexpected_case_rule_no_relay_unattended_caps_and_morning_report():
         has(text, r"pull requests cap")
         has(text, r"fix loops cap")
         has(text, r"spend cap")
-        has(text, r"spend cap bounds usage of services already paid for.*model quota.*CI minutes")
-        has(text, r"spending money.*forbids any new payment or purchase")
+        has(text, r"spend cap limits only use of services already paid for.*model quota.*CI minutes")
+        has(text, r"spending money.*forbids any new payment, purchase or plan change")
         has(text, r"first cap.*end time|end time.*first cap")
         # Morning report contents.
         has(text, r"morning report")
@@ -178,6 +178,8 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"AC-6",
         r"AC-2\(2\)",
         r"break-glass",
+        r"spend cap limits only use of services already paid for.*model quota.*CI minutes",
+        r"spending money.*forbids any new payment, purchase or plan change",
         r"progress-report",
         r"weights summing to 100",
         r"in-progress.*apart",

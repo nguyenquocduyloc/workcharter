@@ -132,7 +132,7 @@ A grant is the human's own words, in the session or in a record the human wrote 
 3. A grant given in a session ends when the action is done, on "stop", or when that session ends. A record the human wrote, such as an approval on the pull request, stays readable: a later session rereads it and checks that it still covers the exact head. A summary is not the human's words: reread them, or ask again. On "stop", halt and record what was and was not done.
 4. A pre-authorized merge never covers an irreversible, costly or risky action, or a decision the human must accept. Merging follows `merge-work`.
 
-A wider, time-bound grant (including an unattended run) is given only through the `grant` or `grant-authority` skill, under its rules (scope, expiry, decision log and fixed never-list). Rule 1 still holds for any other grant, and rules 2 and 3 hold for every grant: grants stay in the advisor's session and are never relayed.
+A wider, time-bound grant (including an unattended run) is given only through the `grant` or `grant-authority` skill, under its rules (scope, expiry or cap, decision log and fixed never-list): it stays in the advisor's session and is never relayed (rules 2 and 3 hold, ending at expiry, first cap, "stop" or session end). Rule 1 still holds for any other grant.
 
 ## Never
 
