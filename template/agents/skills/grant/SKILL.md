@@ -6,7 +6,7 @@ metadata:
 ---
 # Grant
 
-Use this skill when the user (the owner or a collaborator) wants the invoking session — in a workcharter project, the advisor's session — to run a confirmed plan under bounded authority, including unattended (for example overnight), without granting any new kind of action. It hands the session only what agents may already do in the project (needs both the project's standing authorization and the harness's permission settings, never the latter alone; unclear authority is denied and queued; never an `owner`-policy merge), plus decisions the user answered beforehand in the confirmed plan. Full rules, the fixed never-list, caps and the report format live in [rules](references/rules.md).
+Use this skill when the user (the owner or a collaborator) wants the invoking session — in a workcharter project, the advisor's session — to run a confirmed plan under bounded authority, including unattended (for example overnight), without granting any new kind of action. It hands the session only what agents may already do in the project (needs both the project's standing authorization and the harness's permission settings, never the latter alone; unclear authority is denied, asked in chat when attended and queued when unattended; never an `owner`-policy merge), plus decisions the user answered beforehand in the confirmed plan. Full rules, the fixed never-list, caps and the report format live in [rules](references/rules.md).
 
 ## Steps
 
@@ -21,7 +21,7 @@ Use this skill when the user (the owner or a collaborator) wants the invoking se
 
 - The grant was given in-session on a confirmed plan, with every grant question default-deny and unrecommended, and the user confirmed the never-list control list before the run started.
 - No never-list item was crossed, no authority was relayed to a delegate, and every unexpected reversible decision was logged.
-- No branch was deleted except the run's own merged head branch, no worktree was removed except a recipe's own temporary one, and every text-only part of the never-list is in the report.
+- No branch was deleted except the head branch of a pull request this run opened, deleted by the guarded merge after all of its commits were on the default branch; no worktree was removed except a temporary one a recipe created and removed in the same step; every text-only part of the never-list is in the report.
 - The report lists completed work with evidence, advisor decisions, queued questions, next steps, and every never-list item held by text only.
 
 ## Stop and ask
