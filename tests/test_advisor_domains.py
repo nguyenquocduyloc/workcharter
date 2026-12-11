@@ -189,11 +189,37 @@ def test_the_routing_line_breaks_ties_and_still_checks_a_third_fields_red_lines(
     assert not has_tiebreak(line.replace("if a third field also applies, still check its red lines", ""))
 
 
-@pytest.mark.parametrize("name", ("product", "design", "marketing"))
-def test_vetting_gates_install_and_use_as_well_as_the_recommendation(name):
-    text = " ".join(read(name).split())
-    assert "before you recommend, install or use it" in text, name
-    assert "before you recommend it" not in text, name
+def vet_first_user_decides(text):
+    """Vetting gates only the recommendation; installing or adopting a third-party skill stays the user's decision."""
+    text = " ".join(text.split())
+    return ("before you recommend it" in text
+            and "the user decides whether to install or adopt it" in text
+            and "record the source, revision, author and license you checked" in text
+            and "before you recommend, install or use it" not in text)
+
+
+def points_to_design_vet(text):
+    text = " ".join(text.split())
+    return ("before you recommend it, and leave the decision to install or adopt it to the user, as design says" in text
+            and "before you recommend, install or use it" not in text)
+
+
+def test_vetting_comes_first_and_the_user_decides_whether_to_install_or_adopt():
+    assert vet_first_user_decides(read("design"))
+    for name in ("product", "marketing"):
+        assert points_to_design_vet(read(name)), name
+        assert "[design](design.md)" in read(name), name
+
+
+def test_a_vet_that_lets_the_advisor_install_a_skill_fails_the_check():
+    design = read("design")
+    assert not vet_first_user_decides(design.replace("before you recommend it", "before you recommend, install or use it"))
+    assert not vet_first_user_decides(design.replace("the user decides whether to install or adopt it", "install it once vetted"))
+    assert not vet_first_user_decides(design.replace("record the source, revision, author and license you checked", "note what you checked"))
+    for name in ("product", "marketing"):
+        text = read(name)
+        assert not points_to_design_vet(text.replace("before you recommend it, and leave the decision to install or adopt it to the user, as design says", "before you recommend, install or use it"))
+        assert not points_to_design_vet(text.replace("leave the decision to install or adopt it to the user", "install it"))
 
 
 def test_the_marketing_data_red_line_is_absolute_and_stops_to_ask():

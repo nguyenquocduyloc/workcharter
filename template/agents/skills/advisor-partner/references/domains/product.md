@@ -30,4 +30,4 @@ Load when the objective is what to build, for whom, or in what order. It feeds y
 
 ## Builder skill to look for
 
-A skill of the kind that helps a builder turn a confirmed outcome into a written product requirement, a prioritised backlog or a research summary. Prefer one that asks for the evidence behind each claim. Vet it with the criteria in [design](design.md) (size, hooks, audit flags, license, scope) before you recommend, install or use it.
+A skill of the kind that helps a builder turn a confirmed outcome into a written product requirement, a prioritised backlog or a research summary. Prefer one that asks for the evidence behind each claim. Vet it with the criteria in [design](design.md) (size, hooks, audit flags, license, scope) before you recommend it, and leave the decision to install or adopt it to the user, as design says.

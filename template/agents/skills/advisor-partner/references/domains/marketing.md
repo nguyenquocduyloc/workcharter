@@ -30,4 +30,4 @@ Load when the objective is how something is described, found, chosen or sold: po
 
 ## Builder skill to look for
 
-A skill of the kind that helps a builder draft copy to an approved message, outline a launch plan, or analyse results against a stated measure. Prefer one that keeps claims tied to sources. Vet it with the criteria in [design](design.md) (size, hooks, audit flags, license, scope) before you recommend, install or use it.
+A skill of the kind that helps a builder draft copy to an approved message, outline a launch plan, or analyse results against a stated measure. Prefer one that keeps claims tied to sources. Vet it with the criteria in [design](design.md) (size, hooks, audit flags, license, scope) before you recommend it, and leave the decision to install or adopt it to the user, as design says.
