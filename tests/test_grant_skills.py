@@ -774,15 +774,15 @@ def check_merge_work_permission_question(text: str) -> None:
     """A merge that stops for a permission that was not granted queues a neutral grant question."""
     steps = text
     scope = line_matching(steps, r"^3\.\s+\*\*Scope\.\*\*")
-    has(scope, r"`owner`: merge only if the owner approved that specific change.*otherwise stop \(step 7, as a grant question\)")
+    has(scope, r"`owner`: merge only if the owner approved that specific change.*otherwise stop \(step 7; under a `grant` or `grant-authority` run, as a grant question\)")
     stop = line_matching(steps, r"^7\.\s+\*\*Stop and ask\*\*")
     has(
         stop,
-        r"When the stop is a permission that was not granted \(no owner grant, or a change the owner did not approve\), "
+        r"Under a `grant` or `grant-authority` run, when the stop is a permission that was not granted \(no owner grant, or a change the owner did not approve\), "
         r"the queued question is a grant question: use `--recommended \"none: grant question, default deny\"` and "
         r"`--if-no-answer \"not granted\"` instead of the values above, and still supply the case-specific `--cost`\.",
     )
-    assert stop.index("--recommended \"<your pick>\"") < stop.index("When the stop is a permission"), stop
+    assert stop.index("--recommended \"<your pick>\"") < stop.index("Under a `grant` or `grant-authority` run, when the stop"), stop
 
 
 def test_merge_work_routes_a_permission_stop_through_the_grant_question():
@@ -792,7 +792,9 @@ def test_merge_work_routes_a_permission_stop_through_the_grant_question():
         ('`--recommended "none: grant question, default deny"` and', '`--recommended "<your pick>"` and'),
         ('`--if-no-answer "not granted"` instead', '`--if-no-answer "nothing is merged"` instead'),
         ("still supply the case-specific `--cost`", "leave out the cost"),
-        ("otherwise stop (step 7, as a grant question)", "otherwise stop (step 7)"),
+        ("otherwise stop (step 7; under a `grant` or `grant-authority` run, as a grant question)", "otherwise stop (step 7)"),
+        ("Under a `grant` or `grant-authority` run, when the stop", "When the stop"),
+        ("step 7; under a `grant` or `grant-authority` run, as a grant question", "step 7, as a grant question"),
     ):
         assert old in text, old
         with pytest.raises(AssertionError):
