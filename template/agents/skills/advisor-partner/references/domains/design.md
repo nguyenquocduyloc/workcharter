@@ -18,7 +18,7 @@ Load when the objective is how something looks, reads or is used: interfaces, fl
 - Information architecture and card sorting: group and name content the way users expect to find it.
 - User journey and task flow: map steps and decisions end to end before drawing screens.
 - Design tokens and a component system: keep colour, type and spacing as shared named values.
-- Usability testing with a small group: five or so users per round finds most major problems.
+- Usability testing with a small group: a handful of users per round surfaces most major problems.
 
 ## Red lines
 
@@ -33,7 +33,7 @@ Load when the objective is how something looks, reads or is used: interfaces, fl
 A skill of the kind that helps a builder produce interface code, layouts or documents to a stated design system, or audit an existing one for accessibility. Third-party design skills vary widely, so vet each one before you recommend it:
 
 - **Size**: how much text it loads on every use; a large body costs every session that loads it.
-- **Hooks**: whether it installs hooks that run at install time or when a session stops; refuse one that runs commands you did not ask for.
+- **Hooks**: whether it installs hooks that run at install time or when a session stops; do not recommend one that runs commands the user did not ask for.
 - **Audit flags**: whether an independent scan or registry flags it; read the flags and do not wave them away.
 - **License**: whether the license permits your use and redistribution, and the source is stated.
 - **Scope**: whether it does one clear job, and asks for only the files and permissions that job needs.
