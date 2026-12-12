@@ -1179,7 +1179,7 @@ def _verdict_section_lines(text: str, seeded: set[str]) -> tuple[list[str], str]
     cannot be read ("" when it can): a missing or a repeated `## Verdict` heading fails. Lines under any other heading
     are never read, so a field there supplies no verdict."""
     lines = text.splitlines()
-    starts = [n for n, line in enumerate(lines) if re.fullmatch(rf"[ ]{{0,3}}##[ \t]+{_VERDICT_SECTION}[ \t]*", line.rstrip())]
+    starts = [n for n, line in enumerate(lines) if re.fullmatch(r"[ ]{0,3}##[ \t]+" + _VERDICT_SECTION + r"[ \t]*", line.rstrip())]
     if not starts:
         return [], f"the run record has no '## {_VERDICT_SECTION}' section"
     if len(starts) > 1:
