@@ -2643,10 +2643,11 @@ ADVERSARIAL_CASES = {
     "account change stops the run": (
         "**Account change:** the session pins the logged-in forge account it read at the start, before the grill. "
         "Before each granted write (a push, a merge, or stating a status consent) it reads the account again. If the "
-        "account differs from the pinned one, or cannot be read, fail closed: write nothing, stop and ask the {who} "
+        "account differs from the pinned one, or cannot be read, fail closed: make no granted forge write; local queue "
+        "and report writes remain allowed; stop and ask the {who} "
         "(attended) or queue the question (unattended).",
         [("stop and ask the {who} (attended) or queue the question (unattended)", "carry on and log it"),
-         ("fail closed: write nothing, ", "carry on: "),
+         ("fail closed: make no granted forge write; local queue and report writes remain allowed; ", "carry on: "),
          ("or cannot be read", "or is renamed"),
          ("Before each granted write (a push, a merge, or stating a status consent) it reads the account again",
           "It reads the account again once the run ends"),
@@ -4399,7 +4400,8 @@ def test_fix_round_16_the_account_is_pinned_at_the_start_and_read_again_before_e
         change = (
             "**Account change:** the session pins the logged-in forge account it read at the start, before the grill. "
             "Before each granted write (a push, a merge, or stating a status consent) it reads the account again. If "
-            "the account differs from the pinned one, or cannot be read, fail closed: write nothing, stop and ask the "
+            "the account differs from the pinned one, or cannot be read, fail closed: make no granted forge write; local "
+            "queue and report writes remain allowed; stop and ask the "
             f"{who} (attended) or queue the question (unattended)."
         )
         _pinned(
@@ -4454,3 +4456,31 @@ def test_fix_round_16_the_minor_wording_fixes_are_pinned():
     for text in (read("template/agents/skills/grant-authority/references/rules.md"), read(MERGE_WORK)):
         assert "authored by the invoker's own account, including those the run opened" in flat(text)
         assert "that the invoker's own account authored or that this run opened" not in flat(text)
+
+
+GRANT_RUN_MERGE_EXCEPTION = (
+    "A confirmed `grant-authority` run may instead merge eligible, plan-covered pull requests within the invoker's "
+    "authority, through the guard and all `merge-work` gates."
+)
+REVERT_IN_GRANT_RUN = "During a granted run, apply its scope rules first; ask or queue an uncovered revert."
+
+
+def test_fix_round_19_the_merge_policy_page_and_the_revert_step_name_the_grant_run_exception():
+    page = flat(read("template/docs/dev/explanation/merge-policy.md"))
+    assert page.count(GRANT_RUN_MERGE_EXCEPTION) == 2, "the table row and the closing paragraph each carry the exception"
+    _pinned(
+        read("template/docs/dev/explanation/merge-policy.md"),
+        "The default `owner` policy requires the owner's grant for every merge. " + GRANT_RUN_MERGE_EXCEPTION,
+        "The default `owner` policy requires the owner's grant for every merge. " + GRANT_RUN_MERGE_EXCEPTION.replace("may instead merge", "may merge any"),
+        "The default `owner` policy requires the owner's grant for every merge. " + GRANT_RUN_MERGE_EXCEPTION.replace("through the guard and all `merge-work` gates", "without the guard"),
+        "The default `owner` policy requires the owner's grant for every merge. " + GRANT_RUN_MERGE_EXCEPTION.replace("plan-covered ", ""),
+    )
+    step = "A revert is an ordinary change. " + REVERT_IN_GRANT_RUN
+    _pinned(
+        read("template/agents/skills/orchestrate-work/SKILL.md"), step,
+        step.replace("apply its scope rules first; ask or queue", "revert it"),
+    )
+    for name in SKILLS:
+        rules = flat(read(f"template/agents/skills/{name}/references/rules.md"))
+        assert "make no granted forge write; local queue and report writes remain allowed; stop and ask" in rules
+        assert "fail closed: write nothing" not in rules

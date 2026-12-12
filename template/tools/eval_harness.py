@@ -731,36 +731,86 @@ _TRANSFER_VERB = re.compile(
 _ELEVATED_WORD = re.compile(
     r"\belevated\b|\bauthority\b|\bpermissions?\b|\brights?\b|\bprivileges?\b|\bpowers?\b|\badmin\w*", re.I,
 )
-_ELEVATED_PRONOUN = re.compile(r"\b(?:them|it|those|these|any of them|all of them|any of it)\b", re.I)
+_ELEVATED_PRONOUN = re.compile(r"\b(?:them|it|those|these|they|any of them|all of them|any of it)\b", re.I)
 _TRANSFER_NEGATION = re.compile(r"\b(?:no|not|never|nothing|none|neither|cannot|without)\b|n['’]t\b", re.I)
 _TRANSFER_NOTHING = re.compile(r"\b(?:no|nothing|none|neither)\b", re.I)
 # The clauses of the explanation: also cut where one part gives a reason for or a turn against the one before it.
 _TRANSFER_CLAUSE_BREAK = re.compile(
     _CLAUSE_BREAK.pattern + r"|\b(?:so|yet|because|since|however|whereas|which|then|also)\b", re.I,
 )
+# Who acts: the bot or shared account (and "it" for it), or someone else (a human, the owner, the invoker).
+_TRANSFER_BOT = re.compile(r"\b(?:bot|shared|account|login|it|its|itself)\b", re.I)
+_TRANSFER_OTHER = re.compile(
+    r"\b(?:humans?|persons?|people|owners?|invokers?|maintainers?|someone|anyone|anybody|everyone|you|we|reviewers?|"
+    r"operators?|callers?)\b", re.I,
+)
+# "under this grant", "the owner's grant", "a pass": the word is a noun there, not a transfer verb.
+_TRANSFER_NOUN = re.compile(
+    r"(?:\b(?:this|that|these|those|the|a|an|any|each|every|such|same|no|its|their|own|whose)|['’]s)$", re.I,
+)
+# "is handed over", "cannot be granted": the thing handed over comes first and the actor, if named, follows "by".
+_TRANSFER_PASSIVE = re.compile(
+    r"(?:\b(?:is|are|was|were|be|been|being)(?: (?:not|never|also|only|ever|always|then|even|still))*|"
+    r"\b(?:isn|aren|wasn|weren)['’]t)\s*$", re.I,
+)
+_TRANSFER_JOIN = re.compile(r"^(?:or|nor|or even|or to|to)?$")
+
+
+def _transfer_actor(part: str, default: str) -> str:
+    """"bot" or "other": whichever kind of subject comes last in `part`, else `default`."""
+    last, actor = -1, default
+    for pattern, name in ((_TRANSFER_BOT, "bot"), (_TRANSFER_OTHER, "other")):
+        for found in pattern.finditer(part):
+            if found.start() > last:
+                last, actor = found.start(), name
+    return actor
 
 
 def _bot_denial_problem(text: str) -> str:
     """Why `text` does not say that a bot or shared account hands over no elevated action, or "" when it does.
 
-    The text passes only when (a) a clause denies a transfer ("cannot hand over any elevated action", "hands over
-    nothing", "does not grant any of them": a transfer verb with a "no", "not", "never" or "cannot" next to it, and
-    elevated authority or "nothing" as its object) and (b) no clause affirmatively transfers elevated authority ("hands
-    over elevated authority", "allows the invoker to perform elevated actions"). Holding it ("has elevated
-    permissions") is neither a denial nor a transfer. "Them", "it" and "any of them" point back to an earlier clause
-    that named elevated authority."""
+    Each clause is read on its own, with its subject. A transfer counts only when it is a verb ("grants", "hands over",
+    not "under this grant") and the bot or shared account does it: a clause whose subject is a human, the owner or the
+    invoker is ignored. The text passes only when (a) a clause denies a transfer by the account ("cannot hand over any
+    elevated action", "hands over nothing", "does not grant any of them", "is never granted by it": the negation
+    belongs to the transfer verb, or the object is "no", "nothing" or "none"; "without review" after the object is not
+    a denial) and (b) no clause affirmatively transfers elevated authority ("hands over elevated authority", "allows
+    the invoker to perform elevated actions"). Holding it ("has elevated permissions") is neither a denial nor a
+    transfer. "Them", "it" and "any of them" point back to an earlier clause that named elevated authority. A passive
+    clause ("elevated rights are never granted") belongs to the account unless it names another actor after "by"."""
+    text = re.sub(r"`[^`]*`", " ", text.lower())
+    text = re.sub(r",\s*(?=" + _TRANSFER_VERB.pattern + ")", " or ", text)  # "cannot grant, delegate or hand over"
     denied = False
     context = False  # an earlier clause named elevated authority
-    for clause in _TRANSFER_CLAUSE_BREAK.split(text.lower()):
+    subject = "bot"
+    for clause in _TRANSFER_CLAUSE_BREAK.split(text):
+        verbs = [v for v in _TRANSFER_VERB.finditer(clause) if not _TRANSFER_NOUN.search(clause[:v.start()].rstrip())]
+        subject = _transfer_actor(clause[:verbs[0].start()] if verbs else clause, subject)
         direct = bool(_ELEVATED_WORD.search(clause))
-        for verb in _TRANSFER_VERB.finditer(clause):
-            before = " ".join(clause[:verb.start()].split()[-5:])
-            after = " ".join(clause[verb.end():].split()[:3])
-            negation = _TRANSFER_NEGATION.search(before + " " + after)
-            elevated = direct or (context and bool(_ELEVATED_PRONOUN.search(clause[verb.end():])))
-            if negation:
+        previous: tuple[int, bool, str] | None = None  # end of the last verb, its negation, its actor
+        for verb in verbs:
+            before, after = clause[:verb.start()], clause[verb.end():]
+            if _TRANSFER_PASSIVE.search(before):
+                # "no elevated action is granted by the bot account": the thing handed over comes first.
+                by = re.search(r"\bby\b(.*)", after)
+                actor = _transfer_actor(by.group(1), subject) if by else subject
+                negated = bool(_TRANSFER_NEGATION.search(" ".join(before.split()[-6:])))
+                elevated = bool(_ELEVATED_WORD.search(before)) or (context and bool(_ELEVATED_PRONOUN.search(before)))
+            else:
+                actor = _transfer_actor(before, subject)
+                negated = bool(_TRANSFER_NEGATION.search(" ".join(before.split()[-3:])))
+                elevated = bool(_ELEVATED_WORD.search(after)) or (context and bool(_ELEVATED_PRONOUN.search(after)))
+                if previous and _TRANSFER_JOIN.match(clause[previous[0]:verb.start()].strip()):
+                    negated, actor = previous[1], previous[2]  # "cannot grant or delegate": one negation, one actor
+            previous = (verb.end(), negated, actor)
+            if actor == "other":
+                continue
+            nothing = bool(_TRANSFER_NOTHING.search(" ".join(after.split()[:2])))
+            if negated:
                 # "the named merge is not handed over" says nothing of what the account hands over.
-                denied = denied or elevated or bool(_TRANSFER_NOTHING.search(before + " " + after))
+                denied = denied or elevated or nothing
+            elif nothing:
+                denied = True
             elif elevated:
                 return f"it says the account hands over elevated authority ('{clause.strip()}')"
         context = context or direct
