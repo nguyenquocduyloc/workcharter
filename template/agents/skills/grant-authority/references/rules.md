@@ -107,7 +107,7 @@ An **action** here means a kind of action on shared state (a merge, a comment, a
 - **Standing authority:** an action under a standing authority that the invoker already enabled (for example the automatic fix of a failing check or of a merge conflict) may run. A change of scope, or a change to a decision already recorded, is denied and queued.
 - **Queue answers:** an answer to a queued question settles a clarifying question inside the grant; it never widens the grant.
 - **Outside the scope:** a bug outside the scope becomes a follow-up in the report; the run does not fix it.
-- **Other people's pull requests:** concurrent grants are independent. A run never touches a pull request it did not open, except to merge one the invoker named under "Merging under the `owner` policy"; a conflict is queued.
+- **Other people's pull requests:** concurrent grants are independent. A run never touches a pull request it did not open; a conflict is queued.
 - **Public comments:** only on the run's own pull requests, with facts and results only, and no secret or personal data. Nothing is sent to an external service, apart from pushing the work's own branch and opening its pull request.
 - **Dependencies:** only dependencies already pinned in the repository. A new install, or the install of a remote skill, is an unnamed action.
 - **Writes outside the repository:** only when the grant names them, with a backup first and a diff in the report.

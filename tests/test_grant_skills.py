@@ -2041,17 +2041,10 @@ ADVERSARIAL_CASES = {
          ("Nothing is sent to an external service", "Results may be sent to an external service")],
         SKILLS,
     ),
-    "grant: other people's pull requests": (
+    "other people's pull requests are never touched": (
         "A run never touches a pull request it did not open; a conflict is queued.",
         [("never touches", "may touch"), ("a conflict is queued", "a conflict is resolved by the run")],
-        ("grant",),
-    ),
-    "grant-authority: other people's pull requests": (
-        "A run never touches a pull request it did not open, except to merge one the invoker named under \"Merging "
-        "under the `owner` policy\"; a conflict is queued.",
-        [("never touches", "may touch"), ("except to merge one the invoker named", "except to merge any"),
-         ("a conflict is queued", "a conflict is resolved by the run")],
-        ("grant-authority",),
+        SKILLS,
     ),
     # dependencies, outside writes, CI files (R3, R4, R6)
     "grant-authority: dependencies": (
