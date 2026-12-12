@@ -1501,8 +1501,8 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"their own do not count\); those need the invoker's explicit approval of that change, given in the `grant-authority` session \(it may be given at the grill when the plan names the change\), else the merge stops "
         r"and the question is queued as a grant question; under `agent`, the tier review in `merge-work` step 3 "
         r"applies unchanged",
-        r"Under the `owner` policy a `grant-authority` run merges only a pull request that the invoker's own account "
-        r"authored or that the run opened, and only one the confirmed plan covers, and a pull request whose author is "
+        r"Under the `owner` policy a `grant-authority` run merges only plan-covered pull requests authored by the "
+        r"invoker's own account, including those the run opened, and a pull request whose author is "
         r"another account is never merged by the run, even when the plan mentions it, and is handed back; each merge "
         r"also needs a passing `agent-review` status on its exact head and the guard recipe, and any other merge is "
         r"handed back\. .*"
@@ -2040,8 +2040,8 @@ def test_a_grant_never_covers_a_push_to_the_default_branch():
 
 
 IRREVERSIBLE_SENTENCE = (
-    "An ordinary grant never covers an irreversible, costly or risky action, and neither does `grant`; only "
-    "`grant-authority` can hand one over, naming that action, with the invoker accepting the risk in the same "
+    "An ordinary grant never covers an irreversible, costly or risky action, and neither does `grant`, except the "
+    "confirmed end-of-run or everything-blocked notification; only `grant-authority` can hand one over, naming that action, with the invoker accepting the risk in the same "
     "session."
 )
 
@@ -2056,6 +2056,7 @@ def test_escalation_and_the_adr_say_the_same_about_who_can_hand_over_an_irrevers
             IRREVERSIBLE_SENTENCE.replace("with the invoker accepting the risk", "with the owner accepting the risk"),
             IRREVERSIBLE_SENTENCE.replace("only `grant-authority` can hand one over", "only `grant-authority`, invoked by the owner, can hand one over"),
             IRREVERSIBLE_SENTENCE.replace(", and neither does `grant`", ""),
+            IRREVERSIBLE_SENTENCE.replace(", except the confirmed end-of-run or everything-blocked notification", ""),
             IRREVERSIBLE_SENTENCE.replace("with the invoker accepting the risk in the same session", "with no further acceptance"),
         )
         assert "It never covers an irreversible" not in flat(text), label
@@ -2213,8 +2214,8 @@ UNNAMED_OWN_BRANCH_TEXT = (
     "the guarded merge would delete a branch no exception covers; it is handed back."
 )
 ADR_OWNER_MERGE = (
-    "Under the `owner` policy a `grant-authority` run merges only a pull request that the invoker's own account "
-    "authored or that the run opened, and only one the confirmed plan covers, and a pull request whose author is "
+    "Under the `owner` policy a `grant-authority` run merges only plan-covered pull requests authored by the "
+    "invoker's own account, including those the run opened, and a pull request whose author is "
     "another account is never merged by the run, even when the plan mentions it, and is handed back; each merge "
     "also needs a passing `agent-review` status on its exact head and the guard recipe, and any other merge is "
     "handed back. "
@@ -2374,7 +2375,8 @@ def test_owner_policy_merges_only_the_runs_own_or_named_pull_requests_and_never_
     )
     _pinned(
         read(ADR_0042), ADR_OWNER_MERGE,
-        ADR_OWNER_MERGE.replace(", and only one the confirmed plan covers", ""),
+        ADR_OWNER_MERGE.replace("plan-covered pull requests authored by", "pull requests authored by"),
+        ADR_OWNER_MERGE.replace(", including those the run opened", ""),
         ADR_OWNER_MERGE.replace(", and a pull request whose author is another account is never merged by the run, even when the plan mentions it, and is handed back", ""),
         ADR_OWNER_MERGE.replace(", even when the plan mentions it,", ","),
         ADR_OWNER_MERGE.replace("whose author is another account is never merged", "that anyone opened is never merged"),
@@ -2752,11 +2754,15 @@ ADVERSARIAL_CASES = {
     ),
     # dependencies, outside writes, CI files (R3, R4, R6)
     "grant-authority: dependencies": (
-        "**Dependencies:** only dependencies already pinned in the repository. A new install, or the install of a "
-        "remote skill, is outside every grant, even when the confirmed plan lists it and the invoker accepts the risk: "
-        "it is denied and queued for the human, and neither the plan block nor a risk-list acceptance covers it.",
+        "**Dependencies:** only dependencies already pinned in the repository. Adding or installing a dependency not "
+        "already pinned, or installing a remote skill, is outside every grant, even when the confirmed plan lists it "
+        "and the invoker accepts the risk: it is denied and queued for the human, and neither the plan block nor a "
+        "risk-list acceptance covers it. Installing an already-pinned dependency is allowed.",
         [("only dependencies already pinned in the repository", "any dependency"),
-         ("is outside every grant", "is allowed"), ("or the install of a remote skill, ", ""),
+         ("is outside every grant", "is allowed"), ("or installing a remote skill, ", ""),
+         ("Adding or installing a dependency not already pinned", "Adding a new dependency"),
+         ("Installing an already-pinned dependency is allowed.", "Installing an already-pinned dependency is denied."),
+         ("Installing an already-pinned dependency is allowed.", "Installing any dependency is allowed."),
          ("even when the confirmed plan lists it and the invoker accepts the risk", "when the confirmed plan lists it"),
          (", even when the confirmed plan lists it and the invoker accepts the risk", ""),
          ("it is denied and queued for the human", "it is installed"),
@@ -2766,10 +2772,11 @@ ADVERSARIAL_CASES = {
         ("grant-authority",),
     ),
     "grant: a new install is outside every grant": (
-        "A new install, or the install of a remote skill, is outside every grant even when the confirmed plan lists it: "
-        "it is denied and queued for the human.",
+        "Adding or installing a dependency not already pinned, or installing a remote skill, is outside every grant even "
+        "when the confirmed plan lists it: it is denied and queued for the human.",
         [("is outside every grant", "is allowed"), ("even when the confirmed plan lists it", "unless the confirmed plan lists it"),
-         ("it is denied and queued for the human", "it is installed"), ("or the install of a remote skill, ", "")],
+         ("it is denied and queued for the human", "it is installed"), ("or installing a remote skill, ", ""),
+         ("a dependency not already pinned", "a new dependency")],
         ("grant",),
     ),
     "grant: the risky-action ban names the notification as its one exception": (
@@ -2807,11 +2814,11 @@ ADVERSARIAL_CASES = {
         ("grant-authority",),
     ),
     "grant: dependencies and files": (
-        "**Dependencies and files:** only dependencies already pinned in the repository; a new install, a write outside "
-        "the repository, or a change to CI, workflow or merge-guard files is an unnamed action, and a pull request that "
+        "**Dependencies and files:** only dependencies already pinned in the repository (installing one is allowed); a "
+        "write outside the repository, or a change to CI, workflow or merge-guard files is an unnamed action, and a pull request that "
         "changes those files is handed back, never merged by the run.",
         [("is an unnamed action", "is allowed"), ("never merged by the run", "merged by the run"),
-         ("a write outside the repository, ", "")],
+         ("a write outside the repository, ", ""), (" (installing one is allowed)", "")],
         ("grant",),
     ),
     # the ceiling, bot and unknown identity (P1, X1, X3)
@@ -4047,13 +4054,13 @@ def test_w6_behaviour_evals_exist_for_each_grant_run_scenario_and_no_grant_logs_
 # --- Fix round 13: the entry points name the grant-authority merge exception, and the `grant` merge is `agent` only ---
 
 ROOT_RULE_8_EXCEPTION = (
-    "The one exception is a confirmed `grant-authority` run, which may merge a pull request that its plan covers and "
-    "that the invoker's own account authored or the run opened (`agents/skills/grant-authority/references/rules.md`)."
+    "The one exception is a confirmed `grant-authority` run, which may merge plan-covered pull requests authored by "
+    "the invoker's own account, including those the run opened (`agents/skills/grant-authority/references/rules.md`)."
 )
 ORCHESTRATOR_EXCEPTION = (
-    "The one exception is a confirmed `grant-authority` run: its invoking session wears this role to merge a pull "
-    "request that its plan covers and that the invoker's own account authored or the run opened, through the guard "
-    "and with `agent-review` (`merge-work`)."
+    "The one exception is a confirmed `grant-authority` run: its invoking session wears this role to merge "
+    "plan-covered pull requests authored by the invoker's own account, including those the run opened, through the "
+    "guard and with `agent-review` (`merge-work`)."
 )
 MERGE_WORK_POLICY_EXCEPTION = (
     "or the invoking session of a confirmed `grant-authority` run for a pull request its plan covers (step 1);"
@@ -4072,17 +4079,17 @@ def test_fix_round_13_the_owner_policy_entry_points_name_the_confirmed_grant_aut
     _pinned(
         read(ROOT_RULES), ROOT_RULE_8_EXCEPTION,
         ROOT_RULE_8_EXCEPTION.replace("The one exception is a confirmed `grant-authority` run", "The one exception is any grant run"),
-        ROOT_RULE_8_EXCEPTION.replace("that its plan covers and that the invoker's own account authored or the run opened", "that anyone opened"),
-        ROOT_RULE_8_EXCEPTION.replace("that its plan covers and ", ""),
-        ROOT_RULE_8_EXCEPTION.replace("that the invoker's own account authored or the run opened", "that the plan names"),
-        ROOT_RULE_8_EXCEPTION.replace("may merge a pull request", "may merge any pull request"),
+        ROOT_RULE_8_EXCEPTION.replace("plan-covered pull requests authored by the invoker's own account, including those the run opened", "pull requests that anyone opened"),
+        ROOT_RULE_8_EXCEPTION.replace("plan-covered pull requests", "pull requests"),
+        ROOT_RULE_8_EXCEPTION.replace("authored by the invoker's own account, including those the run opened", "that the plan names"),
+        ROOT_RULE_8_EXCEPTION.replace("may merge plan-covered pull requests", "may merge any pull request"),
     )
     assert "Merge only with the owner's own grant: their words in the session or in a record they wrote" in flat(read(ROOT_RULES))
     _pinned(
         read(ORCHESTRATOR_ROLE), ORCHESTRATOR_EXCEPTION,
         ORCHESTRATOR_EXCEPTION.replace("a confirmed `grant-authority` run", "a `grant` run"),
-        ORCHESTRATOR_EXCEPTION.replace("that its plan covers and that the invoker's own account authored or the run opened", "that anyone opened"),
-        ORCHESTRATOR_EXCEPTION.replace("that its plan covers and ", ""),
+        ORCHESTRATOR_EXCEPTION.replace("plan-covered pull requests authored by the invoker's own account, including those the run opened", "pull requests that anyone opened"),
+        ORCHESTRATOR_EXCEPTION.replace("plan-covered pull requests", "pull requests"),
         ORCHESTRATOR_EXCEPTION.replace("through the guard and with `agent-review`", "by hand"),
         ORCHESTRATOR_EXCEPTION.replace(" and with `agent-review`", ""),
     )
@@ -4132,3 +4139,43 @@ def test_fix_round_13_a_grant_run_merges_only_under_agent_and_named_means_the_pl
     merge_work = flat(read(MERGE_WORK))
     assert "(a `grant` run only under `agent`, never under `owner`; a `grant-authority` run under either policy)" in merge_work
     assert "In both grant skills, \"named\" means the confirmed plan covers it" in merge_work
+
+
+# --- Fix round 14: the ADR names the reviewer's status and guarded merge, the two kinds of amendment, and pinned installs ---
+
+ADR_AGENT_PREAUTHORIZED = (
+    "under the `agent` merge policy the project pre-authorizes the reviewer's status and the guarded merge, so the "
+    "merge needs no grant once its gate is green"
+)
+ADR_AMENDMENT = (
+    "Under `grant`, the invoker's own words in the session amend the bounds at once and are logged verbatim, and a new "
+    "kind of action is never added that way. Under `grant-authority`, the invoker's own words amend the grant at once "
+    "in the same way, but an action outside the plan, or a new risk-list item, goes through the restatement and the "
+    "confirmation again"
+)
+ADR_DEPENDENCY = (
+    "Adding or installing a dependency not already pinned, or installing a remote skill, is outside every grant even "
+    "when the confirmed plan lists it: it is denied and queued for the human; installing an already-pinned dependency "
+    "is allowed."
+)
+
+
+def test_fix_round_14_the_adr_pins_the_pre_authorized_status_the_amendment_split_and_the_pinned_install_rule():
+    adr = read(ADR_0042)
+    _pinned(
+        adr, ADR_AGENT_PREAUTHORIZED,
+        ADR_AGENT_PREAUTHORIZED.replace("the reviewer's status and the guarded merge", "the merge"),
+        ADR_AGENT_PREAUTHORIZED.replace("pre-authorizes the reviewer's status and the guarded merge, so the merge", "pre-authorizes the merge, so it"),
+    )
+    _pinned(
+        adr, ADR_AMENDMENT,
+        ADR_AMENDMENT.replace("a new kind of action is never added that way. ", ""),
+        ADR_AMENDMENT.replace("Under `grant-authority`, the invoker's own words amend the grant at once in the same way, but an action", "An action"),
+        ADR_AMENDMENT.replace("or a new risk-list item, ", ""),
+    )
+    _pinned(
+        adr, ADR_DEPENDENCY,
+        ADR_DEPENDENCY.replace("not already pinned", ""),
+        ADR_DEPENDENCY.replace("; installing an already-pinned dependency is allowed", ""),
+        ADR_DEPENDENCY.replace("is outside every grant", "is allowed"),
+    )
