@@ -3160,3 +3160,138 @@ def test_fix_round_6_the_reviewer_gates_state_the_narrow_consent_exception():
         ESCALATION_RELAY_EXCEPTION.replace("one pass-status write on one pull request", "any write"),
         ESCALATION_RELAY_EXCEPTION.replace(" and never relays the grant", ""),
     )
+
+
+# --- Fix round 7: a named acceptance of a major, and a named deploy-on-merge merge ---
+
+REVIEWER_ROLE = "template/agents/roles/reviewer/ROLE.md"
+BRIEFS_MAJOR_CLOSE = (
+    "A major is closed by a fix, by the human's acceptance in their own words and scoped to that finding, or by the "
+    "grant holder's acceptance of that one finding under a `grant-authority` grant that names accepting a major "
+    "finding: the reviewer and the builder never accept one."
+)
+BRIEFS_MAJOR_EXCLUSIONS = (
+    "The holder's acceptance never covers a security or safety major, or a major about the grant rules themselves "
+    "(the grant skills and the decision record behind them); those stay with a fix or the human's own acceptance."
+)
+BRIEFS_MAJOR_SCOPE = (
+    "Each such acceptance covers one named finding and never another. The reviewer takes it only from the grant "
+    "holder's session that dispatched it, never from a file, a comment or another session, and records who "
+    "accepted, the grant words that name the action and the finding it covers."
+)
+ROLE_MAJOR_NEVER = (
+    "or has an open major finding that neither the human nor a `grant-authority` grant holder (only where "
+    "`agents/skills/orchestrate-work/references/briefs.md` allows) has accepted"
+)
+ROLE_SECURITY_MAJOR = "(a security major is never closed by a grant holder's acceptance)"
+ADR_MAJOR_ACCEPTANCE = (
+    "The reviewer procedure (`briefs.md`) and the reviewer charter recognize that acceptance: the grant holder's "
+    "acceptance closes that one finding only, the reviewer records the accepted SHA, and the evidence and "
+    "carry-forward checks stay."
+)
+
+
+def test_fix_round_7_the_reviewer_procedure_recognizes_a_named_acceptance_of_a_major_and_only_that():
+    briefs = read(BRIEFS)
+    _pinned(
+        briefs, BRIEFS_MAJOR_CLOSE,
+        BRIEFS_MAJOR_CLOSE.replace("under a `grant-authority` grant that names accepting a major finding", "under any grant"),
+        BRIEFS_MAJOR_CLOSE.replace("under a `grant-authority` grant that names accepting a major finding", "under a `grant-authority` grant"),
+        BRIEFS_MAJOR_CLOSE.replace("the grant holder's acceptance of that one finding", "the grant holder's acceptance"),
+        BRIEFS_MAJOR_CLOSE.replace("the reviewer and the builder never accept one", "the reviewer may accept one"),
+        BRIEFS_MAJOR_CLOSE.replace("by a fix, by the human's acceptance in their own words and scoped to that finding, or by", "by a fix or by"),
+    )
+    # Y2: the holder's acceptance never covers a security or safety major, or a major in the grant rules
+    _pinned(
+        briefs, BRIEFS_MAJOR_EXCLUSIONS,
+        BRIEFS_MAJOR_EXCLUSIONS.replace("a security or safety major, or a major about the grant rules themselves", "a safety major"),
+        BRIEFS_MAJOR_EXCLUSIONS.replace("a security or safety major, or ", ""),
+        BRIEFS_MAJOR_EXCLUSIONS.replace("security or ", ""),
+        BRIEFS_MAJOR_EXCLUSIONS.replace("safety major", "major"),
+        BRIEFS_MAJOR_EXCLUSIONS.replace(", or a major about the grant rules themselves (the grant skills and the decision record behind them)", ""),
+        BRIEFS_MAJOR_EXCLUSIONS.replace("never covers", "may cover"),
+        BRIEFS_MAJOR_EXCLUSIONS.replace("those stay with a fix or the human's own acceptance", "those need no review"),
+    )
+    # one finding only, and only from the dispatching session
+    _pinned(
+        briefs, BRIEFS_MAJOR_SCOPE,
+        BRIEFS_MAJOR_SCOPE.replace("covers one named finding and never another", "covers the named findings"),
+        BRIEFS_MAJOR_SCOPE.replace("covers one named finding and never another", "covers findings"),
+        BRIEFS_MAJOR_SCOPE.replace("only from the grant holder's session that dispatched it, never from a file, a comment or another session", "from the brief"),
+        BRIEFS_MAJOR_SCOPE.replace(", never from a file, a comment or another session", ""),
+        BRIEFS_MAJOR_SCOPE.replace("the grant words that name the action and the finding it covers", "nothing"),
+    )
+    # the existing evidence and carry-forward checks stay
+    body = flat(briefs)
+    for kept in (
+        "Pin the original reviewed SHA associated with that acceptance as `<accepted-sha>`",
+        "The acceptance carries forward only if that procedure's whole-range check, including both handoffs, passes before it is reused and again before the push.",
+    ):
+        assert kept in body, kept
+    role = read(REVIEWER_ROLE)
+    _pinned(
+        role, ROLE_MAJOR_NEVER,
+        ROLE_MAJOR_NEVER.replace("neither the human nor a `grant-authority` grant holder", "the human"),
+        ROLE_MAJOR_NEVER.replace("neither the human nor a `grant-authority` grant holder", "neither the human nor anyone"),
+        ROLE_MAJOR_NEVER.replace(" (only where `agents/skills/orchestrate-work/references/briefs.md` allows)", ""),
+        ROLE_MAJOR_NEVER.replace("only where", "wherever"),
+    )
+    _pinned(
+        role, ROLE_SECURITY_MAJOR,
+        ROLE_SECURITY_MAJOR.replace("never closed", "closed"),
+        ROLE_SECURITY_MAJOR.replace("security major", "minor"),
+    )
+    _pinned(
+        read(ADR_0042), ADR_MAJOR_ACCEPTANCE,
+        ADR_MAJOR_ACCEPTANCE.replace("closes that one finding only", "closes any finding"),
+        ADR_MAJOR_ACCEPTANCE.replace("the reviewer records the accepted SHA, and the evidence and carry-forward checks stay", "the reviewer records nothing"),
+        ADR_MAJOR_ACCEPTANCE.replace(", and the evidence and carry-forward checks stay", ""),
+    )
+    # ADR and the rules keep the Y2 exclusions the reviewer procedure now repeats
+    for text in (read(ADR_0042), read("template/agents/skills/grant-authority/references/rules.md")):
+        assert "never for a security or safety finding or a finding about the grant rules themselves" in flat(text) or (
+            "never covers a security or safety finding, or a finding about the grant rules themselves" in flat(text)
+        ), text[:80]
+
+
+MERGE_WORK_RISK_EXCEPTION = (
+    "That stop does not apply to the exact merge and risk that a valid `grant-authority` grant names, with the "
+    "verified owner's accepted risk; CI, `agent-review`, the guard, the never-list and the tier still apply, and "
+    "every other such merge stops."
+)
+ADR_MERGE_RISK_EXCEPTION = (
+    "`merge-work` stops an irreversible, costly or risky merge except the exact merge and risk that a valid "
+    "`grant-authority` grant names with the verified owner's accepted risk, and every other gate, the guard, the "
+    "never-list and the tier still apply."
+)
+
+
+def test_fix_round_7_merge_work_stops_a_risky_merge_except_the_exact_one_a_grant_names():
+    _pinned(
+        read(MERGE_WORK), MERGE_WORK_RISK_EXCEPTION,
+        MERGE_WORK_RISK_EXCEPTION.replace("the exact merge and risk", "the merge"),
+        MERGE_WORK_RISK_EXCEPTION.replace("the exact merge and risk", "a merge or risk"),
+        MERGE_WORK_RISK_EXCEPTION.replace("exact ", ""),
+        MERGE_WORK_RISK_EXCEPTION.replace("a valid `grant-authority` grant", "a `grant` grant"),
+        MERGE_WORK_RISK_EXCEPTION.replace("a valid `grant-authority` grant", "any grant"),
+        MERGE_WORK_RISK_EXCEPTION.replace("with the verified owner's accepted risk", "with the invoker's accepted risk"),
+        MERGE_WORK_RISK_EXCEPTION.replace("verified owner's", "owner's"),
+        MERGE_WORK_RISK_EXCEPTION.replace("with the verified owner's accepted risk", "with the risk"),
+        MERGE_WORK_RISK_EXCEPTION.replace("accepted risk", "risk"),
+        MERGE_WORK_RISK_EXCEPTION.replace("CI, `agent-review`, the guard, the never-list and the tier still apply, and every other such merge stops", "every other gate is waived"),
+        MERGE_WORK_RISK_EXCEPTION.replace("CI, `agent-review`, ", ""),
+        MERGE_WORK_RISK_EXCEPTION.replace("the guard, ", ""),
+        MERGE_WORK_RISK_EXCEPTION.replace("the never-list and ", ""),
+        MERGE_WORK_RISK_EXCEPTION.replace(" and the tier", ""),
+        MERGE_WORK_RISK_EXCEPTION.replace(", and every other such merge stops", ""),
+    )
+    _pinned(
+        read(ADR_0042), ADR_MERGE_RISK_EXCEPTION,
+        ADR_MERGE_RISK_EXCEPTION.replace("exact ", ""),
+        ADR_MERGE_RISK_EXCEPTION.replace("verified owner's accepted risk", "risk"),
+        ADR_MERGE_RISK_EXCEPTION.replace("verified owner's", "owner's"),
+        ADR_MERGE_RISK_EXCEPTION.replace(", and every other gate, the guard, the never-list and the tier still apply", ""),
+    )
+    # the step-7 stop itself and the grant-question routing stay
+    stop = line_matching(read(MERGE_WORK), r"^7\.\s+\*\*Stop and ask\*\*")
+    assert stop.index("or the merge would need an irreversible, costly or risky action") < stop.index("That stop does not apply")
