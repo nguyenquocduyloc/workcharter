@@ -130,12 +130,18 @@ def check_never_list(rules_md: str) -> None:
         (3, r"^\s*3\.\s+\*\*Force-push or history rewrite\.\*\*$"),
         (
             4,
-            r"^\s*4\.\s+\*\*Deleting a repository, a release, or any branch\.\*\* One deletion is not covered by "
-            r"this item: deleting the exact head branch of a pull request that this run opened, when this run "
-            r"also created that branch during this run, by the guarded merge once that merge has put all of the branch's commits on the default branch \(the merge guard's "
-            r"automatic deletion of the remote head branch, which it verifies; deleting a local branch is not "
-            r"covered\)\. A branch belonging to "
-            r"anyone else is never deleted, even if fully merged\. Removing a local worktree is not part of the "
+            r"^\s*4\.\s+\*\*Deleting a repository, a release, or any branch\.\*\* Two deletions are not covered by "
+            r"this item\. The first: deleting the exact head branch of a pull request that this run opened, when "
+            r"this run also created that branch during this run, by the guarded merge once that merge has put all "
+            r"of the branch's commits on the default branch \(the merge guard's automatic deletion of the remote "
+            r"head branch, which it verifies\), plus deleting the matching local branch ref\. The second: deleting "
+            r"the head branch of a pull request that the invoker named, or that this run opened from a branch it "
+            r"did not create, only when all four hold: \(a\) the pull request's author is the invoker's own "
+            r"account; \(b\) the branch is in this repository, not a fork; \(c\) the guarded merge has already put "
+            r"all of the branch's commits on the default branch; \(d\) the deletion is only the guard's own remote "
+            r"head-branch deletion plus deleting the matching local branch ref\. Every other deletion stays "
+            r"forbidden: the branch of a pull request by another author \(even if named and merged\), a fork "
+            r"branch, and any other branch, even if fully merged\. Removing a local worktree is not part of either "
             r"exception: a run removes only a temporary worktree that a recipe creates and removes within the "
             r"same step, never any other worktree \(including the item's worktree\), and lists those worktrees "
             r"in the report for the user to clean up\.$",
@@ -297,9 +303,12 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
         relay,
         r"merges still follow the project's merge policy \(`merge-work`\); for a granted merge, the invoking "
         r"session wears the orchestrator role, as the advisor charter allows, and follows `merge-work`\. "
-        r"A grant run merges only a pull request it opened from a branch it created during this run, because a "
-        r"merge deletes the head branch; any other pull request is not merged even if named, and is reported "
-        r"ready for the owner\. "
+        r"A grant run merges only a pull request it opened itself or one the invoker named, and never another "
+        r"person's pull request \(one whose author is not the invoker's own account\) except one the invoker "
+        r"named; any other merge is handed back and reported ready for the owner\. "
+        r"A named pull request by another author is merged only if the merge can happen without deleting its "
+        r"head branch; the guarded merge always ends with the head branch deleted, so that merge is handed "
+        r"back\. "
         r"A grant run merges only through the guard recipe; without a guard it does not merge and reports the "
         r"pull request ready for the owner, so the never-list deletion exception always involves the guard\. "
         r"The direct owner route \(a merge under the `owner` policy without the guard recipe\) is not used\.$",
@@ -311,9 +320,7 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
     has(
         membership,
         r"every distinct pull request that this session, or a delegate it dispatched during this run, opens counts "
-        r"toward the pull-request cap, whatever its branch\. Only a pull request opened that way from a branch "
-        r"created during this run \(the run's own branch\) can be merged by the run, or have its head branch "
-        r"deleted; a pull request from any earlier branch is counted but never merged by the run\.$",
+        r"toward the pull-request cap, whatever its branch\.$",
     )
 
     ceiling = line_matching(scope, r"only what the session reads from the forge about the logged-in account counts")
@@ -376,7 +383,9 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
     has(
         verify,
         r"No branch was deleted except the head branch of a pull request this run opened from a branch it created "
-        r"during this run, deleted by the guarded merge after all of its commits were on the default branch; no worktree was removed except a temporary "
+        r"during this run, or of a named pull request authored by the invoker's own account in this repository "
+        r"\(never a fork\), deleted by the guarded merge after all of its commits were on the default branch, plus "
+        r"the matching local branch; no worktree was removed except a temporary "
         r"one a recipe created and removed in the same step; every text-only part of the never-list is in the "
         r"report\.$",
     )
@@ -672,13 +681,13 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
     ]
     muts += [
         ("any fully merged branch may be deleted", "rules",
-         "A branch belonging to anyone else is never deleted, even if fully merged.",
+         "Every other deletion stays forbidden: the branch of a pull request by another author (even if named and merged), a fork branch, and any other branch, even if fully merged.",
          "Any fully merged branch may also be deleted."),
         ("the deletion exception drops the created-this-run condition", "rules",
          ", when this run also created that branch during this run,", ""),
-        ("run membership drops the created-this-run condition", "rules",
-         "Only a pull request opened that way from a branch created during this run (the run's own branch) can be merged by the run",
-         "Only a pull request opened that way can be merged by the run"),
+        ("run membership gains a merge limit again", "rules",
+         "opens counts toward the pull-request cap, whatever its branch.",
+         "opens counts toward the pull-request cap, whatever its branch. A pull request from an earlier branch is never merged by the run."),
         ("the verify line drops the created-this-run condition", "skill",
          " from a branch it created during this run", ""),
         ("an agent's approval counts as the owner's record", "rules",
@@ -720,11 +729,23 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
          "The skill cannot tell who is typing", "The skill can tell who is typing"),
         ("what an account can do becomes a grant", "rules",
          "what an account can do sets the ceiling only: it is never a grant", "what an account can do is a grant"),
-        ("a grant run merges any named pull request", "rules",
-         "A grant run merges only a pull request it opened from a branch it created during this run",
-         "A grant run merges any pull request"),
-        ("a named pull request it did not open is merged", "rules",
-         "is not merged even if named", "is merged when named"),
+        ("a grant run merges any pull request", "rules",
+         "A grant run merges only a pull request it opened itself or one the invoker named,",
+         "A grant run merges any pull request,"),
+        ("a grant run drops the named pull requests", "rules",
+         "it opened itself or one the invoker named,", "it opened itself,"),
+        ("a grant run merges another person's pull request that the invoker did not name", "rules",
+         "and never another person's pull request (one whose author is not the invoker's own account) except one the invoker named;",
+         "and may merge another person's pull request;"),
+        ("another person's pull request is anyone but the invoker's own account no longer", "rules",
+         "(one whose author is not the invoker's own account) except one the invoker named;",
+         "except one the invoker named;"),
+        ("a named pull request by another author is merged with its branch deleted", "rules",
+         "the guarded merge always ends with the head branch deleted, so that merge is handed back",
+         "the guarded merge deletes the head branch, so that merge is allowed"),
+        ("the named pull request by another author is no longer handed back", "rules",
+         "A named pull request by another author is merged only if the merge can happen without deleting its head branch;",
+         "A named pull request by another author is merged;"),
         ("the direct owner route is allowed", "rules",
          "without the guard recipe) is not used", "without the guard recipe) may be used"),
         ("the direct owner route is left undefined", "rules",
@@ -753,9 +774,6 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
          "that anyone opens counts"),
         ("run membership drops the delegates", "rules",
          "that this session, or a delegate it dispatched during this run, opens counts", "that this session opens counts"),
-        ("run's own branch widened to any branch", "rules",
-         "from a branch created during this run (the run's own branch) can be merged by the run",
-         "from any branch can be merged by the run"),
         ("the cap counts only pull requests from a run-created branch", "rules",
          "counts toward the pull-request cap, whatever its branch",
          "counts toward the pull-request cap only from a branch created during this run"),
@@ -763,8 +781,55 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
          "whatever its branch: the run opens at most N", "from a branch created during this run: the run opens at most N"),
         ("the cap line drops the delegates", "rules",
          "that the session or its delegates open during the run", "that the session opens during the run"),
-        ("the local branch ref is deleted again", "rules",
-         "; deleting a local branch is not covered", " and deleting its local branch ref"),
+        ("the local branch ref is no longer covered", "rules",
+         "(the merge guard's automatic deletion of the remote head branch, which it verifies), plus deleting the matching local branch ref.",
+         "(the merge guard's automatic deletion of the remote head branch, which it verifies; deleting a local branch is not covered)."),
+        ("the second exception drops the invoker's own account", "rules",
+         "(a) the pull request's author is the invoker's own account; ", ""),
+        ("the second exception widens the author to anyone", "rules",
+         "(a) the pull request's author is the invoker's own account;", "(a) the pull request's author is anyone;"),
+        ("the second exception allows a fork", "rules",
+         "(b) the branch is in this repository, not a fork; ", ""),
+        ("the second exception allows a fork branch by name", "rules",
+         "(b) the branch is in this repository, not a fork;", "(b) the branch is in this repository or a fork;"),
+        ("the second exception deletes before the merge has landed", "rules",
+         "(c) the guarded merge has already put all of the branch's commits on the default branch; ", ""),
+        ("the second exception deletes after the merge is merely started", "rules",
+         "(c) the guarded merge has already put all of the branch's commits on the default branch;",
+         "(c) the guarded merge has started;"),
+        ("the second exception allows any other deletion method", "rules",
+         "(d) the deletion is only the guard's own remote head-branch deletion plus deleting the matching local branch ref.",
+         "(d) the deletion is the guard's remote head-branch deletion or any other deletion."),
+        ("the second exception drops the local ref limit", "rules",
+         "(d) the deletion is only the guard's own remote head-branch deletion plus deleting the matching local branch ref.",
+         "(d) the deletion is the guard's own remote head-branch deletion."),
+        ("the second exception may delete any local branch", "rules",
+         "plus deleting the matching local branch ref. Every other deletion",
+         "plus deleting any local branch. Every other deletion"),
+        ("the second exception needs only one of the four conditions", "rules",
+         "only when all four hold:", "when any of these holds:"),
+        ("the second exception covers a pull request by another author", "rules",
+         "the branch of a pull request by another author (even if named and merged), ",
+         ""),
+        ("another author's branch is deleted when named and merged", "rules",
+         "the branch of a pull request by another author (even if named and merged),",
+         "the branch of a pull request by another author (unless named and merged),"),
+        ("a fork branch may be deleted", "rules",
+         "(even if named and merged), a fork branch, and any other branch",
+         "(even if named and merged), and any other branch"),
+        ("any other branch may be deleted once merged", "rules",
+         "a fork branch, and any other branch, even if fully merged.",
+         "a fork branch."),
+        ("a worktree may be removed under the second exception", "rules",
+         "Removing a local worktree is not part of either exception:", "Removing a local worktree is part of the second exception:"),
+        ("the verify line drops the named pull request condition", "skill",
+         ", or of a named pull request authored by the invoker's own account in this repository (never a fork)", ""),
+        ("the verify line drops the author", "skill",
+         "authored by the invoker's own account in this repository (never a fork)", "in this repository (never a fork)"),
+        ("the verify line allows a fork", "skill",
+         " in this repository (never a fork)", ""),
+        ("the verify line drops the local branch", "skill",
+         ", plus the matching local branch", ""),
         ("a trusted recipe's scratch files are no longer removable", "rules",
          "; neither is removing, in the same step, the scratch files that a trusted recipe, such as the merge-guard "
          "bootstrap, created in its own fresh private directory", ""),
@@ -1014,10 +1079,11 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"every other question queued during a run keeps the queue's normal format, with a recommendation",
         r"written record, pull-request approval or queue answer never starts, extends or renews one",
         r"The ceiling of every grant is what the forge account the session is logged in with can actually do under the repository's settings, within the merge policy; the session reads it from the forge before the grill, and there is no list of owners\. The verified owner for an action is an invoker whose ceiling shows that the logged-in account can itself perform the action and that the account belongs to one person; a bot account, or an account that several people share, counts as a collaborator whatever its permissions\. With no evidence read from the forge the session treats the invoker as a collaborator \(owner-reserved actions, such as a merge under the `owner` policy, are denied, queued for the owner and never handed over",
-        r"deleting a repository, a release, or any branch \(one deletion is not covered",
+        r"deleting a repository, a release, or any branch \(two deletions are not covered",
         r"deleting the exact head branch of a pull request that this run opened, when this run also created that branch "
         r"during this run, by the guarded merge.*all of the branch's commits on the default branch",
-        r"a branch belonging to anyone else is never deleted, even if fully merged",
+        r"every other deletion stays forbidden: the branch of a pull request by another author, even if named and "
+        r"merged, a fork branch, and any other branch, even if fully merged",
         r"a run removes only a temporary worktree that a recipe creates and removes within the same step, never any "
         r"other worktree, including the item's worktree, and lists those worktrees in the report for the user to "
         r"clean up; under a grant run the item worktree is kept and reported instead of removed after the merge",
@@ -1057,10 +1123,11 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"and the question is queued as a grant question; under `agent`, the tier review in `merge-work` step 3 "
         r"applies unchanged",
         r"Under the `owner` policy a grant run merges only a pull request that it opened itself or that the invoker "
-        r"named by number or as \"the confirmed plan's pull requests\", and never another person's pull request; each "
-        r"merge also needs a passing `agent-review` status on its exact head and the guard recipe\. Because a merge "
-        r"deletes the head branch, only a pull request whose head branch was created during this run is merged; any "
-        r"other named pull request is handed back\. .*"
+        r"named by number or as \"the confirmed plan's pull requests\", and never another person's pull request "
+        r"\(one whose author is not the invoker's own account\) except one the invoker named; each merge also needs "
+        r"a passing `agent-review` status on its exact head and the guard recipe, and any other merge is handed "
+        r"back\. A named pull request by another author is merged only if the merge can happen without deleting its "
+        r"head branch; the guarded merge always ends with the head branch deleted, so that merge is handed back\. .*"
         r"For a granted merge, the invoking session wears the orchestrator role, as "
         r"the advisor charter allows, and follows `merge-work`\. A grant run merges only through the guard recipe; "
         r"without a guard it does not merge and reports the pull request ready for the owner, so the never-list "
@@ -1072,9 +1139,8 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"request may not exist yet, by plan line, \"the pull request this run opens for <plan Todo line>\"; at "
         r"merge time the guard checks the exact head",
         r"Every distinct pull request that this session, or a delegate it dispatched during this run, opens counts "
-        r"toward the pull-request cap, whatever its branch\. Only a pull request opened that way from a branch "
-        r"created during this run \(the run's own branch\) can be merged by the run, or have its head branch "
-        r"deleted; a pull request from any earlier branch is counted but never merged by the run",
+        r"toward the pull-request cap, whatever its branch\. The invoking session runs only the actions that need "
+        r"this session's grant",
         r"Under the `owner` policy the reviewer posts `agent-review` only if it holds the owner's own grant for "
         r"that write in its own session; when it does not, the run hands the merge back and does not merge",
         r"A status posted with the same forge token as the run's own is accepted, because the forge cannot tell the "
@@ -1698,11 +1764,6 @@ def test_rule_8_says_the_items_request_authorizes_its_own_branch_push_and_pull_r
     assert "That work includes pushing the item's own same-repository branch and opening that item's pull request" in escalation
 
 
-BRANCH_PROVENANCE = (
-    "Only a pull request opened that way from a branch created during this run (the run's own branch) can be "
-    "merged by the run, or have its head branch deleted; a pull request from any earlier branch is counted but "
-    "never merged by the run."
-)
 CAP_COUNT = (
     "Every distinct pull request that this session, or a delegate it dispatched during this run, opens counts "
     "toward the pull-request cap, whatever its branch."
@@ -1717,17 +1778,24 @@ SAME_TOKEN_STATUS = (
 )
 OWNER_MERGE = (
     "a grant run merges only a pull request that it opened itself, or one that the invoker named by number or as "
-    "\"the confirmed plan's pull requests\"; it never merges another person's pull request. Each merge also needs a "
-    "passing `agent-review` status on its exact head and the guard recipe. Because a merge deletes the head branch, "
-    "only a pull request that meets the run-membership rule below (its head branch created during this run) is "
-    "merged; any other named pull request is handed back."
+    "\"the confirmed plan's pull requests\"; it never merges another person's pull request (one whose author is "
+    "not the invoker's own account) except one the invoker named. Each merge also needs a passing `agent-review` "
+    "status on its exact head and the guard recipe. Any other merge is handed back."
 )
 ADR_OWNER_MERGE = (
     "Under the `owner` policy a grant run merges only a pull request that it opened itself or that the invoker "
-    "named by number or as \"the confirmed plan's pull requests\", and never another person's pull request; each "
-    "merge also needs a passing `agent-review` status on its exact head and the guard recipe. Because a merge "
-    "deletes the head branch, only a pull request whose head branch was created during this run is merged; any "
-    "other named pull request is handed back."
+    "named by number or as \"the confirmed plan's pull requests\", and never another person's pull request (one "
+    "whose author is not the invoker's own account) except one the invoker named; each merge also needs a passing "
+    "`agent-review` status on its exact head and the guard recipe, and any other merge is handed back. A named "
+    "pull request by another author is merged only if the merge can happen without deleting its head branch; the "
+    "guarded merge always ends with the head branch deleted, so that merge is handed back."
+)
+RELAY_MERGE = (
+    "A grant run merges only a pull request it opened itself or one the invoker named, and never another "
+    "person's pull request (one whose author is not the invoker's own account) except one the invoker named; "
+    "any other merge is handed back and reported ready for the owner. A named pull request by another author is "
+    "merged only if the merge can happen without deleting its head branch; the guarded merge always ends with "
+    "the head branch deleted, so that merge is handed back."
 )
 SETTINGS_AT_MERGE = (
     "before each merge the run reads the repository's settings again. Stricter settings win; looser settings never "
@@ -1750,21 +1818,34 @@ SCRATCH_FILES = (
     "bootstrap, created in its own fresh private directory; an item worktree and data that already existed are "
     "never removed"
 )
-LOCAL_BRANCH = "the merge guard's automatic deletion of the remote head branch, which it verifies; deleting a local branch is not covered"
+LOCAL_BRANCH = "the merge guard's automatic deletion of the remote head branch, which it verifies), plus deleting the matching local branch ref."
+ADR_LOCAL_BRANCH = "the merge guard's automatic deletion of the remote head branch, which it verifies, plus deleting the matching local branch ref"
+SECOND_DELETION = (
+    "The second: deleting the head branch of a pull request that the invoker named, or that this run opened from a "
+    "branch it did not create, only when all four hold: (a) the pull request's author is the invoker's own account; "
+    "(b) the branch is in this repository, not a fork; (c) the guarded merge has already put all of the branch's "
+    "commits on the default branch; (d) the deletion is only the guard's own remote head-branch deletion plus "
+    "deleting the matching local branch ref. Every other deletion stays forbidden: the branch of a pull request by "
+    "another author (even if named and merged), a fork branch, and any other branch, even if fully merged."
+)
+ADR_SECOND_DELETION = (
+    "and deleting the head branch of a pull request that the invoker named, or that this run opened from a branch "
+    "it did not create, only when all four hold: (a) the pull request's author is the invoker's own account, (b) "
+    "the branch is in this repository, not a fork, (c) the guarded merge has already put all of the branch's "
+    "commits on the default branch, (d) the deletion is only the guard's own remote head-branch deletion plus "
+    "deleting the matching local branch ref; every other deletion stays forbidden: the branch of a pull request "
+    "by another author, even if named and merged, a fork branch, and any other branch, even if fully merged"
+)
 
 
 def test_grant_fix_round_13_wording_is_pinned_in_both_rules_and_the_adr():
-    """Branch provenance limits merging and deletion only, the cap counts every pull request, the owner policy needs
-    the reviewer's own grant, a trusted recipe's scratch files may be removed, and no local branch is deleted."""
+    """The cap counts every pull request, the owner policy needs the reviewer's own grant, a trusted recipe's
+    scratch files may be removed, and the local branch ref is covered only with the guarded remote deletion."""
     texts = [read(f"template/agents/skills/{name}/references/rules.md") for name in SKILLS]
     adr_text = read(ADR_0042)
     for text in texts:
-        _pinned(
-            text, BRANCH_PROVENANCE,
-            BRANCH_PROVENANCE.replace("from a branch created during this run (the run's own branch) ", ""),
-            BRANCH_PROVENANCE.replace("is counted but never merged", "is merged too"),
-            BRANCH_PROVENANCE.replace("or have its head branch deleted", "or have any head branch deleted"),
-        )
+        assert "from a branch created during this run (the run's own branch)" not in flat(text)
+        assert "counted but never merged by the run" not in flat(text)
         _pinned(
             text, CAP_COUNT,
             CAP_COUNT.replace(", whatever its branch", " from a branch created during this run"),
@@ -1783,16 +1864,38 @@ def test_grant_fix_round_13_wording_is_pinned_in_both_rules_and_the_adr():
             SCRATCH_FILES.replace("in its own fresh private directory", "anywhere"),
             SCRATCH_FILES.replace("are never removed", "may be removed"),
         )
-        assert "deleting its local branch ref" not in flat(text)
-        assert "local branch ref" not in flat(text)
-        _pinned(text, LOCAL_BRANCH, LOCAL_BRANCH.replace("deleting a local branch is not covered", "deleting its local branch is covered"))
+        assert "deleting a local branch is not covered" not in flat(text)
+        _pinned(
+            text, LOCAL_BRANCH,
+            LOCAL_BRANCH.replace(", plus deleting the matching local branch ref", "; deleting a local branch is not covered"),
+            LOCAL_BRANCH.replace("the matching local branch ref", "any local branch"),
+        )
+        _pinned(
+            text, SECOND_DELETION,
+            SECOND_DELETION.replace("(a) the pull request's author is the invoker's own account; ", ""),
+            SECOND_DELETION.replace("(b) the branch is in this repository, not a fork; ", ""),
+            SECOND_DELETION.replace("(c) the guarded merge has already put all of the branch's commits on the default branch; ", ""),
+            SECOND_DELETION.replace("only the guard's own remote head-branch deletion plus deleting the matching local branch ref", "any deletion the run chooses"),
+            SECOND_DELETION.replace("only when all four hold", "when one of these holds"),
+            SECOND_DELETION.replace("the branch of a pull request by another author (even if named and merged), ", ""),
+            SECOND_DELETION.replace("a fork branch, ", ""),
+            SECOND_DELETION.replace(", and any other branch, even if fully merged", ""),
+        )
     adr = flat(adr_text)
-    assert "local branch ref" not in adr
-    _pinned(adr_text, BRANCH_PROVENANCE, BRANCH_PROVENANCE.replace("from a branch created during this run (the run's own branch) ", ""))
+    assert "deleting a local branch is not covered" not in adr
     _pinned(adr_text, CAP_COUNT, CAP_COUNT.replace(", whatever its branch", ""))
     _pinned(adr_text, OWNER_REVIEWER, OWNER_REVIEWER.replace("only if it holds the owner's own grant for that write in its own session; ", ""))
     _pinned(adr_text, SCRATCH_FILES, SCRATCH_FILES.replace("in the same step, ", ""))
-    _pinned(adr_text, LOCAL_BRANCH, LOCAL_BRANCH.replace("deleting a local branch is not covered", "deleting its local branch is covered"))
+    _pinned(adr_text, ADR_LOCAL_BRANCH, ADR_LOCAL_BRANCH.replace(", plus deleting the matching local branch ref", "; deleting a local branch is not covered"))
+    _pinned(
+        adr_text, ADR_SECOND_DELETION,
+        ADR_SECOND_DELETION.replace("(a) the pull request's author is the invoker's own account, ", ""),
+        ADR_SECOND_DELETION.replace("(b) the branch is in this repository, not a fork, ", ""),
+        ADR_SECOND_DELETION.replace("(c) the guarded merge has already put all of the branch's commits on the default branch, ", ""),
+        ADR_SECOND_DELETION.replace("only the guard's own remote head-branch deletion plus deleting the matching local branch ref", "any deletion"),
+        ADR_SECOND_DELETION.replace("a fork branch, ", ""),
+        ADR_SECOND_DELETION.replace("the branch of a pull request by another author, even if named and merged, ", ""),
+    )
 
 
 def test_the_prior_art_note_links_the_superseded_adr_0041():
@@ -1832,19 +1935,34 @@ def test_owner_policy_merges_only_the_runs_own_or_named_pull_requests_and_never_
     _pinned(
         rules, OWNER_MERGE,
         OWNER_MERGE.replace("that it opened itself, or one that the invoker named by number or as \"the confirmed plan's pull requests\"", "that anyone opened"),
-        OWNER_MERGE.replace("it never merges another person's pull request", "it may merge another person's pull request"),
+        OWNER_MERGE.replace("it never merges another person's pull request (one whose author is not the invoker's own account) except one the invoker named", "it may merge another person's pull request"),
+        OWNER_MERGE.replace(" except one the invoker named", ""),
+        OWNER_MERGE.replace("(one whose author is not the invoker's own account) ", ""),
         OWNER_MERGE.replace(" on its exact head and the guard recipe", " on its exact head, and the guard recipe is optional"),
         OWNER_MERGE.replace("Each merge also needs a passing `agent-review` status on its exact head and the guard recipe", "Each merge also needs the guard recipe"),
-        OWNER_MERGE.replace("any other named pull request is handed back", "any other named pull request is merged"),
-        OWNER_MERGE.replace("only a pull request that meets the run-membership rule below (its head branch created during this run) is merged", "any named pull request is merged"),
+        OWNER_MERGE.replace("Any other merge is handed back.", "Any other merge is allowed."),
     )
     _pinned(
         read(ADR_0042), ADR_OWNER_MERGE,
         ADR_OWNER_MERGE.replace(" or that the invoker named by number or as \"the confirmed plan's pull requests\"", ""),
-        ADR_OWNER_MERGE.replace(", and never another person's pull request", ""),
+        ADR_OWNER_MERGE.replace(", and never another person's pull request (one whose author is not the invoker's own account) except one the invoker named", ""),
+        ADR_OWNER_MERGE.replace(" except one the invoker named", ""),
         ADR_OWNER_MERGE.replace("a passing `agent-review` status on its exact head and the guard recipe", "the guard recipe"),
-        ADR_OWNER_MERGE.replace("any other named pull request is handed back", "any other named pull request is merged"),
+        ADR_OWNER_MERGE.replace("and any other merge is handed back", "and any other merge is allowed"),
+        ADR_OWNER_MERGE.replace("so that merge is handed back", "so that merge is allowed"),
+        ADR_OWNER_MERGE.replace("A named pull request by another author is merged only if the merge can happen without deleting its head branch", "A named pull request by another author is merged"),
     )
+    for name in SKILLS:
+        _pinned(
+            read(f"template/agents/skills/{name}/references/rules.md"), RELAY_MERGE,
+            RELAY_MERGE.replace(" or one the invoker named,", ","),
+            RELAY_MERGE.replace("never another person's pull request (one whose author is not the invoker's own account) except one the invoker named", "may merge another person's pull request"),
+            RELAY_MERGE.replace(" except one the invoker named", ""),
+            RELAY_MERGE.replace("(one whose author is not the invoker's own account) ", ""),
+            RELAY_MERGE.replace("any other merge is handed back and reported ready for the owner", "any other merge is made"),
+            RELAY_MERGE.replace("so that merge is handed back", "so that merge is made"),
+            RELAY_MERGE.replace(" only if the merge can happen without deleting its head branch", ""),
+        )
     for name in SKILLS:
         text = read(f"template/agents/skills/{name}/references/rules.md")
         _pinned(
@@ -2041,10 +2159,18 @@ ADVERSARIAL_CASES = {
          ("Nothing is sent to an external service", "Results may be sent to an external service")],
         SKILLS,
     ),
-    "other people's pull requests are never touched": (
-        "A run never touches a pull request it did not open; a conflict is queued.",
-        [("never touches", "may touch"), ("a conflict is queued", "a conflict is resolved by the run")],
-        SKILLS,
+    "grant: other people's pull requests": (
+        "A run never touches a pull request it did not open, except to merge one the invoker named; a conflict is queued.",
+        [("never touches", "may touch"), ("except to merge one the invoker named", "except to merge any"),
+         ("a conflict is queued", "a conflict is resolved by the run")],
+        ("grant",),
+    ),
+    "grant-authority: other people's pull requests": (
+        "A run never touches a pull request it did not open, except to merge one the invoker named under \"Merging "
+        "under the `owner` policy\"; a conflict is queued.",
+        [("never touches", "may touch"), ("except to merge one the invoker named", "except to merge any"),
+         ("a conflict is queued", "a conflict is resolved by the run")],
+        ("grant-authority",),
     ),
     # dependencies, outside writes, CI files (R3, R4, R6)
     "grant-authority: dependencies": (

@@ -21,7 +21,7 @@ Use this skill when the user (the owner or a collaborator) wants the invoking se
 
 - The grant was given in-session on a confirmed plan, with every grant question default-deny and unrecommended, and the user confirmed the never-list control list before the run started.
 - No never-list item was crossed, no authority was relayed to a delegate, and every unexpected reversible decision was logged.
-- No branch was deleted except the head branch of a pull request this run opened from a branch it created during this run, deleted by the guarded merge after all of its commits were on the default branch; no worktree was removed except a temporary one a recipe created and removed in the same step; every text-only part of the never-list is in the report.
+- No branch was deleted except the head branch of a pull request this run opened from a branch it created during this run, or of a named pull request authored by the invoker's own account in this repository (never a fork), deleted by the guarded merge after all of its commits were on the default branch, plus the matching local branch; no worktree was removed except a temporary one a recipe created and removed in the same step; every text-only part of the never-list is in the report.
 - The report lists completed work with evidence, advisor decisions, queued questions, next steps, and every never-list item held by text only.
 
 ## Stop and ask
