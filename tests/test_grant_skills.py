@@ -432,7 +432,8 @@ def check_grill_and_defaults(skill_md: str, rules_md: str, name: str) -> None:
             risk_line,
             r"list one by one, with the risk stated, each irreversible, costly or risky action the confirmed plan needs "
             r"\(see \"Risk list\" in the scope section\): a merge where workflows deploy on merge \(one item per pull "
-            r"request or plan line\), a publish, the end-of-run notification or another external send, a spend, and any "
+            r"request or plan line\), a publish, the end-of-run notification or another external send, a spend, a new "
+            r"dependency or remote skill that the plan lists \(with its supply-chain risk stated\), and any "
             r"other deletion the never-list does not forbid\. The invoker accepts each in their own words in the same "
             r"session, and may accept the whole list in one answer that names it as restated\. An item that is not "
             r"accepted is denied and queued\. Exclude any action on the fixed never-list",
@@ -560,7 +561,8 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
             ceiling_line,
             re.escape(RISKY_GRANT_SENTENCE) + r" The grill lists, one by one with the risk stated, each irreversible, "
             r"costly or risky action the plan needs: a merge where workflows deploy on merge \(one item per pull "
-            r"request or plan line\), a publish, the end-of-run notification or another external send, a spend, and "
+            r"request or plan line\), a publish, the end-of-run notification or another external send, a spend, a new "
+            r"dependency or remote skill that the plan lists \(with its supply-chain risk stated\), and "
             r"any other deletion that the never-list does not forbid \(the two never-list item 4 exceptions need no "
             r"item\)\. The invoker's own acceptance of each item must be given in the same session, in the invoker's "
             r"own words, and may be one answer that names the whole list as restated; an item that is not accepted, "
@@ -1252,7 +1254,10 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
             ("a merge where workflows deploy on merge leaves the risk list", "rules",
              "a merge where workflows deploy on merge (one item per pull request or plan line), a publish,", "a publish,"),
             ("the risk list drops the spend", "rules",
-             "another external send, a spend, and any other deletion that the never-list does not forbid", "another external send"),
+             "another external send, a spend, a new dependency or remote skill that the plan lists (with its supply-chain risk stated), and any other deletion that the never-list does not forbid", "another external send"),
+            ("the risk list drops the plan-listed new dependency", "rules",
+             "a spend, a new dependency or remote skill that the plan lists (with its supply-chain risk stated), and any other deletion",
+             "a spend, and any other deletion"),
             ("a bot-type account may grant a risky action", "rules",
              "or that comes through a bot-type, shared or unreadable account, is not granted",
              "or that comes through a bot-type, shared or unreadable account, is granted"),
@@ -2754,29 +2759,39 @@ ADVERSARIAL_CASES = {
     ),
     # dependencies, outside writes, CI files (R3, R4, R6)
     "grant-authority: dependencies": (
-        "**Dependencies:** only dependencies already pinned in the repository. Adding or installing a dependency not "
-        "already pinned, or installing a remote skill, is outside every grant, even when the confirmed plan lists it "
-        "and the invoker accepts the risk: it is denied and queued for the human, and neither the plan block nor a "
-        "risk-list acceptance covers it. Installing an already-pinned dependency is allowed.",
-        [("only dependencies already pinned in the repository", "any dependency"),
-         ("is outside every grant", "is allowed"), ("or installing a remote skill, ", ""),
-         ("Adding or installing a dependency not already pinned", "Adding a new dependency"),
-         ("Installing an already-pinned dependency is allowed.", "Installing an already-pinned dependency is denied."),
-         ("Installing an already-pinned dependency is allowed.", "Installing any dependency is allowed."),
-         ("even when the confirmed plan lists it and the invoker accepts the risk", "when the confirmed plan lists it"),
-         (", even when the confirmed plan lists it and the invoker accepts the risk", ""),
-         ("it is denied and queued for the human", "it is installed"),
-         ("it is denied and queued for the human, and neither", "it is denied, and neither"),
-         ("and neither the plan block nor a risk-list acceptance covers it", "and the plan block covers it"),
-         ("and neither the plan block nor a risk-list acceptance covers it", "and a risk-list acceptance covers it")],
+        "**Dependencies:** installing a dependency already pinned in the repository is allowed. Adding or installing a "
+        "dependency that is not already pinned, or installing a remote skill, is a risk-list item when the confirmed "
+        "plan lists it: the grill states its supply-chain risk (source, version pin, license and maintenance), the "
+        "invoker accepts it in their own words, and without that statement and acceptance it is denied and queued for "
+        "the human. One the confirmed plan does not list stays outside the grant: it is denied and queued for the human.",
+        [("installing a dependency already pinned in the repository is allowed", "installing any dependency is allowed"),
+         ("is a risk-list item when the confirmed plan lists it", "is allowed when the confirmed plan lists it"),
+         ("is a risk-list item when the confirmed plan lists it", "is outside every grant even when the confirmed plan lists it"),
+         ("when the confirmed plan lists it:", "whether or not the confirmed plan lists it:"),
+         ("or installing a remote skill, ", ""),
+         ("the grill states its supply-chain risk (source, version pin, license and maintenance), ", ""),
+         ("source, version pin, license and maintenance", "version pin, license and maintenance"),
+         ("source, version pin, license and maintenance", "source, license and maintenance"),
+         ("source, version pin, license and maintenance", "source, version pin and maintenance"),
+         ("source, version pin, license and maintenance", "source, version pin and license"),
+         ("the invoker accepts it in their own words, ", ""),
+         ("the invoker accepts it in their own words", "the plan block accepts it"),
+         ("and without that statement and acceptance it is denied and queued for the human", "and without that statement and acceptance it is installed"),
+         ("without that statement and acceptance it is denied and queued", "without that acceptance it is denied and queued"),
+         ("One the confirmed plan does not list stays outside the grant", "One the confirmed plan does not list is allowed"),
+         ("One the confirmed plan does not list stays outside the grant: it is denied and queued for the human.",
+          "One the confirmed plan does not list is a risk-list item the invoker accepts.")],
         ("grant-authority",),
     ),
-    "grant: a new install is outside every grant": (
-        "Adding or installing a dependency not already pinned, or installing a remote skill, is outside every grant even "
-        "when the confirmed plan lists it: it is denied and queued for the human.",
-        [("is outside every grant", "is allowed"), ("even when the confirmed plan lists it", "unless the confirmed plan lists it"),
+    "grant: a new install is outside this grant": (
+        "Adding or installing a dependency not already pinned, or installing a remote skill, is outside this grant even "
+        "when the confirmed plan lists it: it is denied and queued for the human. Only `grant-authority` can take a "
+        "listed one, as a risk item.",
+        [("is outside this grant", "is allowed"), ("even when the confirmed plan lists it", "unless the confirmed plan lists it"),
          ("it is denied and queued for the human", "it is installed"), ("or installing a remote skill, ", ""),
-         ("a dependency not already pinned", "a new dependency")],
+         ("a dependency not already pinned", "a new dependency"),
+         ("is outside this grant even when the confirmed plan lists it", "is a risk-list item when the confirmed plan lists it"),
+         ("Only `grant-authority` can take a listed one, as a risk item.", "`grant` can take a listed one, as a risk item.")],
         ("grant",),
     ),
     "grant: the risky-action ban names the notification as its one exception": (
@@ -4154,9 +4169,15 @@ ADR_AMENDMENT = (
     "confirmation again"
 )
 ADR_DEPENDENCY = (
-    "Adding or installing a dependency not already pinned, or installing a remote skill, is outside every grant even "
-    "when the confirmed plan lists it: it is denied and queued for the human; installing an already-pinned dependency "
-    "is allowed."
+    "Under `grant`, adding or installing a dependency not already pinned, or installing a remote skill, is outside the "
+    "grant even when the confirmed plan lists it: it is denied and queued for the human. Under `grant-authority`, one "
+    "the confirmed plan lists is a risk-list item: the grill states its supply-chain risk (source, version pin, license "
+    "and maintenance), the invoker accepts it in their own words, and without that it is denied and queued; one the "
+    "plan does not list stays outside the grant. Installing an already-pinned dependency is allowed under both."
+)
+ADR_DEPENDENCY_RULING = (
+    "The owner ruled on 2026-12-12 that in grant-authority a new dependency the plan lists is a risk item the invoker "
+    "accepts."
 )
 
 
@@ -4176,6 +4197,16 @@ def test_fix_round_14_the_adr_pins_the_pre_authorized_status_the_amendment_split
     _pinned(
         adr, ADR_DEPENDENCY,
         ADR_DEPENDENCY.replace("not already pinned", ""),
-        ADR_DEPENDENCY.replace("; installing an already-pinned dependency is allowed", ""),
-        ADR_DEPENDENCY.replace("is outside every grant", "is allowed"),
+        ADR_DEPENDENCY.replace("allowed under both", "denied under both"),
+        ADR_DEPENDENCY.replace("Installing an already-pinned dependency is allowed under both.", "Installing any dependency is allowed under both."),
+        ADR_DEPENDENCY.replace("is outside the grant even when", "is allowed even when"),
+        ADR_DEPENDENCY.replace("is a risk-list item", "is outside the grant"),
+        ADR_DEPENDENCY.replace("one the plan does not list stays outside the grant", "one the plan does not list is allowed"),
+        ADR_DEPENDENCY.replace("(source, version pin, license and maintenance)", "(source and license)"),
+        ADR_DEPENDENCY.replace("the invoker accepts it in their own words, and without that it is denied and queued", "it is installed"),
+    )
+    _pinned(
+        adr, ADR_DEPENDENCY_RULING,
+        ADR_DEPENDENCY_RULING.replace("a new dependency the plan lists is a risk item the invoker accepts", "a new dependency is outside every grant"),
+        ADR_DEPENDENCY_RULING.replace("2026-12-12", "2026-12-11"),
     )
