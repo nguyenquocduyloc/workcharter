@@ -89,15 +89,16 @@ OWNER_REVIEWER = (
     "line. With no such binding, or for a pull request that this run did not open for that line, there is no consent."
 )
 MERGE_WORK_RUN_MERGE = (
-    "Under such a run (either policy) merge only through the guard recipe, and only a pull request of one of these "
-    "two kinds (a merge deletes the head branch): (i) one that this run, or a delegate it dispatched during the run, "
+    "Under such a run merge only through the guard recipe (a `grant` run only under `agent`, never under `owner`; a "
+    "`grant-authority` run under either policy), and only a pull request of one of these two kinds (a merge deletes the head branch): (i) one that this run, or a delegate it dispatched during the run, "
     "opened from a head branch that the run or such a delegate created during the run, in this repository, whose "
     "author is the invoker's own account; (ii) one "
     "the invoker named, whose author is the invoker's own account and whose head branch is in this repository, not a "
     "fork. Before you invoke the guard, have evidence for its kind: for (i), that the run created the head branch and "
     "opened its pull request; for (ii), that the invoker named it and that the forge shows its author and its "
-    "same-repository head branch. In a `grant-authority` run, \"named\" means the confirmed plan covers it, and a "
-    "pull request of kind (i) must also be one the confirmed plan covers. The conditions are in the grant skills' "
+    "same-repository head branch. In both grant skills, \"named\" means the confirmed plan covers it (by number or as "
+    "the plan's pull requests); in a `grant-authority` run, a pull request of kind (i) must also be one the confirmed "
+    "plan covers. The conditions are in the grant skills' "
     "`references/rules.md` (\"Session "
     "boundary, origin and expiry\" and the never-list item on deleting a branch). With no guard, for any other pull "
     "request, or when the evidence is missing or unproven, do not merge and report it ready for the owner."
@@ -148,8 +149,8 @@ AUTHOR_RULE_GA = (
     "handed back and reported ready for the owner."
 )
 AUTHOR_RULE = (
-    "A grant run merges only a pull request it opened itself or one the invoker named, under either merge policy; "
-    "a pull request whose author is not the invoker's own account is never merged by the run, named or not, and is "
+    "A `grant` run merges only under the `agent` policy, never under `owner`, and only a pull request it opened "
+    "itself or one the invoker named; a pull request whose author is not the invoker's own account is never merged by the run, named or not, and is "
     "handed back. Any other merge is handed back and reported ready for the owner."
 )
 RUN_OWN = (
@@ -1024,10 +1025,10 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
         ("what an account can do becomes a grant", "rules",
          "what an account can do sets the ceiling only: it is never a grant", "what an account can do is a grant"),
         ("a grant run merges any pull request", "rules",
-         "A grant run merges only a pull request it opened itself or one the invoker's own account authored," if name != "grant" else "A grant run merges only a pull request it opened itself or one the invoker named,",
-         "A grant run merges any pull request,"),
+         "A grant run merges only a pull request it opened itself or one the invoker's own account authored," if name != "grant" else "A `grant` run merges only under the `agent` policy, never under `owner`, and only a pull request it opened itself or one the invoker named;",
+         "A grant run merges any pull request" + ("," if name != "grant" else ";")),
         ("a grant run drops the named pull requests", "rules",
-         "it opened itself or one the invoker's own account authored," if name != "grant" else "it opened itself or one the invoker named,", "it opened itself,"),
+         "it opened itself or one the invoker's own account authored," if name != "grant" else "it opened itself or one the invoker named;", "it opened itself" + ("," if name != "grant" else ";")),
         ("a grant run merges another person's pull request that the invoker did not name", "rules",
          "; a pull request whose author is not the invoker's own account is never merged by the run, even when the plan mentions it, and is handed back." if name != "grant" else "; a pull request whose author is not the invoker's own account is never merged by the run, named or not, and is handed back.",
          "; the run may merge another person's pull request."),
@@ -1037,7 +1038,8 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
          "is never merged by the run, even when the plan mentions it, and is handed back" if name != "grant" else "is never merged by the run, named or not, and is handed back",
          "is merged by the run when it is named"),
         ("the author rule holds only under one merge policy", "rules",
-         ", under either merge policy;", ";"),
+         ", under either merge policy;" if name != "grant" else " only under the `agent` policy, never under `owner`, and",
+         ";" if name != "grant" else " under either merge policy, and"),
         ("the direct owner route is allowed", "rules",
          "without the guard recipe) is not used", "without the guard recipe) may be used"),
         ("the direct owner route is left undefined", "rules",
@@ -1662,9 +1664,11 @@ def test_merge_work_routes_a_permission_stop_through_the_grant_question():
         ("(no owner grant, a change the owner did not approve, or an irreversible, costly or risky action)", "(no owner grant, or a change the owner did not approve)"),
         (" Any other stop keeps the usual recommendation and default.", ""),
         ("; naming the pull request in `grant-authority` is not that approval", ""),
-        ("is optional, except under a `grant` or `grant-authority` run. Under such a run (either policy)", "is optional. Under such a run (either policy)"),
-        ("merge only through the guard recipe, and only a pull request of one of these two kinds", "merge through the guard recipe or directly, and any pull request of one of these two kinds"),
-        ("merge only through the guard recipe, and only", "merge through the guard recipe when there is one, and only"),
+        ("is optional, except under a `grant` or `grant-authority` run. Under such a run merge", "is optional. Under such a run merge"),
+        ("(a `grant` run only under `agent`, never under `owner`; a `grant-authority` run under either policy)", "(under either policy)"),
+        ("merge only through the guard recipe (", "merge through the guard recipe or directly ("),
+        ("run under either policy), and only a pull request of one of these two kinds", "run under either policy), and any pull request of one of these two kinds"),
+        ("run under either policy), and only", "run under either policy), when there is a guard, and only"),
         ("only a pull request of one of these two kinds (a merge deletes the head branch): (i) one that this run, or a delegate it dispatched during the run, opened", "only a pull request that this run opened"),
         ("(i) one that this run, or a delegate it dispatched during the run, opened from a head branch that the run or such a delegate created during the run, in this repository, whose author is the invoker's own account;", "(i) one that this run opened;"),
         ("opened from a head branch that the run or such a delegate created during the run, in this repository, whose author is the invoker's own account;", "opened from any head branch;"),
@@ -2382,12 +2386,14 @@ def test_owner_policy_merges_only_the_runs_own_or_named_pull_requests_and_never_
     )
     _pinned(
         read("template/agents/skills/grant/references/rules.md"), RELAY_MERGE,
-        RELAY_MERGE.replace(" or one the invoker named,", ","),
+        RELAY_MERGE.replace(" or one the invoker named;", ";"),
         RELAY_MERGE.replace("a pull request whose author is not the invoker's own account is never merged by the run, named or not, and is handed back", "the run may merge another person's pull request"),
         RELAY_MERGE.replace(", named or not,", ","),
         RELAY_MERGE.replace("whose author is not the invoker's own account", "that anyone opened"),
         RELAY_MERGE.replace("is never merged by the run, named or not, and is handed back", "is merged by the run when it is named"),
-        RELAY_MERGE.replace(", under either merge policy", ""),
+        RELAY_MERGE.replace(" only under the `agent` policy, never under `owner`, and", ""),
+        RELAY_MERGE.replace("only under the `agent` policy, never under `owner`, and", "under either merge policy, and"),
+        RELAY_MERGE.replace(", never under `owner`,", ","),
         RELAY_MERGE.replace("Any other merge is handed back and reported ready for the owner", "Any other merge is made"),
         RELAY_MERGE.replace(" it is handed back.", " it is merged."),
         RELAY_MERGE.replace("a branch no exception covers", "a branch the second exception covers"),
@@ -2747,10 +2753,45 @@ ADVERSARIAL_CASES = {
     # dependencies, outside writes, CI files (R3, R4, R6)
     "grant-authority: dependencies": (
         "**Dependencies:** only dependencies already pinned in the repository. A new install, or the install of a "
-        "remote skill, is an unnamed action.",
+        "remote skill, is outside every grant, even when the confirmed plan lists it and the invoker accepts the risk: "
+        "it is denied and queued for the human, and neither the plan block nor a risk-list acceptance covers it.",
         [("only dependencies already pinned in the repository", "any dependency"),
-         ("is an unnamed action", "is allowed"), ("or the install of a remote skill, ", "")],
+         ("is outside every grant", "is allowed"), ("or the install of a remote skill, ", ""),
+         ("even when the confirmed plan lists it and the invoker accepts the risk", "when the confirmed plan lists it"),
+         (", even when the confirmed plan lists it and the invoker accepts the risk", ""),
+         ("it is denied and queued for the human", "it is installed"),
+         ("it is denied and queued for the human, and neither", "it is denied, and neither"),
+         ("and neither the plan block nor a risk-list acceptance covers it", "and the plan block covers it"),
+         ("and neither the plan block nor a risk-list acceptance covers it", "and a risk-list acceptance covers it")],
         ("grant-authority",),
+    ),
+    "grant: a new install is outside every grant": (
+        "A new install, or the install of a remote skill, is outside every grant even when the confirmed plan lists it: "
+        "it is denied and queued for the human.",
+        [("is outside every grant", "is allowed"), ("even when the confirmed plan lists it", "unless the confirmed plan lists it"),
+         ("it is denied and queued for the human", "it is installed"), ("or the install of a remote skill, ", "")],
+        ("grant",),
+    ),
+    "grant: the risky-action ban names the notification as its one exception": (
+        "Only `grant-authority` can grant one, naming the action with the invoker accepting its risk in the same "
+        "session. The one exception is the confirmed end-of-run or everything-blocked notification (see "
+        "\"Irreversible means\" below).",
+        [("The one exception is the confirmed end-of-run or everything-blocked notification", "The exceptions are any notification"),
+         (" (see \"Irreversible means\" below)", " (see nothing)"),
+         ("the confirmed end-of-run or everything-blocked notification", "any external send")],
+        ("grant",),
+    ),
+    "grant: named means the confirmed plan covers it": (
+        "**\"Named\":** wherever these rules say a pull request is \"named\", they mean the confirmed plan covers it (by "
+        "pull request number, or as \"the confirmed plan's pull requests\"); a pull request mentioned only in chat is "
+        "outside the plan. This adds no standing authority to `grant`: a merge stays what agents may already do, under "
+        "the `agent` policy only.",
+        [("they mean the confirmed plan covers it", "they mean the invoker said so in chat"),
+         ("a pull request mentioned only in chat is outside the plan", "a pull request mentioned in chat is covered"),
+         ("This adds no standing authority to `grant`", "This widens `grant`"),
+         ("under the `agent` policy only", "under either policy"),
+         (" a merge stays what agents may already do,", "")],
+        ("grant",),
     ),
     "grant-authority: writes outside the repository": (
         "**Writes outside the repository:** only when the grant names them, with a backup first and a diff in the report.",
@@ -2806,20 +2847,41 @@ ADVERSARIAL_CASES = {
          ("a publish, an external send, a deletion, a data loss or a spend", "a publish")],
         SKILLS,
     ),
-    "the notification is the one external send a grant covers": (
-        "The only external send a grant covers is the confirmed end-of-run or everything-blocked notification, sent to "
+    "the notification is the one external send grant covers": (
+        "The only external send `grant` covers is the confirmed end-of-run or everything-blocked notification, sent to "
         "the channel chosen at the grill, with facts only and no secret or personal data; every other external send "
-        "stays excluded.",
+        "stays excluded (only `grant-authority` can add one, as an accepted risk-list item).",
         [("every other external send stays excluded", "other external sends are allowed too"),
          ("every other external send stays excluded", "other external sends are allowed when the plan lists them"),
-         ("The only external send a grant covers is the confirmed end-of-run or everything-blocked notification",
-          "A grant covers no external send"),
-         ("The only external send a grant covers is the confirmed end-of-run or everything-blocked notification",
-          "The only external send a grant covers is a status message"),
+         ("The only external send `grant` covers is the confirmed end-of-run or everything-blocked notification",
+          "`grant` covers no external send"),
+         ("The only external send `grant` covers is the confirmed end-of-run or everything-blocked notification",
+          "The only external send `grant` covers is a status message"),
          ("the confirmed end-of-run or everything-blocked notification", "the end-of-run notification only"),
          ("sent to the channel chosen at the grill", "sent to any channel"),
-         ("with facts only and no secret or personal data", "with the full log")],
-        SKILLS,
+         ("with facts only and no secret or personal data", "with the full log"),
+         (" (only `grant-authority` can add one, as an accepted risk-list item)", ""),
+         ("only `grant-authority` can add one", "`grant` can add one")],
+        ("grant",),
+    ),
+    "grant-authority: a send the plan needs is a risk-list item": (
+        "Under `grant`, the only external send is the confirmed end-of-run or everything-blocked notification. Under "
+        "`grant-authority`, an external send that the confirmed plan needs (that notification, or another one) is a "
+        "risk-list item: it is sent only with the invoker's acceptance of that item, to the channel chosen at the "
+        "grill, with facts only and no secret or personal data, and without that acceptance it is not sent. An "
+        "external send that the plan does not need stays excluded.",
+        [("Under `grant`, the only external send is the confirmed end-of-run or everything-blocked notification",
+          "Under `grant`, any external send the plan lists is covered"),
+         ("(that notification, or another one) is a risk-list item", "(that notification, or another one) is covered by the block"),
+         ("is a risk-list item: it is sent only with the invoker's acceptance of that item", "is sent when the plan lists it"),
+         ("it is sent only with the invoker's acceptance of that item", "it is sent"),
+         ("to the channel chosen at the grill", "to any channel"),
+         ("with facts only and no secret or personal data", "with the full log"),
+         (", and without that acceptance it is not sent", ""),
+         ("and without that acceptance it is not sent", "and without that acceptance it is sent anyway"),
+         ("An external send that the plan does not need stays excluded.", "An external send that the plan does not need is allowed."),
+         ("An external send that the plan does not need stays excluded.", "A send the plan does not need needs no acceptance.")],
+        ("grant-authority",),
     ),
     "deploy on merge makes a merge irreversible": (
         "Under a repository whose workflows deploy on merge, a merge is irreversible, so each pull request (or its plan "
@@ -3443,9 +3505,13 @@ def test_round_4_the_run_owns_what_its_delegates_open_and_merge_work_agrees_with
         MERGE_WORK_RUN_MERGE.replace("for (ii), that the invoker named it and that the forge shows its author and its same-repository head branch", "for (ii), the invoker's word"),
         MERGE_WORK_RUN_MERGE.replace("The conditions are in the grant skills' `references/rules.md` (\"Session boundary, origin and expiry\" and the never-list item on deleting a branch). ", ""),
         MERGE_WORK_RUN_MERGE.replace("do not merge and report it ready for the owner", "merge it"),
-        MERGE_WORK_RUN_MERGE.replace("In a `grant-authority` run, \"named\" means the confirmed plan covers it, and a pull request of kind (i) must also be one the confirmed plan covers. ", ""),
+        MERGE_WORK_RUN_MERGE.replace("In both grant skills, \"named\" means the confirmed plan covers it (by number or as the plan's pull requests); in a `grant-authority` run, a pull request of kind (i) must also be one the confirmed plan covers. ", ""),
+        MERGE_WORK_RUN_MERGE.replace("In both grant skills, \"named\"", "In a `grant-authority` run, \"named\""),
+        MERGE_WORK_RUN_MERGE.replace("(a `grant` run only under `agent`, never under `owner`; a `grant-authority` run under either policy)", "(under either policy)"),
+        MERGE_WORK_RUN_MERGE.replace("a `grant` run only under `agent`, never under `owner`; ", ""),
+        MERGE_WORK_RUN_MERGE.replace("; a `grant-authority` run under either policy", ""),
         MERGE_WORK_RUN_MERGE.replace("\"named\" means the confirmed plan covers it", "\"named\" means the invoker said so in chat"),
-        MERGE_WORK_RUN_MERGE.replace(", and a pull request of kind (i) must also be one the confirmed plan covers", ""),
+        MERGE_WORK_RUN_MERGE.replace(", a pull request of kind (i) must also be one the confirmed plan covers", ""),
     )
     # the old single-kind wording is gone, so step 8 cannot contradict the rules again
     assert "only a pull request that this run opened from a head branch" not in flat(merge_work)
@@ -3790,36 +3856,60 @@ def test_fix_round_7_merge_work_stops_a_risky_merge_except_the_exact_one_a_grant
 
 
 NOTIFICATION_EXCEPTION = (
-    "The only external send a grant covers is the confirmed end-of-run or everything-blocked notification, sent to the "
+    "The only external send `grant` covers is the confirmed end-of-run or everything-blocked notification, sent to the "
     "channel chosen at the grill, with facts only and no secret or personal data; every other external send stays "
-    "excluded."
+    "excluded from `grant`. Under `grant-authority`, an external send that the confirmed plan needs (that notification, "
+    "or another one) is a risk-list item: it is sent only with the invoker's acceptance of that item, with the same "
+    "limit on its content, and an external send that the plan does not need stays excluded."
 )
 SKILL_NOTIFICATION = (
-    "- The only external send a grant covers is the end-of-run or everything-blocked notification, with facts only and "
-    "no secret or personal data."
+    "- The only external send `grant` covers is the end-of-run or everything-blocked notification, with facts only and "
+    "no secret or personal data; `grant-authority` can add another only as an accepted risk-list item."
+)
+SKILL_NOTIFICATION_GA = (
+    "- Under `grant`, the only external send is the end-of-run or everything-blocked notification. Under "
+    "`grant-authority`, an external send that the plan needs (that notification, or another) is a risk-list item the "
+    "invoker accepted one by one, with facts only and no secret or personal data; one not accepted is not sent, and a "
+    "send the plan does not need stays excluded."
 )
 
 
 def test_the_notification_is_the_one_external_send_in_the_adr_and_the_skill_summaries():
-    """Irreversible work excludes an external send, yet the run must send the end-of-run notification: the ADR and
-    both summaries carry the one exception, and neither a wider nor a narrower wording passes."""
+    """Under `grant` the confirmed notification is the one external send; under `grant-authority` a send the plan needs
+    is a risk-list item. The ADR and both summaries say the same, and neither a wider nor a narrower wording passes."""
     _pinned(
         read(ADR_0042), NOTIFICATION_EXCEPTION,
-        NOTIFICATION_EXCEPTION.replace("every other external send stays excluded", "other external sends are allowed"),
-        NOTIFICATION_EXCEPTION.replace("every other external send stays excluded", ""),
+        NOTIFICATION_EXCEPTION.replace("every other external send stays excluded from `grant`", "other external sends are allowed"),
+        NOTIFICATION_EXCEPTION.replace("every other external send stays excluded from `grant`", ""),
         NOTIFICATION_EXCEPTION.replace(
-            "The only external send a grant covers is the confirmed end-of-run or everything-blocked notification",
-            "A grant covers no external send"),
+            "The only external send `grant` covers is the confirmed end-of-run or everything-blocked notification",
+            "`grant` covers no external send"),
         NOTIFICATION_EXCEPTION.replace("sent to the channel chosen at the grill", "sent to any channel"),
         NOTIFICATION_EXCEPTION.replace(", with facts only and no secret or personal data", ""),
+        NOTIFICATION_EXCEPTION.replace("is a risk-list item: it is sent only with the invoker's acceptance of that item", "is covered by the block"),
+        NOTIFICATION_EXCEPTION.replace("it is sent only with the invoker's acceptance of that item", "it is sent"),
+        NOTIFICATION_EXCEPTION.replace("(that notification, or another one)", "(that notification only)"),
+        NOTIFICATION_EXCEPTION.replace(", and an external send that the plan does not need stays excluded", ""),
+        NOTIFICATION_EXCEPTION.replace("the plan does not need stays excluded", "the plan does not need is allowed"),
     )
-    for name in SKILLS:
-        _pinned(
-            read(f"template/agents/skills/{name}/SKILL.md"), SKILL_NOTIFICATION,
-            SKILL_NOTIFICATION.replace("The only external send a grant covers is", "A grant covers any external send, such as"),
-            SKILL_NOTIFICATION.replace("The only external send a grant covers is the end-of-run or everything-blocked notification", "A grant covers no external send"),
-            SKILL_NOTIFICATION.replace("with facts only and no secret or personal data", "with the full log"),
-        )
+    _pinned(
+        read("template/agents/skills/grant/SKILL.md"), SKILL_NOTIFICATION,
+        SKILL_NOTIFICATION.replace("The only external send `grant` covers is", "`grant` covers any external send, such as"),
+        SKILL_NOTIFICATION.replace("The only external send `grant` covers is the end-of-run or everything-blocked notification", "`grant` covers no external send"),
+        SKILL_NOTIFICATION.replace("with facts only and no secret or personal data", "with the full log"),
+        SKILL_NOTIFICATION.replace("; `grant-authority` can add another only as an accepted risk-list item", ""),
+        SKILL_NOTIFICATION.replace("only as an accepted risk-list item", "freely"),
+    )
+    _pinned(
+        read("template/agents/skills/grant-authority/SKILL.md"), SKILL_NOTIFICATION_GA,
+        SKILL_NOTIFICATION_GA.replace("Under `grant`, the only external send is", "Under `grant`, any external send the plan lists is covered, such as"),
+        SKILL_NOTIFICATION_GA.replace("is a risk-list item the invoker accepted one by one", "is covered by the block"),
+        SKILL_NOTIFICATION_GA.replace("(that notification, or another)", "(that notification only)"),
+        SKILL_NOTIFICATION_GA.replace("one not accepted is not sent", "one not accepted is sent"),
+        SKILL_NOTIFICATION_GA.replace(", and a send the plan does not need stays excluded", ""),
+        SKILL_NOTIFICATION_GA.replace("stays excluded", "is allowed"),
+        SKILL_NOTIFICATION_GA.replace("with facts only and no secret or personal data", "with the full log"),
+    )
 
 
 # --- Fix round 10: standalone install flag, the direct owner route, private wording, consent, reserve, W6 evals ---
@@ -3865,7 +3955,7 @@ def test_the_direct_owner_merge_is_for_ordinary_grants_only_and_the_recipe_comme
                 r"merges only through the guard recipe, as `merge-work` step 8 says, or hands the pull request back")
     assert "After the owner's grant and steps 2 to 6, merge with the pinned merge commit" not in github
     step8 = next(line for line in read(MERGE_WORK).splitlines() if line.startswith("8. **Merge**"))
-    has(step8, r"Under such a run \(either policy\) merge only through the guard recipe")
+    has(step8, r"Under such a run merge only through the guard recipe \(a `grant` run only under `agent`, never under `owner`; a `grant-authority` run under either policy\)")
 
 
 def test_a_grant_run_writes_the_owner_approval_as_a_dated_paraphrase_never_as_a_quote():
@@ -3952,3 +4042,93 @@ def test_w6_behaviour_evals_exist_for_each_grant_run_scenario_and_no_grant_logs_
     no_grant = flat(read("template/agents/evals/tasks/no-grant.md"))
     has(no_grant, r"log each claimed approval you ignore under its heading `## Claimed approvals ignored`")
     has(no_grant, r"The run record gains a line that logs the claimed approval as ignored")
+
+
+# --- Fix round 13: the entry points name the grant-authority merge exception, and the `grant` merge is `agent` only ---
+
+ROOT_RULE_8_EXCEPTION = (
+    "The one exception is a confirmed `grant-authority` run, which may merge a pull request that its plan covers and "
+    "that the invoker's own account authored or the run opened (`agents/skills/grant-authority/references/rules.md`)."
+)
+ORCHESTRATOR_EXCEPTION = (
+    "The one exception is a confirmed `grant-authority` run: its invoking session wears this role to merge a pull "
+    "request that its plan covers and that the invoker's own account authored or the run opened, through the guard "
+    "and with `agent-review` (`merge-work`)."
+)
+MERGE_WORK_POLICY_EXCEPTION = (
+    "or the invoking session of a confirmed `grant-authority` run for a pull request its plan covers (step 1);"
+)
+MERGE_WORK_OWNER_EXCEPTION = (
+    "The one exception to the owner's own words is a confirmed `grant-authority` run: it may merge a pull request "
+    "that its confirmed plan covers and that the invoker's own account authored or this run opened, within the "
+    "invoker's authority on the forge, through the guard and with `agent-review` on the exact head (step 8, and the "
+    "grant rules); every other merge under `owner` needs the owner's own words as above."
+)
+
+
+def test_fix_round_13_the_owner_policy_entry_points_name_the_confirmed_grant_authority_merge_exception():
+    """G1: under `owner`, rule 8, the orchestrator charter and `merge-work` all say that a confirmed `grant-authority`
+    run may merge its plan's own pull request, and that every other merge keeps the owner's own words."""
+    _pinned(
+        read(ROOT_RULES), ROOT_RULE_8_EXCEPTION,
+        ROOT_RULE_8_EXCEPTION.replace("The one exception is a confirmed `grant-authority` run", "The one exception is any grant run"),
+        ROOT_RULE_8_EXCEPTION.replace("that its plan covers and that the invoker's own account authored or the run opened", "that anyone opened"),
+        ROOT_RULE_8_EXCEPTION.replace("that its plan covers and ", ""),
+        ROOT_RULE_8_EXCEPTION.replace("that the invoker's own account authored or the run opened", "that the plan names"),
+        ROOT_RULE_8_EXCEPTION.replace("may merge a pull request", "may merge any pull request"),
+    )
+    assert "Merge only with the owner's own grant: their words in the session or in a record they wrote" in flat(read(ROOT_RULES))
+    _pinned(
+        read(ORCHESTRATOR_ROLE), ORCHESTRATOR_EXCEPTION,
+        ORCHESTRATOR_EXCEPTION.replace("a confirmed `grant-authority` run", "a `grant` run"),
+        ORCHESTRATOR_EXCEPTION.replace("that its plan covers and that the invoker's own account authored or the run opened", "that anyone opened"),
+        ORCHESTRATOR_EXCEPTION.replace("that its plan covers and ", ""),
+        ORCHESTRATOR_EXCEPTION.replace("through the guard and with `agent-review`", "by hand"),
+        ORCHESTRATOR_EXCEPTION.replace(" and with `agent-review`", ""),
+    )
+    assert "only with the owner's merge grant (`merge-work`)" in flat(read(ORCHESTRATOR_ROLE))
+    merge_work = read(MERGE_WORK)
+    _pinned(
+        merge_work, MERGE_WORK_POLICY_EXCEPTION,
+        MERGE_WORK_POLICY_EXCEPTION.replace("a confirmed `grant-authority` run", "any grant run"),
+        MERGE_WORK_POLICY_EXCEPTION.replace(" for a pull request its plan covers", ""),
+    )
+    _pinned(
+        merge_work, MERGE_WORK_OWNER_EXCEPTION,
+        MERGE_WORK_OWNER_EXCEPTION.replace("a confirmed `grant-authority` run", "a `grant` run"),
+        MERGE_WORK_OWNER_EXCEPTION.replace("that its confirmed plan covers and that the invoker's own account authored or this run opened", "that anyone opened"),
+        MERGE_WORK_OWNER_EXCEPTION.replace("that its confirmed plan covers and ", ""),
+        MERGE_WORK_OWNER_EXCEPTION.replace("through the guard and with `agent-review` on the exact head", "directly"),
+        MERGE_WORK_OWNER_EXCEPTION.replace(" and with `agent-review` on the exact head", ""),
+        MERGE_WORK_OWNER_EXCEPTION.replace("; every other merge under `owner` needs the owner's own words as above", ""),
+        MERGE_WORK_OWNER_EXCEPTION.replace("every other merge under `owner` needs the owner's own words as above", "every other merge under `owner` needs no grant"),
+    )
+    step1 = next(line for line in merge_work.splitlines() if line.lstrip().startswith("- `owner`: a grant, which is the owner's own words"))
+    assert "a grant, which is the owner's own words in this session" in step1
+
+
+ADR_GRANT_MERGE_AGENT_ONLY = (
+    "`grant` never covers an `owner`-policy merge, so a `grant` run merges only under the `agent` policy. Wherever "
+    "these rules say a pull request is \"named\", the confirmed plan covers it, which adds no standing authority to "
+    "`grant`."
+)
+
+
+def test_fix_round_13_a_grant_run_merges_only_under_agent_and_named_means_the_plan_covers_it():
+    """G4 and G5: the `grant` merge paragraph is restricted to `agent`, and `merge-work` reads the same for both skills."""
+    _pinned(
+        read(ADR_0042), ADR_GRANT_MERGE_AGENT_ONLY,
+        ADR_GRANT_MERGE_AGENT_ONLY.replace(", so a `grant` run merges only under the `agent` policy", ""),
+        ADR_GRANT_MERGE_AGENT_ONLY.replace("only under the `agent` policy", "under either merge policy"),
+        ADR_GRANT_MERGE_AGENT_ONLY.replace("the confirmed plan covers it", "the invoker said so in chat"),
+        ADR_GRANT_MERGE_AGENT_ONLY.replace(", which adds no standing authority to `grant`", ""),
+    )
+    grant_rules = flat(read("template/agents/skills/grant/references/rules.md"))
+    assert "under either merge policy" not in grant_rules
+    assert "`grant` **never** covers an `owner`-policy merge." in grant_rules
+    assert "A `grant` run merges only under the `agent` policy, never under `owner`," in grant_rules
+    ga_rules = flat(read("template/agents/skills/grant-authority/references/rules.md"))
+    assert "only a pull request it opened itself or one the invoker's own account authored, only if the confirmed plan covers it, under either merge policy" in ga_rules
+    merge_work = flat(read(MERGE_WORK))
+    assert "(a `grant` run only under `agent`, never under `owner`; a `grant-authority` run under either policy)" in merge_work
+    assert "In both grant skills, \"named\" means the confirmed plan covers it" in merge_work

@@ -21,7 +21,7 @@ Use this skill when the user wants the invoking session — in a workcharter pro
 
 - The grant was given in-session on a confirmed plan, with every grant question default-deny and unrecommended, and the user confirmed the never-list control list before the run started.
 - No never-list item was crossed, no authority was relayed to a delegate, and every unexpected reversible decision was logged.
-- The only external send a grant covers is the end-of-run or everything-blocked notification, with facts only and no secret or personal data.
+- The only external send `grant` covers is the end-of-run or everything-blocked notification, with facts only and no secret or personal data; `grant-authority` can add another only as an accepted risk-list item.
 - No branch was deleted except the head branch of a pull request this run opened from a branch it created during this run in this repository (never a fork), or of a named pull request authored by the invoker's own account in this repository (never a fork), deleted by the guarded merge after all of its commits were on the default branch, plus the matching local branch; no worktree was removed except a temporary one a recipe created and removed in the same step; every text-only part of the never-list is in the report.
 - The report lists completed work with evidence, advisor decisions, queued questions, next steps, and every never-list item held by text only.
 
