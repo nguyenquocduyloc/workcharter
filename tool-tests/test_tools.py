@@ -655,7 +655,7 @@ class HealthTests(RepoTestCase):
     def test_roster_skills_column_links_the_charter_list(self) -> None:
         self.set_skills("advisor", ["record-decision", "write-doc", "second-opinion", "model-domain"])
         self.set_skills("builder", [])
-        self.set_skills("orchestrator", [*self.charter_skills("orchestrator"), "tailor-template", "write-skill", "advisor-partner"])
+        self.set_skills("orchestrator", [*self.charter_skills("orchestrator"), "tailor-template", "write-skill", "advisor-partner", "grant", "grant-authority"])
         self.ok("sync_indexes")
         self.ok("sync_agents")
         text = (self.repo / "agents" / "ROSTER.md").read_text(encoding="utf-8")
@@ -3229,6 +3229,54 @@ class InstallSkillsTests(unittest.TestCase):
                 result = self.install(target, "--skill", "example-skill")
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertTrue((self.project / relative / "example-skill" / "SKILL.md").is_file())
+
+    def test_a_user_only_skill_carries_its_flag_into_the_agents_folder_alone(self) -> None:
+        self.skill("user-skill", "metadata:\n  invocation: user\n")
+        self.skill("open-skill")
+        for target in ("claude", "opencode", "agents"):
+            result = self.install(target, "--skill", "user-skill", "--skill", "open-skill")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        adapter = "agents/openai.yaml"
+        for target, relative in {"claude": ".claude/skills", "opencode": ".opencode/skills", "agents": ".agents/skills"}.items():
+            with self.subTest(target=target):
+                folder = self.project / relative / "user-skill"
+                self.assertEqual((folder / adapter).is_file(), target == "agents")
+                self.assertEqual("disable-model-invocation: true" in (folder / "SKILL.md").read_text(encoding="utf-8"), target == "claude")
+                self.assertFalse((self.project / relative / "open-skill" / adapter).exists())
+        self.assertEqual((self.project / ".agents/skills/user-skill" / adapter).read_text(encoding="utf-8"),
+                         "policy:\n  allow_implicit_invocation: false\n")
+
+    def test_a_user_only_skill_with_crlf_line_endings_keeps_its_flag_and_its_bytes(self) -> None:
+        folder = self.skill("user-skill")
+        source = (b"---\r\nname: user-skill\r\ndescription: Does a thing. Use when testing.\r\nmetadata:\r\n  invocation: user\r\n---\r\n"
+                  b"# Example\r\nbody line\r\n")
+        (folder / "SKILL.md").write_bytes(source)
+        for target in ("claude", "opencode", "agents"):
+            result = self.install(target, "--skill", "user-skill")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        claude = (self.project / ".claude/skills/user-skill/SKILL.md").read_bytes()
+        flag = b"  invocation: user\r\ndisable-model-invocation: true\r\n---\r\n"
+        self.assertEqual(claude, source.replace(b"  invocation: user\r\n---\r\n", flag))
+        self.assertNotIn(b"\r\n\n", claude)
+        self.assertEqual((self.project / ".opencode/skills/user-skill/SKILL.md").read_bytes(), source)
+        self.assertEqual((self.project / ".agents/skills/user-skill/SKILL.md").read_bytes(), source)
+        self.assertEqual((self.project / ".agents/skills/user-skill/agents/openai.yaml").read_bytes(),
+                         b"policy:\n  allow_implicit_invocation: false\n")
+        self.assertFalse((self.project / ".claude/skills/user-skill/agents/openai.yaml").exists())
+        # A byte order mark before the front matter is read as the user-only flag reads it for the other target.
+        bom = "\ufeff---\nname: x\ndescription: d\nmetadata:\n  invocation: user\n---\nbody\n"
+        self.assertEqual(_lib.claude_skill_text(bom), bom.replace("user\n---", "user\ndisable-model-invocation: true\n---"))
+
+    def test_an_ordinary_skill_with_crlf_line_endings_gets_no_flag(self) -> None:
+        folder = self.skill("open-skill")
+        source = b"---\r\nname: open-skill\r\ndescription: Does a thing. Use when testing.\r\n---\r\n# Example\r\n"
+        (folder / "SKILL.md").write_bytes(source)
+        for target in ("claude", "agents"):
+            self.assertEqual(self.install(target, "--skill", "open-skill").returncode, 0)
+        self.assertEqual((self.project / ".claude/skills/open-skill/SKILL.md").read_bytes(), source)
+        self.assertFalse((self.project / ".agents/skills/open-skill/agents/openai.yaml").exists())
+        self.assertEqual(_lib.claude_skill_text(source.decode()), source.decode())
+        self.assertFalse(_lib.user_only_skill(source.decode()))
 
     def test_all_refuses_existing_until_force(self) -> None:
         self.skill("example-skill")

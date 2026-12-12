@@ -600,18 +600,37 @@ def skill_listers(roles: dict[str, dict[str, Any]]) -> dict[str, list[str]]:
     return out
 
 
+_FM_CRLF_RE = re.compile(r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)", re.S)
+
+
 def claude_skill_text(text: str) -> str:
     """The Claude Code copy of a SKILL.md: a skill with `metadata.invocation: user` gets one extra top-level
-    front matter line, `disable-model-invocation: true`, last in the block. Every other byte is unchanged."""
-    m = FM_RE.match(text)
+    front matter line, `disable-model-invocation: true`, last in the block. Every other byte is unchanged.
+    CRLF line endings are read as line breaks for detection and the new line uses the file's own ending."""
+    if not user_only_skill(text):
+        return text
+    bom = 1 if text.startswith("\ufeff") else 0
+    m = _FM_CRLF_RE.match(text[bom:])
+    if not m:
+        return text
+    end = bom + m.end(1)
+    nl = "\r\n" if text[end:end + 1] == "\r" else "\n"
+    return text[:end] + nl + "disable-model-invocation: true" + text[end:]
+
+
+def user_only_skill(text: str) -> bool:
+    """True when a SKILL.md declares `metadata.invocation: user` (readable front matter only). CRLF is read as LF."""
     try:
-        fm, _ = parse_front_matter(text, SKILL_MAP_KEYS)
+        fm, _ = parse_front_matter(text.replace("\r\n", "\n"), SKILL_MAP_KEYS)
     except FrontMatterError:
-        return text
+        return False
     meta = (fm or {}).get("metadata")
-    if not m or not isinstance(meta, dict) or meta.get("invocation") != "user":
-        return text
-    return text[:m.end(1)] + "\ndisable-model-invocation: true" + text[m.end(1):]
+    return isinstance(meta, dict) and meta.get("invocation") == "user"
+
+
+# The per-skill adapter file of the harness that reads `.agents/skills/`, written for a user-only skill.
+AGENTS_ADAPTER_PATH = "agents/openai.yaml"
+AGENTS_ADAPTER_TEXT = "policy:\n  allow_implicit_invocation: false\n"
 
 
 def read_fm(path: Path) -> dict[str, Any]:

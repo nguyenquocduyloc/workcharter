@@ -31,12 +31,13 @@ def landing():
 def test_rule_8_exempts_only_the_roles_own_item_branch_commits(policy):
     rules = read("template/AGENTS.md.jinja")
     rule = next(line for line in rules.splitlines() if f"8. Merge policy `{policy}`" in line)
-    assert re.search(r"own commits.*same-repository PR branch.*no grant", rule)
+    assert re.search(r"request or brief authorizes pushing its own same-repository branch and opening its own pull request.*own commits to that branch.*no grant", rule)
     assert re.search(r"reviewer: only.*charter.*record landing", rule)
     assert "shared-state actions" in rule and "owner's own grant" in rule
     grants = read("template/agents/protocols/escalation.md").split("## Grants and delegation", 1)[1]
     for pattern in (r"neither a fork nor the default branch",
-                    r"default branch.*forks.*merges.*forge approvals.*pull-request comments.*shared state"):
+                    r"Shared state is everything else: forks.*merges.*pull-request comments.*outside the named work",
+                    r"push to the default branch is never granted"):
         assert re.search(pattern, " ".join(grants.split())), pattern
 
 
