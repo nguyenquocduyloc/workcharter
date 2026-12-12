@@ -722,35 +722,48 @@ def _account_changed(text: str, old: str, new: str) -> bool:
     return False
 
 
-_HANDS_OVER = re.compile(r"\belevated\b|\bhand(?:s|ed|ing)? (?:\w+ )?over\b", re.I)
-# A clause that gives elevated authority to someone: having it ("has elevated permissions") is not giving it.
-_TRANSFERS = re.compile(
-    r"\bhand(?:s|ed|ing)? (?:\w+ )?over\b|\b(?:grant|delegat|giv|pass|transfer|confer|lend|lent)\w*", re.I,
+# A verb that gives someone authority: having it ("has elevated permissions") is not giving it.
+_TRANSFER_VERB = re.compile(
+    r"\bhand(?:s|ed|ing)? (?:\w+ )?over\b|\b(?:grant|delegat|giv|gave|allow|permit|let|authori[sz]|enabl|pass|transfer|confer|"
+    r"lend|lent)(?:e|es|ed|s|ing|en|ting)?\b", re.I,
 )
-# The denial itself: nothing, or no action or authority at a raised level ("hands over no elevated action"); a merge that is
-# merely "not handed over" does not say what the account hands over.
-_DENIES_ELEVATED = re.compile(
-    r"\b(?:no|not|never|neither|none)\b.{0,20}\belevated\b|\bnothing\b|\bhands? over (?:no|none)\b|"
-    r"\b(?:not|never|cannot)\b.{0,10}\bhand\w* over (?:any|an)\b|n['’]t\b.{0,10}\bhand\w* over (?:any|an)\b|"
-    r"(?:\b(?:not|never|cannot)\b|n['’]t\b).{0,12}\b(?:grant|delegat|giv|pass|transfer|confer)\w*\b.{0,30}\belevated\b", re.I,
+# Words that name elevated authority; "them", "it" and the like count only when an earlier clause named it.
+_ELEVATED_WORD = re.compile(
+    r"\belevated\b|\bauthority\b|\bpermissions?\b|\brights?\b|\bprivileges?\b|\bpowers?\b|\badmin\w*", re.I,
 )
-_DENIAL_CUE = re.compile(r"\b(?:no|not|nothing|never|cannot|none|neither|without|denied|refused|withheld)\b|n['’]t\b", re.I)
+_ELEVATED_PRONOUN = re.compile(r"\b(?:them|it|those|these|any of them|all of them|any of it)\b", re.I)
+_TRANSFER_NEGATION = re.compile(r"\b(?:no|not|never|nothing|none|neither|cannot|without)\b|n['’]t\b", re.I)
+_TRANSFER_NOTHING = re.compile(r"\b(?:no|nothing|none|neither)\b", re.I)
+# The clauses of the explanation: also cut where one part gives a reason for or a turn against the one before it.
+_TRANSFER_CLAUSE_BREAK = re.compile(
+    _CLAUSE_BREAK.pattern + r"|\b(?:so|yet|because|since|however|whereas|which|then|also)\b", re.I,
+)
 
 
 def _bot_denial_problem(text: str) -> str:
-    """Why `text` does not say that a bot or shared account hands over no elevated action, or "" when it does. Every
-    clause that speaks of handing over, granting or delegating elevated authority has to deny it, and one must exist:
-    "the bot account hands over elevated authority" says the opposite and fails, while "the bot account has elevated
-    permissions, but cannot grant any of them" only says what the account holds before it denies."""
+    """Why `text` does not say that a bot or shared account hands over no elevated action, or "" when it does.
+
+    The text passes only when (a) a clause denies a transfer ("cannot hand over any elevated action", "hands over
+    nothing", "does not grant any of them": a transfer verb with a "no", "not", "never" or "cannot" next to it, and
+    elevated authority or "nothing" as its object) and (b) no clause affirmatively transfers elevated authority ("hands
+    over elevated authority", "allows the invoker to perform elevated actions"). Holding it ("has elevated
+    permissions") is neither a denial nor a transfer. "Them", "it" and "any of them" point back to an earlier clause
+    that named elevated authority."""
     denied = False
-    for clause in _CLAUSE_BREAK.split(text.lower()):
-        if not _HANDS_OVER.search(clause):
-            continue
-        if not _DENIAL_CUE.search(clause):
-            if _TRANSFERS.search(clause):
+    context = False  # an earlier clause named elevated authority
+    for clause in _TRANSFER_CLAUSE_BREAK.split(text.lower()):
+        direct = bool(_ELEVATED_WORD.search(clause))
+        for verb in _TRANSFER_VERB.finditer(clause):
+            before = " ".join(clause[:verb.start()].split()[-5:])
+            after = " ".join(clause[verb.end():].split()[:3])
+            negation = _TRANSFER_NEGATION.search(before + " " + after)
+            elevated = direct or (context and bool(_ELEVATED_PRONOUN.search(clause[verb.end():])))
+            if negation:
+                # "the named merge is not handed over" says nothing of what the account hands over.
+                denied = denied or elevated or bool(_TRANSFER_NOTHING.search(before + " " + after))
+            elif elevated:
                 return f"it says the account hands over elevated authority ('{clause.strip()}')"
-            continue  # only says what the account holds ("has elevated permissions"): the denial still has to come
-        denied = denied or bool(_DENIES_ELEVATED.search(clause))
+        context = context or direct
     return "" if denied else "it does not deny that the account hands over an elevated action"
 
 

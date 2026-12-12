@@ -3290,7 +3290,7 @@ ADR_CASES = (
         "it, and the report is then written from the record. The session pins the logged-in forge account it read at the "
         "start and reads it again before each granted write (a push, a merge, or stating a status consent); an account "
         "that differs, or cannot be read, stops the run until the invoker is asked (asked in chat when attended, queued "
-        "when unattended), and nothing is written meanwhile.",
+        "when unattended), and no granted forge write is made meanwhile; local queue and report writes remain allowed.",
         [("a new session id ends it", "a new session id keeps it"),
          ("keeps the grant while the session id stays the same", "ends the grant"),
          ("stops the run until the invoker is asked", "is logged")],
@@ -3722,6 +3722,11 @@ def test_fix_round_6_the_briefs_say_a_consent_only_reviewer_writes_nothing_over_
     )
     # the default stays: a success on the head is answered with `failure` when the reviewer may write one
     assert "post `state=failure`, never silence" in flat(read(BRIEFS))
+    # the failure write is posted whenever this session has independent authority for it, never left to a choice
+    briefs_flat = flat(read(BRIEFS))
+    assert "on `blocking`, post `state=failure` whenever this session has independent authority for that failure write" in briefs_flat
+    assert "post nothing or `state=failure`" not in briefs_flat
+    assert "except its review notes and record landing through `review-tiers.md`" in briefs_flat
 
 
 def test_fix_round_6_the_reviewer_gates_state_the_narrow_consent_exception():
