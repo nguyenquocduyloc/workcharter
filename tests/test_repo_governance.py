@@ -23,6 +23,7 @@ checks run on the real repo and on mutated copies (see the last tests). Python 3
 from __future__ import annotations
 
 import functools
+import os
 import re
 import shutil
 import subprocess
@@ -390,13 +391,19 @@ def tier_tool():
     return _TIER_TOOL
 
 
-def tracked_files_under(directory: str) -> list[str]:
+def paths_from_ls_files_z(raw: bytes) -> list[str]:
+    """Paths from `git ls-files -z` output: NUL-separated and never quoted, so a name with non-ASCII characters
+    (which plain `git ls-files` shows quoted, as "r\\303\\251sum\\303\\251.md") reaches the matcher as written."""
+    return [os.fsdecode(path) for path in raw.split(b"\0") if path]
+
+
+def tracked_files_under(directory: str, repo: Path = ROOT) -> list[str]:
     """Every file git tracks beneath a real directory of the repository (the real tree, not a mutated copy)."""
-    done = subprocess.run(["git", "-C", str(ROOT), "ls-files", "--", directory.rstrip("/") + "/"],
-                          capture_output=True, text=True, check=False)
+    done = subprocess.run(["git", "-C", str(repo), "ls-files", "-z", "--", directory.rstrip("/") + "/"],
+                          capture_output=True, check=False)
     if done.returncode != 0:
-        raise GovernanceError(f"git ls-files {directory} failed: {done.stderr.strip()}")
-    return done.stdout.splitlines()
+        raise GovernanceError(f"git ls-files {directory} failed: {done.stderr.decode(errors='replace').strip()}")
+    return paths_from_ls_files_z(done.stdout)
 
 
 @check
@@ -825,6 +832,39 @@ def test_rule_1_must_not_name_an_account(tmp_path):
     root = copy_governance_files(tmp_path)
     name_an_account_in_rule_1(root)
     assert any("names the account(s)" in p for p in check_rule_1_does_not_name_accounts(root))
+
+
+def accented_repo(tmp_path: Path) -> Path:
+    """A scratch repository tracking a covered file whose name has non-ASCII characters, with Git's default path
+    quoting forced on (a user's or CI's config may differ)."""
+    repo = tmp_path / "scratch"
+    repo.mkdir()
+    for args in (["init", "-q"], ["config", "core.quotepath", "true"]):
+        subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+    target = repo / "template" / "agents" / "r\u00e9sum\u00e9.md"
+    target.parent.mkdir(parents=True)
+    target.write_text("x\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "."], check=True, capture_output=True)
+    return repo
+
+
+def test_a_covered_file_with_an_accented_name_is_judged_by_its_real_name(tmp_path):
+    repo = accented_repo(tmp_path)
+    files = tracked_files_under("template/agents/", repo)
+    assert files == ["template/agents/r\u00e9sum\u00e9.md"]
+    tool = tier_tool()
+    assert all(tool.matches("template/agents/", f) for f in files)
+
+
+def test_reading_paths_with_splitlines_would_miss_an_accented_name(tmp_path):
+    """Mutation: the reader that check h used before (`git ls-files` split on lines) gets Git's quoted form, which no
+    sensitive-path entry matches, so the accented regression case above would fail on it."""
+    repo = accented_repo(tmp_path)
+    done = subprocess.run(["git", "-C", str(repo), "ls-files", "--", "template/agents/"],
+                          capture_output=True, text=True, check=True)
+    quoted = done.stdout.splitlines()
+    assert quoted != ["template/agents/r\u00e9sum\u00e9.md"], "Git did not quote the path; the scratch repo is not exercising the bug"
+    assert not any(tier_tool().matches("template/agents/", f) for f in quoted)
 
 
 def test_the_merge_guard_is_a_protected_path():

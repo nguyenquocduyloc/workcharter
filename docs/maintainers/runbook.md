@@ -81,8 +81,8 @@ compares the first two, and fails when a harness path in either matches no entry
 2. the first line of `AGENTS.md` rule 3 (keep the list on that one line; do not wrap it);
 3. `.github/sensitive-paths.txt`: a harness path must match an entry there (add one, or confirm an existing prefix or
    pattern covers it). Without coverage, the tool can assign a tier below Tier 2, including Tier 0 for a small
-   Markdown edit, so the test fails. A directory needs an entry that covers every file under it (a prefix such as
-   `template/agents/`), not only the directory itself.
+   Markdown edit, so the test fails. Every tracked file under a harness directory must match at least one sensitive-path entry. A prefix such as
+   `template/agents/` does.
 
 The PR is Tier 2: a reviewer from a different vendor than the builder, plus a security lens, posts
 `agent-review` on its latest head.
