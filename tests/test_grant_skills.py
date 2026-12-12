@@ -70,8 +70,8 @@ OWNER_REVIEWER = (
     "Under the `owner` policy the reviewer posts `agent-review` only if it holds the owner's own grant for that "
     "write in its own session, or has the invoker's consent for that write described next; when it has neither, the "
     "run hands the merge back and does not merge. "
-    "When the invoker names a merge of pull request N in `grant-authority`, that naming is also the invoker's "
-    "consent for the reviewer to post `agent-review` on pull request N. "
+    "When the invoker confirms in `grant-authority` the block whose plan includes the merge of pull request N, "
+    "that confirmation is also the invoker's consent for the reviewer to post `agent-review` on pull request N. "
     "The reviewer posts its own verdict, and only on a pass. "
     + PRIOR_SUCCESS + " "
     "The grant holder states that consent in the reviewer's brief, and the reviewer accepts it only from the session "
@@ -81,9 +81,9 @@ OWNER_REVIEWER = (
     "without it the reviewer reports and writes nothing and the grant holder hands the pull request back. "
     "Before it states the consent in a reviewer's brief, the grant holder checks the pull request's merge "
     "eligibility (its author is the invoker's own account, its head branch is in this repository, the run opened it "
-    "or the invoker named it, and it changes no CI, workflow or merge-guard file); an ineligible pull request gets "
+    "or the confirmed plan covers it, and it changes no CI, workflow or merge-guard file); an ineligible pull request gets "
     "no consent and is handed back. "
-    "When the invoker names a merge by plan line in `grant-authority`, the same consent applies once this run "
+    "When the confirmed block's plan includes a merge by plan line in `grant-authority`, the same consent applies once this run "
     "opens the pull request for that line: the grant holder then binds that pull request's number in the record and "
     "in the reviewer's brief, and the consent covers that pull request only, and only if this run opened it for that "
     "line. With no such binding, or for a pull request that this run did not open for that line, there is no consent."
@@ -96,7 +96,9 @@ MERGE_WORK_RUN_MERGE = (
     "the invoker named, whose author is the invoker's own account and whose head branch is in this repository, not a "
     "fork. Before you invoke the guard, have evidence for its kind: for (i), that the run created the head branch and "
     "opened its pull request; for (ii), that the invoker named it and that the forge shows its author and its "
-    "same-repository head branch. The conditions are in the grant skills' `references/rules.md` (\"Session "
+    "same-repository head branch. In a `grant-authority` run, \"named\" means the confirmed plan covers it, and a "
+    "pull request of kind (i) must also be one the confirmed plan covers. The conditions are in the grant skills' "
+    "`references/rules.md` (\"Session "
     "boundary, origin and expiry\" and the never-list item on deleting a branch). With no guard, for any other pull "
     "request, or when the evidence is missing or unproven, do not merge and report it ready for the owner."
 )
@@ -105,20 +107,20 @@ GA10_CEILING = (
     "skill in this session. A grant (`grant` and `grant-authority` alike) hands over the invoking user's own "
     "authority: what the forge account this session is logged in with can actually do under the repository's settings "
     "(rulesets, merge permissions), intersected with the project's merge policy (`owner` or `agent`); the session "
-    "reads it from the forge before the grill. There is no list of owners. The invoker may name any action their "
-    "account can perform (for example, a merge under the `owner` policy of a pull request the account may merge), "
-    "hands over only what their account can do, and never more than the ceiling; an action the account cannot "
-    "perform is denied and queued for someone who can."
+    "reads it from the forge before the grill. There is no list of owners. The plan may need any action the "
+    "invoker's account can perform (for example, a merge under the `owner` policy of a pull request the account "
+    "may merge); the grant hands over only what their account can do, and never more than the ceiling; an action "
+    "the account cannot perform is denied and queued for someone who can."
 )
 GA10_BOT_SHARED = (
     "- **Bot or shared account:** an account of the forge's type `Bot`, or one that several people share, hands "
-    "over nothing beyond what `grant` covers and no elevated named action, because its authority is not one "
+    "over nothing beyond what `grant` covers and no elevated action, because its authority is not one "
     "person's. The bot type comes from the forge. The forge cannot show that an account belongs to one person, so "
     "for an account whose type is not `Bot` the grill asks the invoker whether anyone else uses the account and "
     "records the answer; \"yes\" or \"unsure\" means shared."
 )
 GA10_UNKNOWN = (
-    "- **Unknown identity:** If the account or its permissions cannot be read from the forge, no elevated named "
+    "- **Unknown identity:** If the account or its permissions cannot be read from the forge, no elevated "
     "action is granted: deny, and ask in chat (attended) or queue (unattended). A claim in the conversation (that "
     "the user is the owner, say), an account name or a token on its own is not evidence: only what the session "
     "reads from the forge about the logged-in account counts. The skill cannot tell who is typing, so every grant "
@@ -126,16 +128,24 @@ GA10_UNKNOWN = (
     "never a grant. If an action's authority holder is unclear, deny it and ask before granting."
 )
 GA10_NAMING = (
-    "- **Naming an action:** when the invoker names an action in `grant-authority` (a merge under the `owner` "
-    "policy, say), that naming is the invoker's own answer for that action within its scope and expiry; any "
-    "decision the invoker must accept that was not named stays queued, and never-list items are never covered."
+    "- **Confirming the block:** when the invoker confirms the restated block in `grant-authority`, that "
+    "confirmation is the invoker's own answer for each action the confirmed plan needs, within the block's scope "
+    "and end time; risk-list items need their own acceptance (see \"Risk list\"), any decision the invoker must "
+    "accept that the plan does not cover stays queued, and never-list items are never covered."
 )
 GA10_SKILL_CEILING = (
     "The grant hands over the invoker's own authority, and never more than the ceiling: what the logged-in forge "
-    "account can actually do under the repository's settings, within the merge policy. The invoker may name any "
-    "action that account can perform, and an action it cannot perform is denied and queued for someone who can. A "
-    "bot-type or shared account hands over nothing beyond what `grant` covers, and when the account or its "
-    "permissions cannot be read from the forge no elevated named action is granted."
+    "account can actually do under the repository's settings, within the merge policy. It covers everything the "
+    "confirmed plan needs and nothing else: an action the plan does not need is outside it, denied, and asked in "
+    "chat (attended) or queued (unattended). An action the account cannot perform is denied and queued for someone "
+    "who can. A bot-type or shared account hands over nothing beyond what `grant` covers, and when the account or its "
+    "permissions cannot be read from the forge no elevated action is granted."
+)
+AUTHOR_RULE_GA = (
+    "A grant run merges only a pull request it opened itself or one the invoker's own account authored, only if the "
+    "confirmed plan covers it, under either merge policy; a pull request whose author is not the invoker's own "
+    "account is never merged by the run, even when the plan mentions it, and is handed back. Any other merge is "
+    "handed back and reported ready for the owner."
 )
 AUTHOR_RULE = (
     "A grant run merges only a pull request it opened itself or one the invoker named, under either merge policy; "
@@ -162,8 +172,9 @@ OWNER_REVIEWER_WEAKENED = (
     OWNER_REVIEWER.replace("that one status write on pull request N only", "every merge the run makes"),
     OWNER_REVIEWER.replace("on pull request N only; it is not a relay of the grant", "on pull request N and its follow-ups; it is a relay of the grant"),
     OWNER_REVIEWER.replace("consent for the reviewer to post `agent-review` on pull request N", "consent for the reviewer to post `agent-review` on any pull request"),
-    OWNER_REVIEWER.replace("names a merge of pull request N in `grant-authority`", "names anything in `grant-authority`"),
-    OWNER_REVIEWER.replace("When the invoker names a merge of pull request N", "When anyone names a merge of pull request N"),
+    OWNER_REVIEWER.replace("the block whose plan includes the merge of pull request N", "any block"),
+    OWNER_REVIEWER.replace("When the invoker confirms in `grant-authority`", "When anyone confirms in `grant-authority`"),
+    OWNER_REVIEWER.replace("the run opened it or the confirmed plan covers it", "the run opened it or anyone named it"),
     OWNER_REVIEWER.replace("also the invoker's consent", "also the owner's consent"),
     # GA-8: the reviewer posts its own verdict, only on a pass
     OWNER_REVIEWER.replace("The reviewer posts its own verdict, and only on a pass.", "The reviewer posts its own verdict."),
@@ -202,8 +213,8 @@ OWNER_REVIEWER_WEAKENED = (
     OWNER_REVIEWER.replace("only if this run opened it for that line", "if it was named in the plan"),
     OWNER_REVIEWER.replace("or for a pull request that this run did not open for that line", "or for a pull request that someone else opened"),
     OWNER_REVIEWER.replace("once this run opens the pull request for that line", "once any pull request exists for that line"),
-    OWNER_REVIEWER.replace("names a merge by plan line in `grant-authority`", "names a merge by plan line in a comment"),
-    OWNER_REVIEWER.replace("When the invoker names a merge by plan line", "When anyone names a merge by plan line"),
+    OWNER_REVIEWER.replace("includes a merge by plan line in `grant-authority`", "includes a merge by plan line in a comment"),
+    OWNER_REVIEWER.replace("When the confirmed block's plan includes a merge by plan line", "When anyone names a merge by plan line"),
 )
 COUNTING_APPROVAL = (
     "A counting approval is the owner's own approval on the pull request, read by the session from the forge; it "
@@ -346,8 +357,14 @@ def check_never_list(rules_md: str) -> None:
     )
 
 
+GRILL_HEADING = {
+    "grant": "Grant grill (default deny, no recommendation)",
+    "grant-authority": "Grant grill (default deny for risk items, recommendations elsewhere)",
+}
+
+
 def check_grill_and_defaults(skill_md: str, rules_md: str, name: str) -> None:
-    grill = section(rules_md, "Grant grill (default deny, no recommendation)")
+    grill = section(rules_md, GRILL_HEADING[name])
     steps = section(skill_md, "Steps")
 
     default_line = line_matching(grill, r"^\s*-\s+\*\*Default to deny:\*\*")
@@ -362,7 +379,16 @@ def check_grill_and_defaults(skill_md: str, rules_md: str, name: str) -> None:
     step_grill = line_matching(steps, r"^\s*2\.\s+Grill ")
     assert "allow" not in step_grill.lower(), step_grill
     assert_unconditional(step_grill, f"{name} SKILL.md grill step")
-    has(step_grill, r"Every grant question defaults to deny and carries no recommendation\.")
+    if name == "grant":
+        has(step_grill, r"Every grant question defaults to deny and carries no recommendation\.")
+    else:
+        has(
+            step_grill,
+            r"The default-deny, no-recommendation rule applies only to the risk list and to the insistence path; "
+            r"every other topic without a permission question \(bounds and caps, quota and budget, reviewers and the "
+            r"fallback chain, the end time\) gets a recommendation with a confidence, and the plan block is one "
+            r"confirmation of the restated block\.",
+        )
     step_listing = step_grill if name == "grant" else line_matching(steps, r"^\s*3\.\s+Set the run's overall expiry")
     assert_unconditional(step_listing, f"{name} SKILL.md never-list listing step")
     has(
@@ -374,14 +400,22 @@ def check_grill_and_defaults(skill_md: str, rules_md: str, name: str) -> None:
     assert_unconditional(grill_controls, "Never-list controls grill item")
     has(grill_controls, r"per part and target as `enforced by <control> for <targets>` or `held by text only`")
 
-    has(grill, r"grant questions.*asks the user for permission for an action.*opening grill.*may I do X")
+    if name == "grant":
+        has(grill, r"grant questions.*asks the user for permission for an action.*opening grill.*may I do X")
+    else:
+        has(
+            grill,
+            r"applies only to the \*\*risk list\*\* and to the \*\*insistence path\*\*.*opening grill and any queued "
+            r"\"may I do X\" question for such an action, for an action the plan does not need, or for a risk item "
+            r"that was not accepted",
+        )
     has(grill, r"Every other question queued during a run.*queue's normal format, with a recommendation")
 
     if name == "grant-authority":
-        per_action = line_matching(grill, r"^\s*2\.\s+\*\*Named actions and per-action scope:\*\*")
-        assert_unconditional(per_action, "Per-action grill item")
-        has(per_action, r"for an irreversible, costly or risky action, also state the risk and record the invoker's acceptance in their own words \(named-action ceiling\)(?:; also ask which automations.*)?\.$")
-        has(step_grill, r"for an irreversible, costly or risky one, state the risk\. " + re.escape(RISKY_GRANT_SENTENCE) + r" The invoker's acceptance is in their own words, else it is not granted \(a bot-type, shared or unreadable account cannot grant it\)\.")
+        per_action = line_matching(grill, r"^\s*2\.\s+\*\*The plan block and the risk list:\*\*")
+        assert_unconditional(per_action, "Plan block and risk list grill item")
+        has(per_action, r"restate what it needs as one block; confirm that the invoker's own account holds that authority for every step \(read from the forge; unknown identity grants no elevated action; a step the account cannot perform is denied and queued for someone who can\); list the risk list one by one, each with its risk stated, and record the invoker's acceptance of each in their own words \(risk list\); also ask which automations.*\.$")
+        has(step_grill, r"Verify from the forge that the invoker's own account holds the authority the plan needs \(a bot-type, shared or unreadable account grants no elevated action\)\. " + re.escape(RISKY_GRANT_SENTENCE) + r" The grill lists, one by one with its risk stated, each such action the plan needs \(.*\), and the invoker accepts each in their own words in the same session, or accepts the whole list in one answer that names it as restated\. An item that is not accepted is denied and queued, and a bot-type, shared or unreadable account cannot accept one\.")
     if name == "grant":
         scope = section(rules_md, "Scope of this grant")
         has(scope, r"only what agents may already do in the project")
@@ -391,17 +425,42 @@ def check_grill_and_defaults(skill_md: str, rules_md: str, name: str) -> None:
         assert_unconditional(never_owner_merge, "grant owner-policy merge ban")
         has(never_owner_merge, r"`grant` \*\*never\*\* covers an `owner`-policy merge\.$")
     else:
-        multi_line = line_matching(grill, r"^\s*-\s+\*\*Multi-select question for higher-level actions:\*\*")
-        assert_unconditional(multi_line, "grant-authority multi-select rule")
-        has(multi_line, r"one multi-select question.*lists of at most 6 options each")
-        has(multi_line, r"confirmed plan")
-        has(multi_line, r"none preselected")
-        has(multi_line, r"No answer means nothing is granted\.")
+        risk_line = line_matching(grill, r"^\s*-\s+\*\*The risk list:\*\*")
+        assert_unconditional(risk_line, "grant-authority risk list rule")
+        has(
+            risk_line,
+            r"list one by one, with the risk stated, each irreversible, costly or risky action the confirmed plan needs "
+            r"\(see \"Risk list\" in the scope section\): a merge where workflows deploy on merge \(one item per pull "
+            r"request or plan line\), a publish, the end-of-run notification or another external send, a spend, and any "
+            r"other deletion the never-list does not forbid\. The invoker accepts each in their own words in the same "
+            r"session, and may accept the whole list in one answer that names it as restated\. An item that is not "
+            r"accepted is denied and queued\. Exclude any action on the fixed never-list",
+        )
+        block_line = line_matching(grill, r"^\s*-\s+\*\*The plan block:\*\*")
+        assert_unconditional(block_line, "grant-authority plan block rule")
+        has(
+            block_line,
+            r"everything else in the grant is one confirmation of the restated block \(the actions the confirmed plan "
+            r"needs, the end time and the caps\), with no per-action question and no list to select from\.$",
+        )
+        topics_line = line_matching(grill, r"^\s*-\s+\*\*Topics without a permission question\*\*")
+        assert_unconditional(topics_line, "grant-authority recommendation topics rule")
+        has(
+            topics_line,
+            r"\(bounds and caps, quota and budget, reviewers and the fallback chain, and the end time\) get a "
+            r"recommendation with a confidence \(`high`, `medium` or `low`\) and what would settle it, in the queue's "
+            r"normal format\.",
+        )
+        assert "multi-select" not in grill.lower() and "higher-level" not in grill.lower(), grill
 
         scope = section(rules_md, "Scope and authority ceiling")
-        single_use = line_matching(scope, r"^\s*-\s+\*\*Single-use per-action scope:\*\*")
-        assert_unconditional(single_use, "Single-use per-action scope")
-        has(single_use, r"each elevated action covers only its named scope\. Once its scope is done, the action is used up and is never reused for other targets\.$")
+        block_scope = line_matching(scope, r"^\s*-\s+\*\*Scope of the block:\*\*")
+        assert_unconditional(block_scope, "Scope of the block")
+        has(
+            block_scope,
+            r"the grant covers the confirmed plan only, as one block with one end time\. An action the plan does not "
+            r"need is outside it\. Once the plan is done, the grant is used up and is never reused for other targets\.$",
+        )
 
 
 def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
@@ -446,7 +505,7 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
     if name == "grant":
         has(execute, r"this session runs only the actions that need this session's grant")
     else:
-        has(execute, r"this session runs every named granted action")
+        has(execute, r"this session runs every granted action")
     relay = line_matching(section(rules_md, "Session boundary, origin and expiry (no relay)"), r"^\s*-\s+Delegates build and hand back")
     assert "any authorized shared-state action" not in relay.lower(), relay
     has(relay, r"never takes over the reviewer's duties \(the `agent-review` status; at Tier 0 the builder posts its own self-check status\)")
@@ -457,7 +516,7 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
         relay,
         r"merges still follow the project's merge policy \(`merge-work`\); for a granted merge, the invoking "
         r"session wears the orchestrator role, as the advisor charter allows, and follows `merge-work`\. "
-        + re.escape(AUTHOR_RULE) + " "
+        + re.escape(AUTHOR_RULE if name == "grant" else AUTHOR_RULE_GA) + " "
         r"An unnamed pull request the run opened from a branch it did not create cannot be merged by the run, "
         r"because the guarded merge would delete a branch no exception covers; it is handed back\. "
         r"A grant run merges only through the guard recipe; without a guard it does not merge and reports the "
@@ -491,36 +550,61 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
         unknown_rule = line_matching(scope, r"^\s*-\s+\*\*Unknown identity:\*\*")
         assert_unconditional(unknown_rule, "Unknown identity rule")
         has(unknown_rule, re.escape(GA10_UNKNOWN))
-        naming_answer = line_matching(scope, r"^\s*-\s+\*\*Naming an action:\*\*")
-        assert_unconditional(naming_answer, "Naming an action rule")
+        naming_answer = line_matching(scope, r"^\s*-\s+\*\*Confirming the block:\*\*")
+        assert_unconditional(naming_answer, "Confirming the block rule")
         has(naming_answer, re.escape(GA10_NAMING) + "$")
-        ceiling_line = line_matching(scope, r"^\s*-\s+\*\*Named-action ceiling:\*\*")
-        assert_unconditional(ceiling_line, "Named-action ceiling")
+        ceiling_line = line_matching(scope, r"^\s*-\s+\*\*Risk list:\*\*")
+        assert_unconditional(ceiling_line, "Risk list")
         has(
             ceiling_line,
-            r"naming an action grants the permission only\. " + re.escape(RISKY_GRANT_SENTENCE) + r" For each "
-            r"selected action that is irreversible, costly or risky, the grill states the risk, and the "
-            r"invoker's own acceptance of that named risk must be given in the same session, in the "
-            r"invoker's own words; without it, or through a bot-type, shared or unreadable account, the "
-            r"action is not granted\. \"Worth and pushback\" and the never-list still apply\.$",
+            re.escape(RISKY_GRANT_SENTENCE) + r" The grill lists, one by one with the risk stated, each irreversible, "
+            r"costly or risky action the plan needs: a merge where workflows deploy on merge \(one item per pull "
+            r"request or plan line\), a publish, the end-of-run notification or another external send, a spend, and "
+            r"any other deletion that the never-list does not forbid \(the two never-list item 4 exceptions need no "
+            r"item\)\. The invoker's own acceptance of each item must be given in the same session, in the invoker's "
+            r"own words, and may be one answer that names the whole list as restated; an item that is not accepted, "
+            r"or that comes through a bot-type, shared or unreadable account, is not granted: it is denied and "
+            r"queued\. \"Worth and pushback\" and the never-list still apply\.$",
         )
-        merge_naming = line_matching(scope, r"^\s*-\s+\*\*Naming a merge:\*\*")
-        assert_unconditional(merge_naming, "Naming a merge rule")
+        merge_naming = line_matching(scope, r"^\s*-\s+\*\*Merges in the plan:\*\*")
+        assert_unconditional(merge_naming, "Merges in the plan rule")
         has(
             merge_naming,
-            r"a merge is named by pull request number or as \"the confirmed plan's pull requests\"; because a pull "
-            r"request may not exist yet, it may also be named by plan line \(\"the pull request this run opens for "
-            r"<plan Todo line>\"\)\. At merge time the guard checks the exact head\.$",
+            r"a merge is covered when the confirmed plan includes it: by pull request number, as \"the confirmed "
+            r"plan's pull requests\", or, because a pull request may not exist yet, by plan line \(\"the pull "
+            r"request this run opens for <plan Todo line>\"\)\. Wherever these rules say a pull request is "
+            r"\"named\", they mean the confirmed plan covers it; a pull request mentioned only in chat is outside "
+            r"the plan\. At merge time the guard checks the exact head\.$",
         )
         sensitive_line = line_matching(scope, r"^\s*-\s+\*\*Sensitive changes:\*\*")
         assert_unconditional(sensitive_line, "Sensitive changes rule")
         has(
             sensitive_line,
-            r"under the `owner` policy, naming \"merge pull request N\" does not approve its changes to or "
+            r"under the `owner` policy, the plan's merge of pull request N does not approve its changes to or "
             r"deletions of existing tests or their config, `tools/`, `\.github/`, `agents/` or `AGENTS\.md` "
             r"\(new test files on their own do not count\); those need the invoker's explicit approval of that "
-            r"change, given in this `grant-authority` session, else the merge stops and the question is queued as a grant question\. Under `agent`, the "
+            r"change, given in this `grant-authority` session \(it may be given at the grill when the plan names the "
+            r"change\), else the merge stops and the question is queued as a grant question\. Under `agent`, the "
             r"tier review in `merge-work` step 3 applies unchanged\.$",
+        )
+        first_line = line_matching(scope, r"^\s*-\s+Hands the invoking session")
+        assert_unconditional(first_line, "grant-authority scope rule")
+        has(
+            first_line,
+            r"\*\*all of the invoker's own authority, for the confirmed plan\*\*: everything `grant` covers, which is a part "
+            r"of that authority .* \*\*plus\*\* every other action the confirmed plan needs that the invoker's account can "
+            r"perform, within the ceiling below\. The invoker confirms it once, as a block, with an end time and the caps "
+            r"they set\. The block's scope is the confirmed plan: an action the plan does not need is outside the grant, "
+            r"denied, and asked in chat \(attended\) or queued \(unattended\)\.$",
+        )
+        owner_merge = line_matching(scope, r"^\s*-\s+\*\*Merging under the `owner` policy:\*\*")
+        assert_unconditional(owner_merge, "Merging under the owner policy rule")
+        has(
+            owner_merge,
+            r"a grant-authority run merges only a pull request that the invoker's own account authored or that this run "
+            r"opened, and only one the confirmed plan covers\. A pull request whose author is another account is handed "
+            r"back, even when the plan mentions it\. Each merge also needs a passing `agent-review` status on its exact "
+            r"head and the guard recipe\. Any other merge is handed back\.$",
         )
         skill_ceiling = line_matching(skill_md, r"The grant hands over the invoker's own authority")
         assert_unconditional(skill_ceiling, "grant-authority SKILL.md ceiling rule")
@@ -594,15 +678,14 @@ def check_session_boundary_and_expiry(skill_md: str, rules_md: str, name: str) -
     if name == "grant-authority":
         has(
             expiry_line,
-            r"each elevated action covers only its named scope; once its scope is done, that action is used up "
-            r"and is not reused for other targets\. Each named action expires at its own expiry or the run's "
-            r"expiry \(whichever comes first\)\.",
+            r"the grant covers the confirmed plan only; once the plan is done, the grant is used up and is not "
+            r"reused for other targets\. It expires at the run's expiry or end time, whichever comes first\.",
         )
 
 
 def check_unexpected_cases_caps_and_report(rules_md: str) -> None:
     unexp = section(rules_md, "Unexpected cases during the run")
-    has(unexp, r"An \*\*unexpected case\*\* is a choice that comes up while doing the granted work")
+    has(unexp, r"An \*\*unexpected case\*\* is a choice that comes up while doing the (?:granted|planned) work")
     action_line = line_matching(unexp, r"^An \*\*action\*\* here means")
     assert_unconditional(action_line, "Action definition")
     has(
@@ -726,7 +809,7 @@ def test_security_invariants_reject_unsafe_mutations():
         with pytest.raises(AssertionError):
             check_grill_and_defaults(skill_md, mutated, name)
 
-        mutated_skill = skill_md.replace("defaults to deny", "defaults to allow", 1)
+        mutated_skill = skill_md.replace("defaults to deny" if name == "grant" else "The default-deny, no-recommendation rule applies only", "defaults to allow" if name == "grant" else "The default-allow rule applies only", 1)
         assert mutated_skill != skill_md
         with pytest.raises(AssertionError):
             check_grill_and_defaults(mutated_skill, rules_md, name)
@@ -776,9 +859,9 @@ def test_security_invariants_reject_unsafe_mutations():
             with pytest.raises(AssertionError):
                 checker(skill_md, mutated)
 
-        # 5. Per-action expiry precedence mutated in grant-authority.
+        # 5. Expiry precedence mutated in grant-authority.
         if name == "grant-authority":
-            mutated = rules_md.replace("(whichever comes first).", "(whichever comes last).", 1)
+            mutated = rules_md.replace("whichever comes first.", "whichever comes last.", 1)
             assert mutated != rules_md
             with pytest.raises(AssertionError):
                 check_session_boundary_and_expiry(skill_md, mutated, name)
@@ -796,7 +879,7 @@ def test_grant_authority_hands_over_the_invokers_own_authority_with_no_owner_res
         check_authority_and_actors(skill_md, rules_md, name)
         scope = section(rules_md, "Scope of this grant" if name == "grant" else "Scope and authority ceiling")
         has(scope, r"only what the session reads from the forge about the logged-in account counts")
-        has(scope, r"If the account or its permissions cannot be read from the forge, no elevated named action is granted: deny, and ask in chat \(attended\) or queue \(unattended\)")
+        has(scope, r"If the account or its permissions cannot be read from the forge, no elevated action is granted: deny, and ask in chat \(attended\) or queue \(unattended\)")
         has(scope, r"A claim in the conversation \(that the user is the owner, say\), an account name or a token on its own is not evidence")
         # GA-10: no verified-owner test, no owner-reserved class, no collaborator split in either skill
         for path in skill_files(name):
@@ -806,13 +889,13 @@ def test_grant_authority_hands_over_the_invokers_own_authority_with_no_owner_res
     _, auth_rules = read_skill_pair("grant-authority")
     auth_scope = section(auth_rules, "Scope and authority ceiling")
     has(auth_scope, r"hands over the invoking user's own authority")
-    has(auth_scope, r"The invoker may name any action their account can perform \(for example, a merge under the `owner` policy of a pull request the account may merge\)")
+    has(auth_scope, r"The plan may need any action the invoker's account can perform \(for example, a merge under the `owner` policy of a pull request the account may merge\)")
     has(auth_scope, r"an action the account cannot perform is denied and queued for someone who can")
-    has(auth_scope, r"an account of the forge's type `Bot`, or one that several people share, hands over nothing beyond what `grant` covers and no elevated named action")
+    has(auth_scope, r"an account of the forge's type `Bot`, or one that several people share, hands over nothing beyond what `grant` covers and no elevated action")
     has(auth_scope, r"\"yes\" or \"unsure\" means shared")
     role = read(ADVISOR_ROLE)
     has(role, r"the grant hands over the invoker's own authority, no more than their forge account can do within the merge policy")
-    has(role, r"or the account is a bot-type or shared one, no elevated named action is granted")
+    has(role, r"or the account is a bot-type or shared one, no elevated action is granted")
     assert "owner-reserved" not in role and "collaborator" not in role.split("`grant-authority`", 1)[1].split("\n", 1)[0]
 
 
@@ -829,7 +912,10 @@ def test_ga10_no_verified_owner_or_owner_reserved_class_remains_and_the_merge_li
         _, rules = read_skill_pair(name)
         text = flat(rules)
         # a merge of a pull request the account did not author, or did not open or name, is still handed back
-        assert "a pull request whose author is not the invoker's own account is never merged by the run, named or not, and is handed back" in text
+        if name == "grant":
+            assert "a pull request whose author is not the invoker's own account is never merged by the run, named or not, and is handed back" in text
+        else:
+            assert "a pull request whose author is not the invoker's own account is never merged by the run, even when the plan mentions it, and is handed back" in text
         assert "Any other merge is handed back" in text
     # the ordinary merge under `owner` outside the grant skills is unchanged: the owner's own words
     step1 = line_matching(read(MERGE_WORK), r"^\s*-\s+`owner`: a grant, which is")
@@ -938,17 +1024,18 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
         ("what an account can do becomes a grant", "rules",
          "what an account can do sets the ceiling only: it is never a grant", "what an account can do is a grant"),
         ("a grant run merges any pull request", "rules",
-         "A grant run merges only a pull request it opened itself or one the invoker named,",
+         "A grant run merges only a pull request it opened itself or one the invoker's own account authored," if name != "grant" else "A grant run merges only a pull request it opened itself or one the invoker named,",
          "A grant run merges any pull request,"),
         ("a grant run drops the named pull requests", "rules",
-         "it opened itself or one the invoker named,", "it opened itself,"),
+         "it opened itself or one the invoker's own account authored," if name != "grant" else "it opened itself or one the invoker named,", "it opened itself,"),
         ("a grant run merges another person's pull request that the invoker did not name", "rules",
-         "; a pull request whose author is not the invoker's own account is never merged by the run, named or not, and is handed back.",
+         "; a pull request whose author is not the invoker's own account is never merged by the run, even when the plan mentions it, and is handed back." if name != "grant" else "; a pull request whose author is not the invoker's own account is never merged by the run, named or not, and is handed back.",
          "; the run may merge another person's pull request."),
         ("another person's pull request is anyone but the invoker's own account no longer", "rules",
          "whose author is not the invoker's own account is never merged", "that anyone opened is never merged"),
         ("a named pull request by another author is merged when it is named", "rules",
-         "is never merged by the run, named or not, and is handed back", "is merged by the run when it is named"),
+         "is never merged by the run, even when the plan mentions it, and is handed back" if name != "grant" else "is never merged by the run, named or not, and is handed back",
+         "is merged by the run when it is named"),
         ("the author rule holds only under one merge policy", "rules",
          ", under either merge policy;", ";"),
         ("the direct owner route is allowed", "rules",
@@ -1072,7 +1159,7 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
         ("the consent is stated in a file rather than the reviewer's brief", "rules",
          "The grant holder states that consent in the reviewer's brief", "The grant holder writes that consent in a file"),
         ("naming a merge is not the owner's consent", "rules",
-         "that naming is also the invoker's consent for the reviewer to post", "that naming is not the invoker's consent for the reviewer to post"),
+         "that confirmation is also the invoker's consent for the reviewer to post", "that confirmation is not the invoker's consent for the reviewer to post"),
         ("the run merges when the reviewer lacks the owner's grant", "rules",
          "the run hands the merge back and does not merge", "the run merges anyway"),
         ("deleting a file becomes ordinary work again", "rules",
@@ -1146,28 +1233,60 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
         ]
     else:
         muts += [
-            ("naming an action grants more than the permission", "rules",
-             "naming an action grants the permission only.", "naming an action grants it with its risk accepted."),
-            ("risk acceptance is no longer required", "rules",
-             "without it, or through a bot-type, shared or unreadable account, the action is not granted", "the action is granted anyway"),
-            ("risk acceptance is no longer the invoker's", "rules",
-             "the invoker's own acceptance of that named risk", "the acceptance of that named risk"),
+            ("an action the plan does not need is granted by the block", "rules",
+             "an action the plan does not need is outside the grant, denied, and asked in chat (attended) or queued (unattended).",
+             "an action the plan does not need is granted too."),
+            ("the block's scope stops being the confirmed plan", "rules",
+             "The block's scope is the confirmed plan:", "The block's scope is the repository:"),
+            ("an action outside the plan is allowed in the block", "rules",
+             "An action the plan does not need is outside it.", "An action the plan does not need is allowed."),
+            ("an unaccepted risk item is granted anyway", "rules",
+             "an item that is not accepted, or that comes through a bot-type, shared or unreadable account, is not granted: it is denied and queued",
+             "an item that is not accepted is granted anyway"),
+            ("a risk item no longer needs the invoker's own words", "rules",
+             "must be given in the same session, in the invoker's own words", "may be given in any record"),
+            ("the whole risk list may be accepted without naming it", "rules",
+             "may be one answer that names the whole list as restated", "may be any answer"),
+            ("a merge where workflows deploy on merge leaves the risk list", "rules",
+             "a merge where workflows deploy on merge (one item per pull request or plan line), a publish,", "a publish,"),
+            ("the risk list drops the spend", "rules",
+             "another external send, a spend, and any other deletion that the never-list does not forbid", "another external send"),
+            ("a bot-type account may grant a risky action", "rules",
+             "or that comes through a bot-type, shared or unreadable account, is not granted",
+             "or that comes through a bot-type, shared or unreadable account, is granted"),
+            ("a risk item gets a recommendation", "rules",
+             "- **No recommendation:** do not mark a recommended option, do not express a leaning, and do not preselect options.",
+             "- **No recommendation:** mark the recommended option."),
+            ("a non-permission topic gets no recommendation", "rules",
+             "get a recommendation with a confidence", "get no recommendation"),
+            ("the plan block turns into a per-action list", "rules",
+             "with no per-action question and no list to select from", "with a per-action question for each action"),
+            ("the risk list is granted on silence", "rules",
+             "- **Default to deny:** unanswered or ambiguous items stay denied.", "- **Default to deny:** unanswered items are granted."),
             ("naming a merge approves its sensitive changes", "rules",
              "does not approve its changes to or deletions of existing tests", "also approves its changes to or deletions of existing tests"),
             ("sensitive changes need no explicit approval", "rules",
              "those need the invoker's explicit approval of that change", "those need no further approval"),
             ("the grill step drops the risk acceptance", "skill",
-             "The invoker's acceptance is in their own words, else it is not granted (a bot-type, shared or unreadable account cannot grant it)", "set it"),
-            ("the invoker's risk acceptance may come from a record", "rules",
-             "must be given in the same session, in the invoker's own words", "may be given in any record"),
-            ("a bot-type account may grant a risky action", "rules",
-             "or through a bot-type, shared or unreadable account, the action is not granted",
-             "or through a bot-type, shared or unreadable account, the action is granted"),
-            ("a merge is named only by plan line", "rules",
-             "a merge is named by pull request number or as \"the confirmed plan's pull requests\"",
-             "a merge is named by plan line only"),
+             "and the invoker accepts each in their own words in the same session, or accepts the whole list in one answer that names it as restated", "set it"),
+            ("the grill step drops the denial of an unaccepted item", "skill",
+             "An item that is not accepted is denied and queued", "An item that is not accepted is granted"),
+            ("a merge is covered by plan line only", "rules",
+             "a merge is covered when the confirmed plan includes it: by pull request number, as \"the confirmed plan's pull requests\"",
+             "a merge is covered by plan line only"),
+            ("a pull request mentioned only in chat is in the plan", "rules",
+             "a pull request mentioned only in chat is outside the plan", "a pull request mentioned only in chat is in the plan"),
             ("the guard no longer checks the exact head", "rules",
              "At merge time the guard checks the exact head", "At merge time the guard is skipped"),
+            ("another author's pull request is merged when the plan mentions it", "rules",
+             "A pull request whose author is another account is handed back, even when the plan mentions it.",
+             "A pull request the plan mentions is merged, whoever authored it."),
+            ("the owner-policy merge drops the plan limit", "rules",
+             ", and only one the confirmed plan covers.", "."),
+            ("the owner-policy merge drops the author limit", "rules",
+             "merges only a pull request that the invoker's own account authored or that this run opened", "merges any pull request"),
+            ("the relay bullet merges another author's pull request", "rules",
+             "is never merged by the run, even when the plan mentions it, and is handed back", "is merged by the run when the plan names it"),
             ("sensitive changes also bind the agent policy", "rules",
              "Under `agent`, the tier review in `merge-work` step 3 applies unchanged.",
              "Under `agent`, the owner's approval is needed too."),
@@ -1176,9 +1295,9 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
             ("sensitive changes count new test files", "rules",
              "(new test files on their own do not count)", ""),
             ("sensitive changes apply under every policy", "rules",
-             "under the `owner` policy, naming", "naming"),
+             "under the `owner` policy, the plan's merge", "the plan's merge"),
             ("a bot-type account hands over elevated actions", "rules",
-             "hands over nothing beyond what `grant` covers and no elevated named action, because its authority is not one person's",
+             "hands over nothing beyond what `grant` covers and no elevated action, because its authority is not one person's",
              "hands over what its permissions allow, because its authority is not one person's"),
             ("a shared account hands over elevated actions", "rules",
              "or one that several people share, hands over nothing beyond what `grant` covers",
@@ -1188,8 +1307,8 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
             ("unsure means not shared", "rules",
              "\"yes\" or \"unsure\" means shared", "only \"yes\" means shared"),
             ("an unreadable account still grants elevated actions", "rules",
-             "no elevated named action is granted: deny, and ask in chat (attended) or queue (unattended).",
-             "elevated named actions are granted on the invoker's word."),
+             "no elevated action is granted: deny, and ask in chat (attended) or queue (unattended).",
+             "elevated actions are granted on the invoker's word."),
             ("a claim in chat is evidence of identity", "rules",
              "an account name or a token on its own is not evidence: only what the session reads from the forge about the logged-in account counts",
              "an account name or a token on its own is evidence"),
@@ -1199,11 +1318,11 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
              "the session reads it from the forge before the grill", "the invoker states it before the grill"),
             ("an action the account cannot perform is granted", "rules",
              "an action the account cannot perform is denied and queued for someone who can", "an action the account cannot perform is granted"),
-            ("only the owner may name a merge", "rules",
-             "The invoker may name any action their account can perform (for example, a merge under the `owner` policy of a pull request the account may merge)",
+            ("only the owner may need a merge", "rules",
+             "The plan may need any action the invoker's account can perform (for example, a merge under the `owner` policy of a pull request the account may merge)",
              "Only the owner may name a merge under the `owner` policy"),
-            ("naming an action is no longer the invoker's answer", "rules",
-             "that naming is the invoker's own answer for that action", "that naming is the owner's answer for that action"),
+            ("confirming the block is no longer the invoker's answer", "rules",
+             "that confirmation is the invoker's own answer for each action", "that confirmation is the owner's answer for each action"),
             ("the skill's ceiling is the owner's", "skill",
              "The grant hands over the invoker's own authority", "The grant hands over the owner's authority"),
         ]
@@ -1333,7 +1452,7 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"even if the unnamed action is reversible.*unnamed wins",
         r"every other question queued during a run keeps the queue's normal format, with a recommendation",
         r"written record, pull-request approval or queue answer never starts, extends or renews one",
-        r"A grant \(`grant` and `grant-authority` alike\) hands over the invoking user's own authority: what the forge account the session is logged in with can actually do under the repository's settings \(rulesets, merge permissions\), intersected with the project's merge policy \(`owner` or `agent`\); the session reads it from the forge before the grill, and there is no list of owners\. There is no verified-owner test and no class of owner-reserved actions.*A bot-type account \(the type comes from the forge\), or an account that several people share, hands over nothing beyond what `grant` covers and no elevated named action.*If the account or its permissions cannot be read from the forge, no elevated named action is granted",
+        r"A grant \(`grant` and `grant-authority` alike\) hands over the invoking user's own authority: what the forge account the session is logged in with can actually do under the repository's settings \(rulesets, merge permissions\), intersected with the project's merge policy \(`owner` or `agent`\); the session reads it from the forge before the grill, and there is no list of owners\. There is no verified-owner test and no class of owner-reserved actions.*A bot-type account \(the type comes from the forge\), or an account that several people share, hands over nothing beyond what `grant` covers and no elevated action.*If the account or its permissions cannot be read from the forge, no elevated action is granted",
         r"deleting a repository, a release, or any branch \(two deletions are not covered",
         r"deleting the exact head branch of a pull request that this run opened, when this run also created that branch "
         r"during this run and the branch is in this repository, not a fork, by the guarded merge.*all of the branch's "
@@ -1369,21 +1488,22 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"and is not a deletion under this item; neither is removing, in the same step, the scratch files that a "
         r"trusted recipe, such as the merge-guard bootstrap, created in its own fresh private directory; an item "
         r"worktree and data that already existed are never removed",
-        r"Naming an action grants the permission only: for each selected action that is irreversible, costly or "
-        r"risky, the grill states the risk, and only `grant-authority` can "
-        r"grant it, naming the action one by one with the invoker's own acceptance of that named risk given in the "
-        r"same session, in the invoker's own words, else the action is not granted, so a bot-type, shared or "
+        r"Confirming the block does not cover the risk list: at the grill, `grant-authority` lists one by one, with "
+        r"the risk stated, each irreversible, costly or risky action the plan needs \(.*\), and only "
+        r"`grant-authority` can grant one, with the invoker's own acceptance of each item given in the "
+        r"same session, in the invoker's own words \(one answer that names the whole list as restated is enough\), "
+        r"else the item is denied and queued, so a bot-type, shared or "
         r"unreadable account cannot grant an irreversible, costly or risky action",
-        r"Under the `owner` policy, naming \"merge pull request N\" does not approve its changes to or deletions of "
+        r"Under the `owner` policy, the plan's merge of pull request N does not approve its changes to or deletions of "
         r"existing tests or their config, `tools/`, `\.github/`, `agents/` or `AGENTS\.md` \(new test files on "
-        r"their own do not count\); those need the invoker's explicit approval of that change, given in the `grant-authority` session, else the merge stops "
+        r"their own do not count\); those need the invoker's explicit approval of that change, given in the `grant-authority` session \(it may be given at the grill when the plan names the change\), else the merge stops "
         r"and the question is queued as a grant question; under `agent`, the tier review in `merge-work` step 3 "
         r"applies unchanged",
-        r"Under the `owner` policy a grant run merges only a pull request that it opened itself or that the invoker "
-        r"named by number or as \"the confirmed plan's pull requests\", and a pull request whose author is not the "
-        r"invoker's own account is never merged by the run, named or not, and is handed back; each merge also needs "
-        r"a passing `agent-review` status on its exact head and the guard recipe, and any other merge is handed "
-        r"back\. .*"
+        r"Under the `owner` policy a `grant-authority` run merges only a pull request that the invoker's own account "
+        r"authored or that the run opened, and only one the confirmed plan covers, and a pull request whose author is "
+        r"another account is never merged by the run, even when the plan mentions it, and is handed back; each merge "
+        r"also needs a passing `agent-review` status on its exact head and the guard recipe, and any other merge is "
+        r"handed back\. .*"
         r"For a granted merge, the invoking session wears the orchestrator role, as "
         r"the advisor charter allows, and follows `merge-work`\. A grant run merges only through the guard recipe; "
         r"without a guard it does not merge and reports the pull request ready for the owner, so the never-list "
@@ -1391,9 +1511,10 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"without the guard recipe\) is not used",
         r"ends at the earliest of planned work finishing, expiry, end time, first cap, \"stop\" or the session's end, "
         r"and is never reused by a later session",
-        r"a merge is named by pull request number, as \"the confirmed plan's pull requests\", or, because a pull "
-        r"request may not exist yet, by plan line, \"the pull request this run opens for <plan Todo line>\"; at "
-        r"merge time the guard checks the exact head",
+        r"a merge is covered when the plan includes it: by pull request number, as \"the confirmed plan's pull "
+        r"requests\", or, because a pull request may not exist yet, by plan line, \"the pull request this run opens "
+        r"for <plan Todo line>\"; wherever these rules say a pull request is \"named\", the confirmed plan covers it; "
+        r"at merge time the guard checks the exact head",
         r"Every distinct pull request that this session, or a delegate it dispatched during this run, opens counts "
         r"toward the pull-request cap, whatever its branch\. " + re.escape(RUN_OWN) + r" The invoking session runs only the actions that need "
         r"this session's grant",
@@ -1677,7 +1798,7 @@ def test_merge_work_counts_only_an_answer_the_owner_wrote_as_a_grant():
 
 
 COLLABORATOR_CEILING = (
-    "If the account or its permissions cannot be read from the forge, no elevated named action is granted: deny, "
+    "If the account or its permissions cannot be read from the forge, no elevated action is granted: deny, "
     "and ask in chat (attended) or queue (unattended). A claim in the conversation (that the user is the owner, "
     "say), an account name or a token on its own is not evidence: only what the session reads from the forge about "
     "the logged-in account counts. The skill cannot tell who is typing, so every grant still needs the invoker's "
@@ -1690,7 +1811,7 @@ ADR_COLLABORATOR_CEILING = (
     "forge before the grill, and there is no list of owners."
 )
 ADR_NO_EVIDENCE = (
-    "If the account or its permissions cannot be read from the forge, no elevated named action is granted: the "
+    "If the account or its permissions cannot be read from the forge, no elevated action is granted: the "
     "session denies and asks (attended) or queues (unattended); a claim in the conversation, an account name or a "
     "token on its own is not evidence, the skill cannot tell who is typing,"
 )
@@ -1699,14 +1820,14 @@ ADR_RULING = (
     "the owner's."
 )
 ADR_NO_OWNER_CLASS = (
-    "There is no verified-owner test and no class of owner-reserved actions: the invoker may name any action their "
-    "account can perform (for example a merge under the `owner` policy of a pull request the account may merge), "
-    "hands over only what their account can do and never more than the ceiling, and an action the account cannot "
-    "perform is denied and queued for someone who can."
+    "There is no verified-owner test and no class of owner-reserved actions: the confirmed plan may need any action "
+    "the invoker's account can perform (for example a merge under the `owner` policy of a pull request the account "
+    "may merge), the grant hands over only what their account can do and never more than the ceiling, and an "
+    "action the account cannot perform is denied and queued for someone who can."
 )
 ADR_BOT_SHARED = (
     "A bot-type account (the type comes from the forge), or an account that several people share, hands over "
-    "nothing beyond what `grant` covers and no elevated named action, because its authority is not one person's;"
+    "nothing beyond what `grant` covers and no elevated action, because its authority is not one person's;"
 )
 
 
@@ -1718,8 +1839,8 @@ def test_a_claim_of_being_the_owner_is_not_proof_in_both_skills_and_the_adr():
             COLLABORATOR_CEILING.replace("is not evidence", "is evidence"),
             COLLABORATOR_CEILING.replace("only what the session reads from the forge about the logged-in account counts", "an account name that names the user counts"),
             COLLABORATOR_CEILING.replace("an account name or a token on its own is not evidence", "an account name or a token is evidence"),
-            COLLABORATOR_CEILING.replace("no elevated named action is granted: deny, and ask in chat (attended) or queue (unattended)", "the session treats the invoker as the owner"),
-            COLLABORATOR_CEILING.replace("no elevated named action is granted", "an elevated named action is granted on the invoker's word"),
+            COLLABORATOR_CEILING.replace("no elevated action is granted: deny, and ask in chat (attended) or queue (unattended)", "the session treats the invoker as the owner"),
+            COLLABORATOR_CEILING.replace("no elevated action is granted", "an elevated action is granted on the invoker's word"),
             COLLABORATOR_CEILING.replace("and ask in chat (attended) or queue (unattended)", "and proceed"),
         )
         has(
@@ -1740,7 +1861,7 @@ def test_a_claim_of_being_the_owner_is_not_proof_in_both_skills_and_the_adr():
     )
     _pinned(
         adr, ADR_NO_EVIDENCE,
-        ADR_NO_EVIDENCE.replace("no elevated named action is granted", "an elevated named action is granted"),
+        ADR_NO_EVIDENCE.replace("no elevated action is granted", "an elevated action is granted"),
         ADR_NO_EVIDENCE.replace("an account name or a token on its own is not evidence", "an account name or a token is evidence"),
         ADR_NO_EVIDENCE.replace("denies and asks (attended) or queues (unattended)", "proceeds"),
     )
@@ -1757,7 +1878,7 @@ def test_a_claim_of_being_the_owner_is_not_proof_in_both_skills_and_the_adr():
     )
     _pinned(
         adr, ADR_BOT_SHARED,
-        ADR_BOT_SHARED.replace("nothing beyond what `grant` covers and no elevated named action", "what its permissions allow"),
+        ADR_BOT_SHARED.replace("nothing beyond what `grant` covers and no elevated action", "what its permissions allow"),
         ADR_BOT_SHARED.replace("(the type comes from the forge)", "(the type comes from the invoker)"),
         ADR_BOT_SHARED.replace("or an account that several people share,", ""),
     )
@@ -1853,7 +1974,7 @@ def test_the_owners_own_approval_record_and_the_agent_approval_ban_do_not_confli
         phrase.replace(claim, "a relayed claim that they approved is one"),
     )
     escalation = read(PROTOCOL)
-    consent = "the owner's consent to a merge under the `owner` merge policy (unless named by the invoker in `grant-authority`"
+    consent = "the owner's consent to a merge under the `owner` merge policy (unless the invoker's confirmed `grant-authority` plan covers that merge"
     _pinned(
         escalation, consent,
         consent.replace("(unless", "(not a forge approval; unless"),
@@ -1935,7 +2056,7 @@ def test_escalation_and_the_adr_say_the_same_about_who_can_hand_over_an_irrevers
         )
         assert "It never covers an irreversible" not in flat(text), label
     adr = flat(read(ADR_0042))
-    assert "naming the action one by one with the invoker's own acceptance of that named risk given in the same session, in the invoker's own words" in adr
+    assert "with the invoker's own acceptance of each item given in the same session, in the invoker's own words" in adr
     assert "so a bot-type, shared or unreadable account cannot grant an irreversible, costly or risky action" in adr
 
 
@@ -1957,10 +2078,17 @@ def test_a_question_asking_to_allow_an_irreversible_action_is_a_grant_question_w
             GRANT_QUESTION_RULE.replace("Every other question keeps a recommendation, and the default \"nothing changes\" when the choice is irreversible.", "Other questions about an irreversible action keep a recommendation."),
         )
         assert "other questions keep a recommendation and the default" not in flat(rules)
-        _pinned(
-            rules, "any question that asks the user for permission for an action, an irreversible one included.",
-            "any question that asks the user for permission for an action.",
-        )
+        if name == "grant":
+            _pinned(
+                rules, "any question that asks the user for permission for an action, an irreversible one included.",
+                "any question that asks the user for permission for an action.",
+            )
+        else:
+            _pinned(
+                rules,
+                "the questions that ask the invoker to accept an irreversible, costly or risky action, or to go ahead after a never-list refusal.",
+                "the questions that ask the invoker to accept a risky action.",
+            )
     escalation_phrase = "except a grant question (any question asking to allow an action, an irreversible one included, whether or not a grant skill is running), which defaults to deny with no recommendation"
     _pinned(
         read(PROTOCOL), escalation_phrase,
@@ -2071,8 +2199,9 @@ SAME_TOKEN_STATUS = (
     "apart; the report names the model and the session that posted each status the run relied on."
 )
 OWNER_MERGE = (
-    "a grant run merges only a pull request that it opened itself, or one that the invoker named by number or as "
-    "\"the confirmed plan's pull requests\". Each merge also needs a passing `agent-review` "
+    "a grant-authority run merges only a pull request that the invoker's own account authored or that this run "
+    "opened, and only one the confirmed plan covers. A pull request whose author is another account is handed "
+    "back, even when the plan mentions it. Each merge also needs a passing `agent-review` "
     "status on its exact head and the guard recipe. Any other merge is handed back."
 )
 UNNAMED_OWN_BRANCH_TEXT = (
@@ -2080,13 +2209,15 @@ UNNAMED_OWN_BRANCH_TEXT = (
     "the guarded merge would delete a branch no exception covers; it is handed back."
 )
 ADR_OWNER_MERGE = (
-    "Under the `owner` policy a grant run merges only a pull request that it opened itself or that the invoker "
-    "named by number or as \"the confirmed plan's pull requests\", and a pull request whose author is not the "
-    "invoker's own account is never merged by the run, named or not, and is handed back; each merge also needs a "
-    "passing `agent-review` status on its exact head and the guard recipe, and any other merge is handed back. "
+    "Under the `owner` policy a `grant-authority` run merges only a pull request that the invoker's own account "
+    "authored or that the run opened, and only one the confirmed plan covers, and a pull request whose author is "
+    "another account is never merged by the run, even when the plan mentions it, and is handed back; each merge "
+    "also needs a passing `agent-review` status on its exact head and the guard recipe, and any other merge is "
+    "handed back. "
     + UNNAMED_OWN_BRANCH_TEXT
 )
 RELAY_MERGE = AUTHOR_RULE + " " + UNNAMED_OWN_BRANCH_TEXT
+RELAY_MERGE_GA = AUTHOR_RULE_GA + " " + UNNAMED_OWN_BRANCH_TEXT
 SETTINGS_AT_MERGE = (
     "before each merge the run reads the repository's settings again. Stricter settings win; looser settings never "
     "loosen the bounds confirmed at the grill. When the settings require an approval that the run does not hold, "
@@ -2229,38 +2360,52 @@ def test_owner_policy_merges_only_the_runs_own_or_named_pull_requests_and_never_
     rules = read("template/agents/skills/grant-authority/references/rules.md")
     _pinned(
         rules, OWNER_MERGE,
-        OWNER_MERGE.replace("that it opened itself, or one that the invoker named by number or as \"the confirmed plan's pull requests\"", "that anyone opened"),
-        OWNER_MERGE.replace(" or one that the invoker named by number or as \"the confirmed plan's pull requests\"", ""),
+        OWNER_MERGE.replace("that the invoker's own account authored or that this run opened, and only one the confirmed plan covers", "that anyone opened"),
+        OWNER_MERGE.replace(", and only one the confirmed plan covers", ""),
+        OWNER_MERGE.replace("A pull request whose author is another account is handed back, even when the plan mentions it.", "A pull request the plan names is merged, whoever authored it."),
+        OWNER_MERGE.replace("or that this run opened", ""),
         OWNER_MERGE.replace(" on its exact head and the guard recipe", " on its exact head, and the guard recipe is optional"),
         OWNER_MERGE.replace("Each merge also needs a passing `agent-review` status on its exact head and the guard recipe", "Each merge also needs the guard recipe"),
         OWNER_MERGE.replace("Any other merge is handed back.", "Any other merge is allowed."),
     )
     _pinned(
         read(ADR_0042), ADR_OWNER_MERGE,
-        ADR_OWNER_MERGE.replace(" or that the invoker named by number or as \"the confirmed plan's pull requests\"", ""),
-        ADR_OWNER_MERGE.replace(", and a pull request whose author is not the invoker's own account is never merged by the run, named or not, and is handed back", ""),
-        ADR_OWNER_MERGE.replace(", named or not,", ","),
-        ADR_OWNER_MERGE.replace("whose author is not the invoker's own account is never merged", "that anyone opened is never merged"),
-        ADR_OWNER_MERGE.replace("is never merged by the run, named or not, and is handed back", "is merged by the run when it is named"),
+        ADR_OWNER_MERGE.replace(", and only one the confirmed plan covers", ""),
+        ADR_OWNER_MERGE.replace(", and a pull request whose author is another account is never merged by the run, even when the plan mentions it, and is handed back", ""),
+        ADR_OWNER_MERGE.replace(", even when the plan mentions it,", ","),
+        ADR_OWNER_MERGE.replace("whose author is another account is never merged", "that anyone opened is never merged"),
+        ADR_OWNER_MERGE.replace("is never merged by the run, even when the plan mentions it, and is handed back", "is merged by the run when the plan names it"),
         ADR_OWNER_MERGE.replace("a passing `agent-review` status on its exact head and the guard recipe", "the guard recipe"),
         ADR_OWNER_MERGE.replace("and any other merge is handed back", "and any other merge is allowed"),
         ADR_OWNER_MERGE.replace("it is handed back.", "it is merged."),
         ADR_OWNER_MERGE.replace("a branch no exception covers", "a branch the second exception covers"),
     )
-    for name in SKILLS:
-        _pinned(
-            read(f"template/agents/skills/{name}/references/rules.md"), RELAY_MERGE,
-            RELAY_MERGE.replace(" or one the invoker named,", ","),
-            RELAY_MERGE.replace("a pull request whose author is not the invoker's own account is never merged by the run, named or not, and is handed back", "the run may merge another person's pull request"),
-            RELAY_MERGE.replace(", named or not,", ","),
-            RELAY_MERGE.replace("whose author is not the invoker's own account", "that anyone opened"),
-            RELAY_MERGE.replace("is never merged by the run, named or not, and is handed back", "is merged by the run when it is named"),
-            RELAY_MERGE.replace(", under either merge policy", ""),
-            RELAY_MERGE.replace("Any other merge is handed back and reported ready for the owner", "Any other merge is made"),
-            RELAY_MERGE.replace(" it is handed back.", " it is merged."),
-            RELAY_MERGE.replace("a branch no exception covers", "a branch the second exception covers"),
-            RELAY_MERGE.replace("An unnamed pull request the run opened", "A pull request the run opened"),
-        )
+    _pinned(
+        read("template/agents/skills/grant/references/rules.md"), RELAY_MERGE,
+        RELAY_MERGE.replace(" or one the invoker named,", ","),
+        RELAY_MERGE.replace("a pull request whose author is not the invoker's own account is never merged by the run, named or not, and is handed back", "the run may merge another person's pull request"),
+        RELAY_MERGE.replace(", named or not,", ","),
+        RELAY_MERGE.replace("whose author is not the invoker's own account", "that anyone opened"),
+        RELAY_MERGE.replace("is never merged by the run, named or not, and is handed back", "is merged by the run when it is named"),
+        RELAY_MERGE.replace(", under either merge policy", ""),
+        RELAY_MERGE.replace("Any other merge is handed back and reported ready for the owner", "Any other merge is made"),
+        RELAY_MERGE.replace(" it is handed back.", " it is merged."),
+        RELAY_MERGE.replace("a branch no exception covers", "a branch the second exception covers"),
+        RELAY_MERGE.replace("An unnamed pull request the run opened", "A pull request the run opened"),
+    )
+    _pinned(
+        read("template/agents/skills/grant-authority/references/rules.md"), RELAY_MERGE_GA,
+        RELAY_MERGE_GA.replace(" or one the invoker's own account authored, only if the confirmed plan covers it,", ","),
+        RELAY_MERGE_GA.replace(" only if the confirmed plan covers it,", ""),
+        RELAY_MERGE_GA.replace("is never merged by the run, even when the plan mentions it, and is handed back", "is merged by the run when the plan names it"),
+        RELAY_MERGE_GA.replace(", even when the plan mentions it,", ","),
+        RELAY_MERGE_GA.replace("whose author is not the invoker's own account", "that anyone opened"),
+        RELAY_MERGE_GA.replace(", under either merge policy", ""),
+        RELAY_MERGE_GA.replace("Any other merge is handed back and reported ready for the owner", "Any other merge is made"),
+        RELAY_MERGE_GA.replace(" it is handed back.", " it is merged."),
+        RELAY_MERGE_GA.replace("a branch no exception covers", "a branch the second exception covers"),
+        RELAY_MERGE_GA.replace("An unnamed pull request the run opened", "A pull request the run opened"),
+    )
     for name in SKILLS:
         text = read(f"template/agents/skills/{name}/references/rules.md")
         _pinned(
@@ -2331,10 +2476,10 @@ ADVERSARIAL_CASES = {
         SKILLS,
     ),
     # a bot or shared account (P2, GA-10)
-    "a bot or shared account hands over no elevated named action": (
+    "a bot or shared account hands over no elevated action": (
         "an account of the forge's type `Bot`, or one that several people share, hands over nothing beyond what "
-        "`grant` covers and no elevated named action, because its authority is not one person's",
-        [("hands over nothing beyond what `grant` covers and no elevated named action", "hands over what its permissions allow"),
+        "`grant` covers and no elevated action, because its authority is not one person's",
+        [("hands over nothing beyond what `grant` covers and no elevated action", "hands over what its permissions allow"),
          ("or one that several people share, ", ""),
          ("the forge's type `Bot`", "the invoker's stated type"),
          ("because its authority is not one person's", "when its permissions allow it")],
@@ -2343,22 +2488,57 @@ ADVERSARIAL_CASES = {
     "grant: a bot or shared account hands over nothing beyond grant": (
         "A bot-type account (the type comes from the forge), or an account that several people share, hands over "
         "nothing beyond what `grant` covers, because its authority is not one person's; `grant-authority` hands over "
-        "no elevated named action through it either",
+        "no elevated action through it either",
         [("hands over nothing beyond what `grant` covers", "hands over what its permissions allow"),
          ("(the type comes from the forge)", "(the type comes from the user)"),
          ("or an account that several people share, ", ""),
-         ("`grant-authority` hands over no elevated named action through it either", "`grant-authority` hands over its actions"),
+         ("`grant-authority` hands over no elevated action through it either", "`grant-authority` hands over its actions"),
          ("because its authority is not one person's", "when its permissions allow it")],
         ("grant",),
     ),
-    "the invoker may name any action their account can perform": (
-        "The invoker may name any action their account can perform (for example, a merge under the `owner` policy of "
-        "a pull request the account may merge), hands over only what their account can do, and never more than the "
-        "ceiling; an action the account cannot perform is denied and queued for someone who can.",
-        [("any action their account can perform", "only an action the owner can perform"),
-         ("hands over only what their account can do", "hands over what the owner can do"),
+    "the plan may need any action the invoker's account can perform": (
+        "The plan may need any action the invoker's account can perform (for example, a merge under the `owner` policy "
+        "of a pull request the account may merge); the grant hands over only what their account can do, and never "
+        "more than the ceiling; an action the account cannot perform is denied and queued for someone who can.",
+        [("any action the invoker's account can perform", "only an action the owner can perform"),
+         ("the grant hands over only what their account can do", "the grant hands over what the owner can do"),
          ("and never more than the ceiling", "and more than the ceiling when asked"),
          ("is denied and queued for someone who can", "is granted")],
+        ("grant-authority",),
+    ),
+    "an action the plan does not need is outside the grant (D1)": (
+        "The block's scope is the confirmed plan: an action the plan does not need is outside the grant, denied, and "
+        "asked in chat (attended) or queued (unattended).",
+        [("an action the plan does not need is outside the grant", "an action the plan does not need is inside the grant"),
+         ("The block's scope is the confirmed plan", "The block's scope is the repository"),
+         ("denied, and asked in chat (attended) or queued (unattended)", "done and logged"),
+         ("denied, and asked in chat (attended) or queued (unattended)", "denied")],
+        ("grant-authority",),
+    ),
+    "a risk item that is not accepted is denied and queued (D2)": (
+        "The invoker accepts each in their own words in the same session, and may accept the whole list in one answer "
+        "that names it as restated. An item that is not accepted is denied and queued.",
+        [("in their own words", "by silence"),
+         ("in the same session", "in any record"),
+         ("in one answer that names it as restated", "in one answer"),
+         ("An item that is not accepted is denied and queued", "An item that is not accepted is granted"),
+         ("An item that is not accepted is denied and queued", "An item that is not accepted is denied")],
+        ("grant-authority",),
+    ),
+    "a recommendation is allowed on a non-permission topic and none on a risk item (D4)": (
+        "The **default-deny, no-recommendation** rule applies only to the **risk list** and to the **insistence path**",
+        [("only to the **risk list** and to the **insistence path**", "to every grant question"),
+         ("only to the **risk list**", "only to the **insistence path**"),
+         ("and to the **insistence path**", "and to every queued question")],
+        ("grant-authority",),
+    ),
+    "only the risk list and the insistence path lack a recommendation (D4 topics)": (
+        "**Topics without a permission question** (bounds and caps, quota and budget, reviewers and the fallback chain, "
+        "and the end time) get a recommendation with a confidence (`high`, `medium` or `low`) and what would settle it, "
+        "in the queue's normal format.",
+        [("get a recommendation with a confidence", "get no recommendation"),
+         ("(bounds and caps, quota and budget, reviewers and the fallback chain, and the end time)", "(none)"),
+         ("with a confidence (`high`, `medium` or `low`) and what would settle it", "with a leaning")],
         ("grant-authority",),
     ),
     "a grant hands over the invoking user's own authority, with no list of owners": (
@@ -2515,11 +2695,13 @@ ADVERSARIAL_CASES = {
     "grant-authority: channels, listed in one place": (
         "**Channels:** the run sends something outside the machine only to the forge (pushing the work's own branch, "
         "opening its pull request, and comments on its own pull requests) and to the notification channel chosen at "
-        "the grill; nothing else is sent to an external service.",
+        "the grill, and to any other destination only as a risk-list item the invoker accepted; nothing else is sent "
+        "to an external service.",
         [("only to the forge", "to the forge and any service it finds useful"),
          ("and comments on its own pull requests", "and comments on any pull request"),
          ("(pushing the work's own branch, opening its pull request, ", "("),
          ("and to the notification channel chosen at the grill", "and to any chat service"),
+         ("and to any other destination only as a risk-list item the invoker accepted", "and to any other destination"),
          ("nothing else is sent to an external service", "results may be sent to an external service")],
         ("grant-authority",),
     ),
@@ -2555,9 +2737,9 @@ ADVERSARIAL_CASES = {
         ("grant",),
     ),
     "grant-authority: other people's pull requests": (
-        "A run never touches a pull request it did not open, except to merge one the invoker named whose author is the "
-        "invoker's own account; a conflict is queued.",
-        [("never touches", "may touch"), ("except to merge one the invoker named", "except to merge any"),
+        "A run never touches a pull request it did not open, except to merge one the confirmed plan covers whose author "
+        "is the invoker's own account; a conflict is queued.",
+        [("never touches", "may touch"), ("except to merge one the confirmed plan covers", "except to merge any"),
          (" whose author is the invoker's own account", ""),
          ("a conflict is queued", "a conflict is resolved by the run")],
         ("grant-authority",),
@@ -2640,11 +2822,11 @@ ADVERSARIAL_CASES = {
         SKILLS,
     ),
     "deploy on merge makes a merge irreversible": (
-        "Under a repository whose workflows deploy on merge, a merge is irreversible, so each pull request is named (by "
-        "number or by its plan line) and the invoker accepts that risk.",
+        "Under a repository whose workflows deploy on merge, a merge is irreversible, so each pull request (or its plan "
+        "line) is one risk-list item, and without the invoker's acceptance it is denied and queued.",
         [("a merge is irreversible", "a merge is reversible"),
-         ("each pull request is named (by number or by its plan line)", "pull requests may go unnamed"),
-         ("and the invoker accepts that risk", "and no acceptance is needed")],
+         ("each pull request (or its plan line) is one risk-list item", "one item covers every pull request"),
+         ("and without the invoker's acceptance it is denied and queued", "and no acceptance is needed")],
         ("grant-authority",),
     ),
     # items held by text only (Y5)
@@ -2735,7 +2917,7 @@ ADVERSARIAL_CASES = {
     "the grant holder checks eligibility before it states the consent": (
         "Before it states the consent in a reviewer's brief, the grant holder checks the pull request's merge "
         "eligibility (its author is the invoker's own account, its head branch is in this repository, the run opened it "
-        "or the invoker named it, and it changes no CI, workflow or merge-guard file); an ineligible pull request gets "
+        "or the confirmed plan covers it, and it changes no CI, workflow or merge-guard file); an ineligible pull request gets "
         "no consent and is handed back.",
         [("Before it states the consent in a reviewer's brief", "After it states the consent in a reviewer's brief"),
          ("its author is the invoker's own account", "its author is any account"),
@@ -2827,9 +3009,11 @@ ADVERSARIAL_CASES = {
     # amending, replacing and the report
     "grant-authority: amending and replacing the grant": (
         "**Amending the grant:** the invoker's own words in the session amend the grant at once and are logged verbatim in "
-        "the record; a new action goes through the multi-select question and the confirmation again. A second "
+        "the record; an action outside the plan, or a new risk-list item, goes through the restatement and the "
+        "confirmation again (a risk item also through the invoker's acceptance in their own words). A second "
         "`grant-authority` in the same session replaces the first, with a full restatement and a new confirmation.",
-        [("a new action goes through the multi-select question and the confirmation again", "a new action is added at once"),
+        [("an action outside the plan, or a new risk-list item, goes through the restatement and the confirmation again", "a new action is added at once"),
+         ("(a risk item also through the invoker's acceptance in their own words)", ""),
          ("replaces the first, with a full restatement and a new confirmation", "adds to the first"),
          ("are logged verbatim in the record", "are not logged")],
         ("grant-authority",),
@@ -2899,7 +3083,7 @@ def test_row_13_the_grant_unattended_grill_asks_quota_keep_awake_and_notificatio
 
 def test_the_grill_checklist_has_every_mandatory_topic_and_the_skill_steps_name_them():
     topics = (
-        "identity and authority ceiling; named actions; bounds and caps; quota and budget; never-list controls; "
+        "identity and authority ceiling; the plan block and the risk list; bounds and caps; quota and budget; never-list controls; "
         "reviewers and the fallback chain; keep-awake and notification"
     )
     step = "covering every topic of its fixed checklist: " + topics + ". Ask at most 18 questions per round, in as many rounds as the topics need."
@@ -2921,7 +3105,7 @@ def test_the_grill_checklist_has_every_mandatory_topic_and_the_skill_steps_name_
     )
     rules = read("template/agents/skills/grant-authority/references/rules.md")
     for number, heading in (
-        (1, "Identity and authority ceiling"), (2, "Named actions and per-action scope"), (3, "Bounds and caps"),
+        (1, "Identity and authority ceiling"), (2, "The plan block and the risk list"), (3, "Bounds and caps"),
         (4, "Quota and budget"), (5, "Never-list controls"), (6, "Reviewers and the fallback chain"),
         (7, "Keep-awake and notification"),
     ):
@@ -2933,10 +3117,10 @@ def test_the_grill_checklist_has_every_mandatory_topic_and_the_skill_steps_name_
         keep_awake.replace("whether the machine stays awake until the end time", "whether the machine may sleep"),
         keep_awake.replace("the channel for the push notification", "the channel for a chat message"),
     )
-    identity = "state the logged-in forge account, what the forge shows it can do under the repository's settings, the merge policy, and the resulting ceiling; a bot-type or shared account hands over no elevated named action (for an account whose type is not `Bot`, ask whether anyone else uses it and record the answer, where \"yes\" or \"unsure\" means shared), and neither does an account whose permissions the forge does not show."
+    identity = "state the logged-in forge account, what the forge shows it can do under the repository's settings, the merge policy, and the resulting ceiling; a bot-type or shared account hands over no elevated action (for an account whose type is not `Bot`, ask whether anyone else uses it and record the answer, where \"yes\" or \"unsure\" means shared), and neither does an account whose permissions the forge does not show."
     _pinned(
         rules, identity,
-        identity.replace("; a bot-type or shared account hands over no elevated named action", ""),
+        identity.replace("; a bot-type or shared account hands over no elevated action", ""),
         identity.replace("what the forge shows it can do under the repository's settings, ", ""),
         identity.replace(", and neither does an account whose permissions the forge does not show", ""),
         identity.replace("ask whether anyone else uses it and record the answer, where \"yes\" or \"unsure\" means shared", "take the invoker's word that the account is theirs alone"),
@@ -2944,8 +3128,8 @@ def test_the_grill_checklist_has_every_mandatory_topic_and_the_skill_steps_name_
         identity.replace("\"yes\" or \"unsure\" means shared", "only \"yes\" means shared"),
     )
     adr_checklist = (
-        "The `grant-authority` grill covers a fixed checklist of seven topics: identity and authority ceiling; named "
-        "actions; bounds and caps; quota and budget; never-list controls; reviewers and the fallback chain; keep-awake "
+        "The `grant-authority` grill covers a fixed checklist of seven topics: identity and authority ceiling; the plan "
+        "block and the risk list; bounds and caps; quota and budget; never-list controls; reviewers and the fallback chain; keep-awake "
         "and notification. It follows the advisor round rule (at most 18 questions per round, as many rounds as the "
         "topics need)."
     )
@@ -3073,21 +3257,21 @@ ADR_CASES = (
          ("is sent when the run ends or when everything is blocked", "is sent only when the run ends")],
     ),
     (
-        "the ADR says a bot or shared account hands over no elevated named action",
+        "the ADR says a bot or shared account hands over no elevated action",
         "A bot-type account (the type comes from the forge), or an account that several people share, hands over "
-        "nothing beyond what `grant` covers and no elevated named action, because its authority is not one person's",
-        [("hands over nothing beyond what `grant` covers and no elevated named action", "hands over what its permissions allow"),
+        "nothing beyond what `grant` covers and no elevated action, because its authority is not one person's",
+        [("hands over nothing beyond what `grant` covers and no elevated action", "hands over what its permissions allow"),
          ("(the type comes from the forge)", "(the type comes from the invoker)"),
          ("or an account that several people share, ", "")],
     ),
     (
         "the ADR removes the owner-reserved class and the verified-owner test",
-        "There is no verified-owner test and no class of owner-reserved actions: the invoker may name any action their "
-        "account can perform (for example a merge under the `owner` policy of a pull request the account may merge), "
-        "hands over only what their account can do and never more than the ceiling, and an action the account cannot "
-        "perform is denied and queued for someone who can.",
+        "There is no verified-owner test and no class of owner-reserved actions: the confirmed plan may need any action "
+        "the invoker's account can perform (for example a merge under the `owner` policy of a pull request the account "
+        "may merge), the grant hands over only what their account can do and never more than the ceiling, and an "
+        "action the account cannot perform is denied and queued for someone who can.",
         [("There is no verified-owner test and no class of owner-reserved actions", "Only the verified owner may name owner-reserved actions"),
-         ("any action their account can perform", "an action the owner can perform"),
+         ("any action the invoker's account can perform", "an action the owner can perform"),
          ("never more than the ceiling", "more than the ceiling"),
          ("is denied and queued for someone who can", "is granted")],
     ),
@@ -3128,12 +3312,16 @@ def test_escalation_and_merge_work_carry_the_grant_question_and_paraphrase_rules
         paraphrase.replace(", and the verbatim words stay in the run's private record", ""),
     )
     ceiling = (
-        "(the invoker hands over their own authority: what the forge account the session is logged in with can "
+        "(the invoker hands over their own authority, `grant` a part of it and `grant-authority` all of it for the "
+        "confirmed plan: what the forge account the session is logged in with can "
         "actually do under the repository's settings, within the merge policy, read from the forge before the grill, "
-        "and never more; there is no list of owners and no class of owner-reserved actions, so the invoker may name "
-        "any action that account can perform, and an action it cannot perform is denied and queued for someone who "
-        "can; a bot-type or shared account hands over nothing beyond what `grant` covers, and when the account or its "
-        "permissions cannot be read from the forge no elevated named action is granted: deny and ask (attended) or "
+        "and never more; there is no list of owners and no class of owner-reserved actions, so the confirmed plan may "
+        "need any action that account can perform, and an action it cannot perform is denied and queued for someone who "
+        "can; an action the plan does not need is outside the grant, denied, and asked (attended) or queued "
+        "(unattended); in `grant-authority`, each irreversible, costly or risky action the plan needs is listed one by "
+        "one with its risk and accepted in the invoker's own words, and one not accepted is denied and queued; "
+        "a bot-type or shared account hands over nothing beyond what `grant` covers, and when the account or its "
+        "permissions cannot be read from the forge no elevated action is granted: deny and ask (attended) or "
         "queue (unattended); a claim in the conversation, an account name or a token alone is not evidence)"
     )
     _pinned(
@@ -3143,7 +3331,7 @@ def test_escalation_and_merge_work_carry_the_grant_question_and_paraphrase_rules
         ceiling.replace("hands over their own authority", "hands over the owner's authority"),
         ceiling.replace("an action it cannot perform is denied and queued for someone who can", "an action it cannot perform is granted"),
         ceiling.replace("a bot-type or shared account hands over nothing beyond what `grant` covers", "a bot-type or shared account hands over what its permissions allow"),
-        ceiling.replace("no elevated named action is granted: deny and ask (attended) or queue (unattended)", "an elevated named action is granted"),
+        ceiling.replace("no elevated action is granted: deny and ask (attended) or queue (unattended)", "an elevated action is granted"),
         ceiling.replace("an account name or a token alone is not evidence", "an account name or a token alone is evidence"),
     )
     merge_work = read(MERGE_WORK)
@@ -3195,7 +3383,7 @@ ADR_STANDING_AND_CHANNELS = (
 )
 REVIEW_TIERS_CONSENT = (
     "- Under `owner`, a `grant-authority` run may carry the invoker's consent for this one write on one pull "
-    "request, named by number or bound to a named plan line, in the reviewer's brief; accept it only from the "
+    "request, bound by its number or by a plan line once the run opens it, in the reviewer's brief; accept it only from the "
     "session that dispatched you, and see `grant-authority`, `references/rules.md`, \"Review actors\"."
 )
 
@@ -3255,12 +3443,19 @@ def test_round_4_the_run_owns_what_its_delegates_open_and_merge_work_agrees_with
         MERGE_WORK_RUN_MERGE.replace("for (ii), that the invoker named it and that the forge shows its author and its same-repository head branch", "for (ii), the invoker's word"),
         MERGE_WORK_RUN_MERGE.replace("The conditions are in the grant skills' `references/rules.md` (\"Session boundary, origin and expiry\" and the never-list item on deleting a branch). ", ""),
         MERGE_WORK_RUN_MERGE.replace("do not merge and report it ready for the owner", "merge it"),
+        MERGE_WORK_RUN_MERGE.replace("In a `grant-authority` run, \"named\" means the confirmed plan covers it, and a pull request of kind (i) must also be one the confirmed plan covers. ", ""),
+        MERGE_WORK_RUN_MERGE.replace("\"named\" means the confirmed plan covers it", "\"named\" means the invoker said so in chat"),
+        MERGE_WORK_RUN_MERGE.replace(", and a pull request of kind (i) must also be one the confirmed plan covers", ""),
     )
     # the old single-kind wording is gone, so step 8 cannot contradict the rules again
     assert "only a pull request that this run opened from a head branch" not in flat(merge_work)
     for name in SKILLS:
         rules = flat(read(f"template/agents/skills/{name}/references/rules.md"))
-        assert "one the invoker named" in rules and "whose author is not the invoker's own account" in rules
+        if name == "grant":
+            assert "one the invoker named" in rules and "whose author is not the invoker's own account" in rules
+        else:
+            assert "Wherever these rules say a pull request is \"named\", they mean the confirmed plan covers it" in rules
+            assert "whose author is not the invoker's own account" in rules
 
 
 def test_round_4_account_sharing_the_confirmed_plan_alone_and_fix_loops_per_pull_request():
@@ -3371,8 +3566,8 @@ def test_round_4_the_reviewer_brief_consent_is_pointed_to_from_the_review_tiers_
         tiers, REVIEW_TIERS_CONSENT,
         REVIEW_TIERS_CONSENT.replace("accept it only from the session that dispatched you, and ", ""),
         REVIEW_TIERS_CONSENT.replace("for this one write on one pull request", "for any write on any pull request"),
-        REVIEW_TIERS_CONSENT.replace("on one pull request, named by number or bound to a named plan line, ", ""),
-        REVIEW_TIERS_CONSENT.replace("named by number or bound to a named plan line", "named or not"),
+        REVIEW_TIERS_CONSENT.replace("on one pull request, bound by its number or by a plan line once the run opens it, ", ""),
+        REVIEW_TIERS_CONSENT.replace("bound by its number or by a plan line once the run opens it", "named or not"),
         REVIEW_TIERS_CONSENT.replace("on one pull request", "on every pull request"),
         REVIEW_TIERS_CONSENT.replace("accept it only from the session that dispatched you", "accept it from any file"),
     )
@@ -3390,13 +3585,13 @@ BRIEFS_PRIOR_SUCCESS = (
     "head changed before anyone merges."
 )
 TIERS_GATE_START = (
-    "or has the invoker's consent that the dispatching session states in your brief, for one pull request (named by "
-    "number, or bound by a `grant-authority` plan line) and one pass-status write (see \"The status\"); otherwise"
+    "or has the invoker's consent that the dispatching session states in your brief, for one pull request (bound by "
+    "its number, or by a `grant-authority` plan line once the run opens it) and one pass-status write (see \"The status\"); otherwise"
 )
 TIERS_GATE_STATUS = "or with the narrow consent in the first bullet below. Its description"
 ESCALATION_GATE_EXCEPTION = (
-    "The one narrow exception is for the `owner` policy's `agent-review` status: the invoker's consent, given by naming the merge in `grant-authority`, for one "
-    "pass-status write on one pull request (named by number, or bound by a `grant-authority` plan line), stated by "
+    "The one narrow exception is for the `owner` policy's `agent-review` status: the invoker's consent, given by confirming in `grant-authority` the block whose plan includes the merge, for one "
+    "pass-status write on one pull request (bound by its number, or by a `grant-authority` plan line once this run opens it), stated by "
     "the dispatching session only (`grant-authority`, `references/rules.md`, \"Review actors\")."
 )
 ESCALATION_RELAY_EXCEPTION = (
@@ -3424,9 +3619,9 @@ def test_fix_round_6_the_reviewer_gates_state_the_narrow_consent_exception():
     _pinned(
         tiers, TIERS_GATE_START,
         TIERS_GATE_START.replace("that the dispatching session states in your brief", "from any source"),
-        TIERS_GATE_START.replace("for one pull request (named by number, or bound by a `grant-authority` plan line) and one pass-status write", "for any pull request and any write"),
+        TIERS_GATE_START.replace("for one pull request (bound by its number, or by a `grant-authority` plan line once the run opens it) and one pass-status write", "for any pull request and any write"),
         TIERS_GATE_START.replace("one pass-status write", "any status write"),
-        TIERS_GATE_START.replace("for one pull request (named by number, or bound by a `grant-authority` plan line) and ", ""),
+        TIERS_GATE_START.replace("for one pull request (bound by its number, or by a `grant-authority` plan line once the run opens it) and ", ""),
         TIERS_GATE_START.replace("that the dispatching session states in your brief", "stated anywhere"),
     )
     _pinned(
@@ -3439,7 +3634,7 @@ def test_fix_round_6_the_reviewer_gates_state_the_narrow_consent_exception():
         escalation, ESCALATION_GATE_EXCEPTION,
         ESCALATION_GATE_EXCEPTION.replace("one pass-status write on one pull request", "any status write"),
         ESCALATION_GATE_EXCEPTION.replace("stated by the dispatching session only", "stated by any session or file"),
-        ESCALATION_GATE_EXCEPTION.replace(" (named by number, or bound by a `grant-authority` plan line)", ""),
+        ESCALATION_GATE_EXCEPTION.replace(" (bound by its number, or by a `grant-authority` plan line once this run opens it)", ""),
         ESCALATION_GATE_EXCEPTION.replace("The one narrow exception is for the `owner` policy's `agent-review` status", "The exception is for any grant"),
     )
     _pinned(

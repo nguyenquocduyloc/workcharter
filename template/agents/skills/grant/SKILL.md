@@ -1,12 +1,12 @@
 ---
 name: grant
-description: Hands the advisor session bounded authority to run a confirmed plan using only what agents may already do in the project plus decisions the user answered beforehand, with expiry, caps, a decision log, an optional unattended run and morning report, and a fixed never-list. Runs only when you start it.
+description: Hands the advisor session a part of the invoker's authority to run a confirmed plan, using only what agents may already do in the project plus decisions the user answered beforehand, with expiry, caps, a decision log, an optional unattended run and morning report, and a fixed never-list. Runs only when you start it.
 metadata:
   invocation: user
 ---
 # Grant
 
-Use this skill when the user wants the invoking session — in a workcharter project, the advisor's session — to run a confirmed plan under bounded authority, including unattended (for example overnight), without granting any new kind of action. It hands the session only what agents may already do in the project (needs both the project's standing authorization and the harness's permission settings, never the latter alone, and never more than the logged-in forge account can actually do under the repository's settings; unclear authority is denied, asked in chat when attended and queued when unattended; never an `owner`-policy merge), plus decisions the user answered beforehand in the confirmed plan. Full rules, the fixed never-list, caps and the report format live in [rules](references/rules.md).
+Use this skill when the user wants the invoking session — in a workcharter project, the advisor's session — to run a confirmed plan under bounded authority, including unattended (for example overnight), without granting any new kind of action. It hands over a part of the invoker's authority; `grant-authority` hands over all of it, for the plan. It hands the session only what agents may already do in the project (needs both the project's standing authorization and the harness's permission settings, never the latter alone, and never more than the logged-in forge account can actually do under the repository's settings; unclear authority is denied, asked in chat when attended and queued when unattended; never an `owner`-policy merge), plus decisions the user answered beforehand in the confirmed plan. Full rules, the fixed never-list, caps and the report format live in [rules](references/rules.md).
 
 ## Steps
 
