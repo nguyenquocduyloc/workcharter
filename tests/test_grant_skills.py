@@ -4291,13 +4291,12 @@ def test_fix_round_16_the_orchestrator_stops_leave_room_for_the_confirmed_grant_
 
 
 ESCALATION_GRANT_RECORD = (
-    "In a `grant` or `grant-authority` run, an approval or risk acceptance is written in every tracked place (the "
-    "queue, the plan, the pull request description) as a dated one-line English paraphrase, and the exact words stay "
-    "only in the run's private, git-ignored record."
+    "A `grant` or `grant-authority` run records an approval or risk acceptance differently: in every tracked place "
+    "(the queue, the plan, the pull request description) as a dated one-line English paraphrase, and the exact words "
+    "stay only in the run's private, git-ignored record."
 )
 ESCALATION_RISK_ACCEPTANCE = (
-    "recorded verbatim (the advisor plan, else the pull request description; in a grant run a dated one-line English "
-    "paraphrase, see \"Recording an answer\")."
+    "In a grant run the acceptance is recorded as a dated one-line English paraphrase (see \"Recording an answer\")."
 )
 ESCALATION_QUEUE_RECORD = (
     "(in a grant run the entry holds a dated one-line English paraphrase of the answer, never the exact words)"
@@ -4312,7 +4311,7 @@ def test_fix_round_16_a_grant_runs_approval_words_stay_out_of_every_tracked_file
     escalation = read(PROTOCOL)
     _pinned(
         escalation, ESCALATION_GRANT_RECORD,
-        ESCALATION_GRANT_RECORD.replace("every tracked place (the queue, the plan, the pull request description)", "the run's record"),
+        ESCALATION_GRANT_RECORD.replace("in every tracked place (the queue, the plan, the pull request description)", "in the run's record"),
         ESCALATION_GRANT_RECORD.replace("(the queue, the plan, the pull request description)", "(the pull request description)"),
         ESCALATION_GRANT_RECORD.replace("a dated one-line English paraphrase", "the exact words"),
         ESCALATION_GRANT_RECORD.replace(", and the exact words stay only in the run's private, git-ignored record", ""),
@@ -4320,7 +4319,7 @@ def test_fix_round_16_a_grant_runs_approval_words_stay_out_of_every_tracked_file
     )
     _pinned(
         escalation, ESCALATION_RISK_ACCEPTANCE,
-        ESCALATION_RISK_ACCEPTANCE.replace("; in a grant run a dated one-line English paraphrase, see \"Recording an answer\"", ""),
+        ESCALATION_RISK_ACCEPTANCE.replace("In a grant run the acceptance is recorded as", "In a grant run the acceptance is not recorded as"),
         ESCALATION_RISK_ACCEPTANCE.replace("a dated one-line English paraphrase", "the verbatim words"),
     )
     _pinned(
