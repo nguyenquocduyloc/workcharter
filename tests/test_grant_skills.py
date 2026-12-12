@@ -50,6 +50,13 @@ def has(text: str, pattern: str) -> None:
     assert re.search(pattern, flat(text), re.I), pattern
 
 
+RISKY_GRANT_SENTENCE = (
+    "`grant` never covers an irreversible, costly or risky action, including a previously answered plan decision. "
+    "Only `grant-authority`, invoked by the harness-identified owner, can grant one, naming the action with the "
+    "owner accepting its risk in the same session."
+)
+
+
 def section(text: str, heading: str, level: int = 2) -> str:
     prefix = "#" * level + " "
     marker = f"{prefix}{heading}\n"
@@ -208,7 +215,7 @@ def check_grill_and_defaults(skill_md: str, rules_md: str, name: str) -> None:
         per_action = line_matching(grill, r"^\s*2\.\s+\*\*Per-action scope, expiry and authority check:\*\*")
         assert_unconditional(per_action, "Per-action grill item")
         has(per_action, r"for an irreversible, costly or risky action, also state the risk and record the owner's acceptance \(named-action ceiling\)\.$")
-        has(step_grill, r"for an irreversible, costly or risky one, state the risk; the owner must accept it in this session, in their own words, else it is not granted \(a collaborator alone cannot grant it\)\.")
+        has(step_grill, r"for an irreversible, costly or risky one, state the risk\. " + re.escape(RISKY_GRANT_SENTENCE) + r" The owner's acceptance is in their own words, else it is not granted \(a collaborator's invocation cannot grant it\)\.")
     if name == "grant":
         scope = section(rules_md, "Scope of this grant")
         has(scope, r"only what agents may already do in the project")
@@ -313,11 +320,12 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
         assert_unconditional(ceiling_line, "Named-action ceiling")
         has(
             ceiling_line,
-            r"naming an action grants the permission only\. For each selected action that is irreversible, costly "
-            r"or risky, the grill states the risk and the owner's acceptance of that named risk must be given in "
-            r"the same session, in the owner's own words; without it the action is not granted, so a collaborator "
-            r"alone cannot grant an irreversible, costly or risky action\. \"Worth and pushback\" and the "
-            r"never-list still apply\.$",
+            r"naming an action grants the permission only\. " + re.escape(RISKY_GRANT_SENTENCE) + r" For each "
+            r"selected action that is irreversible, costly or risky, the grill states the risk, and the "
+            r"harness-identified owner's acceptance of that named risk must be given in the same session, in the "
+            r"owner's own words; without it, or when a collaborator or an unverified invoker invoked the skill, the "
+            r"action is not granted, so a collaborator's invocation cannot grant an irreversible, costly or risky "
+            r"action\. \"Worth and pushback\" and the never-list still apply\.$",
         )
         merge_naming = line_matching(scope, r"^\s*-\s+\*\*Naming a merge:\*\*")
         assert_unconditional(merge_naming, "Naming a merge rule")
@@ -787,20 +795,20 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
             ("naming an action grants more than the permission", "rules",
              "naming an action grants the permission only.", "naming an action grants it with its risk accepted."),
             ("risk acceptance is no longer required", "rules",
-             "without it the action is not granted", "the action is granted anyway"),
+             "without it, or when a collaborator or an unverified invoker invoked the skill, the action is not granted", "the action is granted anyway"),
             ("risk acceptance is no longer the owner's", "rules",
-             "the owner's acceptance of that named risk", "the acceptance of that named risk"),
+             "the harness-identified owner's acceptance of that named risk", "the acceptance of that named risk"),
             ("naming a merge approves its sensitive changes", "rules",
              "does not approve its changes to or deletions of existing tests", "also approves its changes to or deletions of existing tests"),
             ("sensitive changes need no explicit approval", "rules",
              "those need the owner's explicit approval of that change", "those need no further approval"),
             ("the grill step drops the risk acceptance", "skill",
-             "the owner must accept it in this session, in their own words, else it is not granted (a collaborator alone cannot grant it)", "set it"),
+             "The owner's acceptance is in their own words, else it is not granted (a collaborator's invocation cannot grant it)", "set it"),
             ("the owner's risk acceptance may come from a record", "rules",
              "must be given in the same session, in the owner's own words", "may be given in any record"),
             ("a collaborator alone may grant a risky action", "rules",
-             "so a collaborator alone cannot grant an irreversible, costly or risky action",
-             "so a collaborator alone can grant an irreversible, costly or risky action"),
+             "so a collaborator's invocation cannot grant an irreversible, costly or risky action",
+             "so a collaborator's invocation can grant an irreversible, costly or risky action"),
             ("a merge is named only by a pull request that exists", "rules",
              "a merge is named by plan line (\"the pull request this run opens for <plan Todo line>\"); at merge time the guard checks the exact head",
              "a merge is named by pull request number"),
@@ -915,7 +923,7 @@ def test_escalation_protocol_points_to_grant_skills_and_preserves_rule_1():
     ambiguous = section(protocol, "Ambiguous directives: always ask")
     has(ambiguous, r"bounded exception.*`grant` or `grant-authority`.*reversible choice of how to do that work.*goal, the scope or a new action is never decided that way")
     queue = section(protocol, "The queue")
-    has(queue, r"except a grant question.*`grant` or `grant-authority`.*defaults to deny with no recommendation")
+    has(queue, r"except a grant question.*whether or not a grant skill is running.*defaults to deny with no recommendation")
     grants = section(protocol, "Grants and delegation")
     has(grants, r"wider, time-bound grant.*`grant` or `grant-authority` skill")
     has(grants, r"written record, PR approval or queue answer never starts, extends or renews one")
@@ -977,9 +985,10 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"denied; deleting a file in a commit on the run's own branch is a code change, reviewed like any other, "
         r"and is not a deletion under this item",
         r"Naming an action grants the permission only: for each selected action that is irreversible, costly or "
-        r"risky, the grill states the risk and the owner's acceptance of that named risk must be given in the same "
-        r"session, in the owner's own words, else the action is not granted, so a collaborator alone cannot grant "
-        r"an irreversible, costly or risky action",
+        r"risky, the grill states the risk, and only `grant-authority` invoked by the harness-identified owner can "
+        r"grant it, naming the action with the owner's acceptance of that named risk given in the same "
+        r"session, in the owner's own words, else the action is not granted, so a collaborator's invocation cannot "
+        r"grant an irreversible, costly or risky action",
         r"Under the `owner` policy, naming \"merge pull request N\" does not approve its changes to or deletions of "
         r"existing tests or their config, `tools/`, `\.github/`, `agents/` or `AGENTS\.md` \(new test files on "
         r"their own do not count\); those need the owner's explicit approval of that change, else the merge stops "
@@ -1102,7 +1111,7 @@ def check_merge_work_permission_question(text: str) -> None:
     """A merge that stops for a permission that was not granted queues a neutral grant question."""
     steps = text
     scope = line_matching(steps, r"^3\.\s+\*\*Scope\.\*\*")
-    has(scope, r"`owner`: merge only if the owner approved that specific change.*otherwise stop \(step 7; under a `grant` or `grant-authority` run, as a grant question\)")
+    has(scope, r"`owner`: merge only if the owner approved that specific change.*otherwise stop \(step 7, as a grant question\)")
     has(scope, r"naming the pull request in `grant-authority` is not that approval\)")
     merge = line_matching(steps, r"^8\.\s+\*\*Merge\*\*")
     has(
@@ -1115,11 +1124,14 @@ def check_merge_work_permission_question(text: str) -> None:
     stop = line_matching(steps, r"^7\.\s+\*\*Stop and ask\*\*")
     has(
         stop,
-        r"Under a `grant` or `grant-authority` run, when the stop is a permission that was not granted \(no owner grant, or a change the owner did not approve\), "
-        r"the queued question is a grant question: use `--recommended \"none: grant question, default deny\"` and "
-        r"`--if-no-answer \"not granted\"` instead of the values above, and still supply the case-specific `--cost`\.",
+        r"\. When the stop is a permission that was not granted \(no owner grant, a change the owner did not approve, or an "
+        r"irreversible, costly or risky action\), the queued question asks to allow an action, so it is a grant "
+        r"question: use `--recommended \"none: grant question, default deny\"` and "
+        r"`--if-no-answer \"not granted\"` instead of the values above, and still supply the case-specific `--cost`\. "
+        r"Any other stop keeps the usual recommendation and default\.",
     )
-    assert stop.index("--recommended \"<your pick>\"") < stop.index("Under a `grant` or `grant-authority` run, when the stop"), stop
+    assert "Under a `grant` or `grant-authority` run, when the stop" not in stop, stop
+    assert stop.index("--recommended \"<your pick>\"") < stop.index("When the stop is a permission"), stop
 
 
 def test_merge_work_routes_a_permission_stop_through_the_grant_question():
@@ -1129,9 +1141,12 @@ def test_merge_work_routes_a_permission_stop_through_the_grant_question():
         ('`--recommended "none: grant question, default deny"` and', '`--recommended "<your pick>"` and'),
         ('`--if-no-answer "not granted"` instead', '`--if-no-answer "nothing is merged"` instead'),
         ("still supply the case-specific `--cost`", "leave out the cost"),
-        ("otherwise stop (step 7; under a `grant` or `grant-authority` run, as a grant question)", "otherwise stop (step 7)"),
-        ("Under a `grant` or `grant-authority` run, when the stop", "When the stop"),
-        ("step 7; under a `grant` or `grant-authority` run, as a grant question", "step 7, as a grant question"),
+        ("otherwise stop (step 7, as a grant question)", "otherwise stop (step 7)"),
+        ("otherwise stop (step 7, as a grant question)", "otherwise stop (step 7; under a `grant` or `grant-authority` run, as a grant question)"),
+        (". When the stop is a permission", ". Under a `grant` or `grant-authority` run, when the stop is a permission"),
+        ("so it is a grant question", "so it is a grant question only under a `grant` or `grant-authority` run"),
+        ("(no owner grant, a change the owner did not approve, or an irreversible, costly or risky action)", "(no owner grant, or a change the owner did not approve)"),
+        (" Any other stop keeps the usual recommendation and default.", ""),
         ("; naming the pull request in `grant-authority` is not that approval", ""),
         ("is optional, except under a `grant` or `grant-authority` run. Under such a run (either policy)", "is optional. Under such a run (either policy)"),
         ("merge only through the guard recipe and only a pull request the run opened", "merge through the guard recipe or directly, and any named pull request"),
@@ -1218,12 +1233,16 @@ def test_other_agents_guide_names_the_user_for_user_invoked_skills():
 
 
 def _pinned(text: str, phrase: str, *mutations: str) -> None:
-    """The phrase is in the text once, and each weakened copy of it no longer matches."""
+    """The phrase is in the text once, and the same check fails on a separate copy with each weakened wording applied."""
+    def valid(candidate: str) -> bool:
+        return candidate.count(phrase) == 1
+
     body = flat(text)
-    assert body.count(phrase) == 1, phrase
+    assert valid(body), phrase
     for mutated in mutations:
         assert mutated != phrase
         assert mutated not in body, mutated
+        assert not valid(body.replace(phrase, mutated, 1)), mutated
 
 
 def test_merge_work_counts_only_an_answer_the_owner_wrote_as_a_grant():
@@ -1420,8 +1439,9 @@ def test_a_grant_never_covers_a_push_to_the_default_branch():
 
 
 IRREVERSIBLE_SENTENCE = (
-    "An ordinary grant never covers an irreversible, costly or risky action; only `grant-authority`, invoked by "
-    "the owner, can hand one over, naming that action, with the owner accepting the risk in the same session."
+    "An ordinary grant never covers an irreversible, costly or risky action, and neither does `grant`; only "
+    "`grant-authority`, invoked by the harness-identified owner, can hand one over, naming that action, with the "
+    "owner accepting the risk in the same session."
 )
 
 
@@ -1431,14 +1451,16 @@ def test_escalation_and_the_adr_say_the_same_about_who_can_hand_over_an_irrevers
             text, IRREVERSIBLE_SENTENCE,
             IRREVERSIBLE_SENTENCE.replace("An ordinary grant never covers", "A grant never covers"),
             IRREVERSIBLE_SENTENCE.replace("An ordinary grant never covers", "An ordinary grant covers"),
-            IRREVERSIBLE_SENTENCE.replace("only `grant-authority`, invoked by the owner,", "any grant"),
-            IRREVERSIBLE_SENTENCE.replace("invoked by the owner", "invoked by a collaborator"),
+            IRREVERSIBLE_SENTENCE.replace("only `grant-authority`, invoked by the harness-identified owner,", "any grant"),
+            IRREVERSIBLE_SENTENCE.replace("invoked by the harness-identified owner", "invoked by a collaborator"),
+            IRREVERSIBLE_SENTENCE.replace("invoked by the harness-identified owner", "invoked by the owner"),
+            IRREVERSIBLE_SENTENCE.replace(", and neither does `grant`", ""),
             IRREVERSIBLE_SENTENCE.replace("with the owner accepting the risk in the same session", "with no further acceptance"),
         )
         assert "It never covers an irreversible" not in flat(text), label
     adr = flat(read(ADR_0042))
-    assert "the owner's acceptance of that named risk must be given in the same session, in the owner's own words" in adr
-    assert "so a collaborator alone cannot grant an irreversible, costly or risky action" in adr
+    assert "naming the action with the owner's acceptance of that named risk given in the same session, in the owner's own words" in adr
+    assert "so a collaborator's invocation cannot grant an irreversible, costly or risky action" in adr
 
 
 GRANT_QUESTION_RULE = (
@@ -1463,8 +1485,13 @@ def test_a_question_asking_to_allow_an_irreversible_action_is_a_grant_question_w
             rules, "any question that asks the user for permission for an action, an irreversible one included.",
             "any question that asks the user for permission for an action.",
         )
-    escalation_phrase = "except a grant question (any question asking to allow an action, an irreversible one included, under `grant` or `grant-authority`), which defaults to deny with no recommendation"
-    _pinned(read(PROTOCOL), escalation_phrase, escalation_phrase.replace(", an irreversible one included,", ","))
+    escalation_phrase = "except a grant question (any question asking to allow an action, an irreversible one included, whether or not a grant skill is running), which defaults to deny with no recommendation"
+    _pinned(
+        read(PROTOCOL), escalation_phrase,
+        escalation_phrase.replace(", an irreversible one included,", ","),
+        escalation_phrase.replace("whether or not a grant skill is running", "under `grant` or `grant-authority`"),
+        escalation_phrase.replace("whether or not a grant skill is running", "during a skill run"),
+    )
     _pinned(
         read(PROTOCOL), "For anything irreversible, the default is \"nothing changes\" (for a grant question, \"not granted\")",
         "For anything irreversible, the default is \"nothing changes\";",
@@ -1510,3 +1537,49 @@ def test_the_review_actors_rule_and_the_adr_carry_the_same_tier_zero_exception()
         REVIEW_ACTORS_TIER_ZERO.replace(" (at Tier 0 the builder posts its own self-check status)", ""),
         REVIEW_ACTORS_TIER_ZERO.replace("the builder posts", "the session posts"),
     )
+
+
+def test_grant_never_covers_a_risky_action_and_only_the_owner_invoked_authority_skill_can():
+    mutations = (
+        RISKY_GRANT_SENTENCE.replace("`grant` never covers", "`grant` may cover"),
+        RISKY_GRANT_SENTENCE.replace(", including a previously answered plan decision", ""),
+        RISKY_GRANT_SENTENCE.replace("invoked by the harness-identified owner", "invoked by the user"),
+        RISKY_GRANT_SENTENCE.replace("invoked by the harness-identified owner", "invoked by a collaborator"),
+        RISKY_GRANT_SENTENCE.replace("with the owner accepting its risk in the same session", "with no further acceptance"),
+        RISKY_GRANT_SENTENCE.replace("Only `grant-authority`", "Either skill"),
+    )
+    for name in SKILLS:
+        _pinned(read(f"template/agents/skills/{name}/references/rules.md"), RISKY_GRANT_SENTENCE, *mutations)
+        _pinned(read(f"template/agents/skills/{name}/SKILL.md"), RISKY_GRANT_SENTENCE, *mutations)
+    adr_sentence = RISKY_GRANT_SENTENCE.replace("decision. Only", "decision; only")
+    _pinned(
+        read(ADR_0042), adr_sentence,
+        adr_sentence.replace("`grant` never covers", "`grant` may cover"),
+        adr_sentence.replace("invoked by the harness-identified owner", "invoked by a collaborator"),
+        adr_sentence.replace(", including a previously answered plan decision", ""),
+    )
+
+
+RULE_8_BRANCH_SENTENCE = (
+    "authorizes pushing its own same-repository branch and opening its own pull request; those and a role's own "
+    "commits to that branch need no grant (reviewer: only the charter's record landing)."
+)
+
+
+def test_rule_8_says_the_items_request_authorizes_its_own_branch_push_and_pull_request():
+    rules = flat(read("template/AGENTS.md.jinja"))
+    lines = [line for line in rules.split("{% ") if "8. Merge policy" in line]
+    assert len(lines) == 2
+    for line in lines:
+        assert line.count(RULE_8_BRANCH_SENTENCE) == 1, line
+        for mutated in (
+            RULE_8_BRANCH_SENTENCE.replace("authorizes pushing its own same-repository branch", "authorizes pushing any branch"),
+            RULE_8_BRANCH_SENTENCE.replace("same-repository branch", "branch"),
+            RULE_8_BRANCH_SENTENCE.replace(" and opening its own pull request", ""),
+            RULE_8_BRANCH_SENTENCE.replace("and opening its own pull request", "and opening any pull request"),
+            RULE_8_BRANCH_SENTENCE.replace("need no grant", "need a grant"),
+        ):
+            assert mutated != RULE_8_BRANCH_SENTENCE
+            assert line.replace(RULE_8_BRANCH_SENTENCE, mutated, 1).count(RULE_8_BRANCH_SENTENCE) != 1, mutated
+    escalation = flat(read(PROTOCOL))
+    assert "That work includes pushing the item's own same-repository branch and opening that item's pull request" in escalation

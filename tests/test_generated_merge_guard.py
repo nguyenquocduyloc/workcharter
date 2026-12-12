@@ -245,7 +245,7 @@ def test_rule_8_names_the_guard_under_agent_and_keeps_the_owner_rule(agent_proje
     _anchor(owner, r"Merge only with the owner's own grant.*Other shared-state actions need that grant, or a collaborator's grant through `grant` or `grant-authority` within authority that collaborator holds")
     _anchor(agent, r"Other shared-state actions need the owner's own grant, or a collaborator's grant through `grant` or `grant-authority` within authority that collaborator holds")
     for rule in (agent, owner):
-        _anchor(rule, r"own commits.*same-repository PR branch.*no grant")
+        _anchor(rule, r"request or brief authorizes pushing its own same-repository branch and opening its own pull request.*own commits to that branch.*no grant")
         _anchor(rule, r"reviewer: only.*charter.*record landing")
     assert "merge_guarded" not in owner, "the owner rule keeps its meaning; merge-work says the guard is optional"
     skill = (agent_project / "agents/skills/merge-work/SKILL.md").read_text(encoding="utf-8")
