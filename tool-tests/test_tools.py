@@ -3230,6 +3230,22 @@ class InstallSkillsTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertTrue((self.project / relative / "example-skill" / "SKILL.md").is_file())
 
+    def test_a_user_only_skill_carries_its_flag_into_the_agents_folder_alone(self) -> None:
+        self.skill("user-skill", "metadata:\n  invocation: user\n")
+        self.skill("open-skill")
+        for target in ("claude", "opencode", "agents"):
+            result = self.install(target, "--skill", "user-skill", "--skill", "open-skill")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        adapter = "agents/openai.yaml"
+        for target, relative in {"claude": ".claude/skills", "opencode": ".opencode/skills", "agents": ".agents/skills"}.items():
+            with self.subTest(target=target):
+                folder = self.project / relative / "user-skill"
+                self.assertEqual((folder / adapter).is_file(), target == "agents")
+                self.assertEqual("disable-model-invocation: true" in (folder / "SKILL.md").read_text(encoding="utf-8"), target == "claude")
+                self.assertFalse((self.project / relative / "open-skill" / adapter).exists())
+        self.assertEqual((self.project / ".agents/skills/user-skill" / adapter).read_text(encoding="utf-8"),
+                         "policy:\n  allow_implicit_invocation: false\n")
+
     def test_all_refuses_existing_until_force(self) -> None:
         self.skill("example-skill")
         first = self.install("claude", "--all")
