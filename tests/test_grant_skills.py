@@ -1129,7 +1129,8 @@ def check_ambiguity_recommendation_and_grant_clauses(protocol: str, root_rules: 
     has(rec, r"send a decision question without one \(except a grant question: no recommendation, default deny\)\.$")
     has(
         line_matching(orchestrator, r"^Raise with the human the decisions"),
-        r"the cost of guessing wrong, except a grant question \(no recommendation, default deny\)\.",
+        r"in chat a leaning is optional, a queued clarifying question carries its leaning, and a grant question has "
+        r"no recommendation and defaults to deny\.",
     )
     grants = section(protocol, "Grants and delegation")
     rule1 = line_matching(grants, r"^1\. A grant covers one action and never widens\.")
@@ -1161,7 +1162,9 @@ def test_grant_exceptions_in_the_always_loaded_rules_are_scoped_and_pinned(defau
         (", except a reversible detail of work a grant skill covers", ""),
         (" (except a reversible detail of work a grant skill covers: see \"Ambiguous directives\")", ""),
         (" (except a grant question: no recommendation, default deny)", ""),
-        (", except a grant question (no recommendation, default deny)", ""),
+        (", and a grant question has no recommendation and defaults to deny", ""),
+        ("in chat a leaning is optional, ", ""),
+        ("a queued clarifying question carries its leaning", "every question carries a recommendation"),
         (" only as the human's own answer to that very decision (for example, the owner's merge grant for a named pull request)", ""),
         (" An ordinary grant (one given outside the grant skills) comes from the owner; a collaborator grants only through the `grant` or `grant-authority` skill, within authority that collaborator holds.", ""),
         ("a collaborator grants only through the `grant` or `grant-authority` skill", "a collaborator grants through any skill"),
@@ -2424,6 +2427,21 @@ ADVERSARIAL_CASES = {
          ("a publish, an external send, a deletion, a data loss or a spend", "a publish")],
         SKILLS,
     ),
+    "the notification is the one external send a grant covers": (
+        "The only external send a grant covers is the confirmed end-of-run or everything-blocked notification, sent to "
+        "the channel chosen at the grill, with facts only and no secret or personal data; every other external send "
+        "stays excluded.",
+        [("every other external send stays excluded", "other external sends are allowed too"),
+         ("every other external send stays excluded", "other external sends are allowed when the plan lists them"),
+         ("The only external send a grant covers is the confirmed end-of-run or everything-blocked notification",
+          "A grant covers no external send"),
+         ("The only external send a grant covers is the confirmed end-of-run or everything-blocked notification",
+          "The only external send a grant covers is a status message"),
+         ("the confirmed end-of-run or everything-blocked notification", "the end-of-run notification only"),
+         ("sent to the channel chosen at the grill", "sent to any channel"),
+         ("with facts only and no secret or personal data", "with the full log")],
+        SKILLS,
+    ),
     "deploy on merge makes a merge irreversible": (
         "Under a repository whose workflows deploy on merge, a merge is irreversible, so each pull request is named (by "
         "number or by its plan line) and the verified owner accepts that risk.",
@@ -3306,3 +3324,36 @@ def test_fix_round_7_merge_work_stops_a_risky_merge_except_the_exact_one_a_grant
     # the step-7 stop itself and the grant-question routing stay
     stop = line_matching(read(MERGE_WORK), r"^7\.\s+\*\*Stop and ask\*\*")
     assert stop.index("or the merge would need an irreversible, costly or risky action") < stop.index("That stop does not apply")
+
+
+NOTIFICATION_EXCEPTION = (
+    "The only external send a grant covers is the confirmed end-of-run or everything-blocked notification, sent to the "
+    "channel chosen at the grill, with facts only and no secret or personal data; every other external send stays "
+    "excluded."
+)
+SKILL_NOTIFICATION = (
+    "- The only external send a grant covers is the end-of-run or everything-blocked notification, with facts only and "
+    "no secret or personal data."
+)
+
+
+def test_the_notification_is_the_one_external_send_in_the_adr_and_the_skill_summaries():
+    """Irreversible work excludes an external send, yet the run must send the end-of-run notification: the ADR and
+    both summaries carry the one exception, and neither a wider nor a narrower wording passes."""
+    _pinned(
+        read(ADR_0042), NOTIFICATION_EXCEPTION,
+        NOTIFICATION_EXCEPTION.replace("every other external send stays excluded", "other external sends are allowed"),
+        NOTIFICATION_EXCEPTION.replace("every other external send stays excluded", ""),
+        NOTIFICATION_EXCEPTION.replace(
+            "The only external send a grant covers is the confirmed end-of-run or everything-blocked notification",
+            "A grant covers no external send"),
+        NOTIFICATION_EXCEPTION.replace("sent to the channel chosen at the grill", "sent to any channel"),
+        NOTIFICATION_EXCEPTION.replace(", with facts only and no secret or personal data", ""),
+    )
+    for name in SKILLS:
+        _pinned(
+            read(f"template/agents/skills/{name}/SKILL.md"), SKILL_NOTIFICATION,
+            SKILL_NOTIFICATION.replace("The only external send a grant covers is", "A grant covers any external send, such as"),
+            SKILL_NOTIFICATION.replace("The only external send a grant covers is the end-of-run or everything-blocked notification", "A grant covers no external send"),
+            SKILL_NOTIFICATION.replace("with facts only and no secret or personal data", "with the full log"),
+        )
