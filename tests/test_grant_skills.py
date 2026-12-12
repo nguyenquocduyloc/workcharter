@@ -79,6 +79,9 @@ OWNER_REVIEWER = (
     "The consent covers that one status write on pull request N only; it is not a relay of the grant. "
     "It is used up by its first `success` write: a later head on the same pull request needs fresh authority, and "
     "without it the reviewer reports and writes nothing and the grant holder hands the pull request back. "
+    "The consent ends when the run ends: on \"stop\", at expiry or the end time, or when a second `grant-authority` "
+    "replaces the grant. Just before posting, the reviewer gets a current confirmation from the dispatching holder "
+    "that the grant is still live; without it, it writes nothing and reports. "
     "Before it states the consent in a reviewer's brief, the grant holder checks the pull request's merge "
     "eligibility (its author is the invoker's own account, its head branch is in this repository, the run opened it "
     "or the confirmed plan covers it, and it changes no CI, workflow or merge-guard file); an ineligible pull request gets "
@@ -108,7 +111,7 @@ GA10_CEILING = (
     "skill in this session. A grant (`grant` and `grant-authority` alike) hands over the invoking user's own "
     "authority: what the forge account this session is logged in with can actually do under the repository's settings "
     "(rulesets, merge permissions), intersected with the project's merge policy (`owner` or `agent`); the session "
-    "reads it from the forge before the grill. There is no list of owners. The plan may need any action the "
+    "reads it from the forge before the grill and pins that account for the run (see \"Account change\"). There is no list of owners. The plan may need any action the "
     "invoker's account can perform (for example, a merge under the `owner` policy of a pull request the account "
     "may merge); the grant hands over only what their account can do, and never more than the ceiling; an action "
     "the account cannot perform is denied and queued for someone who can."
@@ -604,8 +607,8 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
         assert_unconditional(owner_merge, "Merging under the owner policy rule")
         has(
             owner_merge,
-            r"a grant-authority run merges only a pull request that the invoker's own account authored or that this run "
-            r"opened, and only one the confirmed plan covers\. A pull request whose author is another account is handed "
+            r"a grant-authority run merges only plan-covered pull requests authored by the invoker's own account, "
+            r"including those the run opened\. A pull request whose author is another account is handed "
             r"back, even when the plan mentions it\. Each merge also needs a passing `agent-review` status on its exact "
             r"head and the guard recipe\. Any other merge is handed back\.$",
         )
@@ -1289,9 +1292,9 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
              "A pull request whose author is another account is handed back, even when the plan mentions it.",
              "A pull request the plan mentions is merged, whoever authored it."),
             ("the owner-policy merge drops the plan limit", "rules",
-             ", and only one the confirmed plan covers.", "."),
+             "merges only plan-covered pull requests", "merges only pull requests"),
             ("the owner-policy merge drops the author limit", "rules",
-             "merges only a pull request that the invoker's own account authored or that this run opened", "merges any pull request"),
+             "merges only plan-covered pull requests authored by the invoker's own account, including those the run opened", "merges any pull request"),
             ("the relay bullet merges another author's pull request", "rules",
              "is never merged by the run, even when the plan mentions it, and is handed back", "is merged by the run when the plan names it"),
             ("sensitive changes also bind the agent policy", "rules",
@@ -2209,8 +2212,8 @@ SAME_TOKEN_STATUS = (
     "apart; the report names the model and the session that posted each status the run relied on."
 )
 OWNER_MERGE = (
-    "a grant-authority run merges only a pull request that the invoker's own account authored or that this run "
-    "opened, and only one the confirmed plan covers. A pull request whose author is another account is handed "
+    "a grant-authority run merges only plan-covered pull requests authored by the invoker's own account, "
+    "including those the run opened. A pull request whose author is another account is handed "
     "back, even when the plan mentions it. Each merge also needs a passing `agent-review` "
     "status on its exact head and the guard recipe. Any other merge is handed back."
 )
@@ -2229,7 +2232,8 @@ ADR_OWNER_MERGE = (
 RELAY_MERGE = AUTHOR_RULE + " " + UNNAMED_OWN_BRANCH_TEXT
 RELAY_MERGE_GA = AUTHOR_RULE_GA + " " + UNNAMED_OWN_BRANCH_TEXT
 SETTINGS_AT_MERGE = (
-    "before each merge the run reads the repository's settings again. Stricter settings win; looser settings never "
+    "before each merge the run reads the repository's settings again, and the logged-in account again (see "
+    "\"Account change\"). Stricter settings win; looser settings never "
     "loosen the bounds confirmed at the grill. When the settings require an approval that the run does not hold, "
     "the run stops and queues the merge; it never uses an admin bypass."
 )
@@ -2370,10 +2374,11 @@ def test_owner_policy_merges_only_the_runs_own_or_named_pull_requests_and_never_
     rules = read("template/agents/skills/grant-authority/references/rules.md")
     _pinned(
         rules, OWNER_MERGE,
-        OWNER_MERGE.replace("that the invoker's own account authored or that this run opened, and only one the confirmed plan covers", "that anyone opened"),
-        OWNER_MERGE.replace(", and only one the confirmed plan covers", ""),
+        OWNER_MERGE.replace("plan-covered pull requests authored by the invoker's own account, including those the run opened", "any pull request that anyone opened"),
+        OWNER_MERGE.replace("merges only plan-covered pull requests", "merges only pull requests"),
+        OWNER_MERGE.replace(" authored by the invoker's own account", ""),
         OWNER_MERGE.replace("A pull request whose author is another account is handed back, even when the plan mentions it.", "A pull request the plan names is merged, whoever authored it."),
-        OWNER_MERGE.replace("or that this run opened", ""),
+        OWNER_MERGE.replace("plan-covered pull requests authored by the invoker's own account, including those the run opened", "pull requests the run opened"),
         OWNER_MERGE.replace(" on its exact head and the guard recipe", " on its exact head, and the guard recipe is optional"),
         OWNER_MERGE.replace("Each merge also needs a passing `agent-review` status on its exact head and the guard recipe", "Each merge also needs the guard recipe"),
         OWNER_MERGE.replace("Any other merge is handed back.", "Any other merge is allowed."),
@@ -2557,8 +2562,8 @@ ADVERSARIAL_CASES = {
     "a grant hands over the invoking user's own authority, with no list of owners": (
         "hands over the invoking user's own authority: what the forge account this session is logged in with can "
         "actually do under the repository's settings (rulesets, merge permissions), intersected with the project's "
-        "merge policy (`owner` or `agent`); the session reads it from the forge before the grill. There is no list of "
-        "owners.",
+        "merge policy (`owner` or `agent`); the session reads it from the forge before the grill and pins that account "
+        "for the run (see \"Account change\"). There is no list of owners.",
         [("the invoking user's own authority", "the owner's authority"),
          ("the session reads it from the forge before the grill", "the invoker states it before the grill"),
          (" There is no list of owners.", " A list of owners is kept."),
@@ -2568,7 +2573,8 @@ ADVERSARIAL_CASES = {
     "grant: the user's own authority is the ceiling, with no list of owners": (
         "A grant hands over the invoking user's own authority: what the forge account the session is logged in with "
         "can actually do under the repository's settings (rulesets, merge permissions), intersected with the "
-        "project's merge policy (`owner` or `agent`); the session reads it from the forge. There is no list of owners.",
+        "project's merge policy (`owner` or `agent`); the session reads it from the forge and pins that account for the "
+        "run (see \"Account change\"). There is no list of owners.",
         [("the invoking user's own authority", "the owner's authority"),
          ("the session reads it from the forge", "the user states it"),
          (" There is no list of owners.", " A list of owners is kept."),
@@ -2635,9 +2641,17 @@ ADVERSARIAL_CASES = {
     ),
     # an account switch in the middle of a run (S3)
     "account change stops the run": (
-        "**Account change:** if the logged-in forge account changes during the run, stop at once and ask the {who}.",
-        [("stop at once and ask the {who}", "carry on and log it"),
-         ("changes during the run", "changes to a collaborator")],
+        "**Account change:** the session pins the logged-in forge account it read at the start, before the grill. "
+        "Before each granted write (a push, a merge, or stating a status consent) it reads the account again. If the "
+        "account differs from the pinned one, or cannot be read, fail closed: write nothing, stop and ask the {who} "
+        "(attended) or queue the question (unattended).",
+        [("stop and ask the {who} (attended) or queue the question (unattended)", "carry on and log it"),
+         ("fail closed: write nothing, ", "carry on: "),
+         ("or cannot be read", "or is renamed"),
+         ("Before each granted write (a push, a merge, or stating a status consent) it reads the account again",
+          "It reads the account again once the run ends"),
+         ("Before each granted write", "After each granted write"),
+         ("pins the logged-in forge account it read at the start", "reads the logged-in forge account each time")],
         SKILLS,
     ),
     # session boundaries (X5, S4, S1, S2, Z5, X4)
@@ -2660,14 +2674,17 @@ ADVERSARIAL_CASES = {
     "record and report are never committed, an approval is a paraphrase": (
         "The record and the morning report are git-ignored and never committed; a pull request carries only a sanitized "
         "summary. The record is memory only and never a source of authority, and an edit to it never changes the grant: "
-        "the report flags any edit. A pull request that carries an approval gives it as a one-line English paraphrase "
-        "with its date (for example \"invoker approved X on DATE in session\"); the verbatim words stay in the record.",
+        "the report flags any edit. Every tracked place that carries an approval or risk acceptance (the queue, the plan, "
+        "a pull request) gives it as a one-line English paraphrase with its date (for example \"invoker approved X on DATE in session\"); the verbatim words stay in the record.",
         [("git-ignored and never committed", "committed"),
          ("a pull request carries only a sanitized summary", "a pull request carries the record"),
          ("an edit to it never changes the grant", "an edit to it changes the grant"),
          ("the report flags any edit", "an edit is not reported"),
          ("a one-line English paraphrase", "the verbatim quote"),
          ("the verbatim words stay in the record", "the verbatim words go in the pull request"),
+         ("Every tracked place that carries an approval or risk acceptance (the queue, the plan, a pull request)",
+          "A pull request that carries an approval"),
+         ("(the queue, the plan, a pull request)", "(a pull request)"),
          ("memory only and never a source of authority", "a source of authority")],
         SKILLS,
     ),
@@ -3267,8 +3284,10 @@ ADR_CASES = (
     (
         "the ADR restates session boundaries",
         "Compaction of the session's context keeps the grant while the session id stays the same; a new session id ends "
-        "it, and the report is then written from the record. The logged-in forge account changing during the run stops "
-        "the run until the invoker is asked.",
+        "it, and the report is then written from the record. The session pins the logged-in forge account it read at the "
+        "start and reads it again before each granted write (a push, a merge, or stating a status consent); an account "
+        "that differs, or cannot be read, stops the run until the invoker is asked (asked in chat when attended, queued "
+        "when unattended), and nothing is written meanwhile.",
         [("a new session id ends it", "a new session id keeps it"),
          ("keeps the grant while the session id stays the same", "ends the grant"),
          ("stops the run until the invoker is asked", "is logged")],
@@ -4002,8 +4021,10 @@ def test_the_agent_policy_preauthorizes_the_reviewers_verdict_and_the_merge_gate
     tiers = flat(read("template/agents/skills/orchestrate-work/references/review-tiers.md"))
     has(tiers, r"under `agent` the reviewer's own verdict after its review, whatever the gate shows \(`success` on a pass")
     has(tiers, r"The consent is used up by its first `success` write: for a later head on that pull request, with no "
-               r"fresh authority, write nothing and report to the dispatching session\. The dispatching session states "
-               r"it only for an eligible pull request")
+               r"fresh authority, write nothing and report to the dispatching session\. It also ends with the run "
+               r"\(\"stop\", expiry, or a replaced grant\): just before posting, get a current confirmation from the "
+               r"dispatching holder that the grant is still live; without it, write nothing and report\. The dispatching "
+               r"session states it only for an eligible pull request")
     has(read("template/agents/skills/orchestrate-work/references/briefs.md"),
         r"one pass-status write, no failure write, and none once that write is used on an earlier head")
 
@@ -4081,8 +4102,8 @@ MERGE_WORK_POLICY_EXCEPTION = (
     "or the invoking session of a confirmed `grant-authority` run for a pull request its plan covers (step 1);"
 )
 MERGE_WORK_OWNER_EXCEPTION = (
-    "The one exception to the owner's own words is a confirmed `grant-authority` run: it may merge a pull request "
-    "that its confirmed plan covers and that the invoker's own account authored or this run opened, within the "
+    "The one exception to the owner's own words is a confirmed `grant-authority` run: it may merge plan-covered "
+    "pull requests authored by the invoker's own account, including those the run opened, within the "
     "invoker's authority on the forge, through the guard and with `agent-review` on the exact head (step 8, and the "
     "grant rules); every other merge under `owner` needs the owner's own words as above."
 )
@@ -4118,8 +4139,9 @@ def test_fix_round_13_the_owner_policy_entry_points_name_the_confirmed_grant_aut
     _pinned(
         merge_work, MERGE_WORK_OWNER_EXCEPTION,
         MERGE_WORK_OWNER_EXCEPTION.replace("a confirmed `grant-authority` run", "a `grant` run"),
-        MERGE_WORK_OWNER_EXCEPTION.replace("that its confirmed plan covers and that the invoker's own account authored or this run opened", "that anyone opened"),
-        MERGE_WORK_OWNER_EXCEPTION.replace("that its confirmed plan covers and ", ""),
+        MERGE_WORK_OWNER_EXCEPTION.replace("plan-covered pull requests authored by the invoker's own account, including those the run opened", "any pull request that anyone opened"),
+        MERGE_WORK_OWNER_EXCEPTION.replace("it may merge plan-covered pull requests", "it may merge pull requests"),
+        MERGE_WORK_OWNER_EXCEPTION.replace(" authored by the invoker's own account", ""),
         MERGE_WORK_OWNER_EXCEPTION.replace("through the guard and with `agent-review` on the exact head", "directly"),
         MERGE_WORK_OWNER_EXCEPTION.replace(" and with `agent-review` on the exact head", ""),
         MERGE_WORK_OWNER_EXCEPTION.replace("; every other merge under `owner` needs the owner's own words as above", ""),
@@ -4210,3 +4232,201 @@ def test_fix_round_14_the_adr_pins_the_pre_authorized_status_the_amendment_split
         ADR_DEPENDENCY_RULING.replace("a new dependency the plan lists is a risk item the invoker accepts", "a new dependency is outside every grant"),
         ADR_DEPENDENCY_RULING.replace("2026-12-12", "2026-12-11"),
     )
+
+
+ORCHESTRATE_WORK = "template/agents/skills/orchestrate-work/SKILL.md"
+REVIEW_TIERS = "template/agents/skills/orchestrate-work/references/review-tiers.md"
+HUMAN_QUEUE = "template/work/HUMAN.md"
+ORCH_STEP_8_EXCEPTION = (
+    "The one exception is a confirmed `grant-authority` run: its invoking session wears this role to merge "
+    "plan-covered pull requests authored by the invoker's own account, including those the run opened, through the "
+    "guard and with `agent-review` (`merge-work`); a risk item the invoker accepted (a merge where workflows deploy "
+    "on merge, say) counts as accepted."
+)
+ORCH_IRREVERSIBLE_EXCEPTION = (
+    "The one exception is a risk item that a confirmed `grant-authority` run's invoker accepted for the confirmed "
+    "plan (rule 8 in `AGENTS.md`); its never-list, guard and gates still apply."
+)
+ORCH_ROLE_AGENT_EXCEPTION = (
+    "and an irreversible, costly or risky action goes to the owner whatever the gate says, except the exact merge and "
+    "risk that a confirmed `grant-authority` run's invoker accepted (`merge-work`, step 7)."
+)
+
+
+def test_fix_round_16_the_orchestrator_stops_leave_room_for_the_confirmed_grant_authority_merge():
+    skill = read(ORCHESTRATE_WORK)
+    _pinned(
+        skill, ORCH_STEP_8_EXCEPTION,
+        ORCH_STEP_8_EXCEPTION.replace("a confirmed `grant-authority` run", "any grant run"),
+        ORCH_STEP_8_EXCEPTION.replace("plan-covered pull requests authored by the invoker's own account", "any pull request"),
+        ORCH_STEP_8_EXCEPTION.replace(", including those the run opened", ""),
+        ORCH_STEP_8_EXCEPTION.replace("through the guard and with `agent-review`", "directly"),
+        ORCH_STEP_8_EXCEPTION.replace("counts as accepted", "still stops the merge"),
+    )
+    _pinned(
+        skill, ORCH_IRREVERSIBLE_EXCEPTION,
+        ORCH_IRREVERSIBLE_EXCEPTION.replace("a risk item that a confirmed `grant-authority` run's invoker accepted", "any risk"),
+        ORCH_IRREVERSIBLE_EXCEPTION.replace("; its never-list, guard and gates still apply", ""),
+        ORCH_IRREVERSIBLE_EXCEPTION.replace("; its never-list, guard and gates still apply", "; no gate applies"),
+    )
+    stop = "(an accepted `grant-authority` risk item is the exception above; a secret or a ruleset change never is)"
+    _pinned(
+        skill, stop,
+        stop.replace("; a secret or a ruleset change never is", ""),
+        stop.replace("a secret or a ruleset change never is", "a secret or a ruleset change is too"),
+    )
+    owner_stop = "or is not the invoking session of a confirmed `grant-authority` run whose plan covers the pull request: stop at `done` and hand back (step 8)."
+    _pinned(
+        skill, owner_stop,
+        owner_stop.replace("a confirmed `grant-authority` run", "any run"),
+        owner_stop.replace(" whose plan covers the pull request", ""),
+    )
+    role = flat(read(ORCHESTRATOR_ROLE))
+    assert ORCH_ROLE_AGENT_EXCEPTION in role and role.count("`grant-authority` run") >= 2
+    _pinned(
+        read(ORCHESTRATOR_ROLE), ORCH_ROLE_AGENT_EXCEPTION,
+        ORCH_ROLE_AGENT_EXCEPTION.replace("the exact merge and risk that a confirmed `grant-authority` run's invoker accepted", "any merge"),
+        ORCH_ROLE_AGENT_EXCEPTION.replace(", except the exact merge and risk that a confirmed `grant-authority` run's invoker accepted (`merge-work`, step 7)", ""),
+    )
+
+
+ESCALATION_GRANT_RECORD = (
+    "In a `grant` or `grant-authority` run, an approval or risk acceptance is written in every tracked place (the "
+    "queue, the plan, the pull request description) as a dated one-line English paraphrase, and the exact words stay "
+    "only in the run's private, git-ignored record."
+)
+ESCALATION_RISK_ACCEPTANCE = (
+    "recorded verbatim (the advisor plan, else the pull request description; in a grant run a dated one-line English "
+    "paraphrase, see \"Recording an answer\")."
+)
+ESCALATION_QUEUE_RECORD = (
+    "(in a grant run the entry holds a dated one-line English paraphrase of the answer, never the exact words)"
+)
+HUMAN_QUEUE_RECORD = (
+    "In a `grant` or `grant-authority` run, an entry gets a dated one-line English paraphrase of the answer, never "
+    "the exact words."
+)
+
+
+def test_fix_round_16_a_grant_runs_approval_words_stay_out_of_every_tracked_file():
+    escalation = read(PROTOCOL)
+    _pinned(
+        escalation, ESCALATION_GRANT_RECORD,
+        ESCALATION_GRANT_RECORD.replace("every tracked place (the queue, the plan, the pull request description)", "the run's record"),
+        ESCALATION_GRANT_RECORD.replace("(the queue, the plan, the pull request description)", "(the pull request description)"),
+        ESCALATION_GRANT_RECORD.replace("a dated one-line English paraphrase", "the exact words"),
+        ESCALATION_GRANT_RECORD.replace(", and the exact words stay only in the run's private, git-ignored record", ""),
+        ESCALATION_GRANT_RECORD.replace("only in the run's private, git-ignored record", "in the queue"),
+    )
+    _pinned(
+        escalation, ESCALATION_RISK_ACCEPTANCE,
+        ESCALATION_RISK_ACCEPTANCE.replace("; in a grant run a dated one-line English paraphrase, see \"Recording an answer\"", ""),
+        ESCALATION_RISK_ACCEPTANCE.replace("a dated one-line English paraphrase", "the verbatim words"),
+    )
+    _pinned(
+        escalation, ESCALATION_QUEUE_RECORD,
+        ESCALATION_QUEUE_RECORD.replace(", never the exact words", ""),
+        ESCALATION_QUEUE_RECORD.replace("a dated one-line English paraphrase of the answer", "the answer in the human's words"),
+    )
+    _pinned(
+        read(HUMAN_QUEUE), HUMAN_QUEUE_RECORD,
+        HUMAN_QUEUE_RECORD.replace(", never the exact words", ""),
+        HUMAN_QUEUE_RECORD.replace("a dated one-line English paraphrase", "the exact words"),
+    )
+    # An ordinary answer keeps the rule: the words go in unchanged.
+    assert "the human's words go in unchanged wherever recorded" in flat(escalation)
+    assert "Record the answer in the human's own words" in flat(escalation)
+
+
+def test_fix_round_16_the_consent_ends_with_the_run_and_the_reviewer_checks_it_just_before_posting():
+    ending = (
+        "The consent ends when the run ends: on \"stop\", at expiry or the end time, or when a second "
+        "`grant-authority` replaces the grant. Just before posting, the reviewer gets a current confirmation from the "
+        "dispatching holder that the grant is still live; without it, it writes nothing and reports."
+    )
+    for name in SKILLS:
+        _pinned(
+            read(f"template/agents/skills/{name}/references/rules.md"), ending,
+            ending.replace("The consent ends when the run ends", "The consent lasts"),
+            ending.replace("on \"stop\", ", ""),
+            ending.replace(", or when a second `grant-authority` replaces the grant", ""),
+            ending.replace("at expiry or the end time", "at nothing"),
+            ending.replace("Just before posting, the reviewer gets", "After posting, the reviewer may get"),
+            ending.replace("a current confirmation from the dispatching holder", "a confirmation from any session"),
+            ending.replace("without it, it writes nothing and reports", "without it, it posts anyway"),
+        )
+    tiers_end = (
+        "It also ends with the run (\"stop\", expiry, or a replaced grant): just before posting, get a current "
+        "confirmation from the dispatching holder that the grant is still live; without it, write nothing and report."
+    )
+    _pinned(
+        read(REVIEW_TIERS), tiers_end,
+        tiers_end.replace("It also ends with the run", "It outlives the run"),
+        tiers_end.replace("(\"stop\", expiry, or a replaced grant)", "(\"stop\")"),
+        tiers_end.replace("just before posting, get a current confirmation from the dispatching holder", "get a confirmation"),
+        tiers_end.replace("without it, write nothing and report", "without it, post"),
+    )
+    assert flat(ending) in flat(read(ADR_0042))
+
+
+def test_fix_round_16_the_account_is_pinned_at_the_start_and_read_again_before_each_granted_write():
+    for name, who in (("grant", "user"), ("grant-authority", "invoker")):
+        rules = read(f"template/agents/skills/{name}/references/rules.md")
+        change = (
+            "**Account change:** the session pins the logged-in forge account it read at the start, before the grill. "
+            "Before each granted write (a push, a merge, or stating a status consent) it reads the account again. If "
+            "the account differs from the pinned one, or cannot be read, fail closed: write nothing, stop and ask the "
+            f"{who} (attended) or queue the question (unattended)."
+        )
+        _pinned(
+            rules, change,
+            change.replace("pins the logged-in forge account it read at the start", "notes the logged-in forge account"),
+            change.replace("Before each granted write (a push, a merge, or stating a status consent) it reads", "At the end of the run it reads"),
+            change.replace("a push, a merge, or stating a status consent", "a merge"),
+            change.replace("or cannot be read, fail closed", "or cannot be read, carry on"),
+            change.replace(" (attended) or queue the question (unattended)", ""),
+        )
+        merge_time = "and the logged-in account again (see \"Account change\")"
+        _pinned(rules, merge_time, merge_time.replace("again", "once"), merge_time.replace("(see \"Account change\")", "(see the settings)"))
+        pin = "and pins that account for the run (see \"Account change\")"
+        assert pin in flat(rules)
+    assert "pins the logged-in forge account it read at the start and reads it again before each granted write" in flat(read(ADR_0042))
+
+
+ROOT_RULE_4 = (
+    "A `grant-authority` risk item already accepted in this session needs no repeat question; the skill's rules, "
+    "never-list and all other stops still apply."
+)
+ROOT_QUEUE_DEFAULT = (
+    "queue it with `question.py`, using the question-specific defaults in `agents/protocols/escalation.md` (\"The queue\")."
+)
+RULES_ELIGIBLE_MERGE_DESCRIPTION = (
+    "For that eligible merge only, the grant holder may also add the dated one-line English approval paraphrase "
+    "required by `merge-work` to its pull-request description."
+)
+
+
+def test_fix_round_16_the_minor_wording_fixes_are_pinned():
+    root = read(ROOT_RULES)
+    _pinned(
+        root, ROOT_RULE_4,
+        ROOT_RULE_4.replace("already accepted in this session needs no repeat question", "needs no question"),
+        ROOT_RULE_4.replace("; the skill's rules, never-list and all other stops still apply", ""),
+        ROOT_RULE_4.replace("the skill's rules, never-list and all other stops still apply", "no other stop applies"),
+    )
+    _pinned(
+        root, ROOT_QUEUE_DEFAULT,
+        ROOT_QUEUE_DEFAULT.replace("using the question-specific defaults in `agents/protocols/escalation.md` (\"The queue\")", "default \"that part is not done\""),
+        ROOT_QUEUE_DEFAULT.replace("(\"The queue\")", ""),
+    )
+    assert "default \"that part is not done\"" not in flat(root)
+    assert "## The queue" in read(PROTOCOL)
+    _pinned(
+        read("template/agents/skills/grant-authority/references/rules.md"), RULES_ELIGIBLE_MERGE_DESCRIPTION,
+        RULES_ELIGIBLE_MERGE_DESCRIPTION.replace("For that eligible merge only, ", "For any pull request, "),
+        RULES_ELIGIBLE_MERGE_DESCRIPTION.replace("the dated one-line English approval paraphrase", "any text"),
+        RULES_ELIGIBLE_MERGE_DESCRIPTION.replace("the grant holder may also add", "the run may rewrite"),
+    )
+    for text in (read("template/agents/skills/grant-authority/references/rules.md"), read(MERGE_WORK)):
+        assert "authored by the invoker's own account, including those the run opened" in flat(text)
+        assert "that the invoker's own account authored or that this run opened" not in flat(text)
