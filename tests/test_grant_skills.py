@@ -114,7 +114,9 @@ GA10_CEILING = (
     "reads it from the forge before the grill and pins that account for the run (see \"Account change\"). There is no list of owners. The plan may need any action the "
     "invoker's account can perform (for example, a merge under the `owner` policy of a pull request the account "
     "may merge); the grant hands over only what their account can do, and never more than the ceiling; an action "
-    "the account cannot perform is denied and queued for someone who can."
+    "the account cannot perform is denied and queued for someone who can. The forge ceiling governs forge actions; a "
+    "named local write also requires the invoker's authority over that target and the harness's permission, with the "
+    "backup and report diff required below."
 )
 GA10_BOT_SHARED = (
     "- **Bot or shared account:** an account of the forge's type `Bot`, or one that several people share, hands "
@@ -146,10 +148,10 @@ GA10_SKILL_CEILING = (
     "permissions cannot be read from the forge no elevated action is granted."
 )
 AUTHOR_RULE_GA = (
-    "A grant run merges only a pull request it opened itself or one the invoker's own account authored, only if the "
-    "confirmed plan covers it, under either merge policy; a pull request whose author is not the invoker's own "
-    "account is never merged by the run, even when the plan mentions it, and is handed back. Any other merge is "
-    "handed back and reported ready for the owner."
+    "A `grant-authority` run merges only a pull request it opened itself or one the invoker's own account authored, "
+    "only if the confirmed plan covers it, under either merge policy; a pull request whose author is not the "
+    "invoker's own account is never merged by the run, even when the plan mentions it, and is handed back. Any other "
+    "merge is handed back and reported ready for the owner."
 )
 AUTHOR_RULE = (
     "A `grant` run merges only under the `agent` policy, never under `owner`, and only a pull request it opened "
@@ -1031,7 +1033,7 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
         ("what an account can do becomes a grant", "rules",
          "what an account can do sets the ceiling only: it is never a grant", "what an account can do is a grant"),
         ("a grant run merges any pull request", "rules",
-         "A grant run merges only a pull request it opened itself or one the invoker's own account authored," if name != "grant" else "A `grant` run merges only under the `agent` policy, never under `owner`, and only a pull request it opened itself or one the invoker named;",
+         "A `grant-authority` run merges only a pull request it opened itself or one the invoker's own account authored," if name != "grant" else "A `grant` run merges only under the `agent` policy, never under `owner`, and only a pull request it opened itself or one the invoker named;",
          "A grant run merges any pull request" + ("," if name != "grant" else ";")),
         ("a grant run drops the named pull requests", "rules",
          "it opened itself or one the invoker's own account authored," if name != "grant" else "it opened itself or one the invoker named;", "it opened itself" + ("," if name != "grant" else ";")),

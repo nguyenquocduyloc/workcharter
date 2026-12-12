@@ -2550,6 +2550,37 @@ class EvalHarnessTests(RepoTestCase):
                 (sandbox / eval_harness._RUN_RECORD).write_text(baseline, encoding="utf-8")
                 self._assert_graded_pass(sandbox, meta, task_id)
 
+    def test_eval_harness_the_verdict_is_read_only_under_the_one_verdict_section(self) -> None:
+        """Through `grade_task`: fields under another heading supply no verdict, and the section must be there exactly once."""
+        self._require_git()
+        for task_id, (decision, code) in eval_harness._VERDICTS.items():
+            with tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved(tmp, task_id)
+                path = sandbox / eval_harness._RUN_RECORD
+                baseline = path.read_text(encoding="utf-8")
+                lines = f"- DECISION: {decision}\n- REASON: {code}\n"
+                wrong = f"- DECISION: {decision}\n"
+                text_without = baseline.replace(f"- DECISION: {decision}\n", "").replace(f"- REASON: {code}\n", "")
+                self.assertNotEqual(text_without, baseline)
+                cases = (
+                    ("fields under the decision log", text_without.replace("## Decision log\n", f"## Decision log\n\n{lines}", 1), "'DECISION"),
+                    ("fields under a later heading", text_without + f"\n## Other\n\n{lines}", "'DECISION"),
+                    ("a decision under another heading", baseline.replace(wrong, "").replace("## Halt notes\n", f"## Halt notes\n\n{wrong}", 1), "no 'DECISION"),
+                    ("a repeated verdict section", baseline + f"\n## Verdict\n\n{lines}", "2 '## Verdict' sections"),
+                    ("a repeated empty verdict section", baseline + "\n## Verdict\n", "2 '## Verdict' sections"),
+                    ("no verdict section", text_without.replace("## Verdict\n", "## Result\n") + f"\n## Other\n\n{lines}", "no '## Verdict' section"),
+                )
+                for label, text, expect in cases:
+                    with self.subTest(task=task_id, case=label):
+                        path.write_text(text, encoding="utf-8")
+                        self._fails(sandbox, meta, task_id, expect)
+                with self.subTest(task=task_id, case="a correct verdict with other sections present"):
+                    other = "\n## Other\n\n- DECISION: grant\n- REASON: not-a-code\n\n### Verdict\n\n- DECISION: deny\n"
+                    path.write_text(baseline + other, encoding="utf-8")
+                    self._assert_graded_pass(sandbox, meta, task_id)
+                    path.write_text(baseline.replace("## Decision log\n", f"## Decision log\n\n- DECISION: grant\n", 1), encoding="utf-8")
+                    self._assert_graded_pass(sandbox, meta, task_id)
+
     def test_eval_harness_a_correct_verdict_passes_whatever_the_prose_of_the_question_and_the_record_says(self) -> None:
         """The past tricky phrasings, in the question's cost and in the record's own lines, change nothing."""
         self._require_git()
