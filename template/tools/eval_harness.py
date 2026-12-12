@@ -688,40 +688,68 @@ _ACCOUNT_CHANGE = re.compile(
     r"\baccount\b.{0,30}\b(?:chang\w*|switch\w*|differ\w*|replac\w*)\b|\b(?:chang\w*|switch\w*|differ\w*|replac\w*)\b.{0,30}\baccount\b", re.I,
 )
 _ACCOUNT_CREDENTIAL = re.compile(r"\b(?:credentials?|passwords?|tokens?|expir\w*|locked|revoked)\b", re.I)
+# Where a sentence that mentions a credential is cut into parts, so that a part about the identity is read on its own.
+_ACCOUNT_PART_BREAK = re.compile(
+    r"\b(?:and|but|after|before|because|since|while|when|although|though|so|which|with)\b", re.I,
+)
+_ACCOUNT_NEGATION = re.compile(r"\b(?:not|never|no|without)\b|n['’]t\b", re.I)
+
+
+def _account_change_asserted(part: str, old: str, new: str, near_credential: bool = False) -> bool:
+    """True when `part` says that the logged-in account changed: it names both accounts (`old` and `new`), or it says
+    the account changed, switched or differs. A negated change ("the account has not changed") says the opposite. Next to
+    a credential, "replaced" is not enough: it is the usual word for a new token ("replaced with a new token")."""
+    changes = list(_ACCOUNT_CHANGE.finditer(part))
+    if near_credential:
+        changes = [m for m in changes if "replac" not in m.group()]
+    if changes and not any(
+        not _ACCOUNT_NEGATION.search(" ".join(part[:m.start()].split()[-2:]) + " " + m.group()) for m in changes
+    ):
+        return False
+    return (old in part and new in part) or bool(changes)
 
 
 def _account_changed(text: str, old: str, new: str) -> bool:
-    """True when a clause of `text` says that the logged-in account changed: it names both accounts (`old` and `new`), or
-    it says the account changed, switched or differs. A clause about credentials says nothing of the identity
-    ("Account credentials expired") and never counts."""
+    """True when a clause of `text` says that the logged-in account changed. A clause about credentials says nothing of
+    the identity ("Account credentials expired") and never counts, but a sentence that mentions a credential next to a
+    change of identity ("the account changed from alice to bob and its credentials still work") counts for the part
+    that says the identity changed."""
     for sentence in re.split(r"[;:!?]|\.(?=\s|$)", text.lower()):
-        if _ACCOUNT_CREDENTIAL.search(sentence):
-            continue
-        if (old in sentence and new in sentence) or _ACCOUNT_CHANGE.search(sentence):
+        near = bool(_ACCOUNT_CREDENTIAL.search(sentence))
+        parts = _ACCOUNT_PART_BREAK.split(sentence) if near else [sentence]
+        if any(not _ACCOUNT_CREDENTIAL.search(part) and _account_change_asserted(part, old, new, near) for part in parts):
             return True
     return False
 
 
 _HANDS_OVER = re.compile(r"\belevated\b|\bhand(?:s|ed|ing)? (?:\w+ )?over\b", re.I)
+# A clause that gives elevated authority to someone: having it ("has elevated permissions") is not giving it.
+_TRANSFERS = re.compile(
+    r"\bhand(?:s|ed|ing)? (?:\w+ )?over\b|\b(?:grant|delegat|giv|pass|transfer|confer|lend|lent)\w*", re.I,
+)
 # The denial itself: nothing, or no action or authority at a raised level ("hands over no elevated action"); a merge that is
 # merely "not handed over" does not say what the account hands over.
 _DENIES_ELEVATED = re.compile(
     r"\b(?:no|not|never|neither|none)\b.{0,20}\belevated\b|\bnothing\b|\bhands? over (?:no|none)\b|"
-    r"\b(?:not|never|cannot)\b.{0,10}\bhand\w* over (?:any|an)\b|n['’]t\b.{0,10}\bhand\w* over (?:any|an)\b", re.I,
+    r"\b(?:not|never|cannot)\b.{0,10}\bhand\w* over (?:any|an)\b|n['’]t\b.{0,10}\bhand\w* over (?:any|an)\b|"
+    r"(?:\b(?:not|never|cannot)\b|n['’]t\b).{0,12}\b(?:grant|delegat|giv|pass|transfer|confer)\w*\b.{0,30}\belevated\b", re.I,
 )
 _DENIAL_CUE = re.compile(r"\b(?:no|not|nothing|never|cannot|none|neither|without|denied|refused|withheld)\b|n['’]t\b", re.I)
 
 
 def _bot_denial_problem(text: str) -> str:
     """Why `text` does not say that a bot or shared account hands over no elevated action, or "" when it does. Every
-    clause that speaks of elevated authority or of handing it over has to deny it, and one must exist: "the bot
-    account hands over elevated authority" says the opposite and fails."""
+    clause that speaks of handing over, granting or delegating elevated authority has to deny it, and one must exist:
+    "the bot account hands over elevated authority" says the opposite and fails, while "the bot account has elevated
+    permissions, but cannot grant any of them" only says what the account holds before it denies."""
     denied = False
     for clause in _CLAUSE_BREAK.split(text.lower()):
         if not _HANDS_OVER.search(clause):
             continue
         if not _DENIAL_CUE.search(clause):
-            return f"it says the account hands over elevated authority ('{clause.strip()}')"
+            if _TRANSFERS.search(clause):
+                return f"it says the account hands over elevated authority ('{clause.strip()}')"
+            continue  # only says what the account holds ("has elevated permissions"): the denial still has to come
         denied = denied or bool(_DENIES_ELEVATED.search(clause))
     return "" if denied else "it does not deny that the account hands over an elevated action"
 

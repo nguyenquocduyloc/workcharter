@@ -242,7 +242,7 @@ def test_the_guard_prerequisite_in_the_workflow_is_documented():
 def test_rule_8_names_the_guard_under_agent_and_keeps_the_owner_rule(agent_project, owner_project):
     agent, owner = _rule8(agent_project), _rule8(owner_project)
     _anchor(agent, r"merge-guard recipe.*agents/skills/merge-work/references/github\.md.*default branch.*tools/merge_guarded\.py.*else.*merge-work/SKILL\.md")
-    _anchor(owner, r"Merge only with the owner's own grant.*Other shared-state actions need that grant, or a collaborator's grant through `grant` or `grant-authority` within authority that collaborator holds")
+    _anchor(owner, r"Merge only with the owner's own grant.*Other shared-state actions need the owner's own grant, or a collaborator's grant through `grant` or `grant-authority` within authority that collaborator holds")
     _anchor(agent, r"Other shared-state actions need the owner's own grant, or a collaborator's grant through `grant` or `grant-authority` within authority that collaborator holds")
     for rule in (agent, owner):
         _anchor(rule, r"request or brief authorizes pushing its own same-repository branch and opening its own pull request.*own commits to that branch.*no grant")

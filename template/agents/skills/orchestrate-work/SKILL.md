@@ -35,5 +35,5 @@ Never do an irreversible action yourself: delete or change visibility of a repos
 - A fact the confirmed brief did not know makes it harmful or not worth doing (`agents/protocols/escalation.md`, "Worth and pushback").
 - A fix loop reaches its limit (step 7), the guard refuses, or the default branch is red.
 - A step needs an irreversible action, a secret, or a ruleset change (an accepted `grant-authority` risk item is the exception above; a secret or a ruleset change never is).
-- The policy is `owner` and your session does not hold the owner's grant, or is not the invoking session of a confirmed `grant-authority` run whose plan covers the pull request: stop at `done` and hand back (step 8).
+- Under policy `owner`, stop at `done` and hand back unless your session either holds the owner's merge grant or is the invoking session of a confirmed `grant-authority` run whose plan covers the eligible pull request (step 8).
 - A tier 2 review needs a reviewer from a different vendor than the builder and you cannot start one. Never use a same-vendor reviewer, or name a vendor that is not the reviewer's own.

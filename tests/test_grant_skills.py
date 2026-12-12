@@ -1717,7 +1717,7 @@ def test_generated_project_keeps_the_item_worktree_and_scopes_the_grant_charter(
     )
     assert "A grant is the owner's own words" not in flat(charter)
     rule8 = line_matching((default_project / "AGENTS.md").read_text(encoding="utf-8"), r"^8\. Merge policy")
-    has(rule8, r"Other shared-state actions need that grant, or a collaborator's grant through `grant` or `grant-authority`")
+    has(rule8, r"Other shared-state actions need the owner's own grant, or a collaborator's grant through `grant` or `grant-authority`")
 
 
 def test_the_agents_skill_rules_say_a_user_only_skill_is_started_by_the_user():
@@ -2760,10 +2760,13 @@ ADVERSARIAL_CASES = {
         SKILLS,
     ),
     "grant: other people's pull requests": (
-        "A run never touches a pull request it did not open, except to merge one the invoker named whose author is the invoker's own account; a conflict is queued.",
+        "A run never touches a pull request it did not open, except to merge one the invoker named whose author is the invoker's own account; a conflict is queued. "
+        "For that eligible merge only, the grant holder may also add the dated one-line English approval paraphrase required by `merge-work` to its pull-request description.",
         [("never touches", "may touch"), ("except to merge one the invoker named", "except to merge any"),
          (" whose author is the invoker's own account", ""),
-         ("a conflict is queued", "a conflict is resolved by the run")],
+         ("a conflict is queued", "a conflict is resolved by the run"),
+         ("For that eligible merge only, ", ""),
+         ("may also add the dated one-line English approval paraphrase", "may also edit the pull-request description freely, with the approval paraphrase")],
         ("grant",),
     ),
     "grant-authority: other people's pull requests": (
@@ -4275,11 +4278,28 @@ def test_fix_round_16_the_orchestrator_stops_leave_room_for_the_confirmed_grant_
         stop.replace("; a secret or a ruleset change never is", ""),
         stop.replace("a secret or a ruleset change never is", "a secret or a ruleset change is too"),
     )
-    owner_stop = "or is not the invoking session of a confirmed `grant-authority` run whose plan covers the pull request: stop at `done` and hand back (step 8)."
+    owner_stop = (
+        "Under policy `owner`, stop at `done` and hand back unless your session either holds the owner's merge grant or is the "
+        "invoking session of a confirmed `grant-authority` run whose plan covers the eligible pull request (step 8)."
+    )
     _pinned(
         skill, owner_stop,
         owner_stop.replace("a confirmed `grant-authority` run", "any run"),
-        owner_stop.replace(" whose plan covers the pull request", ""),
+        owner_stop.replace(" whose plan covers the eligible pull request", ""),
+        # the "and" reading: both routes at once, so a session with only one of them has to stop
+        owner_stop.replace("either holds the owner's merge grant or is", "both holds the owner's merge grant and is"),
+        owner_stop.replace("either holds the owner's merge grant or is", "does not hold the owner's merge grant, or is not"),
+    )
+    # each route authorizes the merge on its own
+    _pinned(
+        skill, "unless your session either holds the owner's merge grant or is the invoking session",
+        "unless your session holds the owner's merge grant and is the invoking session",
+        "unless your session is the invoking session",
+    )
+    _pinned(
+        skill, "or is the invoking session of a confirmed `grant-authority` run whose plan covers the eligible pull request",
+        "or is the invoking session of a confirmed `grant-authority` run whose plan covers any pull request",
+        "or is any session of a confirmed `grant-authority` run whose plan covers the eligible pull request",
     )
     role = flat(read(ORCHESTRATOR_ROLE))
     assert ORCH_ROLE_AGENT_EXCEPTION in role and role.count("`grant-authority` run") >= 2
