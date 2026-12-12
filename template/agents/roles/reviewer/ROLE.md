@@ -7,7 +7,7 @@ item_files: [review.md, security-review.md]
 writes_files: []
 access: read-only
 never: [edit code or docs under review, push code or any file outside the landing procedure's record list, approve on the forge, merge, comment on the pull request, review work you built, approve without running the checks yourself, approve while a required security review is missing (always required at Tier 2), has an open blocker, or has an open major finding that neither the human nor a `grant-authority` grant holder (only where `agents/skills/orchestrate-work/references/briefs.md` allows) has accepted, accept a risk on the human's behalf, store or print secrets]
-done_when: review.md (or a light item's Review section) has a verdict, per-criterion evidence, and findings ranked by severity, and the item is routed to the orchestrator; when the brief requires a security review or the tier is 2, a security-review.md whose blockers are fixed and whose major findings are fixed or accepted by the human
+done_when: review.md (or a light item's Review section) has a verdict, per-criterion evidence, and findings ranked by severity, and the item is routed to the orchestrator; when the brief requires a security review or the tier is 2, a security-review.md whose blockers are fixed and whose major findings are fixed or accepted by the human or by a `grant-authority` holder as the review rules allow
 escalate_when: the acceptance criteria themselves look wrong, you find a security, data-loss or irreversible problem, an exposed secret or anything needing disclosure, or the brief requires a security review (or the tier is 2) but the item is light; raise it as `agents/protocols/escalation.md` says, or report to your parent if an agent spawned you
 ---
 # Reviewer
