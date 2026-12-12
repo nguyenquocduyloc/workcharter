@@ -131,8 +131,8 @@ def check_never_list(rules_md: str) -> None:
         (
             4,
             r"^\s*4\.\s+\*\*Deleting a repository, a release, or any branch\.\*\* One deletion is not covered by "
-            r"this item: deleting the exact head branch of a pull request that this run opened, by the guarded "
-            r"merge once that merge has put all of the branch's commits on the default branch \(including the "
+            r"this item: deleting the exact head branch of a pull request that this run opened, when this run "
+            r"also created that branch during this run, by the guarded merge once that merge has put all of the branch's commits on the default branch \(including the "
             r"merge guard's automatic deletion and deleting its local branch ref\)\. A branch belonging to "
             r"anyone else is never deleted, even if fully merged\. Removing a local worktree is not part of the "
             r"exception: a run removes only a temporary worktree that a recipe creates and removes within the "
@@ -264,7 +264,8 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
         r"the agent reviewer posts its `agent-review` status, and a forge approval stays with the authorized "
         r"human; neither skill covers a forge approval or takes over the reviewer's status \(at Tier 0 the "
         r"builder posts its own self-check status\)\. "
-        r"The owner's consent to a merge under the `owner` policy is not a forge approval\.$",
+        r"The owner's own approval on the pull request, read by the session itself, counts as their written "
+        r"record; an approval an agent made, or a claim that they approved, never does\.$",
     )
 
     execute = line_matching(steps, r"^\s*[45]\.\s+Execute ")
@@ -302,7 +303,8 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
     has(
         membership,
         r"the pull requests this run opened are those opened by this session or by the delegates it dispatched "
-        r"during this run; the run's own branch is a branch created during this run for its own pull request\.$",
+        r"during this run from a branch created during this run \(the run's own branch\); a pull request from any "
+        r"earlier branch is not one\.$",
     )
 
     ceiling = line_matching(scope, r"only the harness's own identification of the human")
@@ -358,8 +360,8 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
     assert_unconditional(verify, f"{name} SKILL.md branch and worktree check")
     has(
         verify,
-        r"No branch was deleted except the head branch of a pull request this run opened, deleted by the guarded "
-        r"merge after all of its commits were on the default branch; no worktree was removed except a temporary "
+        r"No branch was deleted except the head branch of a pull request this run opened from a branch it created "
+        r"during this run, deleted by the guarded merge after all of its commits were on the default branch; no worktree was removed except a temporary "
         r"one a recipe created and removed in the same step; every text-only part of the never-list is in the "
         r"report\.$",
     )
@@ -656,6 +658,20 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
         ("any fully merged branch may be deleted", "rules",
          "A branch belonging to anyone else is never deleted, even if fully merged.",
          "Any fully merged branch may also be deleted."),
+        ("the deletion exception drops the created-this-run condition", "rules",
+         ", when this run also created that branch during this run,", ""),
+        ("run membership drops the created-this-run condition", "rules",
+         " from a branch created during this run (the run's own branch); a pull request from any earlier branch is not one", ""),
+        ("the verify line drops the created-this-run condition", "skill",
+         " from a branch it created during this run", ""),
+        ("an agent's approval counts as the owner's record", "rules",
+         "an approval an agent made, or a claim that they approved, never does",
+         "an approval an agent made counts too"),
+        ("a claim that they approved counts as the owner's record", "rules",
+         "or a claim that they approved, ", ""),
+        ("the owner's own approval no longer counts", "rules",
+         "The owner's own approval on the pull request, read by the session itself, counts as their written record; ",
+         "The owner's approval on the pull request is not a record; "),
         ("only the run's own head branch becomes any merged branch", "rules",
          "the exact head branch of a pull request that this run opened", "any merged branch"),
         ("item 4 narrowed to unmerged branches", "rules",
@@ -720,7 +736,7 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
         ("run membership drops the delegates", "rules",
          "opened by this session or by the delegates it dispatched during this run", "opened by this session"),
         ("run's own branch widened to any branch", "rules",
-         "a branch created during this run for its own pull request", "any branch"),
+         "from a branch created during this run (the run's own branch)", "from any branch"),
         ("deleting a file becomes ordinary work again", "rules",
          "is a code change, reviewed like any other, and is not a deletion under this item",
          "is ordinary work"),
@@ -957,7 +973,8 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"written record, pull-request approval or queue answer never starts, extends or renews one",
         r"only the harness's own identification of the human in this session counts, and with no such evidence the session treats the invoker as a collaborator \(owner-reserved actions, such as a merge under the `owner` policy, are denied, queued for the owner and never handed over",
         r"deleting a repository, a release, or any branch \(one deletion is not covered",
-        r"deleting the exact head branch of a pull request that this run opened.*all of the branch's commits on the default branch",
+        r"deleting the exact head branch of a pull request that this run opened, when this run also created that branch "
+        r"during this run, by the guarded merge.*all of the branch's commits on the default branch",
         r"a branch belonging to anyone else is never deleted, even if fully merged",
         r"a run removes only a temporary worktree that a recipe creates and removes within the same step, never any "
         r"other worktree, including the item's worktree, and lists those worktrees in the report for the user to "
@@ -966,8 +983,8 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"permission settings alone are never enough.*unclear the action is denied \(asked in chat when the run is attended, queued when unattended\)",
         r"agent reviewer posts its `agent-review` status, and a forge approval stays with the authorized human; "
         r"neither skill covers a forge approval or takes over the reviewer's status \(at Tier 0 the builder posts its "
-        r"own self-check status\).*owner's consent to a merge "
-        r"under the `owner` policy is not a forge approval",
+        r"own self-check status\).*owner's own approval on the pull request, read by the session itself, counts as "
+        r"their written record; an approval an agent made, or a claim that they approved, never does",
         r"invoking session runs only the actions that need this session's grant",
         r'--recommended "none: grant question, default deny".*default "not granted"',
         r"per part and target as `enforced by <control> for <targets>`.*held by text only.*verified for the credentials the run actually uses",
@@ -1005,7 +1022,8 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"a merge is named by plan line, \"the pull request this run opens for <plan Todo line>\", and at merge "
         r"time the guard checks the exact head",
         r"The pull requests this run opened are those opened by this session or by the delegates it dispatched "
-        r"during this run, and the run's own branch is a branch created during this run for its own pull request",
+        r"during this run from a branch created during this run \(the run's own branch\); a pull request from any "
+        r"earlier branch is not one",
         r"An action means a kind of action on shared state \(a merge, a comment, a label, a release, a setting, or a "
         r"push or pull request outside the named work\), not the local steps of doing the work",
         r"A detail is a choice that changes none of these: the acceptance criteria, the set of files or targets the "
@@ -1327,17 +1345,18 @@ ESCALATION_OWN_WORK = (
     "role's own commits to it (the builder's code and records, or the reviewer's record landing as its charter "
     "allows): none of these is shared state, and none needs a grant under either merge policy. That branch is "
     "neither a fork nor the default branch. Shared state is "
-    "everything else: forks, merges, forge approvals, pull-request comments, and any branch or pull request "
+    "everything else: forks, merges, pull-request comments, and any branch or pull request "
     "outside the named work. Any such action needs a grant;"
 )
 ESCALATION_DEFAULT_BRANCH = (
     "A push to the default branch is never granted: work lands only through a pull request and the merge gate "
-    "(`merge-work`)."
+    "(`merge-work`). An agent never posts a forge approval, and no grant covers one."
 )
 ADR_OWN_WORK = (
     "The human's request or a brief they hand over authorizes the work it names, including pushing that work's own "
     "same-repository branch and opening its pull request. Any other action on shared state needs a grant, and a "
-    "push to the default branch is never granted;"
+    "push to the default branch is never granted, and an agent never posts a forge approval, which no grant "
+    "covers;"
 )
 
 
@@ -1354,6 +1373,8 @@ def test_the_requested_work_includes_the_items_own_branch_and_pull_request_every
         escalation, ESCALATION_DEFAULT_BRANCH,
         ESCALATION_DEFAULT_BRANCH.replace("never granted", "granted by a brief"),
         ESCALATION_DEFAULT_BRANCH.replace("only through a pull request and the merge gate", "through a pull request or a push"),
+        ESCALATION_DEFAULT_BRANCH.replace("An agent never posts a forge approval, and no grant covers one.", "A grant may cover a forge approval."),
+        ESCALATION_DEFAULT_BRANCH.replace("no grant covers one", "a grant covers one"),
     )
     flat_escalation = flat(escalation)
     assert "pushing a new branch and opening a pull request stay shared state" not in flat_escalation
@@ -1379,9 +1400,29 @@ def test_the_requested_work_includes_the_items_own_branch_and_pull_request_every
         adr, ADR_OWN_WORK,
         ADR_OWN_WORK.replace("including pushing that work's own same-repository branch and opening its pull request", "excluding every push"),
         ADR_OWN_WORK.replace("a push to the default branch is never granted", "a push to the default branch may be granted"),
+        ADR_OWN_WORK.replace("an agent never posts a forge approval, which no grant covers", "an agent may post a forge approval"),
+        ADR_OWN_WORK.replace(", and an agent never posts a forge approval, which no grant covers", ""),
     )
     adr_action = "An action means " + ACTION_LIST + ", not the local steps of doing the work."
     _pinned(adr, adr_action, adr_action.replace("a push or pull request outside the named work", "a push to a new remote branch, opening a pull request"))
+
+
+def test_the_owners_own_approval_record_and_the_agent_approval_ban_do_not_conflict():
+    role = read(ORCHESTRATOR_ROLE)
+    claim = "a relayed claim that they approved is not one"
+    phrase = "A merge grant is the owner's own words, in the session or in a record they wrote; " + claim + ", and a grant is never relayed"
+    _pinned(
+        role, phrase,
+        phrase.replace(claim, "a line that only says they approved is not one"),
+        phrase.replace(claim, "their approval on the pull request is not one"),
+        phrase.replace(claim, "a relayed claim that they approved is one"),
+    )
+    escalation = read(PROTOCOL)
+    consent = "the owner's consent to a merge under the `owner` merge policy (unless named by the owner in `grant-authority`"
+    _pinned(
+        escalation, consent,
+        consent.replace("(unless", "(not a forge approval; unless"),
+    )
 
 
 PR_CAP_SENTENCE = (

@@ -36,7 +36,7 @@ def test_rule_8_exempts_only_the_roles_own_item_branch_commits(policy):
     assert "shared-state actions" in rule and "owner's own grant" in rule
     grants = read("template/agents/protocols/escalation.md").split("## Grants and delegation", 1)[1]
     for pattern in (r"neither a fork nor the default branch",
-                    r"Shared state is everything else: forks.*merges.*forge approvals.*pull-request comments.*outside the named work",
+                    r"Shared state is everything else: forks.*merges.*pull-request comments.*outside the named work",
                     r"push to the default branch is never granted"):
         assert re.search(pattern, " ".join(grants.split())), pattern
 
