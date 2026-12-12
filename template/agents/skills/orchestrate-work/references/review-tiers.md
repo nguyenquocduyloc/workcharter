@@ -42,7 +42,7 @@ You may raise a tier, for example for a change that is short but risky. You neve
 
 ## Land the record, then post the status
 
-Finish every review here, in this order. The item's move runs once, inside this procedure. The reviewer's write limits live in `agents/roles/reviewer/ROLE.md`, `never`; this procedure does not widen them. Read the merge policy from the default branch as `merge-work`'s Policy paragraph says; if it cannot be read, post nothing and report. Post only here: under `agent` on a `pass`, and under `owner` only when this session holds the owner's own grant for that write (`agents/protocols/escalation.md`); otherwise return the verdict without a status. Without work items, still run the initial tier check (step 2), skip only steps 3 to 6, and use the reviewed head in step 7.
+Finish every review here, in this order. The item's move runs once, inside this procedure. The reviewer's write limits live in `agents/roles/reviewer/ROLE.md`, `never`; this procedure does not widen them. Read the merge policy from the default branch as `merge-work`'s Policy paragraph says; if it cannot be read, post nothing and report. Post only here: under `agent` on a `pass`, and under `owner` only when this session holds the owner's own grant for that write (`agents/protocols/escalation.md`), or has the owner's consent that the dispatching session states in your brief, for one pull request (named by number, or bound by a `grant-authority` plan line) and one pass-status write (see "The status"); otherwise return the verdict without a status. Without work items, still run the initial tier check (step 2), skip only steps 3 to 6, and use the reviewed head in step 7.
 
 The tier you record is the tier of the review you performed: Tier 0 is the builder's own check; Tier 1 an independent same-vendor reviewer in a fresh context; Tier 2 a different vendor than the builder plus the security lens. Never record a higher one. At either tier check, if any floor (the trusted tool's, the builder's in the evidence, or the briefed tier) is above that review, push nothing, post nothing and report that a higher-tier review is needed. The builder stops at `review` above Tier 0; when orchestrated it finishes at Tier 0 only after the orchestrator's decision for the head it handed back.
 
@@ -56,7 +56,7 @@ The tier you record is the tier of the review you performed: Tier 0 is the build
 
 ## The status
 
-The status is a commit status named `agent-review` on the exact landed head commit, after the procedure above, under policy `agent`, or under `owner` only with the owner's own grant for that write. Its description is `tier=<0|1|2> reviewer=<vendor>/<model> verdict=pass`, and it is at most 140 characters. For tier 0 the builder names itself as the reviewer. On GitHub:
+The status is a commit status named `agent-review` on the exact landed head commit, after the procedure above, under policy `agent`, or under `owner` only with the owner's own grant for that write, or with the narrow consent in the first bullet below. Its description is `tier=<0|1|2> reviewer=<vendor>/<model> verdict=pass`, and it is at most 140 characters. For tier 0 the builder names itself as the reviewer. On GitHub:
 
 ```
 gh api repos/<owner>/<repo>/statuses/<HEAD_SHA> -f state=success -f context=agent-review -f description='tier=<n> reviewer=<vendor>/<model> verdict=pass'
