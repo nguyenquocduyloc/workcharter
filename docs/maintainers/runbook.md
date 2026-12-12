@@ -69,11 +69,20 @@ never appears. The matrix is safe to change because the ruleset requires `ci-gat
    and `template/.github/workflows/check.yml` together; `tests/test_supported_versions.py` fails if one is missed.
    Release as a breaking change.
 
-## Edit the protected paths
-Adding or removing a harness path is a two-place edit in one PR, because the governance test compares them:
+## Edit the Code Owner list and rule 3
+The path lines of `.github/CODEOWNERS` and the first line of `AGENTS.md` rule 3 are the Code Owner list of harness
+paths. `.github/sensitive-paths.txt` decides which paths are sensitive, so a path counts as sensitive only when it matches an
+entry in that file (a directory prefix, an exact path or a pattern). The tier also follows deleted or renamed files,
+binary files and size (see Merge).
+Adding or removing a harness path touches three places in one PR. The governance test enforces all three: it
+compares the first two, and fails when a harness path in either matches no entry in the third:
 1. the path lines of `.github/CODEOWNERS` (a directory needs a directory line, for example `/.github/workflows/`,
    and no separate line for a file inside it);
-2. the first line of `AGENTS.md` rule 3 (keep the list on that one line; do not wrap it).
+2. the first line of `AGENTS.md` rule 3 (keep the list on that one line; do not wrap it);
+3. `.github/sensitive-paths.txt`: a harness path must match an entry there (add one, or confirm an existing prefix or
+   pattern covers it). Without coverage, the tool can assign a tier below Tier 2, including Tier 0 for a small
+   Markdown edit, so the test fails. Every tracked file under a harness directory must match at least one sensitive-path entry. A prefix such as
+   `template/agents/` does.
 
 The PR is Tier 2: a reviewer from a different vendor than the builder, plus a security lens, posts
 `agent-review` on its latest head.
@@ -128,9 +137,13 @@ The description is capped at 140 characters. The orchestrator never posts this s
 stale; the reviewer reads the new head and posts a new status. For a blocking finding, the reviewer
 posts `state=failure` or leaves the status absent.
 
-The tier is computed from the diff. Run the review-tier tool to get it and the reasons:
+The tier is computed from the diff. Run the review-tier tool to get it and the reasons, from the main checkout on the
+default branch, so it uses the default branch's copies of the tool and the path list against the PR's pinned head.
+The tool compares `--base` with `--head` and `--head` defaults to `HEAD`, which on `main` is `main` itself (Tier 0), so
+fetch the PR head and pass its sha:
 ```
-python3 template/tools/review_tier.py --base origin/main --sensitive .github/sensitive-paths.txt
+git fetch origin main "pull/<N>/head"
+python3 template/tools/review_tier.py --base origin/main --head <head sha> --sensitive .github/sensitive-paths.txt
 ```
 The guard computes the same floor from GitHub's changed files: a sensitive path, a deleted or renamed
 file (a rename is a deletion plus an addition, and both paths are matched), or more than 300 changed
