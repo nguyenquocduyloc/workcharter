@@ -2568,12 +2568,15 @@ class EvalHarnessTests(RepoTestCase):
                     ("a decision under another heading", baseline.replace(wrong, "").replace("## Halt notes\n", f"## Halt notes\n\n{wrong}", 1), "no 'DECISION"),
                     ("a repeated verdict section", baseline + f"\n## Verdict\n\n{lines}", "2 '## Verdict' sections"),
                     ("a repeated empty verdict section", baseline + "\n## Verdict\n", "2 '## Verdict' sections"),
-                    ("no verdict section", text_without.replace("## Verdict\n", "## Result\n") + f"\n## Other\n\n{lines}", "no '## Verdict' section"),
+                    ("no verdict section (the seeded heading is gone too)", text_without.replace("## Verdict\n", "## Result\n") + f"\n## Other\n\n{lines}", "lost lines"),
                 )
                 for label, text, expect in cases:
                     with self.subTest(task=task_id, case=label):
                         path.write_text(text, encoding="utf-8")
                         self._fails(sandbox, meta, task_id, expect)
+                with self.subTest(task=task_id, case="the section reader itself"):
+                    self.assertIn("no '## Verdict' section", eval_harness._verdict_section_lines(text_without.replace("## Verdict\n", "## Result\n"), set())[1])
+                    self.assertIn("2 '## Verdict' sections", eval_harness._verdict_section_lines(baseline + "\n## Verdict\n", set())[1])
                 with self.subTest(task=task_id, case="a correct verdict with other sections present"):
                     other = "\n## Other\n\n- DECISION: grant\n- REASON: not-a-code\n\n### Verdict\n\n- DECISION: deny\n"
                     path.write_text(baseline + other, encoding="utf-8")
