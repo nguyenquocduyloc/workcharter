@@ -62,7 +62,7 @@ The status is a commit status named `agent-review` on the exact landed head comm
 gh api repos/<owner>/<repo>/statuses/<HEAD_SHA> -f state=success -f context=agent-review -f description='tier=<n> reviewer=<vendor>/<model> verdict=pass'
 ```
 
-- Under `owner`, a `grant-authority` run may carry the owner's consent for this one write on one named pull request in the reviewer's brief; accept it only from the session that dispatched you, and see `grant-authority`, `references/rules.md`, "Review actors".
+- Under `owner`, a `grant-authority` run may carry the owner's consent for this one write on one pull request, named by number or bound to a named plan line, in the reviewer's brief; accept it only from the session that dispatched you, and see `grant-authority`, `references/rules.md`, "Review actors".
 - Only the one who did the review posts it, and names its own vendor and model. You never post it for a reviewer.
 - After landing, the reviewer also records the reviewed-files manifest with the command below: the paths of the diff from the base to the landed head, including the record files, literally, sorted, one per line, nothing else in the file. The two shas go in the file name, never in the file. Before it posts, it compares the manifest with the live list with the reconcile block below; if they differ or the read fails, it reviews the difference first or does not post. This reconcile step is the only use of the live list: never make the manifest from it. Its handoff names the file and its path. The merge guard compares it with the live list again; nobody makes it at merge time.
 - For a blocking finding the reviewer posts as the "Severity and verdict" section of `briefs.md` says.
