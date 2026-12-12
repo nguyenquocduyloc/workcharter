@@ -309,7 +309,8 @@ def test_every_instruction_points_to_the_one_recipe(agent_project):
 def test_the_raw_merge_command_is_only_for_a_project_without_the_guard_or_under_owner(agent_project):
     github = (agent_project / "agents/skills/merge-work/references/github.md").read_text(encoding="utf-8")
     raw = [line for line in github.splitlines() if "-X PUT" in line]
-    assert raw and all(re.search(r"under `agent` only when the default branch has no `tools/merge_guarded\.py`, under `owner` after the grant",
+    assert raw and all(re.search(r"under `agent` only when the default branch has no `tools/merge_guarded\.py`, under `owner` after an ordinary grant "
+                                r"\(never in a `grant` or `grant-authority` run",
                                 " ".join(line.split()), re.I) for line in raw), raw
     gate = github.split("## The gate under policy `agent`", 1)[1].split("## Policy `owner`", 1)[0]
     _anchor(gate, r"merge-guard recipe.*only merge route")
@@ -317,6 +318,7 @@ def test_the_raw_merge_command_is_only_for_a_project_without_the_guard_or_under_
     owner = github.split("## Policy `owner`", 1)[1].split("## The merge guard", 1)[0]
     _anchor(owner, r"merge.*pinned merge commit")
     _anchor(owner, r"optional extra machine check")
+    _anchor(owner, r"direct route is for ordinary \(non-skill\) grants only: a `grant` or `grant-authority` run never uses it")
 
 
 def test_the_docs_say_which_prerequisites_the_guard_sees_before_the_write(agent_project):
