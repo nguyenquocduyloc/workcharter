@@ -614,6 +614,21 @@ def claude_skill_text(text: str) -> str:
     return text[:m.end(1)] + "\ndisable-model-invocation: true" + text[m.end(1):]
 
 
+def user_only_skill(text: str) -> bool:
+    """True when a SKILL.md declares `metadata.invocation: user` (readable front matter only)."""
+    try:
+        fm, _ = parse_front_matter(text, SKILL_MAP_KEYS)
+    except FrontMatterError:
+        return False
+    meta = (fm or {}).get("metadata")
+    return isinstance(meta, dict) and meta.get("invocation") == "user"
+
+
+# The per-skill adapter file of the harness that reads `.agents/skills/`, written for a user-only skill.
+AGENTS_ADAPTER_PATH = "agents/openai.yaml"
+AGENTS_ADAPTER_TEXT = "policy:\n  allow_implicit_invocation: false\n"
+
+
 def read_fm(path: Path) -> dict[str, Any]:
     """Front matter of a file, or {} when absent/unreadable (use parse_front_matter to see errors)."""
     try:

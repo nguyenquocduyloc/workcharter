@@ -6,7 +6,8 @@ Targets:
   opencode  .opencode/skills/<name>/
   agents    .agents/skills/<name>/
 
-The whole skill folder is copied, never symlinked. By default --all skips skills
+The whole skill folder is copied, never symlinked. A user-only skill (metadata.invocation: user) gets the
+target's flag: `disable-model-invocation` in the claude copy, `agents/openai.yaml` in the agents copy. By default --all skips skills
 whose front matter declares metadata.requires; naming a skill installs it anyway.
 """
 from __future__ import annotations
@@ -62,6 +63,11 @@ def install_skill(src: Path, dest: Path, target: str) -> None:
             converted = _lib.claude_skill_text(text)
             if converted != text:
                 skill_md.write_bytes(converted.encode("utf-8"))
+        elif target == "agents":
+            if _lib.user_only_skill((tmp / "SKILL.md").read_bytes().decode("utf-8")):
+                adapter = tmp / _lib.AGENTS_ADAPTER_PATH
+                adapter.parent.mkdir(parents=True, exist_ok=True)
+                adapter.write_bytes(_lib.AGENTS_ADAPTER_TEXT.encode("utf-8"))
         if dest.exists() or dest.is_symlink():
             backup = Path(tempfile.mkdtemp(prefix=f".{dest.name}.old-", dir=dest.parent))
             backup.rmdir()
