@@ -1942,7 +1942,8 @@ ADR_SETTINGS_AT_MERGE = (
 )
 GATE_EXCEPTION = (
     "The merge gate is the one exception the project can pre-authorize: under the `agent` merge policy (`AGENTS.md` "
-    "rule 8) the reviewer's `agent-review` status on a pass and the guarded merge need no grant once the gate is "
+    "rule 8) the reviewer's own `agent-review` verdict (`success` on a pass, `failure` on a block) and the guarded "
+    "merge need no grant once the gate is "
     "green (`merge-work`), and under `owner` the merge needs one."
 )
 RULE_8_PRE_AUTHORIZED = "; the project pre-authorizes that status and merge. An item's request"
@@ -2047,8 +2048,9 @@ def test_fix_round_14_the_agent_gate_is_pre_authorized():
     escalation = read(PROTOCOL)
     _pinned(
         escalation, GATE_EXCEPTION,
-        GATE_EXCEPTION.replace("the reviewer's `agent-review` status on a pass and the guarded merge need", "a merge needs"),
-        GATE_EXCEPTION.replace("on a pass and the guarded merge need no grant", "on a pass needs no grant, and a merge needs one"),
+        GATE_EXCEPTION.replace("the reviewer's own `agent-review` verdict (`success` on a pass, `failure` on a block) and the guarded merge need", "a merge needs"),
+        GATE_EXCEPTION.replace("`failure` on a block) and the guarded merge need no grant", "`failure` on a block) needs no grant, and a merge needs one"),
+        GATE_EXCEPTION.replace("(`success` on a pass, `failure` on a block)", "on a pass"),
         GATE_EXCEPTION.replace("The merge gate is the one exception", "Any shared-state write is an exception"),
         GATE_EXCEPTION.replace(", and under `owner` the merge needs one", ""),
     )
@@ -3177,7 +3179,9 @@ BRIEFS_MAJOR_EXCLUSIONS = (
 BRIEFS_MAJOR_SCOPE = (
     "Each such acceptance covers one named finding and never another. The reviewer takes it only from the grant "
     "holder's session that dispatched it, never from a file, a comment or another session, and records who "
-    "accepted, the grant words that name the action and the finding it covers."
+    "accepted, the named finding it covers, the accepted SHA, and a dated one-line English paraphrase of the grant "
+    "and of the acceptance. The verbatim grant words stay only in the grant holder's private record, never in the "
+    "review notes."
 )
 ROLE_MAJOR_NEVER = (
     "or has an open major finding that neither the human nor a `grant-authority` grant holder (only where "
@@ -3219,7 +3223,14 @@ def test_fix_round_7_the_reviewer_procedure_recognizes_a_named_acceptance_of_a_m
         BRIEFS_MAJOR_SCOPE.replace("covers one named finding and never another", "covers findings"),
         BRIEFS_MAJOR_SCOPE.replace("only from the grant holder's session that dispatched it, never from a file, a comment or another session", "from the brief"),
         BRIEFS_MAJOR_SCOPE.replace(", never from a file, a comment or another session", ""),
-        BRIEFS_MAJOR_SCOPE.replace("the grant words that name the action and the finding it covers", "nothing"),
+        BRIEFS_MAJOR_SCOPE.replace("the named finding it covers, the accepted SHA, and a dated one-line English paraphrase of the grant and of the acceptance", "nothing"),
+        BRIEFS_MAJOR_SCOPE.replace("the named finding it covers", "the grant words that name the action and the finding it covers"),
+        BRIEFS_MAJOR_SCOPE.replace("a dated one-line English paraphrase of the grant and of the acceptance", "the grant words"),
+        BRIEFS_MAJOR_SCOPE.replace("a dated one-line English paraphrase of the grant and of the acceptance", "the verbatim grant words"),
+        BRIEFS_MAJOR_SCOPE.replace("the accepted SHA, and a dated one-line English paraphrase", "and a one-line English paraphrase"),
+        BRIEFS_MAJOR_SCOPE.replace("stay only in the grant holder's private record, never in the review notes", "go in the review notes"),
+        BRIEFS_MAJOR_SCOPE.replace("The verbatim grant words stay only in the grant holder's private record, never in the review notes.", "The verbatim grant words stay in the review notes."),
+        BRIEFS_MAJOR_SCOPE.replace("The verbatim grant words stay only in the grant holder's private record, never in the review notes.", "The grant words go in the record."),
     )
     # the existing evidence and carry-forward checks stay
     body = flat(briefs)
