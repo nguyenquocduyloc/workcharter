@@ -20,7 +20,7 @@ You deliver a confirmed brief, as the orchestrator or as an advisor who chose to
 9. **If a merge breaks the default branch,** revert it: `git revert -m 1 <merge-sha>` on a new branch, then take the revert through steps 5 to 8. A revert is an ordinary change. During a granted run, apply its scope rules first; ask or queue an uncovered revert.
 10. **Report to your parent:** what was done (pull request URL, merge commit or the stop at `done`, work item ID when the project tracks items), evidence (commands and results, review verdict, status), deviations, open questions, risks, agent and session IDs. The user hears only about failures (a refused merge guard, a red default branch, a revert, an escalation), through your parent.
 
-Never do an irreversible action yourself: delete or change visibility of a repository, force-push, delete a tag or release, publish a release, handle secrets, change rulesets or organization settings, delete data outside git. Stop and report. The one exception is a risk item that a confirmed `grant-authority` run's invoker accepted for the confirmed plan (rule 8 in `AGENTS.md`); its never-list, guard and gates still apply.
+Never do an irreversible action yourself: delete or change visibility of a repository, force-push, delete a tag or release, publish a release, handle secrets, change rulesets or organization settings, delete data outside git. Stop and report. The one exception is a risk item that a confirmed `grant-authority` run's invoker accepted for the confirmed plan (rule 8 in `AGENTS.md`), a publish for example: only the grant-holding session carries it out, never a delegate, and its never-list, guard, gates and tier still apply.
 
 ## Verify
 

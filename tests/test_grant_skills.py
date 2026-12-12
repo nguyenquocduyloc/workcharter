@@ -62,7 +62,8 @@ PRIOR_SUCCESS = (
     "blocker or major, the consent covers no failure write: the reviewer reports the finding to the grant holder and "
     "writes nothing; the grant holder does not merge, hands the pull request back, and names the stale success and "
     "the open finding in the report and the record, and the queue item says the status must be replaced or the head "
-    "changed before anyone merges. Under `agent`, or when the reviewer holds its own authority for that write, "
+    "changed before anyone merges. When that head carries no success, the reviewer likewise reports the finding and "
+    "writes nothing, and the run continues the normal fix loop; there is no stale success to name. Under `agent`, or when the reviewer holds its own authority for that write, "
     "`orchestrate-work`'s `references/briefs.md` (\"Severity and verdict\") applies unchanged and the reviewer posts "
     "`failure`."
 )
@@ -189,6 +190,8 @@ OWNER_REVIEWER_WEAKENED = (
     OWNER_REVIEWER.replace("The reviewer posts its own verdict", "The grant holder posts the verdict"),
     # a review that finds a blocker over an earlier success: consent covers no failure write, nothing is written, no merge
     OWNER_REVIEWER.replace(PRIOR_SUCCESS + " ", ""),
+    OWNER_REVIEWER.replace(" When that head carries no success, the reviewer likewise reports the finding and writes nothing, and the run continues the normal fix loop; there is no stale success to name.", ""),
+    OWNER_REVIEWER.replace("and the run continues the normal fix loop", "and the run hands the pull request back"),
     OWNER_REVIEWER.replace("the consent covers no failure write: the reviewer reports the finding to the grant holder and writes nothing", "the reviewer posts `failure`"),
     OWNER_REVIEWER.replace("the consent covers no failure write", "the consent covers the failure write too"),
     OWNER_REVIEWER.replace("and writes nothing;", "and posts `failure`;"),
@@ -2645,16 +2648,20 @@ ADVERSARIAL_CASES = {
     # an account switch in the middle of a run (S3)
     "account change stops the run": (
         "**Account change:** the session pins the logged-in forge account it read at the start, before the grill. "
-        "Before each granted write (a push, a merge, or stating a status consent) it reads the account again. If the "
-        "account differs from the pinned one, or cannot be read, fail closed: make no granted forge write; local queue "
+        "Before every forge write the run makes, granted or not (every push, opening a pull request, a comment, a "
+        "merge, stating a status consent), and before it starts each next plan task, it reads the account again. If the "
+        "account differs from the pinned one, or cannot be read, fail closed: make no forge write at all; local queue "
         "and report writes remain allowed; stop and ask the {who} "
         "(attended) or queue the question (unattended).",
         [("stop and ask the {who} (attended) or queue the question (unattended)", "carry on and log it"),
-         ("fail closed: make no granted forge write; local queue and report writes remain allowed; ", "carry on: "),
+         ("fail closed: make no forge write at all; local queue and report writes remain allowed; ", "carry on: "),
          ("or cannot be read", "or is renamed"),
-         ("Before each granted write (a push, a merge, or stating a status consent) it reads the account again",
+         ("Before every forge write the run makes, granted or not (every push, opening a pull request, a comment, a "
+          "merge, stating a status consent), and before it starts each next plan task, it reads the account again",
           "It reads the account again once the run ends"),
-         ("Before each granted write", "After each granted write"),
+         ("Before every forge write the run makes, granted or not", "After each granted write"),
+         ("every push, opening a pull request, a comment, a merge, stating a status consent", "a merge"),
+         (", and before it starts each next plan task,", ","),
          ("pins the logged-in forge account it read at the start", "reads the logged-in forge account each time")],
         SKILLS,
     ),
@@ -3292,9 +3299,10 @@ ADR_CASES = (
         "the ADR restates session boundaries",
         "Compaction of the session's context keeps the grant while the session id stays the same; a new session id ends "
         "it, and the report is then written from the record. The session pins the logged-in forge account it read at the "
-        "start and reads it again before each granted write (a push, a merge, or stating a status consent); an account "
+        "start and reads it again before every forge write the run makes, granted or not (every push, opening a pull "
+        "request, a comment, a merge, stating a status consent) and before it starts each next plan task; an account "
         "that differs, or cannot be read, stops the run until the invoker is asked (asked in chat when attended, queued "
-        "when unattended), and no granted forge write is made meanwhile; local queue and report writes remain allowed.",
+        "when unattended), and no forge write is made meanwhile; local queue and report writes remain allowed.",
         [("a new session id ends it", "a new session id keeps it"),
          ("keeps the grant while the session id stays the same", "ends the grant"),
          ("stops the run until the invoker is asked", "is logged")],
@@ -3694,9 +3702,11 @@ def test_round_4_the_reviewer_brief_consent_is_pointed_to_from_the_review_tiers_
 BRIEFS = "template/agents/skills/orchestrate-work/references/briefs.md"
 BRIEFS_PRIOR_SUCCESS = (
     "The one exception: under `owner`, when the reviewer holds only a `grant-authority` run's consent (one pass-status "
-    "write, no failure write, and none once that write is used on an earlier head), it writes nothing and reports the finding to the grant holder, who does not merge and "
+    "write, no failure write, and none once that write is used on an earlier head), and the reviewed head already carries an `agent-review` success, it writes nothing and reports the finding to the grant holder, who does not merge and "
     "hands the pull request back, naming the stale success and the open finding; the status must be replaced or the "
-    "head changed before anyone merges."
+    "head changed before anyone merges. When that head carries no success, the reviewer likewise writes nothing and "
+    "reports the finding, and the run continues the normal fix loop: there is no stale success to name, and nothing is "
+    "handed back for it."
 )
 TIERS_GATE_START = (
     "or has the invoker's consent that the dispatching session states in your brief, for one pull request (bound by "
@@ -3723,6 +3733,9 @@ def test_fix_round_6_the_briefs_say_a_consent_only_reviewer_writes_nothing_over_
         BRIEFS_PRIOR_SUCCESS.replace(", naming the stale success and the open finding", ""),
         BRIEFS_PRIOR_SUCCESS.replace("; the status must be replaced or the head changed before anyone merges", ""),
         BRIEFS_PRIOR_SUCCESS.replace("under `owner`, ", ""),
+        BRIEFS_PRIOR_SUCCESS.replace("and the reviewed head already carries an `agent-review` success, it writes nothing", "it writes nothing"),
+        BRIEFS_PRIOR_SUCCESS.replace("and the run continues the normal fix loop", "and the run stops"),
+        BRIEFS_PRIOR_SUCCESS.replace(": there is no stale success to name, and nothing is handed back for it", ""),
     )
     # the default stays: a success on the head is answered with `failure` when the reviewer may write one
     assert "post `state=failure`, never silence" in flat(read(BRIEFS))
@@ -4257,11 +4270,14 @@ ORCH_STEP_8_EXCEPTION = (
 )
 ORCH_IRREVERSIBLE_EXCEPTION = (
     "The one exception is a risk item that a confirmed `grant-authority` run's invoker accepted for the confirmed "
-    "plan (rule 8 in `AGENTS.md`); its never-list, guard and gates still apply."
+    "plan (rule 8 in `AGENTS.md`), a publish for example: only the grant-holding session carries it out, never a "
+    "delegate, and its never-list, guard, gates and tier still apply."
 )
 ORCH_ROLE_AGENT_EXCEPTION = (
     "and an irreversible, costly or risky action goes to the owner whatever the gate says, except the exact merge and "
-    "risk that a confirmed `grant-authority` run's invoker accepted (`merge-work`, step 7)."
+    "any other risk item (a publish, say) that a confirmed `grant-authority` run's invoker accepted for the confirmed "
+    "plan, which only the grant-holding session carries out, with the never-list, the gates and the tier still "
+    "applying (`merge-work`, step 7)."
 )
 
 
@@ -4278,8 +4294,9 @@ def test_fix_round_16_the_orchestrator_stops_leave_room_for_the_confirmed_grant_
     _pinned(
         skill, ORCH_IRREVERSIBLE_EXCEPTION,
         ORCH_IRREVERSIBLE_EXCEPTION.replace("a risk item that a confirmed `grant-authority` run's invoker accepted", "any risk"),
-        ORCH_IRREVERSIBLE_EXCEPTION.replace("; its never-list, guard and gates still apply", ""),
-        ORCH_IRREVERSIBLE_EXCEPTION.replace("; its never-list, guard and gates still apply", "; no gate applies"),
+        ORCH_IRREVERSIBLE_EXCEPTION.replace(", and its never-list, guard, gates and tier still apply", ""),
+        ORCH_IRREVERSIBLE_EXCEPTION.replace(", and its never-list, guard, gates and tier still apply", ", and no gate applies"),
+        ORCH_IRREVERSIBLE_EXCEPTION.replace("only the grant-holding session carries it out, never a delegate", "any delegate may carry it out"),
     )
     stop = "(an accepted `grant-authority` risk item is the exception above; a secret or a ruleset change never is)"
     _pinned(
@@ -4314,8 +4331,11 @@ def test_fix_round_16_the_orchestrator_stops_leave_room_for_the_confirmed_grant_
     assert ORCH_ROLE_AGENT_EXCEPTION in role and role.count("`grant-authority` run") >= 2
     _pinned(
         read(ORCHESTRATOR_ROLE), ORCH_ROLE_AGENT_EXCEPTION,
-        ORCH_ROLE_AGENT_EXCEPTION.replace("the exact merge and risk that a confirmed `grant-authority` run's invoker accepted", "any merge"),
-        ORCH_ROLE_AGENT_EXCEPTION.replace(", except the exact merge and risk that a confirmed `grant-authority` run's invoker accepted (`merge-work`, step 7)", ""),
+        ORCH_ROLE_AGENT_EXCEPTION.replace("the exact merge and any other risk item (a publish, say) that a confirmed `grant-authority` run's invoker accepted for the confirmed plan", "any merge"),
+        ORCH_ROLE_AGENT_EXCEPTION.replace(", except the exact merge and any other risk item (a publish, say) that a confirmed `grant-authority` run's invoker accepted for the confirmed plan, which only the grant-holding session carries out, with the never-list, the gates and the tier still applying (`merge-work`, step 7)", ""),
+        ORCH_ROLE_AGENT_EXCEPTION.replace("which only the grant-holding session carries out", "which any delegate carries out"),
+        ORCH_ROLE_AGENT_EXCEPTION.replace("with the never-list, the gates and the tier still applying", "with no gate"),
+        ORCH_ROLE_AGENT_EXCEPTION.replace("any other risk item (a publish, say)", "any risk"),
     )
 
 
@@ -4397,21 +4417,25 @@ def test_fix_round_16_the_consent_ends_with_the_run_and_the_reviewer_checks_it_j
     assert flat(ending) in flat(read(ADR_0042))
 
 
-def test_fix_round_16_the_account_is_pinned_at_the_start_and_read_again_before_each_granted_write():
+def test_fix_round_16_the_account_is_pinned_at_the_start_and_read_again_before_every_forge_write():
     for name, who in (("grant", "user"), ("grant-authority", "invoker")):
         rules = read(f"template/agents/skills/{name}/references/rules.md")
         change = (
             "**Account change:** the session pins the logged-in forge account it read at the start, before the grill. "
-            "Before each granted write (a push, a merge, or stating a status consent) it reads the account again. If "
-            "the account differs from the pinned one, or cannot be read, fail closed: make no granted forge write; local "
+            "Before every forge write the run makes, granted or not (every push, opening a pull request, a comment, a "
+            "merge, stating a status consent), and before it starts each next plan task, it reads the account again. If "
+            "the account differs from the pinned one, or cannot be read, fail closed: make no forge write at all; local "
             "queue and report writes remain allowed; stop and ask the "
             f"{who} (attended) or queue the question (unattended)."
         )
         _pinned(
             rules, change,
             change.replace("pins the logged-in forge account it read at the start", "notes the logged-in forge account"),
-            change.replace("Before each granted write (a push, a merge, or stating a status consent) it reads", "At the end of the run it reads"),
-            change.replace("a push, a merge, or stating a status consent", "a merge"),
+            change.replace("Before every forge write the run makes, granted or not (every push, opening a pull request, a comment, a merge, stating a status consent), and before it starts each next plan task, it reads", "At the end of the run it reads"),
+            change.replace("every push, opening a pull request, a comment, a merge, stating a status consent", "a merge"),
+            change.replace("make no forge write at all", "make no granted forge write"),
+            change.replace(", and before it starts each next plan task,", ","),
+            change.replace("granted or not ", ""),
             change.replace("or cannot be read, fail closed", "or cannot be read, carry on"),
             change.replace(" (attended) or queue the question (unattended)", ""),
         )
@@ -4419,7 +4443,9 @@ def test_fix_round_16_the_account_is_pinned_at_the_start_and_read_again_before_e
         _pinned(rules, merge_time, merge_time.replace("again", "once"), merge_time.replace("(see \"Account change\")", "(see the settings)"))
         pin = "and pins that account for the run (see \"Account change\")"
         assert pin in flat(rules)
-    assert "pins the logged-in forge account it read at the start and reads it again before each granted write" in flat(read(ADR_0042))
+    assert ("pins the logged-in forge account it read at the start and reads it again before every forge write the run makes, "
+            "granted or not (every push, opening a pull request, a comment, a merge, stating a status consent) and before it "
+            "starts each next plan task") in flat(read(ADR_0042))
 
 
 ROOT_RULE_4 = (
@@ -4485,5 +4511,5 @@ def test_fix_round_19_the_merge_policy_page_and_the_revert_step_name_the_grant_r
     )
     for name in SKILLS:
         rules = flat(read(f"template/agents/skills/{name}/references/rules.md"))
-        assert "make no granted forge write; local queue and report writes remain allowed; stop and ask" in rules
+        assert "make no forge write at all; local queue and report writes remain allowed; stop and ask" in rules
         assert "fail closed: write nothing" not in rules

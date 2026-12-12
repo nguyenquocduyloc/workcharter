@@ -631,6 +631,59 @@ def user_only_skill(text: str) -> bool:
 # The per-skill adapter file of the harness that reads `.agents/skills/`, written for a user-only skill.
 AGENTS_ADAPTER_PATH = "agents/openai.yaml"
 AGENTS_ADAPTER_TEXT = "policy:\n  allow_implicit_invocation: false\n"
+_ADAPTER_KEY = "allow_implicit_invocation"
+
+
+class AdapterConflict(ValueError):
+    """An existing adapter file has a shape the installer will not rewrite."""
+
+
+def agents_adapter_bytes(existing: bytes | None) -> bytes:
+    """The adapter file with `policy.allow_implicit_invocation: false` set and every other key kept as written.
+
+    No existing file gives the two-line default. A plain block-style file gets the one line set or added under
+    `policy:` (or a new `policy:` block at the end); a shape that cannot be edited line by line (a document marker,
+    flow style, a quoted or repeated `policy` key, a `policy` with an inline value) raises AdapterConflict, so the
+    caller refuses before it replaces anything.
+    """
+    if existing is None:
+        return AGENTS_ADAPTER_TEXT.encode("utf-8")
+    raw = existing.decode("utf-8")
+    bom = "\ufeff" if raw.startswith("\ufeff") else ""
+    text = raw[len(bom):]
+    if not text.strip():
+        return (bom + AGENTS_ADAPTER_TEXT).encode("utf-8")
+    newline = "\r\n" if "\r\n" in text else "\n"
+    lines = text.replace("\r\n", "\n").split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    top = [line for line in lines if line and line[0] not in " \t#"]
+    if any(re.match(r"(---|\.\.\.)(\s|$)|[{\[]", line) for line in top):
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} is not a plain block mapping")
+    policy = [i for i, line in enumerate(lines) if re.match(r"[\"']?policy[\"']?\s*:", line)]
+    if len(policy) > 1 or any(not re.fullmatch(r"policy\s*:\s*(#.*)?", lines[i]) for i in policy):
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a `policy` entry the installer will not rewrite")
+    flag = f"{_ADAPTER_KEY}: false"
+    if not policy:
+        lines += ["policy:", f"  {flag}"]
+    else:
+        start = policy[0] + 1
+        end = start
+        while end < len(lines) and (not lines[end].strip() or lines[end][0] in " \t#"):
+            end += 1
+        while end > start and not lines[end - 1].strip():
+            end -= 1
+        indent = next((re.match(r"[ \t]*", line).group() for line in lines[start:end] if line.strip() and line.lstrip()[0] != "#"), "  ")
+        if "\t" in indent:
+            raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} indents with a tab")
+        current = [i for i in range(start, end) if re.match(rf"{indent}{_ADAPTER_KEY}\s*:", lines[i])]
+        if len(current) > 1:
+            raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} repeats `{_ADAPTER_KEY}`")
+        if current:
+            lines[current[0]] = f"{indent}{flag}"
+        else:
+            lines.insert(start, f"{indent}{flag}")
+    return (bom + newline.join(lines) + newline).encode("utf-8")
 
 
 def read_fm(path: Path) -> dict[str, Any]:

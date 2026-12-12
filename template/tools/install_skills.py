@@ -7,7 +7,7 @@ Targets:
   agents    .agents/skills/<name>/
 
 The whole skill folder is copied, never symlinked. A user-only skill (metadata.invocation: user) gets the
-target's flag: `disable-model-invocation` in the claude copy, `agents/openai.yaml` in the agents copy. By default --all skips skills
+target's flag: `disable-model-invocation` in the claude copy, `agents/openai.yaml` in the agents copy (an existing file keeps its other keys). By default --all skips skills
 whose front matter declares metadata.requires; naming a skill installs it anyway.
 """
 from __future__ import annotations
@@ -66,8 +66,10 @@ def install_skill(src: Path, dest: Path, target: str) -> None:
         elif target == "agents":
             if _lib.user_only_skill((tmp / "SKILL.md").read_bytes().decode("utf-8")):
                 adapter = tmp / _lib.AGENTS_ADAPTER_PATH
+                if adapter.is_symlink() or (adapter.exists() and not adapter.is_file()):
+                    raise _lib.AdapterConflict(f"{_lib.AGENTS_ADAPTER_PATH} is not a regular file")
                 adapter.parent.mkdir(parents=True, exist_ok=True)
-                adapter.write_bytes(_lib.AGENTS_ADAPTER_TEXT.encode("utf-8"))
+                adapter.write_bytes(_lib.agents_adapter_bytes(adapter.read_bytes() if adapter.is_file() else None))
         if dest.exists() or dest.is_symlink():
             backup = Path(tempfile.mkdtemp(prefix=f".{dest.name}.old-", dir=dest.parent))
             backup.rmdir()
@@ -167,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
             continue
         try:
             install_skill(src, dest, args.target)
-        except (OSError, UnicodeError) as exc:
+        except (OSError, UnicodeError, _lib.AdapterConflict) as exc:
             print(f"skipped {name}: {exc}")
             failed += 1
             continue

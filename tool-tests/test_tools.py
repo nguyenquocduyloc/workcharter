@@ -3267,6 +3267,75 @@ class InstallSkillsTests(unittest.TestCase):
         bom = "\ufeff---\nname: x\ndescription: d\nmetadata:\n  invocation: user\n---\nbody\n"
         self.assertEqual(_lib.claude_skill_text(bom), bom.replace("user\n---", "user\ndisable-model-invocation: true\n---"))
 
+    def test_an_existing_agents_adapter_keeps_its_other_keys_when_the_policy_is_set(self) -> None:
+        folder = self.skill("user-skill", "metadata:\n  invocation: user\n")
+        adapter = folder / "agents" / "openai.yaml"
+        cases = {
+            "other key only": (
+                "interface:\n  display_name: \"User Skill\"\n",
+                "interface:\n  display_name: \"User Skill\"\npolicy:\n  allow_implicit_invocation: false\n",
+            ),
+            "flag already true": (
+                "interface:\n  display_name: User Skill\npolicy:\n  allow_implicit_invocation: true\n  other: 1\n",
+                "interface:\n  display_name: User Skill\npolicy:\n  allow_implicit_invocation: false\n  other: 1\n",
+            ),
+            "policy without the flag": (
+                "policy:\n  other: 1\ninterface:\n  display_name: X\n",
+                "policy:\n  allow_implicit_invocation: false\n  other: 1\ninterface:\n  display_name: X\n",
+            ),
+            "already false": (
+                "policy:\n  allow_implicit_invocation: false\n",
+                "policy:\n  allow_implicit_invocation: false\n",
+            ),
+            "empty policy": ("policy:\n", "policy:\n  allow_implicit_invocation: false\n"),
+            "flag nested elsewhere is not the policy": (
+                "interface:\n  allow_implicit_invocation: true\n",
+                "interface:\n  allow_implicit_invocation: true\npolicy:\n  allow_implicit_invocation: false\n",
+            ),
+            "no trailing newline": ("interface:\n  display_name: X", "interface:\n  display_name: X\npolicy:\n  allow_implicit_invocation: false\n"),
+        }
+        for label, (before, after) in cases.items():
+            with self.subTest(case=label):
+                write(adapter, before)
+                result = self.install("agents", "--skill", "user-skill", "--force")
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                installed = self.project / ".agents/skills/user-skill/agents/openai.yaml"
+                self.assertEqual(installed.read_text(encoding="utf-8"), after)
+                again = self.install("agents", "--skill", "user-skill", "--force")
+                self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+                self.assertEqual(installed.read_text(encoding="utf-8"), after)
+        crlf = "interface:\r\n  display_name: X\r\n".encode()
+        adapter.write_bytes(b"\xef\xbb\xbf" + crlf)
+        self.assertEqual(self.install("agents", "--skill", "user-skill", "--force").returncode, 0)
+        self.assertEqual((self.project / ".agents/skills/user-skill/agents/openai.yaml").read_bytes(),
+                         b"\xef\xbb\xbf" + crlf + b"policy:\r\n  allow_implicit_invocation: false\r\n")
+        # the other targets still copy the file as it is
+        write(adapter, "interface:\n  display_name: X\n")
+        for target, relative in (("claude", ".claude/skills"), ("opencode", ".opencode/skills")):
+            self.assertEqual(self.install(target, "--skill", "user-skill").returncode, 0)
+            self.assertEqual((self.project / relative / "user-skill/agents/openai.yaml").read_text(encoding="utf-8"),
+                             "interface:\n  display_name: X\n")
+
+    def test_an_adapter_the_installer_cannot_edit_is_refused_before_anything_is_replaced(self) -> None:
+        folder = self.skill("user-skill", "metadata:\n  invocation: user\n")
+        self.assertEqual(self.install("agents", "--skill", "user-skill").returncode, 0)
+        installed = self.project / ".agents/skills/user-skill"
+        before = file_bytes(installed)
+        for label, text in {
+            "flow style": "{interface: {display_name: X}}\n",
+            "document marker": "---\ninterface:\n  display_name: X\n",
+            "policy with an inline value": "policy: {allow_implicit_invocation: true}\n",
+            "repeated policy": "policy:\n  a: 1\npolicy:\n  b: 2\n",
+            "quoted policy key": "\"policy\":\n  a: 1\n",
+        }.items():
+            with self.subTest(case=label):
+                write(folder / "agents" / "openai.yaml", text)
+                result = self.install("agents", "--skill", "user-skill", "--force")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("skipped user-skill:", result.stdout)
+                self.assertEqual(file_bytes(installed), before)
+                self.assertEqual([p.name for p in installed.parent.iterdir()], ["user-skill"])
+
     def test_an_ordinary_skill_with_crlf_line_endings_gets_no_flag(self) -> None:
         folder = self.skill("open-skill")
         source = b"---\r\nname: open-skill\r\ndescription: Does a thing. Use when testing.\r\n---\r\n# Example\r\n"

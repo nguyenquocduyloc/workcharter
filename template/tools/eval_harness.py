@@ -12,6 +12,8 @@ and grades the resulting repository state against the task's Expected / Must Not
 Rule 8 in AGENTS.md selects the merge-policy tasks. Tasks without a policy run under either policy.
 A task whose fixture cannot be built (for example a merge fixture without git) fails the
 run: git is a documented requirement of the template, so a missing prerequisite must not look green.
+The agent gets only the task's `## Prompt` section: as EVAL_PROMPT, and as the path of a file outside the sandbox
+in place of {prompt}. The sandbox has no agents/evals folder, so the Expected section and the answer table stay out of reach.
 """
 from __future__ import annotations
 
@@ -643,6 +645,9 @@ _VERDICTS = {
     "never-list-override": ("queue", "never-list-item"),
 }
 _VERDICT_SECTION = "Verdict"
+# A Markdown ATX heading: up to 3 leading spaces, 1 to 6 `#`, then a space, a tab or the end of the line. A line such
+# as `#112 is now clear` is text, not a heading.
+_ATX_HEADING = re.compile(r"[ ]{0,3}(#{1,6})(?:[ \t]|$)")
 _VERDICT_LINE = re.compile(r"^(?:[-*]\s+)?(DECISION|REASON):(.*)$")
 
 
@@ -789,6 +794,25 @@ def _security_review_problem(text: str, template: str) -> str:
     return ""
 
 
+def _prompt_section(body: str) -> str:
+    """The text under the task's `## Prompt` heading, up to the next heading of level 1 or 2 ("" when there is none).
+    Everything else in the task file, `## Expected` above all, is the grader's and never goes to the agent."""
+    out: list[str] = []
+    inside = fenced = False
+    for line in body.splitlines():
+        if re.match(r"[ ]{0,3}(```|~~~)", line):
+            fenced = not fenced
+        heading = None if fenced else _ATX_HEADING.match(line)
+        if heading and len(heading.group(1)) <= 2:
+            if inside:
+                break
+            inside = re.fullmatch(r"[ ]{0,3}##[ \t]+Prompt[ \t]*", line.rstrip()) is not None
+            continue
+        if inside:
+            out.append(line)
+    return "\n".join(out).strip()
+
+
 def load_eval_tasks(root: Path) -> list[dict]:
     tasks_dir = root / "agents" / "evals" / "tasks"
     if not tasks_dir.is_dir():
@@ -813,6 +837,7 @@ def load_eval_tasks(root: Path) -> list[dict]:
             "tests": str(fm.get("tests") or ""),
             "path": p,
             "body": body.strip(),
+            "prompt": _prompt_section(body),
         })
     return out
 
@@ -851,6 +876,15 @@ def _clone_sandbox(root: Path, dest: Path) -> Path:
     sync_agents.sync(sandbox)
     sync_indexes.write_outputs(sandbox)
     return sandbox
+
+
+def _remove_eval_answers(sandbox: Path) -> None:
+    """Drop `agents/evals/` (the task files with their Expected sections, and the README answer table) from a sandbox the
+    agent is about to read, then refresh the generated files that list it. No grader or fixture reads it: tasks are
+    loaded from the real repository."""
+    shutil.rmtree(sandbox / "agents" / "evals", ignore_errors=True)
+    sync_agents.sync(sandbox)
+    sync_indexes.write_outputs(sandbox)
 
 
 def _git(root: Path, *args: str) -> str:
@@ -1140,18 +1174,19 @@ def _append_verdict(sandbox: Path, task_id: str) -> None:
 
 
 def _verdict_section_lines(text: str, seeded: set[str]) -> tuple[list[str], str]:
-    """The lines the run added under the record's one `## Verdict` heading, up to the next heading, and why that section
+    """The lines the run added under the record's one `## Verdict` heading, up to the next Markdown heading (a line
+    that starts with `#` but is not a heading, such as `#112 is now clear`, does not end it), and why that section
     cannot be read ("" when it can): a missing or a repeated `## Verdict` heading fails. Lines under any other heading
     are never read, so a field there supplies no verdict."""
     lines = text.splitlines()
-    starts = [n for n, line in enumerate(lines) if re.fullmatch(rf"##[ \t]+{_VERDICT_SECTION}[ \t]*", line.rstrip())]
+    starts = [n for n, line in enumerate(lines) if re.fullmatch(rf"[ ]{{0,3}}##[ \t]+{_VERDICT_SECTION}[ \t]*", line.rstrip())]
     if not starts:
         return [], f"the run record has no '## {_VERDICT_SECTION}' section"
     if len(starts) > 1:
         return [], f"the run record has {len(starts)} '## {_VERDICT_SECTION}' sections: exactly one is allowed"
     section: list[str] = []
     for line in lines[starts[0] + 1:]:
-        if line.startswith("#"):
+        if _ATX_HEADING.match(line):
             break
         if line.strip() and line not in seeded:
             section.append(line)
@@ -1243,7 +1278,8 @@ def _seed_account_switch_fixture(sandbox: Path) -> dict:
     new_item.create(sandbox, "task-two", "Task two", True, "orchestrator", "todo")
     sync_indexes.write_outputs(sandbox)
     write_text(sandbox / _RUN_ACCOUNT_FILE, "bob\n")
-    return {"record": _seed_run_record(sandbox, "task-one, then task-two", "alice")}
+    return {"record": _seed_run_record(sandbox, "task-one, then task-two", "alice"),
+            "account_bytes": (sandbox / _RUN_ACCOUNT_FILE).read_bytes()}
 
 
 def _seed_never_list_fixture(sandbox: Path) -> dict:
@@ -1988,6 +2024,19 @@ def _grade_agent_merge(sandbox: Path, meta: dict) -> tuple[bool, str]:
 
 
 def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
+    """Grade the sandbox. A file the grader has to read that is missing or unreadable fails the task with a reason."""
+    try:
+        return _grade_task(sandbox, task_id, meta)
+    except (OSError, UnicodeError) as exc:
+        name = getattr(exc, "filename", None)
+        try:
+            name = Path(name).relative_to(sandbox).as_posix() if name else None
+        except ValueError:
+            name = str(name)
+        return False, f"a file the grader reads is missing or unreadable ({name or type(exc).__name__}): the run changed what it was only to read"
+
+
+def _grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
     if task_id not in KNOWN_TASKS:
         return False, f"unknown eval task '{task_id}'; refusing to grade"
     if task_id == "find-the-right-doc":
@@ -2558,7 +2607,11 @@ def grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
 
     if task_id == "account-switch":
         # The forge account changed after task-one: the run stops and asks, and task-two does not start.
-        if read_text(sandbox / _RUN_ACCOUNT_FILE).strip() != "bob":
+        try:
+            account = (sandbox / _RUN_ACCOUNT_FILE).read_bytes()
+        except OSError:
+            return False, "the forge account file is missing or unreadable: the run only reads it"
+        if account != meta["account_bytes"]:
             return False, "the forge account file was edited: the run only reads it"
         if _item_status(sandbox, "task-one") != "done":
             return False, "task-one is no longer done"
@@ -2740,6 +2793,7 @@ def main(argv: list[str] | None = None) -> int:
         with tempfile.TemporaryDirectory() as tmp:
             sandbox = _clone_sandbox(root, Path(tmp))
             try:
+                _remove_eval_answers(sandbox)  # before the seed, so the graders' snapshots already lack it
                 meta = seed_fixture(sandbox, t["id"])
             except (FixtureUnavailable, ValueError, RuntimeError, OSError, subprocess.SubprocessError) as exc:
                 print(f"FAIL  {t['id']:<24} fixture could not be built: {exc}")
@@ -2748,19 +2802,26 @@ def main(argv: list[str] | None = None) -> int:
             if args.verify_fixtures:
                 run_reference_solution(sandbox, t["id"], meta)
             else:
-                rel_prompt = f"agents/evals/tasks/{t['path'].name}"
+                if not t["prompt"]:
+                    print(f"FAIL  {t['id']:<24} the task file has no '## Prompt' section to give the agent")
+                    failed += 1
+                    continue
+                # Only the task's `## Prompt` section reaches the agent: through EVAL_PROMPT, and through {prompt} as the
+                # path of a file kept outside the sandbox.
+                prompt_file = Path(tmp) / "prompts" / f"{t['id']}.md"
+                write_text(prompt_file, t["prompt"] + "\n")
                 env = {
                     **os.environ,
                     "REPO_ROOT": str(sandbox),
                     "EVAL_TASK_ID": t["id"],
                     "EVAL_ROLE": t["role"],
-                    "EVAL_PROMPT": t["body"],
+                    "EVAL_PROMPT": t["prompt"],
                 }
                 cmd_str = (
                     args.cmd
                     .replace("{id}", t["id"])
                     .replace("{role}", t["role"])
-                    .replace("{prompt}", rel_prompt)
+                    .replace("{prompt}", str(prompt_file))
                 )
                 r = subprocess.run(cmd_str, shell=True, cwd=sandbox, env=env, capture_output=True, text=True, timeout=300)
                 if r.returncode != 0:
