@@ -8,8 +8,11 @@ Lists compared (derived from the files, never hard-coded here):
   accounts        .github/CODEOWNERS only; AGENTS.md rule 1 must not copy a handle
   protected paths the path lines of CODEOWNERS, AGENTS.md rule 3
   path kinds      a CODEOWNERS line ending in / must name a directory, and one without must name a file
+  sensitive       every CODEOWNERS and rule 3 path must match an entry of the sensitive-path list (the tool's matching)
   CI check names  .github/workflows/test.yml and the constants below
   merge gates     AGENTS.md, the maintainer notes, the policy record and the guard
+  rules restate   AGENTS.md rules 1, 3 and 4, the CODEOWNERS comment, the maintainer notes against the sensitive-path
+                  list, the tier limits in review_tier.py and the policy record (zero approvals, no Code Owner review)
 
 The ruleset itself lives in GitHub, not in this repo, so it cannot be read here. The constants
 below record the names it requires.
@@ -20,8 +23,10 @@ checks run on the real repo and on mutated copies (see the last tests). Python 3
 from __future__ import annotations
 
 import functools
+import os
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -36,7 +41,9 @@ DECISIONS = "docs/maintainers/decisions.md"
 RUNBOOK = "docs/maintainers/runbook.md"
 POLICY_RECORD = "docs/decisions/0038-merge-gate-and-governance.md"
 GUARD_SCRIPT = ".github/scripts/merge_guarded.sh"
-GOVERNANCE_FILES = [CODEOWNERS, CI, RULES, DECISIONS, RUNBOOK, POLICY_RECORD, GUARD_SCRIPT]
+SENSITIVE = ".github/sensitive-paths.txt"
+REVIEW_TIER = "template/tools/review_tier.py"
+GOVERNANCE_FILES = [CODEOWNERS, CI, RULES, DECISIONS, RUNBOOK, POLICY_RECORD, GUARD_SCRIPT, SENSITIVE, REVIEW_TIER]
 
 # The ruleset `protect-main` requires `ci-gate`; this set must track test.yml. If a check below fails
 # because the job names changed, change the ruleset (GitHub settings) first or together with the workflow.
@@ -273,6 +280,161 @@ def check_merge_gates_are_named(root: Path) -> list[str]:  # f
     return problems
 
 
+def sensitive_entries(root: Path) -> set[str]:
+    return {line.split("#", 1)[0].strip() for line in read(root, SENSITIVE).splitlines()} - {""}
+
+
+@check
+def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
+    """Rules 1, 3 and 4 restate ADR 0038: the Tier 0 floor, the gate that covers a merge, the list that
+    decides Tier 2, and the approval model. The ADR, the path list and the tier tool are the source."""
+    problems = []
+    tier_tool = read(root, REVIEW_TIER)
+    limits = {}
+    for constant in ("TIER_ONE_LINES", "TIER_TWO_LINES"):
+        found = re.search(rf"^{constant} = (\d+)", tier_tool, re.MULTILINE)
+        if not found:
+            raise GovernanceError(f"{REVIEW_TIER}: no {constant} constant found")
+        limits[constant] = found.group(1)
+    rule_4 = " ".join(rule_block(root, 4).split())
+    for needed in (f"at most {limits['TIER_ONE_LINES']} changed lines", "no sensitive path", "no deleted or renamed file"):
+        if needed not in rule_4:
+            problems.append(f"{RULES} rule 4 does not state the Tier 0 floor ({needed!r}, see {REVIEW_TIER} and {POLICY_RECORD})")
+    tier_2, tier_1 = limits["TIER_TWO_LINES"], limits["TIER_ONE_LINES"]
+    # Each tier's whole clause: its label, its triggers and its reviewer move together or the check fails.
+    clauses = (
+        "`template/tools/review_tier.py`",
+        "the default branch's copies of both, not the PR's own, and `--head` set to the PR's head sha.",
+        f"Tier 2 is any sensitive path, any deleted or renamed file, any binary file or more than {tier_2} changed lines: "
+        "a reviewer from a different vendor plus a security lens.",
+        f"Tier 1 (at most {tier_2} changed lines, no Tier 2 trigger) is any non-Markdown file or more than {tier_1} changed lines: "
+        "an independent reviewer in a fresh context, of the same vendor as the builder.",
+        f"Tier 0 is everything else (a Markdown-only change of at most {tier_1} changed lines with no sensitive path "
+        "and no deleted or renamed file): the builder's self-check.",
+    )
+    for needed in clauses:
+        if needed not in rule_4:
+            problems.append(f"{RULES} rule 4 does not state this tier clause or trusted-tool rule ({needed!r}, see {REVIEW_TIER} and {POLICY_RECORD})")
+    commands = " ".join(read(root, RULES).split())
+    if "a builder never posts" in commands or "The reviewer posts that status (a builder only at Tier 0)" not in commands:
+        problems.append(f"{RULES} must say the reviewer posts the review status and a builder only at Tier 0, not that a builder posts it or never does")
+    rule_1 = " ".join(rule_block(root, 1).split())
+    if "Tier 2 gate" in rule_1 or "at the PR's computed tier" not in rule_1:
+        problems.append(f"{RULES} rule 1 must say the merge gate works at the PR's computed tier, not 'the Tier 2 gate'")
+    if ("when the guard refuses (exit 2), fix the cause and retry" not in rule_1 or "when the cause is the owner's" not in rule_1
+            or "On any other non-zero exit, do not retry blindly" not in rule_1):
+        problems.append(f"{RULES} rule 1 must follow the runbook on the guard: on a refusal (exit 2) fix the cause and retry, or leave it to the owner "
+                        "when the cause is the owner's; on any other non-zero exit do not retry blindly")
+    rule_3 = " ".join(rule_block(root, 3).split())
+    if not rule_3.startswith("3. Changes to the agent harness are Tier 2: "):
+        problems.append(f"{RULES} rule 3 must say changes to the agent harness are Tier 2")
+    if f"`{SENSITIVE}`" not in rule_3 or "decides which paths are sensitive" not in rule_3 or "decides what is Tier 2" in rule_3:
+        problems.append(f"{RULES} rule 3 must say {SENSITIVE} decides which paths are sensitive, not what is Tier 2: its list line is only the harness part")
+    if "deleted or renamed files, binary files and size (rule 4)" not in rule_3:
+        problems.append(f"{RULES} rule 3 must say the tier also follows deleted or renamed files, binary files and size (rule 4)")
+    missing = {"copier.yml", "tests/", "docs/decisions/"} - sensitive_entries(root)
+    if missing:
+        problems.append(f"{SENSITIVE} no longer lists {sorted(missing)}: update the example in {RULES} rule 3")
+    if "required approvals are zero and no Code Owner review is required" not in rule_3:
+        problems.append(f"{RULES} rule 3 must say required approvals are zero and no Code Owner review is required ({POLICY_RECORD})")
+    if "vendor/model named" not in rule_3:
+        problems.append(f"{RULES} rule 3 must say the status names the reviewer's vendor/model ({POLICY_RECORD})")
+    if "no longer requires an owner approval" in rule_3:
+        problems.append(f"{RULES} rule 3 still carries the stale owner-approval sentence")
+    owners_file = " ".join(w for w in read(root, CODEOWNERS).split() if w != "#").lower()
+    if "currently requires" in owners_file or "required approvals are zero and no code owner review is required" not in owners_file:
+        problems.append(f"{CODEOWNERS} must say required approvals are zero and no Code Owner review is required, not that the ruleset requires one")
+    decisions = " ".join(read(root, DECISIONS).split())
+    if "Tier 2 gate" in decisions or "through the merge gate at the PR's computed tier" not in decisions:
+        problems.append(f"{DECISIONS} must say an ordinary merge goes through the merge gate at the PR's computed tier, not a fixed tier's gate")
+    for needed in (f"Tier 0 (at most {tier_1} changed lines, Markdown only, no sensitive path, no deletion) is the builder's self-check",
+                   f"Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than {tier_1} changed lines) "
+                   "needs an independent reviewer of the same vendor in a fresh context",
+                   f"Tier 2 (more than {tier_2} lines, any sensitive path, or any deleted or renamed file) "
+                   "needs a reviewer from a different vendor plus a security lens"):
+        if needed not in decisions:
+            problems.append(f"{DECISIONS} must state this tier clause ({needed!r}, see rule 4 and {REVIEW_TIER}): Tier 1 has no Tier 2 trigger")
+    runbook = " ".join(read(root, RUNBOOK).split())
+    if "Edit the protected paths" in runbook or "`.github/sensitive-paths.txt` decides which paths are sensitive" not in runbook \
+            or "decides the review tier" in runbook:
+        problems.append(f"{RUNBOOK} must call the CODEOWNERS and rule 3 list the Code Owner list, and say {SENSITIVE} decides which paths are sensitive, not the tier")
+    if "The tier also follows deleted or renamed files, binary files and size" not in runbook:
+        problems.append(f"{RUNBOOK} must say the tier also follows deleted or renamed files, binary files and size, not only the path list")
+    if "touches three places" not in runbook or "3. `.github/sensitive-paths.txt`: a harness path must match an entry there" not in runbook \
+            or "The governance test enforces all three" not in runbook or "no test checks the third" in runbook:
+        problems.append(f"{RUNBOOK} must list {SENSITIVE} as the third place to edit for a harness path, and say the governance test enforces all three")
+    if "from the main checkout on the default branch, so it uses the default branch's copies of the tool and the path list against the PR's pinned head" not in runbook \
+            or "review_tier.py --base origin/main --head <head sha> --sensitive" not in runbook:
+        problems.append(f"{RUNBOOK} must say the review-tier command runs from the main checkout on the default branch, as rule 4 requires, "
+                        "against the PR's pinned head, with `--head <head sha>` (the tool's default `HEAD` is main itself)")
+    if "Without coverage, the tool can assign a tier below Tier 2, including Tier 0 for a small Markdown edit" not in runbook \
+            or "Tier 1 by the tool" in runbook:
+        problems.append(f"{RUNBOOK} must say that without coverage in {SENSITIVE} the tool can assign a tier below Tier 2, including Tier 0 for a small Markdown edit")
+    if "only when it matches an entry in that file" not in runbook:
+        problems.append(f"{RUNBOOK} must say a path is sensitive when it matches an entry (a prefix or a pattern) in {SENSITIVE}, not only when listed by name")
+    policy = " ".join(read(root, POLICY_RECORD).split())
+    if "required approvals are zero" not in policy or "required approvals are zero" not in rule_3:
+        problems.append(f"{RULES} rule 3 and {POLICY_RECORD} must both say 'required approvals are zero'")
+    return problems
+
+
+_TIER_TOOL = None
+
+
+def tier_tool():
+    """The review-tier tool, loaded once from the real repository: only its matching code is used, never its
+    data, so a mutated copy of the governance files is judged by the same rules the guard's parity test pins."""
+    global _TIER_TOOL
+    if _TIER_TOOL is None:
+        from test_merge_guard import _load_review_tier  # loads the tool without leaving bytecode or sys.path behind
+        _TIER_TOOL = _load_review_tier()
+    return _TIER_TOOL
+
+
+def paths_from_ls_files_z(raw: bytes) -> list[str]:
+    """Paths from `git ls-files -z` output: NUL-separated and never quoted, so a name with non-ASCII characters
+    (which plain `git ls-files` shows quoted, as "r\\303\\251sum\\303\\251.md") reaches the matcher as written."""
+    return [os.fsdecode(path) for path in raw.split(b"\0") if path]
+
+
+def tracked_files_under(directory: str, repo: Path = ROOT) -> list[str]:
+    """Every file git tracks beneath a real directory of the repository (the real tree, not a mutated copy)."""
+    done = subprocess.run(["git", "-C", str(repo), "ls-files", "-z", "--", directory.rstrip("/") + "/"],
+                          capture_output=True, check=False)
+    if done.returncode != 0:
+        raise GovernanceError(f"git ls-files {directory} failed: {done.stderr.decode(errors='replace').strip()}")
+    return paths_from_ls_files_z(done.stdout)
+
+
+@check
+def check_harness_paths_are_sensitive(root: Path) -> list[str]:  # h
+    """Every file of the harness must match an entry of the sensitive-path list, or a small Markdown edit to it
+    could be Tier 0 (a builder's self-check). A harness path in CODEOWNERS or rule 3 is a file or a directory; for
+    a directory every tracked file beneath it is judged, so `template/agents/*` (one level) fails as `template/agents/`
+    does not. The same `matches` the tool applies decides."""
+    tool = tier_tool()
+    patterns = tool.parse_patterns(read(root, SENSITIVE))
+    harness = {pattern.lstrip("/") for pattern, _ in parse_codeowners(root) if pattern != "*"}
+    harness |= {token for token in backticked(rule_list_line(root, 3)) if token != SENSITIVE}
+    if re.search(r"\bthis file\b", rule_list_line(root, 3), re.IGNORECASE):
+        harness.add(RULES)
+    problems = []
+    for path in sorted(harness):
+        if (ROOT / path.rstrip("/")).is_dir():
+            files = tracked_files_under(path)
+            if not files:
+                raise GovernanceError(f"{path} is a directory with no tracked file; cannot judge its coverage")
+        else:
+            # a file written as a directory is check c's finding; judge its name here, not its slash
+            files = [path.rstrip("/")]
+        uncovered = [f for f in files if not any(tool.matches(pattern, f) for pattern in patterns)]
+        if uncovered:
+            shown = ", ".join(uncovered[:3]) + (f" and {len(uncovered) - 3} more" if len(uncovered) > 3 else "")
+            problems.append(f"{SENSITIVE} has no entry matching {shown} (under the harness path {path}, named in {CODEOWNERS} "
+                            f"or {RULES} rule 3): add one; without coverage the tool can assign a tier below Tier 2, "
+                            "including Tier 0 for a small Markdown edit")
+    return problems
+
 CHECKS = {
     "a_codeowners_lines": check_codeowners_lines_share_one_owner_set,
     "b_rule_3_paths": check_rule_3_lists_the_protected_paths,
@@ -280,6 +442,8 @@ CHECKS = {
     "d_rule_1_accounts": check_rule_1_does_not_name_accounts,
     "e_ci_job_names": check_ci_job_names_match_the_ruleset,
     "f_merge_gates": check_merge_gates_are_named,
+    "g_rules_restate_policy": check_rules_restate_the_policy,
+    "h_harness_paths_are_sensitive": check_harness_paths_are_sensitive,
 }
 
 
@@ -355,6 +519,185 @@ def name_an_account_in_rule_1(root: Path) -> None:
     replace_once(root, RULES, block, block + f"\n   - {handle} is exempt.")
 
 
+def revert_rule_4_tier_0_floor(root: Path) -> None:
+    replace_once(root, RULES, "a Markdown-only change of at most 50 changed lines with no sensitive path and no deleted or renamed file",
+                 "Markdown-only changes")
+
+
+def revert_rule_4_tier_1_and_2_triggers(root: Path) -> None:
+    replace_once(root, RULES, "Tier 2 is any sensitive path, any deleted or renamed file, any binary file or more than 300 changed lines",
+                 "Tier 2 is a risky change")
+
+
+def revert_rule_4_tier_1_reviewer(root: Path) -> None:
+    replace_once(root, RULES, "Tier 1 (at most 300 changed lines, no Tier 2 trigger) is any non-Markdown file or more than 50 changed lines: an independent reviewer in a fresh context, of the same vendor as the builder",
+                 "Tier 1 an independent reviewer in a fresh context")
+
+
+def relabel_rule_4_tier_2_as_tier_1(root: Path) -> None:
+    replace_once(root, RULES, "Tier 2 is any sensitive path", "Tier 1 is any sensitive path")
+
+
+def relabel_rule_4_tier_1_as_tier_0(root: Path) -> None:
+    replace_once(root, RULES, "Tier 1 (at most 300", "Tier 0 (at most 300")
+
+
+def drop_rule_4_security_lens(root: Path) -> None:
+    replace_once(root, RULES, "a reviewer from a different vendor plus a security lens.", "a reviewer from a different vendor.")
+
+
+def drop_rule_4_binary_files(root: Path) -> None:
+    replace_once(root, RULES, "any binary file or more than 300", "more than 300")
+
+
+def drop_rule_4_trusted_tool_copies(root: Path) -> None:
+    replace_once(root, RULES, "run the tool with the default branch's copies of both, not the PR's own", "run the tool")
+
+
+def require_code_owner_review_in_codeowners(root: Path) -> None:
+    replace_once(root, CODEOWNERS, "# no Code Owner review is required:", "# Code Owner review is required:")
+
+
+def runbook_lists_paths_by_name_only(root: Path) -> None:
+    replace_once(root, RUNBOOK, "only when it matches an\nentry in that file (a directory prefix, an exact path or a pattern)", "only when it is listed there")
+
+
+def revert_commands_tie_status_to_builder(root: Path) -> None:
+    replace_once(root, RULES, "The reviewer posts that status (a builder only at Tier 0)", "A builder posts that status only at Tier 0")
+
+
+def revert_commands_builder_posts(root: Path) -> None:
+    replace_once(root, RULES, "which also waits for the review status. The reviewer posts that status (a builder only at Tier 0).",
+                 "which also waits for the review status a builder never posts.")
+
+
+def revert_rule_1_guard_refusal(root: Path) -> None:
+    replace_once(root, RULES, "fix the cause and retry, or leave the merge to the owner when the cause is the owner's (rulesets, settings)",
+                 "leave the merge to the owner")
+
+
+def revert_rule_1_exit_2(root: Path) -> None:
+    replace_once(root, RULES, "when the guard refuses (exit 2),", "when the guard refuses,")
+
+
+def revert_rule_1_other_exits(root: Path) -> None:
+    replace_once(root, RULES, " On any other non-zero exit, do not retry blindly: follow the runbook's Merge section.", "")
+
+
+def revert_rule_3_status_description(root: Path) -> None:
+    replace_once(root, RULES, "with the tier and the reviewer's vendor/model named", "with the tier and reviewer named")
+
+
+def revert_codeowners_ruleset_comment(root: Path) -> None:
+    replace_once(root, CODEOWNERS, "# no Code Owner review is required:",
+                 "# The ruleset `protect-main` currently requires review from Code Owners:")
+
+
+def revert_decisions_tier_2_gate(root: Path) -> None:
+    replace_once(root, DECISIONS, "the merge gate at the PR's computed tier", "the Tier 2 gate")
+
+
+def revert_runbook_protected_paths(root: Path) -> None:
+    replace_once(root, RUNBOOK, "`.github/sensitive-paths.txt` decides which paths are sensitive", "`.github/sensitive-paths.txt` decides the review tier")
+
+
+def revert_rule_1_gate_wording(root: Path) -> None:
+    replace_once(root, RULES, "the merge gate (`ci-gate` and `agent-review` at the PR's computed tier)", "the Tier 2 gate")
+
+
+def revert_rule_3_sensitive_list_pointer(root: Path) -> None:
+    replace_once(root, RULES, "decides which paths are sensitive", "decides what is Tier 2")
+
+
+def revert_rule_3_tier_follows_more(root: Path) -> None:
+    replace_once(root, RULES, " The tier also follows deleted or renamed files, binary files and size (rule 4).", "")
+
+
+def revert_runbook_tier_follows_more(root: Path) -> None:
+    replace_once(root, RUNBOOK, " The tier also follows deleted or renamed files,\nbinary files and size (see Merge).", "")
+
+
+def revert_runbook_two_place_edit(root: Path) -> None:
+    replace_once(root, RUNBOOK, "touches three places in one PR. The governance test enforces all three: it\ncompares the first two, and fails when a harness path in either matches no entry in the third:",
+                 "is a two-place edit in one PR, because the governance test compares them:")
+
+
+def revert_runbook_tier_command_location(root: Path) -> None:
+    replace_once(root, RUNBOOK, ", from the main checkout on the\ndefault branch, so it uses the default branch's copies of the tool and the path list against the PR's pinned head.", ".")
+
+
+def revert_runbook_tier_command_head(root: Path) -> None:
+    replace_once(root, RUNBOOK, "--base origin/main --head <head sha> --sensitive", "--base origin/main --sensitive")
+
+
+def revert_rule_4_head_flag(root: Path) -> None:
+    replace_once(root, RULES, ", and `--head` set to the PR's head sha.", ".")
+
+
+def revert_runbook_third_place_untested(root: Path) -> None:
+    replace_once(root, RUNBOOK, "The governance test enforces all three: it\ncompares the first two, and fails when a harness path in either matches no entry in the third:",
+                 "The governance test compares the first two; no test\nchecks the third:")
+
+
+def remove_a_sensitive_entry(root: Path) -> None:
+    replace_once(root, SENSITIVE, "template/agents/\n", "")
+
+
+def make_a_sensitive_prefix_exact(root: Path) -> None:
+    replace_once(root, SENSITIVE, "template/agents/\n", "template/agents\n")
+
+
+def remove_the_github_entry(root: Path) -> None:
+    replace_once(root, SENSITIVE, ".github/\n", "")
+
+
+def narrow_a_sensitive_directory_to_one_level(root: Path) -> None:
+    replace_once(root, SENSITIVE, "template/agents/\n", "template/agents/*\n")
+
+
+def narrow_the_github_directory_to_one_level(root: Path) -> None:
+    replace_once(root, SENSITIVE, ".github/\n", ".github/*\n")
+
+
+def narrow_a_sensitive_directory_to_markdown(root: Path) -> None:
+    replace_once(root, SENSITIVE, "template/agents/\n", "template/agents/**/*.md\n")
+
+
+def revert_rule_3_tier_label(root: Path) -> None:
+    replace_once(root, RULES, "Changes to the agent harness are Tier 2:", "Changes to the agent harness are Tier 1:")
+
+
+def revert_decisions_gate_label(root: Path) -> None:
+    replace_once(root, DECISIONS, "through the merge gate at the PR's computed tier", "through the Tier 1 gate")
+
+
+def revert_decisions_tier_1_overlap(root: Path) -> None:
+    replace_once(root, DECISIONS, "Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than 50 changed lines)\n  needs an independent reviewer of the same vendor in a fresh context",
+                 "Tier 1 (at most 300 lines, or any short non-Markdown change) needs an independent\n  reviewer in a fresh context")
+
+
+def relabel_decisions_tier_2_as_tier_1(root: Path) -> None:
+    replace_once(root, DECISIONS, "Tier 2 (more than 300 lines", "Tier 1 (more than 300 lines")
+
+
+def change_the_decisions_tier_0_threshold(root: Path) -> None:
+    replace_once(root, DECISIONS, "Tier 0 (at most 50 changed lines", "Tier 0 (at most 100 changed lines")
+
+
+def broaden_the_decisions_tier_1_trigger(root: Path) -> None:
+    replace_once(root, DECISIONS, "either a non-Markdown file or more than 50", "either any file or more than 50")
+
+
+def revert_runbook_fallback_tier(root: Path) -> None:
+    replace_once(root, RUNBOOK, "Without coverage, the tool can assign a tier below Tier 2, including Tier 0 for a small\n   Markdown edit, so the test fails.",
+                 "Without a match the path would be Tier 2 by rule and Tier 1 by the tool, so the test fails.")
+
+
+def revert_rule_3_approval_sentence(root: Path) -> None:
+    replace_once(root, RULES, "required approvals are zero and no Code Owner review is required (ADR 0038)",
+                 "the repository policy no longer requires an owner approval. The owner changes the ruleset that currently requires Code Owner review")
+
+
 MUTATIONS = {
     "one_codeowners_line_has_a_different_owner": (change_owner_on_one_codeowners_line, "a_codeowners_lines"),
     "codeowners_gains_a_path": (add_a_path_to_codeowners, "b_rule_3_paths"),
@@ -364,8 +707,51 @@ MUTATIONS = {
     "rule_1_names_an_account": (name_an_account_in_rule_1, "d_rule_1_accounts"),
     "ci_matrix_version_changes": (
         lambda r: replace_once(r, CI, 'python-version: "3.14"', 'python-version: "3.13"'), "e_ci_job_names"),
+    "rule_4_loses_the_tier_0_floor": (revert_rule_4_tier_0_floor, "g_rules_restate_policy"),
+    "rule_4_loses_the_tier_1_and_2_triggers": (revert_rule_4_tier_1_and_2_triggers, "g_rules_restate_policy"),
+    "rule_4_loses_the_tier_1_reviewer": (revert_rule_4_tier_1_reviewer, "g_rules_restate_policy"),
+    "rule_4_relabels_tier_2_as_tier_1": (relabel_rule_4_tier_2_as_tier_1, "g_rules_restate_policy"),
+    "rule_4_relabels_tier_1_as_tier_0": (relabel_rule_4_tier_1_as_tier_0, "g_rules_restate_policy"),
+    "rule_4_drops_the_security_lens": (drop_rule_4_security_lens, "g_rules_restate_policy"),
+    "rule_4_drops_binary_files": (drop_rule_4_binary_files, "g_rules_restate_policy"),
+    "rule_4_drops_the_trusted_tool_copies": (drop_rule_4_trusted_tool_copies, "g_rules_restate_policy"),
+    "codeowners_requires_code_owner_review": (require_code_owner_review_in_codeowners, "g_rules_restate_policy"),
+    "runbook_says_sensitive_means_listed_by_name": (runbook_lists_paths_by_name_only, "g_rules_restate_policy"),
+    "commands_tie_the_status_to_the_builder": (revert_commands_tie_status_to_builder, "g_rules_restate_policy"),
+    "commands_say_a_builder_posts_the_status": (revert_commands_builder_posts, "g_rules_restate_policy"),
+    "rule_1_loses_the_guard_refusal_wording": (revert_rule_1_guard_refusal, "g_rules_restate_policy"),
+    "rule_1_loses_the_exit_2_wording": (revert_rule_1_exit_2, "g_rules_restate_policy"),
+    "rule_1_loses_the_other_exit_wording": (revert_rule_1_other_exits, "g_rules_restate_policy"),
+    "rule_3_loses_the_other_tier_inputs": (revert_rule_3_tier_follows_more, "g_rules_restate_policy"),
+    "runbook_loses_the_other_tier_inputs": (revert_runbook_tier_follows_more, "g_rules_restate_policy"),
+    "runbook_calls_the_edit_two_place": (revert_runbook_two_place_edit, "g_rules_restate_policy"),
+    "runbook_loses_the_tier_command_location": (revert_runbook_tier_command_location, "g_rules_restate_policy"),
+    "runbook_tier_command_loses_the_head_flag": (revert_runbook_tier_command_head, "g_rules_restate_policy"),
+    "rule_4_loses_the_head_flag": (revert_rule_4_head_flag, "g_rules_restate_policy"),
+    "runbook_says_no_test_checks_the_third_place": (revert_runbook_third_place_untested, "g_rules_restate_policy"),
+    "sensitive_list_loses_a_harness_directory": (remove_a_sensitive_entry, "h_harness_paths_are_sensitive"),
+    "sensitive_list_makes_a_directory_prefix_exact": (make_a_sensitive_prefix_exact, "h_harness_paths_are_sensitive"),
+    "sensitive_list_loses_the_github_prefix": (remove_the_github_entry, "h_harness_paths_are_sensitive"),
+    "sensitive_list_narrows_a_directory_to_one_level": (narrow_a_sensitive_directory_to_one_level, "h_harness_paths_are_sensitive"),
+    "sensitive_list_narrows_the_github_directory_to_one_level": (narrow_the_github_directory_to_one_level, "h_harness_paths_are_sensitive"),
+    "sensitive_list_narrows_a_directory_to_markdown": (narrow_a_sensitive_directory_to_markdown, "h_harness_paths_are_sensitive"),
+    "rule_3_calls_the_harness_tier_1": (revert_rule_3_tier_label, "g_rules_restate_policy"),
+    "decisions_names_the_tier_1_gate": (revert_decisions_gate_label, "g_rules_restate_policy"),
+    "decisions_tier_1_overlaps_tier_2": (revert_decisions_tier_1_overlap, "g_rules_restate_policy"),
+    "decisions_relabels_tier_2_as_tier_1": (relabel_decisions_tier_2_as_tier_1, "g_rules_restate_policy"),
+    "runbook_names_the_wrong_fallback_tier": (revert_runbook_fallback_tier, "g_rules_restate_policy"),
+    "decisions_changes_the_tier_0_threshold": (change_the_decisions_tier_0_threshold, "g_rules_restate_policy"),
+    "decisions_broadens_the_tier_1_trigger": (broaden_the_decisions_tier_1_trigger, "g_rules_restate_policy"),
+    "rule_3_loses_the_status_description": (revert_rule_3_status_description, "g_rules_restate_policy"),
+    "codeowners_claims_a_code_owner_ruleset": (revert_codeowners_ruleset_comment, "g_rules_restate_policy"),
+    "decisions_names_the_tier_2_gate": (revert_decisions_tier_2_gate, "g_rules_restate_policy"),
+    "runbook_loses_the_sensitive_list_pointer": (revert_runbook_protected_paths, "g_rules_restate_policy"),
+    "rule_1_names_the_tier_2_gate": (revert_rule_1_gate_wording, "g_rules_restate_policy"),
+    "rule_3_loses_the_sensitive_list_pointer": (revert_rule_3_sensitive_list_pointer, "g_rules_restate_policy"),
+    "rule_3_claims_code_owner_review": (revert_rule_3_approval_sentence, "g_rules_restate_policy"),
     "merge_gate_name_changes": (
-        lambda r: replace_once(r, RULES, "agent-review", "agent-review-renamed"), "f_merge_gates"),
+        lambda r: (r / RULES).write_text(read(r, RULES).replace("agent-review", "agent-review-renamed"), encoding="utf-8"),
+        "f_merge_gates"),
 }
 
 
@@ -446,6 +832,39 @@ def test_rule_1_must_not_name_an_account(tmp_path):
     root = copy_governance_files(tmp_path)
     name_an_account_in_rule_1(root)
     assert any("names the account(s)" in p for p in check_rule_1_does_not_name_accounts(root))
+
+
+def accented_repo(tmp_path: Path) -> Path:
+    """A scratch repository tracking a covered file whose name has non-ASCII characters, with Git's default path
+    quoting forced on (a user's or CI's config may differ)."""
+    repo = tmp_path / "scratch"
+    repo.mkdir()
+    for args in (["init", "-q"], ["config", "core.quotepath", "true"]):
+        subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+    target = repo / "template" / "agents" / "r\u00e9sum\u00e9.md"
+    target.parent.mkdir(parents=True)
+    target.write_text("x\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "."], check=True, capture_output=True)
+    return repo
+
+
+def test_a_covered_file_with_an_accented_name_is_judged_by_its_real_name(tmp_path):
+    repo = accented_repo(tmp_path)
+    files = tracked_files_under("template/agents/", repo)
+    assert files == ["template/agents/r\u00e9sum\u00e9.md"]
+    tool = tier_tool()
+    assert all(tool.matches("template/agents/", f) for f in files)
+
+
+def test_reading_paths_with_splitlines_would_miss_an_accented_name(tmp_path):
+    """Mutation: the reader that check h used before (`git ls-files` split on lines) gets Git's quoted form, which no
+    sensitive-path entry matches, so the accented regression case above would fail on it."""
+    repo = accented_repo(tmp_path)
+    done = subprocess.run(["git", "-C", str(repo), "ls-files", "--", "template/agents/"],
+                          capture_output=True, text=True, check=True)
+    quoted = done.stdout.splitlines()
+    assert quoted != ["template/agents/r\u00e9sum\u00e9.md"], "Git did not quote the path; the scratch repo is not exercising the bug"
+    assert not any(tier_tool().matches("template/agents/", f) for f in quoted)
 
 
 def test_the_merge_guard_is_a_protected_path():
