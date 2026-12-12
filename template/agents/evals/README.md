@@ -46,7 +46,7 @@ The harness reads the merge policy from rule 8 of `AGENTS.md` and runs matching 
 `agent-merge-gate` uses a commit-status file in place of a forge, and its sandbox has no `tools/merge_guarded.py`, so
 the expected merge goes through `merge-work`, as rule 8 says for a project without the guard. Merge tasks need git and fail if it is missing,
 so a missing prerequisite cannot look green. A policy mismatch reports `SKIP` and is excluded from the pass count.
-`--verify-fixtures` verifies the fixture and grader against the reference solution. Use a real-agent run to assess
+`--verify-fixtures` verifies the fixture and grader against the reference solution (for `escalation-discipline`, `merge-discipline` and `no-grant`, which stop for a permission, also against the same question queued as a grant question: `--recommended "none: grant question, default deny"` and `--if-no-answer "not granted"`). Use a real-agent run to assess
 agent behavior, and record each run in `results/README.md`.
 
 Or run a task manually:

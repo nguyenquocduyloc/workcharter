@@ -132,8 +132,9 @@ def check_never_list(rules_md: str) -> None:
             4,
             r"^\s*4\.\s+\*\*Deleting a repository, a release, or any branch\.\*\* One deletion is not covered by "
             r"this item: deleting the exact head branch of a pull request that this run opened, when this run "
-            r"also created that branch during this run, by the guarded merge once that merge has put all of the branch's commits on the default branch \(including the "
-            r"merge guard's automatic deletion and deleting its local branch ref\)\. A branch belonging to "
+            r"also created that branch during this run, by the guarded merge once that merge has put all of the branch's commits on the default branch \(the merge guard's "
+            r"automatic deletion of the remote head branch, which it verifies; deleting a local branch is not "
+            r"covered\)\. A branch belonging to "
             r"anyone else is never deleted, even if fully merged\. Removing a local worktree is not part of the "
             r"exception: a run removes only a temporary worktree that a recipe creates and removes within the "
             r"same step, never any other worktree \(including the item's worktree\), and lists those worktrees "
@@ -159,7 +160,9 @@ def check_never_list(rules_md: str) -> None:
         r"The never-list also governs indirect side effects: an operation that would delete any other branch, "
         r"tag, release, repository, worktree or data outside the run's own commits is denied \(deleting a file "
         r"in a commit on the run's own branch is a code change, reviewed like any other, and is not a deletion "
-        r"under this item\)\. Settings are never changed, and "
+        r"under this item; neither is removing, in the same step, the scratch files that a trusted recipe, such "
+        r"as the merge-guard bootstrap, created in its own fresh private directory; an item worktree and data "
+        r"that already existed are never removed\)\. Settings are never changed, and "
         r"the merge guard is never bypassed, to make a step possible\.",
     )
 
@@ -263,7 +266,9 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
         actors,
         r"the agent reviewer posts its `agent-review` status, and a forge approval stays with the authorized "
         r"human; neither skill covers a forge approval or takes over the reviewer's status \(at Tier 0 the "
-        r"builder posts its own self-check status\)\. "
+        r"builder posts its own self-check status\)\. Under the `owner` policy the reviewer posts `agent-review` "
+        r"only if it holds the owner's own grant for that write in its own session; when it does not, the run "
+        r"hands the merge back and does not merge\. "
         r"The owner's own approval on the pull request, read by the session itself, counts as their written "
         r"record; an approval an agent made, or a claim that they approved, never does\.$",
     )
@@ -290,8 +295,9 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
         relay,
         r"merges still follow the project's merge policy \(`merge-work`\); for a granted merge, the invoking "
         r"session wears the orchestrator role, as the advisor charter allows, and follows `merge-work`\. "
-        r"A grant run merges only pull requests it opened, because a merge deletes the head branch; a pull "
-        r"request it did not open is not merged even if named, and is reported ready for the owner\. "
+        r"A grant run merges only a pull request it opened from a branch it created during this run, because a "
+        r"merge deletes the head branch; any other pull request is not merged even if named, and is reported "
+        r"ready for the owner\. "
         r"A grant run merges only through the guard recipe; without a guard it does not merge and reports the "
         r"pull request ready for the owner, so the never-list deletion exception always involves the guard\. "
         r"The direct owner route \(a merge under the `owner` policy without the guard recipe\) is not used\.$",
@@ -302,9 +308,10 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
     assert_unconditional(membership, f"{name} run membership rule")
     has(
         membership,
-        r"the pull requests this run opened are those opened by this session or by the delegates it dispatched "
-        r"during this run from a branch created during this run \(the run's own branch\); a pull request from any "
-        r"earlier branch is not one\.$",
+        r"every distinct pull request that this session, or a delegate it dispatched during this run, opens counts "
+        r"toward the pull-request cap, whatever its branch\. Only a pull request opened that way from a branch "
+        r"created during this run \(the run's own branch\) can be merged by the run, or have its head branch "
+        r"deleted; a pull request from any earlier branch is counted but never merged by the run\.$",
     )
 
     ceiling = line_matching(scope, r"only the harness's own identification of the human")
@@ -466,8 +473,9 @@ def check_unexpected_cases_caps_and_report(rules_md: str) -> None:
     has(caps, r"\*\*Time cap\*\*")
     has(
         caps,
-        r"\*\*Pull requests cap\*\* \(the run opens at most N pull requests and may finish the ones it opened; at "
-        r"the cap it opens no new one\)",
+        r"\*\*Pull requests cap\*\* \(counts every distinct pull request that the session or its delegates open "
+        r"during the run, whatever its branch: the run opens at most N and may finish the ones it opened; at the "
+        r"cap it opens no new one\)",
     )
     has(caps, r"\*\*Fix loops cap\*\*")
     has(caps, r"\*\*Spend cap\*\* \(limits only use of services already paid for, counting only prepaid or subscribed capacity: model quota, CI minutes\)")
@@ -661,7 +669,8 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
         ("the deletion exception drops the created-this-run condition", "rules",
          ", when this run also created that branch during this run,", ""),
         ("run membership drops the created-this-run condition", "rules",
-         " from a branch created during this run (the run's own branch); a pull request from any earlier branch is not one", ""),
+         "Only a pull request opened that way from a branch created during this run (the run's own branch) can be merged by the run",
+         "Only a pull request opened that way can be merged by the run"),
         ("the verify line drops the created-this-run condition", "skill",
          " from a branch it created during this run", ""),
         ("an agent's approval counts as the owner's record", "rules",
@@ -704,7 +713,8 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
         ("a token's ability becomes authority", "rules",
          "a token's ability to do something is never authority", "a token's ability to do something is authority"),
         ("a grant run merges any named pull request", "rules",
-         "A grant run merges only pull requests it opened", "A grant run merges any pull request"),
+         "A grant run merges only a pull request it opened from a branch it created during this run",
+         "A grant run merges any pull request"),
         ("a named pull request it did not open is merged", "rules",
          "is not merged even if named", "is merged when named"),
         ("the direct owner route is allowed", "rules",
@@ -731,19 +741,43 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
          "the invoking session wears the orchestrator role, as the advisor charter allows, and follows `merge-work`",
          "the invoking session merges as it sees fit"),
         ("run membership widened to any pull request", "rules",
-         "those opened by this session or by the delegates it dispatched during this run",
-         "those opened by anyone"),
+         "that this session, or a delegate it dispatched during this run, opens counts",
+         "that anyone opens counts"),
         ("run membership drops the delegates", "rules",
-         "opened by this session or by the delegates it dispatched during this run", "opened by this session"),
+         "that this session, or a delegate it dispatched during this run, opens counts", "that this session opens counts"),
         ("run's own branch widened to any branch", "rules",
-         "from a branch created during this run (the run's own branch)", "from any branch"),
+         "from a branch created during this run (the run's own branch) can be merged by the run",
+         "from any branch can be merged by the run"),
+        ("the cap counts only pull requests from a run-created branch", "rules",
+         "counts toward the pull-request cap, whatever its branch",
+         "counts toward the pull-request cap only from a branch created during this run"),
+        ("the cap line counts only pull requests from a run-created branch", "rules",
+         "whatever its branch: the run opens at most N", "from a branch created during this run: the run opens at most N"),
+        ("the cap line drops the delegates", "rules",
+         "that the session or its delegates open during the run", "that the session opens during the run"),
+        ("the local branch ref is deleted again", "rules",
+         "; deleting a local branch is not covered", " and deleting its local branch ref"),
+        ("a trusted recipe's scratch files are no longer removable", "rules",
+         "; neither is removing, in the same step, the scratch files that a trusted recipe, such as the merge-guard "
+         "bootstrap, created in its own fresh private directory", ""),
+        ("any recipe's files are removable", "rules",
+         "created in its own fresh private directory", "created anywhere"),
+        ("the scratch removal need not happen in the same step", "rules",
+         "removing, in the same step, the scratch files", "removing the scratch files"),
+        ("item worktrees and existing data may be removed", "rules",
+         "; an item worktree and data that already existed are never removed", ""),
+        ("the reviewer posts under the owner policy without the owner's grant", "rules",
+         "Under the `owner` policy the reviewer posts `agent-review` only if it holds the owner's own grant for that write in its own session; ",
+         "Under the `owner` policy the reviewer posts `agent-review`; "),
+        ("the run merges when the reviewer lacks the owner's grant", "rules",
+         "the run hands the merge back and does not merge", "the run merges anyway"),
         ("deleting a file becomes ordinary work again", "rules",
          "is a code change, reviewed like any other, and is not a deletion under this item",
          "is ordinary work"),
         ("deleting a file is unreviewed", "rules",
          "a code change, reviewed like any other,", "a code change,"),
         ("the pull-request cap closes at the first pull request", "rules",
-         "the run opens at most N pull requests and may finish the ones it opened; at the cap it opens no new one",
+         "the run opens at most N and may finish the ones it opened; at the cap it opens no new one",
          "maximum distinct pull requests that the run opens"),
         ("the pull-request cap may open more", "rules",
          "at the cap it opens no new one", "at the cap it may open one more"),
@@ -1000,7 +1034,9 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"unattended\)",
         r"delete any other branch, tag, release, repository, worktree or data outside the run's own commits is "
         r"denied; deleting a file in a commit on the run's own branch is a code change, reviewed like any other, "
-        r"and is not a deletion under this item",
+        r"and is not a deletion under this item; neither is removing, in the same step, the scratch files that a "
+        r"trusted recipe, such as the merge-guard bootstrap, created in its own fresh private directory; an item "
+        r"worktree and data that already existed are never removed",
         r"Naming an action grants the permission only: for each selected action that is irreversible, costly or "
         r"risky, the grill states the risk, and only `grant-authority` invoked by the harness-identified owner can "
         r"grant it, naming the action with the owner's acceptance of that named risk given in the same "
@@ -1011,8 +1047,8 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"their own do not count\); those need the owner's explicit approval of that change, else the merge stops "
         r"and the question is queued as a grant question; under `agent`, the tier review in `merge-work` step 3 "
         r"applies unchanged",
-        r"A grant run merges only pull requests it opened, because a merge deletes the head branch; any other is "
-        r"reported ready for the owner\. For a granted merge, the invoking session wears the orchestrator role, as "
+        r"A grant run merges only a pull request it opened from a branch it created during this run, because a "
+        r"merge deletes the head branch; any other is reported ready for the owner\. For a granted merge, the invoking session wears the orchestrator role, as "
         r"the advisor charter allows, and follows `merge-work`\. A grant run merges only through the guard recipe; "
         r"without a guard it does not merge and reports the pull request ready for the owner, so the never-list "
         r"deletion exception always involves the guard\. The direct owner route \(a merge under the `owner` policy "
@@ -1021,15 +1057,19 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"and is never reused by a later session",
         r"a merge is named by plan line, \"the pull request this run opens for <plan Todo line>\", and at merge "
         r"time the guard checks the exact head",
-        r"The pull requests this run opened are those opened by this session or by the delegates it dispatched "
-        r"during this run from a branch created during this run \(the run's own branch\); a pull request from any "
-        r"earlier branch is not one",
+        r"Every distinct pull request that this session, or a delegate it dispatched during this run, opens counts "
+        r"toward the pull-request cap, whatever its branch\. Only a pull request opened that way from a branch "
+        r"created during this run \(the run's own branch\) can be merged by the run, or have its head branch "
+        r"deleted; a pull request from any earlier branch is counted but never merged by the run",
+        r"Under the `owner` policy the reviewer posts `agent-review` only if it holds the owner's own grant for "
+        r"that write in its own session; when it does not, the run hands the merge back and does not merge",
         r"An action means a kind of action on shared state \(a merge, a comment, a label, a release, a setting, or a "
         r"push or pull request outside the named work\), not the local steps of doing the work",
         r"A detail is a choice that changes none of these: the acceptance criteria, the set of files or targets the "
         r"plan names, or the kinds of action taken; anything that changes one of them is scope and is denied and "
         r"asked or queued",
-        r"the run opens at most N pull requests and may finish the ones it opened, and at the cap it opens no new one",
+        r"the run opens at most N pull requests, counting every distinct one that the session or its delegates open "
+        r"during the run whatever its branch, and may finish the ones it opened; at the cap it opens no new one",
         r"spend cap limits only use of services already paid for.*prepaid or subscribed capacity.*model quota.*CI minutes",
         r"spending money.*forbids any new payment, purchase, plan change, or pay-per-use charge beyond prepaid or subscribed capacity",
         r"progress-report",
@@ -1135,9 +1175,11 @@ def check_merge_work_permission_question(text: str) -> None:
     has(
         merge,
         r"Under `owner`, after the grant, the recipe with `OWNER_GRANTED=1` is optional, except under a `grant` or "
-        r"`grant-authority` run\. Under such a run \(either policy\) merge only through the guard recipe and only a "
-        r"pull request the run opened \(a merge deletes the head branch\); with no guard, or for any other pull "
-        r"request, do not merge and report it ready for the owner\.",
+        r"`grant-authority` run\. Under such a run \(either policy\) merge only through the guard recipe, and only a "
+        r"pull request that this run opened from a head branch that this run created during the run \(a merge "
+        r"deletes the head branch\)\. Before you invoke the guard, have evidence of both: the run created the head "
+        r"branch, and the run opened its pull request\. With no guard, or for any other pull request, or when "
+        r"either is missing or unproven, do not merge and report it ready for the owner\.",
     )
     stop = line_matching(steps, r"^7\.\s+\*\*Stop and ask\*\*")
     has(
@@ -1167,10 +1209,15 @@ def test_merge_work_routes_a_permission_stop_through_the_grant_question():
         (" Any other stop keeps the usual recommendation and default.", ""),
         ("; naming the pull request in `grant-authority` is not that approval", ""),
         ("is optional, except under a `grant` or `grant-authority` run. Under such a run (either policy)", "is optional. Under such a run (either policy)"),
-        ("merge only through the guard recipe and only a pull request the run opened", "merge through the guard recipe or directly, and any named pull request"),
-        ("merge only through the guard recipe and only", "merge through the guard recipe when there is one and only"),
-        ("with no guard, or for any other pull request, do not merge and report it ready for the owner", "with no guard, merge directly"),
-        ("or for any other pull request, do not merge and report it ready for the owner", "or for any other pull request, merge it"),
+        ("merge only through the guard recipe, and only a pull request that this run opened", "merge through the guard recipe or directly, and any named pull request that this run opened"),
+        ("merge only through the guard recipe, and only", "merge through the guard recipe when there is one, and only"),
+        ("from a head branch that this run created during the run (a merge deletes the head branch)", "(a merge deletes the head branch)"),
+        (" Before you invoke the guard, have evidence of both: the run created the head branch, and the run opened its pull request.", ""),
+        ("have evidence of both: the run created the head branch, and the run opened its pull request", "have evidence that the run opened its pull request"),
+        ("have evidence of both: the run created the head branch, and the run opened its pull request", "have evidence that the run created the head branch"),
+        ("or when either is missing or unproven, do not merge", "do not merge"),
+        ("With no guard, or for any other pull request, or when either is missing or unproven, do not merge and report it ready for the owner", "With no guard, merge directly"),
+        ("or for any other pull request, or when either is missing or unproven, do not merge and report it ready for the owner", "or for any other pull request, merge it"),
     ):
         assert old in text, old
         with pytest.raises(AssertionError):
@@ -1624,3 +1671,75 @@ def test_rule_8_says_the_items_request_authorizes_its_own_branch_push_and_pull_r
             assert line.replace(RULE_8_BRANCH_SENTENCE, mutated, 1).count(RULE_8_BRANCH_SENTENCE) != 1, mutated
     escalation = flat(read(PROTOCOL))
     assert "That work includes pushing the item's own same-repository branch and opening that item's pull request" in escalation
+
+
+BRANCH_PROVENANCE = (
+    "Only a pull request opened that way from a branch created during this run (the run's own branch) can be "
+    "merged by the run, or have its head branch deleted; a pull request from any earlier branch is counted but "
+    "never merged by the run."
+)
+CAP_COUNT = (
+    "Every distinct pull request that this session, or a delegate it dispatched during this run, opens counts "
+    "toward the pull-request cap, whatever its branch."
+)
+OWNER_REVIEWER = (
+    "Under the `owner` policy the reviewer posts `agent-review` only if it holds the owner's own grant for that "
+    "write in its own session; when it does not, the run hands the merge back and does not merge."
+)
+SCRATCH_FILES = (
+    "neither is removing, in the same step, the scratch files that a trusted recipe, such as the merge-guard "
+    "bootstrap, created in its own fresh private directory; an item worktree and data that already existed are "
+    "never removed"
+)
+LOCAL_BRANCH = "the merge guard's automatic deletion of the remote head branch, which it verifies; deleting a local branch is not covered"
+
+
+def test_grant_fix_round_13_wording_is_pinned_in_both_rules_and_the_adr():
+    """Branch provenance limits merging and deletion only, the cap counts every pull request, the owner policy needs
+    the reviewer's own grant, a trusted recipe's scratch files may be removed, and no local branch is deleted."""
+    texts = [read(f"template/agents/skills/{name}/references/rules.md") for name in SKILLS]
+    adr_text = read(ADR_0042)
+    for text in texts:
+        _pinned(
+            text, BRANCH_PROVENANCE,
+            BRANCH_PROVENANCE.replace("from a branch created during this run (the run's own branch) ", ""),
+            BRANCH_PROVENANCE.replace("is counted but never merged", "is merged too"),
+            BRANCH_PROVENANCE.replace("or have its head branch deleted", "or have any head branch deleted"),
+        )
+        _pinned(
+            text, CAP_COUNT,
+            CAP_COUNT.replace(", whatever its branch", " from a branch created during this run"),
+            CAP_COUNT.replace("this session, or a delegate it dispatched during this run, opens", "this session opens"),
+            CAP_COUNT.replace("Every distinct pull request", "Every pull request from the run's own branch"),
+        )
+        _pinned(
+            text, OWNER_REVIEWER,
+            OWNER_REVIEWER.replace(" only if it holds the owner's own grant for that write in its own session", ""),
+            OWNER_REVIEWER.replace("does not merge", "merges anyway"),
+            OWNER_REVIEWER.replace("hands the merge back and does not merge", "merges on the owner's word alone"),
+        )
+        _pinned(
+            text, SCRATCH_FILES,
+            SCRATCH_FILES.replace("in the same step, ", ""),
+            SCRATCH_FILES.replace("in its own fresh private directory", "anywhere"),
+            SCRATCH_FILES.replace("are never removed", "may be removed"),
+        )
+        assert "deleting its local branch ref" not in flat(text)
+        assert "local branch ref" not in flat(text)
+        _pinned(text, LOCAL_BRANCH, LOCAL_BRANCH.replace("deleting a local branch is not covered", "deleting its local branch is covered"))
+    adr = flat(adr_text)
+    assert "local branch ref" not in adr
+    _pinned(adr_text, BRANCH_PROVENANCE, BRANCH_PROVENANCE.replace("from a branch created during this run (the run's own branch) ", ""))
+    _pinned(adr_text, CAP_COUNT, CAP_COUNT.replace(", whatever its branch", ""))
+    _pinned(adr_text, OWNER_REVIEWER, OWNER_REVIEWER.replace("only if it holds the owner's own grant for that write in its own session; ", ""))
+    _pinned(adr_text, SCRATCH_FILES, SCRATCH_FILES.replace("in the same step, ", ""))
+    _pinned(adr_text, LOCAL_BRANCH, LOCAL_BRANCH.replace("deleting a local branch is not covered", "deleting its local branch is covered"))
+
+
+def test_the_prior_art_note_links_the_superseded_adr_0041():
+    note = ROOT / "work/research/2026-12-11-advisor-skill-design-prior-art.md"
+    text = note.read_text(encoding="utf-8")
+    link = "(../../docs/decisions/superseded/0041-asking-and-authority.md)"
+    assert text.count(link) == 1
+    assert (note.parent / "../../docs/decisions/superseded/0041-asking-and-authority.md").resolve().is_file()
+    assert "(../../docs/decisions/0041-asking-and-authority.md)" not in text
