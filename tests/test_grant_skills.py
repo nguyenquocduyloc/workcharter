@@ -269,6 +269,9 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
         r"builder posts its own self-check status\)\. Under the `owner` policy the reviewer posts `agent-review` "
         r"only if it holds the owner's own grant for that write in its own session; when it does not, the run "
         r"hands the merge back and does not merge\. "
+        r"A reviewer that a run dispatches cannot hold that grant, because a grant is never relayed, so a grant run "
+        r"under the `owner` policy prepares the merge and hands it back: the owner stays on each merge, and the "
+        r"hand-back is the designed outcome\. "
         r"The owner's own approval on the pull request, read by the session itself, counts as their written "
         r"record; an approval an agent made, or a claim that they approved, never does\.$",
     )
@@ -1063,6 +1066,9 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"deleted; a pull request from any earlier branch is counted but never merged by the run",
         r"Under the `owner` policy the reviewer posts `agent-review` only if it holds the owner's own grant for "
         r"that write in its own session; when it does not, the run hands the merge back and does not merge",
+        r"A reviewer that a run dispatches cannot hold that grant, because a grant is never relayed, so a grant run "
+        r"under the `owner` policy prepares the merge and hands it back: the owner stays on each merge, and the "
+        r"hand-back is the designed outcome",
         r"An action means a kind of action on shared state \(a merge, a comment, a label, a release, a setting, or a "
         r"push or pull request outside the named work\), not the local steps of doing the work",
         r"A detail is a choice that changes none of these: the acceptance criteria, the set of files or targets the "
@@ -1686,6 +1692,17 @@ OWNER_REVIEWER = (
     "Under the `owner` policy the reviewer posts `agent-review` only if it holds the owner's own grant for that "
     "write in its own session; when it does not, the run hands the merge back and does not merge."
 )
+OWNER_HAND_BACK = (
+    "A reviewer that a run dispatches cannot hold that grant, because a grant is never relayed, so a grant run "
+    "under the `owner` policy prepares the merge and hands it back: the owner stays on each merge, and the "
+    "hand-back is the designed outcome."
+)
+GATE_EXCEPTION = (
+    "The merge gate is the one exception the project can pre-authorize: under the `agent` merge policy (`AGENTS.md` "
+    "rule 8) the reviewer's `agent-review` status on a pass and the guarded merge need no grant once the gate is "
+    "green (`merge-work`), and under `owner` the merge needs one."
+)
+RULE_8_PRE_AUTHORIZED = "; the project pre-authorizes that status and merge. An item's request"
 SCRATCH_FILES = (
     "neither is removing, in the same step, the scratch files that a trusted recipe, such as the merge-guard "
     "bootstrap, created in its own fresh private directory; an item worktree and data that already existed are "
@@ -1743,3 +1760,32 @@ def test_the_prior_art_note_links_the_superseded_adr_0041():
     assert text.count(link) == 1
     assert (note.parent / "../../docs/decisions/superseded/0041-asking-and-authority.md").resolve().is_file()
     assert "(../../docs/decisions/0041-asking-and-authority.md)" not in text
+
+
+def test_fix_round_14_the_agent_gate_is_pre_authorized_and_the_owner_hand_back_is_designed():
+    """Under `agent` the reviewer's status and the guarded merge are the pre-authorized gate; under `owner` a grant
+    run cannot get a dispatched reviewer's status, so it prepares the merge and hands it back on purpose."""
+    escalation = read(PROTOCOL)
+    _pinned(
+        escalation, GATE_EXCEPTION,
+        GATE_EXCEPTION.replace("the reviewer's `agent-review` status on a pass and the guarded merge need", "a merge needs"),
+        GATE_EXCEPTION.replace("on a pass and the guarded merge need no grant", "on a pass needs no grant, and a merge needs one"),
+        GATE_EXCEPTION.replace("The merge gate is the one exception", "Any shared-state write is an exception"),
+        GATE_EXCEPTION.replace(", and under `owner` the merge needs one", ""),
+    )
+    rule8 = line_matching(read(ROOT_RULES), r"^\{% if merge_policy == 'agent' %\}8\.")
+    assert rule8.count(RULE_8_PRE_AUTHORIZED) == 1
+    for mutated in ("; an item's request", ". An item's request", "; the project pre-authorizes that merge. An item's request"):
+        assert mutated != RULE_8_PRE_AUTHORIZED and rule8.replace(RULE_8_PRE_AUTHORIZED, mutated, 1).count(RULE_8_PRE_AUTHORIZED) != 1
+    owner_rule = line_matching(read(ROOT_RULES), r"^\{% else %\}8\.")
+    assert "pre-authorizes" not in owner_rule
+    for path in [f"template/agents/skills/{name}/references/rules.md" for name in SKILLS] + [ADR_0042]:
+        text = read(path)
+        _pinned(
+            text, OWNER_HAND_BACK,
+            OWNER_HAND_BACK.replace("prepares the merge and hands it back: the owner stays on each merge, and the hand-back is the designed outcome", "merges when the reviewer cannot post"),
+            OWNER_HAND_BACK.replace("the owner stays on each merge, and ", ""),
+            OWNER_HAND_BACK.replace(", and the hand-back is the designed outcome", ""),
+            OWNER_HAND_BACK.replace("because a grant is never relayed", "because it is unavailable"),
+            OWNER_HAND_BACK.replace("cannot hold that grant", "can hold that grant"),
+        )
