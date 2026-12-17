@@ -2,7 +2,7 @@
 title: <short title of the objective>
 status: draft
 mode: <advise|brief|implement|explain>
-intensity: <normal|long|hardcore>
+intensity: <normal|long|hardcore|extreme>
 created: <YYYY-MM-DD>
 updated: <YYYY-MM-DD>
 items: []
@@ -36,7 +36,7 @@ Settled terms to carry to the orchestrator, who owns the glossary. One row per t
 | <B1> | <question> | <the user's choice> | <the options not chosen, and why> | <why> | <Evaluation Lens in one line> | <high, medium or low, and what would settle it> | <what it commits the project to> |
 
 ## Advisor-decided
-Choices the advisor made because they failed the owner-decision filter; the user may veto any at Confirm.
+Choices the advisor made because they failed the owner-decision filter, or points the user declined to co-decide and delegated at `extreme` (naming the user's delegation); the user may veto any at Confirm.
 - <choice and reason>
 
 ## Sources
@@ -58,6 +58,7 @@ Not required at `normal`; at `long`, offer `case-breakdown` when the change has 
 
 ## Implementation
 - <choice>
+- Agent or model per role: <slot>: <agent or model (tier); or UNCONFIRMED>
 - Quality: <prototype | usable | solid (or "default, not chosen") | polished>; deadline: <YYYY-MM-DD or "no deadline">
 
 ## Resume

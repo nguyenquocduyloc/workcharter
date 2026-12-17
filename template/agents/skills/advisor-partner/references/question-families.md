@@ -1,6 +1,6 @@
-# Question families (only in `hardcore`)
+# Question families (only in `hardcore` and `extreme`)
 
-Load this file only when the intensity is `hardcore`; in `normal` and `long` it stays unread. The examples are deliberately generic: they fit a house renovation, a course or a policy as well as a program, so reword them to the subject.
+Load this file only when the intensity is `hardcore` or `extreme`; in `normal` and `long` it stays unread. The examples are deliberately generic: they fit a house renovation, a course or a policy as well as a program, so reword them to the subject.
 
 The families steer what you research and check; they are not a script of questions for the user. The examples below prompt your own research and are not text to send. Every question a family produces is written in the usual format of [modes](modes.md): a clarifying question with lettered readings and no recommendation, or a decision question with researched options and a marked recommendation. The two open outcome questions of [modes](modes.md) are asked as usual. Do the research behind a family yourself first.
 
