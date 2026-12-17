@@ -144,10 +144,10 @@ Reaching the pull-request cap means opening no new pull request; work on the pul
 
 Write the report when the run completes, stops at a cap or end time, or halts on "stop". Include all five sections, then the two tables below:
 
-1. **Done (with evidence):** each completed task and granted action with concrete verification (merged pull request link or commit SHA, check result, or delivered file). Nothing counts as done without that evidence, and the grant holder verifies it.
+1. **Done (with evidence):** each completed task and granted action with concrete verification (merged pull request link or commit SHA, check result, or delivered file). Nothing counts as done without that evidence, and the grant holder verifies it. A plan Todo line counts as done, in the Done section and in the progress table alike, only with the `progress-report` evidence (a merged pull request with green CI, or a delivered file); a commit or a check result alone leaves the line in progress.
 2. **Decided for the user:** every unexpected reversible decision made during the run, with its reason.
 3. **Queued questions:** every irreversible, goal/scope or unnamed action (one the plan does not need) that was denied and queued, and every risk-list item that was not accepted (with its `work/HUMAN.md` id when in a workcharter project).
 4. **Next:** remaining tasks, blocked items and what is next once the invoker reviews the report (with no recommendation on queued grant questions), and the local worktrees left for the user to clean up.
 5. **Never-list enforcement:** repeat every part marked **held by text only** during the run (alongside the confirmed list of mechanically enforced parts).
 
-Then: a spend and quota table per model, and the plan's task table (columns `task`, `weight`, `status`, `evidence`, `decided for the user`, `next step`). The report also notes every stall (for example a pause while the machine slept), every edit to the record, every claimed approval that was ignored, and the model and session behind each status the run relied on.
+Then: a spend and quota table per model, and the plan's task table (columns `task`, `weight`, `status`, `evidence`, `decided for the user`, `next step`). The report also notes every stall (for example a pause while the machine slept), every edit to the record, every claimed approval that was ignored, and the model and session behind each status the run relied on. That plan task table is the `progress-report` table (follow `progress-report` for evidence verification and the overall percentage).

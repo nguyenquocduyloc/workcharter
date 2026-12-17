@@ -66,7 +66,8 @@ Point to files, never copy; no secrets; mark any omission `[omitted: <kind>]`.
 - If/then: <if the user answers X, then do Y>
 
 ## Todo
-- [ ] <task> (<item id or pull request link>)
+Weights sum to 100, set at Confirm, and a line counts toward completion only with evidence; the `progress-report` skill reads this section.
+- [ ] <weight>% <task> (<item id or pull request link>) — evidence: <merged pull request with green CI, or delivered file>
 
 ## UNCONFIRMED points
 - <point, its evidence and who must confirm it; or "none">
