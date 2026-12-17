@@ -1,11 +1,12 @@
 ---
 title: Advisor method
 type: decision
-status: accepted
+status: superseded
 summary: The advisor works with the owner through frontier rounds across four intensities, a git-ignored advisor plan, case-breakdown before Confirm with a reviewer check, quality levels and deadline, grounded and version-matched recommendations, the Evaluation Lens, outcome questions, a blind two-phase second opinion from a fresh session, high-tier models and a model check.
 date: 2026-12-17
 decision_makers: human
 supersedes: ["0028", "0029", "0030", "0037"]
+superseded_by: ["0046"]
 ---
 # 0045: Advisor method
 

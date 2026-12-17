@@ -13,7 +13,7 @@ A generated project has its own [decision directory](../../template/docs/decisio
 | Harness | [0033](0033-agent-harness.md) | Portable, tool-neutral harness under `agents/`: flat skills, checked charter lists, routing in charters and method in skills, Claude Code adapters plus the open-standard paths. |
 | Harness | [0034](0034-skill-distribution.md) | Skills run alone or declare the work-tracker dependency, third-party imports keep provenance, and a generated mirror publishes the skills. |
 | Harness | [0035](0035-roles.md) | Four roles chosen by an admission test, the advisor's three ways to run confirmed work, and a role landing its own record on its item branch. |
-| Working with the owner | [0045](0045-advisor-method.md) | Frontier rounds across four intensities, the advisor plan, case-breakdown before Confirm and a reviewer check, quality levels and deadline, grounded and version-matched advice, the Evaluation Lens, and a blind second opinion on high-tier models. |
+| Working with the owner | [0046](0046-advisor-method.md) | Frontier rounds across four intensities, the advisor plan, case-breakdown before Confirm and a reviewer check, quality levels and deadline, grounded and version-matched advice, the Evaluation Lens, and a blind second opinion on high-tier models. |
 | Governance and releases | [0043](0043-merge-gate-and-governance.md) | This repository's merge gate (`ci-gate` and `agent-review`, review tiers, the head-pinned guard), protected main, the owner's single account, and paraphrased owner approvals in pull requests. |
 | Governance and releases | [0039](0039-generated-merge-policy.md) | A generated project's merge policy question (owner by default), its Python merge guard and the routing under `agent`. |
 | Governance and releases | [0040](0040-releases-and-versions.md) | Python 3.13 and Copier 9.6 floors, breaking releases with manual steps instead of a promised migration, and the v0.x release line. |
@@ -53,13 +53,14 @@ The old records keep their original text; only their front matter marks them sup
 | [0025](superseded/0025-move-the-repository-to-the-owners-personal-account.md) | Move the repository to the owner's personal account | [0043](0043-merge-gate-and-governance.md) |
 | [0026](superseded/0026-default-to-owner-merges-and-the-standard-profile-and-drop-unmaintained-adapters.md) | Default to owner merges and the standard profile, and drop unmaintained adapters | [0032](0032-repository-shape-and-modularity.md), [0033](0033-agent-harness.md), [0039](0039-generated-merge-policy.md) |
 | [0027](superseded/0027-publish-the-skills-through-a-generated-mirror-repository.md) | Publish the skills through a generated mirror repository | [0034](0034-skill-distribution.md) |
-| [0028](superseded/0028-ask-clarifying-and-decision-questions-and-keep-an-advisor-plan.md) | Ask clarifying and decision questions and keep an advisor plan | [0045](0045-advisor-method.md), [0044](0044-asking-and-authority.md) |
-| [0029](superseded/0029-ground-and-judge-the-advisors-recommendations.md) | Ground and judge the advisor's recommendations | [0045](0045-advisor-method.md), [0044](0044-asking-and-authority.md) |
-| [0030](superseded/0030-add-second-opinion-skill-and-drop-delegated-mode.md) | Add a second-opinion skill and drop delegated mode | [0045](0045-advisor-method.md) |
+| [0028](superseded/0028-ask-clarifying-and-decision-questions-and-keep-an-advisor-plan.md) | Ask clarifying and decision questions and keep an advisor plan | [0046](0046-advisor-method.md), [0044](0044-asking-and-authority.md) |
+| [0029](superseded/0029-ground-and-judge-the-advisors-recommendations.md) | Ground and judge the advisor's recommendations | [0046](0046-advisor-method.md), [0044](0044-asking-and-authority.md) |
+| [0030](superseded/0030-add-second-opinion-skill-and-drop-delegated-mode.md) | Add a second-opinion skill and drop delegated mode | [0046](0046-advisor-method.md) |
 | [0036](superseded/0036-asking-and-authority.md) | Asking the owner and authority | [0044](0044-asking-and-authority.md) |
-| [0037](superseded/0037-advisor-method.md) | Advisor method | [0045](0045-advisor-method.md) |
+| [0037](superseded/0037-advisor-method.md) | Advisor method | [0046](0046-advisor-method.md) |
 | [0038](superseded/0038-merge-gate-and-governance.md) | This repository's merge gate and governance | [0043](0043-merge-gate-and-governance.md) |
 | [0041](superseded/0041-asking-and-authority.md) | Asking the human and authority | [0044](0044-asking-and-authority.md) |
 | [0042](superseded/0042-asking-and-authority.md) | Asking the human and authority | [0044](0044-asking-and-authority.md) |
+| [0045](superseded/0045-advisor-method.md) | Advisor method | [0046](0046-advisor-method.md) |
 
 Merges since pull request #97 carry `Merged-under: merge_policy=agent`; earlier merges carry `Delegated-under: ADR-0011`, `ADR-0015` or `ADR-0017`, read against the record named.

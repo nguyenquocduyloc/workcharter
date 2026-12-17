@@ -1,6 +1,6 @@
-"""Pins PR4a-2 advisor method changes: ADR 0045, intensity ladder, case-breakdown before Confirm, quality levels, and review-work check.
+"""Pins PR4a-2 advisor method changes: ADR 0046 (restating ADR 0045), intensity ladder, case-breakdown before Confirm, quality levels, and review-work check.
 
-Reads template, decision, and repo files directly; generates nothing. See ADR 0045.
+Reads template, decision, and repo files directly; generates nothing. See ADR 0046.
 """
 
 import re
@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parent.parent
 MODES = ROOT / "template/agents/skills/advisor-partner/references/modes.md"
 PLAN = ROOT / "template/agents/skills/advisor-partner/assets/plan.md"
 REVIEW_WORK = ROOT / "template/agents/skills/review-work/SKILL.md"
-ADR_0045 = ROOT / "docs/decisions/0045-advisor-method.md"
+ADR_0046 = ROOT / "docs/decisions/0046-advisor-method.md"
+ADR_0045 = ROOT / "docs/decisions/superseded/0045-advisor-method.md"
 ADR_0037_SUPERSEDED = ROOT / "docs/decisions/superseded/0037-advisor-method.md"
 ADR_INDEX = ROOT / "docs/decisions/README.md"
 
@@ -83,7 +84,7 @@ def test_a2_02_a2_03_intensity_ladder_and_case_breakdown_gate():
     """A2-02 & A2-03: not required at normal, offered on high-risk trigger at long, mandatory above long; modes.md defines all four intensities."""
     modes_text = read(MODES)
     confirm = confirm_section(modes_text)
-    adr_text = read(ADR_0045)
+    adr_text = read(ADR_0046)
 
     assert "not required at `normal`" in confirm
     assert "mandatory at every intensity above `long`" in confirm
@@ -102,7 +103,7 @@ def test_a2_02_a2_03_intensity_ladder_and_case_breakdown_gate():
     )
     assert not re.search(r"\bextreme\b", modes_outside_intensity, re.I)
 
-    # ADR 0045 records all four intensities and the same rule.
+    # ADR 0046 records all four intensities and the same rule.
     for intensity in ("`normal`", "`long`", "`hardcore`", "`extreme`"):
         assert intensity in adr_text, intensity
     assert "not required at `normal`" in adr_text
@@ -112,11 +113,11 @@ def test_a2_02_a2_03_intensity_ladder_and_case_breakdown_gate():
 
 def extract_rounds_intensity(adr_text: str) -> str:
     m = re.search(
-        r"^- \*\*Rounds\.\*\* .*?(Four intensities set how far rounds go: [^\n]*?until those intensities land\.)",
+        r"^- \*\*Rounds\.\*\* .*?(Four intensities set how far rounds go: [^\n]*?(?:until those intensities land\.|\(`extreme` only\)\.))",
         adr_text,
         re.M,
     )
-    assert m, "Rounds intensity sentence missing in ADR 0045"
+    assert m, "Rounds intensity sentence missing in the ADR"
     return m.group(1)
 
 
@@ -136,10 +137,10 @@ def test_a2_04_adr_0045_preserves_0037_word_for_word():
     # 1. Front matter checks
     assert "title: Advisor method" in fm_45
     assert "type: decision" in fm_45
-    assert "status: accepted" in fm_45
+    assert "status: superseded" in fm_45
     assert 'supersedes: ["0028", "0029", "0030", "0037"]' in fm_45
     assert "decision_makers: human" in fm_45
-    assert "superseded_by" not in fm_45
+    assert 'superseded_by: ["0046"]' in fm_45
     assert "status: superseded" in fm_37 and 'superseded_by: ["0045"]' in fm_37
 
     # 2. H1 number
@@ -217,7 +218,7 @@ def test_a2_05_a2_06_quality_levels_deadline_and_red_lines():
     confirm = confirm_section(modes_text)
     quality = quality_section(modes_text)
     plan_text = read(PLAN)
-    adr_text = read(ADR_0045)
+    adr_text = read(ADR_0046)
 
     for level in ("`prototype`", "`usable`", "`solid`", "`polished`"):
         assert level in quality and level in adr_text, level
@@ -308,8 +309,9 @@ def test_a2_10_no_live_links_to_0037():
     assert "status: superseded" in adr37 and 'superseded_by: ["0045"]' in adr37
 
     index = read(ADR_INDEX)
-    assert "| Working with the owner | [0045](0045-advisor-method.md) |" in index
-    assert "| [0037](superseded/0037-advisor-method.md) | Advisor method | [0045](0045-advisor-method.md) |" in index
+    assert "| Working with the owner | [0046](0046-advisor-method.md) |" in index
+    assert "| [0037](superseded/0037-advisor-method.md) | Advisor method | [0046](0046-advisor-method.md) |" in index
+    assert "| [0045](superseded/0045-advisor-method.md) | Advisor method | [0046](0046-advisor-method.md) |" in index
 
     for folder in (ROOT / "docs", ROOT / "template", ROOT / "tests", ROOT / "work/research"):
         for path in sorted(folder.rglob("*")):
@@ -321,7 +323,7 @@ def test_a2_10_no_live_links_to_0037():
 
 def test_a2_11_a2_12_no_non_english_quotes_or_vendor_names():
     """A2-11 & A2-12: no non-Latin script or verbatim owner quotes in ADR/template; no vendor/model tokens under template."""
-    for path in (ADR_0045, MODES, PLAN, REVIEW_WORK):
+    for path in (ADR_0046, MODES, PLAN, REVIEW_WORK):
         text = read(path)
         assert not re.search(r"[\u3040-\u30ff\u4e00-\u9fff\u0400-\u04ff\u0600-\u06ff]", text), path.name
         assert not re.search(r'owner\s+said\s*["\u201c]', text, re.I), path.name
@@ -336,7 +338,7 @@ def test_a2_13_standalone_fallback_when_case_breakdown_absent():
     """A2-13: modes.md and plan.md state the fallback when case-breakdown is not installed."""
     confirm = confirm_section(read(MODES))
     plan_text = read(PLAN)
-    adr_text = read(ADR_0045)
+    adr_text = read(ADR_0046)
     assert "whenever it runs and the skill is not installed, list the material cases in the plan's `## Cases` section by hand" in confirm
     assert "whenever it runs and the skill is not installed, list material cases here by hand" in plan_text
     assert "whenever it runs and the skill is not installed, the advisor lists material cases in the plan's `Cases` section by hand" in adr_text
@@ -346,7 +348,7 @@ def test_a2_15_quality_level_skipped_defaults_to_solid():
     """A2-15 (ON9): unanswered quality level at Confirm asks once more, then defaults to solid ('default, not chosen')."""
     modes_text = read(MODES)
     confirm = confirm_section(modes_text)
-    adr_text = read(ADR_0045)
+    adr_text = read(ADR_0046)
     plan_text = read(PLAN)
 
     assert (
@@ -368,7 +370,7 @@ def test_a2_16_no_deadline_recorded_explicitly_without_blocking():
     """A2-16 (ON10): with no deadline, record 'no deadline' explicitly; Confirm is not blocked."""
     modes_text = read(MODES)
     confirm = confirm_section(modes_text)
-    adr_text = read(ADR_0045)
+    adr_text = read(ADR_0046)
     plan_text = read(PLAN)
 
     assert 'With no deadline, record "no deadline" explicitly in the plan; Confirm is not blocked.' in confirm
@@ -385,7 +387,7 @@ def test_a2_17_case_breakdown_at_long_offered_on_high_risk_trigger():
     """A2-17 (ON11): at long, offer case-breakdown on a high-risk trigger; user may decline and record it."""
     modes_text = read(MODES)
     confirm = confirm_section(modes_text)
-    adr_text = read(ADR_0045)
+    adr_text = read(ADR_0046)
     plan_text = read(PLAN)
     cases_text = read(ROOT / "template/agents/skills/case-breakdown/references/cases.md")
 
@@ -411,10 +413,10 @@ def test_a2_17_case_breakdown_at_long_offered_on_high_risk_trigger():
 
 
 def test_a2_18_case_breakdown_not_required_at_normal():
-    """A2-18: case-breakdown ladder in modes.md, plan.md, and ADR 0045 states it is not required at normal."""
+    """A2-18: case-breakdown ladder in modes.md, plan.md, and ADR 0046 states it is not required at normal."""
     confirm = confirm_section(read(MODES))
     plan_cases = read(PLAN).split("## Cases\n", 1)[1].split("\n## ", 1)[0]
-    adr_cb = re.search(r"^- \*\*Case-breakdown before Confirm\.\*\* ([^\n]+)$", read(ADR_0045), re.M).group(1)
+    adr_cb = re.search(r"^- \*\*Case-breakdown before Confirm\.\*\* ([^\n]+)$", read(ADR_0046), re.M).group(1)
 
     assert "Before Confirm, `case-breakdown` is not required at `normal`; at `long`, offer it" in confirm
     assert "Not required at `normal`; at `long`, offer `case-breakdown`" in plan_cases
@@ -428,7 +430,7 @@ def test_a2_18_case_breakdown_not_required_at_normal():
 def test_a2_19_quality_level_and_deadline_not_in_decision_format():
     """A2-19: quality level and deadline are stated/asked in plain words at Confirm, not as lettered decision questions."""
     confirm = confirm_section(read(MODES))
-    adr_quality = re.search(r"^- \*\*Quality levels and deadline\.\*\* ([^\n]+)$", read(ADR_0045), re.M).group(1)
+    adr_quality = re.search(r"^- \*\*Quality levels and deadline\.\*\* ([^\n]+)$", read(ADR_0046), re.M).group(1)
 
     # modes.md: Implementation decision-format list contains only mode, three ways, models, merge.
     impl_sentence = re.search(r'Its last section, "Implementation",[^\n]+?with the rest of the Confirm statement\.', confirm)
@@ -440,15 +442,15 @@ def test_a2_19_quality_level_and_deadline_not_in_decision_format():
     assert "states the proposed quality level and the deadline (or asks for them in plain words" in sentence
     assert "accepts or corrects with the rest of the Confirm statement" in sentence
 
-    # ADR 0045 mirrors this beside the Implementation questions.
+    # ADR 0046 mirrors this beside the Implementation questions.
     assert "placed in the Confirm statement's Implementation section beside the Implementation questions" in adr_quality
     assert "by stating the proposed quality level and the deadline (or asking for them in plain words, not as decision questions with lettered options)" in adr_quality
     assert "for the owner to accept or correct with the rest of the Confirm statement" in adr_quality
 
 
-def test_a2_20_adr_0045_intensity_ladder_points():
-    """A2-20: pin every substance clause of the ADR 0045 intensity ladder."""
-    rounds_intensity = extract_rounds_intensity(read(ADR_0045))
+def test_a2_20_adr_0046_intensity_ladder_points():
+    """A2-20: pin every substance clause of the ADR 0046 intensity ladder."""
+    rounds_intensity = extract_rounds_intensity(read(ADR_0046))
     expected_clauses = (
         "Four intensities set how far rounds go: ",
         "`normal` stops when the must-haves of the objective are settled; ",
@@ -464,9 +466,55 @@ def test_a2_20_adr_0045_intensity_ladder_points():
         "agent and model choices come from the user's own model mapping and the live catalog and are recorded in the plan's "
         "Implementation section, with no model or vendor names under `template/`; recommendations with confidence stay because "
         "these are design questions, not grant questions). ",
-        "The skill text for `hardcore` and `extreme` lands in later pull requests; "
-        '`modes.md` describes `normal` and `long` only and writes "above `long`" until those intensities land.',
+        "The skill text for all four intensities is in the advisor skill: `SKILL.md`, `references/modes.md`, "
+        "`references/question-families.md` (`hardcore` and `extreme`) and `references/extreme.md` (`extreme` only).",
     )
     for clause in expected_clauses:
         assert clause in rounds_intensity, f"Missing ladder clause: {clause}"
     assert rounds_intensity == "".join(expected_clauses)
+
+
+def test_a2_22_adr_0046_restates_0045_with_one_sentence_changed():
+    """A2-22: ADR 0046 equals ADR 0045 except the front matter, the H1, "What changed and why" and the stale Rounds sentence."""
+    assert not (ROOT / "docs/decisions/0045-advisor-method.md").exists()
+    old = read(ADR_0045)
+    new = read(ADR_0046)
+    _, fm_old, body_old = old.split("---\n", 2)
+    _, fm_new, body_new = new.split("---\n", 2)
+    assert "status: superseded" in fm_old and 'superseded_by: ["0046"]' in fm_old
+    assert "status: accepted" in fm_new and "superseded_by" not in fm_new
+    assert 'supersedes: ["0028", "0029", "0030", "0037", "0045"]' in fm_new
+    for key in ("title", "summary", "decision_makers"):
+        old_line = re.search(rf"^{key}: .*$", fm_old, re.M).group(0)
+        assert old_line in fm_new, key
+
+    stale = (
+        "The skill text for `hardcore` and `extreme` lands in later pull requests; "
+        '`modes.md` describes `normal` and `long` only and writes "above `long`" until those intensities land.'
+    )
+    fixed = (
+        "The skill text for all four intensities is in the advisor skill: `SKILL.md`, `references/modes.md`, "
+        "`references/question-families.md` (`hardcore` and `extreme`) and `references/extreme.md` (`extreme` only)."
+    )
+    assert body_old.count(stale) == 1 and stale not in body_new
+    assert body_new.count(fixed) == 1
+    for name in ("SKILL.md", "references/modes.md", "references/question-families.md", "references/extreme.md"):
+        assert (ROOT / "template/agents/skills/advisor-partner" / name).is_file(), name
+
+    section = re.compile(r"^## What changed and why\n\n[^\n]+\n\n(?=## Context\n)", re.M)
+    what_new = section.search(body_new)
+    assert what_new and "ADR 0045" in what_new.group(0) and "ADR 0031" in what_new.group(0)
+    norm_old = section.sub("", body_old, count=1).replace("# 0045: Advisor method", "# <NUM>: Advisor method", 1)
+    norm_new = section.sub("", body_new, count=1).replace("# 0046: Advisor method", "# <NUM>: Advisor method", 1)
+    assert norm_new.replace(fixed, stale, 1) == norm_old
+
+    for folder in (ROOT / "docs", ROOT / "template", ROOT / "tests"):
+        for path in sorted(folder.rglob("*")):
+            if not path.is_file() or "superseded" in path.parts or "release-notes" in path.parts:
+                continue
+            if path.name == "test_advisor_method.py":
+                continue
+            if path.suffix in {".md", ".py", ".jinja", ".yml", ".yaml"}:
+                text = read(path)
+                assert "](0045-advisor-method.md)" not in text, path
+                assert "docs/decisions/0045-advisor-method.md" not in text, path
