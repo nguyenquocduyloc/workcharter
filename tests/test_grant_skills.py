@@ -1,4 +1,4 @@
-"""The `grant` and `grant-authority` skills, escalation pointer, and ADR 0042.
+"""The `grant` and `grant-authority` skills, escalation pointer, and ADR 0044.
 
 Reads the template directly for section-scoped static checks, runs an in-memory
 mutation regression test proving unsafe edits fail the validators, and uses the
@@ -21,7 +21,9 @@ ROOT_RULES = "template/AGENTS.md.jinja"
 ADVISOR_ROLE = "template/agents/roles/advisor/ROLE.md"
 MERGE_WORK = "template/agents/skills/merge-work/SKILL.md"
 ORCHESTRATOR_ROLE = "template/agents/roles/orchestrator/ROLE.md.jinja"
-ADR_0042 = "docs/decisions/0042-asking-and-authority.md"
+ADR_0042 = "docs/decisions/0044-asking-and-authority.md"
+ADR_0042_OLD = "docs/decisions/0042-asking-and-authority.md"
+ADR_0042_SUPERSEDED = "docs/decisions/superseded/0042-asking-and-authority.md"
 ADR_0041_OLD = "docs/decisions/0041-asking-and-authority.md"
 ADR_0041_SUPERSEDED = "docs/decisions/superseded/0041-asking-and-authority.md"
 DECISIONS_INDEX = "docs/decisions/README.md"
@@ -1451,8 +1453,10 @@ def test_escalation_protocol_points_to_grant_skills_and_preserves_rule_1():
     has(grants, r"advisor's session.*never relayed")
 
 
-def test_adr_0042_accepted_supersedes_0041_and_updates_index():
+def test_adr_0044_accepted_supersedes_0042_and_updates_index():
     assert (ROOT / ADR_0042).is_file(), ADR_0042
+    assert not (ROOT / ADR_0042_OLD).exists(), "ADR 0042 must move to docs/decisions/superseded/"
+    assert (ROOT / ADR_0042_SUPERSEDED).is_file(), ADR_0042_SUPERSEDED
     assert not (ROOT / ADR_0041_OLD).exists(), "ADR 0041 must move to docs/decisions/superseded/"
     assert (ROOT / ADR_0041_SUPERSEDED).is_file(), ADR_0041_SUPERSEDED
 
@@ -1460,8 +1464,8 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
     fm42 = adr42.split("---", 2)[1]
     assert "status: accepted" in fm42
     assert "decision_makers: human" in fm42
-    assert "date: 2026-12-11" in fm42
-    assert '"0041"' in fm42 and "supersedes:" in fm42
+    assert "date: 2026-12-17" in fm42
+    assert '"0042"' in fm42 and "supersedes:" in fm42
     assert "## What changed and why" in adr42
     for phrase in (
         r"`grant`",
@@ -1559,6 +1563,14 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
     ):
         has(adr42, phrase)
 
+    adr42_old = read(ADR_0042_SUPERSEDED)
+    fm42_old = adr42_old.split("---", 2)[1]
+    assert "status: superseded" in fm42_old
+    assert 'superseded_by: ["0044"]' in fm42_old
+    assert "date: 2026-12-11" in fm42_old
+    assert "(../../../template/" in adr42_old
+    assert "(../../template/" not in adr42_old
+
     adr41 = read(ADR_0041_SUPERSEDED)
     fm41 = adr41.split("---", 2)[1]
     assert "status: superseded" in fm41
@@ -1569,10 +1581,13 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
     index = read(DECISIONS_INDEX)
     current = index.split("## Current", 1)[1].split("## Superseded", 1)[0]
     superseded = index.split("## Superseded", 1)[1]
-    assert "[0042](0042-asking-and-authority.md)" in current
+    assert "[0044](0044-asking-and-authority.md)" in current
+    assert "[0042]" not in current
     assert "[0041]" not in current
-    assert "| [0041](superseded/0041-asking-and-authority.md) | Asking the human and authority | [0042](0042-asking-and-authority.md) |" in superseded
+    assert "| [0041](superseded/0041-asking-and-authority.md) | Asking the human and authority | [0044](0044-asking-and-authority.md) |" in superseded
+    assert "| [0042](superseded/0042-asking-and-authority.md) | Asking the human and authority | [0044](0044-asking-and-authority.md) |" in superseded
     assert "(0041-asking-and-authority.md)" not in superseded
+    assert "(0042-asking-and-authority.md)" not in superseded
 
     release_notes = read(RELEASE_NOTES_V010)
     assert "blob/main/docs/decisions/superseded/0041-asking-and-authority.md" in release_notes
