@@ -480,8 +480,10 @@ def test_a2_22_adr_0046_restates_0045_with_one_sentence_changed():
     assert not (ROOT / "docs/decisions/0045-advisor-method.md").exists()
     old = read(ADR_0045)
     new = read(ADR_0046)
-    _, fm_old, body_old = old.split("---\n", 2)
-    _, fm_new, body_new = new.split("---\n", 2)
+    assert old.startswith("---\n") and new.startswith("---\n")
+    prefix_old, fm_old, body_old = old.split("---\n", 2)
+    prefix_new, fm_new, body_new = new.split("---\n", 2)
+    assert prefix_old == "" and prefix_new == ""
     assert "status: superseded" in fm_old and 'superseded_by: ["0046"]' in fm_old
     assert "status: accepted" in fm_new and "superseded_by" not in fm_new
     assert 'supersedes: ["0028", "0029", "0030", "0037", "0045"]' in fm_new
@@ -524,6 +526,6 @@ def test_a2_22_adr_0046_restates_0045_with_one_sentence_changed():
             if path.suffix in {".md", ".py", ".jinja", ".yml", ".yaml"}:
                 text = read(path)
                 assert "](0045-advisor-method.md)" not in text, path
-                # Release notes may pin the old path to their own tag, where it still resolves.
+                # The v0.11.0 notes pin the old path to their own tag, where it still resolves.
                 for m in re.finditer(r"[^\s()]*docs/decisions/0045-advisor-method\.md", text):
-                    assert "/blob/v" in m.group(0), (path, m.group(0))
+                    assert "/blob/v0.11.0/" in m.group(0), (path, m.group(0))
