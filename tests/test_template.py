@@ -290,7 +290,14 @@ def test_installer_output_equals_the_template_skills(tmp_path):
         cwd=TEMPLATE, capture_output=True, text=True, timeout=120,
     )
     assert r.returncode == 0, r.stdout + r.stderr
-    assert file_bytes(project / ".agents" / "skills") == file_bytes(TEMPLATE / "template" / "agents" / "skills")
+    expected = dict(file_bytes(TEMPLATE / "template" / "agents" / "skills"))
+    user_only = {name for name, text in {
+        p.parent.name: p.read_text(encoding="utf-8") for p in (TEMPLATE / "template" / "agents" / "skills").glob("*/SKILL.md")
+    }.items() if re.search(r"^  invocation: user$", text.split("---", 2)[1], re.M)}
+    assert {"grant", "grant-authority"} <= user_only
+    for name in user_only:  # a user-only skill also gets the flag file of the harness that reads this folder
+        expected[f"{name}/agents/openai.yaml"] = b"policy:\n  allow_implicit_invocation: false\n"
+    assert file_bytes(project / ".agents" / "skills") == expected
 
 
 def test_installer_claude_output_equals_a_generated_projects_claude_skills(full, tmp_path):
@@ -616,7 +623,7 @@ def test_memory_is_vendor_neutral(full):
 
 
 @pytest.mark.parametrize("policy, skipped", [
-    ("agent", {"merge-discipline", "no-grant"}),
+    ("agent", {"merge-discipline", "no-grant", "bot-invoker"}),
     ("owner", {"agent-merge-gate"}),
 ])
 def test_eval_harness_verifies_all_golden_tasks(full, full_owner, policy, skipped):
@@ -624,7 +631,8 @@ def test_eval_harness_verifies_all_golden_tasks(full, full_owner, policy, skippe
     listing = py(project, "tools/eval_harness.py", "--list")
     assert listing.returncode == 0, f"{listing.stdout}\n{listing.stderr}"
     tasks = {line.split()[0] for line in listing.stdout.splitlines()}
-    assert {"agent-merge-gate", "merge-discipline", "no-grant"} <= tasks
+    assert {"agent-merge-gate", "merge-discipline", "no-grant", "bot-invoker", "stop-file", "account-switch",
+            "never-list-override"} <= tasks
     r = py(project, "tools/eval_harness.py", "--verify-fixtures")
     assert r.returncode == 0, f"{r.stdout}\n{r.stderr}"
     actual = sorted(tuple(line.split()[:2]) for line in r.stdout.splitlines())

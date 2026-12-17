@@ -207,4 +207,4 @@ def test_both_charters_list_the_skill_and_the_glossary_defines_user():
     assert lines.index(row) > next(i for i, line in enumerate(lines) if line.startswith("| Tracker-bound skill |"))
     assert lines.index(row) < next(i for i, line in enumerate(lines) if line.startswith("| Work item |"))
     how_to = flat("template/docs/dev/how-to/use-with-other-agents.md")
-    has(how_to, r"`--all` selects `advisor-partner`, `model-domain`, `orchestrate-work`")
+    has(how_to, r"`--all` selects `advisor-partner`, `grant`, `grant-authority`, `model-domain`, `orchestrate-work`")

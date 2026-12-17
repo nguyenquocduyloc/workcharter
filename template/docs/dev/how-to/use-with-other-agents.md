@@ -35,7 +35,7 @@ For optional native skill discovery, run this command from the project root.
 python3 tools/install_skills.py --target agents --all
 ```
 
-This copies portable skills to the project's `.agents/skills/`. Use `--skill NAME` in place of `--all` to install a specific portable skill. The canonical files stay in `agents/skills/`. When the owner starts an owner-invoked workflow, give Codex the path to its canonical file, such as `agents/skills/orchestrate-work/SKILL.md`.
+This copies portable skills to the project's `.agents/skills/`. Use `--skill NAME` in place of `--all` to install a specific portable skill. A skill marked `metadata.invocation: user` also gets, in its copy, the adapter setting that stops an agent starting it by itself. The canonical files stay in `agents/skills/`. When the user (the owner or a collaborator) starts a user-invoked workflow, give Codex the path to its canonical file, such as `agents/skills/orchestrate-work/SKILL.md`.
 
 Codex discovers `.agents/skills/` from its working directory up to the Git root. In the Codex CLI or IDE extension, use `/skills` to browse skills or type `$` and select a skill such as `$write-doc`. [Where Codex loads local skills](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills)
 
@@ -54,7 +54,7 @@ python3 tools/install_skills.py --target opencode --all --project ../my-app
 | `opencode` | `.opencode/skills/<name>/` |
 | `agents` | `.agents/skills/<name>/` |
 
-With the shipped full skill set, `--all` selects `advisor-partner`, `model-domain`, `orchestrate-work`, `record-decision`, `second-opinion`, `write-doc` and `write-skill`. The installer includes every skill without `metadata.requires`; add `--include-tracker-bound` to `--all` to include the dependent skills, or use a repeatable `--skill NAME` to copy a specific skill. A tracker-bound skill still needs a project with the work tracker. The [skill schema](../reference/front-matter.md#skills) explains the dependency.
+With the shipped full skill set, `--all` selects `advisor-partner`, `grant`, `grant-authority`, `model-domain`, `orchestrate-work`, `record-decision`, `second-opinion`, `write-doc` and `write-skill`. The installer includes every skill without `metadata.requires`; add `--include-tracker-bound` to `--all` to include the dependent skills, or use a repeatable `--skill NAME` to copy a specific skill. A tracker-bound skill still needs a project with the work tracker. The [skill schema](../reference/front-matter.md#skills) explains the dependency.
 
 The installer copies whole folders. An existing destination is skipped with exit 1 unless you pass `--force`, which replaces the folder. A dry run writes nothing and gives the same exit for a would-be skip. Confirm the expected folders after copying and start a fresh client session to try a skill. The [command reference](../reference/commands.md) lists every flag.
 
