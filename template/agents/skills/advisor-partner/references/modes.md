@@ -104,7 +104,7 @@ With none open, say so and go to Confirm.
 Four levels set the bar for known defects, asked with the deadline at every Confirm and recorded in `## Implementation`:
 
 - `prototype`: shows the idea works, not for real use; known bugs accepted.
-- `usable`: the owner accepts known bugs, recorded, to meet a deadline.
+- `usable`: the user accepts known bugs, recorded, to meet a deadline.
 - `solid`: serious problems (blockers and majors) fixed; minors accepted and recorded.
 - `polished`: no known bug open.
 
