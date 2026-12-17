@@ -255,7 +255,14 @@ def test_a2_08_reviewer_decides_packs_from_change_first():
     step1 = re.search(r"^1\. ([^\n]+)$", review_text, re.M)
     step7 = re.search(r"^7\. ([^\n]+)$", review_text, re.M)
     assert step1 and step7, "Steps 1 and 7 required in review-work/SKILL.md"
-    assert re.search(r"defer reading any case table until step 7", step1.group(1))
+    assert re.search(
+        r"defer reading any case table and its pack disposition lines until step 7",
+        step1.group(1),
+    )
+    assert re.search(
+        r"builder's self-review[^.\n]*does not read them for this purpose",
+        step1.group(1),
+    )
     line = step7.group(1)
     assert re.search(
         r"deferring the table and its disposition lines until you have decided from the change which packs apply .*then read the table and compare with the recorded dispositions",

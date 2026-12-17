@@ -10,7 +10,7 @@ metadata:
 
 You must not be the role that built the item. If you were, stop and hand it to a fresh session. The review is a different mind from the build: that is the point. (A builder runs steps 1 and 3–6 on its own diff as its self-review, as its charter says; that is not this review. For a builder's pass before the docs hand-over, identify the needed docs and changelog changes; defer checking the `Docs to update:` claim, their completion and criteria that depend on them to its pass after the docs return.)
 
-1. Read the brief first, then the pull request description, then the diff (for a light item, its single file is the brief); defer reading any case table until step 7. Do not start from the builder's summary.
+1. Read the brief first, then the pull request description, then the diff (for a light item, its single file is the brief); defer reading any case table and its pack disposition lines until step 7 (a builder's self-review does not read them for this purpose). Do not start from the builder's summary.
 2. Settle the tier before any verdict (the higher of the one you were given and the floor on the head you review, as the reviewer's `ROLE.md` says), and read the brief's Security review section. When it says `required`, or the tier is 2 whatever it says, apply the security lens with `review-security`, as the reviewer's `ROLE.md` says; if `security-review.md` already exists, read it before step 3.
 3. Run the checks yourself. Do not trust pasted output:
    ```
