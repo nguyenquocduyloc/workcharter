@@ -154,6 +154,24 @@ def test_both_grant_skills_point_to_progress_report_in_morning_report():
             assert "progress-report" not in target, f"{name} must name `progress-report` in backticks, not link outside its folder"
 
 
+def test_grant_morning_report_done_section_matches_progress_report_evidence():
+    for name in ("grant", "grant-authority"):
+        morning = section(read(f"template/agents/skills/{name}/references/rules.md"), "Morning report")
+        has(morning, r"merged pull request link or commit SHA, check result, or delivered file")
+        has(
+            morning,
+            r"plan Todo line counts as done, in the Done section and in the progress table alike, only with the "
+            r"`progress-report` evidence \(a merged pull request with green CI, or a delivered file\); a commit or "
+            r"a check result alone leaves the line in progress",
+        )
+    rules_text = read(RULES_MD)
+    has(
+        rules_text,
+        r"Done section follows this evidence rule for plan Todo lines \(a merged pull request with green CI, or a "
+        r"delivered file; a commit or a check result alone leaves the line `in progress`\)",
+    )
+
+
 def test_progress_report_installs_alone_and_sets_user_only_adapter_flags(default_project, tmp_path):
     roster = (default_project / "agents" / "ROSTER.md").read_text(encoding="utf-8")
     advisor_row = next(line for line in roster.splitlines() if line.startswith("| [`advisor`]"))
