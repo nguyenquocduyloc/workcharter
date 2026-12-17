@@ -250,14 +250,26 @@ def test_a2_07_accepted_defects_fields_and_verbatim_risks_preserved():
 
 
 def test_a2_08_reviewer_decides_packs_from_change_first():
-    """A2-08: review-work decides applicable packs from the change before reading recorded dispositions."""
+    """A2-08: review-work defers any case table and its dispositions until packs are decided from the change."""
     review_text = read(REVIEW_WORK)
-    step = re.search(r"^7\. ([^\n]+)$", review_text, re.M)
-    assert step, "Step 7 case-breakdown review check missing in review-work/SKILL.md"
-    line = step.group(1)
+    step1 = re.search(r"^1\. ([^\n]+)$", review_text, re.M)
+    step7 = re.search(r"^7\. ([^\n]+)$", review_text, re.M)
+    assert step1 and step7, "Steps 1 and 7 required in review-work/SKILL.md"
+    assert re.search(r"defer reading any case table until step 7", step1.group(1))
+    line = step7.group(1)
     assert re.search(
-        r"first decide from the change which packs apply .*then compare with the recorded dispositions",
+        r"deferring the table and its disposition lines until you have decided from the change which packs apply .*then read the table and compare with the recorded dispositions",
         line,
+    )
+    assert not re.search(
+        r"(?:read|check|review|inspect)\b[^.\n]*\b(?:dispositions?|case table)\b[^.\n]*(?:\bfirst\b|\bbefore decid|\bthen\s+decide)",
+        review_text,
+        re.I,
+    )
+    assert not re.search(
+        r"\b(?:first|before decid\w*)\b[^.\n]*\b(?:read|check|review|inspect)\b[^.\n]*\b(?:dispositions?|case table)",
+        review_text,
+        re.I,
     )
     assert "Check every row marked covered against the source" in line
     assert "each `high` row has both an enforcing rule and an independent check" in line
@@ -420,23 +432,26 @@ def test_a2_19_quality_level_and_deadline_not_in_decision_format():
 
 
 def test_a2_20_adr_0045_intensity_ladder_points():
-    """A2-20: pin all intensity ladder points in ADR 0045."""
+    """A2-20: pin every substance clause of the ADR 0045 intensity ladder."""
     rounds_intensity = extract_rounds_intensity(read(ADR_0045))
-
-    expected_fragments = (
-        "`normal` stops when the must-haves of the objective are settled",
-        "`long` goes on until every branch is closed, edge cases included",
-        "through nine question families",
-        "practitioner-level domain dialogue",
-        "with the advisor picking the agents and models from the user's own model mapping",
-        "only the user picks `hardcore`",
-        "`extreme` is `hardcore` plus the user co-deciding the agent or model per role, the plan structure, libraries",
-        "and algorithm design",
-        "domain checklists apply at every intensity",
-        "agent and model choices come from the user's own model mapping and the live catalog and are recorded in the plan's Implementation section",
-        "2-4 researched candidates, each with source, version, licence, maintenance and security risk",
-        "options with complexity, trade-offs and worked examples, and a prototype offer when uncertain",
-        "recommendations with confidence stay because these are design questions, not grant questions",
+    expected_clauses = (
+        "Four intensities set how far rounds go: ",
+        "`normal` stops when the must-haves of the objective are settled; ",
+        "`long` goes on until every branch is closed, edge cases included; ",
+        "`hardcore` is `long` plus co-deciding technique, flow and architecture with the user "
+        "through nine question families, plus practitioner-level domain dialogue, with the advisor "
+        "picking the agents and models from the user's own model mapping (only the user picks `hardcore`); ",
+        "`extreme` is `hardcore` plus the user co-deciding the agent or model per role, the plan structure, "
+        "libraries (2-4 researched candidates, each with source, version, licence, maintenance and security risk; "
+        "the user picks and the advisor recommends with a confidence) and algorithm design "
+        "(options with complexity, trade-offs and worked examples, and a prototype offer when uncertain), "
+        "with deep domain dialogue (domain checklists apply at every intensity, and `extreme` adds practitioner dialogue; "
+        "agent and model choices come from the user's own model mapping and the live catalog and are recorded in the plan's "
+        "Implementation section, with no model or vendor names under `template/`; recommendations with confidence stay because "
+        "these are design questions, not grant questions). ",
+        "The skill text for `hardcore` and `extreme` lands in later pull requests; "
+        '`modes.md` describes `normal` and `long` only and writes "above `long`" until those intensities land.',
     )
-    for fragment in expected_fragments:
-        assert fragment in rounds_intensity, f"Missing ladder point: {fragment}"
+    for clause in expected_clauses:
+        assert clause in rounds_intensity, f"Missing ladder clause: {clause}"
+    assert rounds_intensity == "".join(expected_clauses)
