@@ -80,7 +80,7 @@ def test_a2_01_no_builder_wiring_for_case_breakdown():
 
 
 def test_a2_02_a2_03_intensity_ladder_and_case_breakdown_gate():
-    """A2-02 & A2-03: not required at normal, offered on high-risk trigger at long, mandatory above long; modes.md never names hardcore or extreme."""
+    """A2-02 & A2-03: not required at normal, offered on high-risk trigger at long, mandatory above long; modes.md never names undefined extreme."""
     modes_text = read(MODES)
     confirm = confirm_section(modes_text)
     adr_text = read(ADR_0045)
@@ -90,9 +90,9 @@ def test_a2_02_a2_03_intensity_ladder_and_case_breakdown_gate():
     assert not re.search(r"\boptional\b", modes_text, re.I)
     assert not re.search(r"\bmandatory\b[^.,;\n]*at\s+`?(?:normal|long)`?", confirm, re.I)
 
-    # A2-03: modes.md describes normal and long only; must not name hardcore or extreme yet.
-    assert "normal" in modes_text and "long" in modes_text
-    assert not re.search(r"\b(hardcore|extreme)\b", modes_text, re.I)
+    # A2-03: modes.md describes normal, long, and hardcore; must not name undefined extreme yet.
+    assert "normal" in modes_text and "long" in modes_text and "hardcore" in modes_text
+    assert not re.search(r"\bextreme\b", modes_text, re.I)
 
     # ADR 0045 records all four intensities and the same rule.
     for intensity in ("`normal`", "`long`", "`hardcore`", "`extreme`"):
