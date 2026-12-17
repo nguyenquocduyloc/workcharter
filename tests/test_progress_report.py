@@ -36,6 +36,10 @@ def has(text: str, pattern: str) -> None:
     assert re.search(pattern, flat(text), re.I), pattern
 
 
+def has_raw(text: str, pattern: str) -> None:
+    assert re.search(pattern, text, re.I), pattern
+
+
 def section(text: str, heading: str) -> str:
     m = re.search(rf"^## {re.escape(heading)}\n(.*?)(?=\n## |\Z)", text, re.M | re.S)
     assert m, f"missing section: ## {heading}"
@@ -109,6 +113,23 @@ def test_progress_report_pins_evidence_rule_and_checkbox_mismatches():
     has(rules_text, r"marked `\[x\]`.*no evidence.*does not verify.*set `status` to `open` \(or `in progress`.*missing.*do not count")
     has(rules_text, r"evidence verifies.*unchecked `\[ \]`.*count it as `done`.*note the checkbox mismatch")
     has(skill_text, r"claim without evidence counts as open")
+    for text in (skill_text, rules_text):
+        has_raw(text, r"delivered file[^.\n!?]*\bread\b")
+        has_raw(
+            text,
+            r"delivered file[^.\n!?]*exists[^.\n!?]*holds the result the Todo line names[^.\n!?]*"
+            r"placeholder[^.\n!?]*stub[^.\n!?]*template copy[^.\n!?]*`draft` status[^.\n!?]*"
+            r"unchanged since before the work[^.\n!?]*does not verify",
+        )
+    has_raw(
+        rules_text,
+        r"delivered file[^.\n!?]*does not verify[^.\n!?]*otherwise the line is `in progress` if active work exists, else `open`",
+    )
+    has_raw(
+        rules_text,
+        r"Unchecked `\[ \]`[^.\n!?]*delivered file exists and holds the named result rather than a "
+        r"placeholder, stub, template copy, `draft` status, or unchanged file",
+    )
 
 
 def test_progress_report_pins_weights_sum_and_no_todo_cases():
@@ -126,8 +147,28 @@ def test_progress_report_pins_in_progress_apart_read_only_decisions_and_standalo
     skill_text = read(SKILL_MD)
     rules_text = read(RULES_MD)
     for text in (skill_text, rules_text):
-        has(text, r"in-progress.*shown apart.*(?:never|does not) count")
-        has(text, r"never.*(?:changes|change) the plan's `?status`?.*(?:edits|edit|check).*merges?.*(?:writes|write) anything outside")
+        for prohibition in (
+            r"\bnever\b[^.,;\n!?]*\bedits? the plan file\b",
+            r"\bnever\b[^.,;\n!?]*\bchanges? the plan's `?status`?\b",
+            r"\bnever\b[^.,;\n!?]*\bchecks? or unchecks? (?:`\[ \]` / `\[x\]` )?(?:box|checkbox)(?:es)?\b",
+            r"\bnever merges?\b",
+            r"\bnever push(?:es)?\b",
+            r"\bnever\b[^.,;\n!?]*\bwrites? anything outside (?:the|its) report\b",
+        ):
+            has_raw(text, prohibition)
+    has_raw(skill_text, r"The plan file, its `status`, its checkboxes, branches and pull requests were never changed or merged\.")
+    has_raw(skill_text, r"show in-progress work apart \(never counted\)")
+    has_raw(skill_text, r"In-progress work is shown apart and does not count toward the overall percentage\.")
+    has_raw(
+        rules_text,
+        r"\*\*In-progress work \(shown apart, not counted\):\*\*[^.\n!?]*\bshown apart\b[^.\n!?]*"
+        r"\bnever counts toward the overall percentage\b",
+    )
+    has_raw(
+        rules_text,
+        r"\*\*In progress apart:\*\*[^.\n!?]*\bseparate \*\*In progress \(not counted\)\*\*[^.\n!?]*"
+        r"\bwithout inflating completion\b",
+    )
     has(rules_text, r"`Advisor-decided`.*decision log")
     has(rules_text, r"Installed alone.*without `advisor-partner` or a workcharter project.*no question queue.*no merge guard.*written plan file the user points to")
 
