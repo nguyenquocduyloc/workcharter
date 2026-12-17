@@ -1,10 +1,10 @@
 """The `hardcore` advisor intensity and its question-family reference.
 
-Pins the intensity line, the nine families in order, the load-only-in-hardcore scope, the 18-question
-ceiling and frontier rule, the filter-on rule for technical design, practitioner-level domain dialogue,
-the advisor picking agents and models from the user's own mapping with no new authority, and no
-remaining `extreme` intensity references. A small in-memory mutation test proves the validators fail
-when any rule or scope is removed.
+Pins the intensity line, the nine families in order, the load-only-in-hardcore-or-extreme scope, the
+18-question ceiling and frontier rule, the filter-on rule for technical design, practitioner-level
+domain dialogue, the advisor picking agents and models from the user's own mapping with no new
+authority, and no unallowed `extreme` intensity references outside the defined `extreme` clauses. A
+small in-memory mutation test proves the validators fail when any rule or scope is removed.
 """
 import re
 from pathlib import Path
@@ -129,6 +129,9 @@ def check_families(reference: str) -> None:
         assert "Purpose:" in block, f"family {number} has no purpose"
         examples = [line for line in block.splitlines() if line.startswith("   - ")]
         assert 2 <= len(examples) <= 4, f"family {number} has {len(examples)} examples"
+    assert (
+        "Walk the nine families in this order, as frontier rounds ([modes](modes.md))."
+    ) in flat(reference)
     has(reference, r"The families steer what you research and check; they are not a script of questions for the user")
     has(reference, r"The examples below prompt your own research and are not text to send")
     has(
@@ -169,9 +172,15 @@ def check_research_floor(modes: str) -> None:
 
 
 def check_load_scope(reference: str, modes: str, skill: str) -> None:
-    has(reference, r"Load this file only when the intensity is `hardcore` or `extreme`; in `normal` and `long` it stays unread")
-    has(hardcore_bullet(modes), r"which you load only in `hardcore` or `extreme`")
-    # No other always-loaded file links the reference except the single `hardcore` clause in SKILL.md.
+    assert (
+        "Load this file only when the intensity is `hardcore` or `extreme`; "
+        "in `normal` and `long` it stays unread."
+    ) in flat(reference)
+    assert (
+        "Second, walk the nine families of [question-families](question-families.md), "
+        "which you load only in `hardcore` or `extreme`."
+    ) in flat(hardcore_bullet(modes))
+    # Neither always-loaded file links the reference outside the single `hardcore`-or-`extreme` clause in SKILL.md and modes.md.
     assert skill.count("question-families.md") == 1
     assert "question-families" not in modes.replace(hardcore_bullet(modes), "")
 
@@ -289,7 +298,7 @@ def test_the_nine_families_are_in_order_with_purposes_and_examples():
     check_families(read("references/question-families.md"))
 
 
-def test_the_reference_loads_only_in_hardcore():
+def test_the_reference_loads_only_in_hardcore_or_extreme():
     check_load_scope(read("references/question-families.md"), read("references/modes.md"), read("SKILL.md"))
 
 
@@ -390,6 +399,10 @@ def test_the_validators_reject_mutations():
         check_load_scope(reference, modes.replace("which you load only in `hardcore` or `extreme`", "which you load always", 1), skill)
     with pytest.raises(AssertionError):
         check_load_scope(reference, modes.replace("which you load only in `hardcore` or `extreme`", "which you load only in `extreme`", 1), skill)
+    with pytest.raises(AssertionError):
+        check_load_scope(reference, modes.replace("walk the nine families", "skip the nine families", 1), skill)
+    with pytest.raises(AssertionError):
+        check_families(reference.replace("Walk the nine families in this order", "Skip the nine families in this order", 1))
     with pytest.raises(AssertionError):
         check_intensity_line(skill.replace("loaded only in `hardcore` or `extreme`", "loaded only in `extreme`", 1))
 
