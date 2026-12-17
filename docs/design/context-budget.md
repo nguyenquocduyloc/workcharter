@@ -16,7 +16,7 @@ The Claude adapter has a separate cost. A Claude subagent preloads the full text
 
 ## Fixed builder probe
 
-The inclusive ceiling is **15,000 B**, applied only to the full-profile, single-layout builder probe below. The startup measure adds four parts. Count the physical serialized `description:` line including its final LF for each source skill. Use one builder charter. Generated adapters, skill bodies, other charters and on-demand docs sit outside the total.
+**No ceiling is enforced at present.** On 2026-12-17 the owner suspended the ceiling: the probe below measured 17,233 B on main at `9414592`, above both the 15,000 B in the earlier script and the 16,000 B in the prose further down. The probe is still run and its result reported, but nothing is refused on it. One later change trims startup text across all skills and sets a new ceiling with headroom ([issue #120](https://github.com/nguyenquocduyloc/workcharter/issues/120)). The history below keeps the ceilings that applied at the time. The measure uses only the full-profile, single-layout builder probe below. The startup measure adds four parts. Count the physical serialized `description:` line including its final LF for each source skill. Use one builder charter. Generated adapters, skill bodies, other charters and on-demand docs sit outside the total.
 
 | Part | Frozen predecessor | Merged base and docs refresh |
 |---|---:|---:|
@@ -86,8 +86,7 @@ total = sum(sizes.values()) + sum(descriptions.values())
 print("Startup files:", sizes)
 print("Description lines:", descriptions)
 print(f"Startup bytes: {total:,} ({total - 13269:+,} B from baseline)")
-if total > 15000:
-    raise SystemExit("Builder probe exceeds 15,000 B")
+# No ceiling is enforced until issue #120 restores one.
 PY
 ```
 
