@@ -1,6 +1,6 @@
 """The advisor plan: its template, its git-ignored folder in a generated project, and the question rules.
 
-Generates nothing itself; it copies the shared read-only `full` project. See ADR 0044 for question rules and ADR 0045 for the advisor plan.
+Generates nothing itself; it copies the shared read-only `full` project. See ADR 0044 for question rules and ADR 0046 for the advisor plan.
 """
 import os
 import re
@@ -598,4 +598,4 @@ def test_adr_0029_records_the_whole_batch():
         title = re.search(r"^title: (.*)$", record.read_text(encoding="utf-8").split("---", 2)[1], re.M).group(1)
         row = next(line for line in index.splitlines() if line.startswith(f"| [{number}]"))
         assert row.startswith(f"| [{number}](superseded/{record.name}) | {title} |"), row
-        assert "[0044](0044-asking-and-authority.md)" in row and "[0045](0045-advisor-method.md)" in row, row
+        assert "[0044](0044-asking-and-authority.md)" in row and "[0046](0046-advisor-method.md)" in row, row

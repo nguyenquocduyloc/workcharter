@@ -1,11 +1,12 @@
 ---
 title: Advisor method
 type: decision
-status: accepted
+status: superseded
 summary: The advisor works with the owner through frontier rounds across four intensities, a git-ignored advisor plan, case-breakdown before Confirm with a reviewer check, quality levels and deadline, grounded and version-matched recommendations, the Evaluation Lens, outcome questions, a blind two-phase second opinion from a fresh session, high-tier models and a model check.
 date: 2026-12-17
 decision_makers: human
 supersedes: ["0028", "0029", "0030", "0037"]
+superseded_by: ["0046"]
 ---
 # 0045: Advisor method
 
@@ -58,8 +59,8 @@ The owner chose the advisor skill's rounds and stops as the method. The owner's 
 
 ## Where it runs
 
-- [Advisor skill](../../template/agents/skills/advisor-partner/SKILL.md), its [modes reference](../../template/agents/skills/advisor-partner/references/modes.md) (rounds, "Before you recommend", the plan, phases, "Evaluation Lens"), [spawning reference](../../template/agents/skills/advisor-partner/references/spawning.md) ("Second opinion") and [model tiers](../../template/agents/skills/advisor-partner/references/models.md).
-- [Plan template](../../template/agents/skills/advisor-partner/assets/plan.md); [model mapping](../../template/agents/models.md).
-- [Second-opinion skill](../../template/agents/skills/second-opinion/SKILL.md) and its [Lens copy](../../template/agents/skills/second-opinion/references/lens.md); the [escalation protocol](../../template/agents/protocols/escalation.md).
-- [Case-breakdown skill](../../template/agents/skills/case-breakdown/SKILL.md), its [selection reference](../../template/agents/skills/case-breakdown/references/selection.md) and [case table contract](../../template/agents/skills/case-breakdown/references/cases.md), and the [review-work skill](../../template/agents/skills/review-work/SKILL.md).
-- Tests: [advisor plan](../../tests/test_advisor_plan.py), [second opinion](../../tests/test_second_opinion.py), [case breakdown](../../tests/test_case_breakdown.py), [advisor method](../../tests/test_advisor_method.py).
+- [Advisor skill](../../../template/agents/skills/advisor-partner/SKILL.md), its [modes reference](../../../template/agents/skills/advisor-partner/references/modes.md) (rounds, "Before you recommend", the plan, phases, "Evaluation Lens"), [spawning reference](../../../template/agents/skills/advisor-partner/references/spawning.md) ("Second opinion") and [model tiers](../../../template/agents/skills/advisor-partner/references/models.md).
+- [Plan template](../../../template/agents/skills/advisor-partner/assets/plan.md); [model mapping](../../../template/agents/models.md).
+- [Second-opinion skill](../../../template/agents/skills/second-opinion/SKILL.md) and its [Lens copy](../../../template/agents/skills/second-opinion/references/lens.md); the [escalation protocol](../../../template/agents/protocols/escalation.md).
+- [Case-breakdown skill](../../../template/agents/skills/case-breakdown/SKILL.md), its [selection reference](../../../template/agents/skills/case-breakdown/references/selection.md) and [case table contract](../../../template/agents/skills/case-breakdown/references/cases.md), and the [review-work skill](../../../template/agents/skills/review-work/SKILL.md).
+- Tests: [advisor plan](../../../tests/test_advisor_plan.py), [second opinion](../../../tests/test_second_opinion.py), [case breakdown](../../../tests/test_case_breakdown.py), [advisor method](../../../tests/test_advisor_method.py).

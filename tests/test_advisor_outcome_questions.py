@@ -1,6 +1,6 @@
 """The two fixed open outcome questions: the advisor charter and the modes reference must agree.
 
-Reads the template directly; generates nothing. See ADR 0045. The helpers follow `tests/test_advisor_plan.py`.
+Reads the template directly; generates nothing. See ADR 0046. The helpers follow `tests/test_advisor_plan.py`.
 """
 import re
 from pathlib import Path
