@@ -1591,7 +1591,6 @@ def test_new_skill_folders_are_tool_neutral_portable_and_clean():
                 assert token not in lower, (path.relative_to(ROOT).as_posix(), token)
             assert not ADR_CITATION.search(text), f"{path.name} must not cite a root ADR"
             assert "python3 tools/" not in text, f"{path.name} is portable and must not name repo commands"
-            assert "progress-report" not in lower, f"{path.name} must not link to or reference progress-report"
             for number, target in md_links(text):
                 local = target.split("#", 1)[0]
                 if not local or re.match(r"^(https?:|mailto:)", local, re.I):

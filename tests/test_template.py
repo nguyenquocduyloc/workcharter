@@ -294,7 +294,7 @@ def test_installer_output_equals_the_template_skills(tmp_path):
     user_only = {name for name, text in {
         p.parent.name: p.read_text(encoding="utf-8") for p in (TEMPLATE / "template" / "agents" / "skills").glob("*/SKILL.md")
     }.items() if re.search(r"^  invocation: user$", text.split("---", 2)[1], re.M)}
-    assert {"grant", "grant-authority"} <= user_only
+    assert {"grant", "grant-authority", "progress-report"} <= user_only
     for name in user_only:  # a user-only skill also gets the flag file of the harness that reads this folder
         expected[f"{name}/agents/openai.yaml"] = b"policy:\n  allow_implicit_invocation: false\n"
     assert file_bytes(project / ".agents" / "skills") == expected

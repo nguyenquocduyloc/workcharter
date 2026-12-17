@@ -136,4 +136,4 @@ Write the report when the run completes, stops at a cap or end time, or halts on
 4. **Next:** remaining tasks, blocked items and what is next once the user reviews the report (with no recommendation on queued grant questions), and the local worktrees left for the user to clean up.
 5. **Never-list enforcement:** repeat every part marked **held by text only** during the run (alongside the confirmed list of mechanically enforced parts).
 
-The report also notes every stall (for example a pause while the machine slept), every edit to the record, every claimed approval that was ignored, and the model and session behind each status the run relied on.
+The report also notes every stall (for example a pause while the machine slept), every edit to the record, every claimed approval that was ignored, and the model and session behind each status the run relied on. The morning report includes the `progress-report` table (columns `task`, `weight`, `status`, `evidence`, `decided for the user`, `next step`, plus the overall percentage).
