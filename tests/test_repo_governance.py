@@ -39,7 +39,7 @@ CI = ".github/workflows/test.yml"
 RULES = "AGENTS.md"
 DECISIONS = "docs/maintainers/decisions.md"
 RUNBOOK = "docs/maintainers/runbook.md"
-POLICY_RECORD = "docs/decisions/0038-merge-gate-and-governance.md"
+POLICY_RECORD = "docs/decisions/0043-merge-gate-and-governance.md"
 GUARD_SCRIPT = ".github/scripts/merge_guarded.sh"
 SENSITIVE = ".github/sensitive-paths.txt"
 REVIEW_TIER = "template/tools/review_tier.py"
@@ -286,7 +286,7 @@ def sensitive_entries(root: Path) -> set[str]:
 
 @check
 def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
-    """Rules 1, 3 and 4 restate ADR 0038: the Tier 0 floor, the gate that covers a merge, the list that
+    """Rules 1, 3 and 4 restate ADR 0043: the Tier 0 floor, the gate that covers a merge, the list that
     decides Tier 2, and the approval model. The ADR, the path list and the tier tool are the source."""
     problems = []
     tier_tool = read(root, REVIEW_TIER)
@@ -694,7 +694,7 @@ def revert_runbook_fallback_tier(root: Path) -> None:
 
 
 def revert_rule_3_approval_sentence(root: Path) -> None:
-    replace_once(root, RULES, "required approvals are zero and no Code Owner review is required (ADR 0038)",
+    replace_once(root, RULES, "required approvals are zero and no Code Owner review is required (ADR 0043)",
                  "the repository policy no longer requires an owner approval. The owner changes the ruleset that currently requires Code Owner review")
 
 

@@ -39,7 +39,7 @@ Work to finish before the v1.0.0 tag and the port to the new repository. Before 
 
 ### Fix ADR 0038 before the port: drop "organization settings"
 
-**Problem.** The owner-reserved list in [ADR 0038](../decisions/0038-merge-gate-and-governance.md) still names "organization settings", although the repository moved to the owner's personal account.
+**Problem.** The owner-reserved list in [ADR 0038](../decisions/superseded/0038-merge-gate-and-governance.md) still names "organization settings", although the repository moved to the owner's personal account.
 
 **Why it matters.** A reserved action that names a setting the repository does not have sends an agent to look for a rule that cannot apply, and weakens the sentence it sits in.
 
@@ -93,6 +93,6 @@ Work that needs a real user or outside contributors, so it follows the launch.
 
 **Problem.** The risk starts when outsiders can open pull requests or issues. Until then the people who can write to the repository are the owner and the agents, and the token an agent merges with is a risk the owner has accepted. Nothing in this repository says which token an agent's merge uses or what it can do. If it is the owner's own login, it can change rulesets and settings, delete branches and tags, publish releases and read every repository. The [merge guard](../../.github/scripts/merge_guarded.sh) refuses a bad merge, but it runs with whatever token it is given and cannot narrow it. Secrets also reach agent sessions by accident: a token in an environment variable is printed by a failing command or pasted into a log, and a hostile pull request or issue can ask the agent to run `env`.
 
-**Why it matters.** [ADR 0038](../decisions/0038-merge-gate-and-governance.md) removes the owner from the per-pull-request path and reserves settings, rulesets and irreversible actions to the owner. That reservation is policy; only a limited credential makes it a control. A leaked or misused owner token defeats every other gate, and the repository is public. A person with little technical background cannot be asked to create and rotate a fine-grained token by hand.
+**Why it matters.** [ADR 0038](../decisions/superseded/0038-merge-gate-and-governance.md) removes the owner from the per-pull-request path and reserves settings, rulesets and irreversible actions to the owner. That reservation is policy; only a limited credential makes it a control. A leaked or misused owner token defeats every other gate, and the repository is public. A person with little technical background cannot be asked to create and rotate a fine-grained token by hand.
 
 **First step.** Prefer a design that the user need not configure: a GitHub App with only the permissions the guard needs, or a merge that runs in CI so no agent session holds a merge credential. Compare them for a user with no terminal experience and record the choice in the [runbook](runbook.md). The fallback is a fine-grained token owned by the owner and limited to the repository, with contents, pull requests and commit statuses write only, no administration scope and a short expiry, read from a place an agent session does not inherit. Creating the app or token is an owner action under ADR 0038.
