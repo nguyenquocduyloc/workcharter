@@ -95,7 +95,11 @@ def test_a2_02_a2_03_intensity_ladder_and_case_breakdown_gate():
     for intensity in ("normal", "long", "hardcore", "extreme"):
         assert re.search(rf"^- \*\*{intensity}\*\*(?: \(grill\))?:", intensity_section, re.M), intensity
     assert (MODES.parent / "extreme.md").is_file()
-    modes_outside_intensity = modes_text.replace(intensity_section, "", 1)
+    modes_outside_intensity = modes_text.replace(intensity_section, "", 1).replace(
+        "intensity `long` or above (`long`, `hardcore` or `extreme`), also needs current primary sources from outside",
+        "",
+        1,
+    )
     assert not re.search(r"\bextreme\b", modes_outside_intensity, re.I)
 
     # ADR 0045 records all four intensities and the same rule.

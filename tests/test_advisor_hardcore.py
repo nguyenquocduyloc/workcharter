@@ -115,13 +115,13 @@ def check_intensity_line(skill: str) -> None:
         r"`normal` stops when the must-haves .* settled.*`long`.*every branch is closed, edge cases included"
         r"; `hardcore`, which only the user picks, is `long` with technical-design choices \(technique, flow and architecture\) "
         r"passing the owner-decision filter \(the user wants to decide them\), practitioner-level domain dialogue, "
-        r"and the nine question families walked \(\[families\]\(references/question-families\.md\), loaded only then\), "
+        r"and the nine question families walked \(\[families\]\(references/question-families\.md\), loaded only in `hardcore` or `extreme`\), "
         r"while the advisor picks the agents and models from the user's own model mapping",
     )
 
 
 def check_families(reference: str) -> None:
-    has(reference, r"^# Question families \(only in `hardcore`\)")
+    has(reference, r"^# Question families \(only in `hardcore` and `extreme`\)")
     headings = re.findall(r"(?m)^(\d)\. \*\*(.+?)\.\*\*", reference)
     assert [(int(n), name) for n, name in headings] == list(enumerate(FAMILIES, 1)), headings
     for number in range(1, 10):
@@ -161,12 +161,16 @@ def check_families(reference: str) -> None:
 
 
 def check_research_floor(modes: str) -> None:
-    has(modes, r"Anything outside the repo, or intensity `long` or `hardcore`, also needs current primary sources from outside")
+    has(
+        modes,
+        r"Anything outside the repo, or intensity `long` or above \(`long`, `hardcore` or `extreme`\), "
+        r"also needs current primary sources from outside",
+    )
 
 
 def check_load_scope(reference: str, modes: str, skill: str) -> None:
-    has(reference, r"Load this file only when the intensity is `hardcore`; in `normal` and `long` it stays unread")
-    has(hardcore_bullet(modes), r"which you load only in `hardcore`")
+    has(reference, r"Load this file only when the intensity is `hardcore` or `extreme`; in `normal` and `long` it stays unread")
+    has(hardcore_bullet(modes), r"which you load only in `hardcore` or `extreme`")
     # No other always-loaded file links the reference except the single `hardcore` clause in SKILL.md.
     assert skill.count("question-families.md") == 1
     assert "question-families" not in modes.replace(hardcore_bullet(modes), "")
@@ -212,23 +216,51 @@ def check_domain_dialogue_and_model_mapping(modes: str, skill: str) -> None:
 
 
 def check_step5(skill: str) -> None:
-    has(skill, r"ask only about intent and owner-filter choices \(in `hardcore`, technical design included, see \[modes\]\(references/modes\.md\)\)")
+    has(
+        skill,
+        r"ask only about intent and owner-filter choices \(in `hardcore` and `extreme`, technical design included, "
+        r"and in `extreme` its four co-decided areas too, see \[modes\]\(references/modes\.md\)\)",
+    )
 
 
 def check_no_extreme_left(skill: str, modes: str, reference: str, plan: str) -> None:
     intensity_line = next(line for line in skill.splitlines() if line.startswith("- **Intensity**:"))
-    skill_before_extreme = intensity_line.split("; `extreme`", 1)[0]
-    skill_outside_intensity = skill.replace(intensity_line, "", 1)
+    skill_before_extreme = intensity_line.split("; `extreme`", 1)[0].replace(
+        "loaded only in `hardcore` or `extreme`",
+        "loaded only in `hardcore`",
+        1,
+    )
+    skill_outside_intensity = skill.replace(intensity_line, "", 1).replace(
+        "in `hardcore` and `extreme`, technical design included, and in `extreme` its four co-decided areas too",
+        "",
+        1,
+    )
     intensity_section = modes.split("## Intensity\n", 1)[1].split("\n## ", 1)[0]
-    modes_outside_intensity = modes.replace(intensity_section, "", 1)
-    hardcore_line = hardcore_bullet(modes)
-    plan_outside_intensity = re.sub(r"^intensity: <normal\|long\|hardcore\|extreme>$", "", plan, count=1, flags=re.M)
+    modes_outside_intensity = modes.replace(intensity_section, "", 1).replace(
+        "intensity `long` or above (`long`, `hardcore` or `extreme`)",
+        "intensity `long` or `hardcore`",
+        1,
+    )
+    hardcore_line = hardcore_bullet(modes).replace(
+        "which you load only in `hardcore` or `extreme`",
+        "which you load only in `hardcore`",
+        1,
+    )
+    reference_outside = (
+        reference.replace("# Question families (only in `hardcore` and `extreme`)", "# Question families (only in `hardcore`)", 1)
+        .replace("intensity is `hardcore` or `extreme`", "intensity is `hardcore`", 1)
+    )
+    plan_outside_intensity = re.sub(r"^intensity: <normal\|long\|hardcore\|extreme>$", "", plan, count=1, flags=re.M).replace(
+        "delegated at `extreme` (naming the user's delegation)",
+        "",
+        1,
+    )
     for name, text in (
         ("SKILL.md (hardcore clause)", skill_before_extreme),
         ("SKILL.md (outside intensity line)", skill_outside_intensity),
         ("modes.md (hardcore bullet)", hardcore_line),
         ("modes.md (outside ## Intensity)", modes_outside_intensity),
-        ("question-families.md", reference),
+        ("question-families.md", reference_outside),
         ("plan.md (outside intensity field)", plan_outside_intensity),
     ):
         assert not re.search(r"\bextreme\b", text, re.I), f"`extreme` left in {name}"
@@ -341,17 +373,25 @@ def test_the_validators_reject_mutations():
         check_families(swapped)
 
     for old, new in (
-        ("Load this file only when the intensity is `hardcore`; in `normal` and `long` it stays unread",
+        ("Load this file only when the intensity is `hardcore` or `extreme`; in `normal` and `long` it stays unread",
          "Load this file in any intensity"),
+        ("Load this file only when the intensity is `hardcore` or `extreme`; in `normal` and `long` it stays unread",
+         "Load this file only when the intensity is `extreme`; in `normal` and `long` it stays unread"),
     ):
         assert old in reference
         with pytest.raises(AssertionError):
             check_load_scope(reference.replace(old, new, 1), modes, skill)
 
     with pytest.raises(AssertionError):
+        check_families(reference.replace("# Question families (only in `hardcore` and `extreme`)", "# Question families (only in `extreme`)", 1))
+    with pytest.raises(AssertionError):
         check_load_scope(reference, modes, skill + "\nSee [families](references/question-families.md).")
     with pytest.raises(AssertionError):
-        check_load_scope(reference, modes.replace("which you load only in `hardcore`", "which you load always", 1), skill)
+        check_load_scope(reference, modes.replace("which you load only in `hardcore` or `extreme`", "which you load always", 1), skill)
+    with pytest.raises(AssertionError):
+        check_load_scope(reference, modes.replace("which you load only in `hardcore` or `extreme`", "which you load only in `extreme`", 1), skill)
+    with pytest.raises(AssertionError):
+        check_intensity_line(skill.replace("loaded only in `hardcore` or `extreme`", "loaded only in `extreme`", 1))
 
     boundary = "(in software its structure, data, interfaces and tooling; elsewhere its structure, method, materials or format; what the result is for, what it says and who it serves are not technical design)"
     assert boundary in modes
@@ -379,6 +419,8 @@ def test_the_validators_reject_mutations():
         check_ceiling_and_filter(modes.replace("stays on, and every", "is off, and every", 1))
     with pytest.raises(AssertionError):
         check_step5(skill.replace("technical design included, ", "", 1))
+    with pytest.raises(AssertionError):
+        check_step5(skill.replace("in `hardcore` and `extreme`, technical design included, and in `extreme` its four co-decided areas too", "in `hardcore`, technical design included", 1))
     with pytest.raises(AssertionError):
         check_intensity_line(skill.replace("which only the user picks, ", "", 1))
     with pytest.raises(AssertionError):
@@ -413,7 +455,9 @@ def test_the_validators_reject_mutations():
     with pytest.raises(AssertionError):
         check_families(reference.replace("a clarifying question with lettered readings and no recommendation, or a decision question with researched options and a marked recommendation", "a question", 1))
     with pytest.raises(AssertionError):
-        check_research_floor(modes.replace("intensity `long` or `hardcore`, also", "intensity `long`, also", 1))
+        check_research_floor(modes.replace("intensity `long` or above (`long`, `hardcore` or `extreme`), also", "intensity `long`, also", 1))
+    with pytest.raises(AssertionError):
+        check_research_floor(modes.replace("intensity `long` or above (`long`, `hardcore` or `extreme`), also", "intensity `long` or `hardcore`, also", 1))
     with pytest.raises(AssertionError):
         check_families(reference.replace("The two open outcome questions of [modes](modes.md) are asked as usual.", "", 1))
     with pytest.raises(AssertionError):

@@ -27,6 +27,7 @@ TOUCHED_FILES = (
     "SKILL.md",
     "references/modes.md",
     "references/extreme.md",
+    "references/question-families.md",
     "assets/plan.md",
 )
 
@@ -72,12 +73,16 @@ def check_d03_d04_d14_agents_models_and_authority(extreme: str, plan: str) -> No
     # D-14: missing or empty mapping
     has(extreme, r"user's model mapping is missing or empty")
     has(extreme, r"ask the user which installed agent or model to use, record any unverified choice as `UNCONFIRMED`, and never invent model or vendor names")
-    # D-04: no new authority
+    # D-04: no new authority applies across the whole file (## Scope and rules kept, not tucked inside Agents/models).
+    scope_section = extreme.split("## Scope and rules kept\n", 1)[1].split("\n## ", 1)[0]
+    agents_section = extreme.split("## Agents and models per role\n", 1)[1].split("\n## ", 1)[0]
     has(
-        extreme,
-        r"\*\*No new authority\*\*: choices come from the user's existing mapping and catalog; "
-        r"spending or account changes stay the user's \(`agents/protocols/escalation\.md`\)\.",
+        scope_section,
+        r"\*\*No new authority\*\*: `extreme` grants no new authority across any co-decided area — "
+        r"agent or model choices come from the user's existing mapping and catalog, and spending, "
+        r"account changes or other grants stay the user's \(`agents/protocols/escalation\.md`\)\.",
     )
+    assert "No new authority" not in agents_section
     # EX3 / D-01: plan.md Implementation placeholder
     impl = plan.split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
     has(impl, r"Agent or model per role: <slot>: <agent or model \(tier\); or UNCONFIRMED>")
@@ -143,11 +148,19 @@ def check_d12_load_scope_and_line_cap(extreme: str, modes: str, skill: str) -> N
     assert "extreme.md" not in modes.replace(extreme_bullet(modes), "")
 
 
-def check_d15_declining_to_co_decide(extreme: str) -> None:
+def check_d15_declining_to_co_decide(extreme: str, plan: str) -> None:
     has(
         extreme,
         r"if the user declines to co-decide a point, decide it yourself and record it under `## Advisor-decided` "
-        r"in the advisor plan, naming the user's delegation; the intensity stays `extreme` and later points are still offered",
+        r"in the advisor plan, naming the user's delegation; the intensity stays `extreme` and later points are still offered\. "
+        r"A grant question is never delegated this way: it stays the user's decision with no recommendation "
+        r"\(`agents/protocols/escalation\.md`\)\.",
+    )
+    advisor_decided = plan.split("## Advisor-decided\n", 1)[1].split("\n## ", 1)[0]
+    has(
+        advisor_decided,
+        r"failed the owner-decision filter, or points the user declined to co-decide and delegated at `extreme` "
+        r"\(naming the user's delegation\)",
     )
 
 
@@ -208,7 +221,7 @@ def test_d13_no_attributed_owner_quotes_or_non_latin_and_negative_fixtures():
 
 
 def test_d15_declining_a_point_keeps_extreme_and_records_delegation():
-    check_d15_declining_to_co_decide(read("references/extreme.md"))
+    check_d15_declining_to_co_decide(read("references/extreme.md"), read("assets/plan.md"))
 
 
 def test_plan_structure_is_co_decided():
@@ -230,7 +243,18 @@ def test_extreme_validators_reject_mutations():
         check_d02_hardcore_continuity(modes.replace("Only the user picks `extreme`; you never choose it.", "", 1), extreme)
     with pytest.raises(AssertionError):
         check_d03_d04_d14_agents_models_and_authority(
-            extreme.replace("spending or account changes stay the user's", "the advisor may change accounts", 1),
+            extreme.replace("spending, account changes or other grants stay the user's", "the advisor may change accounts", 1),
+            plan,
+        )
+    with pytest.raises(AssertionError):
+        check_d03_d04_d14_agents_models_and_authority(
+            extreme.replace("across any co-decided area", "for models only", 1),
+            plan,
+        )
+    authority_line = next(line for line in extreme.splitlines() if line.startswith("- **No new authority**:"))
+    with pytest.raises(AssertionError):
+        check_d03_d04_d14_agents_models_and_authority(
+            extreme.replace(authority_line + "\n", "", 1) + "\n" + authority_line + "\n",
             plan,
         )
     with pytest.raises(AssertionError):
@@ -268,4 +292,25 @@ def test_extreme_validators_reject_mutations():
     with pytest.raises(AssertionError):
         check_d12_load_scope_and_line_cap(extreme + ("\n- extra" * 30), modes, skill)
     with pytest.raises(AssertionError):
-        check_d15_declining_to_co_decide(extreme.replace("the intensity stays `extreme` and later points are still offered", "drop to `hardcore`", 1))
+        check_d15_declining_to_co_decide(
+            extreme.replace("the intensity stays `extreme` and later points are still offered", "drop to `hardcore`", 1),
+            plan,
+        )
+    with pytest.raises(AssertionError):
+        check_d15_declining_to_co_decide(
+            extreme.replace(
+                "A grant question is never delegated this way: it stays the user's decision with no recommendation (`agents/protocols/escalation.md`).",
+                "A grant question may be delegated too.",
+                1,
+            ),
+            plan,
+        )
+    with pytest.raises(AssertionError):
+        check_d15_declining_to_co_decide(
+            extreme,
+            plan.replace(
+                ", or points the user declined to co-decide and delegated at `extreme` (naming the user's delegation)",
+                "",
+                1,
+            ),
+        )
