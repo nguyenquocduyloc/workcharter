@@ -52,11 +52,12 @@ def test_the_modes_examples_show_the_type_labels_and_the_recommended_text():
     assert re.search(r"^B1\. Decide: Where should settings live\?", modes, re.M), \
         "the decision question carries its label"
     assert re.search(r"^B2\. Decide \(pick any\): ", modes, re.M), "the multi-select question says so"
-    assert re.search(r"^✅ a\) \(Recommended\) One file at the repo root", modes, re.M), \
-        "the recommended option starts with ✅ and says (Recommended)"
+    assert re.search(r"^✅ a\) \(Recommended, high\) One file at the repo root", modes, re.M), \
+        "the recommended option starts with ✅ and says (Recommended, high)"
     assert re.search(r"^❌ Advise against: ", modes, re.M), "the verdict carries its label"
     assert re.search(r'^The user answers "B2 a,c"\.$', modes, re.M), "the multi-select answer uses letters"
-    assert re.search(r"^✅ c\) \(Recommended\) ", modes, re.M), "a multi-select may recommend more than one option"
+    assert re.search(r"^✅ c\) \(Recommended, medium\) .*settles if ", modes, re.M), \
+        "a multi-select may recommend more than one option with its own confidence"
     assert not re.search(r"^✅ b\)", modes, re.M), "the other option stays unmarked"
     assert "(recommended)" not in modes, "the old inline label is gone"
 
@@ -77,7 +78,7 @@ def test_the_modes_restate_the_caps_and_the_multi_select_form():
     modes = flat(MODES)
     has(modes, r"at most 3 when single-choice.*`Decide \(pick any\)`, offers at most 6 and takes "
                r"letters \(\"B2 a,c\"\); split beyond 6")
-    has(modes, r"recommended option `✅ a\) \(Recommended\)`.*verdict reads `❌ Advise against:`")
+    has(modes, r"recommended option `✅ a\) \(Recommended, high\)`.*verdict reads `❌ Advise against:`")
 
 
 def test_the_plan_has_the_rejected_column_and_all_six_resume_fields():
