@@ -1,6 +1,6 @@
 """The advisor plan: its template, its git-ignored folder in a generated project, and the question rules.
 
-Generates nothing itself; it copies the shared read-only `full` project. See ADR 0042 for question rules and ADR 0037 for the advisor plan.
+Generates nothing itself; it copies the shared read-only `full` project. See ADR 0042 for question rules and ADR 0045 for the advisor plan.
 """
 import os
 import re
@@ -14,8 +14,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = "template/agents/skills/advisor-partner/"
 SECTIONS = ["Objective", "Outcome picture", "Clarifications", "Terms", "Decisions", "Advisor-decided", "Sources", "Scope",
-            "Non-goals", "Success criteria", "Implementation", "Resume", "Todo", "UNCONFIRMED points",
-            "Risks accepted and disagreements"]
+            "Non-goals", "Success criteria", "Cases", "Implementation", "Resume", "Todo", "UNCONFIRMED points",
+            "Risks accepted and disagreements", "Accepted defects"]
 FRONT_MATTER = ["title", "status", "mode", "intensity", "created", "updated", "items"]
 
 
@@ -598,4 +598,4 @@ def test_adr_0029_records_the_whole_batch():
         title = re.search(r"^title: (.*)$", record.read_text(encoding="utf-8").split("---", 2)[1], re.M).group(1)
         row = next(line for line in index.splitlines() if line.startswith(f"| [{number}]"))
         assert row.startswith(f"| [{number}](superseded/{record.name}) | {title} |"), row
-        assert "[0042](0042-asking-and-authority.md)" in row and "[0037](0037-advisor-method.md)" in row, row
+        assert "[0042](0042-asking-and-authority.md)" in row and "[0045](0045-advisor-method.md)" in row, row

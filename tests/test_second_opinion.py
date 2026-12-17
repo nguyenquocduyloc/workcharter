@@ -1,7 +1,7 @@
 """The `second-opinion` skill, its copied Evaluation Lens, and the removal of delegated mode.
 
 Reads the template and the root decision records directly; generates nothing. The helpers follow
-`tests/test_advisor_plan.py`. See ADR 0037 for the current second-opinion method.
+`tests/test_advisor_plan.py`. See ADR 0045 for the current second-opinion method.
 """
 import re
 from pathlib import Path
@@ -226,4 +226,4 @@ def test_adr_0030_records_the_decision_and_is_indexed():
     row = next(line for line in index.splitlines() if line.startswith("| [0030]"))
     title = re.search(r"^title: (.*)$", front, re.M).group(1)
     assert row.startswith(f"| [0030](superseded/{adrs[0].name}) | {title} |"), row
-    assert "[0037](0037-advisor-method.md)" in row, "the superseded table names the record that holds the decision"
+    assert "[0045](0045-advisor-method.md)" in row, "the superseded table names the record that holds the decision"

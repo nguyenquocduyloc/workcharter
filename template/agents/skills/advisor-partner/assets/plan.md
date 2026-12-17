@@ -53,8 +53,12 @@ Choices the advisor made because they failed the owner-decision filter; the user
 ## Success criteria
 1. <criterion>. Check: `<command>`. Expected: <result>.
 
+## Cases
+Run `case-breakdown` before Confirm when installed (otherwise list material cases by hand); follow `agents/skills/case-breakdown/references/selection.md` and record the table defined in `agents/skills/case-breakdown/references/cases.md`.
+
 ## Implementation
 - <choice>
+- Quality: <prototype | usable | solid | polished>; deadline: <YYYY-MM-DD or none>
 
 ## Resume
 Point to files, never copy; no secrets; mark any omission `[omitted: <kind>]`.
@@ -77,3 +81,9 @@ Each risk the user accepted, or verdict they overrode, in their words.
 | Id | Risk or disagreement | The user's words (verbatim) |
 |---|---|---|
 | <R1> | <the named risk or the disagreement> | <the user's words, or `[omitted: <kind>]`> |
+
+## Accepted defects
+Red lines and the review and CI gates are never waived at any quality level.
+| What | Severity | Why accepted | Workaround | Paydown |
+|---|---|---|---|---|
+| <what the defect is> | <severity> | <why it is accepted> | <workaround or none> | <when or how it will be fixed> |

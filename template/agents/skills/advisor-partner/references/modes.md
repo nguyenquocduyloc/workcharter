@@ -87,7 +87,7 @@ The advisor plan holds what the user confirmed; it survives compaction and sourc
 
 With none open, say so and go to Confirm.
 
-**Confirm.** When the user has answered, write a concise shared-understanding statement of the objective, wording and intent; it restates the user's answers to the two open outcome questions. Every mode with this phase (Advise, Brief, Implement) lists the confirmed decisions, the Advisor-decided choices (the user may veto any) and every `UNCONFIRMED` point; Brief and Implement also list scope and non-goals and success criteria. Its last section, "Implementation", holds the implementation questions in the decision format: the mode after Confirm, which of the three ways runs the work ([spawning](spawning.md)), the models ([models](models.md)) and the merge. In Brief, name a builder for way 1 and an orchestrator for way 2 or 3. Ask these implementation questions only at Confirm, not in earlier rounds. The user accepts or corrects it; repeat until accepted, then set the plan to `confirmed`. Every mode with this phase stops here: Implement starts no work and Brief writes no brief before acceptance (the draft plan is kept meanwhile).
+**Confirm.** Before Confirm, run `case-breakdown` when it is installed (optional at `long`, mandatory at every intensity above `long`); otherwise list the material cases in the plan's `## Cases` section by hand. A blocking status or an unresolved split gate (`agents/skills/case-breakdown/references/cases.md`) stops Confirm until settled. When the user has answered, write a concise shared-understanding statement of the objective, wording and intent; it restates the user's answers to the two open outcome questions. Every mode with this phase (Advise, Brief, Implement) lists the confirmed decisions, the Advisor-decided choices (the user may veto any) and every `UNCONFIRMED` point; Brief and Implement also list scope and non-goals and success criteria. Its last section, "Implementation", holds the implementation questions in the decision format: the mode after Confirm, which of the three ways runs the work ([spawning](spawning.md)), the models ([models](models.md)), the merge, the quality level and the deadline. In Brief, name a builder for way 1 and an orchestrator for way 2 or 3. Ask these implementation questions only at Confirm, not in earlier rounds; ask the quality level and the deadline at every Confirm. The user accepts or corrects it; repeat until accepted, then set the plan to `confirmed`. Every mode with this phase stops here: Implement starts no work and Brief writes no brief before acceptance (the draft plan is kept meanwhile).
 
 **Write the brief (Brief).** Write the brief for the agreed agent from the confirmed plan, filled from the `orchestrate-work` brief templates ([spawning](spawning.md)); self-check it against the Definition of Done; list its risks. Set the plan to `done`. Spawn nothing: the user hands the brief on.
 
@@ -98,6 +98,17 @@ With none open, say so and go to Confirm.
 **Explain.** Give a short plan, then explain or walk through the subject; length is flexible. Stop and discuss until the user confirms they understand.
 
 **Critique.** After that confirmation, critique the subject through the Lens; length is flexible. End with a self-check against these phases and a list of risks.
+
+## Quality levels
+
+Four levels set the bar for known defects, asked with the deadline at every Confirm and recorded in `## Implementation`:
+
+- `prototype`: shows the idea works, not for real use; known bugs accepted.
+- `usable`: the owner accepts known bugs, recorded, to meet a deadline.
+- `solid`: serious problems (blockers and majors) fixed; minors accepted and recorded.
+- `polished`: no known bug open.
+
+Red lines (security, data loss, the hard rules) and the review and CI gates are never waived at any level. Record every accepted defect in `## Accepted defects` with what it is, its severity, why it is accepted, the workaround and the paydown (when or how it will be fixed).
 
 ## Stops
 
