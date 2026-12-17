@@ -13,6 +13,12 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL_DIR = "template/agents/skills/advisor-partner/"
+TOUCHED_FILES = (
+    "SKILL.md",
+    "references/modes.md",
+    "references/question-families.md",
+    "assets/plan.md",
+)
 FAMILIES = (
     "Framing",
     "Appetite and non-goals",
@@ -25,23 +31,63 @@ FAMILIES = (
     "Proof of done",
 )
 TOOL_TOKENS = (
-    "claude",
-    "anthropic",
     "openai",
     "gpt",
-    "gemini",
+    "chatgpt",
     "codex",
-    "copilot",
-    "cursor",
-    "opencode",
-    "antigravity",
-    "windsurf",
+    "o1",
+    "o3",
+    "o4",
+    "anthropic",
+    "claude",
     "opus",
     "sonnet",
     "haiku",
-    "o1-",
-    "o3-",
-    "o4-",
+    "google",
+    "gemini",
+    "deepmind",
+    "meta",
+    "llama",
+    "mistral",
+    "mixtral",
+    "deepseek",
+    "qwen",
+    "alibaba",
+    "kimi",
+    "moonshot",
+    "glm",
+    "zhipu",
+    "grok",
+    "xai",
+    "cohere",
+    "command-r",
+    "perplexity",
+    "copilot",
+    "cursor",
+    "opencode",
+    "windsurf",
+    "antigravity",
+)
+NON_LATIN_RE = re.compile(
+    r"[\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0900-\u097f\u0e00-\u0e7f"
+    r"\u1100-\u11ff\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]"
+)
+ATTRIBUTED_QUOTE_PATTERNS = (
+    re.compile(
+        r'\b(?:said|wrote)\s*[:,]?\s*(?:["\u201c][^"\u201d\n]+["\u201d]|(?<!\w)[\'\u2018][^\'\u2019\n]{2,}[\'\u2019])',
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:(?:the\s+)?(?:owner|user|human)\s+(?:said|wrote|told|asked|replied)"
+        r"|in\s+(?:their|the\s+(?:owner|user)'s)\s+(?:own\s+)?words)\b[^.!?\n]*"
+        r'(?:["\u201c][^"\u201d\n]+["\u201d]|(?<!\w)[\'\u2018][^\'\u2019\n]{2,}[\'\u2019])',
+        re.I,
+    ),
+    re.compile(
+        r'(?:["\u201c][^"\u201d\n]+["\u201d]|(?<!\w)[\'\u2018][^\'\u2019\n]{2,}[\'\u2019])'
+        r"[^.!?\n]*\b(?:the\s+)?(?:owner|user|human)\s+(?:said|wrote)\b",
+        re.I,
+    ),
 )
 
 
@@ -174,6 +220,20 @@ def check_no_extreme_left(skill: str, modes: str, reference: str, plan: str) -> 
         assert not re.search(r"\bextreme\b", text, re.I), f"`extreme` left in {name}"
 
 
+def check_no_tool_vendor_or_model_names(text: str, name: str = "text") -> None:
+    """Fail if any vendor or model token appears as a case-insensitive whole word."""
+    for token in TOOL_TOKENS:
+        assert not re.search(rf"\b{re.escape(token)}\b", text, re.I), (name, token)
+
+
+def check_no_owner_quotes_or_non_latin(text: str, name: str = "text") -> None:
+    """Fail on non-Latin script or attributed owner/user quotations."""
+    assert not NON_LATIN_RE.search(text), f"non-Latin text in {name}"
+    for pattern in ATTRIBUTED_QUOTE_PATTERNS:
+        match = pattern.search(text)
+        assert not match, f"attributed quotation in {name}: {match.group(0)}"
+
+
 def test_the_intensity_line_names_hardcore_and_links_the_reference():
     check_intensity_line(read("SKILL.md"))
     assert (ROOT / SKILL_DIR / "references/question-families.md").is_file()
@@ -206,10 +266,43 @@ def test_the_plan_template_lists_hardcore_and_no_extreme_remains():
 
 
 def test_no_tool_vendor_or_model_names_in_touched_files():
-    for rel in ("SKILL.md", "references/modes.md", "references/question-families.md", "assets/plan.md"):
-        text = read(rel).lower()
-        for token in TOOL_TOKENS:
-            assert token not in text, (rel, token)
+    for rel in TOUCHED_FILES:
+        check_no_tool_vendor_or_model_names(read(rel), rel)
+
+
+def test_vendor_check_rejects_negative_fixtures():
+    reference = read("references/question-families.md")
+    with pytest.raises(AssertionError):
+        check_no_tool_vendor_or_model_names(reference + "\nUse DeepSeek.\n", "question-families.md")
+    for token in TOOL_TOKENS:
+        with pytest.raises(AssertionError):
+            check_no_tool_vendor_or_model_names(f"Use {token.upper()} here.", token)
+    check_no_tool_vendor_or_model_names("metadata:\n  invocation: user\nCheck: `<command>`.\n", "safe-words")
+
+
+def test_no_attributed_owner_quotes_or_non_latin_in_touched_files():
+    for rel in TOUCHED_FILES:
+        check_no_owner_quotes_or_non_latin(read(rel), rel)
+
+
+def test_privacy_check_rejects_negative_fixtures():
+    reference = read("references/question-families.md")
+    samples = (
+        'Owner said "Use the blue folder."',
+        'The user said: "Use the blue folder."',
+        'User wrote "Use the blue folder."',
+        'In their words, "Use the blue folder."',
+        'She said "Use the blue folder."',
+        'He wrote "Use the blue folder."',
+        "Owner said 'Use the blue folder.'",
+        '"Use the blue folder," the owner said.',
+        "日本語のメモ",
+    )
+    for sample in samples:
+        with pytest.raises(AssertionError):
+            check_no_owner_quotes_or_non_latin(reference + f"\n{sample}\n", "question-families.md")
+    check_no_owner_quotes_or_non_latin(reference, "question-families.md")
+    check_no_owner_quotes_or_non_latin(read("references/modes.md"), "modes.md")
 
 
 def test_hardcore_keeps_the_research_floor_and_the_outcome_questions():
