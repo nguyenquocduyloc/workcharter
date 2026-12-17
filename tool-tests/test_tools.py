@@ -3279,6 +3279,14 @@ class InstallSkillsTests(unittest.TestCase):
                 "interface:\n  display_name: User Skill\npolicy:\n  allow_implicit_invocation: true\n  other: 1\n",
                 "interface:\n  display_name: User Skill\npolicy:\n  allow_implicit_invocation: false\n  other: 1\n",
             ),
+            "quoted key true": (
+                "interface:\n  display_name: X\npolicy:\n  \"allow_implicit_invocation\": true\n  other: 1\n",
+                "interface:\n  display_name: X\npolicy:\n  allow_implicit_invocation: false\n  other: 1\n",
+            ),
+            "single-quoted key": (
+                "interface:\n  display_name: X\npolicy:\n  'allow_implicit_invocation': true\n  other: 1\n",
+                "interface:\n  display_name: X\npolicy:\n  allow_implicit_invocation: false\n  other: 1\n",
+            ),
             "policy without the flag": (
                 "policy:\n  other: 1\ninterface:\n  display_name: X\n",
                 "policy:\n  allow_implicit_invocation: false\n  other: 1\ninterface:\n  display_name: X\n",
@@ -3327,6 +3335,10 @@ class InstallSkillsTests(unittest.TestCase):
             "policy with an inline value": "policy: {allow_implicit_invocation: true}\n",
             "repeated policy": "policy:\n  a: 1\npolicy:\n  b: 2\n",
             "quoted policy key": "\"policy\":\n  a: 1\n",
+            "indented root": "  interface:\n    display_name: Example\n",
+            "repeated quoted and unquoted flag": (
+                "policy:\n  \"allow_implicit_invocation\": true\n  allow_implicit_invocation: false\n"
+            ),
         }.items():
             with self.subTest(case=label):
                 write(folder / "agents" / "openai.yaml", text)
@@ -3377,6 +3389,29 @@ class InstallSkillsTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("would skip example-skill:", result.stdout)
         self.assertEqual(installed.read_text(encoding="utf-8"), "old\n")
+
+    def test_dry_run_refuses_an_invalid_agents_adapter_before_writing(self) -> None:
+        folder = self.skill("user-skill", "metadata:\n  invocation: user\n")
+        for label, text in {
+            "indented root": "  interface:\n    display_name: Example\n",
+            "quoted policy key": "\"policy\":\n  a: 1\n",
+            "policy with an inline value": "policy: {allow_implicit_invocation: true}\n",
+        }.items():
+            with self.subTest(case=label):
+                write(folder / "agents" / "openai.yaml", text)
+                result = self.install("agents", "--skill", "user-skill", "--dry-run")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("would skip user-skill:", result.stdout)
+                self.assertFalse((self.project / ".agents").exists())
+        write(folder / "agents" / "openai.yaml", "interface:\n  display_name: Example\n")
+        self.assertEqual(self.install("agents", "--skill", "user-skill").returncode, 0)
+        installed = self.project / ".agents" / "skills" / "user-skill"
+        before = file_bytes(installed)
+        write(folder / "agents" / "openai.yaml", "  interface:\n    display_name: Example\n")
+        forced = self.install("agents", "--skill", "user-skill", "--force", "--dry-run")
+        self.assertEqual(forced.returncode, 1, forced.stdout + forced.stderr)
+        self.assertIn("would skip user-skill:", forced.stdout)
+        self.assertEqual(file_bytes(installed), before)
 
     def test_all_with_skill_and_include_without_all_are_usage_errors(self) -> None:
         for args in (("--all", "--skill", "example-skill"), ("--skill", "example-skill", "--include-tracker-bound")):

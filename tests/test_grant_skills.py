@@ -2647,17 +2647,24 @@ ADVERSARIAL_CASES = {
     ),
     # an account switch in the middle of a run (S3)
     "account change stops the run": (
-        "**Account change:** the session pins the logged-in forge account it read at the start, before the grill. "
-        "Before every forge write the run makes, granted or not (every push, opening a pull request, a comment, a "
-        "merge, stating a status consent), and before it starts each next plan task, it reads the account again. If the "
-        "account differs from the pinned one, or cannot be read, fail closed: make no forge write at all; local queue "
-        "and report writes remain allowed; stop and ask the {who} "
-        "(attended) or queue the question (unattended).",
+        "**Account change:** the session pins the logged-in forge account it read at the start, before the grill, "
+        "and the grant holder puts that pinned account in every delegate's brief. Before every forge write the run "
+        "makes, granted or not (every push, opening a pull request, a comment, a merge, stating a status consent), "
+        "and before it starts each next plan task, any session making a forge write in the run (the holder or a "
+        "delegate) first reads its own logged-in account and compares it with the pinned one. If the account differs "
+        "from the pinned one, or cannot be read, fail closed: make no forge write at all; local queue and report "
+        "writes remain allowed; stop and ask the {who} (attended) or queue the question (unattended), and a delegate "
+        "stops and reports to its parent.",
         [("stop and ask the {who} (attended) or queue the question (unattended)", "carry on and log it"),
+         ("and a delegate stops and reports to its parent", "and a delegate continues"),
+         ("and the grant holder puts that pinned account in every delegate's brief", "and delegates read it from the plan"),
+         ("any session making a forge write in the run (the holder or a delegate) first reads its own logged-in account and compares it with the pinned one", "only the holder reads its account"),
          ("fail closed: make no forge write at all; local queue and report writes remain allowed; ", "carry on: "),
          ("or cannot be read", "or is renamed"),
          ("Before every forge write the run makes, granted or not (every push, opening a pull request, a comment, a "
-          "merge, stating a status consent), and before it starts each next plan task, it reads the account again",
+          "merge, stating a status consent), and before it starts each next plan task, any session making a forge "
+          "write in the run (the holder or a delegate) first reads its own logged-in account and compares it with the "
+          "pinned one",
           "It reads the account again once the run ends"),
          ("Before every forge write the run makes, granted or not", "After each granted write"),
          ("every push, opening a pull request, a comment, a merge, stating a status consent", "a merge"),
@@ -3299,12 +3306,18 @@ ADR_CASES = (
         "the ADR restates session boundaries",
         "Compaction of the session's context keeps the grant while the session id stays the same; a new session id ends "
         "it, and the report is then written from the record. The session pins the logged-in forge account it read at the "
-        "start and reads it again before every forge write the run makes, granted or not (every push, opening a pull "
-        "request, a comment, a merge, stating a status consent) and before it starts each next plan task; an account "
+        "start, and the grant holder puts that pinned account in every delegate's brief; any session making a forge "
+        "write in the run (the holder or a delegate) first compares its own logged-in account with the pinned one "
+        "before every forge write the run makes, granted or not (every push, opening a pull request, a comment, a merge, "
+        "stating a status consent), and the holder also reads it again before starting each next plan task; an account "
         "that differs, or cannot be read, stops the run until the invoker is asked (asked in chat when attended, queued "
-        "when unattended), and no forge write is made meanwhile; local queue and report writes remain allowed.",
+        "when unattended; a delegate stops, writes nothing to the forge, and reports to its parent), and no forge write "
+        "is made meanwhile; local queue and report writes remain allowed.",
         [("a new session id ends it", "a new session id keeps it"),
          ("keeps the grant while the session id stays the same", "ends the grant"),
+         ("and the grant holder puts that pinned account in every delegate's brief", ""),
+         ("any session making a forge write in the run (the holder or a delegate) first compares its own logged-in account with the pinned one", "the holder reads its account"),
+         ("a delegate stops, writes nothing to the forge, and reports to its parent", "a delegate carries on"),
          ("stops the run until the invoker is asked", "is logged")],
     ),
     (
@@ -4421,31 +4434,49 @@ def test_fix_round_16_the_account_is_pinned_at_the_start_and_read_again_before_e
     for name, who in (("grant", "user"), ("grant-authority", "invoker")):
         rules = read(f"template/agents/skills/{name}/references/rules.md")
         change = (
-            "**Account change:** the session pins the logged-in forge account it read at the start, before the grill. "
-            "Before every forge write the run makes, granted or not (every push, opening a pull request, a comment, a "
-            "merge, stating a status consent), and before it starts each next plan task, it reads the account again. If "
-            "the account differs from the pinned one, or cannot be read, fail closed: make no forge write at all; local "
-            "queue and report writes remain allowed; stop and ask the "
-            f"{who} (attended) or queue the question (unattended)."
+            "**Account change:** the session pins the logged-in forge account it read at the start, before the grill, "
+            "and the grant holder puts that pinned account in every delegate's brief. Before every forge write the run "
+            "makes, granted or not (every push, opening a pull request, a comment, a merge, stating a status consent), "
+            "and before it starts each next plan task, any session making a forge write in the run (the holder or a "
+            "delegate) first reads its own logged-in account and compares it with the pinned one. If the account "
+            "differs from the pinned one, or cannot be read, fail closed: make no forge write at all; local queue and "
+            "report writes remain allowed; stop and ask the "
+            f"{who} (attended) or queue the question (unattended), and a delegate stops and reports to its parent."
         )
         _pinned(
             rules, change,
             change.replace("pins the logged-in forge account it read at the start", "notes the logged-in forge account"),
-            change.replace("Before every forge write the run makes, granted or not (every push, opening a pull request, a comment, a merge, stating a status consent), and before it starts each next plan task, it reads", "At the end of the run it reads"),
+            change.replace("and the grant holder puts that pinned account in every delegate's brief", "and delegates look it up themselves"),
+            change.replace("any session making a forge write in the run (the holder or a delegate) first reads its own logged-in account and compares it with the pinned one", "only the holder reads the account"),
+            change.replace("Before every forge write the run makes, granted or not (every push, opening a pull request, a comment, a merge, stating a status consent), and before it starts each next plan task, any session making a forge write in the run (the holder or a delegate) first reads its own logged-in account and compares it with the pinned one", "At the end of the run it reads the account"),
             change.replace("every push, opening a pull request, a comment, a merge, stating a status consent", "a merge"),
             change.replace("make no forge write at all", "make no granted forge write"),
             change.replace(", and before it starts each next plan task,", ","),
             change.replace("granted or not ", ""),
             change.replace("or cannot be read, fail closed", "or cannot be read, carry on"),
             change.replace(" (attended) or queue the question (unattended)", ""),
+            change.replace(", and a delegate stops and reports to its parent", ""),
         )
         merge_time = "and the logged-in account again (see \"Account change\")"
         _pinned(rules, merge_time, merge_time.replace("again", "once"), merge_time.replace("(see \"Account change\")", "(see the settings)"))
         pin = "and pins that account for the run (see \"Account change\")"
         assert pin in flat(rules)
-    assert ("pins the logged-in forge account it read at the start and reads it again before every forge write the run makes, "
-            "granted or not (every push, opening a pull request, a comment, a merge, stating a status consent) and before it "
-            "starts each next plan task") in flat(read(ADR_0042))
+    assert ("pins the logged-in forge account it read at the start, and the grant holder puts that pinned account in "
+            "every delegate's brief; any session making a forge write in the run (the holder or a delegate) first "
+            "compares its own logged-in account with the pinned one before every forge write the run makes, granted or "
+            "not (every push, opening a pull request, a comment, a merge, stating a status consent), and the holder also "
+            "reads it again before starting each next plan task") in flat(read(ADR_0042))
+    briefs_line = (
+        "During a `grant` or `grant-authority` run, put the run's pinned forge account in every delegate's brief; "
+        "any session making a forge write in the run first compares its own logged-in account with the pinned one and "
+        "stops, writing nothing to the forge, on a mismatch or a failed lookup."
+    )
+    _pinned(
+        read(BRIEFS), briefs_line,
+        briefs_line.replace("put the run's pinned forge account in every delegate's brief", "let delegates look up the account"),
+        briefs_line.replace("any session making a forge write in the run first compares its own logged-in account with the pinned one", "only the holder checks the account"),
+        briefs_line.replace("and stops, writing nothing to the forge, on a mismatch or a failed lookup", "and logs any mismatch after pushing"),
+    )
 
 
 ROOT_RULE_4 = (

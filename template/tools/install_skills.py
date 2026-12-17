@@ -47,6 +47,17 @@ def remove_path(path: Path) -> None:
         shutil.rmtree(path)
 
 
+def _prepare_agents_adapter(skill_dir: Path) -> bytes | None:
+    """Validate and return the rewritten `agents/openai.yaml` bytes when `skill_dir` is a user-only skill."""
+    skill_text = (skill_dir / "SKILL.md").read_bytes().decode("utf-8")
+    if not _lib.user_only_skill(skill_text):
+        return None
+    adapter = skill_dir / _lib.AGENTS_ADAPTER_PATH
+    if adapter.is_symlink() or (adapter.exists() and not adapter.is_file()):
+        raise _lib.AdapterConflict(f"{_lib.AGENTS_ADAPTER_PATH} is not a regular file")
+    return _lib.agents_adapter_bytes(adapter.read_bytes() if adapter.is_file() else None)
+
+
 def install_skill(src: Path, dest: Path, target: str) -> None:
     """Copy to a temporary sibling, then replace dest without losing it on a copy failure."""
     tmp = Path(tempfile.mkdtemp(prefix=f".{dest.name}.new-", dir=dest.parent))
@@ -64,12 +75,11 @@ def install_skill(src: Path, dest: Path, target: str) -> None:
             if converted != text:
                 skill_md.write_bytes(converted.encode("utf-8"))
         elif target == "agents":
-            if _lib.user_only_skill((tmp / "SKILL.md").read_bytes().decode("utf-8")):
+            adapter_bytes = _prepare_agents_adapter(tmp)
+            if adapter_bytes is not None:
                 adapter = tmp / _lib.AGENTS_ADAPTER_PATH
-                if adapter.is_symlink() or (adapter.exists() and not adapter.is_file()):
-                    raise _lib.AdapterConflict(f"{_lib.AGENTS_ADAPTER_PATH} is not a regular file")
                 adapter.parent.mkdir(parents=True, exist_ok=True)
-                adapter.write_bytes(_lib.agents_adapter_bytes(adapter.read_bytes() if adapter.is_file() else None))
+                adapter.write_bytes(adapter_bytes)
         if dest.exists() or dest.is_symlink():
             backup = Path(tempfile.mkdtemp(prefix=f".{dest.name}.old-", dir=dest.parent))
             backup.rmdir()
@@ -164,6 +174,15 @@ def main(argv: list[str] | None = None) -> int:
             failed += 1
             continue
         if args.dry_run:
+            try:
+                if args.target == "agents":
+                    _prepare_agents_adapter(src)
+                elif args.target == "claude":
+                    _lib.claude_skill_text((src / "SKILL.md").read_bytes().decode("utf-8"))
+            except (OSError, UnicodeError, _lib.AdapterConflict) as exc:
+                print(f"would skip {name}: {exc}")
+                failed += 1
+                continue
             action = "replace" if exists else "install"
             print(f"would {action} {name} -> {relative}")
             continue

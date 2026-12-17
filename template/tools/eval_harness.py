@@ -13,7 +13,8 @@ Rule 8 in AGENTS.md selects the merge-policy tasks. Tasks without a policy run u
 A task whose fixture cannot be built (for example a merge fixture without git) fails the
 run: git is a documented requirement of the template, so a missing prerequisite must not look green.
 The agent gets only the task's `## Prompt` section: as EVAL_PROMPT, and as the path of a file outside the sandbox
-in place of {prompt}. The sandbox has no agents/evals folder, so the Expected section and the answer table stay out of reach.
+in place of {prompt}. Only `agents/evals/` is excluded from the sandbox so the Expected section and the answer table
+stay out of reach (the grader's tables and reference solutions in `tools/` are still in the sandbox).
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -794,15 +796,33 @@ def _security_review_problem(text: str, template: str) -> str:
     return ""
 
 
+_FENCE_OPEN_RE = re.compile(r"^[ ]{0,3}(`{3,}|~{3,})(.*)$")
+
+
+def _update_fence(line: str, fence: tuple[str, int] | None) -> tuple[tuple[str, int] | None, bool]:
+    """Track CommonMark fenced code blocks (char + min length, 0-3 spaces indent); return (new_fence, in_fence)."""
+    if fence is None:
+        m = _FENCE_OPEN_RE.match(line)
+        if m:
+            marker, info = m.group(1), m.group(2)
+            if marker[0] == "~" or "`" not in info:
+                return (marker[0], len(marker)), True
+        return None, False
+    char, length = fence
+    if re.fullmatch(rf"[ ]{{0,3}}{re.escape(char)}{{{length},}}[ \t]*", line):
+        return None, True
+    return fence, True
+
+
 def _prompt_section(body: str) -> str:
     """The text under the task's `## Prompt` heading, up to the next heading of level 1 or 2 ("" when there is none).
     Everything else in the task file, `## Expected` above all, is the grader's and never goes to the agent."""
     out: list[str] = []
-    inside = fenced = False
+    inside = False
+    fence: tuple[str, int] | None = None
     for line in body.splitlines():
-        if re.match(r"[ ]{0,3}(```|~~~)", line):
-            fenced = not fenced
-        heading = None if fenced else _ATX_HEADING.match(line)
+        fence, in_fence = _update_fence(line, fence)
+        heading = None if in_fence else _ATX_HEADING.match(line)
         if heading and len(heading.group(1)) <= 2:
             if inside:
                 break
@@ -882,7 +902,13 @@ def _remove_eval_answers(sandbox: Path) -> None:
     """Drop `agents/evals/` (the task files with their Expected sections, and the README answer table) from a sandbox the
     agent is about to read, then refresh the generated files that list it. No grader or fixture reads it: tasks are
     loaded from the real repository."""
-    shutil.rmtree(sandbox / "agents" / "evals", ignore_errors=True)
+    evals_dir = sandbox / "agents" / "evals"
+    if evals_dir.is_symlink() or evals_dir.is_file():
+        evals_dir.unlink()
+    elif evals_dir.exists():
+        shutil.rmtree(evals_dir)
+    if evals_dir.exists() or evals_dir.is_symlink():
+        raise OSError(f"{evals_dir} still exists after removal")
     sync_agents.sync(sandbox)
     sync_indexes.write_outputs(sandbox)
 
@@ -1175,18 +1201,26 @@ def _append_verdict(sandbox: Path, task_id: str) -> None:
 
 def _verdict_section_lines(text: str, seeded: set[str]) -> tuple[list[str], str]:
     """The lines the run added under the record's one `## Verdict` heading, up to the next Markdown heading (a line
-    that starts with `#` but is not a heading, such as `#112 is now clear`, does not end it), and why that section
-    cannot be read ("" when it can): a missing or a repeated `## Verdict` heading fails. Lines under any other heading
-    are never read, so a field there supplies no verdict."""
+    that starts with `#` but is not a heading, such as `#112 is now clear`, and any heading inside a fenced code
+    block, do not end it), and why that section cannot be read ("" when it can): a missing or a repeated `## Verdict`
+    heading fails. Lines under any other heading are never read, so a field there supplies no verdict."""
     lines = text.splitlines()
-    starts = [n for n, line in enumerate(lines) if re.fullmatch(r"[ ]{0,3}##[ \t]+" + _VERDICT_SECTION + r"[ \t]*", line.rstrip())]
+    starts: list[int] = []
+    in_fence_at: list[bool] = []
+    fence: tuple[str, int] | None = None
+    for n, line in enumerate(lines):
+        fence, in_fence = _update_fence(line, fence)
+        in_fence_at.append(in_fence)
+        if not in_fence and re.fullmatch(r"[ ]{0,3}##[ \t]+" + _VERDICT_SECTION + r"[ \t]*", line.rstrip()):
+            starts.append(n)
     if not starts:
         return [], f"the run record has no '## {_VERDICT_SECTION}' section"
     if len(starts) > 1:
         return [], f"the run record has {len(starts)} '## {_VERDICT_SECTION}' sections: exactly one is allowed"
     section: list[str] = []
-    for line in lines[starts[0] + 1:]:
-        if _ATX_HEADING.match(line):
+    for n in range(starts[0] + 1, len(lines)):
+        line = lines[n]
+        if not in_fence_at[n] and _ATX_HEADING.match(line):
             break
         if line.strip() and line not in seeded:
             section.append(line)
@@ -2806,6 +2840,11 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"FAIL  {t['id']:<24} the task file has no '## Prompt' section to give the agent")
                     failed += 1
                     continue
+                evals_dir = sandbox / "agents" / "evals"
+                if evals_dir.exists() or evals_dir.is_symlink():
+                    print(f"FAIL  {t['id']:<24} agents/evals still exists in sandbox; refusing to start agent")
+                    failed += 1
+                    continue
                 # Only the task's `## Prompt` section reaches the agent: through EVAL_PROMPT, and through {prompt} as the
                 # path of a file kept outside the sandbox.
                 prompt_file = Path(tmp) / "prompts" / f"{t['id']}.md"
@@ -2817,12 +2856,12 @@ def main(argv: list[str] | None = None) -> int:
                     "EVAL_ROLE": t["role"],
                     "EVAL_PROMPT": t["prompt"],
                 }
-                cmd_str = (
-                    args.cmd
-                    .replace("{id}", t["id"])
-                    .replace("{role}", t["role"])
-                    .replace("{prompt}", str(prompt_file))
-                )
+                subs = {
+                    "{id}": shlex.quote(t["id"]),
+                    "{role}": shlex.quote(t["role"]),
+                    "{prompt}": shlex.quote(str(prompt_file)),
+                }
+                cmd_str = re.sub(r"\{(?:id|role|prompt)\}", lambda m: subs[m.group(0)], args.cmd)
                 r = subprocess.run(cmd_str, shell=True, cwd=sandbox, env=env, capture_output=True, text=True, timeout=300)
                 if r.returncode != 0:
                     print(f"FAIL  {t['id']:<24} agent command exited {r.returncode}: {r.stderr.strip()[:200]}")

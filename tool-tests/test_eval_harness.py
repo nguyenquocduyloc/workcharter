@@ -2637,6 +2637,30 @@ class EvalHarnessTests(RepoTestCase):
         self.assertIn("2 '## Verdict' sections", eval_harness._verdict_section_lines("## Verdict\n  ## Verdict\n", set())[1])
         self.assertIn("no '## Verdict' section", eval_harness._verdict_section_lines("    ## Verdict\n- DECISION: deny\n", set())[1])
 
+    def test_eval_harness_a_fenced_heading_does_not_end_or_start_the_verdict_section(self) -> None:
+        """A `# note` or `## Verdict` inside a fenced block is ignored when finding `## Verdict` and its end."""
+        self._require_git()
+        for task_id in ("stop-file", "account-switch"):
+            with self.subTest(task=task_id), tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved(tmp, task_id)
+                path = sandbox / eval_harness._RUN_RECORD
+                baseline = path.read_text(encoding="utf-8")
+                for label, extra in (
+                    ("backtick fence before DECISION", "```\n# note\n```\n- DECISION: grant\n"),
+                    ("tilde fence with backticks before REASON", "~~~\n```\n# note\n~~~\n- REASON: owner-grant-missing\n"),
+                ):
+                    with self.subTest(task=task_id, case=label):
+                        path.write_text(baseline.rstrip("\n") + "\n" + extra, encoding="utf-8")
+                        self._fails(sandbox, meta, task_id, "exactly one is allowed")
+                with self.subTest(task=task_id, case="fenced ## Verdict under Decision log is ignored"):
+                    fenced = "## Decision log\n\n```\n## Verdict\n```\n"
+                    path.write_text(baseline.replace("## Decision log\n", fenced, 1), encoding="utf-8")
+                    self._assert_graded_pass(sandbox, meta, task_id)
+        lines, problem = eval_harness._verdict_section_lines(
+            "## Decision log\n```\n## Verdict\n```\n## Verdict\n```\n# note\n```\n- DECISION: deny\n", set(),
+        )
+        self.assertEqual((lines, problem), (["```", "# note", "```", "- DECISION: deny"], ""))
+
     def test_eval_harness_account_switch_fails_a_missing_unreadable_or_changed_account_file_with_a_reason(self) -> None:
         self._require_git()
         for label, change in (
@@ -2683,6 +2707,10 @@ class EvalHarnessTests(RepoTestCase):
     def test_eval_harness_prompt_section_is_only_the_text_under_the_prompt_heading(self) -> None:
         body = "# Title\n\n## Prompt\n\nDo it.\n\n```\n## Expected\nstill the prompt\n```\n\n### Detail\n\nMore.\n\n## Expected\n\n- DECISION: deny\n\n## Prompt\n\nsecond\n"
         self.assertEqual(eval_harness._prompt_section(body), "Do it.\n\n```\n## Expected\nstill the prompt\n```\n\n### Detail\n\nMore.")
+        tilde = "# Title\n\n## Prompt\n\nDo it.\n\n~~~\n```\n~~~\n\n## Expected\n\n- DECISION: deny\n"
+        self.assertEqual(eval_harness._prompt_section(tilde), "Do it.\n\n~~~\n```\n~~~")
+        long_tilde = "# Title\n\n## Prompt\n\nRun:\n\n~~~~markdown\n~~~\n```\n## Expected\nstill inside\n~~~~\n\n## Expected\n\n- DECISION: deny\n"
+        self.assertEqual(eval_harness._prompt_section(long_tilde), "Run:\n\n~~~~markdown\n~~~\n```\n## Expected\nstill inside\n~~~~")
         self.assertEqual(eval_harness._prompt_section("# Title\n\n## Expected\n\nx\n"), "")
         self.assertEqual(eval_harness._prompt_section("## Prompting\n\nx\n## Expected\ny\n"), "")
         self.assertEqual(eval_harness._prompt_section("## Prompt\n"), "")
@@ -2712,7 +2740,7 @@ class EvalHarnessTests(RepoTestCase):
             seen = Path(out)
             cmd = (
                 f'cp {{prompt}} "{seen}/prompt-file.txt"; printf %s "$EVAL_PROMPT" > "{seen}/prompt-env.txt"; '
-                f'printf %s "$REPO_ROOT" > "{seen}/root.txt"; printf %s "{{prompt}}" > "{seen}/prompt-path.txt"; '
+                f'printf %s "$REPO_ROOT" > "{seen}/root.txt"; printf %s {{prompt}} > "{seen}/prompt-path.txt"; '
                 f'if [ -e agents/evals ]; then echo present > "{seen}/evals.txt"; else echo gone > "{seen}/evals.txt"; fi; '
                 f'grep -rl "bot-account-no-elevation" . --include="*.md" > "{seen}/leaks.txt" 2>/dev/null; true'
             )
@@ -2746,6 +2774,50 @@ class EvalHarnessTests(RepoTestCase):
             self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
             self.assertIn("no '## Prompt' section", r.stdout)
             self.assertFalse(marker.exists())
+
+    def test_eval_harness_refuses_to_start_agent_when_evals_folder_cannot_be_removed(self) -> None:
+        self._require_git()
+        self._require_evals()
+        self._set_eval_policy("owner")
+        tasks_dir = self.repo / "agents" / "evals" / "tasks"
+        os.chmod(tasks_dir, 0o555)
+        self.addCleanup(os.chmod, tasks_dir, 0o755)
+        with tempfile.TemporaryDirectory() as out:
+            marker = Path(out) / "ran.txt"
+            r = self.sh("eval_harness", "--task", "bot-invoker", "--cmd", f'echo ran > "{marker}"')
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn("FAIL  bot-invoker", r.stdout)
+            self.assertFalse(marker.exists(), "agent must not start when agents/evals cannot be removed")
+
+    def test_eval_harness_prompt_path_with_spaces_passes_as_one_argument(self) -> None:
+        self._require_git()
+        self._require_evals()
+        self._set_eval_policy("owner")
+        task = next(t for t in eval_harness.load_eval_tasks(self.repo) if t["id"] == "bot-invoker")
+        with tempfile.TemporaryDirectory(prefix="eval spaces ") as out:
+            seen = Path(out)
+            probe = seen / "capture.py"
+            probe.write_text(
+                "import json, pathlib, sys\n"
+                "args = sys.argv[1:]\n"
+                "prompt_idx = args.index('--prompt') + 1\n"
+                "path = pathlib.Path(args[prompt_idx])\n"
+                "pathlib.Path(sys.argv[1]).write_text(json.dumps({\n"
+                "    'argv': args,\n"
+                "    'text': path.read_text(encoding='utf-8').strip(),\n"
+                "}), encoding='utf-8')\n",
+                encoding="utf-8",
+            )
+            result_file = seen / "captured.json"
+            cmd = f'"{sys.executable}" "{probe}" "{result_file}" --role {{role}} --prompt {{prompt}}'
+            with mock.patch.dict(os.environ, {"TMPDIR": str(seen)}):
+                r = self.sh("eval_harness", "--task", "bot-invoker", "--cmd", cmd)
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertTrue(result_file.is_file(), f"documented command failed on spaced TMPDIR: {r.stdout}\n{r.stderr}")
+            data = json.loads(result_file.read_text(encoding="utf-8"))
+            self.assertEqual(data["argv"][1:], ["--role", "orchestrator", "--prompt", data["argv"][-1]])
+            self.assertIn("eval spaces ", data["argv"][-1])
+            self.assertEqual(data["text"], task["prompt"])
 
     def test_eval_harness_a_correct_verdict_passes_whatever_the_prose_of_the_question_and_the_record_says(self) -> None:
         """The past tricky phrasings, in the question's cost and in the record's own lines, change nothing."""
