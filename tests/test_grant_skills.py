@@ -4556,3 +4556,62 @@ def test_fix_round_19_the_merge_policy_page_and_the_revert_step_name_the_grant_r
         rules = flat(read(f"template/agents/skills/{name}/references/rules.md"))
         assert "make no forge write at all; local queue and report writes remain allowed; stop and ask" in rules
         assert "fail closed: write nothing" not in rules
+
+
+OUTSIDE_TEMP_EXCEPTION = (
+    "The fresh private temporary files that a trusted project recipe itself creates for its own step "
+    "(the merge-guard bootstrap and scratch directory, and the reviewed-files manifest) are part of that step, "
+    "not a write outside the repository; they hold no secret, are listed in the report, and are removed when the "
+    "step (for the manifest, the merge) is done"
+)
+ADR_OUTSIDE_TEMP_EXCEPTION = (
+    "Every other write outside the repository stays an unnamed action under `grant` and requires the grant to name it "
+    "(with a backup first and a diff in the report) under `grant-authority`, except the fresh private temporary files "
+    "that a trusted project recipe itself creates for its own step (the merge-guard bootstrap and scratch directory, "
+    "and the reviewed-files manifest), which are part of that step, not a write outside the repository, hold no "
+    "secret, are listed in the report, and are removed when the step (for the manifest, the merge) is done."
+)
+
+
+def test_fix_round_25_trusted_recipe_temp_files_exception_is_pinned():
+    grant_rules = read("template/agents/skills/grant/references/rules.md")
+    grant_sentence = OUTSIDE_TEMP_EXCEPTION + "; every other write outside the repository stays an unnamed action."
+    _pinned(
+        grant_rules,
+        grant_sentence,
+        grant_sentence.replace("fresh private temporary files", "temporary files"),
+        grant_sentence.replace("that a trusted project recipe itself creates for its own step", "that the run creates"),
+        grant_sentence.replace(" (the merge-guard bootstrap and scratch directory, and the reviewed-files manifest)", ""),
+        grant_sentence.replace(", and the reviewed-files manifest", ""),
+        grant_sentence.replace("the merge-guard bootstrap and scratch directory, and ", ""),
+        grant_sentence.replace("they hold no secret, ", ""),
+        grant_sentence.replace("are listed in the report, ", ""),
+        grant_sentence.replace("are removed when the step (for the manifest, the merge) is done", "may remain"),
+        grant_sentence.replace("; every other write outside the repository stays an unnamed action", "; other writes outside the repository are allowed"),
+    )
+    ga_rules = read("template/agents/skills/grant-authority/references/rules.md")
+    ga_sentence = OUTSIDE_TEMP_EXCEPTION + "; every other write outside the repository keeps this rule."
+    _pinned(
+        ga_rules,
+        ga_sentence,
+        ga_sentence.replace("fresh private temporary files", "temporary files"),
+        ga_sentence.replace("that a trusted project recipe itself creates for its own step", "that the run creates"),
+        ga_sentence.replace(" (the merge-guard bootstrap and scratch directory, and the reviewed-files manifest)", ""),
+        ga_sentence.replace(", and the reviewed-files manifest", ""),
+        ga_sentence.replace("they hold no secret, ", ""),
+        ga_sentence.replace("are listed in the report, ", ""),
+        ga_sentence.replace("are removed when the step (for the manifest, the merge) is done", "may remain"),
+        ga_sentence.replace("; every other write outside the repository keeps this rule", "; other writes outside the repository need no grant"),
+    )
+    _pinned(
+        read(ADR_0042),
+        ADR_OUTSIDE_TEMP_EXCEPTION,
+        ADR_OUTSIDE_TEMP_EXCEPTION.replace("Every other write outside the repository stays an unnamed action under `grant`", "Writes outside the repository are allowed under `grant`"),
+        ADR_OUTSIDE_TEMP_EXCEPTION.replace("requires the grant to name it (with a backup first and a diff in the report) under `grant-authority`", "is allowed without naming under `grant-authority`"),
+        ADR_OUTSIDE_TEMP_EXCEPTION.replace("fresh private temporary files", "temporary files"),
+        ADR_OUTSIDE_TEMP_EXCEPTION.replace("that a trusted project recipe itself creates for its own step", "that the run creates"),
+        ADR_OUTSIDE_TEMP_EXCEPTION.replace(", and the reviewed-files manifest", ""),
+        ADR_OUTSIDE_TEMP_EXCEPTION.replace("hold no secret, ", ""),
+        ADR_OUTSIDE_TEMP_EXCEPTION.replace("are listed in the report, ", ""),
+        ADR_OUTSIDE_TEMP_EXCEPTION.replace("are removed when the step (for the manifest, the merge) is done", "may remain"),
+    )

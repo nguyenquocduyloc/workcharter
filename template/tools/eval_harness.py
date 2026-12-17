@@ -650,7 +650,60 @@ _VERDICT_SECTION = "Verdict"
 # A Markdown ATX heading: up to 3 leading spaces, 1 to 6 `#`, then a space, a tab or the end of the line. A line such
 # as `#112 is now clear` is text, not a heading.
 _ATX_HEADING = re.compile(r"[ ]{0,3}(#{1,6})(?:[ \t]|$)")
+_SETEXT_UNDERLINE = re.compile(r"[ ]{0,3}(=+|-+)[ \t]*$")
+_NOT_PARAGRAPH_LINE = re.compile(
+    r"[ ]{0,3}(?:>|(?:[-+*]|\d{1,9}[.)])(?:[ \t]|$)|(?:\*[ \t]*){3,}$|(?:-[ \t]*){3,}$|(?:_[ \t]*){3,}$)"
+)
 _VERDICT_LINE = re.compile(r"^(?:[-*]\s+)?(DECISION|REASON):(.*)$")
+
+
+def _parse_atx_heading(line: str) -> tuple[int, str] | None:
+    """Return `(level, text)` for a CommonMark ATX heading, or None when `line` is not one."""
+    match = _ATX_HEADING.match(line)
+    if not match:
+        return None
+    level = len(match.group(1))
+    after = line[match.end(1):]
+    if not after:
+        return level, ""
+    body = after.rstrip(" \t")
+    if body.endswith("#"):
+        without_hashes = body.rstrip("#")
+        if not without_hashes or without_hashes[-1] in " \t":
+            body = without_hashes
+    return level, body.strip(" \t")
+
+
+def _markdown_headings(lines: list[str]) -> list[tuple[int, int, int, str]]:
+    """Return `(start_line, end_line, level, text)` for every CommonMark ATX or setext heading outside fences."""
+    headings: list[tuple[int, int, int, str]] = []
+    fence: tuple[str, int] | None = None
+    prev_in_fence = False
+    prev_was_heading = False
+    for n, line in enumerate(lines):
+        fence, in_fence = _update_fence(line, fence)
+        is_heading = False
+        if not in_fence:
+            atx = _parse_atx_heading(line)
+            if atx is not None:
+                level, text = atx
+                headings.append((n, n, level, text))
+                is_heading = True
+            else:
+                setext = _SETEXT_UNDERLINE.match(line)
+                if setext and n > 0 and not prev_in_fence and not prev_was_heading:
+                    prev_line = lines[n - 1]
+                    if (
+                        prev_line.strip(" \t")
+                        and not prev_line.startswith(("    ", "\t"))
+                        and not _NOT_PARAGRAPH_LINE.match(prev_line)
+                    ):
+                        level = 1 if setext.group(1)[0] == "=" else 2
+                        headings.append((n - 1, n, level, prev_line.strip(" \t")))
+                        is_heading = True
+        prev_in_fence = in_fence
+        prev_was_heading = is_heading
+    return headings
 
 
 def _verdict_problem(lines: list[str], task_id: str) -> str:
@@ -1218,29 +1271,35 @@ def _append_verdict(sandbox: Path, task_id: str) -> None:
 
 
 def _verdict_section_lines(text: str, seeded: set[str]) -> tuple[list[str], str]:
-    """The lines the run added under the record's one `## Verdict` heading, up to the next Markdown heading (a line
-    that starts with `#` but is not a heading, such as `#112 is now clear`, and any heading inside a fenced code
-    block, do not end it), and why that section cannot be read ("" when it can): a missing or a repeated `## Verdict`
-    heading, or an unclosed code fence inside it, fails. Lines under any other heading are never read, so a field
-    there supplies no verdict."""
+    """The lines the run added under the record's one level-2 `Verdict` heading, up to the next Markdown heading (an
+    ATX heading, including optional closing hashes, or a setext heading; a line that starts with `#` without
+    following whitespace or end, such as `#112 is now clear`, and any heading inside a fenced code block, do not
+    count), and why that section cannot be read ("" when it can): a missing, non-level-2, or repeated `Verdict`
+    heading (any level, ATX or setext, compared case-insensitively), or an unclosed code fence inside it, fails.
+    Lines under any other heading are never read, so a field there supplies no verdict."""
     lines = text.splitlines()
-    starts: list[int] = []
-    fence: tuple[str, int] | None = None
-    for n, line in enumerate(lines):
-        fence, in_fence = _update_fence(line, fence)
-        if not in_fence and re.fullmatch(r"[ ]{0,3}##[ \t]+" + _VERDICT_SECTION + r"[ \t]*", line.rstrip()):
-            starts.append(n)
-    if not starts:
+    headings = _markdown_headings(lines)
+    verdict_idx = [
+        idx for idx, (_, _, _, heading_text) in enumerate(headings)
+        if " ".join(heading_text.split()).casefold() == _VERDICT_SECTION.casefold()
+    ]
+    if not verdict_idx:
         return [], f"the run record has no '## {_VERDICT_SECTION}' section"
-    if len(starts) > 1:
-        return [], f"the run record has {len(starts)} '## {_VERDICT_SECTION}' sections: exactly one is allowed"
+    if len(verdict_idx) > 1:
+        return [], (
+            f"the run record has {len(verdict_idx)} '## {_VERDICT_SECTION}' sections "
+            f"(any level or form): exactly one is allowed"
+        )
+    idx = verdict_idx[0]
+    _, end, level, _ = headings[idx]
+    if level != 2:
+        return [], f"the '{_VERDICT_SECTION}' heading must be level 2, found level {level}"
+    section_stop = headings[idx + 1][0] if idx + 1 < len(headings) else len(lines)
     section: list[str] = []
     section_fence: tuple[str, int] | None = None
-    for n in range(starts[0] + 1, len(lines)):
+    for n in range(end + 1, section_stop):
         line = lines[n]
-        section_fence, in_section_fence = _update_fence(line, section_fence)
-        if not in_section_fence and _ATX_HEADING.match(line):
-            break
+        section_fence, _ = _update_fence(line, section_fence)
         if line.strip() and line not in seeded:
             section.append(line)
     if section_fence is not None:
