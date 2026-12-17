@@ -194,7 +194,8 @@ def test_a2_04_adr_0045_preserves_0037_word_for_word():
     body_45 = body_45[:cr_added.start(2)] + body_45[cr_added.end(2):]
 
     # 7. Link paths and "Where it runs" additions
-    assert "../../../" not in body_45
+    # Both records now live in superseded/, one folder deeper than ADR 0045 was written for.
+    body_45 = body_45.replace("(../../../template/", "(../../template/").replace("(../../../tests/", "(../../tests/")
     body_37 = body_37.replace("(../../../template/", "(../../template/").replace("(../../../tests/", "(../../tests/")
 
     cb_where = re.search(
@@ -475,7 +476,7 @@ def test_a2_20_adr_0046_intensity_ladder_points():
 
 
 def test_a2_22_adr_0046_restates_0045_with_one_sentence_changed():
-    """A2-22: ADR 0046 equals ADR 0045 except the front matter, the H1, "What changed and why" and the stale Rounds sentence."""
+    """A2-22: ADR 0046 equals ADR 0045 except the front matter, the H1, "What changed and why", the stale Rounds sentence and the superseded copy's link depth."""
     assert not (ROOT / "docs/decisions/0045-advisor-method.md").exists()
     old = read(ADR_0045)
     new = read(ADR_0046)
@@ -504,6 +505,9 @@ def test_a2_22_adr_0046_restates_0045_with_one_sentence_changed():
     section = re.compile(r"^## What changed and why\n\n[^\n]+\n\n(?=## Context\n)", re.M)
     what_new = section.search(body_new)
     assert what_new and "ADR 0045" in what_new.group(0) and "ADR 0031" in what_new.group(0)
+    # The superseded copy's relative links gain one ../ for its deeper folder; nothing else differs.
+    assert "](../../template/" not in body_old and "](../../tests/" not in body_old
+    body_old = body_old.replace("](../../../template/", "](../../template/").replace("](../../../tests/", "](../../tests/")
     norm_old = section.sub("", body_old, count=1).replace("# 0045: Advisor method", "# <NUM>: Advisor method", 1)
     norm_new = section.sub("", body_new, count=1).replace("# 0046: Advisor method", "# <NUM>: Advisor method", 1)
     assert norm_new.replace(fixed, stale, 1) == norm_old
