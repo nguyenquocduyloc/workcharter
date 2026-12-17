@@ -809,7 +809,9 @@ def _update_fence(line: str, fence: tuple[str, int] | None) -> tuple[tuple[str, 
                 return (marker[0], len(marker)), True
         return None, False
     char, length = fence
-    if re.fullmatch(rf"[ ]{{0,3}}{re.escape(char)}{{{length},}}[ \t]*", line):
+    stripped = line.rstrip(" \t")
+    leading = len(stripped) - len(stripped.lstrip(" "))
+    if leading <= 3 and len(stripped) - leading >= length and set(stripped[leading:]) == {char}:
         return None, True
     return fence, True
 
