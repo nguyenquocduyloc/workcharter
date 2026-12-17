@@ -14,7 +14,7 @@ Use these exact eight columns in order:
 
 - `Area`: stable slug from [selection](selection.md) (a core slug or `<pack>.<subarea>`).
 - `Case`: the trigger ("when …").
-- `Expected`: the observable outcome, citing its decision id when governed by one.
+- `Expected`: the observable outcome, citing its decision id.
 - `Risk`:
   - `high`: irreversible, security, privacy or secrets, authority, money, legal, safety, or material third-party harm.
   - `normal`: covers other material cases.

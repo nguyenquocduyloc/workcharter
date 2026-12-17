@@ -6,6 +6,8 @@ and pins the CB-01..CB-11 case table rules so negating or removing any rule fail
 import re
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = "template/agents/skills/case-breakdown/"
 SKILL_DIR = ROOT / SKILL
@@ -27,6 +29,36 @@ TOOL_TOKENS = (
 REMOVED_ROLE_NAMES = re.compile(
     r"\b(?:planners?|scribes?|researchers?|architects?)\b|security role|roles/security", re.I
 )
+
+_NUM = (
+    r"(?:\d+(?:\s*[-–—]\s*\d+|\s+to\s+\d+)?"
+    r"|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
+    r"|a\s+couple(?:\s+of)?|a\s+few|several|half\s+a\s+dozen)"
+)
+_NUM_EXPR = rf"{_NUM}(?:\s+or\s+{_NUM})?"
+_PACK_MOD = r"(?:(?:triggered|selected|applicable|relevant|active|extra|additional|total|core)\s+)*"
+PACK_CAP_RE = re.compile(
+    "|".join((
+        rf"\b(?:at\s+most|no\s+more\s+than|not\s+more\s+than|up\s+to|fewer\s+than|less\s+than|under|only|just|max(?:imum)?(?:\s+of)?)\s+{_NUM_EXPR}\s+{_PACK_MOD}packs?\b",
+        rf"\b(?:cap(?:ped)?|limit(?:ed)?|restrict(?:ed)?|throttl(?:e|ed))\s+(?:at|to|of)\s+{_NUM_EXPR}\s+{_PACK_MOD}packs?\b",
+        rf"\b(?:start|begin)\s+with\s+(?:at\s+most\s+|up\s+to\s+|only\s+|just\s+)?{_NUM_EXPR}\s+{_PACK_MOD}packs?\b",
+        rf"\b(?:pick|select|choose|load|open|keep|use|run)\s+(?:at\s+most\s+|up\s+to\s+|only\s+|just\s+)?{_NUM_EXPR}\s+{_PACK_MOD}packs?\b",
+        rf"\b{_NUM_EXPR}-packs?\s+(?:cap|limit|max(?:imum)?|budget)\b",
+        rf"\b{_NUM_EXPR}\s+{_PACK_MOD}packs?\s+(?:at\s+most|or\s+fewer|or\s+less|cap|limit|max(?:imum)?)\b",
+        rf"\b(?:cap(?:ped)?|limit(?:ed)?|restrict(?:ed)?)\s+(?:the\s+(?:number\s+of\s+)?)?packs?\s+(?:at|to)\s+{_NUM_EXPR}\b",
+        rf"\b(?:cap|limit|maximum)\s+on\s+{_PACK_MOD}packs?\s+(?:of|at|to)\s+{_NUM_EXPR}\b",
+        rf"\bpack\s+(?:cap|limit|max(?:imum)?)\s*(?:of|at|:|\()\s*(?:at\s+most\s+|up\s+to\s+)?{_NUM_EXPR}\b",
+    )),
+    re.I,
+)
+
+
+def find_pack_cap(text, *, allow_selection_anti_cap=False):
+    cleaned = flat(text)
+    if allow_selection_anti_cap:
+        cleaned = cleaned.replace("never impose a 2-pack cap", "", 1)
+    m = PACK_CAP_RE.search(cleaned)
+    return m.group(0) if m else None
 
 
 def read(path):
@@ -89,7 +121,12 @@ def test_selection_sweeps_every_pack_with_no_cap_and_self_sufficient_triggers():
     has(text, r"Read this file alone to decide which packs apply.*Never open a pack file just to learn whether it applies")
     has(text, r"Every pass sweeps every pack's observable trigger.*never by project label")
     has(text, r"There is no cap on packs.*never impose a 2-pack cap.*applicable pack is never skipped for budget")
-    assert not re.search(r"cap(?:ped)? at \d+ packs|at most \d+ packs", flat(text).replace("never impose a 2-pack cap", ""), re.I)
+    for path in sorted(SKILL_DIR.rglob("*.md")):
+        cap = find_pack_cap(
+            path.read_text(encoding="utf-8"),
+            allow_selection_anti_cap=(path == ROOT / SELECTION),
+        )
+        assert cap is None, f"{path.name} imposes a pack cap: {cap!r}"
 
     for core in ("`fidelity`", "`outcome`", "`people`", "`assumptions`", "`consistency`"):
         assert core in text, core
@@ -128,6 +165,12 @@ def test_cases_contract_risk_non_code_checks_authority_freeze_split_and_measurem
     has(text, r"IDs are `CB-01`, `CB-02`.*never encode the area.*never reused or renumbered.*ID order")
     has(text, r"Pipes are unpadded.*8 cells per row.*Escape literal pipes")
     has(text, r"Use `—` for an absent value.*never leave a blank cell.*Do not add a tally line")
+    has(text, r"`Area`: stable slug from")
+    has(text, r"`Case`: the trigger")
+    has(text, r"`Expected`: the observable outcome(?:, citing| and cites) its decision id\.")
+    assert not re.search(r"when governed|if governed|where governed", text, re.I), (
+        "Expected must cite its decision id without exception"
+    )
 
     # Risk and linked severity definition (linked in backticks, not copied)
     has(text, r"`high`: irreversible, security, privacy or secrets, authority, money, legal, safety, or material third-party harm")
@@ -207,3 +250,15 @@ def test_advisor_only_wiring_and_no_builder_duty():
         assert not re.search(r"\blight\.md\b|\blight pass\b|\bbuilder\b", text, re.I), (
             f"{path.name} must contain no builder duty (deferred)"
         )
+
+
+@pytest.mark.parametrize("phrase", [
+    "at most two packs",
+    "no more than three packs",
+    "up to two packs",
+    "capped at 2 packs",
+    "limit packs to two",
+    "a two-pack limit",
+])
+def test_pack_cap_detector_rejects_worded_and_numeric_caps(phrase):
+    assert find_pack_cap(f"Start the sweep with {phrase}.") is not None

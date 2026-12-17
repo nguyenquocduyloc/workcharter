@@ -49,7 +49,7 @@ Why does the repository need a structured pre-Confirm `case-breakdown` method, w
 |---|---|---|---|
 | Scenario-based inspection beats passive checklists (~35%) | [Porter, Votta & Basili](http://www.cs.umd.edu/~basili/publications/technical/T92.pdf) | 1995 | Replicated requirements inspection experiment |
 | Perspective-based reading (User, Designer, Tester) | [Basili et al.](http://www.cs.umd.edu/~basili/publications/technical/T114.pdf) | 1996 | Controlled experiments; ~75% defects found in prep |
-| Blind generic STRIDE checklist vs specific threats (0.01 share) | [Vandakudari & Aggarwal](https://arxiv.org/abs/2612.23106) | Dec 2026 | Preprint; swap-test control across 100 architectures |
+| Blind generic STRIDE checklist vs specific threats (0.01 share) | [Vandakudari & Aggarwal](https://arxiv.org/abs/2612.23106) | Dec 2026 | Preprint; swap-discounted specificity (+0.43 to +0.68 vs checklist) on 20 pilot systems; 100-system component-template comparison |
 | Architecture-grounded threat modeling lifts traceability to 0.80–1.00 | [Iyer et al.](https://arxiv.org/abs/2610.03820) | Oct 2026 | Preprint; single-shot STRIDE scored 0.00 traceability |
 | Pairwise fault coverage (70.3%–97%) and combinatorial testing | [NIST SP 800-142](https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-142.pdf) | Oct 2010 | Summarizes Kuhn, Wallace & Gallo (2004); direct preprint URL timed out |
 | Assured LLM test filtering (TestGen-LLM, 73% acceptance) | [Alshahwan et al.](https://arxiv.org/abs/2402.09171) | Feb 2024 | Executable filter pipeline turns 4–5% hit rate into 73% acceptance |
