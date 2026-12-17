@@ -655,7 +655,7 @@ class HealthTests(RepoTestCase):
     def test_roster_skills_column_links_the_charter_list(self) -> None:
         self.set_skills("advisor", ["record-decision", "write-doc", "second-opinion", "model-domain"])
         self.set_skills("builder", [])
-        self.set_skills("orchestrator", [*self.charter_skills("orchestrator"), "tailor-template", "write-skill", "advisor-partner"])
+        self.set_skills("orchestrator", [*self.charter_skills("orchestrator"), "tailor-template", "write-skill", "advisor-partner", "case-breakdown", "grant", "grant-authority", "progress-report"])
         self.ok("sync_indexes")
         self.ok("sync_agents")
         text = (self.repo / "agents" / "ROSTER.md").read_text(encoding="utf-8")
@@ -3230,6 +3230,175 @@ class InstallSkillsTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertTrue((self.project / relative / "example-skill" / "SKILL.md").is_file())
 
+    def test_a_user_only_skill_carries_its_flag_into_the_agents_folder_alone(self) -> None:
+        self.skill("user-skill", "metadata:\n  invocation: user\n")
+        self.skill("open-skill")
+        for target in ("claude", "opencode", "agents"):
+            result = self.install(target, "--skill", "user-skill", "--skill", "open-skill")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        adapter = "agents/openai.yaml"
+        for target, relative in {"claude": ".claude/skills", "opencode": ".opencode/skills", "agents": ".agents/skills"}.items():
+            with self.subTest(target=target):
+                folder = self.project / relative / "user-skill"
+                self.assertEqual((folder / adapter).is_file(), target == "agents")
+                self.assertEqual("disable-model-invocation: true" in (folder / "SKILL.md").read_text(encoding="utf-8"), target == "claude")
+                self.assertFalse((self.project / relative / "open-skill" / adapter).exists())
+        self.assertEqual((self.project / ".agents/skills/user-skill" / adapter).read_text(encoding="utf-8"),
+                         "policy:\n  allow_implicit_invocation: false\n")
+
+    def test_a_user_only_skill_with_crlf_line_endings_keeps_its_flag_and_its_bytes(self) -> None:
+        folder = self.skill("user-skill")
+        source = (b"---\r\nname: user-skill\r\ndescription: Does a thing. Use when testing.\r\nmetadata:\r\n  invocation: user\r\n---\r\n"
+                  b"# Example\r\nbody line\r\n")
+        (folder / "SKILL.md").write_bytes(source)
+        for target in ("claude", "opencode", "agents"):
+            result = self.install(target, "--skill", "user-skill")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        claude = (self.project / ".claude/skills/user-skill/SKILL.md").read_bytes()
+        flag = b"  invocation: user\r\ndisable-model-invocation: true\r\n---\r\n"
+        self.assertEqual(claude, source.replace(b"  invocation: user\r\n---\r\n", flag))
+        self.assertNotIn(b"\r\n\n", claude)
+        self.assertEqual((self.project / ".opencode/skills/user-skill/SKILL.md").read_bytes(), source)
+        self.assertEqual((self.project / ".agents/skills/user-skill/SKILL.md").read_bytes(), source)
+        self.assertEqual((self.project / ".agents/skills/user-skill/agents/openai.yaml").read_bytes(),
+                         b"policy:\n  allow_implicit_invocation: false\n")
+        self.assertFalse((self.project / ".claude/skills/user-skill/agents/openai.yaml").exists())
+        # A byte order mark before the front matter is read as the user-only flag reads it for the other target.
+        bom = "\ufeff---\nname: x\ndescription: d\nmetadata:\n  invocation: user\n---\nbody\n"
+        self.assertEqual(_lib.claude_skill_text(bom), bom.replace("user\n---", "user\ndisable-model-invocation: true\n---"))
+
+    def test_an_existing_agents_adapter_keeps_its_other_keys_when_the_policy_is_set(self) -> None:
+        folder = self.skill("user-skill", "metadata:\n  invocation: user\n")
+        adapter = folder / "agents" / "openai.yaml"
+        cases = {
+            "other key only": (
+                "interface:\n  display_name: \"User Skill\"\n",
+                "interface:\n  display_name: \"User Skill\"\npolicy:\n  allow_implicit_invocation: false\n",
+            ),
+            "flag already true": (
+                "interface:\n  display_name: User Skill\npolicy:\n  allow_implicit_invocation: true\n  other: 1\n",
+                "interface:\n  display_name: User Skill\npolicy:\n  allow_implicit_invocation: false\n  other: 1\n",
+            ),
+            "quoted key true": (
+                "interface:\n  display_name: X\npolicy:\n  \"allow_implicit_invocation\": true\n  other: 1\n",
+                "interface:\n  display_name: X\npolicy:\n  allow_implicit_invocation: false\n  other: 1\n",
+            ),
+            "single-quoted key": (
+                "interface:\n  display_name: X\npolicy:\n  'allow_implicit_invocation': true\n  other: 1\n",
+                "interface:\n  display_name: X\npolicy:\n  allow_implicit_invocation: false\n  other: 1\n",
+            ),
+            "policy without the flag": (
+                "policy:\n  other: 1\ninterface:\n  display_name: X\n",
+                "policy:\n  allow_implicit_invocation: false\n  other: 1\ninterface:\n  display_name: X\n",
+            ),
+            "already false": (
+                "policy:\n  allow_implicit_invocation: false\n",
+                "policy:\n  allow_implicit_invocation: false\n",
+            ),
+            "empty policy": ("policy:\n", "policy:\n  allow_implicit_invocation: false\n"),
+            "flag nested elsewhere is not the policy": (
+                "interface:\n  allow_implicit_invocation: true\n",
+                "interface:\n  allow_implicit_invocation: true\npolicy:\n  allow_implicit_invocation: false\n",
+            ),
+            "no trailing newline": ("interface:\n  display_name: X", "interface:\n  display_name: X\npolicy:\n  allow_implicit_invocation: false\n"),
+        }
+        for label, (before, after) in cases.items():
+            with self.subTest(case=label):
+                write(adapter, before)
+                result = self.install("agents", "--skill", "user-skill", "--force")
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                installed = self.project / ".agents/skills/user-skill/agents/openai.yaml"
+                self.assertEqual(installed.read_text(encoding="utf-8"), after)
+                again = self.install("agents", "--skill", "user-skill", "--force")
+                self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+                self.assertEqual(installed.read_text(encoding="utf-8"), after)
+        crlf = "interface:\r\n  display_name: X\r\n".encode()
+        adapter.write_bytes(b"\xef\xbb\xbf" + crlf)
+        self.assertEqual(self.install("agents", "--skill", "user-skill", "--force").returncode, 0)
+        self.assertEqual((self.project / ".agents/skills/user-skill/agents/openai.yaml").read_bytes(),
+                         b"\xef\xbb\xbf" + crlf + b"policy:\r\n  allow_implicit_invocation: false\r\n")
+        # the other targets still copy the file as it is
+        write(adapter, "interface:\n  display_name: X\n")
+        for target, relative in (("claude", ".claude/skills"), ("opencode", ".opencode/skills")):
+            self.assertEqual(self.install(target, "--skill", "user-skill").returncode, 0)
+            self.assertEqual((self.project / relative / "user-skill/agents/openai.yaml").read_text(encoding="utf-8"),
+                             "interface:\n  display_name: X\n")
+
+    def test_an_adapter_the_installer_cannot_edit_is_refused_before_anything_is_replaced(self) -> None:
+        folder = self.skill("user-skill", "metadata:\n  invocation: user\n")
+        self.assertEqual(self.install("agents", "--skill", "user-skill").returncode, 0)
+        installed = self.project / ".agents/skills/user-skill"
+        before = file_bytes(installed)
+        for label, text in {
+            "flow style": "{interface: {display_name: X}}\n",
+            "document marker": "---\ninterface:\n  display_name: X\n",
+            "policy with an inline value": "policy: {allow_implicit_invocation: true}\n",
+            "repeated policy": "policy:\n  a: 1\npolicy:\n  b: 2\n",
+            "quoted policy key": "\"policy\":\n  a: 1\n",
+            "indented root": "  interface:\n    display_name: Example\n",
+            "repeated quoted and unquoted flag": (
+                "policy:\n  \"allow_implicit_invocation\": true\n  allow_implicit_invocation: false\n"
+            ),
+        }.items():
+            with self.subTest(case=label):
+                write(folder / "agents" / "openai.yaml", text)
+                result = self.install("agents", "--skill", "user-skill", "--force")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("skipped user-skill:", result.stdout)
+                self.assertEqual(file_bytes(installed), before)
+                self.assertEqual([p.name for p in installed.parent.iterdir()], ["user-skill"])
+
+    def test_an_adapter_with_multiline_scalar_block_scalar_or_flow_value_is_refused(self) -> None:
+        folder = self.skill("user-skill", "metadata:\n  invocation: user\n")
+        self.assertEqual(self.install("agents", "--skill", "user-skill").returncode, 0)
+        installed = self.project / ".agents/skills/user-skill"
+        before = file_bytes(installed)
+        for label, raw in {
+            "double-quoted scalar hiding flag under policy": (
+                b'policy:\n  desc: "hello\n  allow_implicit_invocation: false\n  other: "\n'
+            ),
+            "top-level double-quoted scalar hiding policy": (
+                b'desc: "hello\npolicy:\n  allow_implicit_invocation: false\nother: "\n'
+            ),
+            "indented double-quoted scalar hiding policy": (
+                b'interface:\n  desc: "hello\npolicy:\n  allow_implicit_invocation: false\nother: "\n'
+            ),
+            "single-quoted multi-line scalar hiding flag": (
+                b"policy:\n  desc: 'hello\n  allow_implicit_invocation: false\n  other: '\n"
+            ),
+            "block scalar under policy": (
+                b"policy:\n  desc: |\n    allow_implicit_invocation: false\n"
+            ),
+            "folded block scalar under interface": (
+                b"interface:\n  desc: >\n    policy:\n      allow_implicit_invocation: false\n"
+            ),
+            "flow mapping value under policy": b"policy:\n  desc: {a: 1}\n",
+            "flow sequence value under policy": b"policy:\n  desc: [1, 2]\n",
+        }.items():
+            with self.subTest(case=label):
+                with self.assertRaises(_lib.AdapterConflict):
+                    _lib.agents_adapter_bytes(raw)
+                with self.assertRaises(_lib.AdapterConflict):
+                    _lib._verify_agents_adapter(raw)
+                (folder / "agents").mkdir(parents=True, exist_ok=True)
+                (folder / "agents" / "openai.yaml").write_bytes(raw)
+                result = self.install("agents", "--skill", "user-skill", "--force")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("skipped user-skill:", result.stdout)
+                self.assertEqual(file_bytes(installed), before)
+                self.assertEqual([p.name for p in installed.parent.iterdir()], ["user-skill"])
+
+    def test_an_ordinary_skill_with_crlf_line_endings_gets_no_flag(self) -> None:
+        folder = self.skill("open-skill")
+        source = b"---\r\nname: open-skill\r\ndescription: Does a thing. Use when testing.\r\n---\r\n# Example\r\n"
+        (folder / "SKILL.md").write_bytes(source)
+        for target in ("claude", "agents"):
+            self.assertEqual(self.install(target, "--skill", "open-skill").returncode, 0)
+        self.assertEqual((self.project / ".claude/skills/open-skill/SKILL.md").read_bytes(), source)
+        self.assertFalse((self.project / ".agents/skills/open-skill/agents/openai.yaml").exists())
+        self.assertEqual(_lib.claude_skill_text(source.decode()), source.decode())
+        self.assertFalse(_lib.user_only_skill(source.decode()))
+
     def test_all_refuses_existing_until_force(self) -> None:
         self.skill("example-skill")
         first = self.install("claude", "--all")
@@ -3260,6 +3429,29 @@ class InstallSkillsTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("would skip example-skill:", result.stdout)
         self.assertEqual(installed.read_text(encoding="utf-8"), "old\n")
+
+    def test_dry_run_refuses_an_invalid_agents_adapter_before_writing(self) -> None:
+        folder = self.skill("user-skill", "metadata:\n  invocation: user\n")
+        for label, text in {
+            "indented root": "  interface:\n    display_name: Example\n",
+            "quoted policy key": "\"policy\":\n  a: 1\n",
+            "policy with an inline value": "policy: {allow_implicit_invocation: true}\n",
+        }.items():
+            with self.subTest(case=label):
+                write(folder / "agents" / "openai.yaml", text)
+                result = self.install("agents", "--skill", "user-skill", "--dry-run")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("would skip user-skill:", result.stdout)
+                self.assertFalse((self.project / ".agents").exists())
+        write(folder / "agents" / "openai.yaml", "interface:\n  display_name: Example\n")
+        self.assertEqual(self.install("agents", "--skill", "user-skill").returncode, 0)
+        installed = self.project / ".agents" / "skills" / "user-skill"
+        before = file_bytes(installed)
+        write(folder / "agents" / "openai.yaml", "  interface:\n    display_name: Example\n")
+        forced = self.install("agents", "--skill", "user-skill", "--force", "--dry-run")
+        self.assertEqual(forced.returncode, 1, forced.stdout + forced.stderr)
+        self.assertIn("would skip user-skill:", forced.stdout)
+        self.assertEqual(file_bytes(installed), before)
 
     def test_all_with_skill_and_include_without_all_are_usage_errors(self) -> None:
         for args in (("--all", "--skill", "example-skill"), ("--skill", "example-skill", "--include-tracker-bound")):

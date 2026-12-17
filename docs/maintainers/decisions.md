@@ -10,11 +10,11 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
 
 ## Standing rules
 
-- **Access.** [ADR 0038](../decisions/0038-merge-gate-and-governance.md)
+- **Access.** [ADR 0043](../decisions/0043-merge-gate-and-governance.md)
   describes the single owner account and shared agent credentials. [CODEOWNERS](../../.github/CODEOWNERS)
   names the owner account. The owner keeps the ruleset, repository settings and every irreversible
   action; agents do not approve and do not change settings.
-- **Main and security.** [ADR 0038](../decisions/0038-merge-gate-and-governance.md)
+- **Main and security.** [ADR 0043](../decisions/0043-merge-gate-and-governance.md)
   records merge commits, pinned workflows and private reporting.
   [ADR 0017](../decisions/superseded/0017-agent-review-replaces-owner-approval.md) replaced the
   owner-approval and Code Owner review requirements of
@@ -27,8 +27,8 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
 - **Review.** Keep one topic per pull request, branched from `main`. Follow the
   [pull request template](../../.github/pull_request_template.md). Compute the tier from the diff:
   Tier 0 (at most 50 changed lines, Markdown only, no sensitive path, no deletion) is the builder's
-  self-check; Tier 1 (at most 300 lines, or any short non-Markdown change) needs an independent
-  reviewer in a fresh context; Tier 2 (more than 300 lines, any sensitive path, or any deleted or
+  self-check; Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than 50 changed lines)
+  needs an independent reviewer of the same vendor in a fresh context; Tier 2 (more than 300 lines, any sensitive path, or any deleted or
   renamed file) needs a reviewer from a different vendor plus a security lens. `template/tools/review_tier.py`
   computes the tier from the diff and the [sensitive-path list](../../.github/sensitive-paths.txt); the
   merge guard computes the same floor, and a test keeps the two equal; the one exception is a binary
@@ -44,19 +44,24 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   git configuration planted in the sandbox repository. The agent under test already runs commands on
   the same machine, so a grader is not a security boundary, and fooling it gains that agent nothing.
   A reviewer ranks an evasion-only finding minor, never blocking, and does not file it as follow-up work.
-- **Merging.** [ADR 0038](../decisions/0038-merge-gate-and-governance.md) governs. An
+- **Merging.** [ADR 0043](../decisions/0043-merge-gate-and-governance.md) governs. An
   agent merges only through `.github/scripts/merge_guarded.sh`. The guard checks the open PR, the
   same-repository head, base `main`, the reviewed head and file list, `ci-gate`, `agent-review`,
   every check run and `mergeable_state`; it pins the merge to the head and writes
   `Merged-under: merge_policy=agent`. If `main` breaks after a merge, an agent may open and merge a
   revert under the same gate. The owner is notified only on failure.
 - **Owner decisions.** The owner keeps GitHub settings and rulesets, organization settings, and
-  security-risk acceptance that depends on those settings. Irreversible actions need an explicit owner
-  request, quoted with the date, in the pull request or the session: deleting or archiving a
-  repository, changing visibility, force-pushing or deleting a protected branch, deleting tags or
-  releases, publishing a release, creating or rotating secrets or tokens, changing rulesets or
-  organization settings, and deleting data outside git history. An ordinary merge is not irreversible:
-  a merge commit can be reverted, and it stays automated through the Tier 2 gate. Decision records,
+  security-risk acceptance that depends on those settings. Irreversible actions need the owner's
+  explicit request: deleting or archiving a repository, changing visibility, force-pushing or
+  deleting a protected branch, deleting tags or releases, publishing a release, creating or rotating
+  secrets or tokens, changing rulesets or organization settings, and deleting data outside git
+  history. The owner's request may be in the session or in any record the owner wrote themselves
+  (including their own pull request comment); an agent never copies the owner's verbatim words into
+  a committed file, a commit message, or any pull request or issue text it writes, and records only
+  the one-line dated English paraphrase there (the action, its scope and the date of the owner's
+  approval); the verbatim words stay in the session, the owner's own record, or a private,
+  git-ignored record. An ordinary merge is not irreversible:
+  a merge commit can be reverted, and it stays automated through the merge gate at the PR's computed tier. Decision records,
   `CODEOWNERS`, the harness files and every other tracked file are accepted by merging their PR
   through that gate.
 
@@ -68,7 +73,7 @@ security roles went, and the admission test, which stays in force with role hats
 independent review. [ADR 0018](../decisions/superseded/0018-fold-the-harness-into-four-roles.md)
 superseded the eight-role roster of
 [ADR 0006](../decisions/superseded/0006-keep-the-role-roster-and-admission-test.md).
-[ADR 0038](../decisions/0038-merge-gate-and-governance.md) governs the review-tier tool.
+[ADR 0043](../decisions/0043-merge-gate-and-governance.md) governs the review-tier tool.
 [ADR 0033](../decisions/0033-agent-harness.md) governs the flat skill library and checked lists,
 and separates charter routing from skill method.
 

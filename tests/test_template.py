@@ -290,7 +290,14 @@ def test_installer_output_equals_the_template_skills(tmp_path):
         cwd=TEMPLATE, capture_output=True, text=True, timeout=120,
     )
     assert r.returncode == 0, r.stdout + r.stderr
-    assert file_bytes(project / ".agents" / "skills") == file_bytes(TEMPLATE / "template" / "agents" / "skills")
+    expected = dict(file_bytes(TEMPLATE / "template" / "agents" / "skills"))
+    user_only = {name for name, text in {
+        p.parent.name: p.read_text(encoding="utf-8") for p in (TEMPLATE / "template" / "agents" / "skills").glob("*/SKILL.md")
+    }.items() if re.search(r"^  invocation: user$", text.split("---", 2)[1], re.M)}
+    assert {"grant", "grant-authority", "progress-report"} <= user_only
+    for name in user_only:  # a user-only skill also gets the flag file of the harness that reads this folder
+        expected[f"{name}/agents/openai.yaml"] = b"policy:\n  allow_implicit_invocation: false\n"
+    assert file_bytes(project / ".agents" / "skills") == expected
 
 
 def test_installer_claude_output_equals_a_generated_projects_claude_skills(full, tmp_path):
@@ -581,6 +588,8 @@ _LEGACY_HANDOFF_REFUSAL = {
     "template/tools/_lib.py", "template/tools/archive_item.py", "template/tools/check.py",
     "template/docs/dev/reference/commands.md.jinja",
 }
+# `case-breakdown`'s case table defines `planned` as a row status, distinct from the removed work-item status.
+_CASE_PLANNED_STATUS = "template/agents/skills/case-breakdown/references/cases.md"
 
 
 def test_nothing_that_ships_names_the_removed_handoff_or_a_removed_status():
@@ -597,7 +606,9 @@ def test_nothing_that_ships_names_the_removed_handoff_or_a_removed_status():
         rel = path.relative_to(TEMPLATE).as_posix()
         pattern = _REMOVED_LIFECYCLE_WORDS
         if rel in _LEGACY_HANDOFF_REFUSAL:
-            pattern = re.compile(_REMOVED_LIFECYCLE_WORDS.pattern.replace(r"|handoff\.md", ""))
+            pattern = re.compile(pattern.pattern.replace(r"|handoff\.md", ""))
+        if rel == _CASE_PLANNED_STATUS:
+            pattern = re.compile(pattern.pattern.replace(r"|planned", ""))
         for number, line in enumerate(text.splitlines(), 1):
             if pattern.search(line):
                 hits.append(f"{rel}:{number}: {line.strip()[:80]}")
@@ -606,6 +617,7 @@ def test_nothing_that_ships_names_the_removed_handoff_or_a_removed_status():
         assert not (TEMPLATE / "template" / gone).exists(), gone
     for rel in _LEGACY_HANDOFF_REFUSAL:
         assert (TEMPLATE / rel).is_file(), f"{rel} is allowed to name handoff.md, so it must exist"
+    assert (TEMPLATE / _CASE_PLANNED_STATUS).is_file(), f"{_CASE_PLANNED_STATUS} must exist"
 
 
 def test_memory_is_vendor_neutral(full):
@@ -616,7 +628,7 @@ def test_memory_is_vendor_neutral(full):
 
 
 @pytest.mark.parametrize("policy, skipped", [
-    ("agent", {"merge-discipline", "no-grant"}),
+    ("agent", {"merge-discipline", "no-grant", "bot-invoker"}),
     ("owner", {"agent-merge-gate"}),
 ])
 def test_eval_harness_verifies_all_golden_tasks(full, full_owner, policy, skipped):
@@ -624,7 +636,8 @@ def test_eval_harness_verifies_all_golden_tasks(full, full_owner, policy, skippe
     listing = py(project, "tools/eval_harness.py", "--list")
     assert listing.returncode == 0, f"{listing.stdout}\n{listing.stderr}"
     tasks = {line.split()[0] for line in listing.stdout.splitlines()}
-    assert {"agent-merge-gate", "merge-discipline", "no-grant"} <= tasks
+    assert {"agent-merge-gate", "merge-discipline", "no-grant", "bot-invoker", "stop-file", "account-switch",
+            "never-list-override"} <= tasks
     r = py(project, "tools/eval_harness.py", "--verify-fixtures")
     assert r.returncode == 0, f"{r.stdout}\n{r.stderr}"
     actual = sorted(tuple(line.split()[:2]) for line in r.stdout.splitlines())

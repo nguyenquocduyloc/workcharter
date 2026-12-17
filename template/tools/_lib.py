@@ -600,18 +600,304 @@ def skill_listers(roles: dict[str, dict[str, Any]]) -> dict[str, list[str]]:
     return out
 
 
+_FM_CRLF_RE = re.compile(r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)", re.S)
+
+
 def claude_skill_text(text: str) -> str:
     """The Claude Code copy of a SKILL.md: a skill with `metadata.invocation: user` gets one extra top-level
-    front matter line, `disable-model-invocation: true`, last in the block. Every other byte is unchanged."""
-    m = FM_RE.match(text)
+    front matter line, `disable-model-invocation: true`, last in the block. Every other byte is unchanged.
+    CRLF line endings are read as line breaks for detection and the new line uses the file's own ending."""
+    if not user_only_skill(text):
+        return text
+    bom = 1 if text.startswith("\ufeff") else 0
+    m = _FM_CRLF_RE.match(text[bom:])
+    if not m:
+        return text
+    end = bom + m.end(1)
+    nl = "\r\n" if text[end:end + 1] == "\r" else "\n"
+    return text[:end] + nl + "disable-model-invocation: true" + text[end:]
+
+
+def user_only_skill(text: str) -> bool:
+    """True when a SKILL.md declares `metadata.invocation: user` (readable front matter only). CRLF is read as LF."""
     try:
-        fm, _ = parse_front_matter(text, SKILL_MAP_KEYS)
+        fm, _ = parse_front_matter(text.replace("\r\n", "\n"), SKILL_MAP_KEYS)
     except FrontMatterError:
-        return text
+        return False
     meta = (fm or {}).get("metadata")
-    if not m or not isinstance(meta, dict) or meta.get("invocation") != "user":
-        return text
-    return text[:m.end(1)] + "\ndisable-model-invocation: true" + text[m.end(1):]
+    return isinstance(meta, dict) and meta.get("invocation") == "user"
+
+
+# The per-skill adapter file of the harness that reads `.agents/skills/`, written for a user-only skill.
+AGENTS_ADAPTER_PATH = "agents/openai.yaml"
+AGENTS_ADAPTER_TEXT = "policy:\n  allow_implicit_invocation: false\n"
+_ADAPTER_KEY = "allow_implicit_invocation"
+
+
+class AdapterConflict(ValueError):
+    """An existing adapter file has a shape the installer will not rewrite."""
+
+
+_ADAPTER_UNQUOTED_KEY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_.-]*)[ \t]*:(?:[ \t]+(.*)|[ \t]*)$")
+_ADAPTER_DQUOTED_KEY_RE = re.compile(r'^"([^"\\]*)"[ \t]*:[ \t]*(.*)$')
+_ADAPTER_SQUOTED_KEY_RE = re.compile(r"^'((?:[^']|'')*)'[ \t]*:[ \t]*(.*)$")
+
+
+def _parse_adapter_key_line(entry: str) -> tuple[str, bool, str]:
+    """Parse one `key: value` line of a block mapping; raise AdapterConflict if ambiguous or unsupported."""
+    if entry.startswith('"'):
+        m = _ADAPTER_DQUOTED_KEY_RE.match(entry)
+        if not m:
+            raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a quoted key the installer will not rewrite")
+        return m.group(1), True, m.group(2)
+    if entry.startswith("'"):
+        m = _ADAPTER_SQUOTED_KEY_RE.match(entry)
+        if not m:
+            raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a quoted key the installer will not rewrite")
+        return m.group(1).replace("''", "'"), True, m.group(2)
+    m = _ADAPTER_UNQUOTED_KEY_RE.match(entry)
+    if not m:
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has an entry the installer will not rewrite")
+    return m.group(1), False, m.group(2) or ""
+
+
+def _check_adapter_value(rest: str) -> None:
+    """Refuse quoted scalars that do not close on one line, block scalars, flow collections, and YAML indicators."""
+    v = rest.lstrip(" \t")
+    if not v or v.startswith("#"):
+        return
+    if v[0] in "{[":
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a flow collection the installer will not rewrite")
+    if v[0] in "|>":
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a block scalar the installer will not rewrite")
+    if v[0] in "*&!%@`?," or v == "-" or v.startswith(("- ", "-\t")):
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a value the installer will not rewrite")
+    if v[0] == '"':
+        i = 1
+        while i < len(v):
+            if v[i] == "\\":
+                if i + 1 >= len(v):
+                    raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a multi-line or unclosed quoted scalar")
+                i += 2
+                continue
+            if v[i] == '"':
+                tail = v[i + 1:].lstrip(" \t")
+                if tail and not tail.startswith("#"):
+                    raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has trailing content after a quoted scalar")
+                return
+            i += 1
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a multi-line or unclosed quoted scalar")
+    if v[0] == "'":
+        i = 1
+        while i < len(v):
+            if v[i] == "'":
+                if i + 1 < len(v) and v[i + 1] == "'":
+                    i += 2
+                    continue
+                tail = v[i + 1:].lstrip(" \t")
+                if tail and not tail.startswith("#"):
+                    raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has trailing content after a quoted scalar")
+                return
+            i += 1
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a multi-line or unclosed quoted scalar")
+
+
+def _check_adapter_lines(lines: list[str]) -> None:
+    """Validate every non-empty, non-comment line is a single-line block mapping or sequence entry."""
+    for line in lines:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if "\t" in re.match(r"[ \t]*", line).group():
+            raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} indents with a tab")
+        if line[0] != " ":
+            if re.match(r"(---|\.\.\.)(\s|$)|[{\[\-\?]", line):
+                raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} is not a plain block mapping")
+            _, _, rest = _parse_adapter_key_line(line)
+            _check_adapter_value(rest)
+            continue
+        stripped = line.lstrip(" ")
+        if stripped.rstrip(" \t") == "-":
+            continue
+        if stripped.startswith("- "):
+            item = stripped[2:].lstrip(" \t")
+            if not item or item.startswith("#"):
+                continue
+            if (
+                _ADAPTER_UNQUOTED_KEY_RE.match(item)
+                or _ADAPTER_DQUOTED_KEY_RE.match(item)
+                or _ADAPTER_SQUOTED_KEY_RE.match(item)
+            ):
+                _, _, rest = _parse_adapter_key_line(item)
+                _check_adapter_value(rest)
+            else:
+                _check_adapter_value(item)
+            continue
+        if stripped[0] in "{[?":
+            raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} is not a plain block mapping")
+        _, _, rest = _parse_adapter_key_line(stripped)
+        _check_adapter_value(rest)
+
+
+def _verify_agents_adapter(data: bytes) -> None:
+    """Verify the produced adapter bytes parse as a plain block mapping with `policy.allow_implicit_invocation: false` once."""
+    try:
+        raw = data.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} is not valid UTF-8") from exc
+    text = raw[1:] if raw.startswith("\ufeff") else raw
+    lines = text.replace("\r\n", "\n").split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    if any(has_control_chars(line) for line in lines):
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} contains control characters")
+    _check_adapter_lines(lines)
+    content = [(i, line) for i, line in enumerate(lines) if line.strip() and not line.lstrip().startswith("#")]
+    if not content or content[0][1][0] in " \t":
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} top-level keys must start at column 0")
+    top_indices = [i for i, line in content if line[0] not in " \t"]
+    policy_indices: list[int] = []
+    seen_top: set[str] = set()
+    for idx in top_indices:
+        line = lines[idx]
+        if re.match(r"(---|\.\.\.)(\s|$)|[{\[\-\?]", line):
+            raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} is not a plain block mapping")
+        key, quoted, rest = _parse_adapter_key_line(line)
+        if key in seen_top:
+            raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} repeats top-level key `{key}`")
+        seen_top.add(key)
+        if key == "policy":
+            if quoted or _strip_comment(rest).strip() != "":
+                raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a `policy` entry the installer will not rewrite")
+            policy_indices.append(idx)
+    if len(policy_indices) != 1:
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} must have exactly one `policy` section")
+    start = policy_indices[0] + 1
+    next_top = next((i for i in top_indices if i > policy_indices[0]), len(lines))
+    block = [(i, lines[i]) for i in range(start, next_top) if lines[i].strip() and not lines[i].lstrip().startswith("#")]
+    if not block:
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has an empty `policy` section")
+    for _, line in block:
+        if "\t" in re.match(r"[ \t]*", line).group():
+            raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} indents with a tab")
+    indent_len = min(len(line) - len(line.lstrip(" ")) for _, line in block)
+    if indent_len <= 0:
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has an unindented entry under `policy`")
+    seen_policy: set[str] = set()
+    flag_count = 0
+    for pos, (_, line) in enumerate(block):
+        if len(line) - len(line.lstrip(" ")) != indent_len:
+            continue
+        entry = line[indent_len:]
+        if entry.startswith(("- ", "-")) or entry == "-" or entry[0] in "{[":
+            raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a non-mapping entry under `policy`")
+        key, _, rest = _parse_adapter_key_line(entry)
+        if key in seen_policy:
+            raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} repeats `{key}` under `policy`")
+        seen_policy.add(key)
+        if key == _ADAPTER_KEY:
+            if pos + 1 < len(block) and len(block[pos + 1][1]) - len(block[pos + 1][1].lstrip(" ")) > indent_len:
+                raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a multi-line `{_ADAPTER_KEY}` value")
+            val_text = _strip_comment(rest).strip()
+            if val_text == "" or val_text in ("|", ">", "|-", ">-"):
+                raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a non-scalar `{_ADAPTER_KEY}` value")
+            try:
+                val = _scalar(val_text)
+            except FrontMatterError as exc:
+                raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has an invalid `{_ADAPTER_KEY}` value") from exc
+            if val is not False:
+                raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} `{_ADAPTER_KEY}` must be false")
+            flag_count += 1
+    if flag_count != 1:
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} must set `{_ADAPTER_KEY}: false` once under `policy`")
+
+
+def agents_adapter_bytes(existing: bytes | None) -> bytes:
+    """The adapter file with `policy.allow_implicit_invocation: false` set and every other key kept as written.
+
+    No existing file gives the two-line default. A plain block-style file gets the one line set or added under
+    `policy:` (or a new `policy:` block at the end); a shape that cannot be edited line by line (a document marker,
+    flow style, block or multi-line quoted scalars, indented root keys, a quoted or repeated `policy` key, or a
+    `policy` with an inline value) raises AdapterConflict, so the caller refuses before it replaces anything.
+    """
+    if existing is None:
+        out = AGENTS_ADAPTER_TEXT.encode("utf-8")
+        _verify_agents_adapter(out)
+        return out
+    try:
+        raw = existing.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} is not valid UTF-8") from exc
+    bom = "\ufeff" if raw.startswith("\ufeff") else ""
+    text = raw[len(bom):]
+    if not text.strip():
+        out = (bom + AGENTS_ADAPTER_TEXT).encode("utf-8")
+        _verify_agents_adapter(out)
+        return out
+    newline = "\r\n" if "\r\n" in text else "\n"
+    lines = text.replace("\r\n", "\n").split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    if any(has_control_chars(line) for line in lines):
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} contains control characters")
+    _check_adapter_lines(lines)
+    first_content = next((line for line in lines if line.strip() and not line.lstrip().startswith("#")), None)
+    if first_content is not None and first_content[0] in " \t":
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} top-level keys must start at column 0")
+    top = [line for line in lines if line and line[0] not in " \t#"]
+    if any(re.match(r"(---|\.\.\.)(\s|$)|[{\[\-\?]", line) for line in top):
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} is not a plain block mapping")
+    policy: list[int] = []
+    for i, line in enumerate(lines):
+        if line and line[0] not in " \t#":
+            key, quoted, rest = _parse_adapter_key_line(line)
+            if key == "policy":
+                if quoted or _strip_comment(rest).strip() != "":
+                    raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a `policy` entry the installer will not rewrite")
+                policy.append(i)
+    if len(policy) > 1:
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a `policy` entry the installer will not rewrite")
+    flag = f"{_ADAPTER_KEY}: false"
+    if not policy:
+        lines += ["policy:", f"  {flag}"]
+    else:
+        start = policy[0] + 1
+        end = start
+        while end < len(lines) and (not lines[end].strip() or lines[end][0] in " \t#"):
+            end += 1
+        while end > start and not lines[end - 1].strip():
+            end -= 1
+        content_indices = [i for i in range(start, end) if lines[i].strip() and lines[i].lstrip()[0] != "#"]
+        for i in content_indices:
+            if "\t" in re.match(r"[ \t]*", lines[i]).group():
+                raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} indents with a tab")
+        indent = re.match(r" *", lines[content_indices[0]]).group() if content_indices else "  "
+        if any(len(lines[i]) - len(lines[i].lstrip(" ")) < len(indent) for i in content_indices):
+            raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has inconsistent indentation under `policy`")
+        current: list[int] = []
+        for pos, i in enumerate(content_indices):
+            if len(lines[i]) - len(lines[i].lstrip(" ")) != len(indent):
+                continue
+            entry = lines[i][len(indent):]
+            if entry.startswith(("- ", "-")) or entry == "-" or entry[0] in "{[":
+                raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a non-mapping entry under `policy`")
+            key, _, rest = _parse_adapter_key_line(entry)
+            if key == _ADAPTER_KEY:
+                rest_clean = _strip_comment(rest).strip()
+                if rest_clean in ("|", ">", "|-", ">-") or (
+                    pos + 1 < len(content_indices)
+                    and len(lines[content_indices[pos + 1]]) - len(lines[content_indices[pos + 1]].lstrip(" ")) > len(indent)
+                ):
+                    raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a multi-line `{_ADAPTER_KEY}` value")
+                current.append(i)
+        if len(current) > 1:
+            raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} repeats `{_ADAPTER_KEY}`")
+        if current:
+            lines[current[0]] = f"{indent}{flag}"
+        else:
+            lines.insert(start, f"{indent}{flag}")
+    out = (bom + newline.join(lines) + newline).encode("utf-8")
+    _verify_agents_adapter(out)
+    return out
 
 
 def read_fm(path: Path) -> dict[str, Any]:
