@@ -51,13 +51,16 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   `Merged-under: merge_policy=agent`. If `main` breaks after a merge, an agent may open and merge a
   revert under the same gate. The owner is notified only on failure.
 - **Owner decisions.** The owner keeps GitHub settings and rulesets, organization settings, and
-  security-risk acceptance that depends on those settings. Irreversible actions need an explicit owner
-  request, given in the session or in a record the owner wrote, with only a one-line dated English
-  paraphrase of that approval in the pull request and the owner's verbatim words kept in the session
-  or a private, git-ignored record (never in a committed file or pull request text): deleting or archiving a
-  repository, changing visibility, force-pushing or deleting a protected branch, deleting tags or
-  releases, publishing a release, creating or rotating secrets or tokens, changing rulesets or
-  organization settings, and deleting data outside git history. An ordinary merge is not irreversible:
+  security-risk acceptance that depends on those settings. Irreversible actions need the owner's
+  explicit request: deleting or archiving a repository, changing visibility, force-pushing or
+  deleting a protected branch, deleting tags or releases, publishing a release, creating or rotating
+  secrets or tokens, changing rulesets or organization settings, and deleting data outside git
+  history. The owner's request may be in the session or in any record the owner wrote themselves
+  (including their own pull request comment); an agent never copies the owner's verbatim words into
+  a committed file, a commit message, or any pull request or issue text it writes, and records only
+  the one-line dated English paraphrase there (the action, its scope and the date of the owner's
+  approval); the verbatim words stay in the session, the owner's own record, or a private,
+  git-ignored record. An ordinary merge is not irreversible:
   a merge commit can be reverted, and it stays automated through the merge gate at the PR's computed tier. Decision records,
   `CODEOWNERS`, the harness files and every other tracked file are accepted by merging their PR
   through that gate.
