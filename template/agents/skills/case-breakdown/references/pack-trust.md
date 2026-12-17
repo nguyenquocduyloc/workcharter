@@ -7,7 +7,7 @@ Load this pack only when its trigger in [selection](selection.md) fires. Respect
 - What happens when authority or identity is missing, revoked, expired, delegated, shared or narrower than requested?
 - Can a caller relay or claim another party's approval, or escalate privilege via a confused-deputy path?
 - Is an elevated grant bounded by scope, target and expiry, and re-verified before irreversible or high-risk actions?
-- Does acceptance of an exclusion stay strictly scoped so it never waives a hard rule or closes a real blocker?
+- Does any proposed exclusion stay strictly scoped under the exclusion rule in [cases](cases.md)?
 
 ## `trust.consent` — Consent
 

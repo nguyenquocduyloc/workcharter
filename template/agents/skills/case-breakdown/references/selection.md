@@ -37,4 +37,4 @@ Record one line per pack above the case table using one of three dispositions:
 - `examined, no material case`: trigger fired and the pack was read, with no blocker or major case found.
 - `not applicable — <absent trigger>`: naming the observable trigger that is absent.
 
-End every pass with one cross-pack interaction check on the most consequential outcome, checking whether two core areas or triggered packs combine into a failure mode neither caught alone.
+End every pass with one cross-pack interaction check on the most consequential outcome: when two or more packs are selected, combine two selected packs (the pair most likely to produce the most consequential outcome); when a single pack is selected, combine it with a core area; when none is selected, record that no pack was selected.

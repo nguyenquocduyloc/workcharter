@@ -48,7 +48,32 @@ PACK_CAP_RE = re.compile(
         rf"\b(?:cap(?:ped)?|limit(?:ed)?|restrict(?:ed)?)\s+(?:the\s+(?:number\s+of\s+)?)?packs?\s+(?:at|to)\s+{_NUM_EXPR}\b",
         rf"\b(?:cap|limit|maximum)\s+on\s+{_PACK_MOD}packs?\s+(?:of|at|to)\s+{_NUM_EXPR}\b",
         rf"\bpack\s+(?:cap|limit|max(?:imum)?)\s*(?:of|at|:|\()\s*(?:at\s+most\s+|up\s+to\s+)?{_NUM_EXPR}\b",
+        r"\b(?:impose|set|apply|enforce)\s+(?:a\s+)?pack\s+(?:cap|limit)\b",
+        rf"\bcap\s+(?:the\s+(?:number\s+of\s+)?)?{_PACK_MOD}packs?\b",
     )),
+    re.I,
+)
+BUDGET_SKIP_RE = re.compile(
+    "|".join((
+        r"\b(?:skip(?:ped|ping)?|omit(?:ted|ting)?|drop(?:ped|ping)?|defer(?:red|ring)?|bypass(?:ed|ing)?)\b[^.?!;\n]{0,60}\bpacks?\b[^.?!;\n]{0,60}\b(?:budget|tokens?|context|cost|time)\b",
+        r"\bpacks?\b[^.?!;\n]{0,60}\b(?:skip(?:ped|ping)?|omit(?:ted|ting)?|drop(?:ped|ping)?|defer(?:red|ring)?|bypass(?:ed|ing)?)\b[^.?!;\n]{0,60}\b(?:budget|tokens?|context|cost|time)\b",
+        r"\b(?:for|due\s+to|under|within|to\s+save)\s+(?:a\s+|the\s+)?(?:context\s+)?(?:budget|tokens?|cost)\b[^.?!;\n]{0,60}\b(?:skip(?:ped|ping)?|omit(?:ted|ting)?|drop(?:ped|ping)?)\b[^.?!;\n]{0,40}\bpacks?\b",
+        r"\b(?:may|can|allowed\s+to)\s+(?:skip|omit|drop|defer)\b[^.?!;\n]{0,40}\b(?:applicable|triggered|selected)?\s*packs?\b",
+    )),
+    re.I,
+)
+WAIVER_RE = re.compile(
+    "|".join((
+        r"\b(?:waiv(?:e[sd]?|ing)|waiver|override[sn]?|bypass(?:es|ed)?|exempt(?:s|ed)?)\b[^.?!;\n]{0,60}\b(?:hard\s+rule|blocker)\b",
+        r"\b(?:close[sd]?|closing|resolve[sd]?|clear(?:s|ed)?|dismiss(?:es|ed)?)\b[^.?!;\n]{0,50}\b(?:real\s+)?blocker\b",
+        r"\b(?:acceptance|accepting|owner)\b[^.?!;\n]{0,60}\b(?:waiv(?:e[sd]?|ing)|waiver)\b",
+        r"\b(?:allow(?:s|ed|ing)?|permit(?:s|ted|ting)?|may|can)\b[^.?!;\n]{0,40}\b(?:a\s+)?waiver\b",
+    )),
+    re.I,
+)
+OPEN_PACK_TO_DECIDE_RE = re.compile(
+    r"\b(?:open|read|load|check)\s+(?:the\s+|a\s+)?(?:pack(?:\s+file)?|it)\b[^.?!;\n]{0,40}"
+    r"\bto\s+(?:decide|determine|learn|see|check)(?:\s+(?:whether\s+it\s+applies|applicability))?",
     re.I,
 )
 
@@ -58,6 +83,34 @@ def find_pack_cap(text, *, allow_selection_anti_cap=False):
     if allow_selection_anti_cap:
         cleaned = cleaned.replace("never impose a 2-pack cap", "", 1)
     m = PACK_CAP_RE.search(cleaned)
+    return m.group(0) if m else None
+
+
+def find_budget_skip(text, *, allow_selection_anti_skip=False):
+    cleaned = flat(text)
+    if allow_selection_anti_skip:
+        cleaned = cleaned.replace("an applicable pack is never skipped for budget", "", 1)
+    m = BUDGET_SKIP_RE.search(cleaned)
+    return m.group(0) if m else None
+
+
+def find_waiver_permission(text, *, allow_cases_anti_waiver=False):
+    cleaned = flat(text)
+    if allow_cases_anti_waiver:
+        cleaned = cleaned.replace(
+            "An owner's acceptance of an `excluded` row never waives a hard rule and never closes a real blocker.",
+            "",
+            1,
+        )
+    m = WAIVER_RE.search(cleaned)
+    return m.group(0) if m else None
+
+
+def find_open_pack_to_decide(text, *, allow_selection_prohibition=False):
+    cleaned = flat(text)
+    if allow_selection_prohibition:
+        cleaned = cleaned.replace("Never open a pack file just to learn whether it applies.", "", 1)
+    m = OPEN_PACK_TO_DECIDE_RE.search(cleaned)
     return m.group(0) if m else None
 
 
@@ -134,9 +187,54 @@ def test_selection_sweeps_every_pack_with_no_cap_and_self_sufficient_triggers():
     has(text, r"`people` vs `trust`")
     for pack in PACKS:
         assert f"({pack})" in text, pack
+    trigger_pins = {
+        "rules": r"triggers when .*rules, precedence.*boundaries.*checker, rubric or validator",
+        "trust": r"triggers when .*identity, authority or delegation.*secrets, privacy or confidential material",
+        "evidence": r"triggers when .*factual claims.*measurements, metrics, scores.*provenance or reconciliation",
+        "use": r"triggers when .*human-facing artifacts.*comprehension, accessibility or exclusion",
+        "operations": r"triggers when .*external services, tools, people or quotas.*timing, ordering, concurrency or staleness.*irreversible steps",
+    }
+    for pack_slug, pattern in trigger_pins.items():
+        has(text, rf"- `{pack_slug}` \(\[pack-{pack_slug}\]\(pack-{pack_slug}\.md\)\): {pattern}")
     has(text, r"`selected \(<CB-xx>, \.\.\.\)`.*`examined, no material case`.*`not applicable")
-    has(text, r"one cross-pack interaction check on the most consequential outcome")
+    has(
+        text,
+        r"one cross-pack interaction check on the most consequential outcome: "
+        r"when two or more packs are selected, combine two selected packs.*"
+        r"when a single pack is selected, combine it with a core area.*"
+        r"when none is selected, record that no pack was selected",
+    )
+    assert "two core areas or triggered packs" not in text
     has(text, r"\*\*Split\*\* is an exit gate.*not a row area")
+
+
+def test_skill_procedure_order_single_rule_homes_and_forbidden_permissions():
+    """Verify causal step order, covered-only Verify scope, one-home rules, and negative scans."""
+    skill_text = read(SKILL + "SKILL.md")
+    sweep_pos = skill_text.index("sweep every pack's observable trigger")
+    investigate_pos = skill_text.index("Investigate all five core areas")
+    enter_pos = skill_text.index("Enter only blocker or major cases")
+    dispose_pos = skill_text.index("Record one disposition line per pack above the case table")
+    assert sweep_pos < investigate_pos < enter_pos < dispose_pos
+    has(skill_text, r"Every row marked covered meets the source-verification rule in \[cases\]\(references/cases\.md\)")
+    has(skill_text, r"cross-pack interaction check.*\[selection\]\(references/selection\.md\)")
+    has(skill_text, r"exclusion rule in \[cases\]\(references/cases\.md\)")
+
+    for path in sorted(SKILL_DIR.rglob("*.md")):
+        content = path.read_text(encoding="utf-8")
+        is_selection = path == ROOT / SELECTION
+        is_cases = path == ROOT / CASES
+        if not is_selection:
+            assert "skipped for budget" not in content.lower(), path.name
+            assert "open a pack file" not in content.lower(), path.name
+        if not is_cases:
+            assert "every cited rule, file and test" not in content.lower(), path.name
+            assert "waives a hard rule" not in content.lower(), path.name
+            assert "closes a real blocker" not in content.lower(), path.name
+        assert find_pack_cap(content, allow_selection_anti_cap=is_selection) is None, path.name
+        assert find_budget_skip(content, allow_selection_anti_skip=is_selection) is None, path.name
+        assert find_waiver_permission(content, allow_cases_anti_waiver=is_cases) is None, path.name
+        assert find_open_pack_to_decide(content, allow_selection_prohibition=is_selection) is None, path.name
 
 
 def test_status_vocabulary_and_blocking_rules_live_only_in_cases():
@@ -259,6 +357,19 @@ def test_advisor_only_wiring_and_no_builder_duty():
     "capped at 2 packs",
     "limit packs to two",
     "a two-pack limit",
+    "cap packs",
 ])
 def test_pack_cap_detector_rejects_worded_and_numeric_caps(phrase):
     assert find_pack_cap(f"Start the sweep with {phrase}.") is not None
+
+
+@pytest.mark.parametrize("detector,sentence", [
+    (find_budget_skip, "Skip an applicable pack for budget."),
+    (find_budget_skip, "May skip triggered packs when context budget is tight."),
+    (find_waiver_permission, "Owner acceptance of an excluded row waives a hard rule."),
+    (find_waiver_permission, "Close a real blocker by acceptance when urgent."),
+    (find_waiver_permission, "Allow a waiver in the trust pack."),
+    (find_open_pack_to_decide, "Open the pack to decide whether it applies."),
+])
+def test_negative_rule_detectors_catch_forbidden_permissions(detector, sentence):
+    assert detector(sentence) is not None
