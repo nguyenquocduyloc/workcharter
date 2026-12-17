@@ -3348,6 +3348,46 @@ class InstallSkillsTests(unittest.TestCase):
                 self.assertEqual(file_bytes(installed), before)
                 self.assertEqual([p.name for p in installed.parent.iterdir()], ["user-skill"])
 
+    def test_an_adapter_with_multiline_scalar_block_scalar_or_flow_value_is_refused(self) -> None:
+        folder = self.skill("user-skill", "metadata:\n  invocation: user\n")
+        self.assertEqual(self.install("agents", "--skill", "user-skill").returncode, 0)
+        installed = self.project / ".agents/skills/user-skill"
+        before = file_bytes(installed)
+        for label, raw in {
+            "double-quoted scalar hiding flag under policy": (
+                b'policy:\n  desc: "hello\n  allow_implicit_invocation: false\n  other: "\n'
+            ),
+            "top-level double-quoted scalar hiding policy": (
+                b'desc: "hello\npolicy:\n  allow_implicit_invocation: false\nother: "\n'
+            ),
+            "indented double-quoted scalar hiding policy": (
+                b'interface:\n  desc: "hello\npolicy:\n  allow_implicit_invocation: false\nother: "\n'
+            ),
+            "single-quoted multi-line scalar hiding flag": (
+                b"policy:\n  desc: 'hello\n  allow_implicit_invocation: false\n  other: '\n"
+            ),
+            "block scalar under policy": (
+                b"policy:\n  desc: |\n    allow_implicit_invocation: false\n"
+            ),
+            "folded block scalar under interface": (
+                b"interface:\n  desc: >\n    policy:\n      allow_implicit_invocation: false\n"
+            ),
+            "flow mapping value under policy": b"policy:\n  desc: {a: 1}\n",
+            "flow sequence value under policy": b"policy:\n  desc: [1, 2]\n",
+        }.items():
+            with self.subTest(case=label):
+                with self.assertRaises(_lib.AdapterConflict):
+                    _lib.agents_adapter_bytes(raw)
+                with self.assertRaises(_lib.AdapterConflict):
+                    _lib._verify_agents_adapter(raw)
+                (folder / "agents").mkdir(parents=True, exist_ok=True)
+                (folder / "agents" / "openai.yaml").write_bytes(raw)
+                result = self.install("agents", "--skill", "user-skill", "--force")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("skipped user-skill:", result.stdout)
+                self.assertEqual(file_bytes(installed), before)
+                self.assertEqual([p.name for p in installed.parent.iterdir()], ["user-skill"])
+
     def test_an_ordinary_skill_with_crlf_line_endings_gets_no_flag(self) -> None:
         folder = self.skill("open-skill")
         source = b"---\r\nname: open-skill\r\ndescription: Does a thing. Use when testing.\r\n---\r\n# Example\r\n"

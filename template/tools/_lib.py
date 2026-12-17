@@ -661,6 +661,83 @@ def _parse_adapter_key_line(entry: str) -> tuple[str, bool, str]:
     return m.group(1), False, m.group(2) or ""
 
 
+def _check_adapter_value(rest: str) -> None:
+    """Refuse quoted scalars that do not close on one line, block scalars, flow collections, and YAML indicators."""
+    v = rest.lstrip(" \t")
+    if not v or v.startswith("#"):
+        return
+    if v[0] in "{[":
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a flow collection the installer will not rewrite")
+    if v[0] in "|>":
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a block scalar the installer will not rewrite")
+    if v[0] in "*&!%@`?," or v == "-" or v.startswith(("- ", "-\t")):
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a value the installer will not rewrite")
+    if v[0] == '"':
+        i = 1
+        while i < len(v):
+            if v[i] == "\\":
+                if i + 1 >= len(v):
+                    raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a multi-line or unclosed quoted scalar")
+                i += 2
+                continue
+            if v[i] == '"':
+                tail = v[i + 1:].lstrip(" \t")
+                if tail and not tail.startswith("#"):
+                    raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has trailing content after a quoted scalar")
+                return
+            i += 1
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a multi-line or unclosed quoted scalar")
+    if v[0] == "'":
+        i = 1
+        while i < len(v):
+            if v[i] == "'":
+                if i + 1 < len(v) and v[i + 1] == "'":
+                    i += 2
+                    continue
+                tail = v[i + 1:].lstrip(" \t")
+                if tail and not tail.startswith("#"):
+                    raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has trailing content after a quoted scalar")
+                return
+            i += 1
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} has a multi-line or unclosed quoted scalar")
+
+
+def _check_adapter_lines(lines: list[str]) -> None:
+    """Validate every non-empty, non-comment line is a single-line block mapping or sequence entry."""
+    for line in lines:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if "\t" in re.match(r"[ \t]*", line).group():
+            raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} indents with a tab")
+        if line[0] != " ":
+            if re.match(r"(---|\.\.\.)(\s|$)|[{\[\-\?]", line):
+                raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} is not a plain block mapping")
+            _, _, rest = _parse_adapter_key_line(line)
+            _check_adapter_value(rest)
+            continue
+        stripped = line.lstrip(" ")
+        if stripped.rstrip(" \t") == "-":
+            continue
+        if stripped.startswith("- "):
+            item = stripped[2:].lstrip(" \t")
+            if not item or item.startswith("#"):
+                continue
+            if (
+                _ADAPTER_UNQUOTED_KEY_RE.match(item)
+                or _ADAPTER_DQUOTED_KEY_RE.match(item)
+                or _ADAPTER_SQUOTED_KEY_RE.match(item)
+            ):
+                _, _, rest = _parse_adapter_key_line(item)
+                _check_adapter_value(rest)
+            else:
+                _check_adapter_value(item)
+            continue
+        if stripped[0] in "{[?":
+            raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} is not a plain block mapping")
+        _, _, rest = _parse_adapter_key_line(stripped)
+        _check_adapter_value(rest)
+
+
 def _verify_agents_adapter(data: bytes) -> None:
     """Verify the produced adapter bytes parse as a plain block mapping with `policy.allow_implicit_invocation: false` once."""
     try:
@@ -673,6 +750,7 @@ def _verify_agents_adapter(data: bytes) -> None:
         lines.pop()
     if any(has_control_chars(line) for line in lines):
         raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} contains control characters")
+    _check_adapter_lines(lines)
     content = [(i, line) for i, line in enumerate(lines) if line.strip() and not line.lstrip().startswith("#")]
     if not content or content[0][1][0] in " \t":
         raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} top-level keys must start at column 0")
@@ -738,14 +816,17 @@ def agents_adapter_bytes(existing: bytes | None) -> bytes:
 
     No existing file gives the two-line default. A plain block-style file gets the one line set or added under
     `policy:` (or a new `policy:` block at the end); a shape that cannot be edited line by line (a document marker,
-    flow style, indented root keys, a quoted or repeated `policy` key, a `policy` with an inline value) raises
-    AdapterConflict, so the caller refuses before it replaces anything.
+    flow style, block or multi-line quoted scalars, indented root keys, a quoted or repeated `policy` key, or a
+    `policy` with an inline value) raises AdapterConflict, so the caller refuses before it replaces anything.
     """
     if existing is None:
         out = AGENTS_ADAPTER_TEXT.encode("utf-8")
         _verify_agents_adapter(out)
         return out
-    raw = existing.decode("utf-8")
+    try:
+        raw = existing.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} is not valid UTF-8") from exc
     bom = "\ufeff" if raw.startswith("\ufeff") else ""
     text = raw[len(bom):]
     if not text.strip():
@@ -758,6 +839,7 @@ def agents_adapter_bytes(existing: bytes | None) -> bytes:
         lines.pop()
     if any(has_control_chars(line) for line in lines):
         raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} contains control characters")
+    _check_adapter_lines(lines)
     first_content = next((line for line in lines if line.strip() and not line.lstrip().startswith("#")), None)
     if first_content is not None and first_content[0] in " \t":
         raise AdapterConflict(f"{AGENTS_ADAPTER_PATH} top-level keys must start at column 0")

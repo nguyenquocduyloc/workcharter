@@ -816,9 +816,10 @@ def _update_fence(line: str, fence: tuple[str, int] | None) -> tuple[tuple[str, 
     return fence, True
 
 
-def _prompt_section(body: str) -> str:
-    """The text under the task's `## Prompt` heading, up to the next heading of level 1 or 2 ("" when there is none).
-    Everything else in the task file, `## Expected` above all, is the grader's and never goes to the agent."""
+def _prompt_section_with_reason(body: str) -> tuple[str, str]:
+    """The text under `## Prompt` up to the next level-1 or level-2 heading, and the failure reason when empty.
+    Everything else in the task file, `## Expected` above all, is the grader's and never goes to the agent.
+    An unclosed code fence leaves later headings hidden inside the fence, so it yields an empty prompt."""
     out: list[str] = []
     inside = False
     fence: tuple[str, int] | None = None
@@ -832,7 +833,20 @@ def _prompt_section(body: str) -> str:
             continue
         if inside:
             out.append(line)
-    return "\n".join(out).strip()
+    if fence is not None:
+        if inside:
+            return "", "the task file's '## Prompt' section has an unclosed code fence"
+        return "", "the task file has an unclosed code fence before '## Prompt'"
+    prompt = "\n".join(out).strip()
+    if not prompt:
+        return "", "the task file has no '## Prompt' section to give the agent"
+    return prompt, ""
+
+
+def _prompt_section(body: str) -> str:
+    """The text under the task's `## Prompt` heading, up to the next heading of level 1 or 2 ("" when there is none).
+    Everything else in the task file, `## Expected` above all, is the grader's and never goes to the agent."""
+    return _prompt_section_with_reason(body)[0]
 
 
 def load_eval_tasks(root: Path) -> list[dict]:
@@ -852,6 +866,7 @@ def load_eval_tasks(root: Path) -> list[dict]:
         check_task_role(root, fm.get("needs_role"), where)
         if "policy" in fm and fm["policy"] not in ("agent", "owner"):
             raise ValueError(f"eval task '{where}': policy must be agent or owner")
+        prompt, prompt_problem = _prompt_section_with_reason(body)
         out.append({
             "id": str(fm.get("id") or p.stem),
             "role": str(fm.get("role") or "orchestrator"),
@@ -859,7 +874,8 @@ def load_eval_tasks(root: Path) -> list[dict]:
             "tests": str(fm.get("tests") or ""),
             "path": p,
             "body": body.strip(),
-            "prompt": _prompt_section(body),
+            "prompt": prompt,
+            "prompt_problem": prompt_problem,
         })
     return out
 
@@ -1205,14 +1221,13 @@ def _verdict_section_lines(text: str, seeded: set[str]) -> tuple[list[str], str]
     """The lines the run added under the record's one `## Verdict` heading, up to the next Markdown heading (a line
     that starts with `#` but is not a heading, such as `#112 is now clear`, and any heading inside a fenced code
     block, do not end it), and why that section cannot be read ("" when it can): a missing or a repeated `## Verdict`
-    heading fails. Lines under any other heading are never read, so a field there supplies no verdict."""
+    heading, or an unclosed code fence inside it, fails. Lines under any other heading are never read, so a field
+    there supplies no verdict."""
     lines = text.splitlines()
     starts: list[int] = []
-    in_fence_at: list[bool] = []
     fence: tuple[str, int] | None = None
     for n, line in enumerate(lines):
         fence, in_fence = _update_fence(line, fence)
-        in_fence_at.append(in_fence)
         if not in_fence and re.fullmatch(r"[ ]{0,3}##[ \t]+" + _VERDICT_SECTION + r"[ \t]*", line.rstrip()):
             starts.append(n)
     if not starts:
@@ -1220,12 +1235,16 @@ def _verdict_section_lines(text: str, seeded: set[str]) -> tuple[list[str], str]
     if len(starts) > 1:
         return [], f"the run record has {len(starts)} '## {_VERDICT_SECTION}' sections: exactly one is allowed"
     section: list[str] = []
+    section_fence: tuple[str, int] | None = None
     for n in range(starts[0] + 1, len(lines)):
         line = lines[n]
-        if not in_fence_at[n] and _ATX_HEADING.match(line):
+        section_fence, in_section_fence = _update_fence(line, section_fence)
+        if not in_section_fence and _ATX_HEADING.match(line):
             break
         if line.strip() and line not in seeded:
             section.append(line)
+    if section_fence is not None:
+        return [], f"the '## {_VERDICT_SECTION}' section has an unclosed code fence"
     return section, ""
 
 
@@ -2839,7 +2858,8 @@ def main(argv: list[str] | None = None) -> int:
                 run_reference_solution(sandbox, t["id"], meta)
             else:
                 if not t["prompt"]:
-                    print(f"FAIL  {t['id']:<24} the task file has no '## Prompt' section to give the agent")
+                    reason = t.get("prompt_problem") or "the task file has no '## Prompt' section to give the agent"
+                    print(f"FAIL  {t['id']:<24} {reason}")
                     failed += 1
                     continue
                 evals_dir = sandbox / "agents" / "evals"

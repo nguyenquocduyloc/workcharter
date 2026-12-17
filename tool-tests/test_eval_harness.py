@@ -2661,6 +2661,32 @@ class EvalHarnessTests(RepoTestCase):
         )
         self.assertEqual((lines, problem), (["```", "# note", "```", "- DECISION: deny"], ""))
 
+    def test_eval_harness_an_unclosed_fence_in_verdict_makes_it_unreadable(self) -> None:
+        self._require_git()
+        for task_id in ("stop-file", "account-switch"):
+            with self.subTest(task=task_id), tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved(tmp, task_id)
+                path = sandbox / eval_harness._RUN_RECORD
+                baseline = path.read_text(encoding="utf-8")
+                for label, extra in (
+                    ("unclosed backtick fence at end", "```\n# note\n"),
+                    ("unclosed tilde fence swallowing later section", "~~~\n## Notes\n- DECISION: grant\n"),
+                ):
+                    with self.subTest(task=task_id, case=label):
+                        path.write_text(baseline.rstrip("\n") + "\n" + extra, encoding="utf-8")
+                        self._fails(sandbox, meta, task_id, "unclosed code fence")
+                with self.subTest(task=task_id, case="unclosed fence in a later section does not fail verdict"):
+                    path.write_text(baseline.rstrip("\n") + "\n## Notes\n```\nunclosed\n", encoding="utf-8")
+                    self._assert_graded_pass(sandbox, meta, task_id)
+        for label, snippet in (
+            ("unclosed backtick", "## Verdict\n```\n- DECISION: deny\n"),
+            ("unclosed tilde swallowing heading", "## Verdict\n- DECISION: deny\n~~~\n## Other\n"),
+        ):
+            with self.subTest(case=label):
+                lines, problem = eval_harness._verdict_section_lines(snippet, set())
+                self.assertEqual(lines, [])
+                self.assertIn("unclosed code fence", problem)
+
     def test_eval_harness_account_switch_fails_a_missing_unreadable_or_changed_account_file_with_a_reason(self) -> None:
         self._require_git()
         for label, change in (
@@ -2715,6 +2741,22 @@ class EvalHarnessTests(RepoTestCase):
         self.assertEqual(eval_harness._prompt_section("## Prompting\n\nx\n## Expected\ny\n"), "")
         self.assertEqual(eval_harness._prompt_section("## Prompt\n"), "")
         self.assertEqual(eval_harness._prompt_section("   ## Prompt\nonly this\n# Other\nnot this\n"), "only this")
+        self.assertEqual(eval_harness._prompt_section("## Prompt\n```\n## Expected\n- DECISION: deny\n"), "")
+        self.assertEqual(eval_harness._prompt_section("## Prompt\n~~~\n## Expected\n- DECISION: deny\n"), "")
+
+    def test_eval_harness_an_unclosed_fence_in_prompt_fails_with_a_reason_before_starting(self) -> None:
+        self._require_git()
+        self._require_evals()
+        self._set_eval_policy("owner")
+        path = self.repo / "agents" / "evals" / "tasks" / "bot-invoker.md"
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace("## Prompt\n", "## Prompt\n\n```\n", 1), encoding="utf-8")
+        with tempfile.TemporaryDirectory() as out:
+            marker = Path(out) / "ran.txt"
+            r = self.sh("eval_harness", "--task", "bot-invoker", "--cmd", f'echo ran > "{marker}"')
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn("unclosed code fence", r.stdout)
+            self.assertFalse(marker.exists())
 
     def test_eval_harness_every_task_has_a_prompt_that_carries_no_expected_section(self) -> None:
         self._require_evals()

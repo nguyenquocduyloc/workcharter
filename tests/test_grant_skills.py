@@ -595,8 +595,10 @@ def check_authority_and_actors(skill_md: str, rules_md: str, name: str) -> None:
             r"deletions of existing tests or their config, `tools/`, `\.github/`, `agents/` or `AGENTS\.md` "
             r"\(new test files on their own do not count\); those need the invoker's explicit approval of that "
             r"change, given in this `grant-authority` session \(it may be given at the grill when the plan names the "
-            r"change\), else the merge stops and the question is queued as a grant question\. Under `agent`, the "
-            r"tier review in `merge-work` step 3 applies unchanged\.$",
+            r"change\), else the merge stops and the question is queued as a grant question\. Even with that approval, "
+            r"a pull request changing CI, workflow or merge-guard files is never merged by the run \(it is handed "
+            r"back; see \"CI, workflow and merge-guard files\"\)\. Under `agent`, the tier review in `merge-work` "
+            r"step 3 applies unchanged\.$",
         )
         first_line = line_matching(scope, r"^\s*-\s+Hands the invoking session")
         assert_unconditional(first_line, "grant-authority scope rule")
@@ -1312,6 +1314,9 @@ def _mutations(skill_md: str, rules_md: str, name: str) -> list[tuple[str, str, 
              "(new test files on their own do not count)", ""),
             ("sensitive changes apply under every policy", "rules",
              "under the `owner` policy, the plan's merge", "the plan's merge"),
+            ("sensitive changes let an approved CI change merge", "rules",
+             'Even with that approval, a pull request changing CI, workflow or merge-guard files is never merged by the run (it is handed back; see "CI, workflow and merge-guard files").',
+             "With that approval, a pull request changing CI, workflow or merge-guard files may be merged by the run."),
             ("a bot-type account hands over elevated actions", "rules",
              "hands over nothing beyond what `grant` covers and no elevated action, because its authority is not one person's",
              "hands over what its permissions allow, because its authority is not one person's"),
@@ -1513,7 +1518,8 @@ def test_adr_0042_accepted_supersedes_0041_and_updates_index():
         r"Under the `owner` policy, the plan's merge of pull request N does not approve its changes to or deletions of "
         r"existing tests or their config, `tools/`, `\.github/`, `agents/` or `AGENTS\.md` \(new test files on "
         r"their own do not count\); those need the invoker's explicit approval of that change, given in the `grant-authority` session \(it may be given at the grill when the plan names the change\), else the merge stops "
-        r"and the question is queued as a grant question; under `agent`, the tier review in `merge-work` step 3 "
+        r"and the question is queued as a grant question, and even with that approval a pull request changing CI, "
+        r"workflow or merge-guard files is never merged by the run \(it is handed back\); under `agent`, the tier review in `merge-work` step 3 "
         r"applies unchanged",
         r"Under the `owner` policy a `grant-authority` run merges only plan-covered pull requests authored by the "
         r"invoker's own account, including those the run opened, and a pull request whose author is "
@@ -3301,6 +3307,12 @@ ADR_CASES = (
         "and even then never for a security or safety finding or a finding about the grant rules themselves.",
         [("it is covered only when the grant names it", "it is covered by any grant"),
          ("a security or safety finding or a finding about the grant rules themselves", "a security finding")],
+    ),
+    (
+        "the ADR clarifies that approved CI, workflow or merge-guard changes are still handed back",
+        "and even with that approval a pull request changing CI, workflow or merge-guard files is never merged by the run (it is handed back); under `agent`",
+        [("never merged by the run", "merged by the run"),
+         (" (it is handed back)", "")],
     ),
     (
         "the ADR restates session boundaries",
