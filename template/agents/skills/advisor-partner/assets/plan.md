@@ -54,7 +54,7 @@ Choices the advisor made because they failed the owner-decision filter; the user
 1. <criterion>. Check: `<command>`. Expected: <result>.
 
 ## Cases
-Run `case-breakdown` before Confirm when installed (otherwise list material cases by hand); follow `agents/skills/case-breakdown/references/selection.md` and record the table defined in `agents/skills/case-breakdown/references/cases.md` (or record a declined `long` offer).
+Not required at `normal`; at `long`, offer `case-breakdown` when the change has a `high`-risk trigger in `agents/skills/case-breakdown/references/cases.md` (the user may decline; record a declined `long` offer here); mandatory at every intensity above `long` before Confirm; whenever it runs and the skill is not installed, list material cases here by hand; follow `agents/skills/case-breakdown/references/selection.md` and record the table defined in `agents/skills/case-breakdown/references/cases.md`.
 
 ## Implementation
 - <choice>
