@@ -2,7 +2,7 @@
 title: <short title of the objective>
 status: draft
 mode: <advise|brief|implement|explain>
-intensity: <normal|long|hardcore>
+intensity: <normal|long|hardcore|extreme>
 created: <YYYY-MM-DD>
 updated: <YYYY-MM-DD>
 items: []
@@ -58,6 +58,7 @@ Not required at `normal`; at `long`, offer `case-breakdown` when the change has 
 
 ## Implementation
 - <choice>
+- Agent or model per role: <slot>: <agent or model (tier); or UNCONFIRMED>
 - Quality: <prototype | usable | solid (or "default, not chosen") | polished>; deadline: <YYYY-MM-DD or "no deadline">
 
 ## Resume

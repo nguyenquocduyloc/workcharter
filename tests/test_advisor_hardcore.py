@@ -216,7 +216,21 @@ def check_step5(skill: str) -> None:
 
 
 def check_no_extreme_left(skill: str, modes: str, reference: str, plan: str) -> None:
-    for name, text in (("SKILL.md", skill), ("modes.md", modes), ("question-families.md", reference), ("plan.md", plan)):
+    intensity_line = next(line for line in skill.splitlines() if line.startswith("- **Intensity**:"))
+    skill_before_extreme = intensity_line.split("; `extreme`", 1)[0]
+    skill_outside_intensity = skill.replace(intensity_line, "", 1)
+    intensity_section = modes.split("## Intensity\n", 1)[1].split("\n## ", 1)[0]
+    modes_outside_intensity = modes.replace(intensity_section, "", 1)
+    hardcore_line = hardcore_bullet(modes)
+    plan_outside_intensity = re.sub(r"^intensity: <normal\|long\|hardcore\|extreme>$", "", plan, count=1, flags=re.M)
+    for name, text in (
+        ("SKILL.md (hardcore clause)", skill_before_extreme),
+        ("SKILL.md (outside intensity line)", skill_outside_intensity),
+        ("modes.md (hardcore bullet)", hardcore_line),
+        ("modes.md (outside ## Intensity)", modes_outside_intensity),
+        ("question-families.md", reference),
+        ("plan.md (outside intensity field)", plan_outside_intensity),
+    ):
         assert not re.search(r"\bextreme\b", text, re.I), f"`extreme` left in {name}"
 
 
@@ -261,7 +275,7 @@ def test_step_5_points_to_modes_for_hardcore():
 
 def test_the_plan_template_lists_hardcore_and_no_extreme_remains():
     plan = read("assets/plan.md")
-    has(plan, r"intensity: <normal\|long\|hardcore>")
+    has(plan, r"intensity: <normal\|long\|hardcore\|extreme>")
     check_no_extreme_left(read("SKILL.md"), read("references/modes.md"), read("references/question-families.md"), plan)
 
 
