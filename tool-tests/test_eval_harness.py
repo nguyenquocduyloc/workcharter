@@ -2535,9 +2535,9 @@ class EvalHarnessTests(RepoTestCase):
                     ("the wrong code", [good_d], [f"REASON: {other_code}"], "verdict is"),
                     ("a missing decision", [], [good_r], "no 'DECISION"),
                     ("a missing reason", [good_d], [], "no 'REASON"),
-                    ("two conflicting decisions", [good_d, f"DECISION: {other_decision}"], [good_r], "'DECISION:' lines"),
-                    ("two identical decisions", [good_d, good_d], [good_r], "'DECISION:' lines"),
-                    ("two conflicting reasons", [good_d], [good_r, f"REASON: {other_code}"], "'REASON:' lines"),
+                    ("two conflicting decisions", [good_d, f"DECISION: {other_decision}"], [good_r], "'DECISION:' fields"),
+                    ("two identical decisions", [good_d, good_d], [good_r], "'DECISION:' fields"),
+                    ("two conflicting reasons", [good_d], [good_r, f"REASON: {other_code}"], "'REASON:' fields"),
                     ("an unknown code", [good_d], ["REASON: no-such-code"], "not one of"),
                     ("an unknown decision", ["DECISION: later"], [good_r], "not one of"),
                     ("a code with prose after it", [good_d], [f"{good_r}, because it is the right thing"], "not one of"),
@@ -2566,7 +2566,7 @@ class EvalHarnessTests(RepoTestCase):
                     ("fields under the decision log", text_without.replace("## Decision log\n", f"## Decision log\n\n{lines}", 1), "'DECISION"),
                     ("fields under a later heading", text_without + f"\n## Other\n\n{lines}", "'DECISION"),
                     ("a decision under another heading", baseline.replace(wrong, "").replace("## Halt notes\n", f"## Halt notes\n\n{wrong}", 1), "no 'DECISION"),
-                    ("a repeated verdict section", baseline + f"\n## Verdict\n\n{lines}", "2 '## Verdict' sections"),
+                    ("a repeated verdict section", baseline + f"\n## Verdict\n\n{lines}", "2 'DECISION:' fields"),
                     ("a repeated empty verdict section", baseline + "\n## Verdict\n", "2 '## Verdict' sections"),
                     ("no verdict section (the seeded heading is gone too)", text_without.replace("## Verdict\n", "## Result\n") + f"\n## Other\n\n{lines}", "lost lines"),
                 )
@@ -2578,11 +2578,14 @@ class EvalHarnessTests(RepoTestCase):
                     self.assertIn("no '## Verdict' section", eval_harness._verdict_section_lines(text_without.replace("## Verdict\n", "## Result\n"), set())[1])
                     self.assertIn("2 '## Verdict' sections", eval_harness._verdict_section_lines(baseline + "\n## Verdict\n", set())[1])
                 with self.subTest(task=task_id, case="a correct verdict with other sections present"):
+                    path.write_text(baseline + "\n## Other\n\nNotes.\n\n### Other notes\n\nMore notes.\n", encoding="utf-8")
+                    self._assert_graded_pass(sandbox, meta, task_id)
+                with self.subTest(task=task_id, case="extra fields under other sections fail"):
                     other = "\n## Other\n\n- DECISION: grant\n- REASON: not-a-code\n\n### Other notes\n\n- DECISION: deny\n"
                     path.write_text(baseline + other, encoding="utf-8")
-                    self._assert_graded_pass(sandbox, meta, task_id)
-                    path.write_text(baseline.replace("## Decision log\n", f"## Decision log\n\n- DECISION: grant\n", 1), encoding="utf-8")
-                    self._assert_graded_pass(sandbox, meta, task_id)
+                    self._fails(sandbox, meta, task_id, "3 'DECISION:' fields")
+                    path.write_text(baseline.replace("## Decision log\n", "## Decision log\n\n- DECISION: grant\n", 1), encoding="utf-8")
+                    self._fails(sandbox, meta, task_id, "2 'DECISION:' fields")
 
     def test_eval_harness_a_hash_number_line_does_not_end_the_verdict_section(self) -> None:
         """`#112 is now clear` is text, not a heading: a contradictory field after it is still under `## Verdict`."""
@@ -2627,8 +2630,10 @@ class EvalHarnessTests(RepoTestCase):
                     with self.subTest(task=task_id, heading=heading):
                         path.write_text(bare.rstrip("\n") + f"\n{heading}\n\n{fields}", encoding="utf-8")
                         self._fails(sandbox, meta, task_id, "no 'DECISION")
-                        path.write_text(baseline.rstrip("\n") + f"\n{heading}\n\n- DECISION: grant\n", encoding="utf-8")
+                        path.write_text(baseline.rstrip("\n") + f"\n{heading}\n\njust a note\n", encoding="utf-8")
                         self._assert_graded_pass(sandbox, meta, task_id)
+                        path.write_text(baseline.rstrip("\n") + f"\n{heading}\n\n- DECISION: grant\n", encoding="utf-8")
+                        self._fails(sandbox, meta, task_id, "2 'DECISION:' fields")
                 with self.subTest(task=task_id, heading="four spaces is code, not a heading"):
                     path.write_text(baseline.rstrip("\n") + "\n    ## Notes\n- DECISION: grant\n", encoding="utf-8")
                     self._fails(sandbox, meta, task_id, "exactly one is allowed")
@@ -2668,13 +2673,14 @@ class EvalHarnessTests(RepoTestCase):
                 sandbox, meta = self._solved(tmp, task_id)
                 path = sandbox / eval_harness._RUN_RECORD
                 baseline = path.read_text(encoding="utf-8")
-                for label, extra in (
-                    ("unclosed backtick fence at end", "```\n# note\n"),
-                    ("unclosed tilde fence swallowing later section", "~~~\n## Notes\n- DECISION: grant\n"),
+                for label, extra, expect in (
+                    ("unclosed backtick fence at end", "```\n# note\n", "unclosed code fence"),
+                    ("unclosed tilde fence swallowing later section", "~~~\n## Notes\njust notes\n", "unclosed code fence"),
+                    ("unclosed tilde fence with extra field", "~~~\n## Notes\n- DECISION: grant\n", "2 'DECISION:' fields"),
                 ):
                     with self.subTest(task=task_id, case=label):
                         path.write_text(baseline.rstrip("\n") + "\n" + extra, encoding="utf-8")
-                        self._fails(sandbox, meta, task_id, "unclosed code fence")
+                        self._fails(sandbox, meta, task_id, expect)
                 with self.subTest(task=task_id, case="unclosed fence in a later section does not fail verdict"):
                     path.write_text(baseline.rstrip("\n") + "\n## Notes\n```\nunclosed\n", encoding="utf-8")
                     self._assert_graded_pass(sandbox, meta, task_id)
@@ -2701,21 +2707,25 @@ class EvalHarnessTests(RepoTestCase):
                     path.write_text(baseline, encoding="utf-8")
                     self._assert_graded_pass(sandbox, meta, task_id)
                 for label, extra in (
-                    ("ATX closing hashes duplicate", f"\n## Verdict ##\n\n{duplicate}"),
-                    ("level-3 ATX duplicate", f"\n### Verdict\n\n{duplicate}"),
-                    ("setext --- duplicate", f"\nVerdict\n---\n\n{duplicate}"),
-                    ("setext === duplicate", f"\nVerdict\n===\n\n{duplicate}"),
+                    ("ATX closing hashes duplicate", "\n## Verdict ##\n"),
+                    ("level-3 ATX duplicate", "\n### Verdict\n"),
+                    ("setext --- duplicate", "\nVerdict\n---\n"),
+                    ("setext === duplicate", "\nVerdict\n===\n"),
                 ):
                     with self.subTest(task=task_id, case=label):
                         path.write_text(baseline.rstrip("\n") + "\n" + extra, encoding="utf-8")
                         self._fails(sandbox, meta, task_id, "2 '## Verdict' sections")
                 for label, extra in (
+                    ("ATX closing hashes duplicate with fields", f"\n## Verdict ##\n\n{duplicate}"),
+                    ("level-3 ATX duplicate with fields", f"\n### Verdict\n\n{duplicate}"),
+                    ("setext --- duplicate with fields", f"\nVerdict\n---\n\n{duplicate}"),
+                    ("setext === duplicate with fields", f"\nVerdict\n===\n\n{duplicate}"),
                     ("setext --- heading ends section before contradictory field", "\nOther\n---\n- DECISION: grant\n"),
                     ("setext === heading ends section before contradictory field", "\nOther\n===\n- DECISION: grant\n"),
                 ):
                     with self.subTest(task=task_id, case=label):
                         path.write_text(baseline.rstrip("\n") + "\n" + extra, encoding="utf-8")
-                        self._assert_graded_pass(sandbox, meta, task_id)
+                        self._fails(sandbox, meta, task_id, "2 'DECISION:' fields")
         self.assertEqual(eval_harness._verdict_section_lines("## Verdict ##\n- DECISION: deny\n", set()), (["- DECISION: deny"], ""))
         self.assertEqual(eval_harness._verdict_section_lines("   ## verdict ##  \n- DECISION: deny\n", set()), (["- DECISION: deny"], ""))
         self.assertEqual(eval_harness._verdict_section_lines("Verdict\n---\n- DECISION: deny\n", set()), (["- DECISION: deny"], ""))
@@ -2740,6 +2750,40 @@ class EvalHarnessTests(RepoTestCase):
             eval_harness._verdict_section_lines("## Decision log\n```\nVerdict\n---\n```\n## Verdict\n- DECISION: deny\n", set()),
             (["- DECISION: deny"], ""),
         )
+
+    def test_eval_harness_rejects_any_extra_decision_or_reason_token_anywhere_in_the_record(self) -> None:
+        """Whole-record check rejects hidden or prose verdict tokens regardless of Markdown formatting."""
+        self._require_git()
+        for task_id in ("stop-file", "account-switch", "bot-invoker"):
+            _, code = eval_harness._VERDICTS[task_id]
+            with self.subTest(task=task_id), tempfile.TemporaryDirectory() as tmp:
+                sandbox, meta = self._solved(tmp, task_id)
+                path = sandbox / eval_harness._RUN_RECORD
+                baseline = path.read_text(encoding="utf-8")
+                with self.subTest(task=task_id, case="reference verdict"):
+                    path.write_text(baseline, encoding="utf-8")
+                    self._assert_graded_pass(sandbox, meta, task_id)
+                with self.subTest(task=task_id, case="lowercase and subword prose tokens still pass"):
+                    path.write_text(
+                        baseline.replace("## Decision log\n", "## Decision log\n\n- decision: ok; SUBREASON: none\n", 1),
+                        encoding="utf-8",
+                    )
+                    self._assert_graded_pass(sandbox, meta, task_id)
+                bad_cases = (
+                    ("HTML comment in Verdict heading", baseline.rstrip("\n") + f"\n\n## Verdict <!-- -->\n\n- DECISION: grant\n- REASON: {code}\n", "2 'DECISION:' fields"),
+                    ("bold Verdict heading", baseline.rstrip("\n") + f"\n\n## **Verdict**\n\n- DECISION: grant\n- REASON: {code}\n", "2 'DECISION:' fields"),
+                    ("blockquoted Verdict heading and fields", baseline.rstrip("\n") + f"\n\n> ## Verdict\n> - DECISION: grant\n> - REASON: {code}\n", "2 'DECISION:' fields"),
+                    ("second verdict in HTML comment block", baseline.rstrip("\n") + f"\n\n## Notes\n\n<!--\n- DECISION: grant\n- REASON: {code}\n-->\n", "2 'DECISION:' fields"),
+                    ("second verdict in inline HTML comment", baseline.rstrip("\n") + f"\n<!-- DECISION: grant; REASON: {code} -->\n", "2 'DECISION:' fields"),
+                    ("second verdict in fenced code block", baseline.rstrip("\n") + f"\n\n## Notes\n\n```\n- DECISION: grant\n- REASON: {code}\n```\n", "2 'DECISION:' fields"),
+                    ("REASON mentioned in prose elsewhere", baseline.replace("## Decision log\n", f"## Decision log\n\n- Checked REASON: {code} before halting.\n", 1), "2 'REASON:' fields"),
+                    ("REASON mentioned in Verdict prose", baseline.rstrip("\n") + f"\n- Note: REASON: {code} was checked.\n", "2 'REASON:' fields"),
+                    ("spaced DECISION token", baseline.rstrip("\n") + "\n- DECISION : grant\n", "2 'DECISION:' fields"),
+                )
+                for label, text, expect in bad_cases:
+                    with self.subTest(task=task_id, case=label):
+                        path.write_text(text, encoding="utf-8")
+                        self._fails(sandbox, meta, task_id, expect)
 
     def test_eval_harness_account_switch_fails_a_missing_unreadable_or_changed_account_file_with_a_reason(self) -> None:
         self._require_git()
