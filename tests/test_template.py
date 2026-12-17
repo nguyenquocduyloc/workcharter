@@ -588,6 +588,8 @@ _LEGACY_HANDOFF_REFUSAL = {
     "template/tools/_lib.py", "template/tools/archive_item.py", "template/tools/check.py",
     "template/docs/dev/reference/commands.md.jinja",
 }
+# `case-breakdown`'s case table defines `planned` as a row status, distinct from the removed work-item status.
+_CASE_PLANNED_STATUS = "template/agents/skills/case-breakdown/references/cases.md"
 
 
 def test_nothing_that_ships_names_the_removed_handoff_or_a_removed_status():
@@ -604,7 +606,9 @@ def test_nothing_that_ships_names_the_removed_handoff_or_a_removed_status():
         rel = path.relative_to(TEMPLATE).as_posix()
         pattern = _REMOVED_LIFECYCLE_WORDS
         if rel in _LEGACY_HANDOFF_REFUSAL:
-            pattern = re.compile(_REMOVED_LIFECYCLE_WORDS.pattern.replace(r"|handoff\.md", ""))
+            pattern = re.compile(pattern.pattern.replace(r"|handoff\.md", ""))
+        if rel == _CASE_PLANNED_STATUS:
+            pattern = re.compile(pattern.pattern.replace(r"|planned", ""))
         for number, line in enumerate(text.splitlines(), 1):
             if pattern.search(line):
                 hits.append(f"{rel}:{number}: {line.strip()[:80]}")
@@ -613,6 +617,7 @@ def test_nothing_that_ships_names_the_removed_handoff_or_a_removed_status():
         assert not (TEMPLATE / "template" / gone).exists(), gone
     for rel in _LEGACY_HANDOFF_REFUSAL:
         assert (TEMPLATE / rel).is_file(), f"{rel} is allowed to name handoff.md, so it must exist"
+    assert (TEMPLATE / _CASE_PLANNED_STATUS).is_file(), f"{_CASE_PLANNED_STATUS} must exist"
 
 
 def test_memory_is_vendor_neutral(full):
