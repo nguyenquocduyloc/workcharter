@@ -80,13 +80,13 @@ def test_a2_01_no_builder_wiring_for_case_breakdown():
 
 
 def test_a2_02_a2_03_intensity_ladder_and_case_breakdown_gate():
-    """A2-02 & A2-03: optional at long, mandatory above long; modes.md never names hardcore or extreme."""
+    """A2-02 & A2-03: offered on high-risk trigger at long, mandatory above long; modes.md never names hardcore or extreme."""
     modes_text = read(MODES)
     confirm = confirm_section(modes_text)
     adr_text = read(ADR_0045)
 
-    assert "optional at `long`, mandatory at every intensity above `long`" in confirm
-    assert not re.search(r"\boptional\b[^.,;\n]*above\s+`?long`?", confirm, re.I)
+    assert "mandatory at every intensity above `long`" in confirm
+    assert not re.search(r"\boptional\b", modes_text, re.I)
     assert not re.search(r"\bmandatory\b[^.,;\n]*at\s+`?long`?", confirm, re.I)
 
     # A2-03: modes.md describes normal and long only; must not name hardcore or extreme yet.
@@ -96,7 +96,8 @@ def test_a2_02_a2_03_intensity_ladder_and_case_breakdown_gate():
     # ADR 0045 records all four intensities and the same rule.
     for intensity in ("`normal`", "`long`", "`hardcore`", "`extreme`"):
         assert intensity in adr_text, intensity
-    assert "optional at `long`, mandatory at `hardcore` and `extreme`" in adr_text
+    assert "mandatory at `hardcore` and `extreme`" in adr_text
+    assert not re.search(r"\boptional\b", adr_text, re.I)
 
 
 def test_a2_04_adr_0045_preserves_0037_word_for_word():
@@ -244,3 +245,71 @@ def test_a2_13_standalone_fallback_when_case_breakdown_absent():
     plan_text = read(PLAN)
     assert re.search(r"run `case-breakdown` when it is installed.*otherwise list the material cases", confirm)
     assert re.search(r"Run `case-breakdown` before Confirm when installed \(otherwise list material cases by hand\)", plan_text)
+
+
+def test_a2_15_quality_level_skipped_defaults_to_solid():
+    """A2-15 (ON9): unanswered quality level at Confirm asks once more, then defaults to solid ('default, not chosen')."""
+    modes_text = read(MODES)
+    confirm = confirm_section(modes_text)
+    adr_text = read(ADR_0045)
+    plan_text = read(PLAN)
+
+    assert (
+        'If the user does not answer the quality level at Confirm, ask once more; if it is still unanswered, '
+        'the level defaults to `solid`, recorded in the plan as "default, not chosen".'
+    ) in confirm
+    assert not re.search(r"defaults?\s+to\s+`?(prototype|usable|polished)`?", modes_text, re.I)
+    assert modes_text.count('"default, not chosen"') == 1
+
+    assert (
+        'if the owner does not answer the quality level, the advisor asks once more and, if still unanswered, '
+        'the level defaults to `solid`, recorded in the plan as "default, not chosen"'
+    ) in adr_text
+    assert adr_text.count('"default, not chosen"') == 1
+    assert 'solid (or "default, not chosen")' in plan_text
+
+
+def test_a2_16_no_deadline_recorded_explicitly_without_blocking():
+    """A2-16 (ON10): with no deadline, record 'no deadline' explicitly; Confirm is not blocked."""
+    modes_text = read(MODES)
+    confirm = confirm_section(modes_text)
+    adr_text = read(ADR_0045)
+    plan_text = read(PLAN)
+
+    assert 'With no deadline, record "no deadline" explicitly in the plan; Confirm is not blocked.' in confirm
+    assert not re.search(r"no deadline[^.\n]*\bblocks?\s+Confirm\b", modes_text, re.I)
+    assert modes_text.count('"no deadline"') == 1
+
+    assert 'with no deadline, the advisor records "no deadline" explicitly and Confirm is not blocked' in adr_text
+    assert adr_text.count('"no deadline"') == 1
+    assert 'deadline: <YYYY-MM-DD or "no deadline">' in plan_text
+    assert "deadline: <YYYY-MM-DD or none>" not in plan_text
+
+
+def test_a2_17_case_breakdown_at_long_offered_on_high_risk_trigger():
+    """A2-17 (ON11): at long, offer case-breakdown on a high-risk trigger; user may decline and record it."""
+    modes_text = read(MODES)
+    confirm = confirm_section(modes_text)
+    adr_text = read(ADR_0045)
+    plan_text = read(PLAN)
+    cases_text = read(ROOT / "template/agents/skills/case-breakdown/references/cases.md")
+
+    assert (
+        "at `long`, offer it when the change has a `high`-risk trigger in "
+        "`agents/skills/case-breakdown/references/cases.md` — the user may decline, and the decline is "
+        "recorded in the plan's `## Cases` section; mandatory at every intensity above `long`"
+    ) in confirm
+    assert len(re.findall(r"`high`-risk trigger", modes_text)) == 1
+
+    assert (
+        "at `long`, offered when the change has a `high`-risk trigger in `case-breakdown`'s "
+        "`references/cases.md`, where the owner may decline and the decline is recorded in the plan; "
+        "mandatory at `hardcore` and `extreme`"
+    ) in adr_text
+    assert len(re.findall(r"`high`-risk trigger", adr_text)) == 1
+
+    assert (
+        "high`: irreversible, security, privacy or secrets, authority, money, legal, safety, "
+        "or material third-party harm."
+    ) in cases_text
+    assert "or record a declined `long` offer" in plan_text

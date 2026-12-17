@@ -54,11 +54,11 @@ Choices the advisor made because they failed the owner-decision filter; the user
 1. <criterion>. Check: `<command>`. Expected: <result>.
 
 ## Cases
-Run `case-breakdown` before Confirm when installed (otherwise list material cases by hand); follow `agents/skills/case-breakdown/references/selection.md` and record the table defined in `agents/skills/case-breakdown/references/cases.md`.
+Run `case-breakdown` before Confirm when installed (otherwise list material cases by hand); follow `agents/skills/case-breakdown/references/selection.md` and record the table defined in `agents/skills/case-breakdown/references/cases.md` (or record a declined `long` offer).
 
 ## Implementation
 - <choice>
-- Quality: <prototype | usable | solid | polished>; deadline: <YYYY-MM-DD or none>
+- Quality: <prototype | usable | solid (or "default, not chosen") | polished>; deadline: <YYYY-MM-DD or "no deadline">
 
 ## Resume
 Point to files, never copy; no secrets; mark any omission `[omitted: <kind>]`.
