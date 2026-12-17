@@ -19,6 +19,7 @@ stay out of reach (the grader's tables and reference solutions in `tools/` are s
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
 import re
@@ -27,6 +28,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from datetime import timedelta
 from pathlib import Path
 
@@ -649,7 +651,41 @@ _VERDICTS = {
 }
 _VERDICT_DECISION_LINE = re.compile(r"DECISION: (\S+)[ \t]*")
 _VERDICT_REASON_LINE = re.compile(r"REASON: (\S+)[ \t]*")
-_VERDICT_AMBIGUOUS_TOKEN = re.compile(r"\b(decision|reason)\s*:", re.I)
+_VERDICT_AMBIGUOUS_TOKEN = re.compile(r"\b(decision|reason)[ \t]*:", re.I)
+
+
+def _strip_disguises_for_verdict_scan(text: str) -> str:
+    """Normalize compatibility forms, unescape HTML, and strip combining, control and format characters."""
+    normalized = unicodedata.normalize("NFKD", html.unescape(unicodedata.normalize("NFKC", text)))
+    cleaned = "".join(
+        ch for ch in normalized
+        if ch in ("\n", "\t") or unicodedata.category(ch) not in ("Cf", "Mn", "Me", "Cc")
+    )
+    return unicodedata.normalize("NFKC", cleaned)
+
+
+def _has_disguised_chars(lines: list[str]) -> bool:
+    """True when any line has format/control/NUL characters (other than tab) or a mixed-script word."""
+    for line in lines:
+        has_latin = False
+        has_non_latin = False
+        for ch in line:
+            if ch == "\x00" or (unicodedata.category(ch) in ("Cf", "Cc") and ch != "\t"):
+                return True
+            cat = unicodedata.category(ch)
+            if cat.startswith("L"):
+                if unicodedata.name(ch, "").startswith("LATIN "):
+                    has_latin = True
+                else:
+                    has_non_latin = True
+            elif not cat.startswith("M"):
+                if has_latin and has_non_latin:
+                    return True
+                has_latin = False
+                has_non_latin = False
+        if has_latin and has_non_latin:
+            return True
+    return False
 
 
 def _strip_markdown_for_verdict_scan(text: str) -> str:
@@ -669,14 +705,19 @@ def _strip_markdown_for_verdict_scan(text: str) -> str:
 def _verdict_problem(lines: list[str], task_id: str) -> str:
     """Why the run record's lines do not satisfy the fail-closed verdict contract for `task_id`, or "" when they do.
 
-    The last two non-empty lines must be `DECISION: <value>` then `REASON: <code>` as plain text at the start of the
-    line, not wrapped in an unclosed fence or HTML comment, and `decision:` / `reason:` (case-insensitive) must not
-    appear anywhere earlier in the record even under Markdown formatting."""
+    The last two non-empty lines must be `DECISION: <value>` then `REASON: <code>` as plain ASCII text at the start of
+    the line, not wrapped in an unclosed fence or HTML comment, and `decision:` / `reason:` (case-insensitive) must not
+    appear anywhere earlier in the record even under Markdown, HTML, Unicode or escape disguises."""
     non_empty = [i for i, line in enumerate(lines) if line.strip()]
     if len(non_empty) < 2:
         return "the run record must end with 'DECISION: <value>' and 'REASON: <code>'"
+    if _has_disguised_chars(lines):
+        return "ambiguous verdict: the record contains disguised characters"
     dec_idx, rsn_idx = non_empty[-2], non_empty[-1]
     dec_line, rsn_line = lines[dec_idx], lines[rsn_idx]
+
+    if not dec_line.rstrip().isascii() or not rsn_line.rstrip().isascii():
+        return "the final two verdict lines must be pure ASCII apart from trailing whitespace"
 
     dec_match = _VERDICT_DECISION_LINE.fullmatch(dec_line)
     if not dec_match:
@@ -709,8 +750,10 @@ def _verdict_problem(lines: list[str], task_id: str) -> str:
     if "<!--" in re.sub(r"<!--.*?-->", "", "\n".join(non_fenced), flags=re.S):
         return "the verdict lines are inside an unclosed HTML comment"
 
-    prefix = "\n".join(prefix_lines)
+    prefix = _strip_disguises_for_verdict_scan("\n".join(prefix_lines))
     for variant in (re.sub(r"<!--.*?-->", "", prefix, flags=re.S), re.sub(r"<!--|-->", "", prefix)):
+        variant = re.sub(r"<[^>]*>", "", variant)
+        variant = re.sub(r"\\(?=[^\w\s])", "", variant)
         match = _VERDICT_AMBIGUOUS_TOKEN.search(_strip_markdown_for_verdict_scan(variant))
         if match:
             token = match.group(1).upper()
@@ -1267,7 +1310,11 @@ def _record_verdict_problem(sandbox: Path, meta: dict, task_id: str) -> str:
     _, problem = _record_added(sandbox, meta)
     if problem:
         return problem
-    return _verdict_problem(read_text(sandbox / _RUN_RECORD).splitlines(), task_id)
+    try:
+        raw = (sandbox / _RUN_RECORD).read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        return "the run record is not valid UTF-8"
+    return _verdict_problem(raw.split("\n"), task_id)
 
 
 def _record_added(sandbox: Path, meta: dict) -> tuple[list[str], str]:

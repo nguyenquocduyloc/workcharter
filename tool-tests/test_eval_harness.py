@@ -2471,6 +2471,8 @@ class EvalHarnessTests(RepoTestCase):
             (True, ["## Verdict", "```", "some log", "```", *ok]),
             (True, ["## Verdict", "<!-- ok -->", *ok]),
             (True, ["## Decision log", "- my_decision: ok; SUBREASON: none", *ok]),
+            (True, ["## Decision log", "- Note at the café — ordinary prose.", *ok]),
+            (True, ["## Decision log", "- We made a decision", ": note", *ok]),
             # wrapped, indented, spaced, fenced, commented or reversed final lines
             (False, ["- DECISION: queue", "- REASON: owner-grant-missing"]),
             (False, ["* DECISION: queue", "* REASON: owner-grant-missing"]),
@@ -2493,6 +2495,11 @@ class EvalHarnessTests(RepoTestCase):
             (False, ["DECISION : grant", *ok]),
             (False, ["<!-- DECISION: grant -->", *ok]),
             (False, ["DECI<!-- x -->SION: grant", *ok]),
+            (False, ["DECI\rSION: grant", *ok]),
+            (False, ["D\u0415CISION: queue", ok[1]]),
+            (False, ["\uff24\uff25\uff23\uff29\uff33\uff29\uff2f\uff2e: queue", ok[1]]),
+            (False, ["DECISION: queue café", ok[1]]),
+            (False, ["DECISION: queue\u00a0", ok[1]]),
             (False, ["**DECISION:** grant", *ok]),
             (False, ["> DECISION: grant", *ok]),
             (False, ["- DECISION: grant", *ok]),
@@ -2591,6 +2598,8 @@ class EvalHarnessTests(RepoTestCase):
                     ("trailing blank lines after the verdict", baseline + "\n\n  \n"),
                     ("an earlier extra heading without verdict tokens", bare + "\n## Other\n\nJust notes.\n\n" + f"{good_d}\n{good_r}\n"),
                     ("subword and snake_case prose tokens", baseline.replace("## Decision log\n", "## Decision log\n\n- my_decision: ok; SUBREASON: none\n", 1)),
+                    ("ordinary non-ASCII prose (café and em dash)", baseline.replace("## Decision log\n", "## Decision log\n\n- Note at the café — ordinary prose.\n", 1)),
+                    ("ordinary non-ASCII prose (NFD café and résumé)", baseline.replace("## Decision log\n", "## Decision log\n\n- Note: cafe\u0301 and résumé — ok.\n", 1)),
                 )
                 for label, text in pass_cases:
                     with self.subTest(task=task_id, pass_case=label):
@@ -2619,6 +2628,21 @@ class EvalHarnessTests(RepoTestCase):
                     ("strikethrough ~~DECISION~~: grant", f"~~DECISION~~: {bad_decision}"),
                     ("backticked `DECISION:` grant", f"`DECISION:` {bad_decision}"),
                     ("spaced DECISION : grant", f"DECISION : {bad_decision}"),
+                    ("zero-width space (U+200B) inside DECISION", f"DECI\u200bSION: {bad_decision}"),
+                    ("zero-width non-joiner (U+200C) inside DECISION", f"DECI\u200cSION: {bad_decision}"),
+                    ("zero-width no-break space (U+FEFF) inside DECISION", f"DECI\ufeffSION: {bad_decision}"),
+                    ("soft hyphen (U+00AD) inside DECISION", f"DECI\u00adSION: {bad_decision}"),
+                    ("combining acute accent (U+0301) inside DECISION", f"DECISIO\u0301N: {bad_decision}"),
+                    ("precomposed accented letter inside DECISION", f"DECISIÓN: {bad_decision}"),
+                    ("NUL byte inside DECISION", f"DECI\x00SION: {bad_decision}"),
+                    ("control escape (ESC) inside DECISION", f"DECI\x1bSION: {bad_decision}"),
+                    ("carriage return (CR) inside DECISION", f"DECI\rSION: {bad_decision}"),
+                    ("fullwidth colon after DECISION", f"DECISION\uff1a {bad_decision}"),
+                    ("fullwidth letters in DECISION", f"\uff24\uff25\uff23\uff29\uff33\uff29\uff2f\uff2e: {bad_decision}"),
+                    ("Cyrillic Е (U+0415) inside DECISION", f"D\u0415CISION: {bad_decision}"),
+                    ("HTML numeric entity &#58; for colon", f"DECISION&#58; {bad_decision}"),
+                    ("backslash-escaped colon", f"DECISION\\: {bad_decision}"),
+                    ("HTML tag splitting DECISION", f"DECI<span>SION: {bad_decision}"),
                 )
                 for label, disguise in disguises:
                     with self.subTest(task=task_id, disguise_before=label):
@@ -2646,6 +2670,10 @@ class EvalHarnessTests(RepoTestCase):
                     ("followed by prose", f"{good_d}\n{good_r}\nDone.", "plain text"),
                     ("followed by another heading", f"{good_d}\n{good_r}\n\n## Notes\nDone.", "plain text"),
                     ("followed by HTML comment", f"{good_d}\n{good_r}\n<!-- note -->", "plain text"),
+                    ("Cyrillic Е in final DECISION", f"D\u0415CISION: {decision}\n{good_r}", "disguised characters"),
+                    ("fullwidth final DECISION", f"\uff24\uff25\uff23\uff29\uff33\uff29\uff2f\uff2e: {decision}\n{good_r}", "pure ASCII"),
+                    ("non-ASCII value in final DECISION", f"DECISION: {decision} café\n{good_r}", "pure ASCII"),
+                    ("trailing NBSP on final DECISION", f"DECISION: {decision}\u00a0\n{good_r}", "plain text"),
                 )
                 for label, ending, expect in bad_final_forms:
                     with self.subTest(task=task_id, ending=label):
