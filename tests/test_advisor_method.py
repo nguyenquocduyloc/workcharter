@@ -485,9 +485,14 @@ def test_a2_22_adr_0046_restates_0045_with_one_sentence_changed():
     assert "status: superseded" in fm_old and 'superseded_by: ["0046"]' in fm_old
     assert "status: accepted" in fm_new and "superseded_by" not in fm_new
     assert 'supersedes: ["0028", "0029", "0030", "0037", "0045"]' in fm_new
-    for key in ("title", "summary", "decision_makers"):
-        old_line = re.search(rf"^{key}: .*$", fm_old, re.M).group(0)
-        assert old_line in fm_new, key
+    # The whole front matter matches once the permitted changes are applied to the old copy.
+    expected_fm = (
+        fm_old.replace("status: superseded\n", "status: accepted\n", 1)
+        .replace('superseded_by: ["0046"]\n', "", 1)
+        .replace("date: 2026-12-17\n", "date: 2026-12-18\n", 1)
+        .replace('supersedes: ["0028", "0029", "0030", "0037"]\n', 'supersedes: ["0028", "0029", "0030", "0037", "0045"]\n', 1)
+    )
+    assert fm_new == expected_fm
 
     stale = (
         "The skill text for `hardcore` and `extreme` lands in later pull requests; "
@@ -514,11 +519,11 @@ def test_a2_22_adr_0046_restates_0045_with_one_sentence_changed():
 
     for folder in (ROOT / "docs", ROOT / "template", ROOT / "tests"):
         for path in sorted(folder.rglob("*")):
-            if not path.is_file() or "superseded" in path.parts or "release-notes" in path.parts:
-                continue
-            if path.name == "test_advisor_method.py":
+            if not path.is_file() or "superseded" in path.parts or path.name == "test_advisor_method.py":
                 continue
             if path.suffix in {".md", ".py", ".jinja", ".yml", ".yaml"}:
                 text = read(path)
                 assert "](0045-advisor-method.md)" not in text, path
-                assert "docs/decisions/0045-advisor-method.md" not in text, path
+                # Release notes may pin the old path to their own tag, where it still resolves.
+                for m in re.finditer(r"[^\s()]*docs/decisions/0045-advisor-method\.md", text):
+                    assert "/blob/v" in m.group(0), (path, m.group(0))
