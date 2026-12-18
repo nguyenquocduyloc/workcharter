@@ -69,4 +69,6 @@ def test_q_i1_confirm_asks_budget_and_shows_fixed_thread_cap():
     implementation = read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
     assert "- PR round budget: <confirmed value or fix-loop default>" in implementation
     assert "- Per-thread cap: <fixed value from the fix-loop rule>" in implementation
-    assert "Only the PR round budget can change at Confirm." in read(ADR)
+    adr = read(ADR)
+    assert "Of the fix-loop limits, only the PR round budget can change at Confirm." in adr
+    assert "Show the per-thread cap as fixed." in adr
