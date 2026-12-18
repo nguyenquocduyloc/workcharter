@@ -6,6 +6,8 @@ import re
 import shutil
 from pathlib import Path
 
+from _text_oracles import assert_affirmative_match, flat
+
 ROOT = Path(__file__).resolve().parents[1]
 ADR_0047 = ROOT / "docs/decisions/0047-review-method.md"
 ADR_README = ROOT / "docs/decisions/README.md"
@@ -33,12 +35,11 @@ def read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def flat(text: str) -> str:
-    return " ".join(text.split())
-
-
 def _numbered_steps(text: str) -> dict[str, str]:
     found = re.findall(r"(?ms)^(\d+)\. (.*?)(?=^\d+\. |^## |\Z)", text)
+    numbers = [num for num, _ in found]
+    expected = [str(i) for i in range(1, len(found) + 1)]
+    assert numbers == expected, f"non-contiguous or duplicate step numbers: {numbers}"
     return {num: flat(body) for num, body in found}
 
 
@@ -231,12 +232,6 @@ def test_review_security_and_reviewer_brief_wire_lenses_and_evidence_bar():
     # Round 3 Finding 2: pin every operative check inside reviewer-brief ## What to check
     raw_brief = read(REVIEWER_BRIEF)
     what_to_check_raw = raw_brief.split("## What to check\n", 1)[1].split("\n## ", 1)[0].split("\n[TIER 2 ONLY:", 1)[0]
-    what_to_check = flat(what_to_check_raw)
-    ln_wtc = "\n".join(" ".join(line.split()) for line in what_to_check_raw.splitlines())
-    _neg_prefix_re = re.compile(
-        r"^\s*(?:[-*]|\d+\.)?\s*(?:skip\b(?:\s+and\b|\s+this\b|\s*:)?|do\s+not\b|don't\b|never\b|omit\b|ignore\b|avoid\b|need\s+not\b|may\s+skip\b|stop\s+following\b)",
-        re.I,
-    )
     for pat in (
         r"Read the brief first, then the diff, not the builder's summary\. Run the project's checks and tests yourself",
         r"Record evidence for each criterion: a command and its output, or a file path",
@@ -250,14 +245,7 @@ def test_review_security_and_reviewer_brief_wire_lenses_and_evidence_bar():
         r"an unresolved credible safety or data-loss concern is never retracted or downgraded and still holds approval",
         r"Report gaps that affect correctness, a rule or security; skip style\. Rank each finding and give the verdict by \"Severity and verdict\" in `agents/skills/orchestrate-work/references/briefs\.md`",
     ):
-        assert re.search(pat, what_to_check, re.I), pat
-        lm = re.search(pat.replace(" ", r"\s+"), ln_wtc, re.I)
-        if lm is not None:
-            line_start = ln_wtc.rfind("\n", 0, lm.start()) + 1
-            dot_pos = ln_wtc.rfind(". ", line_start, lm.start())
-            sent_start = dot_pos + 2 if dot_pos >= line_start else line_start
-            seg = ln_wtc[sent_start : lm.start()]
-            assert not _neg_prefix_re.match(seg), f"negated prefix {seg!r} before {pat!r}"
+        assert_affirmative_match(what_to_check_raw, pat)
 
     # CB-15: fresh reader reading reviewer-brief.md + review-tiers.md can resolve tier roles, lenses, and methods
     review_tiers = flat(read(ROOT / "template/agents/skills/orchestrate-work/references/review-tiers.md"))

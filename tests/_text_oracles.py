@@ -1,0 +1,40 @@
+"""Shared text-normalization and affirmative-oracle helpers for skill and rule tests."""
+
+import re
+
+SENTENCE_NEGATION_RE = re.compile(
+    r"^\s*(?:[-*]|\d+\.)?\s*(?:skip\b(?:\s+and\b|\s+this\b|\s*:)?|do\s+not\b|don't\b|never\b|omit\b|ignore\b|avoid\b|need\s+not\b|may\s+skip\b|stop\s+following\b)",
+    re.I,
+)
+
+
+def flat(text: str) -> str:
+    """Collapse arbitrary whitespace runs to single spaces."""
+    return " ".join(text.split())
+
+
+def _line_norm(text: str) -> str:
+    return "\n".join(" ".join(line.split()) for line in text.splitlines())
+
+
+def assert_not_negated(raw_text: str, pattern: str) -> None:
+    """Fail if the sentence or line containing `pattern` begins with a negation prefix."""
+    ln_text = _line_norm(raw_text)
+    m = re.search(pattern.replace(" ", r"\s+"), ln_text, re.I)
+    if m is None:
+        return
+    line_start = ln_text.rfind("\n", 0, m.start()) + 1
+    dot_pos = ln_text.rfind(". ", line_start, m.start())
+    sent_start = dot_pos + 2 if dot_pos >= line_start else line_start
+    seg = ln_text[sent_start : m.start()]
+    assert not SENTENCE_NEGATION_RE.match(seg), (
+        f"pattern {pattern!r} matched inside negated sentence prefix {seg!r}"
+    )
+
+
+def assert_affirmative_match(raw_text: str, pattern: str) -> None:
+    """Assert `pattern` matches whitespace-normalized `raw_text` and is not sentence-negated."""
+    flattened = flat(raw_text)
+    m = re.search(pattern, flattened, re.I)
+    assert m is not None, pattern
+    assert_not_negated(raw_text, pattern)
