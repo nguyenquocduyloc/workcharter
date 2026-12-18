@@ -10,9 +10,9 @@ decision_makers: human
 
 ## Context
 
-A single flat "at most 6 fix loops" cap ([ADR 0043](0043-merge-gate-and-governance.md)) treats every post-review round alike and counts poorly across sequential reviewers, test passes, and batched fixes. Recent runs on complex pull requests spent double-digit fix rounds chasing oscillating grader findings while leaving finished features unmerged, or compounding new regressions inside fix patches before escalating.
+A single flat six-round PR cap ([ADR 0043](0043-merge-gate-and-governance.md)) treats every post-review round alike and counts poorly across sequential reviewers, test passes, and batched fixes. Recent runs on complex pull requests spent double-digit fix rounds chasing oscillating grader findings while leaving finished features unmerged, or compounding new regressions inside fix patches before escalating.
 
-Empirical repair-loop studies point in the same direction: multi-turn repair saturates quickly and mostly resolves within the first 3–4 rounds (Kiecker et al., `arXiv:2607.05197`, 2026 preprint), while unconstrained iterative fixing introduces net regressions alongside partial fixes (Wang-Lin et al., `arXiv:2609.10123`, 2026 preprint), and grader/validator loops require checking the threat model and specification contract before tuning tests or heuristics (Anthropic Engineering, Jan 2026; local evidence summary in the [evidence note](https://github.com/nguyenquocduyloc/workcharter/blob/47e566506f551c23ce63babceba261480391c/work/research/2026-12-18-review-pipeline-evidence.md)). At the same time, [ADR 0044](superseded/0044-asking-and-authority.md) tied the `grant-authority` fix-round reserve literally to the number `6` (`past the orchestrator's usual limit of 6 fix loops`), creating a direct boundary conflict once the default pull-request budget moves to `4`.
+Empirical repair-loop studies point in the same direction: multi-turn repair saturates quickly and mostly resolves within the first 3–4 rounds (Kiecker et al., `arXiv:2607.05197`, 2026 preprint), while unconstrained iterative fixing introduces net regressions alongside partial fixes (Wang-Lin et al., `arXiv:2609.10123`, 2026 preprint), and grader/validator loops require checking the threat model and specification contract before tuning tests or heuristics (Anthropic Engineering, Jan 2026; local evidence summary in the [evidence note](https://github.com/nguyenquocduyloc/workcharter/blob/47e566506f551c23ce63babceba261480391c/work/research/2026-12-18-review-pipeline-evidence.md)). At the same time, [ADR 0044](superseded/0044-asking-and-authority.md) tied the `grant-authority` fix-round reserve literally to the previous six-round threshold, creating a direct boundary conflict once the default pull-request budget moves to `4`.
 
 ## Decision
 
@@ -41,14 +41,14 @@ Empirical repair-loop studies point in the same direction: multi-turn repair sat
 - **Resetting counts per reviewer or per lens:** lets sequential review passes disguise a 10+ round loop across handoffs.
 - **Per-lens loop budgets or always splitting vs. always escalating to the owner:** splits a convergent slice cleanly where one exists, while stopping open-ended contract questions and unsafe partial splits that fail their own gate (Wang-Lin et al., `arXiv:2609.10123`, 2026 preprint).
 - **Running the fixability check only at cap:** misses grader/validator spec mismatches until two rounds have already been wasted.
-- **Keeping the `grant-authority` reserve tied to "past 6" or dropping the reserve:** leaving "past 6" creates an unowned gap between default budget `4` and `6`; dropping the reserve removes a bounded Confirm/grill escape hatch for legitimate multi-thread non-safety work.
+- **Keeping the `grant-authority` reserve tied to the old threshold or dropping the reserve:** leaving the reserve tied to the old threshold creates an unowned gap above the default `4`-round PR budget; dropping the reserve removes a bounded Confirm/grill escape hatch for legitimate multi-thread non-safety work.
 
 ## Consequences
 
 - Functional pull requests finish and land without stalling behind one stubborn grader or edge-case thread, provided any split slice independently passes its gate.
 - Disputed majors get one bounded blind adjudication pass before troubling the human, while single-model projects still have a crisp higher-effort/method-switch path without cross-vendor dependencies.
 - Reviewer prompts and `review.md` carry slightly more structured metadata (thread tag, thread id, introduction round), offset by ending runaway fix loops at round 3 per thread or round 4 per pull request by default.
-- [ADR 0044](superseded/0044-asking-and-authority.md) is restated whole in [ADR 0049](0049-asking-and-authority.md) to point the reserve at this record; [ADR 0043](0043-merge-gate-and-governance.md) retains its historical "Six fix loops" line until restated in its own follow-up PR and remains allowlisted in `tests/test_retired_terms.py`.
+- [ADR 0044](superseded/0044-asking-and-authority.md) is restated whole in [ADR 0049](0049-asking-and-authority.md) to point the reserve at this record; [ADR 0043](0043-merge-gate-and-governance.md) retains its historical flat-cap wording until restated in its own follow-up PR and remains allowlisted in `tests/test_retired_terms.py`.
 
 ## Where it runs
 

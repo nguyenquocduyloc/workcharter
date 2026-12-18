@@ -11,7 +11,7 @@ supersedes: ["0016", "0023", "0028", "0029", "0036", "0041", "0042", "0044"]
 
 ## What changed and why
 
-ADR 0044 stated that the grant holder draws a `grant-authority` reserve of extra fix rounds "past the orchestrator's usual limit of 6 fix loops". [ADR 0048](0048-fix-loops.md) replaces the flat 6-loop rule with finding-thread caps, early stop, and a default pull-request budget of 4 rounds (settable by the owner at Confirm). This restatement updates the reserve sentence so it draws past the PR budget in force (set at Confirm, default 4), one round at a time, usable only for non-safety findings and never past the per-thread cap (`3`) or the grader sub-cap (`2`). Everything else from ADR 0044 stands unchanged and is restated here whole per ADR 0031.
+ADR 0044 tied the `grant-authority` reserve of extra fix rounds literally to the orchestrator's previous fixed six-round threshold. [ADR 0048](0048-fix-loops.md) replaces that flat rule with finding-thread caps, early stop, and a default pull-request budget of 4 rounds (settable by the owner at Confirm). This restatement updates the reserve sentence so it draws past the PR budget in force (set at Confirm, default 4), one round at a time, usable only for non-safety findings and never past the per-thread cap (`3`) or the grader sub-cap (`2`). Everything else from ADR 0044 stands unchanged and is restated here whole per ADR 0031.
 
 ## Context
 
