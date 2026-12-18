@@ -7,13 +7,11 @@ owner_role: advisor
 ---
 # agents/
 
-The harness that tells any AI agent how to work in this repo. It is plain Markdown, so agents built on Claude, OpenCode, Codex or anything else can follow it.
-
 | Folder | What it is |
 |---|---|
-| `roles/` | One folder per role with its charter `ROLE.md`: mission, what it reads, which skills it uses, which item files it writes, what it must never do |
-| `protocols/` | The rules between roles: the work-item lifecycle and its machine record, escalation and grants, definition of done, review, parallel work |
-| `skills/` | Every skill, one folder each, in the open Agent Skills format (`SKILL.md` per folder). A charter's `skills:` lists the ones its role uses |
+| `roles/` | Role charters (`ROLE.md`) |
+| `protocols/` | Lifecycle, escalation, review and parallel work |
+| `skills/` | Open Agent Skills, one `SKILL.md` per skill |
 | `adapters/` | Config for generating Claude Code files from the above |
 | `ROSTER.md` | Generated table of roles, the skills each uses and what each owns |
 | `models.md` | The default model, effort and start method for each agent slot, by capability. A personal `~/.agents/models.md` overrides it |
@@ -21,9 +19,9 @@ The harness that tells any AI agent how to work in this repo. It is plain Markdo
 
 ## Roles and sessions
 
-Four roles in a chain of command: owner, advisor, orchestrator, then builder and reviewer. The owner approves the shared understanding of the work; agents implement and review, and merge as the project's merge policy allows. The advisor shapes that understanding with the owner and owns decisions and this harness; the orchestrator briefs, dispatches, keeps the docs true and merges; the builder implements and never merges; the reviewer verifies independently and applies the security lens.
+Chain of command: owner, advisor, orchestrator, then builder and reviewer. The owner confirms the work. The charters assign the duties and the merge policy governs merges.
 
-A role runs as a hat by default: the session that holds the item reads the charter and acts as that role. Review needs a fresh session (a new session with no memory of the build): the reviewer never runs in the session that built the item, and at Tier 2 uses the strongest review model available (at least the builder's; a different vendor is optional) (`skills/orchestrate-work/references/review-tiers.md`). A role that needs its own context window, such as a builder in a worktree, may run isolated; that is a choice of the session, not a status change. Research is a skill (`research-question`), not a role.
+The session holding an item follows its role charter. Use an isolated session when needed. Above Tier 0, review uses a fresh session (a new session with no memory of the build). Model and evidence requirements are in `skills/orchestrate-work/references/review-tiers.md`.
 
 ## Dispatch table
 
@@ -32,8 +30,8 @@ The orchestrator routes items on `work/ACTIVE.md` by status. `tools/transition.p
 | Status | Meaning | Default next owner |
 |---|---|---|
 | `todo` | Waiting to be built | orchestrator |
-| `doing` | Being built. Before moving to `review`, the builder updates any `docs/` files needed for its change on the branch and writes `Docs to update:` in the pull request description. | builder |
-| `review` | Built, awaiting verification. Check `Docs to update:` and the docs on the branch. | reviewer |
+| `doing` | Builder writes item-specific docs on the branch and records `Docs to update:`. | builder |
+| `review` | Orchestrator lands its edits before pinning the head. Reviewer verifies `Docs to update:` and the branch. | reviewer |
 | `done` | Reviewed and accepted | orchestrator |
 | `canceled` | Dropped | orchestrator |
 | `blocked` | Waiting on something | orchestrator |

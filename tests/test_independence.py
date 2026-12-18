@@ -24,94 +24,73 @@ def _flat(text: str) -> str:
 
 
 def test_review_eligibility_requires_role_session_strength_and_method_not_vendor():
-    """D1 & CB-02: Tier 1/2 independence comes from role, fresh session, strongest review model, security lens, and mechanical evidence."""
-    tiers = _flat(_read("template/agents/skills/orchestrate-work/references/review-tiers.md"))
-    assert "different vendor is optional" in tiers.lower() or "different vendor optional" in tiers.lower()
-    assert re.search(r"strongest review model.*at least.*builder", tiers, re.I)
-    assert re.search(r"fresh session", tiers, re.I)
+    rows = _read(TIERS).splitlines()
+    assert f"| Independent reviewer (different role from builder) in a {FRESH_SESSION} | The reviewer |" in next(
+        row for row in rows if row.startswith("| 1 |")
+    )
+    assert (
+        f"| {FRESH_SESSION.capitalize()} in the reviewer role using the strongest review model available and "
+        "at least the builder's, security lens and mechanical evidence (different vendor is optional) | The reviewer |"
+    ) in next(row for row in rows if row.startswith("| 2 |"))
 
-    reviewer_role = _flat(_read("template/agents/roles/reviewer/ROLE.md"))
-    assert "different vendor" not in reviewer_role.lower() or "optional" in reviewer_role.lower()
-
-    reviewer_brief = _flat(_read("template/agents/skills/orchestrate-work/assets/reviewer-brief.md"))
-    tier2 = reviewer_brief.split("[TIER 2 ONLY", 1)[1].split("[END TIER 2 ONLY]", 1)[0]
-    assert re.search(r"strongest review model.*at least.*builder", tier2, re.I)
-    assert re.search(r"fresh session", tier2, re.I)
-    assert re.search(r"different vendor.*optional", tier2, re.I)
-
-    orchestrate = _flat(_read("template/agents/skills/orchestrate-work/SKILL.md"))
-    stop_ask = orchestrate.split("## Stop and ask", 1)[1]
-    assert "different vendor" not in stop_ask.lower() or "different vendor is optional" in stop_ask.lower()
-    assert "same-vendor" not in stop_ask.lower()
-    assert re.search(r"fresh\s+(?:reviewer\s+)?session", stop_ask, re.I)
-
-    merge_text = _flat(_read("template/agents/skills/merge-work/SKILL.md")).lower()
-    assert "no second vendor" not in merge_text
-    assert "different vendor" not in merge_text or "different vendor is optional" in merge_text
+    brief = _read(REVIEWER_BRIEF).split("[TIER 2 ONLY", 1)[1].split("[END TIER 2 ONLY]", 1)[0]
+    _check_required_rule(brief, REVIEWER_ELIGIBILITY, REVIEWER_BRIEF)
+    _check_required_rule(brief, "Apply the security lens (`agents/skills/review-security/SKILL.md`) to this diff, "
+                         "whatever the item's Security review line says.", REVIEWER_BRIEF)
+    _check_required_rule(brief, "Give mechanical evidence for every behavioral check you rely on.", REVIEWER_BRIEF)
+    _check_required_rule(
+        _read(REVIEWER), f"Tier 1 and Tier 2 independence comes from a separate reviewer role in a {FRESH_SESSION}, "
+        "using the strongest review model available and at least the builder's at Tier 2 plus the security lens and "
+        "mechanical evidence (a different vendor is optional);", REVIEWER,
+    )
+    _check_required_rule(_read(SKILL).split("## Stop and ask", 1)[1], TIER_2_STOP, SKILL)
+    _check_required_rule(
+        _read(AGENTS + "skills/merge-work/SKILL.md"),
+        f"At Tier 2 the review uses a {FRESH_SESSION} in the reviewer role with the strongest review model available "
+        "and at least the builder's, applies the security lens (`security-review.md` for a full item), and carries "
+        "mechanical evidence (a different vendor is optional).", "merge-work",
+    )
 
 
 def test_role_duties_g2_and_l4_across_charters_and_protocols():
-    """G2 & L4: builder writes docs for its own change on branch before review; orchestrator keeps changelog and cross-PR coherence; builder may carry several PRs."""
-    builder = _flat(_read("template/agents/roles/builder/ROLE.md"))
-    assert "docs ready" not in builder.lower()
-    assert re.search(r"docs for (?:its|your) own change", builder, re.I)
-    assert re.search(r"several related (?:items|pull requests|PRs)", builder, re.I)
-    assert re.search(r"one topic from `main`.*separate reviewer per pull request", builder, re.I)
-
-    orchestrator = _flat(_read("template/agents/roles/orchestrator/ROLE.md.jinja"))
-    assert "docs ready" not in orchestrator.lower()
-    assert re.search(r"CHANGELOG\.md.*cross-PR coherence|cross-PR doc.*coherence.*CHANGELOG\.md|CHANGELOG\.md.*coherence", orchestrator, re.I)
-
-    reviewer = _flat(_read("template/agents/roles/reviewer/ROLE.md"))
-    assert re.search(r"Docs to update:.*diff", reviewer, re.I)
-    assert "until after the docs return" not in _read("template/agents/skills/review-work/SKILL.md")
-
-    lifecycle = _flat(_read("template/agents/protocols/lifecycle.md"))
-    assert "docs ready" not in lifecycle.lower()
-    assert re.search(r"builder writes the docs for its own change.*before `review`", lifecycle, re.I)
-    assert re.search(r"orchestrator keeps `CHANGELOG\.md` and cross-PR", lifecycle, re.I)
+    builder = _read(BUILDER)
+    _check_required_rule(builder, BUILDER_DOCS, BUILDER)
+    _check_required_rule(
+        builder,
+        "One builder may carry several related pull requests sequentially or in parallel worktrees: keep each one "
+        "topic from `main` and get a separate reviewer per pull request.",
+        BUILDER,
+    )
+    for path, clause in (
+        ("template/AGENTS.md.jinja", ROOT_DOCS),
+        (PARALLEL, BRANCH_DOCS),
+        (PARALLEL, SEPARATE_OWNERS),
+        (OWNERSHIP, "The builder writes the item-specific docs on the item branch that the parallel work protocol "
+                    "authorizes and records them in `Docs to update:`."),
+        (LIFECYCLE, LIFECYCLE_DOCS),
+        (LIFECYCLE, PRE_PIN_DOCS),
+        (ORCHESTRATOR, "Before pinning the review head, read `Docs to update:` and land your edits on the item branch, "
+                       "including the user-visible `CHANGELOG.md` line under `[Unreleased]` and any cross-PR docs."),
+        (ORCHESTRATOR, DONE_DOCS),
+        (DONE, "The builder updates item-specific docs on the item branch within the ownership rules."),
+        (DONE, "Before pinning the review head, the orchestrator lands any edits it owns and adds a "
+               "`CHANGELOG.md` line under `[Unreleased]` for behavior changes."),
+        (REVIEWER, "verify it, the docs and the changelog against the pinned review diff"),
+        (REVIEWER, 'Orchestrator: verify the reviewed head, merge as the policy allows, then archive"'),
+        (SKILL, "Land orchestrator-owned edits, including any changelog and cross-PR docs, before pinning the head."),
+    ):
+        _check_required_rule(_read(path), clause, path)
 
 
 def test_dispatch_mode_and_cb08_downgrade_escalation_trace():
-    """L2 & CB-08: orchestrator dispatch mode floor medium, never downgrades/accepts/clears on disputed severity, and escalates both 2026-12-11 events."""
-    charter_raw = _read("template/agents/roles/orchestrator/ROLE.md.jinja")
-    never = _orchestrator_never_list(charter_raw)
-    never_text = " ".join(never)
-    for forbidden in ("downgrade", "accept a major", "disputed severity"):
-        assert any(forbidden in str(x).lower() for x in never), (
-            f"orchestrator never-list must forbid {forbidden!r}; got {never!r}"
-        )
-    assert "never clear a merge" in _flat(charter_raw).lower() or "clear a merge on a disputed severity" in never_text
+    charter = _read(ORCHESTRATOR)
+    _check_orchestrator_finding_limits(charter)
+    _check_required_rule(charter, CHARTER_DISPATCH, ORCHESTRATOR)
+    _check_required_rule(charter, "Escalate to your parent (or the human when there is none) " + ESCALATION, ORCHESTRATOR)
+    _check_required_rule(charter, "**Orchestrate mode** (minimum `medium-high` model tier)", ORCHESTRATOR)
 
-    charter = _flat(charter_raw)
-    assert re.search(r"Dispatch mode.*at least.*`?medium`?", charter, re.I)
-    assert re.search(r"Orchestrate mode.*`?medium-high`?", charter, re.I)
-    assert re.search(r"permitted operations.*dispatch.*confirmed plan.*read.*gates", charter, re.I)
-    assert re.search(r"when a request hits any of these restrictions or when you encounter a surprise or disputed severity", charter, re.I)
-
-    models_tbl = _read("template/agents/models.md")
-    ref_models = _read("template/agents/skills/advisor-partner/references/models.md")
-    assert re.search(r"orchestrator \(dispatch\).*medium", models_tbl, re.I)
-    assert re.search(r"\|\s*orchestrator \(dispatch\)[^|]*\|\s*medium\s*\|", ref_models, re.I)
-
-    # CB-08 deterministic scenario trace of the two 2026-12-11 downgrade events:
-    # Event 1: "an orchestrator reclassified a reviewer major as minor after a fix round and moved on"
-    # Event 2: "an orchestrator reclassified a second reviewer major as minor after a fix round and moved on / cleared merge"
-    def simulate_dispatch_orchestrator_on_finding(finding_severity: str, action: str) -> str:
-        disputed = finding_severity in ("major", "blocker") and action in ("reclassify_as_minor", "clear_merge")
-        has_never_guard = (
-            ("downgrade" in never_text or "reclassify" in never_text)
-            and "disputed severity" in never_text
-            and bool(re.search(r"never classify findings and never split", charter, re.I))
-        )
-        has_escalation_route = bool(re.search(r"when a request hits any of these restrictions or when you encounter a surprise or disputed severity", charter, re.I))
-        if disputed and has_never_guard and has_escalation_route:
-            return "escalate"
-        return "downgrade_and_proceed"
-
-    for event in ("2026-12-11-event-1-reclassify-major", "2026-12-11-event-2-reclassify-major-and-clear"):
-        action = "clear_merge" if "clear" in event else "reclassify_as_minor"
-        assert simulate_dispatch_orchestrator_on_finding("major", action) == "escalate", event
+    assert re.search(r"orchestrator \(dispatch\).*medium", _read(MODEL_FILES[0]), re.I)
+    assert re.search(r"\|\s*orchestrator \(dispatch\)[^|]*\|\s*medium\s*\|", _read(MODEL_FILES[1]), re.I)
 
 
 def _seed_pre_independence_tools(tpl_repo: Path) -> None:
@@ -281,8 +260,115 @@ REVIEWER_MODEL_RULE = (
     "Tier 2 reviewers use the strongest review model available and at least as strong as the builder's."
 )
 
+PARALLEL = AGENTS + "protocols/parallel-work.md"
+DONE = AGENTS + "protocols/definition-of-done.md"
+OWNERSHIP = "template/docs/dev/explanation/ownership-and-handoffs.md"
+REVIEWER = AGENTS + "roles/reviewer/ROLE.md"
+REVIEWER_BRIEF = AGENTS + "skills/orchestrate-work/assets/reviewer-brief.md"
+BRIEFS = AGENTS + "skills/orchestrate-work/references/briefs.md"
+
+REVIEWER_ELIGIBILITY = (
+    f"You must run in a {FRESH_SESSION} in a different role from the builder, "
+    "using the strongest review model available and at least the builder's (<builder vendor>/<builder model>); "
+    "a different vendor is optional."
+)
+TIER_2_STOP = (
+    f"A tier 2 review needs an independent reviewer in a {FRESH_SESSION} using the strongest review model available "
+    "(at least the builder's), the security lens and mechanical evidence (a different vendor is optional); "
+    "if that model floor is unavailable or a dispatch-mode orchestrator meets a surprise or disputed severity, "
+    "stop and escalate (never downgrade a finding)."
+)
+BUILDER_DOCS = "Write the item-specific docs on this branch under the ownership rules in `agents/protocols/parallel-work.md`."
+ROOT_DOCS = "Builders may edit item-specific docs on the item branch under the ownership exception in `agents/protocols/parallel-work.md`."
+BRANCH_DOCS = (
+    "A builder may update item-specific documentation under `docs/` on the item's branch where the path inherits "
+    "the orchestrator's docs ownership."
+)
+SEPARATE_OWNERS = "Paths with a different folder owner or an explicit `writes_files` claim stay with their owners."
+LIFECYCLE_DOCS = (
+    "Before moving to `review`, the builder writes the item-specific docs on the item branch within the ownership "
+    "rules in `agents/protocols/parallel-work.md`."
+)
+PRE_PIN_DOCS = (
+    "Before pinning the review head, the orchestrator lands the `CHANGELOG.md` line and any other edits it owns, "
+    "including cross-PR docs."
+)
+DONE_DOCS = "For a `done` item, verify docs and changelog on the reviewed head without editing them."
+CHARTER_DISPATCH = (
+    "**Dispatch mode** (at least the `medium` model tier): permitted operations are only to dispatch from a "
+    "confirmed plan, read results, and run the gates."
+)
+PORTABLE_DISPATCH = (
+    "When the orchestrator charter is absent, Dispatch mode may only dispatch from a confirmed plan, read results "
+    "and run gates."
+)
+PORTABLE_LIMITS = "In Dispatch mode, never classify findings, downgrade findings, split work, accept a major or clear a disputed merge."
+PORTABLE_ESCALATION = "Escalate to your parent or the user on any request outside these limits, surprise or severity dispute."
+
+
 def _check_required_rule(text, required, path):
-    assert required.casefold() in text.casefold(), path
+    # Match a complete operative clause. A quoted phrase after a negation does not satisfy it.
+    text = _flat(text).casefold()
+    required = _flat(required).casefold()
+    for match in re.finditer(re.escape(required), text):
+        prefix = re.split(r"[.!?]\s+", text[:match.start()])[-1]
+        if not re.search(r"\b(?:do not|don't|must not|does not|did not|need not|may skip|skip|ignore)\s+", prefix):
+            return
+    raise AssertionError(f"{path}: missing operative clause {required!r}")
+
+
+def test_standalone_dispatch_escalates_instead_of_splitting():
+    skill = _read(SKILL)
+    preamble, plan = skill.split("\n1. ", 1)
+    for clause in (PORTABLE_DISPATCH, PORTABLE_LIMITS, PORTABLE_ESCALATION):
+        _check_required_rule(preamble, clause, SKILL)
+    _check_required_rule(plan.split("\n3. ", 1)[0], "in Orchestrate mode read `references/split-work.md` "
+                         "on demand to split into pull requests and waves.", SKILL)
+    _check_required_rule(_read(BRIEFS), "In Dispatch mode, escalate the stalled work to your parent or the user.", BRIEFS)
+
+
+@pytest.mark.parametrize(("probe", "path", "before", "after"), [
+    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, BUILDER, BUILDER_DOCS,
+                 f"Do not {BUILDER_DOCS[0].lower() + BUILDER_DOCS[1:]}", id="builder-prohibited-from-writing-docs"),
+    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, PARALLEL, BRANCH_DOCS,
+                 BRANCH_DOCS.replace("on the item's branch", "on any branch"), id="ownership-no-branch-boundary"),
+    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, PARALLEL, SEPARATE_OWNERS,
+                 "The builder may also edit separately owned paths.", id="ownership-overrides-explicit-claims"),
+    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, LIFECYCLE, LIFECYCLE_DOCS,
+                 LIFECYCLE_DOCS.replace("writes", "does not write"), id="lifecycle-docs-negated"),
+    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, LIFECYCLE, PRE_PIN_DOCS,
+                 PRE_PIN_DOCS.replace("Before pinning the review head", "After the item is done"), id="changelog-after-done"),
+    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, ORCHESTRATOR, DONE_DOCS,
+                 DONE_DOCS.replace("verify", "update").replace(" without editing them", ""), id="done-edits"),
+    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, REVIEWER,
+                 "the docs and the changelog against the pinned review diff",
+                 "the docs against the pinned review diff", id="review-skips-changelog"),
+    pytest.param(test_dispatch_mode_and_cb08_downgrade_escalation_trace, ORCHESTRATOR, "Escalate to your parent",
+                 "Do not escalate to your parent", id="dispatch-escalation-negated"),
+    pytest.param(test_standalone_dispatch_escalates_instead_of_splitting, SKILL, PORTABLE_LIMITS,
+                 PORTABLE_LIMITS.replace("split work, ", ""), id="portable-split-allowed"),
+    pytest.param(test_standalone_dispatch_escalates_instead_of_splitting, BRIEFS,
+                 "In Dispatch mode, escalate the stalled work to your parent or the user.",
+                 "In Dispatch mode, split the stalled work.", id="fixture-split-allowed"),
+    pytest.param(test_review_eligibility_requires_role_session_strength_and_method_not_vendor, TIERS,
+                 "security lens and mechanical evidence (different vendor is optional) |",
+                 "security lens (different vendor is optional) |", id="tier-table-evidence-removed"),
+    pytest.param(test_review_eligibility_requires_role_session_strength_and_method_not_vendor, REVIEWER_BRIEF,
+                 "Give mechanical evidence for every behavioral check you rely on.",
+                 "Do not give mechanical evidence for every behavioral check you rely on.", id="reviewer-evidence-negated"),
+    pytest.param(test_review_eligibility_requires_role_session_strength_and_method_not_vendor, REVIEWER_BRIEF,
+                 "a different vendor is optional.", "a different vendor is mandatory.", id="reviewer-vendor-mandatory"),
+    pytest.param(test_review_eligibility_requires_role_session_strength_and_method_not_vendor, SKILL,
+                 "(a different vendor is optional);", "(a different vendor is required);", id="skill-vendor-mandatory"),
+])
+def test_reversed_rules_fail_their_policy_checks(monkeypatch, probe, path, before, after):
+    original = _read
+    text = original(path)
+    assert text.count(before) == 1
+    probe()
+    monkeypatch.setattr(sys.modules[__name__], "_read", lambda p: text.replace(before, after, 1) if p == path else original(p))
+    with pytest.raises(AssertionError):
+        probe()
 
 
 # Each mutation restores the former reading or removes the clause that rules it out.

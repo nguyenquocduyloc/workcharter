@@ -80,12 +80,12 @@ To change only the next step, owner or evidence without moving the status: `pyth
 
 ## Docs to update
 
-Docs change on the item's branch while it is `doing`, so code and docs are reviewed and merged together. The builder writes the docs for its own change under `docs/` on its item branch before `review` and states one line in the pull request description, every time (a light item: in its `## Docs to update` section). The brief's section holds the orchestrator's expectation; the builder's line is the claim:
+Before moving to `review`, the builder writes the item-specific docs on the item branch within the ownership rules in `agents/protocols/parallel-work.md`. The builder states one line in the pull request description every time (a light item: in its `## Docs to update` section). The brief's section holds the orchestrator's expectation; the builder's line is the claim:
 
 - `Docs to update: none, behavior unchanged.` when no behavior changed and no doc describes what you touched (for each changed path, `git grep -n -F "<path>" -- docs` finds nothing);
 - otherwise `Docs to update: <the docs updated on this branch, and any CHANGELOG.md line>`.
 
-Once code and item docs are ready, the builder moves the item directly to `review` (`python3 tools/transition.py <id> review --by builder ...`), committed and pushed with its record change; there is no intermediate handover to the orchestrator for docs. The reviewer verifies the `Docs to update:` line and the builder's docs on the branch against the diff, and sends the item back to `doing` when they are missing or wrong. The orchestrator keeps `CHANGELOG.md` and cross-PR coherence across `docs/`. There is no docs step after `done`. The tools do not read the line: a missing line costs a look at the diff, never a skipped doc. Nobody rewrites another role's line.
+Once code and item docs are ready, the builder moves the item directly to `review` (`python3 tools/transition.py <id> review --by builder ...`), committed and pushed with its record change; the builder need not wait for orchestrator edits to move the item to `review`. Before pinning the review head, the orchestrator lands the `CHANGELOG.md` line and any other edits it owns, including cross-PR docs. Route separately owned edits to their owners before pinning the head. The reviewer verifies the `Docs to update:` line, docs and changelog against that diff, and sends the item back to `doing` when they are missing or wrong. There is no docs step after `done`. The tools do not read the line: a missing line costs a look at the diff, never a skipped doc. Nobody rewrites another role's line.
 
 ## Asking another role for a change
 

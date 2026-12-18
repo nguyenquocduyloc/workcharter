@@ -74,8 +74,10 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
     (
         "mandatory-other-vendor",
         re.compile(
-            r"(?:need|needs|require|requires|required|must\s+(?:be|come)\s+from|reviewer\s+from|only\s+from)\s+"
+            r"(?:need|needs|require|requires|required|must\s+(?:be|come)\s+from|must\s+(?:use|choose|select)|reviewer\s+from|only\s+from)\s+"
             r"(?:a\s+)?(?:different|second)\s+vendor\b"
+            r"|\b(?:different|second)\s+vendor\s+(?:(?:is|becomes)\s+)?(?:mandatory|required|not\s+optional)\b"
+            r"|\b(?:different|second)\s+vendor\s+must\s+be\s+used\b"
             r"|\bof\s+the\s+same\s+vendor\b"
             r"|\bsame\s+vendor\s+at\s+tier\s+2\b"
             r"|\bno\s+second\s+vendor\b"
@@ -86,6 +88,11 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
         (
             "reviewer from a different vendor",
             "requires a second vendor",
+            "a different vendor is mandatory",
+            "a different vendor required",
+            "a second vendor is not optional",
+            "a second vendor must be used",
+            "must use a different vendor",
             "of the same vendor",
             "no second vendor available",
             "Never use a same-vendor reviewer",

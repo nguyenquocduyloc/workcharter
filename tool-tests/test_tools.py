@@ -1009,6 +1009,25 @@ class WorkLifecycleTests(RepoTestCase):
         self.ok("check", "--strict")
         h.write_text(good, encoding="utf-8")
 
+    def test_done_refuses_premature_reviewer_alias_without_changing_the_record(self) -> None:
+        item = self.setup_item("premature-reviewer-alias")
+        self.ok("transition", item, "doing", "--by", "builder", "--session", BUILD_ALIAS, "--next", "build")
+        self.ok("transition", item, "review", "--by", "builder", "--evidence", "checked", "--next", "verify")
+        self.ok("item_file", item, "review")
+        path = _lib.find_item(self.repo, item).record
+        ready = path.read_text(encoding="utf-8")
+        for alias in (BUILD_ALIAS, REVIEW_ALIAS):
+            with self.subTest(alias=alias):
+                before = _lib.set_fm_value(ready, "reviewed_session", alias)
+                path.write_text(before, encoding="utf-8")
+                out = self.fails("transition", item, "done", "--by", "reviewer", "--tier", "1")
+                self.assertIn("reviewed_session is already recorded before done", out)
+                self.assertNotIn(alias, out)
+                self.assertEqual(path.read_text(encoding="utf-8"), before)
+        path.write_text(ready, encoding="utf-8")
+        self.ok("transition", item, "done", "--by", "reviewer", "--tier", "1")
+        self.ok("check", "--strict")
+
     def test_check_validates_the_record_of_a_done_item(self) -> None:
         item = self._in_review("record-check")
         self.ok("transition", item, "done", "--next", "docs", "--by", "reviewer", "--tier", "1", "--agent", "other/model-b")
@@ -1550,7 +1569,7 @@ class DocsBeforeReviewTests(RepoTestCase):
         # orchestrator, who merges and archives
         charter = read("agents/roles/reviewer/ROLE.md")
         self.assertIn("Docs to update:", charter)
-        self.assertIn("against the diff", charter)
+        self.assertIn("verify it, the docs and the changelog against the pinned review diff", charter)
         self.assertIn("`changes requested`", charter)
         self.assertNotIn("--owner security", charter)
         self.assertNotIn("--owner orchestrator", charter)
@@ -1565,7 +1584,9 @@ class DocsBeforeReviewTests(RepoTestCase):
         self.assertIn("CHANGELOG.md", orchestrator)
         self.assertIn("cross-PR", orchestrator)
         self.assertNotIn("docs ready", orchestrator)
-        self.assertIn("A `done` item you own: update `CHANGELOG.md` and cross-PR docs if needed, merge", orchestrator)
+        self.assertIn("Before pinning the review head, read `Docs to update:` and land your edits on the item branch", orchestrator)
+        self.assertIn("For a `done` item, verify docs and changelog on the reviewed head without editing them.", orchestrator)
+        self.assertIn('Orchestrator: verify the reviewed head, merge as the policy allows, then archive', charter)
         self.assertNotIn("after `done`", orchestrator)
         builder_role = read("agents/roles/builder/ROLE.md")
         self.assertNotIn("docs ready", builder_role)

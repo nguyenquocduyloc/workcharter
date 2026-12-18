@@ -16,16 +16,16 @@ An item is done only when all of these are true. The tools check the mechanical 
 - [ ] The tests the project defines pass; new behavior has tests.
 - [ ] The record is current: status, `next_action` and `evidence` in the item's front matter, and the pull request description holds the decisions and dead ends.
 - [ ] Status changes used `transition.py --by <role>`, and `done` carries its `review_tier`; at Tier 1 and 2 `built_by` and `reviewed_by` are different roles.
-- [ ] No file was changed outside the role's ownership: a change needed elsewhere went to the owning role (`agents/protocols/lifecycle.md`).
+- [ ] Each edit follows `agents/protocols/parallel-work.md`, including the builder's item-specific branch docs exception. Changes elsewhere went to the path owner.
 - [ ] No accepted ADR was contradicted. If one had to change, a superseding ADR exists.
 - [ ] Generated files were regenerated, not hand-edited: `python3 tools/sync_indexes.py && python3 tools/sync_agents.py`.
-- [ ] The `Docs to update:` line is settled: the docs and changelog it names are on the branch, and the reviewer checked the line and them against the diff.
+- [ ] The reviewer checked `Docs to update:` and its docs and changelog against the diff on the pinned review head.
 
 The format of the line is in `agents/protocols/lifecycle.md`. A missing line is a builder miss, not a blocked item: the orchestrator reads the diff to decide what to update, before review.
 
 ## For items that change behavior, or whose builder listed docs
 
-- [ ] Affected docs are updated on the branch (by the orchestrator, or by the builder at its request, before `review`) and `CHANGELOG.md` has a line under `[Unreleased]`.
+- [ ] The builder updates item-specific docs on the item branch within the ownership rules. Before pinning the review head, the orchestrator lands any edits it owns and adds a `CHANGELOG.md` line under `[Unreleased]` for behavior changes.
 
 An item whose builder wrote `Docs to update: none, behavior unchanged.` and whose review agreed needs no docs and no changelog line: nobody changes either (`agents/protocols/lifecycle.md`). A light item's line in its `## Docs to update` section has the same effect.
 

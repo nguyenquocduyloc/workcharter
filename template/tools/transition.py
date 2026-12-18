@@ -91,6 +91,8 @@ def _apply_record(
         return text
     if target != "done":
         return text
+    if "reviewed_session" in fm:
+        raise ValueError("reviewed_session is already recorded before done")
     if not built_by:
         raise ValueError("no builder is recorded: move the item through doing with --by <builder> before reviewing it")
     if tier is not None and tier >= INDEPENDENT_TIER:
