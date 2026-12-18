@@ -35,12 +35,16 @@ def test_q_e5_confirm_lens_choices_preserve_required_lenses():
 @pytest.mark.parametrize(
     ("source", "rule"),
     [
-        ("confirm", "ask the parallelism level for independent work, including whether to run parallel per-lens reviews."),
-        ("confirm", "Follow `agents/protocols/parallel-work.md` when proposing concurrent work if that protocol is available."),
-        ("confirm", "For orchestrator model selection, a minimum of `medium` applies in the orchestrator charter's dispatch mode and a minimum of `medium-high` applies in orchestrate mode."),
+        (
+            "confirm",
+            "In Implementation, ask the parallelism level for independent work, including whether to run parallel per-lens reviews. "
+            "Follow `agents/protocols/parallel-work.md` when proposing concurrent work if that protocol is available. "
+            "For orchestrator model selection, a minimum of `medium` applies in the orchestrator charter's dispatch mode and a minimum "
+            "of `medium-high` applies in orchestrate mode. See `agents/roles/orchestrator/ROLE.md` for the charter.",
+        ),
         ("plan", "- Parallelism level: <confirmed level and whether per-lens reviews run in parallel>"),
     ],
-    ids=["parallelism", "parallel-work", "orchestrator-floor", "record-parallelism"],
+    ids=["parallelism-and-orchestrator-floor", "record-parallelism"],
 )
 def test_confirm_implementation_rule(source, rule):
     section = (
@@ -48,8 +52,69 @@ def test_confirm_implementation_rule(source, rule):
         if source == "confirm"
         else read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
     )
-    assert rule in section
+    assert rule in section.splitlines()
 
+
+def test_confirm_resolves_authoritative_references_before_dispatch():
+    before_confirm = read(MODES).split("## Phases\n", 1)[1].split("\n**Confirm.**", 1)[0]
+    assert (
+        "Before Confirm, resolve the Fix loop rules and the lens catalog from the project's trusted default branch or "
+        "from the sibling skill directories in a trusted installation. For an installed sibling, resolve the path inside "
+        "that skill, such as `orchestrate-work/references/briefs.md` or `case-breakdown/references/selection.md` next to "
+        "`advisor-partner`. If either source is missing, ask the user for the authoritative reference and wait before Confirm. "
+        "Use the orchestrator charter from the trusted default branch or a trusted project installation. If the charter is missing, "
+        "ask the user for it before confirming an orchestrated handoff. Withhold dispatch until a trusted charter is available "
+        "and defines the applicable mode."
+    ) in before_confirm.splitlines()
+
+
+def test_confirmed_implementation_reaches_each_brief():
+    advisor = MODES.parents[1]
+    orchestrate = advisor.parent / "orchestrate-work"
+    implementation = read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
+    assert "- User-added lenses: <slugs explicitly added at Confirm, or none>" in implementation.splitlines()
+    spawning = read(advisor / "references/spawning.md").split("## Briefs\n", 1)[1].split("\n## ", 1)[0]
+    assert (
+        "Copy the confirmed PR round budget, per-thread cap, lens slugs with user additions identified, "
+        "concurrency ceiling and per-lens review choice from Implementation into each brief, including the orchestrator's. "
+        "Record serial execution or the maximum number of concurrent agents."
+    ) in spawning.splitlines()
+    for role in ("builder", "reviewer"):
+        brief = read(orchestrate / f"assets/{role}-brief.md").split("## Confirmed implementation\n", 1)[1].split("\n## ", 1)[0]
+        assert brief.strip().splitlines() == [
+            "When the confirmed plan or parent brief carries these settings, copy them here before briefing the agent.",
+            "- PR round budget: <confirmed budget in force>",
+            "- Per-thread cap: <confirmed cap in force>",
+            "- Lenses: <confirmed lens slugs, identifying user additions>",
+            "- Parallelism: <confirmed concurrency ceiling and whether per-lens review runs in parallel>",
+        ]
+
+
+def test_builder_and_review_sweep_include_explicit_lens_additions():
+    selection = read(MODES.parents[2] / "case-breakdown/references/selection.md")
+    triggers = selection.split("## Lens trigger index\n", 1)[1].split("\n## ", 1)[0]
+    assert (
+        "In builder self-review and review, treat a lens the user explicitly added at Confirm and identified in "
+        "the confirmed brief as triggered in addition to those found in the independent sweep."
+    ) in triggers
+
+
+def test_confirmed_concurrency_bounds_dispatch_and_per_lens_checks():
+    skill = read(MODES.parents[2] / "orchestrate-work/SKILL.md")
+    step = next(line for line in skill.splitlines() if line.startswith("2. **Plan.**"))
+    assert (
+        "Apply the confirmed parallelism level, when present, as an additional concurrency ceiling on dispatch. "
+        "Run parallel per-lens checks only when confirmed and within that ceiling and the quota limits, with one landing "
+        "reviewer responsible for the whole verdict, review record and status."
+    ) in step
+
+
+def test_review_method_keeps_the_original_0046_followup():
+    review_method = read(ADR.with_name("0047-review-method.md"))
+    assert (
+        "- [ADR 0046](superseded/0046-advisor-method.md) remains untouched here and will be "
+        "restated in a follow-up pull request to point to this record."
+    ) in review_method.splitlines()
 
 def test_0052_points_to_current_answer_format():
     adr = read(ADR)
@@ -85,8 +150,21 @@ def test_0052_restates_and_indexes_0046():
     assert 'status: superseded\nsuperseded_by: ["0052"]' in old_metadata
     assert 'supersedes: ["0028", "0029", "0030", "0037", "0045", "0046"]' in metadata
     assert "## What changed and why\n" in body
+    assert "type: decision" in metadata.splitlines()
+    assert "status: accepted" in metadata.splitlines()
+    assert "decision_makers: human" in metadata.splitlines()
     assert re.findall(r"^## (.*)$", body, re.M) == re.findall(r"^## (.*)$", old_body, re.M)
-    assert "Builder and reviewer case wiring follows [ADR 0047](0047-review-method.md)." in body
+    cases = next(line for line in body.splitlines() if line.startswith("- **Case-breakdown before Confirm.**"))
+    assert "the reviewer first decides from the change which lenses apply, then compares with the recorded dispositions" in cases
+    assert "a missed lens or a wrongly `covered` `high` row is a finding ranked by the existing severity scale." in cases
+    assert "builders and reviewers use the catalog by path. Builder and reviewer case wiring follows [ADR 0047](0047-review-method.md)." in cases
+    assert "- Capping lenses or skipping applicable lenses for budget: an unexamined applicable lens misses material cases that cause review rounds." in body.splitlines()
+    assert "- Time budgets in the skill text instead of row targets: row targets serve as signals for the work." in body.splitlines()
+    assert "the orchestrator slot follows the model floors in the [orchestrator charter](../../template/agents/roles/orchestrator/ROLE.md.jinja)." in body
+    assert (
+        "This record restates ADR 0046 whole under ADR 0031. Confirm now includes the parallelism level. "
+        "The orchestrator model floor follows the charter's two modes, and ADR 0047 settled the previously deferred builder case wiring."
+    ) in body.splitlines()
     assert "The orchestrator charter's dispatch mode uses a minimum of `medium`. Orchestrate mode uses `medium-high` or above." in body
     assert "Ask the parallelism level at Confirm, including whether to run parallel per-lens reviews." in body
     for unchanged in ("Outcome questions", "The advisor plan", "Second opinion", "Vendor rule"):

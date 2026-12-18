@@ -62,6 +62,7 @@ Not required at `normal`; at `long`, offer `case-breakdown` when the change has 
 - PR round budget: <confirmed value or fix-loop default>
 - Per-thread cap: <fixed value from the fix-loop rule>
 - Quality: <prototype | usable | solid (or "default, not chosen") | polished>; deadline: <YYYY-MM-DD or "no deadline">
+- User-added lenses: <slugs explicitly added at Confirm, or none>
 - Parallelism level: <confirmed level and whether per-lens reviews run in parallel>
 - Lenses: <confirmed lens slugs>
 

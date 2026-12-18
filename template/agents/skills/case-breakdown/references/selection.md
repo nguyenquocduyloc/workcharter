@@ -23,7 +23,7 @@ Give each seam one line so it does not produce duplicate rows:
 
 ## Lens trigger index
 
-Each case-breakdown run, builder self-review, and review sweeps every lens's observable trigger once, before its passes, never by project label. There is no cap on lenses (never cap triggered lenses), and an applicable lens is never skipped for budget. Load only the lens files whose trigger fires, and load `method-*.md` files only when a triggered lens or review step triggers them:
+Each case-breakdown run, builder self-review, and review sweeps every lens's observable trigger once, before its passes, never by project label. There is no cap on lenses (never cap triggered lenses), and an applicable lens is never skipped for budget. In builder self-review and review, treat a lens the user explicitly added at Confirm and identified in the confirmed brief as triggered in addition to those found in the independent sweep. Load only the lens files whose trigger fires, and load `method-*.md` files only when a triggered lens or review step triggers them:
 
 - `rules` ([lens-rules](lens-rules.md)): triggers when the change adds or modifies rules, precedence, interacting pairs, thresholds, limits or counts, boundaries, state machines, or any checker, rubric or validator.
 - `tests` ([lens-tests](lens-tests.md)): triggers when the change adds or modifies tests, fixtures, graders or assertions, or alters executable code or testable rules. For docs-only changes and projects with no test suite, mutation and property tests are not loaded, so they can never block one.
