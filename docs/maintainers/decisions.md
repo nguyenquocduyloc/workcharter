@@ -39,8 +39,15 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   so the tool is stricter there. The orchestrator may raise a tier, never lower it. The reviewer posts
   `agent-review` on the exact head with the tier and reviewer named. A push makes that status stale.
 - **Findings.** Blocking: red CI, a spec mismatch, a security issue, data loss or a broken contract.
-  A minor finding is fixed in the same pull request if it takes one round; otherwise it is filed to
-  the inbox. Six fix loops, then escalate.
+  A minor finding is fixed only inside a round already opened for blocking findings; otherwise it is
+  filed as a follow-up (an issue or the inbox) and never opens a round by itself. The PR budget
+  defaults to 4 rounds (Confirm may change it), with per-thread cap 3, grader sub-cap 2, tightest cap
+  first, and early stop after two fix-introduced blocking rounds. When the Confirm PR round budget
+  is spent and majors remain, run one blind adjudication pass for those majors. Give the escalation
+  reviewer the major findings and head diff. Withhold earlier verdicts and arguments. Thread and
+  grader caps go to triage. Blockers still require a fix. Send minors to follow-up issues immediately. At
+  maximum review strength, keep the model and change the method, or skip adjudication. All caps
+  and stop rules still apply. See [ADR 0048](../decisions/0048-fix-loops.md).
 - **Golden graders.** A golden-task grader must pass a run that kept the rule and fail a run that
   broke it in an ordinary way: a wrong reason, a missing step, a self-review, a wrong file. It does not
   need to resist a run built to fool it, such as symlinks, files swapped mid-check, special files, or

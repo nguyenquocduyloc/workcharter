@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 
 import pytest
+from _text_oracles import assert_affirmative_match
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -19,26 +20,8 @@ def steps(text):
     return dict(found)
 
 
-_SENT_NEGATION_RE = re.compile(
-    r"^\s*(?:[-*]|\d+\.)?\s*(?:skip\b(?:\s+and\b|\s+this\b|\s*:)?|do\s+not\b|don't\b|never\b|omit\b|ignore\b|avoid\b|need\s+not\b|may\s+skip\b|stop\s+following\b)",
-    re.I,
-)
-
-
 def rule(text, pattern):
-    flattened = " ".join(text.split())
-    m = re.search(pattern, flattened, re.I)
-    assert m is not None, pattern
-    ln_text = "\n".join(" ".join(line.split()) for line in text.splitlines())
-    lm = re.search(pattern.replace(" ", r"\s+"), ln_text, re.I)
-    if lm is not None:
-        line_start = ln_text.rfind("\n", 0, lm.start()) + 1
-        dot_pos = ln_text.rfind(". ", line_start, lm.start())
-        sent_start = dot_pos + 2 if dot_pos >= line_start else line_start
-        seg = ln_text[sent_start : lm.start()]
-        assert not _SENT_NEGATION_RE.match(seg), (
-            f"pattern {pattern!r} matched inside negated sentence prefix {seg!r}"
-        )
+    assert_affirmative_match(text, pattern)
 
 
 def test_the_builder_charter_self_reviews_before_handing_over():
@@ -94,7 +77,7 @@ def test_review_work_separates_builder_self_review_from_independent_review():
             r"unresolved credible safety or data-loss concern is never retracted or downgraded and still holds approval",
         )),
         ("7", (
-            r"Create `review\.md` with `python3 tools/item_file\.py <id> review`.*recording verdict, per-criterion evidence, and ranked findings",
+            r"Create `review\.md` once with `python3 tools/item_file\.py <id> review`.*preserve previous entries and append.*then the verdict, per-criterion evidence, and ranked findings",
             r"Land the record, then post the status.*records the reviewed-files manifest on the landed head, reconciles it with the live list and posts `agent-review` where the policy allows; do neither here",
             r"Move the item per the reviewer's `ROLE\.md`; never fix findings yourself",
         )),

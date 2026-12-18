@@ -107,6 +107,21 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
             "fresh-context review",
         ),
     ),
+    (
+        "six-fix-loops-limit",
+        re.compile(
+            r"\b(?:six|6)[- ]fix[- ]loops?\b|\bpast 6\b|\blimit of 6\b|\bat most 6(?: fix)? loops?\b",
+            re.I,
+        ),
+        (
+            "At most 6 loops",
+            "past 6",
+            "Six fix loops, then escalate.",
+            "limit of 6 fix loops",
+            "the six fix loops",
+            "6 fix loops",
+        ),
+    ),
 )
 
 

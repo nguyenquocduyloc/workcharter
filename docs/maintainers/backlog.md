@@ -31,7 +31,7 @@ Work to finish before the v1.0.0 tag and the port to the new repository. Before 
 
 ### Fix ADR 0035 before the port: size the advisor's own work by review tier
 
-**Problem.** [ADR 0035](../decisions/0035-roles.md) says the advisor does small work itself "up to about 300 changed lines", while `advisor-partner/references/spawning.md` sizes the same choice by review tier, and 0035 itself rejects choosing by lines alone.
+**Problem.** [ADR 0035](../decisions/superseded/0035-roles.md) says the advisor does small work itself "up to about 300 changed lines", while `advisor-partner/references/spawning.md` sizes the same choice by review tier, and 0035 itself rejects choosing by lines alone.
 
 **Why it matters.** Two sources give an advisor two rules for when to do work itself and when to spawn a builder, and the shipped skill is the one an agent follows. The port is the last cheap moment to settle it, because [ADR 0031](../decisions/0031-decision-records.md) allows a consolidation edit before the port and a new record for a few words is not worth it.
 
@@ -77,7 +77,7 @@ Work that needs a real user or outside contributors, so it follows the launch.
 
 **Problem.** Nobody can say what a pull request cost. The orchestrator spawns builders and reviewers on different models and vendors, and each fix loop spawns more, but no record says how many tokens or how much money a spawned agent used, or what a pull request took in total. The work item records who built and who reviewed it, and which agent, but not what it spent.
 
-**Why it matters.** Review tiers, the six fix loops and the choice of model per slot are cost decisions made blind. A runaway loop, an over-sized reviewer or a tier that costs more than it saves cannot be seen, so the model mapping and the limits cannot be tuned from evidence.
+**Why it matters.** Review tiers, the fix-loop budget and the choice of model per slot are cost decisions made blind. A runaway loop, an over-sized reviewer or a tier that costs more than it saves cannot be seen, so the model mapping and the limits cannot be tuned from evidence.
 
 **First step.** Have the orchestrator's report on each pull request carry one line per spawned agent: agent (`<vendor>/<model>`), role, tokens in and out and cost, as reported by the tool that ran it, and a total for the pull request. Start in the pull request description and the orchestrator's report; add a field to the work item record only when the numbers prove stable enough to be machine-checked.
 

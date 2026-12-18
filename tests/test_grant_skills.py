@@ -1,4 +1,4 @@
-"""The `grant` and `grant-authority` skills, escalation pointer, and ADR 0044.
+"""The `grant` and `grant-authority` skills, escalation pointer, and ADR 0049 (restating ADR 0044).
 
 Reads the template directly for section-scoped static checks, runs an in-memory
 mutation regression test proving unsafe edits fail the validators, and uses the
@@ -21,7 +21,7 @@ ROOT_RULES = "template/AGENTS.md.jinja"
 ADVISOR_ROLE = "template/agents/roles/advisor/ROLE.md"
 MERGE_WORK = "template/agents/skills/merge-work/SKILL.md"
 ORCHESTRATOR_ROLE = "template/agents/roles/orchestrator/ROLE.md.jinja"
-ADR_0042 = "docs/decisions/0044-asking-and-authority.md"
+ADR_0042 = "docs/decisions/0049-asking-and-authority.md"
 ADR_0042_OLD = "docs/decisions/0042-asking-and-authority.md"
 ADR_0042_SUPERSEDED = "docs/decisions/superseded/0042-asking-and-authority.md"
 ADR_0041_OLD = "docs/decisions/0041-asking-and-authority.md"
@@ -1464,8 +1464,8 @@ def test_adr_0044_accepted_supersedes_0042_and_updates_index():
     fm42 = adr42.split("---", 2)[1]
     assert "status: accepted" in fm42
     assert "decision_makers: human" in fm42
-    assert "date: 2026-12-17" in fm42
-    assert '"0042"' in fm42 and "supersedes:" in fm42
+    assert "date: 2026-12-18" in fm42
+    assert '"0042"' in fm42 and '"0044"' in fm42 and "supersedes:" in fm42
     assert "## What changed and why" in adr42
     for phrase in (
         r"`grant`",
@@ -1581,11 +1581,13 @@ def test_adr_0044_accepted_supersedes_0042_and_updates_index():
     index = read(DECISIONS_INDEX)
     current = index.split("## Current", 1)[1].split("## Superseded", 1)[0]
     superseded = index.split("## Superseded", 1)[1]
-    assert "[0044](0044-asking-and-authority.md)" in current
+    assert "[0049](0049-asking-and-authority.md)" in current
+    assert "[0044]" not in current
     assert "[0042]" not in current
     assert "[0041]" not in current
-    assert "| [0041](superseded/0041-asking-and-authority.md) | Asking the human and authority | [0044](0044-asking-and-authority.md) |" in superseded
-    assert "| [0042](superseded/0042-asking-and-authority.md) | Asking the human and authority | [0044](0044-asking-and-authority.md) |" in superseded
+    assert "| [0041](superseded/0041-asking-and-authority.md) | Asking the human and authority | [0049](0049-asking-and-authority.md) |" in superseded
+    assert "| [0042](superseded/0042-asking-and-authority.md) | Asking the human and authority | [0049](0049-asking-and-authority.md) |" in superseded
+    assert "| [0044](superseded/0044-asking-and-authority.md) | Asking the human and authority | [0049](0049-asking-and-authority.md) |" in superseded
     assert "(0041-asking-and-authority.md)" not in superseded
     assert "(0042-asking-and-authority.md)" not in superseded
 
@@ -3035,16 +3037,20 @@ ADVERSARIAL_CASES = {
         ("grant-authority",),
     ),
     "the fix-round reserve is for non-safety findings": (
-        "The reserve is usable only for non-safety findings.",
-        [("usable only for non-safety findings", "usable for any finding")],
+        "usable only for non-safety findings and never used for safety or security findings",
+        [("usable only for non-safety findings and never used for safety or security findings", "usable for any finding")],
         ("grant-authority",),
     ),
     "the fix-round reserve is drawn down past the loop limit, with every other cap in force": (
-        "The grant holder draws it down past `orchestrate-work`'s limit of 6 fix loops, one round at a time; every "
-        "other cap and the end time still apply.",
+        "the grant holder draws it down one round at a time, and it extends only the pull-request round budget. Every "
+        "other cap and stop rule, and the end time, still apply; use the project’s trusted fix-loop policy for its limits. "
+        "In workcharter, see `orchestrate-work`'s `references/briefs.md` (\"Fix loop\"). "
+        "Leave the reserve unused if those limits are unavailable.",
         [("one round at a time", "all at once"),
-         ("every other cap and the end time still apply", "no other cap applies"),
-         ("past `orchestrate-work`'s limit of 6 fix loops", "past the end time")],
+         ("and it extends only the pull-request round budget", "and it extends past the end time"),
+         ("Every other cap and stop rule, and the end time, still apply", "No other cap applies"),
+         ("`orchestrate-work`'s `references/briefs.md` (\"Fix loop\")", "the numbers are set by the grant"),
+         ("Leave the reserve unused if those limits are unavailable", "Use the reserve even if those limits are unavailable")],
         ("grant-authority",),
     ),
     "the status consent is used up by its first success write": (
@@ -4095,9 +4101,15 @@ def test_the_agent_policy_preauthorizes_the_reviewers_verdict_and_the_merge_gate
 
 def test_the_fix_loop_draws_on_a_reserve_only_under_a_grant_that_sets_one():
     step = next(line for line in read("template/agents/skills/orchestrate-work/SKILL.md").splitlines() if line.startswith("7. **Fix loop.**"))
-    has(step, r"At most 6 loops, then stop and escalate to your parent\. Under a `grant-authority` grant that sets a "
-              r"reserve of extra fix rounds, the grant holder may draw it down past 6, for non-safety findings only; "
-              r"every other cap still applies")
+    has(step, r"references/briefs\.md.*Under a `grant-authority` grant with a reserve of extra fix rounds, the grant holder "
+              r"draws it down past the pull-request round budget in force within `references/briefs\.md` limits; "
+              r"every other cap, stop rule, and the end time still apply")
+    briefs = read("template/agents/skills/orchestrate-work/references/briefs.md")
+    has(briefs, r"Under a `grant-authority` grant: The invoker may set, at the grill, a reserve of extra fix rounds "
+                r"\(per run, not per pull request\), usable only for non-safety findings and never used for safety or security findings; "
+                r"the grant holder draws it down one round at a time, extending only the pull-request round budget in force "
+                r"\(set at Confirm, default 4\), and every other cap and stop rule still applies: the per-thread cap \(3\), "
+                r"the grader, fixture and golden-task sub-cap \(2\), early stop, and the end time")
 
 
 def test_the_consent_is_mirrored_in_the_decision_record_and_the_pull_request_cap_in_both_skill_steps():

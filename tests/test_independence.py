@@ -312,7 +312,7 @@ def _check_required_rule(text, required, path):
     required = _flat(required).casefold()
     for match in re.finditer(re.escape(required), text):
         prefix = re.split(r"[.!?]\s+", text[:match.start()])[-1]
-        if not re.search(r"\b(?:do not|don't|must not|does not|did not|need not|may skip|skip|ignore)\s+", prefix):
+        if not re.search(r"\b(?:do not|don't|must not|does not|did not|need not|cannot|never|may skip|skip|ignore)\s+$", prefix):
             return
     raise AssertionError(f"{path}: missing operative clause {required!r}")
 
