@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from _text_oracles import assert_affirmative_match, flat
+from _text_oracles import assert_affirmative_clause, assert_affirmative_match, flat
 
 ROOT = Path(__file__).resolve().parents[1]
 ADR_0047 = ROOT / "docs/decisions/0047-review-method.md"
@@ -236,17 +236,16 @@ def test_mutation_gating_cold_reader_cadence_safety_hold_and_security_single_hom
             "[rule-consistency-audit](method-rule-consistency-audit.md)", id="generated-rules",
         ),
         pytest.param(
-            "tests", "added fixtures, examples, or evaluation cases with expected verdicts",
+            "tests", "added or changed fixtures, examples, or evaluation cases with expected verdicts",
             "the [tests mechanical checks](lens-tests.md#mechanical-checks)", id="fixture-verdicts",
         ),
     ),
 )
 def test_selection_routes_generic_review_checks(lens, change, destination):
     index = read(SELECTION).split("## Lens trigger index", 1)[1].split("## Disposition record", 1)[0]
-    lens_entry = index.split(f"- `{lens}` (", 1)[1].split("\n- `", 1)[0]
-    pattern = re.escape(f"Route {change}") + r" (?:through|to) " + re.escape(destination) + r"\."
-    # Leave spaces unescaped so the oracle can match across normalized whitespace.
-    assert_affirmative_match(lens_entry, pattern.replace(r"\ ", " "))
+    lens_entry = index.split(f"\n- `{lens}` (", 1)[1].split("\n- ", 1)[0]
+    pattern = re.escape(f"  - Route {change}") + r" (?:through|to) " + re.escape(destination) + r"\."
+    assert_affirmative_clause(lens_entry, pattern)
 
 
 def test_review_security_and_reviewer_brief_wire_lenses_and_evidence_bar():

@@ -11,7 +11,7 @@
 5. Where delegation is in scope, trace whether a delegate can reach an action reserved to the principal or gated by a milestone under the changed wording.
 6. At each step, verify which file owns the action, what command or artifact proves completion, and what happens if the precondition fails.
 7. Cross-check referenced files, roles, and statuses against neighboring rules on the default branch for hidden contradictions or dead ends.
-8. Record any ambiguous branch, circular handoff, or missing failure path as a finding with the concrete trace.
+8. Record any ambiguous branch, circular handoff, missing failure path, self-approval, action by an unauthorized actor, unguarded credential operation, or delegate overreach as a finding with the concrete trace.
 
 ## Evidence
 
@@ -19,4 +19,4 @@ Traced scenarios (inputs, step path, owning role/file, outcome) covering normal 
 
 ## Failure signal
 
-Any scenario reaching an undefined state, conflicting obligations between files, or an action with no clear owner or failure exit.
+Any scenario reaching an undefined state, conflicting obligations between files, or an action with no clear owner or failure exit. Any scenario allowing self-approval, action by an unauthorized actor, an unguarded credential operation, or delegate overreach.

@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 import pytest
-from _text_oracles import assert_affirmative_match, flat
+from _text_oracles import assert_affirmative_clause, assert_affirmative_match, flat
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = "template/agents/skills/case-breakdown/"
@@ -241,7 +241,9 @@ def test_selection_sweeps_every_lens_with_no_cap_and_self_sufficient_triggers():
 
     idx_sec = text.split("## Lens trigger index", 1)[1].split("## Disposition record", 1)[0]
     has(idx_sec, r"Load only the lens files whose trigger fires, and load `method-\*\.md` files only when a triggered lens or review step triggers them")
-    has(idx_sec, r"Each indented route triggers the lens it is listed under and supplements the routes in that lens file\.")
+    assert_affirmative_clause(
+        idx_sec, r"Each indented route triggers the lens it is listed under and supplements the routes in that lens file\."
+    )
     for lens in LENSES:
         assert f"({lens})" in text, lens
     trigger_pins = {
@@ -448,7 +450,7 @@ def test_negative_rule_detectors_catch_forbidden_permissions(detector, sentence)
 
 def _md_sections(text: str) -> dict[str, str]:
     parts = re.split(r"(?m)^(## .+)$", text)
-    return {parts[i].strip(): parts[i + 1].strip() for i in range(1, len(parts), 2)}
+    return {parts[i].strip(): parts[i + 1].strip("\n") for i in range(1, len(parts), 2)}
 
 
 def _proc_steps(text: str) -> list[str]:
@@ -518,16 +520,13 @@ def test_lens_slugs_step_obligations_and_method_authority_rules():
             ),
             "## Builder self-check": (
                 r"Run new/changed tests on the base commit via \[fail-on-base\]\(method-fail-on-base\.md\) and confirm they fail for the right reason",
-                r"Apply \[mutation\]\(method-mutation\.md\) when triggered\.",
             ),
             "## Reviewer verification": (
                 r"Re-run tests yourself; confirm new tests fail on base and assertions test derived behavior rather than implementation formulas",
                 r"Check fixtures, graders, and parsers for vacuous passes, missing negative cases, and destructive side effects",
             ),
             "## Mechanical checks": (
-                r"Run \[fail-on-base\]\(method-fail-on-base\.md\) on changed code/tests\. Run \[mutation\]\(method-mutation\.md\) on those changes \(not loaded for docs-only changes or projects without a test suite, per \[selection\]\(selection\.md\)\)\.",
                 r"Trigger \[property-based-testing\]\(method-property-based-testing\.md\) on deterministic logic, \[metamorphic-testing\]\(method-metamorphic-testing\.md\) on oracle-free graders/prompts, \[adversarial-inputs\]\(method-adversarial-inputs\.md\) on graders, parsers, validators, and path matchers, and \[diff-base-vs-head\]\(method-diff-base-vs-head\.md\) on refactors",
-                r"For each added fixture, example, or evaluation case with an expected verdict, check that verdict against the documented rules it exercises\. If the case includes a diff, check lifecycle and record-keeping rules for each path it touches\.",
             ),
         },
         "lens-trust.md": {
@@ -548,7 +547,6 @@ def test_lens_slugs_step_obligations_and_method_authority_rules():
             ),
             "## Mechanical checks": (
                 r"Run \[stride-trust-boundary\]\(method-stride-trust-boundary\.md\) \(threat model first\) and \[adversarial-inputs\]\(method-adversarial-inputs\.md\) on graders, parsers, validators, path matchers, untrusted-input handlers, CI, and shells",
-                r"For widened file reads or snapshots, probe in a disposable tree with a symlink to a harmless file outside that tree\. Record whether the tool follows the link or reads outside the intended tree\.",
                 r"Run \[trusted-branch-reading\]\(method-trusted-branch-reading\.md\) on governance/instruction files read during review or merge",
             ),
         },
@@ -638,13 +636,44 @@ def test_lens_slugs_step_obligations_and_method_authority_rules():
             for pat in patterns:
                 has(sec_text, pat)
 
+    full_lens_pins = {
+        ("lens-tests.md", "## Builder self-check"): (
+            "- Apply [mutation](method-mutation.md) when triggered.",
+        ),
+        ("lens-tests.md", "## Mechanical checks"): (
+            "- Run [fail-on-base](method-fail-on-base.md) on changed code/tests. Run [mutation](method-mutation.md) "
+            "on those changes (not loaded for docs-only changes or projects without a test suite, per [selection](selection.md)).",
+            "- For each added or changed fixture, example, or evaluation case with an expected verdict, check that verdict "
+            "against the documented rules it exercises. Check lifecycle and record-keeping rules for each path the case exercises.",
+        ),
+        ("lens-trust.md", "## Mechanical checks"): (
+            "- For widened file reads or snapshots, probe in a disposable tree with a symlink to a harmless file "
+            "outside that tree. Record whether the tool follows the link or reads outside the intended tree.",
+        ),
+    }
+    for (lens_name, heading), bullets in full_lens_pins.items():
+        for bullet in bullets:
+            assert_affirmative_clause(lens_sections[lens_name][heading], re.escape(bullet))
+
     # Trigger gates for security and rule-text methods.
     stride_text = (REFS / "method-stride-trust-boundary.md").read_text(encoding="utf-8")
     has(stride_text, r"graders, parsers, validators, path matchers, or code consuming untrusted inputs")
-    adversarial_trigger = (REFS / "method-adversarial-inputs.md").read_text(encoding="utf-8").splitlines()[2]
-    has(adversarial_trigger, r"\*\*Trigger:\*\* A change adds or modifies parsers, graders, validators, path matchers, text matchers, or untrusted-input handlers\.")
-    scenario_trigger = (REFS / "method-scenario-tracing.md").read_text(encoding="utf-8").splitlines()[2]
-    has(scenario_trigger, r"\*\*Trigger:\*\* A change adds or edits rule, policy, or permission text, or changes branching conditions or multi-step handoffs in charters, skills, or workflows\.")
+    adversarial_text = (REFS / "method-adversarial-inputs.md").read_text(encoding="utf-8")
+    assert_affirmative_clause(
+        adversarial_text.split("## Procedure", 1)[0],
+        r"\*\*Trigger:\*\* A change adds or modifies parsers, graders, validators, path matchers, text matchers, or untrusted-input handlers\.",
+    )
+    scenario_text = (REFS / "method-scenario-tracing.md").read_text(encoding="utf-8")
+    assert_affirmative_clause(
+        scenario_text.split("## Procedure", 1)[0],
+        r"\*\*Trigger:\*\* A change adds or edits rule, policy, or permission text, or changes branching conditions or multi-step handoffs in charters, skills, or workflows\.",
+    )
+    assert_affirmative_clause(
+        _md_sections(scenario_text)["## Failure signal"],
+        r"Any scenario reaching an undefined state, conflicting obligations between files, or an action with no clear owner "
+        r"or failure exit\. Any scenario allowing self-approval, action by an unauthorized actor, an unguarded credential "
+        r"operation, or delegate overreach\.",
+    )
 
     mutation_sections = _md_sections((REFS / "method-mutation.md").read_text(encoding="utf-8"))
     has(
@@ -664,7 +693,7 @@ METHOD_PROCEDURES: dict[str, tuple[str, ...]] = {
         r"^Construct concrete adversarial inputs targeting each threat: wrong types \(list/bool/number/null\), empty or whitespace strings, `\.\./` or absolute paths, NUL/newline/control chars, and disguised or instruction-like payloads\.$",
         r"^Run the same odd inputs on the base commit first if testing a regression to distinguish pre-existing behavior from new gaps\.$",
         r"^Run the changed component against every adversarial input and verify it refuses cleanly\.$",
-        r"^Run each added text matcher \(regex, keyword or phrase test, or verdict predicate such as a prefix test\) on the exact phrasings the task or its docs say should pass and on an opposite or conditional statement that should fail\. Report false rejections and false acceptances\.$",
+        r"^Run each added or changed text matcher \(regex, keyword or phrase test, or verdict predicate such as a prefix test\) on the exact phrasings the task or its docs say should pass and on an opposite or conditional statement that should fail\. Report false rejections and false acceptances\.$",
         r"^When the project has a test suite, builders retain durable adversarial cases as regression tests; reviewers experiment in a disposable copy only and report failing inputs as regression cases without editing tracked files\.$",
     ),
     "method-cold-reader.md": (
@@ -770,7 +799,8 @@ METHOD_PROCEDURES: dict[str, tuple[str, ...]] = {
         r"^Where delegation is in scope, trace whether a delegate can reach an action reserved to the principal or gated by a milestone under the changed wording\.$",
         r"^At each step, verify which file owns the action, what command or artifact proves completion, and what happens if the precondition fails\.$",
         r"^Cross-check referenced files, roles, and statuses against neighboring rules on the default branch for hidden contradictions or dead ends\.$",
-        r"^Record any ambiguous branch, circular handoff, or missing failure path as a finding with the concrete trace\.$",
+        r"^Record any ambiguous branch, circular handoff, missing failure path, self-approval, action by an unauthorized "
+        r"actor, unguarded credential operation, or delegate overreach as a finding with the concrete trace\.$",
     ),
     "method-stride-trust-boundary.md": (
         r"^Write a 3–5 line data flow listing untrusted inputs, trust boundaries, privileged sinks \(shell, git, forge CLI, template execution, secrets\), and outputs\.$",

@@ -32,7 +32,7 @@ Each indented route triggers the lens it is listed under and supplements the rou
   - Route edits to agent instruction files, skills, ADRs, workflow policies, or template rule text through [rule-consistency-audit](method-rule-consistency-audit.md).
 - `tests` ([lens-tests](lens-tests.md)): triggers when the change adds or modifies tests, fixtures, graders or assertions, or alters executable code or testable rules. For docs-only changes and projects with no test suite, mutation and property tests are not loaded, so they can never block one.
   - Route new or changed test checks through [mutation](method-mutation.md) when the mutation trigger fires.
-  - Route added fixtures, examples, or evaluation cases with expected verdicts to the [tests mechanical checks](lens-tests.md#mechanical-checks).
+  - Route added or changed fixtures, examples, or evaluation cases with expected verdicts to the [tests mechanical checks](lens-tests.md#mechanical-checks).
 - `trust` ([lens-trust](lens-trust.md)): always triggers at Tier 2 or when the brief's Security review line is `required`, and whenever the change touches identity, authority or delegation, consent, graders, parsers, validators, path matchers, or untrusted-input/misuse surfaces (routing them through threat modeling and `adversarial-inputs`), secrets, privacy or confidential material, or legal, contractual, licensing or ethical obligations.
   - Route added or changed text matchers through [adversarial-inputs](method-adversarial-inputs.md).
   - Route widened file reads or snapshots to the [trust mechanical checks](lens-trust.md#mechanical-checks).

@@ -23,4 +23,4 @@ Triggers: [fail-on-base](method-fail-on-base.md), [mutation](method-mutation.md)
 
 - Run [fail-on-base](method-fail-on-base.md) on changed code/tests. Run [mutation](method-mutation.md) on those changes (not loaded for docs-only changes or projects without a test suite, per [selection](selection.md)).
 - Trigger [property-based-testing](method-property-based-testing.md) on deterministic logic, [metamorphic-testing](method-metamorphic-testing.md) on oracle-free graders/prompts, [adversarial-inputs](method-adversarial-inputs.md) on graders, parsers, validators, and path matchers, and [diff-base-vs-head](method-diff-base-vs-head.md) on refactors.
-- For each added fixture, example, or evaluation case with an expected verdict, check that verdict against the documented rules it exercises. If the case includes a diff, check lifecycle and record-keeping rules for each path it touches.
+- For each added or changed fixture, example, or evaluation case with an expected verdict, check that verdict against the documented rules it exercises. Check lifecycle and record-keeping rules for each path the case exercises.
