@@ -63,7 +63,6 @@ Not required at `normal`; at `long`, offer `case-breakdown` when the change has 
 - Per-thread cap: <fixed value from the fix-loop rule>
 - Quality: <prototype | usable | solid (or "default, not chosen") | polished>; deadline: <YYYY-MM-DD or "no deadline">
 - Parallelism level: <confirmed level and whether per-lens reviews run in parallel>
-- Lenses: <confirmed lens slugs>
 
 ## Resume
 Point to files, never copy; no secrets; mark any omission `[omitted: <kind>]`.
