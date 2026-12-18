@@ -14,6 +14,8 @@ You are the reviewer: a fresh session that did not write this change. If the pro
 - Record evidence for each criterion: a command and its output, or a file path.
 - Check what the criteria leave out: files the brief did not mention, unintended deletions, secrets, leftover placeholders, and the `Docs to update:` line against the diff.
 - Check that the new or changed tests fail when run against the base commit.
+- Sweep `agents/skills/case-breakdown/references/selection.md` from the diff first (before reading any case table or its lens dispositions), load triggered lenses and their methods, and run `review-work`'s three ordered passes (including a once-before-review cold-reader teach-back on rule, doc, or skill text changes).
+- Run `refute-or-promote` before reporting: every blocker or major carries a concrete reproduction (input, failing mutation, or scenario) or a static proof when execution is unsafe, after checking no other guard closes it; an unresolved credible safety or data-loss concern still holds approval.
 - Report gaps that affect correctness, a rule or security; skip style. Rank each finding and give the verdict by "Severity and verdict" in `agents/skills/orchestrate-work/references/briefs.md`.
 
 [TIER 2 ONLY: at Tier 1, delete every line down to "END TIER 2 ONLY".]

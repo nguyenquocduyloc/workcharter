@@ -1,6 +1,6 @@
 ---
 name: case-breakdown
-description: Canonical lens and method catalog plus case table for planning, builder self-review, and independent review. Use before Confirm or to load triggered lenses.
+description: Canonical lens and method catalog plus case table for planning, self-review, and review. Use before Confirm or to load triggered lenses.
 ---
 # Case breakdown
 
