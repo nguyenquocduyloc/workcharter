@@ -3042,13 +3042,15 @@ ADVERSARIAL_CASES = {
         ("grant-authority",),
     ),
     "the fix-round reserve is drawn down past the loop limit, with every other cap in force": (
-        "the grant holder draws it down one round at a time, extending only the pull-request round budget in force "
-        "(set at Confirm, default 4), and every other cap and stop rule still applies: the per-thread cap (3), the "
-        "grader, fixture and golden-task sub-cap (2), early stop, and the end time.",
+        "the grant holder draws it down one round at a time, and it extends only the pull-request round budget. Every "
+        "other cap and stop rule, and the end time, still apply; use the project’s trusted fix-loop policy for its limits. "
+        "In workcharter, see `orchestrate-work`'s `references/briefs.md` (\"Fix loop\"). "
+        "Leave the reserve unused if those limits are unavailable.",
         [("one round at a time", "all at once"),
-         ("every other cap and stop rule still applies", "no other cap applies"),
-         ("extending only the pull-request round budget in force (set at Confirm, default 4)", "extending past the end time"),
-         ("the per-thread cap (3), the grader, fixture and golden-task sub-cap (2), early stop, and the end time", "only the end time")],
+         ("and it extends only the pull-request round budget", "and it extends past the end time"),
+         ("Every other cap and stop rule, and the end time, still apply", "No other cap applies"),
+         ("`orchestrate-work`'s `references/briefs.md` (\"Fix loop\")", "the numbers are set by the grant"),
+         ("Leave the reserve unused if those limits are unavailable", "Use the reserve even if those limits are unavailable")],
         ("grant-authority",),
     ),
     "the status consent is used up by its first success write": (

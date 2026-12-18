@@ -94,7 +94,7 @@ def test_review_work_separates_builder_self_review_from_independent_review():
             r"unresolved credible safety or data-loss concern is never retracted or downgraded and still holds approval",
         )),
         ("7", (
-            r"Create `review\.md` with `python3 tools/item_file\.py <id> review`.*recording verdict, per-criterion evidence, and ranked findings",
+            r"Create `review\.md` once with `python3 tools/item_file\.py <id> review`.*preserve previous entries and append.*then the verdict, per-criterion evidence, and ranked findings",
             r"Land the record, then post the status.*records the reviewed-files manifest on the landed head, reconciles it with the live list and posts `agent-review` where the policy allows; do neither here",
             r"Move the item per the reviewer's `ROLE\.md`; never fix findings yourself",
         )),
