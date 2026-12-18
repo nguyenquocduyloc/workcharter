@@ -1972,7 +1972,9 @@ class BriefTemplateTests(unittest.TestCase):
     def test_the_builder_template_and_the_dispatch_rule(self) -> None:
         builder = self.read("builder-brief.md")
         self.assertIn('"Land the record, then post the status" in `agents/skills/orchestrate-work/references/review-tiers.md`', builder)
-        self.assertIn("Only if I confirm Tier 0 for that head", builder)
+        self.assertIn("Only if I confirm Tier 0 for the prepared SHA", builder)
+        self.assertIn("Start with a clean tree and sync to that exact SHA.", builder)
+        self.assertIn("repeat your self-check on the prepared head and report its evidence and tier", builder)
         self.assertIn("reviewed-files manifest path if you posted a Tier 0 status", builder)
         self.assertIn("Decide a reversible, low-cost choice inside your role", builder)
         self.assertIn("every instruction file you follow for it", builder)  # the policy is read from the default branch, root rules included
