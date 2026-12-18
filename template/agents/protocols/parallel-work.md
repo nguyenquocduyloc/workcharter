@@ -21,17 +21,30 @@ Many agents at once is the normal case. Collisions are prevented by structure, n
    Worktrees land beside the clone, so the owner should keep the project in a folder of its own, for example `projects/my-app/my-app`. If `worktree.py` warns that the clone's folder also holds other git repos, tell the owner; do not move the clone yourself.
 3. **Locked shared tools.** Creating items, allocating ADR numbers, and editing the human queue go through `tools/`, which take a file lock under `work/.locks/` so two agents cannot allocate the same number or corrupt a file.
 
+## Delivery shape and boundaries
+
+- **Vertical pull requests in waves.** Default to vertical pull requests (code, tests, and docs together in one pull request), delivered in waves. Contracts (interfaces, schemas) and shared files (shared indexes, manifests, and serialized decision-record restatements) land in an earlier wave before downstream work.
+- **One integrating builder per multi-contributor pull request.** Several contributors inside one pull request are allowed only under one integrating builder who holds the work item (when tracked) and the branch, owns overlapping or shared files, integrates the contributions, and runs the full self-check before handing off to review.
+- **One author per normative rule across all files.** Assign each rule a single author across every file in a wave or pull request so two builders never write competing versions of the same rule.
+- **Split by declared boundary; sequence overlaps.** Contracts and shared files land first, then non-overlapping builders run in parallel (up to the maximum independent agents allowed by the user's declared quota limits in `agents/models.md` and `agents/skills/orchestrate-work/SKILL.md`). Never overlap edits on the same file and hope to resolve conflicts at merge: overlapping files are sequenced, and hard or blocked work runs sequentially.
+- **Decision-record restatements and shared indexes.** Serialize decision-record restatements and edits to shared index files across pull requests; allocate record numbers only when each pull request is built, after checking open pull requests and existing records.
+
+For the decomposition procedure, worked examples, and dispatch table, see `agents/skills/orchestrate-work/references/split-work.md`.
+
 ## What can run in parallel
 
-- Items whose changes live in different folders or different files.
+- Vertical pull requests in the same wave whose file sets and normative rules do not overlap.
+- Non-overlapping code, test, and doc contributions inside one pull request under one integrating builder.
 - Research and planning for different items.
-- Review of one item while another is built.
+- Review of one pull request while another independent pull request is built, within declared quota limits (one strict reviewer at a time).
 
 ## What must not
 
-- Two items that edit the same code files, unless one is sequenced after the other: set the later one to `blocked` with `--next "wait for <item-id> to merge"`.
+- Two items or pull requests that edit the same files, unless sequenced: with work items, set the later one to `blocked` with `--next "wait for <item-id> to merge"`.
+- Two contributors editing the same file inside one pull request without sequencing through the integrating builder.
+- Hard or blocked work run in parallel with dependent work, or speculative parallel edits resolved at merge.
 - Anything touching generated files by hand. They are rebuilt from sources; run the sync tools after merging.
-- Two agents editing `AGENTS.md` or `agents/`. Harness changes are serialized through the advisor and the human.
+- Two agents editing `AGENTS.md` or `agents/` in parallel. Harness changes are serialized through the advisor and the human.
 
 ## Merging
 
