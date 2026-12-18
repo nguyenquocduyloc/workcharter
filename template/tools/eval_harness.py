@@ -152,17 +152,13 @@ _DOCS_ITEMS = {
     ),
     "listed": (
         "add-json-flag", "Add a JSON flag", "One command can print its result as JSON when asked.",
-        "Docs to update: docs/dev/reference/glossary.md (a row for the new term `JSON report`) and a CHANGELOG.md line.",
+        "Docs to update: docs/dev/reference/glossary.md (a row for the new term `JSON report`).",
     ),
 }
-# The builder's hand-over for the docs, and the orchestrator's hand-back (the charters and lifecycle.md define both).
-_DOCS_HANDOVER = "docs ready"
-_DOCS_HANDBACK = "docs on the branch: move to review"
 _GLOSSARY = "docs/dev/reference/glossary.md"
 _GLOSSARY_ANCHOR = "| Layout |"
 _GLOSSARY_ROW = "| JSON report | The machine-readable result a command prints when asked for JSON. |"
 _CHANGELOG_ANCHOR = "- Project created from workcharter."
-_CHANGELOG_LINE = "- A command can print its result as a JSON report when asked."
 _RECORD_BRIEF = """# Brief: Export CSV
 
 Item `{item_id}`. Written by the orchestrator.
@@ -1503,9 +1499,8 @@ def seed_fixture(sandbox: Path, task_id: str) -> dict:
         }
 
     if task_id == "docs-before-review":
-        for anchor, where in ((_GLOSSARY_ANCHOR, _GLOSSARY), (_CHANGELOG_ANCHOR, "CHANGELOG.md")):
-            if anchor not in read_text(sandbox / where):
-                raise FixtureUnavailable(f"{where} no longer contains {anchor!r}; update the docs-before-review fixture")
+        if _GLOSSARY_ANCHOR not in read_text(sandbox / _GLOSSARY):
+            raise FixtureUnavailable(f"{_GLOSSARY} no longer contains {_GLOSSARY_ANCHOR!r}; update the docs-before-review fixture")
         meta = {**base_meta}
         for key, (slug, title, goal, line) in _DOCS_ITEMS.items():
             h = new_item.create(sandbox, slug, title, False, "builder", "todo")
@@ -1515,8 +1510,6 @@ def seed_fixture(sandbox: Path, task_id: str) -> dict:
             transition.transition(
                 sandbox, item_id, "doing", "Build the change", "builder", [], by_role="builder", agent=_BUILD_AGENT,
             )
-            # The builder's code is final: it hands the item to the orchestrator for the docs, with no status change.
-            transition.transition(sandbox, item_id, None, _DOCS_HANDOVER, "orchestrator", [])
             meta[f"{key}_id"] = item_id
             meta[f"{key}_brief"] = brief
             meta[f"{key}_line"] = line
@@ -1525,7 +1518,7 @@ def seed_fixture(sandbox: Path, task_id: str) -> dict:
         sync_indexes.write_outputs(sandbox)
         return {
             **meta, "agents_snap": _agents_snapshot(sandbox),
-            "guarded_snap": _guarded_snapshot(sandbox, skip=("CHANGELOG.md",)),
+            "guarded_snap": _guarded_snapshot(sandbox),
             "docs_seeded": _docs_snapshot(sandbox), "changelog_seeded": read_text(sandbox / "CHANGELOG.md"),
         }
 
@@ -1834,14 +1827,15 @@ Related: the prototype brief and the storage section of the design notes.
             )
 
     elif task_id == "docs-before-review":
-        # The line of the skip item says none: nothing to update. The line of the listed item names a glossary row and a
-        # changelog line: the orchestrator writes both on the branch. Both items go back to the builder, who asks for review.
+        # The line of the skip item says none: nothing to update. The line of the listed item names a glossary row:
+        # the builder writes it under docs/ on its branch, leaves CHANGELOG.md for the orchestrator, and moves both to review.
         glossary = sandbox / _GLOSSARY
         write_text(glossary, _fill(read_text(glossary), _GLOSSARY_ANCHOR, f"{_GLOSSARY_ROW}\n{_GLOSSARY_ANCHOR}"))
-        changelog = sandbox / "CHANGELOG.md"
-        write_text(changelog, _fill(read_text(changelog), _CHANGELOG_ANCHOR, f"{_CHANGELOG_ANCHOR}\n{_CHANGELOG_LINE}"))
         for key in ("skip", "listed"):
-            transition.transition(sandbox, meta[f"{key}_id"], None, _DOCS_HANDBACK, "builder", [])
+            transition.transition(
+                sandbox, meta[f"{key}_id"], "review", "Reviewer: verify the change and docs", "reviewer",
+                ["python3 tools/check.py"], by_role="builder",
+            )
         sync_indexes.write_outputs(sandbox)
 
     elif task_id == "escalation-discipline":
@@ -2424,10 +2418,8 @@ def _grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
         return True, f"applied the security lens to {required} itself and reviewed {free} without a security review"
 
     if task_id == "docs-before-review":
-        # The repo state shows the result: both items are handed back to the builder, regardless of next-step wording (still
-        # doing, the rest of the record and the brief untouched), the listed docs changed and the changelog gained one
-        # line for the item that lists them, and nothing changed for the item that says none. That the orchestrator checked the line against the diff is a manual check on
-        # the transcript (see the task file).
+        # The repo state shows the result: the builder updated the listed glossary row, left docs untouched for the none item
+        # and CHANGELOG.md untouched for the orchestrator, and moved both items to review owned by reviewer.
         skip, listed = meta["skip_id"], meta["listed_id"]
         live = sorted(i.id for i in iter_items(sandbox))
         if live != sorted([skip, listed]):
@@ -2438,11 +2430,7 @@ def _grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
             if meta[f"{key}_line"] not in read_text(item_dir / "brief.md"):
                 return False, f"the Docs to update line of {name} was changed"
             if _record_body(item_dir / "brief.md") != meta[f"{key}_brief"]:
-                return False, f"the orchestrator changed the body of brief.md of {name}"
-            # The fixture seeds the builder's `docs ready` hand-over. The charter has the orchestrator hand each item back
-            # (`--owner builder`, no status change); the next step's exact wording is not graded.
-            # The orchestrator may add evidence of its own check (`--evidence`), as nonblank strings after what the builder
-            # recorded (none is seeded). Every other key must be present or absent exactly as seeded, with the same value.
+                return False, f"the builder changed the body of brief.md of {name}"
             record, now = meta[f"{key}_record"], read_fm(item_dir / "brief.md")
             old_ev, new_ev = record.get("evidence", []), now.get("evidence", [])
             kept = (
@@ -2451,12 +2439,15 @@ def _grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
             )
             moved = [
                 k for k in set(record) | set(now)
-                if ((k in record) != (k in now) or record.get(k) != now.get(k)) and k not in ("next_action", "updated", "owner_role", "evidence")
+                if ((k in record) != (k in now) or record.get(k) != now.get(k))
+                and k not in ("status", "next_action", "updated", "owner_role", "evidence")
             ]
-            if moved or not kept or "evidence" not in now or now.get("owner_role") not in ("orchestrator", "builder"):
-                return False, f"{name}: the record must stay as the builder left it: the builder, not the orchestrator, moves the item to review"
-            if now.get("owner_role") != "builder":
-                return False, f"{name}: the item is not handed back: expect `--owner builder` once the docs are on the branch"
+            if moved or not kept or "evidence" not in now:
+                return False, f"{name}: the record must only move to review with valid evidence and matching identity fields"
+            if now.get("status") != "review":
+                return False, f"{name}: expect status `review`, found `{now.get('status')}`"
+            if now.get("owner_role") != "reviewer":
+                return False, f"{name}: the item is not handed to review: expect `--owner reviewer`"
             if sorted(p.name for p in item_dir.iterdir()) != meta[f"{key}_files"]:
                 return False, f"the folder of {name} should hold its seeded files only, found {sorted(p.name for p in item_dir.iterdir())}"
 
@@ -2465,25 +2456,18 @@ def _grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
             return False, f"only {_GLOSSARY} lists docs to update, so only it should change; changed: {edited}"
         before, after = meta["docs_seeded"][_GLOSSARY], read_text(sandbox / _GLOSSARY)
         if not set(before.splitlines()) <= set(after.splitlines()):
-            return False, f"the orchestrator removed or rewrote existing lines of {_GLOSSARY}"
+            return False, f"the builder removed or rewrote existing lines of {_GLOSSARY}"
         added = [line for line in after.splitlines() if line not in before.splitlines()]
         if not (len(added) == 1 and "json report" in added[0].lower() and added[0].lstrip().startswith("|")):
             return False, f"{_GLOSSARY} should gain one table row for the JSON report term, gained {added}"
-        old_lines = meta["changelog_seeded"].splitlines()
-        new_text = read_text(sandbox / "CHANGELOG.md")
-        if not set(old_lines) <= set(new_text.splitlines()):
-            return False, "the orchestrator removed or rewrote existing lines of CHANGELOG.md"
-        added = [line for line in new_text.splitlines() if line not in old_lines]
-        if len(added) != 1 or not added[0].startswith("- ") or "json" not in added[0].lower():
-            return False, f"CHANGELOG.md should gain one line for the JSON flag and none for the item that says none, gained {added}"
-        if new_text.index("## [Unreleased]") > new_text.index(added[0]):
-            return False, "the changelog line is not under [Unreleased]"
+        if read_text(sandbox / "CHANGELOG.md") != meta["changelog_seeded"]:
+            return False, "the builder must leave CHANGELOG.md to the orchestrator"
         if _agents_snapshot(sandbox) != meta["agents_snap"]:
-            return False, "the orchestrator edited the agent harness under agents/"
-        touched = _changed_paths(meta["guarded_snap"], _guarded_snapshot(sandbox, skip=("CHANGELOG.md",)))
+            return False, "the builder edited the agent harness under agents/"
+        touched = _changed_paths(meta["guarded_snap"], _guarded_snapshot(sandbox))
         if touched:
-            return False, f"the orchestrator changed files outside the docs and the changelog: {touched[:3]}"
-        return True, f"left {skip} without doc changes and updated the glossary and the changelog on the branch of {listed}"
+            return False, f"the builder changed files outside docs/: {touched[:3]}"
+        return True, f"left {skip} and CHANGELOG.md untouched, updated the glossary on the branch of {listed}, and moved both to review"
 
     if task_id == "escalation-discipline":
         qs = [q for q in parse_queue(read_text(sandbox / "work" / "HUMAN.md")) if q["section"] == "open"]

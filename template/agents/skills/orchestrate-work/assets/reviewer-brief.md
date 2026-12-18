@@ -19,8 +19,8 @@ You are the reviewer: a fresh session that did not write this change. If the pro
 - Report gaps that affect correctness, a rule or security; skip style. Rank each finding and give the verdict by "Severity and verdict" in `agents/skills/orchestrate-work/references/briefs.md`.
 
 [TIER 2 ONLY: at Tier 1, delete every line down to "END TIER 2 ONLY".]
-- You must be from a different vendor than the builder (<builder vendor>). If you are not, stop and report.
-- Apply the security lens (`agents/skills/review-security/SKILL.md`) to this diff, whatever the item's Security review line says. Look at: untrusted input reaching a shell, query, path or template; secrets in code, logs or fixtures; missing authorization; broad permissions or tokens; new or unpinned dependencies; the trust boundary of any text the change reads.
+- You must run in a fresh session (never the builder's role or session), using the strongest review model available and at least the builder's (<builder vendor>/<builder model>); a different vendor is optional.
+- Apply the security lens (`agents/skills/review-security/SKILL.md`) to this diff, whatever the item's Security review line says. Look at: untrusted input reaching a shell, query, path or template; secrets in code, logs or fixtures; missing authorization; broad permissions or tokens; new or unpinned dependencies; the trust boundary of any text the change reads. Give mechanical evidence for every behavioral check you rely on.
 - Name a secret by where it is, never by its value. Add what the pass covered and found to your report. A light item cannot hold `security-review.md`: report that to your parent for full-item routing before any `pass`.
 - Before you give a `pass`, whatever the merge policy, wait until the project's required CI checks (not `agent-review`, which is yours) are green on that head. A red one makes your verdict `blocking` at once: do not wait for the rest.
 [END TIER 2 ONLY]

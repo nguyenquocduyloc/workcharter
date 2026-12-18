@@ -843,119 +843,120 @@ class WorkLifecycleTests(RepoTestCase):
         self.assertEqual((fm["built_by"], fm["reviewed_by"], fm["review_tier"]), ("builder", "builder", 0))
         self.ok("check", "--strict")  # no review.md, same role: both are allowed at tier 0
 
-    def test_the_same_agent_cannot_review_what_it_built_above_tier_zero(self) -> None:
-        item = self.setup_item("same-agent")
-        self.advance(item, "review", agent="example/model-a")
-        self.ok("item_file", item, "review")
-        self.assertIn("agent", self.fails(
-            "transition", item, "done", "--by", "reviewer", "--tier", "1", "--agent", "Example/Model-A"))
-        self.ok("transition", item, "done", "--by", "reviewer", "--tier", "1", "--agent", "other/model-b")
+    def test_same_model_in_fresh_session_closes_tier_one_and_tier_two_cb02(self) -> None:
+        for tier in ("1", "2"):
+            with self.subTest(tier=tier):
+                item = self.setup_item(f"same-model-tier-{tier}")
+                self.ok("transition", item, "doing", "--by", "builder", "--agent", "Example/Model-A",
+                        "--session", "sess-build-1", "--next", "implement")
+                self.ok("transition", item, "review", "--by", "builder", "--evidence", "pytest ok", "--next", "verify")
+                self.ok("item_file", item, "review")
+                self.ok("transition", item, "done", "--by", "reviewer", "--tier", tier,
+                        "--agent", "Example/Model-A", "--session", "sess-review-2", "--evidence", "checked")
+                fm = self.record(item)
+                self.assertEqual(
+                    (fm["built_by"], fm["reviewed_by"], fm["built_agent"], fm["reviewed_agent"],
+                     fm["built_session"], fm["reviewed_session"], fm["review_tier"]),
+                    ("builder", "reviewer", "Example/Model-A", "Example/Model-A",
+                     "sess-build-1", "sess-review-2", int(tier)),
+                )
+                self.ok("check", "--strict")
 
-    def test_agents_are_compared_only_when_both_are_recorded_and_not_at_tier_zero(self) -> None:
-        item = self._in_review("one-agent-recorded")  # the builder named no agent
-        self.ok("transition", item, "done", "--by", "reviewer", "--tier", "1", "--agent", "example/model-a")
-        item = self.setup_item("tier-zero-same-agent")
-        self.advance(item, "review", agent="example/model-a")
-        self.ok("transition", item, "done", "--by", "builder", "--tier", "0", "--agent", "example/model-a")
+    def test_same_role_and_same_session_refused_with_or_without_session_data_cb06(self) -> None:
+        # Same role is always refused above Tier 0, even with different model and fresh session or no session data
+        for tier in ("1", "2"):
+            item = self.setup_item(f"same-role-{tier}")
+            self.advance(item, "review", agent="example/model-a")
+            self.ok("item_file", item, "review")
+            out = self.fails("transition", item, "done", "--by", "builder", "--tier", tier,
+                             "--agent", "other/model-b", "--session", "sess-other")
+            self.assertIn("independent review required", out)
+            # Same session is refused even when role and agent differ
+            item_sess = self.setup_item(f"same-session-{tier}")
+            self.ok("transition", item_sess, "doing", "--by", "builder", "--agent", "example/model-a",
+                    "--session", "sess-shared", "--next", "build")
+            self.ok("transition", item_sess, "review", "--by", "builder", "--evidence", "ok", "--next", "verify")
+            self.ok("item_file", item_sess, "review")
+            out_sess = self.fails("transition", item_sess, "done", "--by", "reviewer", "--tier", tier,
+                                  "--agent", "other/model-b", "--session", "sess-shared")
+            self.assertIn("independent review required", out_sess)
+            self.assertIn("same session", out_sess)
+            # Different role with no session fields (and even same model) closes Tier 1 and 2
+            item_nosess = self.setup_item(f"no-session-diff-role-{tier}")
+            self.advance(item_nosess, "review", agent="example/model-a")
+            self.ok("item_file", item_nosess, "review")
+            self.ok("transition", item_nosess, "done", "--by", "reviewer", "--tier", tier,
+                    "--agent", "example/model-a")
+            self.ok("check", "--strict")
 
-    def test_tier_two_needs_a_reviewer_from_a_different_vendor(self) -> None:
-        item = self.setup_item("tier-two-vendor")
-        self.advance(item, "review", agent="Example/model-a")
-        self.ok("item_file", item, "review")
-        for agent in ("example/model-b", "EXAMPLE/MODEL-A", "example/model-c"):
-            out = self.fails("transition", item, "done", "--by", "reviewer", "--tier", "2", "--agent", agent)
-            self.assertIn("independent review required", out, agent)
-            self.assertIn("different vendor", out, agent)
-        self.assertEqual(self.record(item)["status"], "review")
-        self.ok("transition", item, "done", "--by", "reviewer", "--tier", "2", "--agent", "other/model-b")
-        fm = self.record(item)
-        self.assertEqual((fm["built_agent"], fm["reviewed_agent"], fm["review_tier"]), ("Example/model-a", "other/model-b", 2))
-        self.ok("check", "--strict")
-
-    def test_tier_one_allows_the_same_vendor_and_tier_two_compares_only_recorded_agents(self) -> None:
-        same_vendor = self.setup_item("tier-one-same-vendor")
-        self.advance(same_vendor, "review", agent="example/model-a")
-        self.ok("item_file", same_vendor, "review")
-        self.ok("transition", same_vendor, "done", "--by", "reviewer", "--tier", "1", "--agent", "example/model-b")
-        self.ok("check", "--strict")
-        only_reviewer = self.setup_item("tier-two-reviewer-agent-only")
-        self.advance(only_reviewer, "review")  # the builder named no agent
-        self.ok("item_file", only_reviewer, "review")
-        self.ok("transition", only_reviewer, "done", "--by", "reviewer", "--tier", "2", "--agent", "example/model-b")
-        only_builder = self.setup_item("tier-two-builder-agent-only")
-        self.advance(only_builder, "review", agent="example/model-a")
-        self.ok("item_file", only_builder, "review")
-        self.ok("transition", only_builder, "done", "--by", "reviewer", "--tier", "2")  # the reviewer named no agent
-        tier_zero = self.setup_item("tier-zero-same-vendor")
-        self.advance(tier_zero, "review", agent="example/model-a")
-        self.ok("transition", tier_zero, "done", "--by", "builder", "--tier", "0", "--agent", "example/model-b")
-        self.ok("check", "--strict")
-
-    def test_check_applies_the_vendor_rule_at_tier_two_to_a_hand_edited_record(self) -> None:
-        item = self.setup_item("vendor-hand-edit")
-        self.advance(item, "review", agent="example/model-a")
-        self.ok("item_file", item, "review")
-        self.ok("transition", item, "done", "--by", "reviewer", "--tier", "2", "--agent", "other/model-b")
-        h = _lib.find_item(self.repo, item).record
-        good = h.read_text(encoding="utf-8")
-        h.write_text(good.replace("reviewed_agent: other/model-b", "reviewed_agent: Example/model-z", 1), encoding="utf-8")
-        out = self.fails("check", "--strict")
-        self.assertIn("self-review", out)
-        self.assertIn("different vendor", out)
-        h.write_text(good.replace("review_tier: 2", "review_tier: 1", 1).replace(
-            "reviewed_agent: other/model-b", "reviewed_agent: example/model-z", 1), encoding="utf-8")
-        self.ok("check", "--strict")  # the same vendor is fine at tier 1
-        h.write_text(good.replace("review_tier: 2", "review_tier: 1", 1).replace(
-            "reviewed_agent: other/model-b", "reviewed_agent: EXAMPLE/MODEL-A", 1), encoding="utf-8")
-        self.assertIn("cannot review it at tier 1", self.fails("check", "--strict"))
-
-    def test_the_vendor_is_the_part_before_the_first_slash(self) -> None:
-        self.assertEqual(_lib.agent_vendor("Anthropic/claude-opus-4.5"), "anthropic")
-        self.assertEqual(_lib.agent_vendor("openrouter/deepseek/deepseek-chat"), "openrouter")
-        self.assertIsNone(_lib.agent_independence_problem("a/x", "a/y", 0))
-        self.assertIsNone(_lib.agent_independence_problem("a/x", "a/y", 1))
-        self.assertIsNone(_lib.agent_independence_problem("", "a/y", 2))
-        self.assertIsNone(_lib.agent_independence_problem("a/x", "", 2))
-        self.assertIsNotNone(_lib.agent_independence_problem("a/x", "A/y", 2))
-        self.assertIsNotNone(_lib.agent_independence_problem("a/x", "A/X", 1))
-        self.assertIsNone(_lib.agent_independence_problem("a/x", "b/x", 2))
+    def test_agent_independence_problem_checks_every_condition(self) -> None:
+        self.assertIsNone(_lib.agent_independence_problem("builder", "builder", 0, "s1", "s1"))
+        self.assertIsNone(_lib.agent_independence_problem("", "", 0))
+        for tier in (1, 2):
+            # Missing role identity never passes above Tier 0
+            self.assertIsNotNone(_lib.agent_independence_problem("", "reviewer", tier))
+            self.assertIsNotNone(_lib.agent_independence_problem("builder", "", tier))
+            # Same role always refused regardless of session differences or missing session
+            self.assertIsNotNone(_lib.agent_independence_problem("builder", "builder", tier, "s1", "s2"))
+            self.assertIsNotNone(_lib.agent_independence_problem("builder", "builder", tier, "", ""))
+            # Same session refused even when roles differ
+            self.assertIsNotNone(_lib.agent_independence_problem("builder", "reviewer", tier, "s1", "s1"))
+            # Different roles pass when sessions differ or when either session is absent
+            self.assertIsNone(_lib.agent_independence_problem("builder", "reviewer", tier, "s1", "s2"))
+            self.assertIsNone(_lib.agent_independence_problem("builder", "reviewer", tier, "", "s2"))
+            self.assertIsNone(_lib.agent_independence_problem("builder", "reviewer", tier, "", ""))
 
     def test_agent_must_be_vendor_slash_model(self) -> None:
         item = self.setup_item("agent-format")
         self.ok("transition", item, "--owner", "builder", "--next", "build")
         for bad in ("claude", "a b/c", "/model", "vendor/"):
             self.assertIn("vendor", self.fails("transition", item, "doing", "--next", "x", "--by", "builder", "--agent", bad), bad)
+        self.assertIn("no spaces", self.fails("transition", item, "doing", "--next", "x", "--by", "builder", "--session", "bad session"))
         self.assertEqual(self.record(item)["status"], "todo")
 
-    def test_tier_and_agent_are_recorded_only_where_they_mean_something(self) -> None:
+    def test_tier_agent_and_session_are_recorded_only_where_they_mean_something(self) -> None:
         item = self.setup_item("flags-in-place")
         self.assertIn("--tier applies only to done", self.fails("transition", item, "doing", "--next", "x", "--by", "builder", "--tier", "1"))
         self.assertIn("--tier applies only to done", self.fails("transition", item, "--next", "x", "--tier", "1"))
         self.assertIn("--agent applies only to a move", self.fails("transition", item, "--next", "x", "--agent", "a/b"))
+        self.assertIn("--session applies only to a move", self.fails("transition", item, "--next", "x", "--session", "s1"))
         self.assertIn("applies only to a move to doing, review, done", self.fails(
             "transition", item, "blocked", "--next", "x", "--by", "builder", "--agent", "a/b"))
-        self.advance(item, "doing", agent="example/model-a")
-        # built_by is recorded: a later --agent is ignored, and the tool says so instead of rewriting the first builder
-        out = self.ok("transition", item, "review", "--next", "v", "--evidence", "e", "--by", "builder", "--agent", "other/model-b")
+        self.assertIn("applies only to a move to doing, review, done", self.fails(
+            "transition", item, "blocked", "--next", "x", "--by", "builder", "--session", "s1"))
+        self.ok("transition", item, "doing", "--next", "x", "--by", "builder", "--agent", "example/model-a", "--session", "s-init")
+        # built_by is recorded: a later --agent or --session is ignored with a notice instead of overwriting the builder
+        out = self.ok("transition", item, "review", "--next", "v", "--evidence", "e", "--by", "builder",
+                      "--agent", "other/model-b", "--session", "s-other")
         self.assertIn("--agent ignored", out)
-        self.assertEqual((self.record(item)["built_by"], self.record(item)["built_agent"]), ("builder", "example/model-a"))
+        self.assertIn("--session ignored", out)
+        self.assertEqual((self.record(item)["built_by"], self.record(item)["built_agent"], self.record(item)["built_session"]),
+                         ("builder", "example/model-a", "s-init"))
 
     def test_self_review_is_refused_by_transition_and_check(self) -> None:
         item = self._in_review("self-review-guard")
-        self.ok("transition", item, "done", "--next", "docs", "--by", "reviewer", "--tier", "1")
+        self.ok("transition", item, "done", "--next", "docs", "--by", "reviewer", "--tier", "2",
+                "--agent", "example/m", "--session", "sess-rev")
         self.assertEqual(self.record(item).get("reviewed_by"), "reviewer")
         self.ok("check", "--strict")
-        # Hand-editing reviewed_by to match built_by is caught by check.py at tier 1, and allowed at tier 0
         h = _lib.find_item(self.repo, item).record
-        h.write_text(_lib.set_fm_value(h.read_text(), "reviewed_by", "builder"))
-        self.assertIn("self-review", self.fails("check"))
-        h.write_text(_lib.set_fm_value(h.read_text(), "review_tier", "0"))
+        good = h.read_text(encoding="utf-8")
+        # Same agent (vendor/model) at Tier 2 is allowed in check.py when roles/sessions differ
+        same_model = _lib.set_fm_value(_lib.set_fm_value(good, "built_agent", "example/m"), "reviewed_agent", "EXAMPLE/M")
+        h.write_text(same_model, encoding="utf-8")
         self.ok("check", "--strict")
-        h.write_text(_lib.set_fm_value(h.read_text(), "review_tier", "2"))
-        h.write_text(_lib.set_fm_value(h.read_text(), "reviewed_by", "reviewer"))
-        h.write_text(_lib.set_fm_value(h.read_text(), "built_agent", "example/m"))
-        h.write_text(_lib.set_fm_value(h.read_text(), "reviewed_agent", "EXAMPLE/M"))
+        # Hand-editing reviewed_by to match built_by is caught by check.py at tier 1/2, and allowed at tier 0
+        h.write_text(_lib.set_fm_value(good, "reviewed_by", "builder"), encoding="utf-8")
         self.assertIn("self-review", self.fails("check"))
+        h.write_text(_lib.set_fm_value(h.read_text(encoding="utf-8"), "review_tier", "0"), encoding="utf-8")
+        self.ok("check", "--strict")
+        # Hand-editing built_session and reviewed_session to match is caught by check.py at Tier 1 and Tier 2
+        same_sess = _lib.set_fm_value(_lib.set_fm_value(good, "built_session", "sess-1"), "reviewed_session", "sess-1")
+        h.write_text(same_sess, encoding="utf-8")
+        self.assertIn("self-review", self.fails("check"))
+        h.write_text(_lib.set_fm_value(same_sess, "review_tier", "0"), encoding="utf-8")
+        self.ok("check", "--strict")
+        h.write_text(good, encoding="utf-8")
 
     def test_check_validates_the_record_of_a_done_item(self) -> None:
         item = self._in_review("record-check")
@@ -1497,8 +1498,8 @@ class DocsBeforeReviewTests(RepoTestCase):
         # the reviewer checks the line and the docs on the branch before it approves; the default owner after `done` is the
         # orchestrator, who merges and archives
         charter = read("agents/roles/reviewer/ROLE.md")
-        self.assertIn("done --by reviewer", charter)
-        self.assertIn("docs and the changelog line it names, against the diff", charter)
+        self.assertIn("Docs to update:", charter)
+        self.assertIn("against the diff", charter)
         self.assertIn("`changes requested`", charter)
         self.assertNotIn("--owner security", charter)
         self.assertNotIn("--owner orchestrator", charter)
@@ -1508,23 +1509,20 @@ class DocsBeforeReviewTests(RepoTestCase):
         self.assertNotIn("transition.py", skill)
         self.assertIn("ROLE.md", skill)
         self.assertIn("review-work", charter)
-        # the orchestrator owns the docs: it updates them on the branch while the item is `doing`, changes nothing for a none,
-        # and only merges and archives once the item is `done`
+        # builder writes docs for its own change on its branch before review; orchestrator keeps CHANGELOG.md and cross-PR coherence
         orchestrator = read("agents/roles/orchestrator/ROLE.md")
-        self.assertIn("A `doing` item gets its docs before it goes to `review`", orchestrator)
-        self.assertIn("none, behavior unchanged.", orchestrator)
-        self.assertIn("change nothing", orchestrator)
+        self.assertIn("CHANGELOG.md", orchestrator)
+        self.assertIn("cross-PR", orchestrator)
+        self.assertNotIn("docs ready", orchestrator)
         self.assertIn("A `done` item you own: merge", orchestrator)
         self.assertNotIn("after `done`", orchestrator)
-        # the builder signals that its code is final with an owner change and no status change; the orchestrator hands back
-        self.assertIn('--owner orchestrator --next "docs ready"', read("agents/roles/builder/ROLE.md"))
-        self.assertIn('--owner orchestrator --next "docs ready"', read("agents/protocols/lifecycle.md"))
-        self.assertIn("`next_action` says `docs ready`", orchestrator)
-        self.assertIn('--owner builder --next "docs on the branch: move to review"', orchestrator)
+        builder_role = read("agents/roles/builder/ROLE.md")
+        self.assertNotIn("docs ready", builder_role)
+        self.assertNotIn("docs ready", read("agents/protocols/lifecycle.md"))
         table = read("agents/README.md")
         doing = next(r for r in table.splitlines() if r.startswith("| `doing`"))
-        self.assertIn("Docs to update", doing)
-        self.assertIn("on the branch", doing)
+        self.assertNotIn("docs ready", doing)
+        self.assertIn("builder", doing)
         review = next(r for r in table.splitlines() if r.startswith("| `review`"))
         self.assertIn("Docs to update", review)
         row = next(r for r in table.splitlines() if r.startswith("| `done`"))
@@ -1863,7 +1861,8 @@ class BriefTemplateTests(unittest.TestCase):
         text = self.read("reviewer-brief.md")
         self.assertEqual(len(self.TIER2.findall(text)), 1, "one marked Tier 2 block")
         block = self.TIER2.search(text).group(0)
-        self.assertIn("different vendor", block)
+        self.assertIn("different vendor is optional", block.lower())
+        self.assertIn("strongest review model", block.lower())
         self.assertIn("agents/skills/review-security/SKILL.md", block)
         tier1 = self.TIER2.sub("", text)  # what the orchestrator hands a Tier 1 reviewer
         self.assertNotIn("TIER 2", tier1)

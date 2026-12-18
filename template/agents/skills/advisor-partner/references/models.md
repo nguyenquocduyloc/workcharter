@@ -14,9 +14,9 @@ Skills name a slot and its minimum model tier, never a model. Judge a tier by ca
 |---|---|
 | advisor, second-opinion | high |
 | orchestrator | medium-high |
-| builder, reviewer, cross-vendor reviewer | medium |
+| orchestrator (dispatch), builder, reviewer | medium |
 
-A cross-vendor reviewer comes from a different vendor than the builder, when the review rules ask for one.
+For Tier 2 reviews, use the strongest review model available and at least the builder's (a different vendor is optional).
 
 A second opinion comes from a different vendor than the main advisor when available; otherwise it uses the same vendor and a different model, said in the report.
 
@@ -34,5 +34,5 @@ The mapping is one Markdown table (Slot, Model, Effort, How to start). Use the f
 - Start each agent as its slot's row says.
 - When you start an agent, if its model is below the slot's minimum tier, use a stronger one and say so in your report.
 - If a slot has no row, judge by tier.
-- If your tool cannot start the model, use the closest that meets the minimum; if none does, stop and ask. For the cross-vendor reviewer, never use the builder's vendor: with no other vendor, stop and ask.
+- If your tool cannot start the model, use the closest that meets the minimum; if none does, stop and ask.
 - Never choose an agent's model below its slot's minimum to save cost.

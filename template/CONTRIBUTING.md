@@ -7,7 +7,7 @@ One workflow for humans and agents.
 1. **Intake.** A request lands in `work/inbox/` or is stated directly. The orchestrator turns it into a work item:
    `python3 tools/new_item.py <slug>`.
 2. **Plan.** The orchestrator writes `brief.md` (goal, acceptance criteria; its front matter is the item's record) and, if needed, `plan.md` and `tasks.md`.
-3. **Build.** The builder implements on a branch named `item/<item-id>`, in small commits, and writes its `Docs to update:` line in the pull request description. If the line lists docs, the orchestrator (or the builder at its request) updates the docs and `CHANGELOG.md` on that branch before review. `Docs to update: none, behavior unchanged.` needs no change.
+3. **Build.** The builder implements on a branch named `item/<item-id>`, in small commits, updates any `docs/` files needed for its own change on that branch, and writes its `Docs to update:` line in the pull request description. `Docs to update: none, behavior unchanged.` needs no doc change. The orchestrator keeps `CHANGELOG.md` and cross-PR coherence across `docs/`.
 4. **Review.** A different role runs `python3 tools/check.py`, verifies each acceptance criterion, checks the `Docs to update:` line and the docs against the diff, and writes `review.md`, then marks the item `done` with the review tier. At Tier 0 the builder's own check is the review.
 5. **Close.** Code and docs merge together as the merge policy allows, and the orchestrator archives the item.
 

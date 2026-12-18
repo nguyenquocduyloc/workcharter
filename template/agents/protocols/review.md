@@ -13,7 +13,7 @@ Independent review is the main quality gate in a repo with no human in the loop 
 
 - The reviewer is never the role that built the item. With a single model playing both roles, use a fresh session with no memory of the build, and read the brief before the builder's summary.
 - The reviewer does not fix findings. Fixing makes the reviewer a second builder and removes the second pair of eyes.
-- How much independent review a change needs is its review tier, computed from the diff: a reviewer from a different vendor than the builder at Tier 2, a fresh same-vendor session at Tier 1 (`agents/skills/orchestrate-work/references/review-tiers.md`).
+- How much independent review a change needs is its review tier, computed from the diff: a fresh reviewer session at Tier 1, or a fresh reviewer session using the strongest review model available (at least the builder's), security lens and mechanical evidence at Tier 2 (`agents/skills/orchestrate-work/references/review-tiers.md`; a different vendor is optional).
 - The author of an item's brief is not its only independent reviewer. An important item (one that changes tools, workflows, the agent harness or root rules) is also reviewed by a fresh session that did not write or shape the brief. That reviewer recomputes every count and file list in the brief and the pull request description from the repository.
 
 ## Procedure
@@ -21,7 +21,7 @@ Independent review is the main quality gate in a repo with no human in the loop 
 1. Read `brief.md`, then the pull request description, then the diff. Note anything the diff changes that the brief did not ask for. If the brief's Security review section says `required`, or the tier is 2, apply the security lens before any verdict ("The security lens" in `roles/reviewer/ROLE.md`, method in `review-security`).
 2. Run the checks yourself: `python3 tools/check.py` and the project's tests.
 3. For each acceptance criterion: verify it, and record the evidence. "Looks right" is not evidence.
-4. Check the rules: ADRs respected, ownership respected, generated files in sync, and the builder's `Docs to update:` line holds against the diff, with the docs and the changelog line it names on the branch. Missing or wrong docs are a reason for `changes requested`.
+4. Check the rules: ADRs respected, ownership respected, generated files in sync, and the builder's `Docs to update:` line holds against the diff with the builder's doc updates on the branch (leaving `CHANGELOG.md` and cross-PR coherence to the orchestrator). Missing or wrong docs are a reason for `changes requested`.
 5. Write `review.md` (template: `work/_templates/review.md`).
 
 ## Findings
