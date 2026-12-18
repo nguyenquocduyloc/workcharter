@@ -81,8 +81,9 @@ def test_review_work_ordered_passes_security_focus_cold_reader_and_evidence_bar(
     raw = read(REVIEW_WORK)
     steps = _numbered_steps(raw)
     assert re.search(
-        r"\*\*Pre-step and setup:\*\*.*`cold-reader`.*once per pull request, before the first review.*"
-        r"fresh session.*only the changed files.*no brief.*sweep.*selection\.md.*once before your passes",
+        r"\*\*Pre-step and setup:\*\*.*`cold-reader` method \(`agents/skills/case-breakdown/references/method-cold-reader\.md`, which also covers Tier 0\) "
+        r"runs once per pull request, before the first review \(reusing its recorded comparison on fixes; never repeated\).*"
+        r"sweep `agents/skills/case-breakdown/references/selection\.md` once before your passes",
         steps["1"],
         re.I,
     )
@@ -136,11 +137,53 @@ def test_mutation_gating_cold_reader_cadence_safety_hold_and_security_single_hom
         re.I,
     )
 
-    # Finding 4: cold-reader cadence 'once per pull request, before the first review'
+    # Finding 4 & round 2b Finding 1: cold-reader cadence across Tiers 0, 1, and 2 in one home
     cr = flat(read(REFS / "method-cold-reader.md"))
-    assert re.search(r"once per pull request, before the first review \(never repeated on fix rounds\)", cr, re.I)
-    assert re.search(r"once per pull request, before the first review", flat(read(REVIEWER_BRIEF)), re.I)
-    assert re.search(r"once per pull request, before the first review \(never repeated on fix rounds\)", flat(read(ADR_0047)), re.I)
+    assert re.search(
+        r"once per pull request at every tier \(never repeated on fix rounds\).*"
+        r"at Tier 0 \(no independent reviewer\) the builder or orchestrator runs it before finishing; "
+        r"at Tiers 1 and 2 it runs once before the first review and reuses its recorded comparison on fixes",
+        cr,
+        re.I,
+    )
+    assert re.search(
+        r"fresh session with no shared conversation history, no brief, and no plan summary \(at Tier 0, a fresh session of the same model\).*"
+        r"Provide only the changed files.*"
+        r"at Tier 0 the builder fixes them before finishing; at Tiers 1 and 2 the reviewer reports them before the main review begins",
+        cr,
+        re.I,
+    )
+
+    use_raw = read(REFS / "lens-use.md")
+    use_mech = flat(use_raw.split("## Mechanical checks", 1)[1])
+    use_builder = flat(use_raw.split("## Builder self-check", 1)[1].split("## Reviewer verification", 1)[0])
+    use_reviewer = flat(use_raw.split("## Reviewer verification", 1)[1].split("## Mechanical checks", 1)[0])
+    assert re.search(
+        r"\[cold-reader\]\(method-cold-reader\.md\) once per pull request at every tier.*"
+        r"Tier 0: builder or orchestrator before finishing; Tiers 1–2: reviewer before the first review, reusing the comparison on fixes",
+        use_mech,
+        re.I,
+    )
+    assert re.search(r"at Tier 0 fix real mismatches from `cold-reader` before finishing", use_builder, re.I)
+    assert re.search(r"At Tiers 1 and 2, verify or reuse the once-per-PR `cold-reader` comparison from Mechanical checks before passing", use_reviewer, re.I)
+
+    assert re.search(
+        r"at Tier 0, ensure `cold-reader` \(`agents/skills/case-breakdown/references/method-cold-reader\.md`\) runs once per pull request "
+        r"\(before finishing, never repeated on fix rounds\) and fix real mismatches before handing over or landing",
+        flat(read(BUILDER_BRIEF)),
+        re.I,
+    )
+    assert re.search(r"once per pull request, before the first review.*reusing its recorded comparison on fixes", flat(read(REVIEWER_BRIEF)), re.I)
+
+    adr_flat = flat(read(ADR_0047))
+    assert re.search(
+        r"Cold reader\.\*\* Runs once per pull request at every tier \(never repeated on fix rounds\).*"
+        r"At Tier 0 \(no independent reviewer\), the builder or orchestrator calls a fresh session of the same model.*"
+        r"at Tiers 1 and 2, it runs once before the first review round and reuses its recorded comparison on fixes",
+        adr_flat,
+        re.I,
+    )
+    assert "The owner chose on 2026-12-18 to run the cold reader at Tier 0 too" in adr_flat
 
     # Finding 5: refute-or-promote explicit carve-out for credible safety/data-loss hold
     rp = read(REFS / "method-refute-or-promote.md")
@@ -173,13 +216,17 @@ def test_review_security_and_reviewer_brief_wire_lenses_and_evidence_bar():
 
     brief = flat(read(REVIEWER_BRIEF))
     assert "agents/skills/case-breakdown/references/selection.md" in brief
-    assert re.search(r"once before review passes.*three ordered passes.*`cold-reader` teach-back once per pull request, before the first review", brief, re.I)
+    assert re.search(r"once before review passes.*three ordered passes.*`cold-reader` teach-back once per pull request, before the first review.*reusing its recorded comparison on fixes", brief, re.I)
     assert re.search(
         r"refute-or-promote.*concrete reproduction.*static proof when execution is unsafe.*"
         r"no other guard closes it.*unresolved credible safety or data-loss concern is never retracted or downgraded and still holds approval",
         brief,
         re.I,
     )
+    # CB-15: fresh reader reading reviewer-brief.md + review-tiers.md can resolve tier roles, lenses, and methods
+    review_tiers = flat(read(ROOT / "template/agents/skills/orchestrate-work/references/review-tiers.md"))
+    assert re.search(r"\| 0 \| .*Builder self-check and CI.*\| 1 \| .*Independent reviewer.*\| 2 \| .*security lens", review_tiers, re.I)
+    assert "agents/skills/review-security/SKILL.md" in brief
 
 
 def test_changed_template_files_respect_privacy_and_tool_neutrality():
