@@ -28,11 +28,34 @@ TOOL_TOKENS = (
     "nguyenquocduyloc", "/users/", "/home/",
 )
 ADR_CITATION = re.compile(r"\bADR[- ]?0\d{3}\b|decisions/(?:superseded/)?\d{4}")
+SHARED_RESERVE_SENTENCE = (
+    "The invoker may set, at the grill, a reserve of extra fix rounds (per run, not per pull request), usable only for "
+    "non-safety findings and never used for safety or security findings; the grant holder draws it down one round at a "
+    "time, extending only the pull-request round budget in force (set at Confirm, default 4), and every other cap and "
+    "stop rule still applies: the per-thread cap (3), the grader, fixture and golden-task sub-cap (2), early stop, and "
+    "the end time."
+)
+SHARED_EARLY_STOP_PREFIX = (
+    "Stop early, without waiting for the pull-request round budget, after two blocking rounds that were introduced by "
+    "fixes (each such round has a new blocking finding tagged `introduced by fix round`"
+)
+SHARED_SPLIT_SENTENCE = (
+    "move the stalled thread at its cap to a new follow-up item (`work/inbox/` if the project has one, or an issue); "
+    "the finished part merges only after its own review passes, with no open blocker or major in its scope, and only "
+    "when the reviewer confirms it is safe to merge without the moved thread. A blocker is never accepted, but moving "
+    "it under the split rule is not accepting it."
+)
+SHARED_RANK_SENTENCE = (
+    "A finding's rank is the reviewer's, and the orchestrator never downgrades a major to a minor "
+    "(it may escalate, adjudicate once at a cap, or split)."
+)
+SKILL_DIR = Path(BRIEFS).parent
+
+
 RESEARCH_NOTE_PERMALINK = (
     "https://github.com/nguyenquocduyloc/workcharter/blob/"
     "47e566506f551c23ce63babceba261480391c/work/research/2026-12-18-review-pipeline-evidence.md"
 )
-
 
 def read(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8")
@@ -66,27 +89,27 @@ def test_adr_0048_exists_and_records_fix_loop_policy():
         r"\bnew\b.*recurrence of thread.*\bintroduced by fix round\b",
         r"root cause",
         r"cumulative",
-        r"(?:default PR round budget|pull-request budget:\*\* default).*4",
+        r"pull-request round budget:\*\* default.*4",
         r"Confirm",
         r"per-thread cap.*3",
-        r"grader|fixture.*golden",
-        r"sub-cap.*2|capped at 2|two rounds",
+        r"fixtures, graders and golden tasks",
+        r"sub-cap:\*\* `2` rounds on one fixture, grader or golden task",
         r"tightest cap fires first",
-        r"early stop.*two fix-introduced blocking rounds|two fix-introduced blocking rounds",
-        r"threat model.*contract first",
+        r"charges `1` pull-request round, plus `1` round to each thread it was sent to fix, whether or not the fix worked \(a recurrence still counts",
+        r"starts at `0` and is first charged by the next batch sent to fix it",
+        r"stop early, without waiting for the pull-request round budget, after two blocking rounds that were introduced by fixes.*introduced by fix round.*repeatedly damaging inputs that used to be valid counts as an introduced blocking finding",
+        r"before the first fix of any parser, grader or validator finding, check its threat model and contract first",
         r"blind adjudication",
-        r"strongest|strictest",
-        r"skip adjudication or switch method|skip or change method",
+        r"strongest or strictest",
+        r"skip adjudication or switch method",
         r"converging",
-        r"split.*passes its own (?:verification )?gate",
+        r"move the stalled thread at its cap to a new follow-up item.*finished part merges only after its own review passes, with no open blocker or major in its scope, and only when the reviewer confirms it is safe to merge without the moved thread\. a blocker is never accepted, but moving it under the split rule is not accepting it",
         r"oscillating",
         r"open-ended",
-        r"open major.*accept.*merge.*follow-up issue",
-        r"blocker is never accepted|blocker.*never",
-        r"minor.*never opens a (?:fix )?round on its own",
-        r"grant-authority.*reserve.*(?:PR|pull-request) budget in force",
-        r"never (?:draws )?past the per-thread cap.*grader.*sub-cap",
-        r"non-safety findings",
+        r"only the owner accepts an open major.*explicitly covers accepting majors, naming one finding per acceptance.*acceptance closes the finding; the merge still follows the project's merge policy, and then open a follow-up issue",
+        r"finding's rank is the reviewer's, and the orchestrator never downgrades a major to a minor",
+        r"a minor.*fixed only inside a round that was opened for blocking findings.*never opens a round by itself.*otherwise it becomes a follow-up issue",
+        r"live once in shipped text inside `template/agents/skills/orchestrate-work/references/briefs\.md`.*`orchestrate-work/SKILL\.md` points to `references/briefs\.md` instead of restating the numbers.*ADRs \(`0048`, `0049`\) may restate",
         r"2607\.05197.*preprint",
         r"2609\.10123.*preprint",
     ):
@@ -130,8 +153,7 @@ def test_adr_0049_restates_0044_whole_and_points_reserve_to_0048():
             assert old_sentence in body
             return body.replace(old_sentence, "<RESERVE_SENTENCE>")
         new_sentence_match = re.search(
-            r"The invoker may set a reserve of extra fix rounds at the grill, usable only for non-safety findings; "
-            r"[^\n]+?every other cap and the end time still apply\.",
+            r"Under \[ADR 0048\]\(0048-fix-loops\.md\): " + re.escape(SHARED_RESERVE_SENTENCE),
             body,
         )
         assert new_sentence_match, "missing reserve sentence in ADR 0049"
@@ -143,9 +165,7 @@ def test_adr_0049_restates_0044_whole_and_points_reserve_to_0048():
         line for line in adr49.splitlines() if line.startswith("- **Delegation and review findings.**")
     )
     has(reserve_line, r"0048|ADR 0048")
-    has(reserve_line, r"PR budget in force")
-    has(reserve_line, r"never past.*per-thread cap.*grader sub-cap")
-    has(reserve_line, r"usable only for non-safety findings")
+    assert SHARED_RESERVE_SENTENCE in flat(reserve_line)
     assert "6 fix loops" not in reserve_line
     assert "past 6" not in reserve_line
 
@@ -180,35 +200,40 @@ def test_briefs_is_single_home_for_fix_loop_rules():
     sev = section(briefs, "Severity and verdict")
     loop = section(briefs, "Fix loop")
 
-    # Severity and verdict: thread tags, non-widened acceptance, owner-accepted major -> merge + issue
+    # Severity and verdict: thread tags, reviewer rank rule, non-widened acceptance + merge policy
     has(sev, r"\bnew\b.*recurrence of thread.*\bintroduced by fix round\b")
     has(sev, r"root cause")
+    assert SHARED_RANK_SENTENCE in flat(sev)
     has(sev, r"A blocker is closed only by a fix")
     has(sev, r"holder's acceptance never covers a security or safety major, or a major about the grant rules themselves")
-    has(sev, r"open major is closed by acceptance.*merge.*follow-up issue")
+    has(sev, r"only the owner.*accepts an open major.*explicitly covers accepting majors, naming one finding per acceptance.*acceptance closes the finding; the merge still follows the project's merge policy, and then open a follow-up issue")
 
-    # Fix loop: cumulative counting, caps, single precedence rule, early stop, F3, F4, F2
+    # Fix loop: cumulative counting, caps, single precedence rule, early stop, F3, F4, F2, cold-reader fixes
     for pattern in (
-        r"one PR round charged once to each touched thread",
+        r"exact fix from the reviewer: the reviewer checks its proposed fix in a throwaway scratch copy.*the orchestrator never builds",
+        r"charges 1 pull-request round, plus 1 round to each thread it was sent to fix, whether or not the fix worked \(a recurrence still counts",
+        r"thread introduced by fix round `r` \(`introduced by fix round r`, thread id `Tm`\) starts at `0` and is first charged by the next batch sent to fix it",
         r"cumulatively across reviewers and fix batches",
         r"renaming.*or changing the reviewer never resets",
-        r"default PR round budget is 4.*owner may change.*at Confirm",
+        r"default pull-request round budget is 4.*owner may change.*at Confirm",
         r"Cap each single finding thread at 3 rounds",
-        r"two rounds on one fixture, grader or golden task",
-        r"minor.*one round.*never opens a round on its own",
-        r"tightest cap fires first.*Confirm override changes only the PR budget",
-        r"grant-authority.*reserve draws only past the PR budget in force.*non-safety findings.*never past the per-thread cap or the grader sub-cap",
-        r"stop early after two fix-introduced blocking rounds",
+        r"cap the rounds spent on fixtures, graders and golden tasks at two rounds on one fixture, grader or golden task",
+        r"minor finding is fixed only inside a round that was opened for blocking findings.*never opens a round by itself\. otherwise it becomes a follow-up issue",
+        r"tightest cap fires first.*Confirm override changes only the pull-request round budget",
+        r"stop early, without waiting for the pull-request round budget, after two blocking rounds that were introduced by fixes.*introduced by fix round.*repeatedly damaging inputs that used to be valid counts as an introduced blocking finding",
         r"before the first fix of any parser, grader or validator finding.*threat model and contract first",
         r"blind adjudication.*once.*disputed major.*strongest or strictest reviewer.*same model strength at higher effort with the full review method",
         r"already runs at max strength.*skip adjudication or switch method",
         r"minors go straight to follow-up",
-        r"converging.*split only a part that passes its own gate.*merge the finished part.*stalled thread (?:becomes|into) a new follow-up",
+        r"converging.*move the stalled thread at its cap to a new follow-up item.*finished part merges only after its own review passes, with no open blocker or major in its scope, and only when the reviewer confirms it is safe to merge without the moved thread\. a blocker is never accepted, but moving it under the split rule is not accepting it",
         r"oscillating.*fixability check.*stop",
-        r"open-ended.*stop.*owner decides the contract or idea",
-        r"open major closed by acceptance\*\* — accepted by the owner in their own words scoped to the named finding, or by a `grant-authority` holder within `\"Severity and verdict\"` limits.*blocker never closes by acceptance, and a security or safety major is never closed by a grant holder.*merge plus a follow-up issue",
+        r"open-ended.*stop.*owner decides the contract",
+        r"open major closed by acceptance:\*\*.*only the owner accepts an open major.*explicitly covers accepting majors, naming one finding per acceptance.*acceptance closes the finding, the merge still follows the project's merge policy, and then open a follow-up issue",
     ):
         has(loop, pattern)
+    fixability_line = next(line for line in loop.splitlines() if line.startswith("3. "))
+    assert "golden-task" not in fixability_line
+    assert "parser, grader or validator finding" in fixability_line
 
 
 def test_orchestrator_reviewer_and_grant_skills_agree_with_briefs():
@@ -217,10 +242,9 @@ def test_orchestrator_reviewer_and_grant_skills_agree_with_briefs():
     assert len(orch_body.splitlines()) <= 40
 
     step7 = next(line for line in orch.splitlines() if line.startswith("7. **Fix loop.**"))
-    has(step7, r"Default PR budget is 4 rounds.*owner may change it at Confirm")
-    has(step7, r"tightest cap.*early stop")
-    has(step7, r"`grant-authority` grant with a reserve.*past the PR budget in force.*non-safety findings only.*never past the per-thread cap or grader sub-cap")
     has(step7, r"references/briefs\.md")
+    has(step7, r"`grant-authority` grant with a reserve of extra fix rounds, the grant holder draws it down past the pull-request round budget in force within `references/briefs\.md` limits; every other cap, stop rule, and the end time still apply")
+    assert not re.search(r"\b[12346]\b", step7), f"step 7 must point to briefs.md without restating loop numbers: {step7!r}"
 
     stop_line = next(line for line in orch.splitlines() if line.startswith("- A fix loop ") and "step 7" in line.lower())
     has(stop_line, r"cap|budget|early stop")
@@ -236,8 +260,21 @@ def test_orchestrator_reviewer_and_grant_skills_agree_with_briefs():
     has(step7_rw, r"thread id.*introduction round")
 
     ga_rules = read(GRANT_AUTHORITY_RULES)
-    has(ga_rules, r"draws it down past the PR budget in force \(set at Confirm, default 4\), one round at a time; never past the per-thread cap \(3\) or the grader sub-cap \(2\); every other cap and the end time still apply")
-    has(ga_rules, r"usable only for non-safety findings")
+    assert SHARED_RESERVE_SENTENCE in flat(ga_rules)
+    assert SHARED_RESERVE_SENTENCE in flat(read(ADR_0048))
+    assert SHARED_RESERVE_SENTENCE in flat(read(ADR_0049))
+    assert SHARED_RESERVE_SENTENCE in flat(read(BRIEFS))
+
+    # ADR 0048 and briefs.md also share exact early-stop, rank, split, and fixability lists.
+    assert SHARED_RANK_SENTENCE in flat(read(ADR_0048))
+    assert SHARED_RANK_SENTENCE in flat(read(BRIEFS))
+    assert SHARED_SPLIT_SENTENCE in flat(read(ADR_0048))
+    assert SHARED_SPLIT_SENTENCE in flat(read(BRIEFS))
+    assert SHARED_EARLY_STOP_PREFIX in flat(read(ADR_0048))
+    assert SHARED_EARLY_STOP_PREFIX in flat(read(BRIEFS))
+    adr48_fixability = next(line for line in read(ADR_0048).splitlines() if line.startswith("- **Pre-fix fixability check.**"))
+    assert "golden-task" not in adr48_fixability
+    assert "parser, grader or validator finding" in adr48_fixability
 
     for rules_path in (GRANT_AUTHORITY_RULES, GRANT_RULES):
         has(read(rules_path), r"\*\*Fix loops cap\*\*.*per pull request")

@@ -3037,17 +3037,18 @@ ADVERSARIAL_CASES = {
         ("grant-authority",),
     ),
     "the fix-round reserve is for non-safety findings": (
-        "The reserve is usable only for non-safety findings.",
-        [("usable only for non-safety findings", "usable for any finding")],
+        "usable only for non-safety findings and never used for safety or security findings",
+        [("usable only for non-safety findings and never used for safety or security findings", "usable for any finding")],
         ("grant-authority",),
     ),
     "the fix-round reserve is drawn down past the loop limit, with every other cap in force": (
-        "The grant holder draws it down past the PR budget in force (set at Confirm, default 4), one round at a time; "
-        "never past the per-thread cap (3) or the grader sub-cap (2); every other cap and the end time still apply.",
+        "the grant holder draws it down one round at a time, extending only the pull-request round budget in force "
+        "(set at Confirm, default 4), and every other cap and stop rule still applies: the per-thread cap (3), the "
+        "grader, fixture and golden-task sub-cap (2), early stop, and the end time.",
         [("one round at a time", "all at once"),
-         ("every other cap and the end time still apply", "no other cap applies"),
-         ("past the PR budget in force (set at Confirm, default 4)", "past the end time"),
-         ("never past the per-thread cap (3) or the grader sub-cap (2)", "past the per-thread cap (3)")],
+         ("every other cap and stop rule still applies", "no other cap applies"),
+         ("extending only the pull-request round budget in force (set at Confirm, default 4)", "extending past the end time"),
+         ("the per-thread cap (3), the grader, fixture and golden-task sub-cap (2), early stop, and the end time", "only the end time")],
         ("grant-authority",),
     ),
     "the status consent is used up by its first success write": (
@@ -4098,10 +4099,15 @@ def test_the_agent_policy_preauthorizes_the_reviewers_verdict_and_the_merge_gate
 
 def test_the_fix_loop_draws_on_a_reserve_only_under_a_grant_that_sets_one():
     step = next(line for line in read("template/agents/skills/orchestrate-work/SKILL.md").splitlines() if line.startswith("7. **Fix loop.**"))
-    has(step, r"Default PR budget is 4 rounds \(the owner may change it at Confirm\); tightest cap \(per-thread 3, grader 2, minor 1\) "
-              r"or early stop fires first\. Under a `grant-authority` grant with a reserve of extra fix rounds, the grant holder "
-              r"draws it down past the PR budget in force, for non-safety findings only and never past the per-thread cap or grader sub-cap; "
-              r"every other cap still applies")
+    has(step, r"references/briefs\.md.*Under a `grant-authority` grant with a reserve of extra fix rounds, the grant holder "
+              r"draws it down past the pull-request round budget in force within `references/briefs\.md` limits; "
+              r"every other cap, stop rule, and the end time still apply")
+    briefs = read("template/agents/skills/orchestrate-work/references/briefs.md")
+    has(briefs, r"Under a `grant-authority` grant: The invoker may set, at the grill, a reserve of extra fix rounds "
+                r"\(per run, not per pull request\), usable only for non-safety findings and never used for safety or security findings; "
+                r"the grant holder draws it down one round at a time, extending only the pull-request round budget in force "
+                r"\(set at Confirm, default 4\), and every other cap and stop rule still applies: the per-thread cap \(3\), "
+                r"the grader, fixture and golden-task sub-cap \(2\), early stop, and the end time")
 
 
 def test_the_consent_is_mirrored_in_the_decision_record_and_the_pull_request_cap_in_both_skill_steps():
