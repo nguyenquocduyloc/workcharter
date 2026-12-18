@@ -11,6 +11,7 @@
 2. Execute baseline and transformed inputs through the component under test.
 3. Compare outputs programmatically against the expected relation (equality, ordering, or flip).
 4. Record any violation with the exact `(source_input, follow_up_input, output_1, output_2)` tuple.
+5. Act per role: builders retain regression tests for violated relations, while reviewers remain read-only in a disposable copy and report violated tuples as regression cases without editing tracked files.
 
 ## Evidence
 

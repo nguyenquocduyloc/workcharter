@@ -8,7 +8,7 @@
 2. Construct concrete adversarial inputs targeting each threat: wrong types (list/bool/number/null), empty or whitespace strings, `../` or absolute paths, NUL/newline/control chars, and disguised or instruction-like payloads.
 3. Run the same odd inputs on the base commit first if testing a regression to distinguish pre-existing behavior from new gaps.
 4. Execute the changed parser, grader, or validator against every adversarial input and assert it refuses cleanly rather than passing or crashing uncontrollably.
-5. Keep durable adversarial cases as regression tests when the project has a test suite.
+5. When the project has a test suite, builders retain durable adversarial cases as regression tests; reviewers experiment in a disposable copy only and report failing inputs as regression cases without editing tracked files.
 
 ## Evidence
 

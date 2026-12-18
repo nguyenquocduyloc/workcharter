@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-SCAN_DIRS = ("template", "docs")
+SCAN_DIRS = ("template", "docs", ".github")
 
 ALLOWLIST_PREFIXES = (
     "docs/decisions/superseded/",
@@ -48,21 +48,36 @@ def _is_allowlisted(rel: str) -> bool:
     return rel in ALLOWLIST_PATHS or rel.startswith(ALLOWLIST_PREFIXES)
 
 
+def _read_text(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8")
+    except (UnicodeDecodeError, OSError):
+        return None
+
+
 def _scan_files(root: Path = ROOT) -> list[tuple[str, str]]:
-    files: list[tuple[str, str]] = []
+    """Collect root-level instructional/config files and SCAN_DIRS without descending into caches."""
+    candidates = [p for p in sorted(root.iterdir()) if p.is_file()]
     for folder in SCAN_DIRS:
         base = root / folder
         if not base.is_dir():
             continue
-        for path in sorted(base.rglob("*")):
-            if not path.is_file() or "__pycache__" in path.parts:
-                continue
-            try:
-                text = path.read_text(encoding="utf-8")
-            except (UnicodeDecodeError, OSError):
-                continue
+        candidates.extend(
+            p for p in sorted(base.rglob("*")) if p.is_file() and "__pycache__" not in p.parts
+        )
+    files: list[tuple[str, str]] = []
+    for path in candidates:
+        text = _read_text(path)
+        if text is not None:
             files.append((path.relative_to(root).as_posix(), text))
     return files
+
+
+def test_scan_covers_root_and_github_files():
+    scanned = {rel for rel, _ in _scan_files(ROOT)}
+    for required in ("README.md", "AGENTS.md", "copier.yml"):
+        assert required in scanned, f"root file missing from scan: {required}"
+    assert any(rel.startswith(".github/") for rel in scanned), ".github files missing from scan"
 
 
 def test_retired_term_patterns_match_their_samples():

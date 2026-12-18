@@ -22,4 +22,4 @@ Triggers: [fail-on-base](method-fail-on-base.md), [mutation](method-mutation.md)
 ## Mechanical checks
 
 - Run [fail-on-base](method-fail-on-base.md) and [mutation](method-mutation.md) on changed code/tests (see [selection](selection.md): not loaded for docs-only changes or projects without a test suite).
-- Trigger [property-based-testing](method-property-based-testing.md) on deterministic logic, [metamorphic-testing](method-metamorphic-testing.md) on oracle-free graders/prompts, [adversarial-inputs](method-adversarial-inputs.md) on parsers/validators, and [diff-base-vs-head](method-diff-base-vs-head.md) on refactors.
+- Trigger [property-based-testing](method-property-based-testing.md) on deterministic logic, [metamorphic-testing](method-metamorphic-testing.md) on oracle-free graders/prompts, [adversarial-inputs](method-adversarial-inputs.md) on graders, parsers, validators, and path matchers, and [diff-base-vs-head](method-diff-base-vs-head.md) on refactors.

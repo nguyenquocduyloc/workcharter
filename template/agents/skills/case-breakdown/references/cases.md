@@ -18,7 +18,7 @@ Use these exact eight columns in order:
 - `Risk`:
   - `high`: irreversible, security, privacy or secrets, authority, money, legal, safety, or material third-party harm.
   - `normal`: covers other material cases.
-- Only blocker or major cases enter the table; the existing severity definition in `agents/skills/orchestrate-work/references/briefs.md` ("Severity and verdict") decides that.
+- Only blocker or major cases enter the table; the existing severity definition in `agents/skills/orchestrate-work/references/briefs.md` ("Severity and verdict") decides that (standalone fallback when that skill is absent: blocker fails invariants, security, or core correctness; major needs a fix or explicit owner deferral before done; minor is non-blocking).
 
 ## Statuses
 

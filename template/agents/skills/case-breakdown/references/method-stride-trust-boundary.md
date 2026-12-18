@@ -1,6 +1,6 @@
 # Method: stride-trust-boundary
 
-**Trigger:** A change touches CI workflows, shell scripts, merge guards, permissions, subprocess invocations, or code consuming untrusted inputs (PR metadata, fork diffs, issue text, template data).
+**Trigger:** A change touches CI workflows, shell scripts, merge guards, permissions, subprocess invocations, graders, parsers, validators, path matchers, or code consuming untrusted inputs (PR metadata, fork diffs, issue text, template data).
 
 ## Procedure
 

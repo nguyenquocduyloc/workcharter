@@ -51,9 +51,11 @@ def test_adr_0047_exists_indexed_scope_and_cites_sources_with_2026_preprints():
     assert "0047-review-method.md" in read(ADR_README)
     assert "work/research/" not in adr, "ADRs must not carry relative links to work/research/"
 
-    # Scope separation (finding 2): method only; tier/vendor eligibility stays in ADR 0043
+    # Scope separation (finding 2) and minors: method only; tier/vendor eligibility stays in ADR 0043
     assert "for single-model and multi-model projects alike" not in adr_flat
     assert "Single-vendor projects gain" not in adr_flat
+    assert "deferred wiring `case-breakdown` into builder self-review" in adr_flat
+    assert "Song et al." not in adr and "Farrag et al." not in adr
     assert re.search(
         r"defines how a review is carried out.*who is eligible to review at each tier remains governed by \[ADR 0043\]",
         adr_flat,
@@ -202,5 +204,16 @@ def test_standalone_case_breakdown_install_resolves_every_link(tmp_path):
             target_path = target.split("#", 1)[0]
             resolved = (md.parent / target_path).resolve()
             assert resolved.is_relative_to(dest.resolve()) and resolved.exists(), (md.name, target)
+        for line in content.splitlines():
+            for ref_path in re.findall(r"`((?:agents|references)/[^`]+)`", line):
+                if ref_path.startswith("references/"):
+                    matches = list(dest.glob(ref_path)) if "*" in ref_path else ([dest / ref_path] if (dest / ref_path).exists() else [])
+                    assert matches, (md.name, ref_path)
+                else:
+                    assert re.search(r"standalone fallback when that skill is absent", line, re.I), (
+                        f"{md.name} cites external {ref_path} without a standalone fallback on the same line"
+                    )
     assert "no test suite" in flat(read(dest / "references/selection.md")).lower()
+    assert "standalone fallback when that skill is absent" in flat(read(dest / "references/cases.md")).lower()
+    assert "standalone fallback when that skill is absent" in flat(read(dest / "references/lens-trust.md")).lower()
     assert "no weak-reviewer cascade" not in flat(read(REVIEW_WORK)).lower()

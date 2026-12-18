@@ -18,10 +18,10 @@ Triggers: [stride-trust-boundary](method-stride-trust-boundary.md), [adversarial
 
 ## Reviewer verification
 
-- Apply `agents/skills/review-security/SKILL.md` explicitly when Tier 2 or required; inspect every trust boundary, permission, and untrusted input sink.
+- Apply `agents/skills/review-security/SKILL.md` when present (standalone fallback when that skill is absent: map new inputs, trust boundaries, secrets, authorization, and dependencies; inspect error paths for leaks).
 - Hold approval on any unresolved credible safety or data-loss concern even when a runnable exploit is unsafe; name secrets by location only.
 
 ## Mechanical checks
 
-- Run [stride-trust-boundary](method-stride-trust-boundary.md) and [adversarial-inputs](method-adversarial-inputs.md) (threat model first) on parsers, validators, CI, and shells.
+- Run [stride-trust-boundary](method-stride-trust-boundary.md) (threat model first) and [adversarial-inputs](method-adversarial-inputs.md) on graders, parsers, validators, path matchers, untrusted-input handlers, CI, and shells.
 - Run [trusted-branch-reading](method-trusted-branch-reading.md) on governance/instruction files read during review or merge.
