@@ -1,0 +1,19 @@
+# Method: property-based-testing
+
+**Trigger:** A change adds or modifies pure or deterministic code logic (parsers, classifiers, path matchers, normalizers, serializers, stateful transforms). Never triggered on docs-only changes or projects without a test suite.
+
+## Procedure
+
+1. Read the specification or docstring (not only the implementation) and state 2–4 universal properties (idempotence, monotonicity, round-trip, valid domain, order invariance).
+2. Write targeted property strategies covering realistic and edge inputs rather than overly broad noise that misses key branches.
+3. Run the property suite with a deterministic seed and at least 100 examples per property, keeping runtime bounded.
+4. Inspect any minimized counterexample to confirm whether it exposes a real defect or an overly strong property.
+5. Keep high-signal property tests in the suite and verify they fail against a mutated or base implementation.
+
+## Evidence
+
+Property test definitions, example counts, and any minimized counterexample observed.
+
+## Failure signal
+
+Any falsifying example violating a documented invariant, or properties that trivially mirror the implementation formula.

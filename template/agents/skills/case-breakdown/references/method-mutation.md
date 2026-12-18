@@ -1,0 +1,19 @@
+# Method: mutation
+
+**Trigger:** A change adds or modifies rules, validators, classifiers, or pinned tests in code or testable specifications. Never triggers on docs-only changes or projects without a test suite.
+
+## Procedure
+
+1. Identify each new or changed rule, branch condition, threshold, or pinned assertion in the diff.
+2. In a disposable scratch copy outside the worktree (never in the working tree), mutate one rule or assertion at a time: negate a condition, shift a threshold by 1, or delete a required check.
+3. Confirm the unmutated scratch baseline passes first.
+4. Run the targeted test command against each mutant and record whether at least one test fails.
+5. Delete the scratch copy afterwards and add negative/boundary assertions for any surviving mutant.
+
+## Evidence
+
+List of tested mutants (what was changed), baseline pass, and the failing test name for each mutant.
+
+## Failure signal
+
+Any valid mutant of a new rule or pinned assertion that still leaves the test suite passing (a surviving mutant).

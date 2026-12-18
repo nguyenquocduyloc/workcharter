@@ -12,7 +12,7 @@ Use these exact eight columns in order:
 
 ## Fields and risk
 
-- `Area`: stable slug from [selection](selection.md) (a core slug or `<pack>.<subarea>`).
+- `Area`: stable slug from [selection](selection.md) (a core slug or `<lens>.<subarea>`).
 - `Case`: the trigger ("when …").
 - `Expected`: the observable outcome, citing its decision id.
 - `Risk`:
