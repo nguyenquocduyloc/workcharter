@@ -22,4 +22,4 @@ Triggers: [rule-consistency-audit](method-rule-consistency-audit.md), [decision-
 ## Mechanical checks
 
 - Run [decision-table-bva](method-decision-table-bva.md) on thresholds/conditionals and [rule-consistency-audit](method-rule-consistency-audit.md) on normative text.
-- Run [scenario-tracing](method-scenario-tracing.md) on rule text and [mutation](method-mutation.md) on changed rules/assertions (code/tests only).
+- Run [scenario-tracing](method-scenario-tracing.md) on rule text and [mutation](method-mutation.md) when triggered per [selection](selection.md).

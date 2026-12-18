@@ -1,6 +1,6 @@
 # Method: property-based-testing
 
-**Trigger:** A change adds or modifies pure or deterministic code logic (parsers, classifiers, path matchers, normalizers, serializers, stateful transforms). Never triggered on docs-only changes or projects without a test suite.
+**Trigger:** A change adds or modifies pure or deterministic code logic (parsers, classifiers, path matchers, normalizers, serializers, stateful transforms). For docs-only changes or projects without a test suite, property-based testing is not loaded, so it can never block one.
 
 ## Procedure
 

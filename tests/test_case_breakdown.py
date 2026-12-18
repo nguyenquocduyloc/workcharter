@@ -103,7 +103,7 @@ OPEN_LENS_TO_DECIDE_RE = re.compile(
 def find_lens_cap(text, *, allow_selection_anti_cap=False):
     cleaned = flat(text)
     if allow_selection_anti_cap:
-        cleaned = cleaned.replace("never impose a 2-lens cap", "", 1)
+        cleaned = cleaned.replace("never cap triggered lenses", "", 1)
     m = LENS_CAP_RE.search(cleaned)
     return m.group(0) if m else None
 
@@ -200,17 +200,18 @@ def test_references_are_flat_and_all_links_stay_inside_skill_folder():
 
 
 def test_selection_sweeps_every_lens_with_no_cap_and_self_sufficient_triggers():
-    """CB-01 & CB-16: self-sufficient lens index, seams, sweep every lens, no cap, docs-only exclusions."""
+    """CB-01 & CB-16: self-sufficient lens index, seams, sweep once before passes, no cap, not-loaded exclusions."""
     text = read(SELECTION)
     has(text, r"Read this file alone to decide which lenses apply.*Never open a lens or method file just to learn whether it applies")
-    has(text, r"Every pass sweeps every lens's observable trigger.*never by project label")
-    has(text, r"There is no cap on lenses.*never impose a 2-lens cap.*applicable lens is never skipped for budget")
+    has(text, r"Each case-breakdown run, builder self-review, and review sweeps every lens's observable trigger once, before its passes, never by project label")
+    has(text, r"There is no cap on lenses.*never cap triggered lenses.*applicable lens is never skipped for budget")
     for path in sorted(SKILL_DIR.rglob("*.md")):
         cap = find_lens_cap(
             path.read_text(encoding="utf-8"),
             allow_selection_anti_cap=(path == ROOT / SELECTION),
         )
         assert cap is None, f"{path.name} imposes a lens cap: {cap!r}"
+        assert "2-lens cap" not in path.read_text(encoding="utf-8"), path.name
 
     for core in ("`fidelity`", "`outcome`", "`people`", "`assumptions`", "`consistency`"):
         assert core in text, core
@@ -223,7 +224,7 @@ def test_selection_sweeps_every_lens_with_no_cap_and_self_sufficient_triggers():
         assert f"({lens})" in text, lens
     trigger_pins = {
         "rules": r"triggers when .*rules, precedence.*boundaries.*checker, rubric or validator",
-        "tests": r"triggers when .*tests, fixtures, graders or assertions.*Docs-only changes and projects with no test suite never trigger mutation or property tests",
+        "tests": r"triggers when .*tests, fixtures, graders or assertions.*For docs-only changes and projects with no test suite, mutation and property tests are not loaded, so they can never block one",
         "trust": r"triggers when .*identity, authority or delegation.*secrets, privacy or confidential material",
         "evidence": r"triggers when .*factual claims.*measurements, metrics, scores.*provenance or reconciliation",
         "use": r"triggers when .*human-facing artifacts.*comprehension, accessibility or exclusion",
@@ -235,7 +236,7 @@ def test_selection_sweeps_every_lens_with_no_cap_and_self_sufficient_triggers():
     has(text, r"`selected \(<CB-xx>, \.\.\.\)`.*`examined, no material case`.*`not applicable")
     has(
         text,
-        r"one cross-lens interaction check on the most consequential outcome: "
+        r"End every case-breakdown run with one cross-lens interaction check on the most consequential outcome: "
         r"when two or more lenses are selected, combine two selected lenses.*"
         r"when a single lens is selected, combine it with a core area.*"
         r"when none is selected, record that no lens was selected",
@@ -247,15 +248,15 @@ def test_selection_sweeps_every_lens_with_no_cap_and_self_sufficient_triggers():
 def test_skill_procedure_order_single_rule_homes_and_forbidden_permissions():
     """Verify causal step order, covered-only Verify scope, one-home rules, and negative scans."""
     skill_text = read(SKILL + "SKILL.md")
-    sweep_pos = skill_text.index("sweep every lens's observable trigger")
+    sweep_pos = skill_text.index("sweep every lens's observable trigger once before investigating")
     investigate_pos = skill_text.index("Investigate all five core areas")
     enter_pos = skill_text.index("Enter only blocker or major cases")
     dispose_pos = skill_text.index("Record one disposition line per lens above the case table")
     assert sweep_pos < investigate_pos < enter_pos < dispose_pos
     has(skill_text, r"Every row marked covered meets the source-verification rule in \[cases\]\(references/cases\.md\)")
-    has(skill_text, r"cross-lens interaction check.*\[selection\]\(references/selection\.md\)")
+    has(skill_text, r"end the run with the cross-lens interaction check.*\[selection\]\(references/selection\.md\)")
     has(skill_text, r"exclusion rule in \[cases\]\(references/cases\.md\)")
-    has(skill_text, r"Build self-review and review.*Builder self-check.*Reviewer verification.*Mechanical checks")
+    has(skill_text, r"Build self-review and review.*Sweep \[selection\]\(references/selection\.md\) once against the diff before your passes.*Builder self-check.*Reviewer verification.*Mechanical checks")
 
     for path in sorted(SKILL_DIR.rglob("*.md")):
         content = path.read_text(encoding="utf-8")

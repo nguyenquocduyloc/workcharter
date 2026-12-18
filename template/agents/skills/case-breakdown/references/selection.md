@@ -2,7 +2,7 @@
 
 Read this file alone to decide which lenses apply. Never open a lens or method file just to learn whether it applies. **Split** is an exit gate checked at Confirm, not a row area. For the row contract, statuses, risk, coverage, keyed notes, freeze rules, split gate and measurement, see [cases](cases.md).
 
-## Core areas (investigated every pass)
+## Core areas (investigated every run)
 
 Every area keeps a stable slug for measurement:
 
@@ -23,10 +23,10 @@ Give each seam one line so it does not produce duplicate rows:
 
 ## Lens trigger index
 
-Every pass sweeps every lens's observable trigger against the change, never by project label. There is no cap on lenses (never impose a 2-lens cap), and an applicable lens is never skipped for budget. Load only the lens files whose trigger fires, and load `method-*.md` files only when a triggered lens or review pass triggers them:
+Each case-breakdown run, builder self-review, and review sweeps every lens's observable trigger once, before its passes, never by project label. There is no cap on lenses (never cap triggered lenses), and an applicable lens is never skipped for budget. Load only the lens files whose trigger fires, and load `method-*.md` files only when a triggered lens or review step triggers them:
 
 - `rules` ([lens-rules](lens-rules.md)): triggers when the change adds or modifies rules, precedence, interacting pairs, thresholds, limits or counts, boundaries, state machines, or any checker, rubric or validator.
-- `tests` ([lens-tests](lens-tests.md)): triggers when the change adds or modifies tests, fixtures, graders or assertions, or alters executable code or testable rules. Docs-only changes and projects with no test suite never trigger mutation or property tests and are never blocked by them.
+- `tests` ([lens-tests](lens-tests.md)): triggers when the change adds or modifies tests, fixtures, graders or assertions, or alters executable code or testable rules. For docs-only changes and projects with no test suite, mutation and property tests are not loaded, so they can never block one.
 - `trust` ([lens-trust](lens-trust.md)): triggers when the change touches identity, authority or delegation, consent, untrusted input or misuse/injection surfaces, secrets, privacy or confidential material, or legal, contractual, licensing or ethical obligations.
 - `evidence` ([lens-evidence](lens-evidence.md)): triggers when the change makes factual claims, relies on measurements, metrics, scores or data pipelines, requires provenance or reconciliation, or defines targets that could be gamed.
 - `use` ([lens-use](lens-use.md)): triggers when the change produces human-facing artifacts, docs, messages, workflows or interfaces, or affects comprehension, accessibility or exclusion (including people affected who never interact with the result).
@@ -41,4 +41,4 @@ Record one line per lens above the case table using one of three dispositions:
 - `examined, no material case`: trigger fired and the lens was read, with no blocker or major case found.
 - `not applicable — <absent trigger>`: naming the observable trigger that is absent.
 
-End every pass with one cross-lens interaction check on the most consequential outcome: when two or more lenses are selected, combine two selected lenses (the pair most likely to produce the most consequential outcome); when a single lens is selected, combine it with a core area; when none is selected, record that no lens was selected.
+End every case-breakdown run with one cross-lens interaction check on the most consequential outcome: when two or more lenses are selected, combine two selected lenses (the pair most likely to produce the most consequential outcome); when a single lens is selected, combine it with a core area; when none is selected, record that no lens was selected.

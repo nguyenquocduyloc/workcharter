@@ -1,6 +1,6 @@
 # Method: cold-reader
 
-**Trigger:** Runs once before review whenever a change modifies rule text, documentation, or skill text.
+**Trigger:** Runs once per pull request, before the first review (never repeated on fix rounds), whenever a change modifies rule text, documentation, or skill text.
 
 ## Procedure
 

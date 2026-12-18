@@ -8,12 +8,12 @@
 2. Re-read the exact referenced file and lines on the reviewed head (and base commit if claiming a regression) to verify what the code or text actually says.
 3. Attempt to build a concrete counterexample: run a minimal failing command or test for code, or trace an actual workflow scenario for rule text.
 4. Check whether an existing guard, caller invariant, test, or higher-precedence rule already prevents the alleged failure.
-5. Promote only findings backed by verified source lines and an unrefuted reproduction or static proof; retract disproved or unverified candidates.
+5. Promote findings backed by verified source lines and an unrefuted reproduction or static proof; retract disproved or unverified candidates. Exception: never retract or downgrade an unresolved credible safety or data-loss concern for lack of a runnable reproduction — keep it blocking as a hold with the scenario or static argument stated.
 
 ## Evidence
 
-Per-candidate disposition (`PROMOTED` with reproduction/citation or `REFUTED` with reason).
+Per-candidate disposition (`PROMOTED` with reproduction or static proof, `HOLD` on unresolved credible safety/data-loss risk with scenario or static argument stated, or `REFUTED` with reason).
 
 ## Failure signal
 
-Any reported blocker or major lacking exact file/line verification, a concrete reproduction or static proof, or contradicted by execution.
+Any reported blocker or major contradicted by execution, or lacking exact file/line verification plus a reproduction or static proof — other than an unresolved credible safety or data-loss hold with its scenario or static argument stated.

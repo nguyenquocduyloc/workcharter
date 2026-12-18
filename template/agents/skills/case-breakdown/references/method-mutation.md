@@ -1,6 +1,6 @@
 # Method: mutation
 
-**Trigger:** A change adds or modifies rules, validators, classifiers, or pinned tests in code or testable specifications. Never triggers on docs-only changes or projects without a test suite.
+**Trigger:** A change adds or modifies a rule, check, or test that a test can pin (validators, classifiers, rule assertions, or testable specifications). For docs-only changes or projects without a test suite, mutation is not loaded, so it can never block one.
 
 ## Procedure
 

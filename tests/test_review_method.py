@@ -1,4 +1,4 @@
-"""Review method rules, ADR 0047 provenance, CB-07/11/12/15/16, and standalone lens install.
+"""Review method rules, ADR 0047 provenance, CB-07/11/12/15/16, and cold-reader alignments.
 
 Tests rules introduced for single-model/single-vendor review quality without invoking live agents.
 """
@@ -12,18 +12,15 @@ ADR_README = ROOT / "docs/decisions/README.md"
 REVIEW_WORK = ROOT / "template/agents/skills/review-work/SKILL.md"
 REVIEW_SECURITY = ROOT / "template/agents/skills/review-security/SKILL.md"
 REVIEWER_BRIEF = ROOT / "template/agents/skills/orchestrate-work/assets/reviewer-brief.md"
+BUILDER_BRIEF = ROOT / "template/agents/skills/orchestrate-work/assets/builder-brief.md"
+BUILDER_ROLE = ROOT / "template/agents/roles/builder/ROLE.md"
 CASE_BREAKDOWN = ROOT / "template/agents/skills/case-breakdown"
-SELECTION = CASE_BREAKDOWN / "references/selection.md"
+REFS = CASE_BREAKDOWN / "references"
+SELECTION = REFS / "selection.md"
 
 PR_TEMPLATE_FILES = (
-    sorted((CASE_BREAKDOWN).rglob("*.md"))
-    + [
-        REVIEW_WORK,
-        REVIEW_SECURITY,
-        ROOT / "template/agents/roles/builder/ROLE.md",
-        ROOT / "template/agents/skills/orchestrate-work/assets/builder-brief.md",
-        REVIEWER_BRIEF,
-    ]
+    sorted(CASE_BREAKDOWN.rglob("*.md"))
+    + [REVIEW_WORK, REVIEW_SECURITY, BUILDER_ROLE, BUILDER_BRIEF, REVIEWER_BRIEF]
 )
 
 FORBIDDEN_VENDOR_OR_MODEL_TOKENS = (
@@ -40,13 +37,33 @@ def flat(text: str) -> str:
     return " ".join(text.split())
 
 
-def test_adr_0047_exists_indexed_and_cites_sources_with_2026_preprints():
-    """CB-12: ADR 0047 exists, appears in README, avoids work/research links, marks 2026 preprints, names local evidence."""
+def _numbered_steps(text: str) -> dict[str, str]:
+    found = re.findall(r"(?ms)^(\d+)\. (.*?)(?=^\d+\. |^## |\Z)", text)
+    return {num: flat(body) for num, body in found}
+
+
+def test_adr_0047_exists_indexed_scope_and_cites_sources_with_2026_preprints():
+    """CB-12 & Tier-eligibility separation: ADR 0047 decides method, defers tier/vendor eligibility to ADR 0043."""
     assert ADR_0047.is_file()
     adr = read(ADR_0047)
+    adr_flat = flat(adr)
     assert "status: accepted" in adr
     assert "0047-review-method.md" in read(ADR_README)
     assert "work/research/" not in adr, "ADRs must not carry relative links to work/research/"
+
+    # Scope separation (finding 2): method only; tier/vendor eligibility stays in ADR 0043
+    assert "for single-model and multi-model projects alike" not in adr_flat
+    assert "Single-vendor projects gain" not in adr_flat
+    assert re.search(
+        r"defines how a review is carried out.*who is eligible to review at each tier remains governed by \[ADR 0043\]",
+        adr_flat,
+        re.I,
+    )
+    assert re.search(r"tier and vendor eligibility remain governed by \[ADR 0043\]", adr_flat, re.I)
+
+    # Minor clarifications (finding 8)
+    assert "when the owner selects them while confirming the plan" in adr_flat
+    assert re.search(r"one combined lens file `lens-engineering\.md` today, splitting.*only when it passes about 35 lines", adr_flat)
 
     for arxiv_id in ("2610.01471", "2511.16708", "2611.32668", "2202.04586", "2102.11378"):
         assert arxiv_id in adr, f"missing primary source arXiv:{arxiv_id}"
@@ -54,45 +71,110 @@ def test_adr_0047_exists_indexed_and_cites_sources_with_2026_preprints():
     for match in re.finditer(r"arXiv:(26\d{2}\.\d{5})([^)]*)\)", adr):
         assert "2026 preprint" in match.group(2), f"2026 paper {match.group(1)} must be marked as a 2026 preprint"
 
-    assert re.search(r"local measurement.*deciding evidence", flat(adr), re.I)
-
-
-def _numbered_steps(text: str) -> dict[str, str]:
-    found = re.findall(r"(?ms)^(\d+)\. (.*?)(?=^\d+\. |^## |\Z)", text)
-    return {num: flat(body) for num, body in found}
+    assert re.search(r"local measurement.*deciding evidence", adr_flat, re.I)
 
 
 def test_review_work_ordered_passes_security_focus_cold_reader_and_evidence_bar():
-    """D3, D5, D6, E4, CB-07: three ordered passes, cold-reader pre-step, security pass, refute-or-promote."""
+    """D3, D5, D6, E4, CB-07: three ordered passes, cold-reader cadence, single security home, refute-or-promote."""
     raw = read(REVIEW_WORK)
     steps = _numbered_steps(raw)
-    assert re.search(r"\*\*Pre-step and setup:\*\*.*`cold-reader`.*once before review.*fresh session.*only the changed files.*no brief", steps["1"], re.I)
-    assert re.search(r"\*\*Explicit security pass:\*\*.*`review-security`.*`stride-trust-boundary`.*`adversarial-inputs`", steps["2"], re.I)
-    assert re.search(r"Pass 1 — Task slice and repo-wide consistency:.*orchestrator's task coverage map.*when there is one.*full plan-vs-all-PRs check on the final PR or a closeout sweep", steps["3"], re.I)
-    assert re.search(r"Pass 2 — PR logic and triggered lenses:.*mutation and property tests never block docs-only changes or projects without a test suite", steps["4"], re.I)
+    assert re.search(
+        r"\*\*Pre-step and setup:\*\*.*`cold-reader`.*once per pull request, before the first review.*"
+        r"fresh session.*only the changed files.*no brief.*sweep.*selection\.md.*once before your passes",
+        steps["1"],
+        re.I,
+    )
+    assert re.search(
+        r"\*\*Explicit security pass:\*\*.*`review-security`.*alongside the `trust` lens and the methods triggered in `agents/skills/case-breakdown/references/lens-trust\.md`",
+        steps["2"],
+        re.I,
+    )
+    assert re.search(
+        r"Pass 1 — Task slice and repo-wide consistency:.*orchestrator's task coverage map.*when there is one.*full plan-vs-all-PRs check on the final PR or a closeout sweep",
+        steps["3"],
+        re.I,
+    )
+    assert re.search(
+        r"Pass 2 — PR logic and triggered lenses:.*for docs-only changes and projects without a test suite, mutation and property tests are not loaded, so they can never block one",
+        steps["4"],
+        re.I,
+    )
     assert re.search(r"Pass 3 — Claim tracing and case-table audit:.*Trace every factual claim, citation, path, symbol, and output back to primary source", steps["5"], re.I)
     assert re.search(
         r"Evidence bar \(`refute-or-promote`\):.*verify exact head lines.*confirm no other guard already closes it.*"
         r"concrete reproduction.*static proof when execution is unsafe.*"
-        r"unresolved credible safety or data-loss concern still holds approval",
+        r"unresolved credible safety or data-loss concern is never retracted or downgraded and still holds approval",
         steps["6"],
         re.I,
     )
+
+
+def test_mutation_gating_cold_reader_cadence_safety_hold_and_security_single_homes():
+    """Findings 1, 3, 4, 5, 6: consistent 'not loaded' verb, open-blocker stop, cold-reader once per PR, safety carve-out, lens-trust single home."""
+    # Finding 1: consistent 'not loaded' verb across all method/index/role/ADR docs
+    for p in (
+        REFS / "method-mutation.md",
+        REFS / "method-property-based-testing.md",
+        SELECTION,
+        REVIEW_WORK,
+        BUILDER_BRIEF,
+        ADR_0047,
+    ):
+        txt = flat(read(p))
+        assert "not loaded" in txt.lower(), p.name
+        assert not re.search(r"\bnever triggers?\b|\bnever triggered\b|\bskipped only when\b", txt, re.I), p.name
+    assert re.search(r"triggered lenses and their triggered methods", flat(read(REVIEW_WORK)), re.I)
+    assert re.search(r"trigger-gated mechanical checks", flat(read(ADR_0047)), re.I)
+    assert re.search(r"not loaded for docs-only changes or projects without a test suite", flat(read(REFS / "lens-tests.md")), re.I)
+
+    # Finding 3: open blocker after second pass
+    assert re.search(
+        r"if a blocker or major still remains after the second pass, the builder stops and reports it as open \(what, where, what was tried\) instead of handing over as clean",
+        flat(read(ADR_0047)),
+        re.I,
+    )
+
+    # Finding 4: cold-reader cadence 'once per pull request, before the first review'
+    cr = flat(read(REFS / "method-cold-reader.md"))
+    assert re.search(r"once per pull request, before the first review \(never repeated on fix rounds\)", cr, re.I)
+    assert re.search(r"once per pull request, before the first review", flat(read(REVIEWER_BRIEF)), re.I)
+    assert re.search(r"once per pull request, before the first review \(never repeated on fix rounds\)", flat(read(ADR_0047)), re.I)
+
+    # Finding 5: refute-or-promote explicit carve-out for credible safety/data-loss hold
+    rp = read(REFS / "method-refute-or-promote.md")
+    assert re.search(
+        r"never retract or downgrade an unresolved credible safety or data-loss concern for lack of a runnable reproduction.*keep it blocking as a hold with the scenario or static argument stated",
+        flat(rp),
+        re.I,
+    )
+    assert "`HOLD`" in rp
+    assert re.search(r"Failure signal.*other than an unresolved credible safety or data-loss hold with its scenario or static argument stated", flat(rp), re.I)
+
+    # Finding 6: lens-trust.md owns the 3 trust/security methods; callers point to it without subsets
+    trust = flat(read(REFS / "lens-trust.md"))
+    for method_name in ("stride-trust-boundary", "adversarial-inputs", "trusted-branch-reading"):
+        assert method_name in trust
+    adr_sec = [line for line in read(ADR_0047).splitlines() if "**Explicit security pass.**" in line]
+    assert len(adr_sec) == 1
+    assert "lens-trust.md" in adr_sec[0] and "stride-trust-boundary" not in adr_sec[0]
+    for pointer_file in (REVIEW_WORK, REVIEW_SECURITY):
+        txt = flat(read(pointer_file))
+        assert "lens-trust.md" in txt, pointer_file.name
+        assert "stride-trust-boundary" not in txt, f"{pointer_file.name} should point to lens-trust.md instead of naming a subset"
 
 
 def test_review_security_and_reviewer_brief_wire_lenses_and_evidence_bar():
     """E4, D3, CB-07, CB-15: review-security links lens-trust; reviewer-brief names selection.md and refute-or-promote."""
     sec = flat(read(REVIEW_SECURITY))
     assert "agents/skills/case-breakdown/references/lens-trust.md" in sec
-    assert "stride-trust-boundary" in sec and "adversarial-inputs" in sec
-    assert re.search(r"static proof or unresolved credible safety concern still holds approval", sec, re.I)
+    assert "method-refute-or-promote.md" in sec
 
     brief = flat(read(REVIEWER_BRIEF))
     assert "agents/skills/case-breakdown/references/selection.md" in brief
-    assert re.search(r"three ordered passes.*cold-reader teach-back", brief, re.I)
+    assert re.search(r"once before review passes.*three ordered passes.*`cold-reader` teach-back once per pull request, before the first review", brief, re.I)
     assert re.search(
         r"refute-or-promote.*concrete reproduction.*static proof when execution is unsafe.*"
-        r"no other guard closes it.*unresolved credible safety or data-loss concern still holds approval",
+        r"no other guard closes it.*unresolved credible safety or data-loss concern is never retracted or downgraded and still holds approval",
         brief,
         re.I,
     )

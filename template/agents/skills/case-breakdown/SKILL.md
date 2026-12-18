@@ -8,16 +8,16 @@ Canonical catalog of lenses and trigger-gated methods for planning, builder self
 
 ## Planning (before Confirm)
 
-1. Open [selection](references/selection.md) and sweep every lens's observable trigger against the change to decide which lenses and methods to load.
+1. Open [selection](references/selection.md) and sweep every lens's observable trigger once before investigating to decide which lenses and methods to load.
 2. Open [cases](references/cases.md) for the case table contract, risk levels, statuses, coverage bar, keyed notes, freeze rules, split gate, and measurement.
 3. Investigate all five core areas and every triggered lens (loading only those `references/lens-*.md` files and the `references/method-*.md` files they trigger), following the seams in [selection](references/selection.md).
 4. Enter only blocker or major cases into the table using the contract and statuses in [cases](references/cases.md).
-5. Record one disposition line per lens above the case table and end the pass with the cross-lens interaction check, both in [selection](references/selection.md).
+5. Record one disposition line per lens above the case table and end the run with the cross-lens interaction check, both in [selection](references/selection.md).
 6. Check the split exit gate at Confirm and freeze the table; after Confirm, handle new cases only as [cases](references/cases.md) allows.
 
 ## Build self-review and review
 
-1. Sweep [selection](references/selection.md) against the diff without opening any lens or method file just to test applicability.
+1. Sweep [selection](references/selection.md) once against the diff before your passes without opening any lens or method file just to test applicability.
 2. Load only the triggered `references/lens-*.md` files and the `references/method-*.md` files they trigger, running the caller's sections (`## Builder self-check` or `## Reviewer verification`, plus `## Mechanical checks`).
 
 ## Verify
