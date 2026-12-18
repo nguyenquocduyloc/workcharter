@@ -96,12 +96,24 @@ def test_0052_restates_and_indexes_0046():
 
 def test_q_i1_confirm_asks_budget_and_shows_fixed_thread_cap():
     confirm = confirm_section(read(MODES))
-    assert "Ask the user to set the PR round budget." in confirm
-    assert "When the user leaves the budget unchanged, use the default from the Fix loop section of `agents/skills/orchestrate-work/references/briefs.md`." in confirm
-    assert "Show the per-thread cap from the same rule as fixed." in confirm
+    assert (
+        "In Implementation, present the fix-loop limits beside quality and deadline. "
+        "Ask the user to set the PR round budget. When the user leaves the budget unchanged, use the default from "
+        "the Fix loop section of `agents/skills/orchestrate-work/references/briefs.md`. "
+        "Show the per-thread cap from the same rule as fixed."
+    ) in confirm.splitlines()
     implementation = read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
-    assert "- PR round budget: <confirmed value or fix-loop default>" in implementation
-    assert "- Per-thread cap: <fixed value from the fix-loop rule>" in implementation
+    assert "- PR round budget: <confirmed value or fix-loop default>" in implementation.splitlines()
+    assert "- Per-thread cap: <fixed value from the fix-loop rule>" in implementation.splitlines()
     adr = read(ADR)
-    assert "Of the fix-loop limits, only the PR round budget can change at Confirm." in adr
-    assert "Show the per-thread cap as fixed." in adr
+    assert (
+        "Confirm now presents the fix-loop limits. "
+        "The existing precedence leaves the per-thread cap fixed when the owner sets the PR round budget."
+    ) in adr.splitlines()
+    assert (
+        "- **Fix-loop limits at Confirm.** In Implementation, ask the owner to set the PR round budget beside quality and deadline. "
+        "Take both values from the [fix-loop rule](../../template/agents/skills/orchestrate-work/references/briefs.md#fix-loop), "
+        "using its budget default when the owner leaves the budget unchanged. "
+        "Of the fix-loop limits, only the PR round budget can change at Confirm. "
+        "Show the per-thread cap as fixed. Record both in the advisor plan."
+    ) in adr.splitlines()
