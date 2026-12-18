@@ -25,6 +25,8 @@ ALLOWLIST_PREFIXES = (
 ALLOWLIST_PATHS = frozenset({
     # Immutable accepted ADR 0046 keeps historical pack wording until restated.
     "docs/decisions/0046-advisor-method.md",
+    # Immutable accepted ADR 0047 names the studies' own "fresh-context review" term.
+    "docs/decisions/0047-review-method.md",
     # Historical attribution table recording past model contributions.
     "ACKNOWLEDGEMENTS.md",
 })
@@ -88,6 +90,14 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
             "no second vendor available",
             "Never use a same-vendor reviewer",
             "with no other vendor, stop and ask",
+        ),
+    ),
+    (
+        "fresh-context-second-term",
+        re.compile(r"\bfresh[- ]context\b", re.I),
+        (
+            "in a fresh context",
+            "fresh-context review",
         ),
     ),
 )

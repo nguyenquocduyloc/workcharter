@@ -84,7 +84,7 @@ compares the first two, and fails when a harness path in either matches no entry
    Markdown edit, so the test fails. Every tracked file under a harness directory must match at least one sensitive-path entry. A prefix such as
    `template/agents/` does.
 
-The PR is Tier 2: a fresh reviewer session using the strongest review model available (at least the builder's),
+The PR is Tier 2: a fresh session (a new session with no memory of the build) in the reviewer role using the strongest review model available (at least the builder's),
 plus a security lens and mechanical evidence (a different vendor is optional), posts
 `agent-review` on its latest head.
 

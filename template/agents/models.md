@@ -16,6 +16,8 @@ Which model each agent slot uses. Lookup order: the owner's personal `~/.agents/
 | orchestrator | A strong planning model from your vendor, at least medium-high | high | A subagent or separate session of your agent tool |
 | orchestrator (dispatch) | A model following a confirmed plan under permitted dispatch operations only, at least medium | medium | A subagent or separate session of your agent tool |
 | builder | A capable coding model from your vendor, at least medium | high | A subagent or separate session of your agent tool |
-| reviewer | The strongest review model available and at least as strong as the builder's (different vendor optional at Tier 2) | high | A subagent or separate session of your agent tool, never the builder's session |
+| reviewer | See the review tier requirements below | high | A subagent or separate session of your agent tool, never the builder's session |
+
+Tier 1 reviewers may use any model at the `medium` floor or above in a fresh session (a new session with no memory of the build). Tier 2 reviewers use the strongest review model available and at least as strong as the builder's. They review in a fresh session (a new session with no memory of the build). A different vendor is optional.
 
 A second opinion uses a different vendor than the main advisor when available; otherwise it uses the same vendor and a different model, and the report says which.

@@ -306,9 +306,9 @@ def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
         "`template/tools/review_tier.py`",
         "the default branch's copies of both, not the PR's own, and `--head` set to the PR's head sha.",
         f"Tier 2 is any sensitive path, any deleted or renamed file, any binary file or more than {tier_2} changed lines: "
-        "a fresh reviewer session using the strongest review model available (at least the builder's), plus a security lens and mechanical evidence (a different vendor is optional).",
+        "a fresh session (a new session with no memory of the build) in the reviewer role using the strongest review model available (at least the builder's), plus a security lens and mechanical evidence (a different vendor is optional).",
         f"Tier 1 (at most {tier_2} changed lines, no Tier 2 trigger) is any non-Markdown file or more than {tier_1} changed lines: "
-        "an independent reviewer (different role from the builder) in a fresh context (no vendor condition).",
+        "an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build).",
         f"Tier 0 is everything else (a Markdown-only change of at most {tier_1} changed lines with no sensitive path "
         "and no deleted or renamed file): the builder's self-check.",
     )
@@ -349,9 +349,9 @@ def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
         problems.append(f"{DECISIONS} must say an ordinary merge goes through the merge gate at the PR's computed tier, not a fixed tier's gate")
     for needed in (f"Tier 0 (at most {tier_1} changed lines, Markdown only, no sensitive path, no deletion) is the builder's self-check",
                    f"Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than {tier_1} changed lines) "
-                   "needs an independent reviewer (different role from the builder) in a fresh context (no vendor condition)",
+                   "needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build)",
                    f"Tier 2 (more than {tier_2} lines, any sensitive path, or any deleted or renamed file) "
-                   "needs a fresh reviewer session using the strongest review model available (at least the builder's), plus a security lens and mechanical evidence (a different vendor is optional)"):
+                   "needs a fresh session (a new session with no memory of the build) in the reviewer role using the strongest review model available (at least the builder's), plus a security lens and mechanical evidence (a different vendor is optional)"):
         if needed not in decisions:
             problems.append(f"{DECISIONS} must state this tier clause ({needed!r}, see rule 4 and {REVIEW_TIER}): Tier 1 has no Tier 2 trigger")
     runbook = " ".join(read(root, RUNBOOK).split())
@@ -530,8 +530,8 @@ def revert_rule_4_tier_1_and_2_triggers(root: Path) -> None:
 
 
 def revert_rule_4_tier_1_reviewer(root: Path) -> None:
-    replace_once(root, RULES, "Tier 1 (at most 300 changed lines, no Tier 2 trigger) is any non-Markdown file or more than 50 changed lines: an independent reviewer (different role from the builder) in a fresh context (no vendor condition)",
-                 "Tier 1 an independent reviewer in a fresh context")
+    replace_once(root, RULES, "Tier 1 (at most 300 changed lines, no Tier 2 trigger) is any non-Markdown file or more than 50 changed lines: an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build)",
+                 "Tier 1 an independent reviewer in a fresh session")
 
 
 def relabel_rule_4_tier_2_as_tier_1(root: Path) -> None:
@@ -546,8 +546,8 @@ def drop_rule_4_security_lens(root: Path) -> None:
     replace_once(
         root,
         RULES,
-        "a fresh reviewer session using the strongest review model available (at least the builder's), plus a security lens and mechanical evidence (a different vendor is optional).",
-        "a fresh reviewer session using the strongest review model available (at least the builder's) and mechanical evidence (a different vendor is optional).",
+        "any binary file or more than 300 changed lines: a fresh session (a new session with no memory of the build) in the reviewer role using the strongest review model available (at least the builder's), plus a security lens and mechanical evidence (a different vendor is optional).",
+        "any binary file or more than 300 changed lines: a fresh session (a new session with no memory of the build) in the reviewer role using the strongest review model available (at least the builder's) and mechanical evidence (a different vendor is optional).",
     )
 
 
@@ -677,8 +677,8 @@ def revert_decisions_gate_label(root: Path) -> None:
 
 
 def revert_decisions_tier_1_overlap(root: Path) -> None:
-    replace_once(root, DECISIONS, "Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than 50 changed lines)\n  needs an independent reviewer (different role from the builder) in a fresh context (no vendor condition);",
-                 "Tier 1 (at most 300 lines, or any short non-Markdown change) needs an independent\n  reviewer in a fresh context;")
+    replace_once(root, DECISIONS, "Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than 50 changed lines)\n  needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build);",
+                 "Tier 1 (at most 300 lines, or any short non-Markdown change) needs an independent\n  reviewer in a fresh session;")
 
 
 def relabel_decisions_tier_2_as_tier_1(root: Path) -> None:

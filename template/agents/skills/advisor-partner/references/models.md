@@ -14,9 +14,9 @@ Skills name a slot and its minimum model tier, never a model. Judge a tier by ca
 |---|---|
 | advisor, second-opinion | high |
 | orchestrator | medium-high |
-| orchestrator (dispatch), builder, reviewer | medium |
+| orchestrator (dispatch), builder, Tier 1 reviewer | medium |
 
-For Tier 2 reviews, use the strongest review model available and at least the builder's (a different vendor is optional).
+Tier 1 reviewers may use any model at the `medium` floor or above in a fresh session (a new session with no memory of the build). Tier 2 reviewers use the strongest review model available and at least as strong as the builder's. They review in a fresh session (a new session with no memory of the build). A different vendor is optional.
 
 A second opinion comes from a different vendor than the main advisor when available; otherwise it uses the same vendor and a different model, said in the report.
 

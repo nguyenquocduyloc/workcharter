@@ -11,9 +11,9 @@ Independent review is the main quality gate in a repo with no human in the loop 
 
 ## Independence
 
-- The reviewer is never the role that built the item. With a single model playing both roles, use a fresh session with no memory of the build, and read the brief before the builder's summary.
+- The reviewer is never the role that built the item. Read the brief before the builder's summary.
 - The reviewer does not fix findings. Fixing makes the reviewer a second builder and removes the second pair of eyes.
-- How much independent review a change needs is its review tier, computed from the diff: a fresh reviewer session at Tier 1, or a fresh reviewer session using the strongest review model available (at least the builder's), security lens and mechanical evidence at Tier 2 (`agents/skills/orchestrate-work/references/review-tiers.md`; a different vendor is optional).
+- How much independent review a change needs is its review tier, computed from the diff: Tier 1 and Tier 2 both use a fresh session (a new session with no memory of the build) in the reviewer role. Tier 2 also needs the strongest review model available (at least the builder's), the security lens and mechanical evidence (`agents/skills/orchestrate-work/references/review-tiers.md`; a different vendor is optional).
 - The author of an item's brief is not its only independent reviewer. An important item (one that changes tools, workflows, the agent harness or root rules) is also reviewed by a fresh session that did not write or shape the brief. That reviewer recomputes every count and file list in the brief and the pull request description from the repository.
 
 ## Procedure

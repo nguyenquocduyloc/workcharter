@@ -1040,8 +1040,8 @@ def agent_independence_problem(
 
     Tier 0 has no independence rule. At tier 1 and above: both roles must be recorded,
     built_by must differ from reviewed_by, and when both records carry a session id
-    they must differ. Missing session data never lets a builder close its own review,
-    while allowing the same model in a fresh session and keeping older records valid.
+    they must differ. Session ids are compared only when both are recorded; the roles are
+    always compared. The same model in a fresh session is allowed and older records stay valid.
     """
     if tier < INDEPENDENT_TIER:
         return None

@@ -21,7 +21,7 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   [ADR 0014](../decisions/superseded/0014-protect-main-and-report-security-privately.md). The required gates are `ci-gate`
   and the `agent-review` commit status. Use the [live ruleset lookup](runbook.md#check-live-rulesets)
   to confirm `protect-main` and any tag rules. The owner handles settings changes in the GitHub UI.
-- **Protected paths.** Follow root rule 3. A change there is Tier 2: a fresh session in the reviewer
+- **Protected paths.** Follow root rule 3. A change there is Tier 2: a fresh session (a new session with no memory of the build) in the reviewer
   role using the strongest review model available (at least the builder's), plus a security lens
   and mechanical evidence (a different vendor is optional). The path lines of `CODEOWNERS` and the first line
   of that rule must agree. [Governance tests](../../tests/test_repo_governance.py) detect drift.
@@ -29,9 +29,9 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   [pull request template](../../.github/pull_request_template.md). Compute the tier from the diff:
   Tier 0 (at most 50 changed lines, Markdown only, no sensitive path, no deletion) is the builder's
   self-check; Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than 50 changed lines)
-  needs an independent reviewer (different role from the builder) in a fresh context (no vendor condition);
-  Tier 2 (more than 300 lines, any sensitive path, or any deleted or renamed file) needs a fresh reviewer
-  session using the strongest review model available (at least the builder's), plus a security lens
+  needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build);
+  Tier 2 (more than 300 lines, any sensitive path, or any deleted or renamed file) needs a fresh session (a new session with no memory of the build)
+  in the reviewer role using the strongest review model available (at least the builder's), plus a security lens
   and mechanical evidence (a different vendor is optional). `template/tools/review_tier.py`
   computes the tier from the diff and the [sensitive-path list](../../.github/sensitive-paths.txt); the
   merge guard computes the same floor, and a test keeps the two equal; the one exception is a binary

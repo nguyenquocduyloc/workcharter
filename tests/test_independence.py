@@ -7,6 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 import yaml
 
 from tests.test_template import TEMPLATE, assert_no_conflict_markers, copier, generate, git, py
@@ -55,7 +56,7 @@ def test_role_duties_g2_and_l4_across_charters_and_protocols():
     assert "docs ready" not in builder.lower()
     assert re.search(r"docs for (?:its|your) own change", builder, re.I)
     assert re.search(r"several related (?:items|pull requests|PRs)", builder, re.I)
-    assert re.search(r"one topic per pull request.*no stacking|wait on dependent pull requests.*no stacking", builder, re.I)
+    assert re.search(r"one topic from `main`.*separate reviewer per pull request", builder, re.I)
 
     orchestrator = _flat(_read("template/agents/roles/orchestrator/ROLE.md.jinja"))
     assert "docs ready" not in orchestrator.lower()
@@ -74,12 +75,11 @@ def test_role_duties_g2_and_l4_across_charters_and_protocols():
 def test_dispatch_mode_and_cb08_downgrade_escalation_trace():
     """L2 & CB-08: orchestrator dispatch mode floor medium, never downgrades/accepts/clears on disputed severity, and escalates both 2026-12-11 events."""
     charter_raw = _read("template/agents/roles/orchestrator/ROLE.md.jinja")
-    charter_rendered = re.sub(r"\{\{[^}]+\}\}", "pr", charter_raw)
-    fm = yaml.safe_load(charter_rendered.split("---", 2)[1])
-    never_text = " ".join(str(x).lower() for x in fm["never"])
-    for forbidden in ("downgrade", "classify", "split", "disputed severity"):
-        assert any(forbidden in str(x).lower() for x in fm["never"]), (
-            f"orchestrator never-list must forbid {forbidden!r}; got {fm['never']!r}"
+    never = _orchestrator_never_list(charter_raw)
+    never_text = " ".join(never)
+    for forbidden in ("downgrade", "accept a major", "disputed severity"):
+        assert any(forbidden in str(x).lower() for x in never), (
+            f"orchestrator never-list must forbid {forbidden!r}; got {never!r}"
         )
     assert "never clear a merge" in _flat(charter_raw).lower() or "clear a merge on a disputed severity" in never_text
 
@@ -87,7 +87,7 @@ def test_dispatch_mode_and_cb08_downgrade_escalation_trace():
     assert re.search(r"Dispatch mode.*at least.*`?medium`?", charter, re.I)
     assert re.search(r"Orchestrate mode.*`?medium-high`?", charter, re.I)
     assert re.search(r"permitted operations.*dispatch.*confirmed plan.*read.*gates", charter, re.I)
-    assert re.search(r"any surprise.*escalate|surprise.*disputed severity.*escalate", charter, re.I)
+    assert re.search(r"when a request hits any of these restrictions or when you encounter a surprise or disputed severity", charter, re.I)
 
     models_tbl = _read("template/agents/models.md")
     ref_models = _read("template/agents/skills/advisor-partner/references/models.md")
@@ -102,9 +102,9 @@ def test_dispatch_mode_and_cb08_downgrade_escalation_trace():
         has_never_guard = (
             ("downgrade" in never_text or "reclassify" in never_text)
             and "disputed severity" in never_text
-            and bool(re.search(r"never clas?sify or downgrade", charter, re.I))
+            and bool(re.search(r"never classify findings and never split", charter, re.I))
         )
-        has_escalation_route = bool(re.search(r"surprise.*escalate|disputed severity.*escalate", charter, re.I))
+        has_escalation_route = bool(re.search(r"when a request hits any of these restrictions or when you encounter a surprise or disputed severity", charter, re.I))
         if disputed and has_never_guard and has_escalation_route:
             return "escalate"
         return "downgrade_and_proceed"
@@ -255,3 +255,121 @@ def test_copier_update_closes_old_rule_item_in_review_cb17(tmp_path):
     )
     assert close.returncode == 0, f"{close.stdout}\n{close.stderr}"
     assert py(proj, "tools/check.py", "--strict").returncode == 0
+
+
+
+AGENTS = "template/agents/"
+ORCHESTRATOR = AGENTS + "roles/orchestrator/ROLE.md.jinja"
+BUILDER = AGENTS + "roles/builder/ROLE.md"
+LIFECYCLE = AGENTS + "protocols/lifecycle.md"
+REVIEW = AGENTS + "protocols/review.md"
+SKILL = AGENTS + "skills/orchestrate-work/SKILL.md"
+TIERS = AGENTS + "skills/orchestrate-work/references/review-tiers.md"
+MODEL_FILES = (AGENTS + "models.md", AGENTS + "skills/advisor-partner/references/models.md")
+ROLES_ADR = "docs/decisions/0051-roles.md"
+GOVERNANCE_ADR = "docs/decisions/0050-merge-gate-and-governance.md"
+FRESH_SESSION = "fresh session (a new session with no memory of the build)"
+DEPENDENCY_RULE = (
+    "Branch a dependent pull request from `main` only after the pull request it depends on has merged (no stacking)."
+)
+MAJOR_AUTHORITY = "only the owner does, in their own words or through a grant that explicitly covers it"
+DISPATCH_LIMITS = "never classify findings and never split."
+ESCALATION = "when a request hits any of these restrictions or when you encounter a surprise or disputed severity."
+ADJUDICATION = "and run its one blind adjudication at the cap."
+REVIEWER_MODEL_RULE = (
+    f"Tier 1 reviewers may use any model at the `medium` floor or above in a {FRESH_SESSION}. "
+    "Tier 2 reviewers use the strongest review model available and at least as strong as the builder's."
+)
+
+def _check_required_rule(text, required, path):
+    assert required.casefold() in text.casefold(), path
+
+
+# Each mutation restores the former reading or removes the clause that rules it out.
+@pytest.mark.parametrize(("paths", "required", "mutation"), [
+    pytest.param((ORCHESTRATOR, ROLES_ADR), DISPATCH_LIMITS, "never classify findings.", id="dispatch-split"),
+    pytest.param((ORCHESTRATOR, ROLES_ADR), ESCALATION, "when you encounter a surprise.", id="dispatch-escalation"),
+    pytest.param((ORCHESTRATOR, ROLES_ADR), ADJUDICATION, ".", id="orchestrate-adjudication"),
+    pytest.param((ROLES_ADR,),
+                 "never downgrades a reviewer's finding, never accepts a major "
+                 f"({MAJOR_AUTHORITY}) and never clears a merge on a disputed severity.",
+                 "never downgrades a reviewer's finding.", id="adr-all-modes"),
+    pytest.param(MODEL_FILES, REVIEWER_MODEL_RULE,
+                 REVIEWER_MODEL_RULE.replace("any model", "the strongest model only"), id="reviewer-model-floors"),
+    pytest.param(MODEL_FILES, REVIEWER_MODEL_RULE,
+                 REVIEWER_MODEL_RULE.replace("and at least as strong as the builder's", ""),
+                 id="reviewer-model-strength"),
+    pytest.param((LIFECYCLE,), "both `built_by` and `reviewed_by` must be recorded and must differ. "
+                 "The tools refuse a missing role.", "Roles must differ when both are recorded.", id="required-roles"),
+    pytest.param((LIFECYCLE,), "They compare `built_session` and `reviewed_session` only when both are recorded "
+                 "and refuse matching session ids.", "The tools require two different session ids.", id="optional-sessions"),
+    pytest.param((LIFECYCLE,), "An agent records only the role and session it actually holds. "
+                 "A false attestation is a security finding.", "", id="false-attestation"),
+    pytest.param(("AGENTS.md", GOVERNANCE_ADR), f"in a {FRESH_SESSION}", "in a fresh context",
+                 id="fresh-session-tier-1"),
+    pytest.param(("AGENTS.md", GOVERNANCE_ADR, TIERS), f"{FRESH_SESSION} in the reviewer role",
+                 "fresh reviewer session", id="fresh-session-tier-2"),
+    pytest.param((TIERS,), f"in a {FRESH_SESSION} | The reviewer |", "in a fresh context | The reviewer |",
+                 id="tier-table-fresh-session"),
+    pytest.param((REVIEW,), f"Tier 1 and Tier 2 both use a {FRESH_SESSION} in the reviewer role.",
+                 "Tier 1 and Tier 2 both use a fresh context in the reviewer role.", id="review-protocol-fresh-session"),
+    pytest.param((BUILDER, ROLES_ADR, SKILL), DEPENDENCY_RULE,
+                 "Dependent pull requests wait (no stacking).", id="dependent-branch-timing"),
+])
+def test_cold_reader_rules(paths, required, mutation):
+    for path in paths:
+        text = _flat(_read(path))
+        _check_required_rule(text, required, path)
+        with pytest.raises(AssertionError):
+            mutated = re.sub(re.escape(required), lambda _: mutation, text, flags=re.I)
+            _check_required_rule(mutated, required, path)
+
+
+def _check_session_attestation(text):
+    assert not re.search(r"missing session .*?never lets? a builder close its own review", _flat(text), re.I)
+
+
+@pytest.mark.parametrize("path", [LIFECYCLE, "template/tools/_lib.py"])
+def test_session_docs_do_not_claim_to_verify_identity(path):
+    text = _read(path)
+    _check_session_attestation(text)
+    with pytest.raises(AssertionError):
+        _check_session_attestation(text + "\nMissing session fields never let a builder close its own review.")
+
+
+def _orchestrator_never_list(charter):
+    rendered = charter.replace("{{ merge_policy }}", "agent")
+    return yaml.safe_load(rendered.split("---", 2)[1])["never"]
+
+
+def _check_orchestrator_finding_limits(charter):
+    never = _orchestrator_never_list(charter)
+    assert never[-3:] == [
+        "downgrade a reviewer's finding",
+        f"accept a major ({MAJOR_AUTHORITY})",
+        "clear a merge on a disputed severity",
+    ]
+    assert not any(re.search(r"\b(classify|split)\b", entry) for entry in never)
+
+
+def test_dispatch_limits_do_not_enter_the_orchestrator_never_list():
+    charter = _read(ORCHESTRATOR)
+    _check_orchestrator_finding_limits(charter)
+    original = "downgrade a reviewer's finding"
+    with pytest.raises(AssertionError):
+        _check_orchestrator_finding_limits(charter.replace(original, f"classify findings, split, {original}", 1))
+
+
+def _check_exact_tier_bound(tiers, tier, limit):
+    row = next(line for line in tiers.splitlines() if line.startswith(f"| {tier} |"))
+    assert row.startswith(f"| {tier} | At most {limit} changed lines,")
+
+
+@pytest.mark.parametrize(("tier", "constant"), [(0, "TIER_ONE_LINES"), (1, "TIER_TWO_LINES")])
+def test_review_tier_reference_uses_exact_bounds(tier, constant):
+    tool = _read("template/tools/review_tier.py")
+    limit = re.search(rf"^{constant} = (\d+)\b", tool, re.M)[1]
+    tiers = _read(TIERS)
+    _check_exact_tier_bound(tiers, tier, limit)
+    with pytest.raises(AssertionError):
+        _check_exact_tier_bound(tiers.replace(f"At most {limit} changed lines", f"About {limit} changed lines or fewer"), tier, limit)

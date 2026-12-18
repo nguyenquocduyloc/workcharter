@@ -28,8 +28,8 @@ This public repository distributes workflow and agent instructions, so a mistake
   | Tier | When | Review |
   |---|---|---|
   | 0 | At most 50 changed lines, Markdown only, no sensitive path, no deleted file | Builder self-check and CI; the builder posts `tier=0` |
-  | 1 | At most 300 changed lines, no sensitive path, no deleted file; any short non-Markdown change is at least Tier 1 | Independent reviewer (different role from the builder) in a fresh context (no vendor condition) |
-  | 2 | More than 300 changed lines, any sensitive path, or any deleted or renamed file | Fresh session in the reviewer role using the strongest review model available and at least the builder's, plus a security lens and mechanical evidence (a different vendor is optional) |
+  | 1 | At most 300 changed lines, no sensitive path, no deleted file; any short non-Markdown change is at least Tier 1 | Independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build) |
+  | 2 | More than 300 changed lines, any sensitive path, or any deleted or renamed file | Fresh session (a new session with no memory of the build) in the reviewer role using the strongest review model available and at least the builder's, plus a security lens and mechanical evidence (a different vendor is optional) |
 
   Whoever builds never reviews their own work above Tier 0. The sensitive paths are listed in one file that the guard reads from trusted `main` and the review-tier tool reads too; it covers the harness paths of the root rules, CI and workflows, the merge policy and its guard, work-state tools, the Copier configuration, the shipped harness and the decision records.
 - **One tier tool.** `template/tools/review_tier.py` computes the minimum tier and its reasons from `git diff`; one implementation serves this repository and every generated project. The guard stays bash and jq. The bash guard and the local tool have parity tests for equivalent inputs. The reviewer must independently apply the local tool's floor.
