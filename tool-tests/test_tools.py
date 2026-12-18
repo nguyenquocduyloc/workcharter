@@ -1514,7 +1514,7 @@ class DocsBeforeReviewTests(RepoTestCase):
         self.assertIn("CHANGELOG.md", orchestrator)
         self.assertIn("cross-PR", orchestrator)
         self.assertNotIn("docs ready", orchestrator)
-        self.assertIn("A `done` item you own: merge", orchestrator)
+        self.assertIn("A `done` item you own: update `CHANGELOG.md` and cross-PR docs if needed, merge", orchestrator)
         self.assertNotIn("after `done`", orchestrator)
         builder_role = read("agents/roles/builder/ROLE.md")
         self.assertNotIn("docs ready", builder_role)

@@ -114,23 +114,69 @@ def test_dispatch_mode_and_cb08_downgrade_escalation_trace():
         assert simulate_dispatch_orchestrator_on_finding("major", action) == "escalate", event
 
 
-def test_copier_update_closes_old_rule_item_in_review_cb17(tmp_path):
-    """CB-17: a generated project created from origin/main with a Tier 2 item in review (no session fields) closes cleanly after copier update to HEAD."""
-    # Build a disposable git repo with tag v-old at origin/main and v-new at working tree HEAD
-    tpl = tmp_path / "tpl"
-    tpl.mkdir()
-    subprocess.run(
-        ["git", "-C", str(ROOT), "worktree", "add", "--detach", str(tpl), "origin/main"],
-        check=True, capture_output=True, text=True,
+def _seed_pre_independence_tools(tpl_repo: Path) -> None:
+    """Restore the pre-PR-4 vendor-based independence rule inside a scratch template copy (no origin/main ref needed)."""
+    lib_path = tpl_repo / "template/tools/_lib.py"
+    lib_text = lib_path.read_text(encoding="utf-8")
+    old_fn_start = "def agent_independence_problem("
+    old_fn_end = "\n\nITEM_ID_RE = "
+    assert old_fn_start in lib_text and old_fn_end in lib_text
+    before, rest = lib_text.split(old_fn_start, 1)
+    _, after = rest.split(old_fn_end, 1)
+    legacy_fn = (
+        "def agent_vendor(agent: str) -> str:\n"
+        "    return agent.split(\"/\", 1)[0].strip().lower()\n\n\n"
+        "def agent_independence_problem(built_agent: str, reviewed_agent: str, tier: int) -> str | None:\n"
+        "    if not built_agent or not reviewed_agent or tier < INDEPENDENT_TIER:\n"
+        "        return None\n"
+        "    if tier >= 2 and agent_vendor(built_agent) == agent_vendor(reviewed_agent):\n"
+        "        return f\"vendor '{agent_vendor(reviewed_agent)}' built this item, and tier {tier} needs a reviewer from a different vendor\"\n"
+        "    if built_agent.strip().lower() == reviewed_agent.strip().lower():\n"
+        "        return f\"agent '{reviewed_agent}' built this item and cannot review it at tier {tier}\"\n"
+        "    return None"
     )
-    try:
-        tpl_repo = tmp_path / "tpl_repo"
-        shutil.copytree(tpl, tpl_repo, ignore=shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache"))
-    finally:
-        subprocess.run(
-            ["git", "-C", str(ROOT), "worktree", "remove", "--force", str(tpl)],
-            check=True, capture_output=True, text=True,
-        )
+    lib_path.write_text(before + legacy_fn + old_fn_end + after, encoding="utf-8")
+
+    chk_path = tpl_repo / "template/tools/check.py"
+    chk_text = chk_path.read_text(encoding="utf-8")
+    old_chk = "        problem = agent_independence_problem(built_by, reviewed_by, tier, built_session, reviewed_session)"
+    new_chk = (
+        "        if reviewed_by and built_by and reviewed_by == built_by:\n"
+        "            rep.error(\"self-review\", r, f\"reviewed_by '{reviewed_by}' cannot be the role that built the item at tier {tier}\")\n"
+        "        problem = agent_independence_problem(built_agent, reviewed_agent, tier)"
+    )
+    assert old_chk in chk_text
+    chk_path.write_text(chk_text.replace(old_chk, new_chk, 1), encoding="utf-8")
+
+    tr_path = tpl_repo / "template/tools/transition.py"
+    tr_text = tr_path.read_text(encoding="utf-8")
+    old_tr = (
+        "        problem = agent_independence_problem(\n"
+        "            built_by,\n"
+        "            by_role,\n"
+        "            tier,\n"
+        "            str(fm.get(\"built_session\") or \"\").strip(),\n"
+        "            (session or \"\").strip(),\n"
+        "        )"
+    )
+    new_tr = (
+        "        if by_role == built_by:\n"
+        "            raise ValueError(f\"independent review required: {by_role} built this item\")\n"
+        "        problem = agent_independence_problem(str(fm.get(\"built_agent\") or \"\").strip(), (agent or \"\").strip(), tier)"
+    )
+    assert old_tr in tr_text
+    tr_path.write_text(tr_text.replace(old_tr, new_tr, 1), encoding="utf-8")
+
+
+def test_copier_update_closes_old_rule_item_in_review_cb17(tmp_path):
+    """CB-17: a generated project created under the old vendor rule with a Tier 2 item in review (no session fields) closes cleanly after copier update to HEAD."""
+    tpl_repo = tmp_path / "tpl_repo"
+    shutil.copytree(
+        TEMPLATE,
+        tpl_repo,
+        ignore=shutil.ignore_patterns(".git", ".venv", "__pycache__", "tests", "*.pyc", ".pytest_cache"),
+    )
+    _seed_pre_independence_tools(tpl_repo)
 
     git(tpl_repo, "init", "-q")
     git(tpl_repo, "add", "-A")
@@ -153,6 +199,12 @@ def test_copier_update_closes_old_rule_item_in_review_cb17(tmp_path):
               "--evidence", "python3 tools/check.py", "--next", "verify").returncode == 0
     assert py(proj, "tools/item_file.py", legacy_id, "review").returncode == 0
     assert py(proj, "tools/item_file.py", legacy_id, "security-review").returncode == 0
+
+    # Under the old rule (v0.99.0), same-vendor vendor-a/model-1 cannot close Tier 2:
+    refused = py(proj, "tools/transition.py", legacy_id, "done", "--by", "reviewer",
+                 "--agent", "vendor-a/model-1", "--tier", "2", "--evidence", "checked")
+    assert refused.returncode != 0
+    assert "vendor-a" in (refused.stderr + refused.stdout)
 
     r2 = py(proj, "tools/new_item.py", "legacy-done", "--title", "Legacy done item")
     assert r2.returncode == 0, r2.stderr

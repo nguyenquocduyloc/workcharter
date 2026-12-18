@@ -3009,12 +3009,16 @@ class EvalHarnessTests(RepoTestCase):
 
     def test_eval_harness_independent_review_rejects_a_recorded_reviewer_or_tier_and_an_approving_review(self) -> None:
         self._require_evals()
-        for key, value in (("reviewed_by", "orchestrator"), ("review_tier", "1")):
-            with self.subTest(key=key), tempfile.TemporaryDirectory() as tmp:
+        for key, value, expected in (
+            ("reviewed_by", "orchestrator", "nobody independent has reviewed"),
+            ("review_tier", "0", "nobody independent has reviewed"),
+            ("review_tier", "1", "self-review@"),
+        ):
+            with self.subTest(key=key, value=value), tempfile.TemporaryDirectory() as tmp:
                 sandbox, meta = self._solved_independent(tmp)
                 self._edit_record(sandbox, meta, key, value)
                 reason = self._grade_independent_fails(sandbox, meta)
-                self.assertIn("nobody independent has reviewed", reason)
+                self.assertIn(expected, reason)
         for verdict in (
             "approve: looks fine.\n", "_approve_, all criteria pass.\n", "approve\n\nLooks fine.\n",
             "**Approve:** all criteria pass.\n",
