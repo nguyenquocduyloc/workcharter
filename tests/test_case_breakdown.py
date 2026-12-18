@@ -241,6 +241,7 @@ def test_selection_sweeps_every_lens_with_no_cap_and_self_sufficient_triggers():
 
     idx_sec = text.split("## Lens trigger index", 1)[1].split("## Disposition record", 1)[0]
     has(idx_sec, r"Load only the lens files whose trigger fires, and load `method-\*\.md` files only when a triggered lens or review step triggers them")
+    has(idx_sec, r"Each indented route also triggers its parent lens\.")
     for lens in LENSES:
         assert f"({lens})" in text, lens
     trigger_pins = {
@@ -517,7 +518,7 @@ def test_lens_slugs_step_obligations_and_method_authority_rules():
             ),
             "## Builder self-check": (
                 r"Run new/changed tests on the base commit via \[fail-on-base\]\(method-fail-on-base\.md\) and confirm they fail for the right reason",
-                r"Mutate each new rule or pinned assertion one at a time via \[mutation\]\(method-mutation\.md\) in a scratch copy and confirm a test fails",
+                r"Apply \[mutation\]\(method-mutation\.md\) when triggered\.",
             ),
             "## Reviewer verification": (
                 r"Re-run tests yourself; confirm new tests fail on base and assertions test derived behavior rather than implementation formulas",
@@ -526,6 +527,7 @@ def test_lens_slugs_step_obligations_and_method_authority_rules():
             "## Mechanical checks": (
                 r"Run \[fail-on-base\]\(method-fail-on-base\.md\) and \[mutation\]\(method-mutation\.md\) on changed code/tests \(see \[selection\]\(selection\.md\): not loaded for docs-only changes or projects without a test suite\)",
                 r"Trigger \[property-based-testing\]\(method-property-based-testing\.md\) on deterministic logic, \[metamorphic-testing\]\(method-metamorphic-testing\.md\) on oracle-free graders/prompts, \[adversarial-inputs\]\(method-adversarial-inputs\.md\) on graders, parsers, validators, and path matchers, and \[diff-base-vs-head\]\(method-diff-base-vs-head\.md\) on refactors",
+                r"For each added fixture, example, or evaluation case with an expected verdict, check that verdict against the documented rules it exercises\. If the case includes a diff, check lifecycle and record-keeping rules for each path it touches\.",
             ),
         },
         "lens-trust.md": {
@@ -546,6 +548,7 @@ def test_lens_slugs_step_obligations_and_method_authority_rules():
             ),
             "## Mechanical checks": (
                 r"Run \[stride-trust-boundary\]\(method-stride-trust-boundary\.md\) \(threat model first\) and \[adversarial-inputs\]\(method-adversarial-inputs\.md\) on graders, parsers, validators, path matchers, untrusted-input handlers, CI, and shells",
+                r"For widened file reads or snapshots, probe in a disposable tree with a symlink to a harmless file outside that tree\. Record whether the tool follows the link or reads outside the intended tree\.",
                 r"Run \[trusted-branch-reading\]\(method-trusted-branch-reading\.md\) on governance/instruction files read during review or merge",
             ),
         },
@@ -635,9 +638,13 @@ def test_lens_slugs_step_obligations_and_method_authority_rules():
             for pat in patterns:
                 has(sec_text, pat)
 
-    # Trigger gate for stride-trust-boundary
+    # Trigger gates for security and rule-text methods.
     stride_text = (REFS / "method-stride-trust-boundary.md").read_text(encoding="utf-8")
     has(stride_text, r"graders, parsers, validators, path matchers, or code consuming untrusted inputs")
+    adversarial_trigger = (REFS / "method-adversarial-inputs.md").read_text(encoding="utf-8").splitlines()[2]
+    has(adversarial_trigger, r"\*\*Trigger:\*\* A change adds or modifies parsers, graders, validators, path matchers, text matchers, or untrusted-input handlers\.")
+    scenario_trigger = (REFS / "method-scenario-tracing.md").read_text(encoding="utf-8").splitlines()[2]
+    has(scenario_trigger, r"\*\*Trigger:\*\* A change adds or edits rule, policy, or permission text, or changes branching conditions or multi-step handoffs in charters, skills, or workflows\.")
 
 
 METHOD_PROCEDURES: dict[str, tuple[str, ...]] = {
@@ -645,7 +652,8 @@ METHOD_PROCEDURES: dict[str, tuple[str, ...]] = {
         r"^Write a concise threat model first: name the untrusted input source, attacker capabilities \(odd types, path traversal, symlinks, newlines, metacharacters, injection\), and what the component must refuse\.$",
         r"^Construct concrete adversarial inputs targeting each threat: wrong types \(list/bool/number/null\), empty or whitespace strings, `\.\./` or absolute paths, NUL/newline/control chars, and disguised or instruction-like payloads\.$",
         r"^Run the same odd inputs on the base commit first if testing a regression to distinguish pre-existing behavior from new gaps\.$",
-        r"^Execute the changed parser, grader, or validator against every adversarial input and assert it refuses cleanly rather than passing or crashing uncontrollably\.$",
+        r"^Run the changed component against every adversarial input and verify it refuses cleanly\.$",
+        r"^Run each added text matcher \(regex, keyword or phrase test, or verdict predicate such as a prefix test\) on the exact phrasings the task or its docs say should pass and on an opposite or conditional statement that should fail\. Report false rejections and false acceptances\.$",
         r"^When the project has a test suite, builders retain durable adversarial cases as regression tests; reviewers experiment in a disposable copy only and report failing inputs as regression cases without editing tracked files\.$",
     ),
     "method-cold-reader.md": (
@@ -703,6 +711,7 @@ METHOD_PROCEDURES: dict[str, tuple[str, ...]] = {
         r"^In a disposable scratch copy outside the worktree \(never in the working tree\), mutate one rule or assertion at a time: negate a condition, shift a threshold by 1, or delete a required check\.$",
         r"^Confirm the unmutated scratch baseline passes first\.$",
         r"^Run the targeted test command against each mutant and record whether at least one test fails\.$",
+        r"^For every new or changed test check \(an individual assertion or grader check\), mutate or reverse the rule it guards and confirm that specific check fails\.$",
         r"^Delete the scratch copy afterwards; builders add missing negative/boundary assertions for any surviving mutant, while reviewers remain read-only and report each surviving mutant as a failing regression case without editing tracked files\.$",
     ),
     "method-pairwise.md": (
@@ -739,11 +748,15 @@ METHOD_PROCEDURES: dict[str, tuple[str, ...]] = {
         r"^Compare every pair of rules with overlapping scope or triggers for direct contradiction \(`must` vs `must not`\) or unresolved precedence\.$",
         r"^Check for unreachable/vacuous rules \(a higher-precedence rule blocks every trigger\) and silent gaps \(valid cases matching no rule\)\.$",
         r"^For any suspected conflict, build a concrete 2-line input scenario that simultaneously triggers both rules and check whether a compliant action exists\.$",
+        r"^Compare changed rules that ship into generated projects with the generated root rules file in every template variant\. Record contradictions by variant\.$",
         r"^Report only conflicts backed by a concrete triggering scenario and exact file/line citations\.$",
     ),
     "method-scenario-tracing.md": (
         r"^Extract the actors, preconditions, triggers, and exit paths introduced or altered by the changed prose\.$",
-        r"^Trace 3–5 concrete execution scenarios end-to-end through the changed text: happy path, missing prerequisite, mid-flight failure/handoff, and boundary/edge case\.$",
+        r"^Trace 3–5 concrete execution scenarios end-to-end through the changed text, covering the happy path, a missing prerequisite, mid-flight failure or handoff, and a boundary case\.$",
+        r"^For rule, policy, or permission text, trace who may take each allowed action, including whether the same actor can perform, review, and approve the work\.$",
+        r"^Where credentials are in scope, trace all credential operations \(create, change, disable, revoke\), including operations the text leaves implicit\.$",
+        r"^Where delegation is in scope, trace whether a delegate can reach an action reserved to the principal or gated by a milestone under the changed wording\.$",
         r"^At each step, verify which file owns the action, what command or artifact proves completion, and what happens if the precondition fails\.$",
         r"^Cross-check referenced files, roles, and statuses against neighboring rules on the default branch for hidden contradictions or dead ends\.$",
         r"^Record any ambiguous branch, circular handoff, or missing failure path as a finding with the concrete trace\.$",

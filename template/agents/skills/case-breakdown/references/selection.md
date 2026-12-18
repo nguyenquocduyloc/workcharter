@@ -23,11 +23,19 @@ Give each seam one line so it does not produce duplicate rows:
 
 ## Lens trigger index
 
-Each case-breakdown run, builder self-review, and review sweeps every lens's observable trigger once, before its passes, never by project label. There is no cap on lenses (never cap triggered lenses), and an applicable lens is never skipped for budget. Load only the lens files whose trigger fires, and load `method-*.md` files only when a triggered lens or review step triggers them:
+Each case-breakdown run, builder self-review, and review sweeps every lens's observable trigger once, before its passes, never by project label. There is no cap on lenses (never cap triggered lenses), and an applicable lens is never skipped for budget. Load only the lens files whose trigger fires, and load `method-*.md` files only when a triggered lens or review step triggers them.
+
+Each indented route also triggers its parent lens.
 
 - `rules` ([lens-rules](lens-rules.md)): triggers when the change adds or modifies rules, precedence, interacting pairs, thresholds, limits or counts, boundaries, state machines, or any checker, rubric or validator.
+  - Route rule, policy, or permission text through [scenario-tracing](method-scenario-tracing.md).
+  - Route changes to rules shipped into generated projects through [rule-consistency-audit](method-rule-consistency-audit.md).
 - `tests` ([lens-tests](lens-tests.md)): triggers when the change adds or modifies tests, fixtures, graders or assertions, or alters executable code or testable rules. For docs-only changes and projects with no test suite, mutation and property tests are not loaded, so they can never block one.
+  - Route new or changed test checks through [mutation](method-mutation.md) when the mutation trigger fires.
+  - Route added fixtures, examples, or evaluation cases with expected verdicts to the [tests mechanical checks](lens-tests.md#mechanical-checks).
 - `trust` ([lens-trust](lens-trust.md)): always triggers at Tier 2 or when the brief's Security review line is `required`, and whenever the change touches identity, authority or delegation, consent, graders, parsers, validators, path matchers, or untrusted-input/misuse surfaces (routing them through threat modeling and `adversarial-inputs`), secrets, privacy or confidential material, or legal, contractual, licensing or ethical obligations.
+  - Route added or changed text matchers through [adversarial-inputs](method-adversarial-inputs.md).
+  - Route widened file reads or snapshots to the [trust mechanical checks](lens-trust.md#mechanical-checks).
 - `evidence` ([lens-evidence](lens-evidence.md)): triggers when the change makes factual claims, relies on measurements, metrics, scores or data pipelines, requires provenance or reconciliation, or defines targets that could be gamed.
 - `use` ([lens-use](lens-use.md)): triggers when the change produces human-facing artifacts, docs, messages, workflows or interfaces, or affects comprehension, accessibility or exclusion (including people affected who never interact with the result).
 - `engineering` ([lens-engineering](lens-engineering.md)): triggers when the change adds or restructures code, templates, configuration, scripts or developer workflows, affecting modularity, duplication, ease of future change, or developer experience (running, debugging, setup).
