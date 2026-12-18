@@ -15,12 +15,17 @@ def test_q_e5_confirm_lens_choices_preserve_required_lenses():
     assert "Use the lens catalog at `agents/skills/case-breakdown/references/selection.md` to preselect triggered lenses by slug." in confirm
     assert "Present the editable lens choices as `Decide (pick any)`." in confirm
     assert "The user may add lenses and remove untriggered suggestions." in confirm
-    assert "List the core lenses and every triggered lens as fixed." in confirm
-    assert "At Tier 2, keep `trust` fixed and include the required security review." in confirm
+    fixed_lenses = "Core lenses and every triggered lens are always fixed. At Tier 2, `trust` is also fixed."
+    assert fixed_lenses in confirm
+    assert "Include the required security review at that tier." in confirm
     implementation = read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
     assert "- Lenses: <confirmed lens slugs>" in implementation
-    assert "The owner may add lenses and remove only untriggered suggestions." in read(ADR)
-    assert "Core lenses, triggered lenses and `trust` at Tier 2 stay fixed." in read(ADR)
+    adr = read(ADR)
+    change_summary = adr.split("## What changed and why\n", 1)[1].split("\n## ", 1)[0]
+    lens_rule = next(line for line in adr.splitlines() if line.startswith("- **Lens selection at Confirm.**"))
+    assert fixed_lenses in change_summary
+    assert fixed_lenses in lens_rule
+    assert "The owner may add lenses and remove only untriggered suggestions." in lens_rule
 
 
 @pytest.mark.parametrize(

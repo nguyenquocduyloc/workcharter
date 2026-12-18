@@ -99,7 +99,7 @@ In Implementation, present the fix-loop limits beside quality and deadline. Ask 
 
 In Implementation, ask the parallelism level for independent work, including whether to run parallel per-lens reviews. Follow `agents/protocols/parallel-work.md` when proposing concurrent work if that protocol is available. For orchestrator model selection, a minimum of `medium` applies in the orchestrator charter's dispatch mode and a minimum of `medium-high` applies in orchestrate mode. See `agents/roles/orchestrator/ROLE.md` for the charter.
 
-Use the lens catalog at `agents/skills/case-breakdown/references/selection.md` to preselect triggered lenses by slug. List the core lenses and every triggered lens as fixed. At Tier 2, keep `trust` fixed and include the required security review. Present the editable lens choices as `Decide (pick any)`. The user may add lenses and remove untriggered suggestions.
+Use the lens catalog at `agents/skills/case-breakdown/references/selection.md` to preselect triggered lenses by slug. Core lenses and every triggered lens are always fixed. At Tier 2, `trust` is also fixed. Include the required security review at that tier. Present the editable lens choices as `Decide (pick any)`. The user may add lenses and remove untriggered suggestions.
 
 **Write the brief (Brief).** Write the brief for the agreed agent from the confirmed plan, filled from the `orchestrate-work` brief templates ([spawning](spawning.md)); self-check it against the Definition of Done; list its risks. Set the plan to `done`. Spawn nothing: the user hands the brief on.
 
