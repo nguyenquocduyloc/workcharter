@@ -3,7 +3,7 @@
 
 Usage:
   python3 tools/transition.py <item-id-or-unique-fragment> <status> --by ROLE --next "what the next role should do"
-        [--owner ROLE] [--evidence "command or link"]... [--agent VENDOR/MODEL] [--session ID] [--tier 0|1|2]
+        [--owner ROLE] [--evidence "command or link"]... [--agent VENDOR/MODEL] [--session ALIAS] [--tier 0|1|2]
   python3 tools/transition.py <item-id-or-unique-fragment> --next "..." [--owner ROLE] [--evidence "..."]
         (no status: change only the next step, owner or evidence; the status stays as it is)
 
@@ -33,9 +33,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sync_indexes  # noqa: E402
 from _lib import (  # noqa: E402
-    AGENT_RE, DEFAULT_OWNER, INDEPENDENT_TIER, NEEDS_EVIDENCE, REVIEW_TIERS, SESSION_RE, STATUSES, TRANSITIONS,
+    AGENT_RE, DEFAULT_OWNER, INDEPENDENT_TIER, NEEDS_EVIDENCE, REVIEW_TIERS, SESSION_ALIAS_FIELDS, SESSION_ALIAS_FORMAT,
+    STATUSES, TRANSITIONS,
     FrontMatterError, agent_independence_problem, file_lock, find_item, legacy_handoff, legacy_handoff_fix, load_roles,
-    parse_front_matter, read_text, repo_root, set_fm_value, today, write_text, yaml_list, yaml_scalar,
+    parse_front_matter, read_text, repo_root, set_fm_value, today, valid_session_alias, write_text, yaml_list, yaml_scalar,
 )
 
 
@@ -126,8 +127,8 @@ def _check_flags(target: str | None, agent: str | None, tier: int | None, sessio
                 f"--agent applies only to a move to {', '.join(AGENT_STATUSES)}: the first builder and the reviewer are recorded"
             )
     if session is not None:
-        if not SESSION_RE.fullmatch(session):
-            raise ValueError(f"--session '{session}' must have no spaces")
+        if not valid_session_alias(session):
+            raise ValueError(f"--session {SESSION_ALIAS_FORMAT}")
         if target not in AGENT_STATUSES:
             raise ValueError(
                 f"--session applies only to a move to {', '.join(AGENT_STATUSES)}: the first builder and the reviewer are recorded"
@@ -158,6 +159,9 @@ def transition(root: Path, query: str, target: str | None, next_action: str | No
             raise ValueError(
                 legacy_handoff_fix(item) if legacy_handoff(item) else f"{item.record.name} has no front matter"
             )
+        for key in SESSION_ALIAS_FIELDS:
+            if key in fm and not valid_session_alias(fm[key]):
+                raise ValueError(f"{key} {SESSION_ALIAS_FORMAT}")
         current = str(fm.get("status", ""))
         if current not in TRANSITIONS:
             raise ValueError(f"current status '{current}' is not a valid status")
@@ -259,7 +263,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--by", dest="by_role", help="role performing a status change (required; recorded as built_by or reviewed_by)")
     ap.add_argument("--evidence", action="append", default=[])
     ap.add_argument("--agent", help="the agent making this move, as <vendor>/<model>: recorded as built_agent or reviewed_agent")
-    ap.add_argument("--session", help="optional session id making this move (no spaces): recorded as built_session or reviewed_session")
+    ap.add_argument("--session", metavar="ALIAS", help="optional public session alias recorded as built_session or reviewed_session")
     ap.add_argument("--tier", type=int, help="review tier of the change (0, 1 or 2); required for done")
     args = ap.parse_args(argv)
     try:

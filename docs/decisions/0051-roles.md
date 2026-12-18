@@ -16,7 +16,7 @@ Four role duties and independence rules changed from ADR 0035 to remove extra ro
 1. **Pre-review documentation duty.** Waiting on the orchestrator for branch docs cost two extra hand-overs per pull request. The builder now writes the `docs/` updates its own change needs on the branch before `review`, the reviewer verifies `Docs to update:` and those docs against the diff, and the orchestrator keeps `CHANGELOG.md` and cross-PR doc coherence.
 2. **Multiple pull requests per builder.** One builder may carry several related pull requests sequentially or in parallel worktrees to reuse context, keeping each one topic from `main` with a separate independent reviewer per pull request. Branch a dependent pull request from `main` only after the pull request it depends on has merged (no stacking).
 3. **Orchestrator modes.** Dispatch runs at a `medium` floor on a confirmed plan. Orchestrate runs at `medium-high` or above for judgment. The Decision section defines which actions each mode may take and when Dispatch must escalate.
-4. **Independence without a mandatory second vendor.** Tier 1 and Tier 2 reviews no longer demand a different vendor: Tier 1 uses an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), and Tier 2 uses a fresh session (a new session with no memory of the build) in the reviewer role with the strongest review model available (at least the builder's), the security lens and mechanical evidence, with a different vendor optional. Work-item identity checks compare role and optional session ids instead of rejecting same-model or same-vendor agents.
+4. **Independence without a mandatory second vendor.** Tier 1 and Tier 2 reviews no longer demand a different vendor: Tier 1 uses an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), and Tier 2 uses a fresh session (a new session with no memory of the build) in the reviewer role with the strongest review model available (at least the builder's), the security lens and mechanical evidence, with a different vendor optional. Work-item identity checks compare role and optional public session aliases instead of rejecting same-model or same-vendor agents.
 
 Everything else from ADR 0035 stands unchanged and is restated here whole per ADR 0031.
 
@@ -68,7 +68,7 @@ A fresh session costs context and a handoff, while review needs independence and
 - The orchestrator focuses on coordination, `CHANGELOG.md`, cross-PR coherence, and merges, with a defined `medium` dispatch floor that escalates every surprise or severity dispute rather than downgrading.
 - Builders write branch docs before `review` and can carry several related pull requests while keeping each topic separate and independently reviewed.
 - Single-vendor and single-model users can satisfy Tier 1 and Tier 2 checks through role separation, fresh sessions, strongest available review models, security lenses, and mechanical evidence.
-- An advisor that builds holds more in one context and wears two roles, which the pull request description declares; identity checks enforce role inequality and compare optional session identifiers without locking out same-model reviews in fresh sessions.
+- An advisor that builds holds more in one context and wears two roles, which the pull request description declares; identity checks enforce role inequality and compare optional public session aliases without locking out same-model reviews in fresh sessions.
 
 ## Where it runs
 

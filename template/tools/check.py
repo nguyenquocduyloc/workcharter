@@ -28,12 +28,12 @@ import sync_indexes  # noqa: E402
 from _lib import (  # noqa: E402
     ACCESS_LEVELS, ACTIVE_STATUSES, ADR_STATUSES, AGENT_RE, AUDIENCES, DEFAULT_OWNER, DIATAXIS_DIRS, DOC_STATUSES,
     DOC_TYPES, FACT_NAME_RE, INDEPENDENT_TIER, ITEM_ID_RE, MEMORY_DIR, MEMORY_INDEX, MEMORY_TYPES, NEEDS_EVIDENCE,
-    RESTRICTING_LEVELS, REVIEW_TIERS, ROLE_FILE, SESSION_RE, SKIP_DIRS, STALE_DAYS, STATUSES, TOOL_NAME_RE,
-    TYPE_FOLDERS, SKILL_MAP_KEYS, SKILL_METADATA, SKILLS_DIR, FrontMatterError, TargetsError,
+    RESTRICTING_LEVELS, REVIEW_TIERS, ROLE_FILE, SESSION_ALIAS_FIELDS, SESSION_ALIAS_FORMAT, SKIP_DIRS, STALE_DAYS,
+    STATUSES, TOOL_NAME_RE, TYPE_FOLDERS, SKILL_MAP_KEYS, SKILL_METADATA, SKILLS_DIR, FrontMatterError, TargetsError,
     agent_independence_problem, doc_type_dir, folder_owners, git_last_change, iter_docs, iter_items,
     iter_markdown, legacy_handoff, legacy_handoff_fix, load_catalog, load_modules, load_roles, load_targets,
     md_links, module_of, module_present, parse_date, parse_front_matter, parse_queue, read_fm, read_text,
-    repo_root, resolve_link, skill_folders, check_task_role, has_control_chars, today,
+    repo_root, resolve_link, skill_folders, check_task_role, has_control_chars, today, valid_session_alias,
 )
 
 ROOT_AGENTS_MAX_LINES = 100
@@ -605,9 +605,9 @@ def _check_record(item, fm: dict, status: str, roles: set[str], r: str, rep: Rep
     for key, value in (("built_agent", built_agent), ("reviewed_agent", reviewed_agent)):
         if value and not AGENT_RE.fullmatch(value):
             rep.error("item-record", r, f"{key} '{value}' must look like <vendor>/<model>")
-    for key, value in (("built_session", built_session), ("reviewed_session", reviewed_session)):
-        if value and not SESSION_RE.fullmatch(value):
-            rep.error("item-record", r, f"{key} '{value}' must have no spaces")
+    for key in SESSION_ALIAS_FIELDS:
+        if key in fm and not valid_session_alias(fm[key]):
+            rep.error("item-record", r, f"{key} {SESSION_ALIAS_FORMAT}")
     if status in ("review", "done") and not built_by:
         rep.error("item-record", r, f"status {status} needs built_by; move the item through doing with transition.py --by <builder>")
     if status == "done":

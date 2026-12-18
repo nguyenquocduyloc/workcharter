@@ -724,6 +724,10 @@ class HealthTests(RepoTestCase):
         self.assertIn("workspace-cycle", self.fails("check"))
 
 
+BUILD_ALIAS = "alias-" + "0123456789abcdef" * 2
+REVIEW_ALIAS = "alias-" + "fedcba9876543210" * 2
+
+
 class WorkLifecycleTests(RepoTestCase):
     def _in_review(self, slug: str) -> str:
         """A full item in `review` with its review.md, built by the builder."""
@@ -848,17 +852,17 @@ class WorkLifecycleTests(RepoTestCase):
             with self.subTest(tier=tier):
                 item = self.setup_item(f"same-model-tier-{tier}")
                 self.ok("transition", item, "doing", "--by", "builder", "--agent", "Example/Model-A",
-                        "--session", "sess-build-1", "--next", "implement")
+                        "--session", BUILD_ALIAS, "--next", "implement")
                 self.ok("transition", item, "review", "--by", "builder", "--evidence", "pytest ok", "--next", "verify")
                 self.ok("item_file", item, "review")
                 self.ok("transition", item, "done", "--by", "reviewer", "--tier", tier,
-                        "--agent", "Example/Model-A", "--session", "sess-review-2", "--evidence", "checked")
+                        "--agent", "Example/Model-A", "--session", REVIEW_ALIAS, "--evidence", "checked")
                 fm = self.record(item)
                 self.assertEqual(
                     (fm["built_by"], fm["reviewed_by"], fm["built_agent"], fm["reviewed_agent"],
                      fm["built_session"], fm["reviewed_session"], fm["review_tier"]),
                     ("builder", "reviewer", "Example/Model-A", "Example/Model-A",
-                     "sess-build-1", "sess-review-2", int(tier)),
+                     BUILD_ALIAS, REVIEW_ALIAS, int(tier)),
                 )
                 self.ok("check", "--strict")
 
@@ -869,18 +873,20 @@ class WorkLifecycleTests(RepoTestCase):
             self.advance(item, "review", agent="example/model-a")
             self.ok("item_file", item, "review")
             out = self.fails("transition", item, "done", "--by", "builder", "--tier", tier,
-                             "--agent", "other/model-b", "--session", "sess-other")
+                             "--agent", "other/model-b", "--session", REVIEW_ALIAS)
             self.assertIn("independent review required", out)
             # Same session is refused even when role and agent differ
             item_sess = self.setup_item(f"same-session-{tier}")
             self.ok("transition", item_sess, "doing", "--by", "builder", "--agent", "example/model-a",
-                    "--session", "sess-shared", "--next", "build")
+                    "--session", BUILD_ALIAS, "--next", "build")
             self.ok("transition", item_sess, "review", "--by", "builder", "--evidence", "ok", "--next", "verify")
             self.ok("item_file", item_sess, "review")
             out_sess = self.fails("transition", item_sess, "done", "--by", "reviewer", "--tier", tier,
-                                  "--agent", "other/model-b", "--session", "sess-shared")
+                                  "--agent", "other/model-b", "--session", BUILD_ALIAS)
             self.assertIn("independent review required", out_sess)
-            self.assertIn("same session", out_sess)
+            self.assertIn("same session alias", out_sess)
+            self.assertNotIn(BUILD_ALIAS, out_sess)
+            self.assertEqual(self.record(item_sess)["status"], "review")
             # Different role with no session fields (and even same model) closes Tier 1 and 2
             item_nosess = self.setup_item(f"no-session-diff-role-{tier}")
             self.advance(item_nosess, "review", agent="example/model-a")
@@ -890,20 +896,20 @@ class WorkLifecycleTests(RepoTestCase):
             self.ok("check", "--strict")
 
     def test_agent_independence_problem_checks_every_condition(self) -> None:
-        self.assertIsNone(_lib.agent_independence_problem("builder", "builder", 0, "s1", "s1"))
+        self.assertIsNone(_lib.agent_independence_problem("builder", "builder", 0, BUILD_ALIAS, BUILD_ALIAS))
         self.assertIsNone(_lib.agent_independence_problem("", "", 0))
         for tier in (1, 2):
             # Missing role identity never passes above Tier 0
             self.assertIsNotNone(_lib.agent_independence_problem("", "reviewer", tier))
             self.assertIsNotNone(_lib.agent_independence_problem("builder", "", tier))
             # Same role always refused regardless of session differences or missing session
-            self.assertIsNotNone(_lib.agent_independence_problem("builder", "builder", tier, "s1", "s2"))
+            self.assertIsNotNone(_lib.agent_independence_problem("builder", "builder", tier, BUILD_ALIAS, REVIEW_ALIAS))
             self.assertIsNotNone(_lib.agent_independence_problem("builder", "builder", tier, "", ""))
             # Same session refused even when roles differ
-            self.assertIsNotNone(_lib.agent_independence_problem("builder", "reviewer", tier, "s1", "s1"))
+            self.assertIsNotNone(_lib.agent_independence_problem("builder", "reviewer", tier, BUILD_ALIAS, BUILD_ALIAS))
             # Different roles pass when sessions differ or when either session is absent
-            self.assertIsNone(_lib.agent_independence_problem("builder", "reviewer", tier, "s1", "s2"))
-            self.assertIsNone(_lib.agent_independence_problem("builder", "reviewer", tier, "", "s2"))
+            self.assertIsNone(_lib.agent_independence_problem("builder", "reviewer", tier, BUILD_ALIAS, REVIEW_ALIAS))
+            self.assertIsNone(_lib.agent_independence_problem("builder", "reviewer", tier, "", REVIEW_ALIAS))
             self.assertIsNone(_lib.agent_independence_problem("builder", "reviewer", tier, "", ""))
 
     def test_agent_must_be_vendor_slash_model(self) -> None:
@@ -911,32 +917,74 @@ class WorkLifecycleTests(RepoTestCase):
         self.ok("transition", item, "--owner", "builder", "--next", "build")
         for bad in ("claude", "a b/c", "/model", "vendor/"):
             self.assertIn("vendor", self.fails("transition", item, "doing", "--next", "x", "--by", "builder", "--agent", bad), bad)
-        self.assertIn("no spaces", self.fails("transition", item, "doing", "--next", "x", "--by", "builder", "--session", "bad session"))
         self.assertEqual(self.record(item)["status"], "todo")
+
+    def test_transition_rejects_invalid_session_aliases_without_printing_them(self) -> None:
+        item = self.setup_item("alias-format")
+        record = _lib.find_item(self.repo, item).record
+        before = record.read_text(encoding="utf-8")
+        for bad in (
+            "session_572dc952-bc10-42c0-bfc3-2d1a159c571c",
+            BUILD_ALIAS.removeprefix("alias-"), BUILD_ALIAS[:-1], BUILD_ALIAS + "0",
+            "alias-" + "A" * 32, "alias-" + "g" * 32, BUILD_ALIAS + " ", BUILD_ALIAS + "\n",
+            "@" + BUILD_ALIAS, "",
+        ):
+            with self.subTest(value=bad):
+                out = self.fails("transition", item, "doing", "--next", "build", "--by", "builder", f"--session={bad}")
+                self.assertIn("32 lowercase hexadecimal digits", out)
+                if bad:
+                    self.assertNotIn(bad.strip(), out)
+                self.assertEqual(record.read_text(encoding="utf-8"), before)
+
+    def test_record_tools_reject_invalid_session_aliases_without_printing_them(self) -> None:
+        item = self._in_review("forged-alias")
+        record = _lib.find_item(self.repo, item).record
+        before = record.read_text(encoding="utf-8")
+        for key in ("built_session", "reviewed_session"):
+            for value, redact in (
+                ("session_572dc952-bc10-42c0-bfc3-2d1a159c571c", "session_572dc952"),
+                ("@session_463ce101", "@session_463ce101"),
+                ("\n  - @session_463ce101", "@session_463ce101"),
+                (f'"{BUILD_ALIAS} "', BUILD_ALIAS),
+                ("false", ""), ("null", ""), ("[]", ""), ('""', ""),
+            ):
+                with self.subTest(key=key, value=value):
+                    bad_record = before.replace("---\n", f"---\n{key}: {value}\n", 1)
+                    record.write_text(bad_record, encoding="utf-8")
+                    for tool, args in (
+                        ("check", ("--strict",)),
+                        ("transition", (item, "done", "--by", "reviewer", "--tier", "2")),
+                    ):
+                        out = self.fails(tool, *args)
+                        self.assertIn(key, out)
+                        self.assertIn("32 lowercase hexadecimal digits", out)
+                        if redact:
+                            self.assertNotIn(redact, out)
+                    self.assertEqual(record.read_text(encoding="utf-8"), bad_record)
 
     def test_tier_agent_and_session_are_recorded_only_where_they_mean_something(self) -> None:
         item = self.setup_item("flags-in-place")
         self.assertIn("--tier applies only to done", self.fails("transition", item, "doing", "--next", "x", "--by", "builder", "--tier", "1"))
         self.assertIn("--tier applies only to done", self.fails("transition", item, "--next", "x", "--tier", "1"))
         self.assertIn("--agent applies only to a move", self.fails("transition", item, "--next", "x", "--agent", "a/b"))
-        self.assertIn("--session applies only to a move", self.fails("transition", item, "--next", "x", "--session", "s1"))
+        self.assertIn("--session applies only to a move", self.fails("transition", item, "--next", "x", "--session", BUILD_ALIAS))
         self.assertIn("applies only to a move to doing, review, done", self.fails(
             "transition", item, "blocked", "--next", "x", "--by", "builder", "--agent", "a/b"))
         self.assertIn("applies only to a move to doing, review, done", self.fails(
-            "transition", item, "blocked", "--next", "x", "--by", "builder", "--session", "s1"))
-        self.ok("transition", item, "doing", "--next", "x", "--by", "builder", "--agent", "example/model-a", "--session", "s-init")
+            "transition", item, "blocked", "--next", "x", "--by", "builder", "--session", BUILD_ALIAS))
+        self.ok("transition", item, "doing", "--next", "x", "--by", "builder", "--agent", "example/model-a", "--session", BUILD_ALIAS)
         # built_by is recorded: a later --agent or --session is ignored with a notice instead of overwriting the builder
         out = self.ok("transition", item, "review", "--next", "v", "--evidence", "e", "--by", "builder",
-                      "--agent", "other/model-b", "--session", "s-other")
+                      "--agent", "other/model-b", "--session", REVIEW_ALIAS)
         self.assertIn("--agent ignored", out)
         self.assertIn("--session ignored", out)
         self.assertEqual((self.record(item)["built_by"], self.record(item)["built_agent"], self.record(item)["built_session"]),
-                         ("builder", "example/model-a", "s-init"))
+                         ("builder", "example/model-a", BUILD_ALIAS))
 
     def test_self_review_is_refused_by_transition_and_check(self) -> None:
         item = self._in_review("self-review-guard")
         self.ok("transition", item, "done", "--next", "docs", "--by", "reviewer", "--tier", "2",
-                "--agent", "example/m", "--session", "sess-rev")
+                "--agent", "example/m", "--session", REVIEW_ALIAS)
         self.assertEqual(self.record(item).get("reviewed_by"), "reviewer")
         self.ok("check", "--strict")
         h = _lib.find_item(self.repo, item).record
@@ -951,9 +999,12 @@ class WorkLifecycleTests(RepoTestCase):
         h.write_text(_lib.set_fm_value(h.read_text(encoding="utf-8"), "review_tier", "0"), encoding="utf-8")
         self.ok("check", "--strict")
         # Hand-editing built_session and reviewed_session to match is caught by check.py at Tier 1 and Tier 2
-        same_sess = _lib.set_fm_value(_lib.set_fm_value(good, "built_session", "sess-1"), "reviewed_session", "sess-1")
+        same_sess = _lib.set_fm_value(_lib.set_fm_value(good, "built_session", BUILD_ALIAS), "reviewed_session", BUILD_ALIAS)
         h.write_text(same_sess, encoding="utf-8")
-        self.assertIn("self-review", self.fails("check"))
+        out = self.fails("check", "--strict")
+        self.assertIn("self-review", out)
+        self.assertIn("same session alias", out)
+        self.assertNotIn(BUILD_ALIAS, out)
         h.write_text(_lib.set_fm_value(same_sess, "review_tier", "0"), encoding="utf-8")
         self.ok("check", "--strict")
         h.write_text(good, encoding="utf-8")

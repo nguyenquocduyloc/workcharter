@@ -302,8 +302,8 @@ def _check_required_rule(text, required, path):
     pytest.param((LIFECYCLE,), "both `built_by` and `reviewed_by` must be recorded and must differ. "
                  "The tools refuse a missing role.", "Roles must differ when both are recorded.", id="required-roles"),
     pytest.param((LIFECYCLE,), "They compare `built_session` and `reviewed_session` only when both are recorded "
-                 "and refuse matching session ids.", "The tools require two different session ids.", id="optional-sessions"),
-    pytest.param((LIFECYCLE,), "An agent records only the role and session it actually holds. "
+                 "and refuse matching session aliases.", "The tools require two different session ids.", id="optional-sessions"),
+    pytest.param((LIFECYCLE,), "An agent records only the role it actually holds and the alias generated for its own session. "
                  "A false attestation is a security finding.", "", id="false-attestation"),
     pytest.param(("AGENTS.md", GOVERNANCE_ADR), f"in a {FRESH_SESSION}", "in a fresh context",
                  id="fresh-session-tier-1"),
