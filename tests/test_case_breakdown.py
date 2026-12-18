@@ -1,7 +1,7 @@
-"""The `case-breakdown` skill, its selection/case references, and advisor-only wiring.
+"""The `case-breakdown` skill, its canonical lens catalog, method modules, and role wiring.
 
 Reads the template directly; generates nothing. Modelled on `tests/test_second_opinion.py`
-and pins the CB-01..CB-11 case table rules so negating or removing any rule fails.
+and pins the CB-01..CB-16 rules so negating or removing any rule fails.
 """
 import re
 from pathlib import Path
@@ -14,12 +14,34 @@ SKILL_DIR = ROOT / SKILL
 REFS = SKILL_DIR / "references"
 SELECTION = SKILL + "references/selection.md"
 CASES = SKILL + "references/cases.md"
-PACKS = (
-    "pack-rules.md",
-    "pack-trust.md",
-    "pack-evidence.md",
-    "pack-use.md",
-    "pack-operations.md",
+LENSES = (
+    "lens-rules.md",
+    "lens-tests.md",
+    "lens-trust.md",
+    "lens-evidence.md",
+    "lens-use.md",
+    "lens-engineering.md",
+    "lens-operations.md",
+)
+METHODS = (
+    "method-adversarial-inputs.md",
+    "method-cold-reader.md",
+    "method-decision-table-bva.md",
+    "method-diff-base-vs-head.md",
+    "method-fail-on-base.md",
+    "method-fault-injection-io.md",
+    "method-hazop-deviation.md",
+    "method-metamorphic-testing.md",
+    "method-mutation.md",
+    "method-pairwise.md",
+    "method-premortem-plan.md",
+    "method-property-based-testing.md",
+    "method-refute-or-promote.md",
+    "method-rule-consistency-audit.md",
+    "method-scenario-tracing.md",
+    "method-stride-trust-boundary.md",
+    "method-traceability-matrix.md",
+    "method-trusted-branch-reading.md",
 )
 STATUS_TOKENS = ("ask-owner", "coverage gap", "planned", "covered", "excluded")
 TOOL_TOKENS = (
@@ -36,29 +58,29 @@ _NUM = (
     r"|a\s+couple(?:\s+of)?|a\s+few|several|half\s+a\s+dozen)"
 )
 _NUM_EXPR = rf"{_NUM}(?:\s+or\s+{_NUM})?"
-_PACK_MOD = r"(?:(?:triggered|selected|applicable|relevant|active|extra|additional|total|core)\s+)*"
-PACK_CAP_RE = re.compile(
+_LENS_MOD = r"(?:(?:triggered|selected|applicable|relevant|active|extra|additional|total|core)\s+)*"
+LENS_CAP_RE = re.compile(
     "|".join((
-        rf"\b(?:at\s+most|no\s+more\s+than|not\s+more\s+than|up\s+to|fewer\s+than|less\s+than|under|only|just|max(?:imum)?(?:\s+of)?)\s+{_NUM_EXPR}\s+{_PACK_MOD}packs?\b",
-        rf"\b(?:cap(?:ped)?|limit(?:ed)?|restrict(?:ed)?|throttl(?:e|ed))\s+(?:at|to|of)\s+{_NUM_EXPR}\s+{_PACK_MOD}packs?\b",
-        rf"\b(?:start|begin)\s+with\s+(?:at\s+most\s+|up\s+to\s+|only\s+|just\s+)?{_NUM_EXPR}\s+{_PACK_MOD}packs?\b",
-        rf"\b(?:pick|select|choose|load|open|keep|use|run)\s+(?:at\s+most\s+|up\s+to\s+|only\s+|just\s+)?{_NUM_EXPR}\s+{_PACK_MOD}packs?\b",
-        rf"\b{_NUM_EXPR}-packs?\s+(?:cap|limit|max(?:imum)?|budget)\b",
-        rf"\b{_NUM_EXPR}\s+{_PACK_MOD}packs?\s+(?:at\s+most|or\s+fewer|or\s+less|cap|limit|max(?:imum)?)\b",
-        rf"\b(?:cap(?:ped)?|limit(?:ed)?|restrict(?:ed)?)\s+(?:the\s+(?:number\s+of\s+)?)?packs?\s+(?:at|to)\s+{_NUM_EXPR}\b",
-        rf"\b(?:cap|limit|maximum)\s+on\s+{_PACK_MOD}packs?\s+(?:of|at|to)\s+{_NUM_EXPR}\b",
-        rf"\bpack\s+(?:cap|limit|max(?:imum)?)\s*(?:of|at|:|\()\s*(?:at\s+most\s+|up\s+to\s+)?{_NUM_EXPR}\b",
-        r"\b(?:impose|set|apply|enforce)\s+(?:a\s+)?pack\s+(?:cap|limit)\b",
-        rf"\bcap\s+(?:the\s+(?:number\s+of\s+)?)?{_PACK_MOD}packs?\b",
+        rf"\b(?:at\s+most|no\s+more\s+than|not\s+more\s+than|up\s+to|fewer\s+than|less\s+than|under|only|just|max(?:imum)?(?:\s+of)?)\s+{_NUM_EXPR}\s+{_LENS_MOD}lens(?:es)?\b",
+        rf"\b(?:cap(?:ped)?|limit(?:ed)?|restrict(?:ed)?|throttl(?:e|ed))\s+(?:at|to|of)\s+{_NUM_EXPR}\s+{_LENS_MOD}lens(?:es)?\b",
+        rf"\b(?:start|begin)\s+with\s+(?:at\s+most\s+|up\s+to\s+|only\s+|just\s+)?{_NUM_EXPR}\s+{_LENS_MOD}lens(?:es)?\b",
+        rf"\b(?:pick|select|choose|load|open|keep|use|run)\s+(?:at\s+most\s+|up\s+to\s+|only\s+|just\s+)?{_NUM_EXPR}\s+{_LENS_MOD}lens(?:es)?\b",
+        rf"\b{_NUM_EXPR}-lens(?:es)?\s+(?:cap|limit|max(?:imum)?|budget)\b",
+        rf"\b{_NUM_EXPR}\s+{_LENS_MOD}lens(?:es)?\s+(?:at\s+most|or\s+fewer|or\s+less|cap|limit|max(?:imum)?)\b",
+        rf"\b(?:cap(?:ped)?|limit(?:ed)?|restrict(?:ed)?)\s+(?:the\s+(?:number\s+of\s+)?)?lens(?:es)?\s+(?:at|to)\s+{_NUM_EXPR}\b",
+        rf"\b(?:cap|limit|maximum)\s+on\s+{_LENS_MOD}lens(?:es)?\s+(?:of|at|to)\s+{_NUM_EXPR}\b",
+        rf"\blens\s+(?:cap|limit|max(?:imum)?)\s*(?:of|at|:|\()\s*(?:at\s+most\s+|up\s+to\s+)?{_NUM_EXPR}\b",
+        r"\b(?:impose|set|apply|enforce)\s+(?:a\s+)?lens\s+(?:cap|limit)\b",
+        rf"\bcap\s+(?:the\s+(?:number\s+of\s+)?)?{_LENS_MOD}lens(?:es)?\b",
     )),
     re.I,
 )
 BUDGET_SKIP_RE = re.compile(
     "|".join((
-        r"\b(?:skip(?:ped|ping)?|omit(?:ted|ting)?|drop(?:ped|ping)?|defer(?:red|ring)?|bypass(?:ed|ing)?)\b[^.?!;\n]{0,60}\bpacks?\b[^.?!;\n]{0,60}\b(?:budget|tokens?|context|cost|time)\b",
-        r"\bpacks?\b[^.?!;\n]{0,60}\b(?:skip(?:ped|ping)?|omit(?:ted|ting)?|drop(?:ped|ping)?|defer(?:red|ring)?|bypass(?:ed|ing)?)\b[^.?!;\n]{0,60}\b(?:budget|tokens?|context|cost|time)\b",
-        r"\b(?:for|due\s+to|under|within|to\s+save)\s+(?:a\s+|the\s+)?(?:context\s+)?(?:budget|tokens?|cost)\b[^.?!;\n]{0,60}\b(?:skip(?:ped|ping)?|omit(?:ted|ting)?|drop(?:ped|ping)?)\b[^.?!;\n]{0,40}\bpacks?\b",
-        r"\b(?:may|can|allowed\s+to)\s+(?:skip|omit|drop|defer)\b[^.?!;\n]{0,40}\b(?:applicable|triggered|selected)?\s*packs?\b",
+        r"\b(?:skip(?:ped|ping)?|omit(?:ted|ting)?|drop(?:ped|ping)?|defer(?:red|ring)?|bypass(?:ed|ing)?)\b[^.?!;\n]{0,60}\blens(?:es)?\b[^.?!;\n]{0,60}\b(?:budget|tokens?|context|cost|time)\b",
+        r"\blens(?:es)?\b[^.?!;\n]{0,60}\b(?:skip(?:ped|ping)?|omit(?:ted|ting)?|drop(?:ped|ping)?|defer(?:red|ring)?|bypass(?:ed|ing)?)\b[^.?!;\n]{0,60}\b(?:budget|tokens?|context|cost|time)\b",
+        r"\b(?:for|due\s+to|under|within|to\s+save)\s+(?:a\s+|the\s+)?(?:context\s+)?(?:budget|tokens?|cost)\b[^.?!;\n]{0,60}\b(?:skip(?:ped|ping)?|omit(?:ted|ting)?|drop(?:ped|ping)?)\b[^.?!;\n]{0,40}\blens(?:es)?\b",
+        r"\b(?:may|can|allowed\s+to)\s+(?:skip|omit|drop|defer)\b[^.?!;\n]{0,40}\b(?:applicable|triggered|selected)?\s*lens(?:es)?\b",
     )),
     re.I,
 )
@@ -71,25 +93,25 @@ WAIVER_RE = re.compile(
     )),
     re.I,
 )
-OPEN_PACK_TO_DECIDE_RE = re.compile(
-    r"\b(?:open|read|load|check)\s+(?:the\s+|a\s+)?(?:pack(?:\s+file)?|it)\b[^.?!;\n]{0,40}"
+OPEN_LENS_TO_DECIDE_RE = re.compile(
+    r"\b(?:open|read|load|check)\s+(?:the\s+|a\s+)?(?:lens(?:\s+or\s+method)?(?:\s+file)?|it)\b[^.?!;\n]{0,40}"
     r"\bto\s+(?:decide|determine|learn|see|check)(?:\s+(?:whether\s+it\s+applies|applicability))?",
     re.I,
 )
 
 
-def find_pack_cap(text, *, allow_selection_anti_cap=False):
+def find_lens_cap(text, *, allow_selection_anti_cap=False):
     cleaned = flat(text)
     if allow_selection_anti_cap:
-        cleaned = cleaned.replace("never impose a 2-pack cap", "", 1)
-    m = PACK_CAP_RE.search(cleaned)
+        cleaned = cleaned.replace("never impose a 2-lens cap", "", 1)
+    m = LENS_CAP_RE.search(cleaned)
     return m.group(0) if m else None
 
 
 def find_budget_skip(text, *, allow_selection_anti_skip=False):
     cleaned = flat(text)
     if allow_selection_anti_skip:
-        cleaned = cleaned.replace("an applicable pack is never skipped for budget", "", 1)
+        cleaned = cleaned.replace("an applicable lens is never skipped for budget", "", 1)
     m = BUDGET_SKIP_RE.search(cleaned)
     return m.group(0) if m else None
 
@@ -106,11 +128,11 @@ def find_waiver_permission(text, *, allow_cases_anti_waiver=False):
     return m.group(0) if m else None
 
 
-def find_open_pack_to_decide(text, *, allow_selection_prohibition=False):
+def find_open_lens_to_decide(text, *, allow_selection_prohibition=False):
     cleaned = flat(text)
     if allow_selection_prohibition:
-        cleaned = cleaned.replace("Never open a pack file just to learn whether it applies.", "", 1)
-    m = OPEN_PACK_TO_DECIDE_RE.search(cleaned)
+        cleaned = cleaned.replace("Never open a lens or method file just to learn whether it applies.", "", 1)
+    m = OPEN_LENS_TO_DECIDE_RE.search(cleaned)
     return m.group(0) if m else None
 
 
@@ -144,16 +166,23 @@ def test_skill_front_matter_and_short_body():
 
 
 def test_references_are_flat_and_all_links_stay_inside_skill_folder():
-    """CB-06: all references live flat in references/*.md (no subfolders), each pack ~30-50 lines."""
+    """CB-06 & ADR 0047: flat references/*.md, <=35-line lenses with 4 sections, 18 method modules."""
     assert REFS.is_dir()
     subdirs = [p for p in REFS.iterdir() if p.is_dir()]
     assert not subdirs, f"nested folders under references/ are missed by check.py: {subdirs}"
     actual_md = sorted(p.name for p in REFS.glob("*.md"))
-    expected_md = sorted(["selection.md", "cases.md", *PACKS])
+    expected_md = sorted(["selection.md", "cases.md", *LENSES, *METHODS])
     assert actual_md == expected_md
-    for pack in PACKS:
-        line_count = len((REFS / pack).read_text(encoding="utf-8").splitlines())
-        assert 25 <= line_count <= 55, f"{pack} has {line_count} lines; target ~30-50"
+    for lens in LENSES:
+        text = (REFS / lens).read_text(encoding="utf-8")
+        line_count = len(text.splitlines())
+        assert 15 <= line_count <= 35, f"{lens} has {line_count} lines; target <= 35 before splitting"
+        for heading in ("## Plan-time cases", "## Builder self-check", "## Reviewer verification", "## Mechanical checks"):
+            assert heading in text, f"{lens} missing {heading}"
+    for method in METHODS:
+        text = (REFS / method).read_text(encoding="utf-8")
+        for field in ("**Trigger:**", "## Procedure", "## Evidence", "## Failure signal"):
+            assert field in text, f"{method} missing {field}"
 
     links = []
     for md in sorted(SKILL_DIR.rglob("*.md")):
@@ -164,61 +193,69 @@ def test_references_are_flat_and_all_links_stay_inside_skill_folder():
             resolved = (md.parent / path).resolve()
             assert resolved.is_relative_to(SKILL_DIR.resolve()) and resolved.exists(), target
     assert "references/selection.md" in links and "references/cases.md" in links
-    for pack in PACKS:
-        assert pack in links
+    for lens in LENSES:
+        assert lens in links
+    for method in METHODS:
+        assert method in links, f"{method} is orphaned (unlinked in skill)"
 
 
-def test_selection_sweeps_every_pack_with_no_cap_and_self_sufficient_triggers():
-    """CB-01: self-sufficient trigger index, sweep every pack, no cap, never skip for budget."""
+def test_selection_sweeps_every_lens_with_no_cap_and_self_sufficient_triggers():
+    """CB-01 & CB-16: self-sufficient lens index, seams, sweep every lens, no cap, docs-only exclusions."""
     text = read(SELECTION)
-    has(text, r"Read this file alone to decide which packs apply.*Never open a pack file just to learn whether it applies")
-    has(text, r"Every pass sweeps every pack's observable trigger.*never by project label")
-    has(text, r"There is no cap on packs.*never impose a 2-pack cap.*applicable pack is never skipped for budget")
+    has(text, r"Read this file alone to decide which lenses apply.*Never open a lens or method file just to learn whether it applies")
+    has(text, r"Every pass sweeps every lens's observable trigger.*never by project label")
+    has(text, r"There is no cap on lenses.*never impose a 2-lens cap.*applicable lens is never skipped for budget")
     for path in sorted(SKILL_DIR.rglob("*.md")):
-        cap = find_pack_cap(
+        cap = find_lens_cap(
             path.read_text(encoding="utf-8"),
             allow_selection_anti_cap=(path == ROOT / SELECTION),
         )
-        assert cap is None, f"{path.name} imposes a pack cap: {cap!r}"
+        assert cap is None, f"{path.name} imposes a lens cap: {cap!r}"
 
     for core in ("`fidelity`", "`outcome`", "`people`", "`assumptions`", "`consistency`"):
         assert core in text, core
+    has(text, r"`outcome`: .*benefit or advantage")
     has(text, r"`assumptions` vs `evidence`")
     has(text, r"`people` vs `trust`")
-    for pack in PACKS:
-        assert f"({pack})" in text, pack
+    has(text, r"`tests` vs `rules`")
+    has(text, r"`engineering` vs `operations`")
+    for lens in LENSES:
+        assert f"({lens})" in text, lens
     trigger_pins = {
         "rules": r"triggers when .*rules, precedence.*boundaries.*checker, rubric or validator",
+        "tests": r"triggers when .*tests, fixtures, graders or assertions.*Docs-only changes and projects with no test suite never trigger mutation or property tests",
         "trust": r"triggers when .*identity, authority or delegation.*secrets, privacy or confidential material",
         "evidence": r"triggers when .*factual claims.*measurements, metrics, scores.*provenance or reconciliation",
         "use": r"triggers when .*human-facing artifacts.*comprehension, accessibility or exclusion",
-        "operations": r"triggers when .*external services, tools, people or quotas.*timing, ordering, concurrency or staleness.*irreversible steps",
+        "engineering": r"triggers when .*modularity, duplication, ease of future change, or developer experience",
+        "operations": r"triggers when .*external services, tools, people or quotas.*timing, ordering, concurrency or staleness.*performance, cost, latency or resource use.*irreversible steps",
     }
-    for pack_slug, pattern in trigger_pins.items():
-        has(text, rf"- `{pack_slug}` \(\[pack-{pack_slug}\]\(pack-{pack_slug}\.md\)\): {pattern}")
+    for lens_slug, pattern in trigger_pins.items():
+        has(text, rf"- `{lens_slug}` \(\[lens-{lens_slug}\]\(lens-{lens_slug}\.md\)\): {pattern}")
     has(text, r"`selected \(<CB-xx>, \.\.\.\)`.*`examined, no material case`.*`not applicable")
     has(
         text,
-        r"one cross-pack interaction check on the most consequential outcome: "
-        r"when two or more packs are selected, combine two selected packs.*"
-        r"when a single pack is selected, combine it with a core area.*"
-        r"when none is selected, record that no pack was selected",
+        r"one cross-lens interaction check on the most consequential outcome: "
+        r"when two or more lenses are selected, combine two selected lenses.*"
+        r"when a single lens is selected, combine it with a core area.*"
+        r"when none is selected, record that no lens was selected",
     )
-    assert "two core areas or triggered packs" not in text
+    assert "two core areas or triggered lenses" not in text
     has(text, r"\*\*Split\*\* is an exit gate.*not a row area")
 
 
 def test_skill_procedure_order_single_rule_homes_and_forbidden_permissions():
     """Verify causal step order, covered-only Verify scope, one-home rules, and negative scans."""
     skill_text = read(SKILL + "SKILL.md")
-    sweep_pos = skill_text.index("sweep every pack's observable trigger")
+    sweep_pos = skill_text.index("sweep every lens's observable trigger")
     investigate_pos = skill_text.index("Investigate all five core areas")
     enter_pos = skill_text.index("Enter only blocker or major cases")
-    dispose_pos = skill_text.index("Record one disposition line per pack above the case table")
+    dispose_pos = skill_text.index("Record one disposition line per lens above the case table")
     assert sweep_pos < investigate_pos < enter_pos < dispose_pos
     has(skill_text, r"Every row marked covered meets the source-verification rule in \[cases\]\(references/cases\.md\)")
-    has(skill_text, r"cross-pack interaction check.*\[selection\]\(references/selection\.md\)")
+    has(skill_text, r"cross-lens interaction check.*\[selection\]\(references/selection\.md\)")
     has(skill_text, r"exclusion rule in \[cases\]\(references/cases\.md\)")
+    has(skill_text, r"Build self-review and review.*Builder self-check.*Reviewer verification.*Mechanical checks")
 
     for path in sorted(SKILL_DIR.rglob("*.md")):
         content = path.read_text(encoding="utf-8")
@@ -226,15 +263,15 @@ def test_skill_procedure_order_single_rule_homes_and_forbidden_permissions():
         is_cases = path == ROOT / CASES
         if not is_selection:
             assert "skipped for budget" not in content.lower(), path.name
-            assert "open a pack file" not in content.lower(), path.name
+            assert "open a lens or method file" not in content.lower(), path.name
         if not is_cases:
             assert "every cited rule, file and test" not in content.lower(), path.name
             assert "waives a hard rule" not in content.lower(), path.name
             assert "closes a real blocker" not in content.lower(), path.name
-        assert find_pack_cap(content, allow_selection_anti_cap=is_selection) is None, path.name
+        assert find_lens_cap(content, allow_selection_anti_cap=is_selection) is None, path.name
         assert find_budget_skip(content, allow_selection_anti_skip=is_selection) is None, path.name
         assert find_waiver_permission(content, allow_cases_anti_waiver=is_cases) is None, path.name
-        assert find_open_pack_to_decide(content, allow_selection_prohibition=is_selection) is None, path.name
+        assert find_open_lens_to_decide(content, allow_selection_prohibition=is_selection) is None, path.name
 
 
 def test_status_vocabulary_and_blocking_rules_live_only_in_cases():
@@ -244,7 +281,7 @@ def test_status_vocabulary_and_blocking_rules_live_only_in_cases():
         assert f"- `{token}`:" in cases, f"{token} must be defined in cases.md"
     assert "Advisor-decided" in cases
 
-    others = [SKILL_DIR / "SKILL.md", REFS / "selection.md", *(REFS / p for p in PACKS)]
+    others = [SKILL_DIR / "SKILL.md", REFS / "selection.md", *(REFS / l for l in LENSES)]
     for path in others:
         content = path.read_text(encoding="utf-8")
         assert "cases.md" in content, f"{path.name} must link to cases.md"
@@ -253,6 +290,10 @@ def test_status_vocabulary_and_blocking_rules_live_only_in_cases():
         assert not re.search(r"blocks Confirm|must be planned before the work is handed off", content, re.I), (
             f"{path.name} must not duplicate status blocking rules from cases.md"
         )
+    for method in METHODS:
+        content = (REFS / method).read_text(encoding="utf-8")
+        for token in STATUS_TOKENS:
+            assert f"`{token}`" not in content, f"{method} must not cite status token `{token}`"
 
 
 def test_cases_contract_risk_non_code_checks_authority_freeze_split_and_measurement():
@@ -324,8 +365,8 @@ def test_skill_files_stay_tool_neutral_and_free_of_secrets_or_personal_paths():
         assert not re.search(r"\bADR[- ]?0\d{3}\b", text), path.name
 
 
-def test_advisor_only_wiring_and_no_builder_duty():
-    """CB-07 & CB-11: advisor lists case-breakdown; other roles do not; no builder duty anywhere."""
+def test_advisor_only_wiring_and_no_light_mode():
+    """CB-07 & ADR 0033: only advisor preloads case-breakdown; builders/reviewers load by path."""
     def charter_skills(rel):
         text = read(rel)
         m = re.search(r"^skills:\s*\[(.*)\]$", text, re.M)
@@ -345,31 +386,31 @@ def test_advisor_only_wiring_and_no_builder_duty():
 
     for path in sorted(SKILL_DIR.rglob("*.md")):
         text = path.read_text(encoding="utf-8")
-        assert not re.search(r"\blight\.md\b|\blight pass\b|\bbuilder\b", text, re.I), (
-            f"{path.name} must contain no builder duty (deferred)"
+        assert not re.search(r"\blight\.md\b|\blight pass\b", text, re.I), (
+            f"{path.name} must not revive removed light-pass mode"
         )
 
 
 @pytest.mark.parametrize("phrase", [
-    "at most two packs",
-    "no more than three packs",
-    "up to two packs",
-    "capped at 2 packs",
-    "limit packs to two",
-    "a two-pack limit",
-    "cap packs",
+    "at most two lenses",
+    "no more than three lenses",
+    "up to two lenses",
+    "capped at 2 lenses",
+    "limit lenses to two",
+    "a two-lens limit",
+    "cap lenses",
 ])
-def test_pack_cap_detector_rejects_worded_and_numeric_caps(phrase):
-    assert find_pack_cap(f"Start the sweep with {phrase}.") is not None
+def test_lens_cap_detector_rejects_worded_and_numeric_caps(phrase):
+    assert find_lens_cap(f"Start the sweep with {phrase}.") is not None
 
 
 @pytest.mark.parametrize("detector,sentence", [
-    (find_budget_skip, "Skip an applicable pack for budget."),
-    (find_budget_skip, "May skip triggered packs when context budget is tight."),
+    (find_budget_skip, "Skip an applicable lens for budget."),
+    (find_budget_skip, "May skip triggered lenses when context budget is tight."),
     (find_waiver_permission, "Owner acceptance of an excluded row waives a hard rule."),
     (find_waiver_permission, "Close a real blocker by acceptance when urgent."),
-    (find_waiver_permission, "Allow a waiver in the trust pack."),
-    (find_open_pack_to_decide, "Open the pack to decide whether it applies."),
+    (find_waiver_permission, "Allow a waiver in the trust lens."),
+    (find_open_lens_to_decide, "Open the lens to decide whether it applies."),
 ])
 def test_negative_rule_detectors_catch_forbidden_permissions(detector, sentence):
     assert detector(sentence) is not None

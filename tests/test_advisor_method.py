@@ -55,15 +55,15 @@ def quality_section(modes_text: str) -> str:
 
 
 def test_a2_01_no_builder_wiring_for_case_breakdown():
-    """A2-01: case-breakdown stays out of builder role, briefs, light.md, and steps 1..6."""
+    """A2-01 (settled by ADR 0047): case-breakdown preloads only in advisor; builder/reviewer load selection.md by path."""
     assert not (ROOT / "template/agents/roles/builder/light.md").exists()
+    assert "case-breakdown" not in read(ROOT / "template/agents/skills/orchestrate-work/references/briefs.md")
     for rel in (
         "template/agents/roles/builder/ROLE.md",
         "template/agents/skills/orchestrate-work/assets/builder-brief.md",
         "template/agents/skills/orchestrate-work/assets/reviewer-brief.md",
-        "template/agents/skills/orchestrate-work/references/briefs.md",
     ):
-        assert "case-breakdown" not in read(ROOT / rel), rel
+        assert "agents/skills/case-breakdown/references/selection.md" in read(ROOT / rel), rel
 
     def charter_skills(rel: str) -> list[str]:
         m = re.search(r"^skills:\s*\[(.*)\]$", read(ROOT / rel), re.M)
@@ -74,10 +74,8 @@ def test_a2_01_no_builder_wiring_for_case_breakdown():
     for role in ("builder/ROLE.md", "reviewer/ROLE.md", "orchestrator/ROLE.md.jinja"):
         assert "case-breakdown" not in charter_skills(f"template/agents/roles/{role}"), role
 
-    # Builder runs review-work steps 1 and 3-6; reviewer check lives after step 6.
     review_text = read(REVIEW_WORK)
-    steps_1_to_6 = re.search(r"\n1\..*?\n6\. [^\n]+", review_text, re.S)
-    assert steps_1_to_6 and "case-breakdown" not in steps_1_to_6.group(0)
+    assert "agents/skills/case-breakdown/references/selection.md" in review_text
 
 
 def test_a2_02_a2_03_intensity_ladder_and_case_breakdown_gate():
@@ -259,24 +257,25 @@ def test_a2_07_accepted_defects_fields_and_verbatim_risks_preserved():
     assert "| Id | Risk or disagreement | The user's words (verbatim) |" in risks.group(1)
 
 
-def test_a2_08_reviewer_decides_packs_from_change_first():
-    """A2-08: review-work defers any case table and its dispositions until packs are decided from the change."""
+def test_a2_08_reviewer_decides_lenses_from_change_first():
+    """A2-08: review-work defers any case table and its dispositions until lenses are decided from the change."""
     review_text = read(REVIEW_WORK)
     step1 = re.search(r"^1\. ([^\n]+)$", review_text, re.M)
-    step7 = re.search(r"^7\. ([^\n]+)$", review_text, re.M)
-    assert step1 and step7, "Steps 1 and 7 required in review-work/SKILL.md"
+    step5 = re.search(r"^5\. ([^\n]+)$", review_text, re.M)
+    assert step1 and step5, "Steps 1 and 5 required in review-work/SKILL.md"
     assert re.search(
-        r"defer reading any case table and its pack disposition lines until step 7",
+        r"deferring reading any case table and its lens disposition lines until step 5",
         step1.group(1),
     )
     assert re.search(
         r"builder's self-review[^.\n]*does not read them for this purpose",
         step1.group(1),
     )
-    line = step7.group(1)
+    line = step5.group(1)
     assert re.search(
-        r"deferring the table and its disposition lines until you have decided from the change which packs apply .*then read the table and compare with the recorded dispositions",
+        r"compare the lenses you decided apply from the change in step 1 with the recorded lens dispositions",
         line,
+        re.I,
     )
     assert not re.search(
         r"(?:read|check|review|inspect)\b[^.\n]*\b(?:dispositions?|case table)\b[^.\n]*(?:\bfirst\b|\bbefore decid|\bthen\s+decide)",
@@ -288,9 +287,9 @@ def test_a2_08_reviewer_decides_packs_from_change_first():
         review_text,
         re.I,
     )
-    assert "Check every row marked covered against the source" in line
+    assert "check every row marked covered against the source" in line.lower()
     assert "each `high` row has both an enforcing rule and an independent check" in line
-    assert "A missed pack or a wrongly covered `high` row is a finding ranked by the severity scale" in line
+    assert re.search(r"a missed lens or wrongly covered `high` row is a finding ranked by", line, re.I)
 
 
 def test_a2_09_no_status_tokens_or_restated_contract_outside_case_breakdown():
