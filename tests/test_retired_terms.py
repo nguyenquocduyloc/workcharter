@@ -25,8 +25,6 @@ ALLOWLIST_PREFIXES = (
 ALLOWLIST_PATHS = frozenset({
     # Immutable accepted ADR 0043 keeps historical six-fix-loops wording until restated.
     "docs/decisions/0043-merge-gate-and-governance.md",
-    # Immutable accepted ADR 0046 keeps historical pack wording until restated.
-    "docs/decisions/0046-advisor-method.md",
 })
 
 RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (

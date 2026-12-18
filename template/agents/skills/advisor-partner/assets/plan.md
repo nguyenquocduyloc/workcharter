@@ -60,6 +60,7 @@ Not required at `normal`; at `long`, offer `case-breakdown` when the change has 
 - <choice>
 - Agent or model per role: <slot>: <agent or model (tier); or UNCONFIRMED>
 - Quality: <prototype | usable | solid (or "default, not chosen") | polished>; deadline: <YYYY-MM-DD or "no deadline">
+- Parallelism level: <confirmed level and whether per-lens reviews run in parallel>
 
 ## Resume
 Point to files, never copy; no secrets; mark any omission `[omitted: <kind>]`.
