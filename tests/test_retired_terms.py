@@ -25,6 +25,8 @@ ALLOWLIST_PREFIXES = (
 ALLOWLIST_PATHS = frozenset({
     # Immutable accepted ADR 0046 keeps historical pack wording until restated.
     "docs/decisions/0046-advisor-method.md",
+    # Historical attribution table recording past model contributions.
+    "ACKNOWLEDGEMENTS.md",
 })
 
 RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
@@ -43,6 +45,49 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
         (
             "repeat until a pass finds nothing",
             "repeat until nothing",
+        ),
+    ),
+    (
+        "docs-ready-handover",
+        re.compile(r"\bdocs ready\b", re.I),
+        (
+            "docs ready",
+            '--next "docs ready"',
+        ),
+    ),
+    (
+        "cross-vendor-requirement",
+        re.compile(
+            r"\bcross-vendor\s+(?:review(?:er|s)?|gate|tier|check|rule|requirement)\b"
+            r"|(?:need|needs|require|requires|required)\b[^.\n]*\bcross-vendor\b"
+            r"|\bCROSS_VENDOR_TIER\b",
+            re.I,
+        ),
+        (
+            "cross-vendor reviewer",
+            "needs cross-vendor review",
+            "CROSS_VENDOR_TIER",
+        ),
+    ),
+    (
+        "mandatory-other-vendor",
+        re.compile(
+            r"(?:need|needs|require|requires|required|must\s+(?:be|come)\s+from|reviewer\s+from|only\s+from)\s+"
+            r"(?:a\s+)?(?:different|second)\s+vendor\b"
+            r"|\bof\s+the\s+same\s+vendor\b"
+            r"|\bsame\s+vendor\s+at\s+tier\s+2\b"
+            r"|\bno\s+second\s+vendor\b"
+            r"|\bnever\s+use\s+a\s+same-vendor\b"
+            r"|\bwith\s+no\s+other\s+vendor,\s*stop\b",
+            re.I,
+        ),
+        (
+            "reviewer from a different vendor",
+            "requires a second vendor",
+            "of the same vendor",
+            "no second vendor available",
+            "Never use a same-vendor reviewer",
+            "with no other vendor, stop and ask",
         ),
     ),
 )
