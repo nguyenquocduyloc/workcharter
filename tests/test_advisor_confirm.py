@@ -46,3 +46,14 @@ def test_0052_restates_and_indexes_0046():
     for unchanged in ("Outcome questions", "The advisor plan", "Second opinion", "Vendor rule"):
         pattern = rf"^- \*\*{unchanged}\.\*\* .*"
         assert re.search(pattern, body, re.M).group(0) == re.search(pattern, old_body, re.M).group(0)
+
+
+def test_q_i1_confirm_asks_budget_and_shows_fixed_thread_cap():
+    confirm = confirm_section(read(MODES))
+    assert "Ask the user to set the PR round budget." in confirm
+    assert "When the user leaves the budget unchanged, use the default from the Fix loop section of `agents/skills/orchestrate-work/references/briefs.md`." in confirm
+    assert "Show the per-thread cap from the same rule as fixed." in confirm
+    implementation = read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
+    assert "- PR round budget: <confirmed value or fix-loop default>" in implementation
+    assert "- Per-thread cap: <fixed value from the fix-loop rule>" in implementation
+    assert "Only the PR round budget can change at Confirm." in read(ADR)
