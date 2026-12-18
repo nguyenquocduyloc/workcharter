@@ -3,7 +3,7 @@
 
 Usage:
   python3 tools/transition.py <item-id-or-unique-fragment> <status> --by ROLE --next "what the next role should do"
-        [--owner ROLE] [--evidence "command or link"]... [--agent VENDOR/MODEL] [--tier 0|1|2]
+        [--owner ROLE] [--evidence "command or link"]... [--agent VENDOR/MODEL] [--session ID] [--tier 0|1|2]
   python3 tools/transition.py <item-id-or-unique-fragment> --next "..." [--owner ROLE] [--evidence "..."]
         (no status: change only the next step, owner or evidence; the status stays as it is)
 
@@ -13,12 +13,13 @@ Rules (see agents/protocols/lifecycle.md):
   * every status except `done` needs --next (blocked: say what unblocks it)
   * review and done need evidence (new --evidence or already in the item's front matter)
   * built_by is set once, from --by, when the item first enters doing (or review, if it was created past doing),
-    and is never overwritten; --agent records built_agent beside it (and is ignored, with a note, once built_by is set)
+    and is never overwritten; --agent records built_agent and --session records optional built_session (both ignored,
+    with a note, once built_by is set)
   * done (only from review) needs --tier 0, 1 or 2 and records reviewed_by (from --by), reviewed_agent
-    (from --agent, optional) and review_tier
-  * tier 1 and 2: --by must differ from built_by and a full item needs review.md. When both agents are recorded, tier 1
-    refuses the same agent and tier 2 the same vendor (the part of <vendor>/<model> before the first "/", compared
-    case-insensitively). Tier 0 is the builder's self-check: none of these rules applies
+    (from --agent, optional), reviewed_session (from --session, optional) and review_tier
+  * tier 1 and 2: --by must differ from built_by, and when both built_session and reviewed_session are recorded
+    they must differ (the same <vendor>/<model> in a fresh session is allowed); a full item needs review.md.
+    Tier 0 is the builder's self-check: none of these rules applies
   * done is refused when the brief's Security review section says required and security-review.md is missing
   * the next owner defaults to the role in DEFAULT_OWNER; override with --owner
 """
@@ -32,8 +33,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sync_indexes  # noqa: E402
 from _lib import (  # noqa: E402
-    AGENT_RE, DEFAULT_OWNER, INDEPENDENT_TIER, NEEDS_EVIDENCE, REVIEW_TIERS, STATUSES, TRANSITIONS, FrontMatterError,
-    agent_independence_problem, file_lock, find_item, legacy_handoff, legacy_handoff_fix, load_roles,
+    AGENT_RE, DEFAULT_OWNER, INDEPENDENT_TIER, NEEDS_EVIDENCE, REVIEW_TIERS, SESSION_RE, STATUSES, TRANSITIONS,
+    FrontMatterError, agent_independence_problem, file_lock, find_item, legacy_handoff, legacy_handoff_fix, load_roles,
     parse_front_matter, read_text, repo_root, set_fm_value, today, write_text, yaml_list, yaml_scalar,
 )
 
@@ -68,7 +69,15 @@ def _security_required(brief: str) -> bool:
     return bool(re.match(r"required\b", first, re.IGNORECASE))
 
 
-def _apply_record(text: str, fm: dict, target: str, by_role: str, agent: str | None, tier: int | None) -> str:
+def _apply_record(
+    text: str,
+    fm: dict,
+    target: str,
+    by_role: str,
+    agent: str | None,
+    tier: int | None,
+    session: str | None = None,
+) -> str:
     """Write the machine record for a move into `target`: who built it, then who reviewed it at which tier."""
     built_by = str(fm.get("built_by") or "").strip()
     records_builder = target in ("doing", "review") and not built_by
@@ -76,27 +85,32 @@ def _apply_record(text: str, fm: dict, target: str, by_role: str, agent: str | N
         text = set_fm_value(text, "built_by", yaml_scalar(by_role))
         if agent:
             text = set_fm_value(text, "built_agent", yaml_scalar(agent))
+        if session:
+            text = set_fm_value(text, "built_session", yaml_scalar(session))
         return text
     if target != "done":
         return text
     if not built_by:
         raise ValueError("no builder is recorded: move the item through doing with --by <builder> before reviewing it")
     if tier is not None and tier >= INDEPENDENT_TIER:
-        if by_role == built_by:
-            raise ValueError(
-                f"independent review required: role '{by_role}' built this item and cannot mark it done at tier {tier} "
-                "(tier 0 is the builder's self-check)"
-            )
-        problem = agent_independence_problem(str(fm.get("built_agent") or "").strip(), (agent or "").strip(), tier)
+        problem = agent_independence_problem(
+            built_by,
+            by_role,
+            tier,
+            str(fm.get("built_session") or "").strip(),
+            (session or "").strip(),
+        )
         if problem:
             raise ValueError(f"independent review required: {problem}")
     text = set_fm_value(text, "reviewed_by", yaml_scalar(by_role))
     if agent:
         text = set_fm_value(text, "reviewed_agent", yaml_scalar(agent))
+    if session:
+        text = set_fm_value(text, "reviewed_session", yaml_scalar(session))
     return set_fm_value(text, "review_tier", str(tier))
 
 
-def _check_flags(target: str | None, agent: str | None, tier: int | None) -> None:
+def _check_flags(target: str | None, agent: str | None, tier: int | None, session: str | None = None) -> None:
     if tier is not None:
         if isinstance(tier, bool) or tier not in REVIEW_TIERS:
             raise ValueError(f"--tier must be one of: {', '.join(map(str, REVIEW_TIERS))}")
@@ -111,14 +125,21 @@ def _check_flags(target: str | None, agent: str | None, tier: int | None) -> Non
             raise ValueError(
                 f"--agent applies only to a move to {', '.join(AGENT_STATUSES)}: the first builder and the reviewer are recorded"
             )
+    if session is not None:
+        if not SESSION_RE.fullmatch(session):
+            raise ValueError(f"--session '{session}' must have no spaces")
+        if target not in AGENT_STATUSES:
+            raise ValueError(
+                f"--session applies only to a move to {', '.join(AGENT_STATUSES)}: the first builder and the reviewer are recorded"
+            )
 
 
 def transition(root: Path, query: str, target: str | None, next_action: str | None,
                owner: str | None, evidence: list[str], by_role: str | None = None,
-               agent: str | None = None, tier: int | None = None) -> str:
+               agent: str | None = None, tier: int | None = None, session: str | None = None) -> str:
     if target is not None and target not in STATUSES:
         raise ValueError(f"unknown status '{target}'; use one of: {', '.join(STATUSES)}")
-    _check_flags(target, agent, tier)
+    _check_flags(target, agent, tier, session)
     roles = load_roles(root)
     if by_role and roles and by_role not in roles:
         raise ValueError(f"unknown role '{by_role}'; roles: {', '.join(sorted(roles))}")
@@ -141,8 +162,8 @@ def transition(root: Path, query: str, target: str | None, next_action: str | No
         if current not in TRANSITIONS:
             raise ValueError(f"current status '{current}' is not a valid status")
         if target is None or target == current:
-            if agent is not None or tier is not None:
-                raise ValueError("--agent and --tier apply only to a status change")
+            if agent is not None or tier is not None or session is not None:
+                raise ValueError("--agent, --session and --tier apply only to a status change")
             return _update_in_place(root, item, text, fm, current, next_action, owner, evidence, by_role)
         if target not in TRANSITIONS[current]:
             allowed = ", ".join(sorted(TRANSITIONS[current])) or "(none: this status is final)"
@@ -176,8 +197,11 @@ def transition(root: Path, query: str, target: str | None, next_action: str | No
                 )
         if not by_role:
             raise ValueError(f"--by <role> is required for status changes ({current} -> {target})")
-        redundant = bool(agent) and target in ("doing", "review") and bool(str(fm.get("built_by") or "").strip())
-        text = _apply_record(text, fm, target, by_role, None if redundant else agent, tier)
+        redundant_agent = bool(agent) and target in ("doing", "review") and bool(str(fm.get("built_by") or "").strip())
+        redundant_session = bool(session) and target in ("doing", "review") and bool(str(fm.get("built_by") or "").strip())
+        text = _apply_record(
+            text, fm, target, by_role, None if redundant_agent else agent, tier, None if redundant_session else session
+        )
         new_owner = owner or DEFAULT_OWNER[target]
         if roles and new_owner not in roles:
             raise ValueError(f"unknown role '{new_owner}'; roles: {', '.join(sorted(roles))}")
@@ -191,8 +215,12 @@ def transition(root: Path, query: str, target: str | None, next_action: str | No
         text = set_fm_value(text, "updated", today().isoformat())
         write_text(item.record, text)
         sync_indexes.write_outputs(root)
-    note = "; --agent ignored: built_by is already recorded" if redundant else ""
-    return f"{item.id}: {current} -> {target} (owner: {new_owner}){note}"
+    notes = []
+    if redundant_agent:
+        notes.append("; --agent ignored: built_by is already recorded")
+    if redundant_session:
+        notes.append("; --session ignored: built_by is already recorded")
+    return f"{item.id}: {current} -> {target} (owner: {new_owner}){''.join(notes)}"
 
 
 def _update_in_place(root: Path, item, text: str, fm: dict, current: str, next_action: str | None,
@@ -231,11 +259,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--by", dest="by_role", help="role performing a status change (required; recorded as built_by or reviewed_by)")
     ap.add_argument("--evidence", action="append", default=[])
     ap.add_argument("--agent", help="the agent making this move, as <vendor>/<model>: recorded as built_agent or reviewed_agent")
+    ap.add_argument("--session", help="optional session id making this move (no spaces): recorded as built_session or reviewed_session")
     ap.add_argument("--tier", type=int, help="review tier of the change (0, 1 or 2); required for done")
     args = ap.parse_args(argv)
     try:
         print(transition(repo_root(), args.item, args.status, args.next_action, args.owner, args.evidence, args.by_role,
-                         args.agent, args.tier))
+                         args.agent, args.tier, args.session))
     except (ValueError, LookupError, FileNotFoundError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

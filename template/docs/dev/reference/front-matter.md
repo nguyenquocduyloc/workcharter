@@ -39,7 +39,8 @@ Docs keys plus: `date` (required once `accepted`), `decision_makers`, `supersede
 | `do_not` | no | List of things to avoid |
 | `evidence` | required from `review` on | List of commands run or links |
 | `built_by` | yes from `review` on | Role recorded by `transition.py --by` when the item first enters `doing`; set once, never overwritten |
-| `built_agent` `reviewed_agent` | no | `<vendor>/<model>`, recorded with `--agent`; when both are set they must not be the same agent at Tier 1, and must come from different vendors (the part before the first `/`, compared without regard to case) at Tier 2 |
+| `built_agent` `reviewed_agent` | no | Audit field recording `<vendor>/<model>` via `--agent`. Same model in a fresh session is allowed at all tiers |
+| `built_session` `reviewed_session` | no | Optional session id (no spaces) recorded via `--session`; at Tier 1 and 2, when both are set they must differ |
 | `reviewed_by` | yes for `done` | Role recorded by `transition.py --by` on `done`; at Tier 1 and 2 it must differ from `built_by` |
 | `review_tier` | yes for `done` | `0`, `1` or `2`, recorded with `--tier` on `done` |
 | `created` `updated` | yes | ISO dates |
