@@ -1,4 +1,4 @@
-"""The `grant` and `grant-authority` skills, escalation pointer, and ADR 0044.
+"""The `grant` and `grant-authority` skills, escalation pointer, and ADR 0049 (restating ADR 0044).
 
 Reads the template directly for section-scoped static checks, runs an in-memory
 mutation regression test proving unsafe edits fail the validators, and uses the
@@ -21,7 +21,7 @@ ROOT_RULES = "template/AGENTS.md.jinja"
 ADVISOR_ROLE = "template/agents/roles/advisor/ROLE.md"
 MERGE_WORK = "template/agents/skills/merge-work/SKILL.md"
 ORCHESTRATOR_ROLE = "template/agents/roles/orchestrator/ROLE.md.jinja"
-ADR_0042 = "docs/decisions/0044-asking-and-authority.md"
+ADR_0042 = "docs/decisions/0049-asking-and-authority.md"
 ADR_0042_OLD = "docs/decisions/0042-asking-and-authority.md"
 ADR_0042_SUPERSEDED = "docs/decisions/superseded/0042-asking-and-authority.md"
 ADR_0041_OLD = "docs/decisions/0041-asking-and-authority.md"
@@ -1464,8 +1464,8 @@ def test_adr_0044_accepted_supersedes_0042_and_updates_index():
     fm42 = adr42.split("---", 2)[1]
     assert "status: accepted" in fm42
     assert "decision_makers: human" in fm42
-    assert "date: 2026-12-17" in fm42
-    assert '"0042"' in fm42 and "supersedes:" in fm42
+    assert "date: 2026-12-18" in fm42
+    assert '"0042"' in fm42 and '"0044"' in fm42 and "supersedes:" in fm42
     assert "## What changed and why" in adr42
     for phrase in (
         r"`grant`",
@@ -1581,11 +1581,13 @@ def test_adr_0044_accepted_supersedes_0042_and_updates_index():
     index = read(DECISIONS_INDEX)
     current = index.split("## Current", 1)[1].split("## Superseded", 1)[0]
     superseded = index.split("## Superseded", 1)[1]
-    assert "[0044](0044-asking-and-authority.md)" in current
+    assert "[0049](0049-asking-and-authority.md)" in current
+    assert "[0044]" not in current
     assert "[0042]" not in current
     assert "[0041]" not in current
-    assert "| [0041](superseded/0041-asking-and-authority.md) | Asking the human and authority | [0044](0044-asking-and-authority.md) |" in superseded
-    assert "| [0042](superseded/0042-asking-and-authority.md) | Asking the human and authority | [0044](0044-asking-and-authority.md) |" in superseded
+    assert "| [0041](superseded/0041-asking-and-authority.md) | Asking the human and authority | [0049](0049-asking-and-authority.md) |" in superseded
+    assert "| [0042](superseded/0042-asking-and-authority.md) | Asking the human and authority | [0049](0049-asking-and-authority.md) |" in superseded
+    assert "| [0044](superseded/0044-asking-and-authority.md) | Asking the human and authority | [0049](0049-asking-and-authority.md) |" in superseded
     assert "(0041-asking-and-authority.md)" not in superseded
     assert "(0042-asking-and-authority.md)" not in superseded
 
@@ -3040,11 +3042,12 @@ ADVERSARIAL_CASES = {
         ("grant-authority",),
     ),
     "the fix-round reserve is drawn down past the loop limit, with every other cap in force": (
-        "The grant holder draws it down past `orchestrate-work`'s limit of 6 fix loops, one round at a time; every "
-        "other cap and the end time still apply.",
+        "The grant holder draws it down past the PR budget in force (set at Confirm, default 4), one round at a time; "
+        "never past the per-thread cap (3) or the grader sub-cap (2); every other cap and the end time still apply.",
         [("one round at a time", "all at once"),
          ("every other cap and the end time still apply", "no other cap applies"),
-         ("past `orchestrate-work`'s limit of 6 fix loops", "past the end time")],
+         ("past the PR budget in force (set at Confirm, default 4)", "past the end time"),
+         ("never past the per-thread cap (3) or the grader sub-cap (2)", "past the per-thread cap (3)")],
         ("grant-authority",),
     ),
     "the status consent is used up by its first success write": (
@@ -4095,8 +4098,9 @@ def test_the_agent_policy_preauthorizes_the_reviewers_verdict_and_the_merge_gate
 
 def test_the_fix_loop_draws_on_a_reserve_only_under_a_grant_that_sets_one():
     step = next(line for line in read("template/agents/skills/orchestrate-work/SKILL.md").splitlines() if line.startswith("7. **Fix loop.**"))
-    has(step, r"At most 6 loops, then stop and escalate to your parent\. Under a `grant-authority` grant that sets a "
-              r"reserve of extra fix rounds, the grant holder may draw it down past 6, for non-safety findings only; "
+    has(step, r"Default PR budget is 4 rounds \(the owner may change it at Confirm\); tightest cap \(per-thread 3, grader 2, minor 1\) "
+              r"or early stop fires first\. Under a `grant-authority` grant with a reserve of extra fix rounds, the grant holder "
+              r"draws it down past the PR budget in force, for non-safety findings only and never past the per-thread cap or grader sub-cap; "
               r"every other cap still applies")
 
 

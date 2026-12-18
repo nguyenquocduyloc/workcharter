@@ -26,7 +26,7 @@ This reference makes `grant-authority` standalone. In a workcharter project, it 
 - The session that orchestrates never builds: every change goes through a builder, and every granted action goes to the grant holder (the invoking session).
 - A resolution that would narrow or drop a feature the invoker confirmed is decided only by the grant holder with the invoker, and never reaches a builder first: a delegate that finds one stops and reports it up.
 - Accepting a major review finding instead of fixing it is an action: it is covered only when the grant names it. Even then it never covers a security or safety finding, or a finding about the grant rules themselves (these skills and the decision record behind them).
-- The invoker may set, at the grill, a reserve of N extra fix rounds. The reserve is usable only for non-safety findings. The grant holder draws it down past `orchestrate-work`'s limit of 6 fix loops, one round at a time; every other cap and the end time still apply.
+- The invoker may set, at the grill, a reserve of N extra fix rounds. The reserve is usable only for non-safety findings. The grant holder draws it down past the PR budget in force (set at Confirm, default 4), one round at a time; never past the per-thread cap (3) or the grader sub-cap (2); every other cap and the end time still apply.
 
 ## Grant grill (default deny for risk items, recommendations elsewhere)
 

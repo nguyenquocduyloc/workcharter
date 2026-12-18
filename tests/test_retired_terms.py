@@ -23,6 +23,8 @@ ALLOWLIST_PREFIXES = (
 )
 
 ALLOWLIST_PATHS = frozenset({
+    # Immutable accepted ADR 0043 keeps historical six-fix-loops wording until restated.
+    "docs/decisions/0043-merge-gate-and-governance.md",
     # Immutable accepted ADR 0046 keeps historical pack wording until restated.
     "docs/decisions/0046-advisor-method.md",
 })
@@ -43,6 +45,21 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
         (
             "repeat until a pass finds nothing",
             "repeat until nothing",
+        ),
+    ),
+    (
+        "six-fix-loops-limit",
+        re.compile(
+            r"\b(?:six|6)[- ]fix[- ]loops?\b|\bpast 6\b|\blimit of 6\b|\bat most 6(?: fix)? loops?\b",
+            re.I,
+        ),
+        (
+            "At most 6 loops",
+            "past 6",
+            "Six fix loops, then escalate.",
+            "limit of 6 fix loops",
+            "the six fix loops",
+            "6 fix loops",
         ),
     ),
 )

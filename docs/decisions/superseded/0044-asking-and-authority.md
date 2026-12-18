@@ -1,7 +1,8 @@
 ---
 title: Asking the human and authority
 type: decision
-status: accepted
+status: superseded
+superseded_by: ["0049"]
 summary: Who asks the human and how a spawned agent's question travels up, two kinds of question with fixed formats (with the advisor's confidence inside the recommendation marker), worth and pushback, grants including the two user-only grant skills and unattended runs, and the progress-report decision.
 date: 2026-12-17
 decision_makers: human
@@ -81,9 +82,9 @@ When the human wants an advisor session to execute a confirmed plan across sever
 
 ## Where it runs
 
-- [Escalation protocol](../../template/agents/protocols/escalation.md): "Who asks the human", "Two kinds of question", "Worth and pushback", "The queue", "Grants and delegation".
-- [grant skill](../../template/agents/skills/grant/SKILL.md) and its [rules reference](../../template/agents/skills/grant/references/rules.md); [grant-authority skill](../../template/agents/skills/grant-authority/SKILL.md) and its [rules reference](../../template/agents/skills/grant-authority/references/rules.md).
-- [Advisor charter](../../template/agents/roles/advisor/ROLE.md), [advisor skill](../../template/agents/skills/advisor-partner/SKILL.md) and [modes](../../template/agents/skills/advisor-partner/references/modes.md) (the session-start queue reading, the Evaluation Lens, the format as the advisor uses it); [work rules](../../template/work/AGENTS.md) for the queue as storage.
-- [merge-work](../../template/agents/skills/merge-work/SKILL.md) for the examples of qualifying grants.
-- [Review protocol](../../template/agents/protocols/review.md#independence).
+- [Escalation protocol](../../../template/agents/protocols/escalation.md): "Who asks the human", "Two kinds of question", "Worth and pushback", "The queue", "Grants and delegation".
+- [grant skill](../../../template/agents/skills/grant/SKILL.md) and its [rules reference](../../../template/agents/skills/grant/references/rules.md); [grant-authority skill](../../../template/agents/skills/grant-authority/SKILL.md) and its [rules reference](../../../template/agents/skills/grant-authority/references/rules.md).
+- [Advisor charter](../../../template/agents/roles/advisor/ROLE.md), [advisor skill](../../../template/agents/skills/advisor-partner/SKILL.md) and [modes](../../../template/agents/skills/advisor-partner/references/modes.md) (the session-start queue reading, the Evaluation Lens, the format as the advisor uses it); [work rules](../../../template/work/AGENTS.md) for the queue as storage.
+- [merge-work](../../../template/agents/skills/merge-work/SKILL.md) for the examples of qualifying grants.
+- [Review protocol](../../../template/agents/protocols/review.md#independence).
 - Grounded in least-privilege and just-in-time elevation practice: NIST SP 800-53 (AC-6 and AC-2(2)) and break-glass account discipline.
