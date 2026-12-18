@@ -244,7 +244,8 @@ def test_selection_routes_generic_review_checks(lens, change, destination):
     index = read(SELECTION).split("## Lens trigger index", 1)[1].split("## Disposition record", 1)[0]
     lens_entry = index.split(f"- `{lens}` (", 1)[1].split("\n- `", 1)[0]
     pattern = re.escape(f"Route {change}") + r" (?:through|to) " + re.escape(destination) + r"\."
-    assert_affirmative_match(lens_entry, pattern)
+    # Leave spaces unescaped so the oracle can match across normalized whitespace.
+    assert_affirmative_match(lens_entry, pattern.replace(r"\ ", " "))
 
 
 def test_review_security_and_reviewer_brief_wire_lenses_and_evidence_bar():
