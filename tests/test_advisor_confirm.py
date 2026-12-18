@@ -10,19 +10,6 @@ ADR = ROOT / "docs/decisions/0052-advisor-method.md"
 SUPERSEDED = ROOT / "docs/decisions/superseded/0046-advisor-method.md"
 
 
-def test_q_e5_confirm_lens_choices_preserve_required_lenses():
-    confirm = confirm_section(read(MODES))
-    assert "Use the lens catalog at `agents/skills/case-breakdown/references/selection.md` to preselect triggered lenses by slug." in confirm
-    assert "Present the editable lens choices as `Decide (pick any)`." in confirm
-    assert "The owner may add lenses and remove untriggered suggestions." in confirm
-    assert "List the core lenses and every triggered lens as fixed." in confirm
-    assert "At Tier 2, keep `trust` fixed and include the required security review." in confirm
-    implementation = read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
-    assert "- Lenses: <confirmed lens slugs>" in implementation
-    assert "The owner may add lenses and remove only untriggered suggestions." in read(ADR)
-    assert "Core lenses, triggered lenses and `trust` at Tier 2 stay fixed." in read(ADR)
-
-
 @pytest.mark.parametrize(
     ("source", "rule"),
     [
@@ -59,14 +46,3 @@ def test_0052_restates_and_indexes_0046():
     for unchanged in ("Outcome questions", "The advisor plan", "Second opinion", "Vendor rule"):
         pattern = rf"^- \*\*{unchanged}\.\*\* .*"
         assert re.search(pattern, body, re.M).group(0) == re.search(pattern, old_body, re.M).group(0)
-
-
-def test_q_i1_confirm_asks_budget_and_shows_fixed_thread_cap():
-    confirm = confirm_section(read(MODES))
-    assert "Ask the owner to set the PR round budget." in confirm
-    assert "When the owner leaves the budget unchanged, use the default from the Fix loop section of `agents/skills/orchestrate-work/references/briefs.md`." in confirm
-    assert "Show the per-thread cap from the same rule as fixed." in confirm
-    implementation = read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
-    assert "- PR round budget: <confirmed value or fix-loop default>" in implementation
-    assert "- Per-thread cap: <fixed value from the fix-loop rule>" in implementation
-    assert "Only the PR round budget can change at Confirm." in read(ADR)

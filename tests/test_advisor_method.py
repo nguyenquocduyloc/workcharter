@@ -513,9 +513,9 @@ def test_a2_22_adr_0046_restates_0045_with_one_sentence_changed():
     section = re.compile(r"^## What changed and why\n\n[^\n]+\n\n(?=## Context\n)", re.M)
     what_new = section.search(body_new)
     assert what_new and "ADR 0045" in what_new.group(0) and "ADR 0031" in what_new.group(0)
-    # The superseded copy's relative links gain one ../ for its deeper folder; nothing else differs.
-    assert "](../../template/" not in body_old and "](../../tests/" not in body_old
-    body_old = body_old.replace("](../../../template/", "](../../template/").replace("](../../../tests/", "](../../tests/")
+    # Both records now live at the same depth in superseded/.
+    for body in (body_old, body_new):
+        assert "](../../template/" not in body and "](../../tests/" not in body
     norm_old = section.sub("", body_old, count=1).replace("# 0045: Advisor method", "# <NUM>: Advisor method", 1)
     norm_new = section.sub("", body_new, count=1).replace("# 0046: Advisor method", "# <NUM>: Advisor method", 1)
     assert norm_new.replace(fixed, stale, 1) == norm_old
