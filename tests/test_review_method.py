@@ -209,24 +209,60 @@ def test_mutation_gating_cold_reader_cadence_safety_hold_and_security_single_hom
 
 
 def test_review_security_and_reviewer_brief_wire_lenses_and_evidence_bar():
-    """E4, D3, CB-07, CB-15: review-security links lens-trust; reviewer-brief names selection.md and refute-or-promote."""
+    """E4, D3, CB-07, CB-15, round 3 Finding 1: security pass tier gate, reviewer-brief ## What to check section."""
     sec = flat(read(REVIEW_SECURITY))
     assert "agents/skills/case-breakdown/references/lens-trust.md" in sec
     assert "method-refute-or-promote.md" in sec
 
-    brief = flat(read(REVIEWER_BRIEF))
-    assert "agents/skills/case-breakdown/references/selection.md" in brief
-    assert re.search(r"once before review passes.*three ordered passes.*`cold-reader` teach-back once per pull request, before the first review.*reusing its recorded comparison on fixes", brief, re.I)
+    # Round 3 Finding 1: formal security pass only at Tier 2 or when brief marks security required;
+    # at lower tiers when not required, triggered trust lens runs mechanical checks without the formal pass
+    reviewer_role = flat(read(ROOT / "template/agents/roles/reviewer/ROLE.md"))
+    assert re.search(r"Below Tier 2, `not needed`.*Carry on\. Do not apply the lens to be safe", reviewer_role, re.I)
+    selection = flat(read(SELECTION))
+    assert re.search(r"`trust` \(\[lens-trust\]\(lens-trust\.md\)\): always triggers at Tier 2 or when the brief's Security review line is `required`", selection, re.I)
+    lens_trust_rev = flat(read(REFS / "lens-trust.md").split("## Reviewer verification", 1)[1].split("## Mechanical checks", 1)[0])
     assert re.search(
-        r"refute-or-promote.*concrete reproduction.*static proof when execution is unsafe.*"
-        r"no other guard closes it.*unresolved credible safety or data-loss concern is never retracted or downgraded and still holds approval",
-        brief,
+        r"Apply `agents/skills/review-security/SKILL\.md` only at Tier 2 or when the brief marks Security review `required`.*"
+        r"at other tiers when not required, run Mechanical checks below without the formal security pass",
+        lens_trust_rev,
         re.I,
     )
+
+    # Round 3 Finding 2: pin every operative check inside reviewer-brief ## What to check
+    raw_brief = read(REVIEWER_BRIEF)
+    what_to_check_raw = raw_brief.split("## What to check\n", 1)[1].split("\n## ", 1)[0].split("\n[TIER 2 ONLY:", 1)[0]
+    what_to_check = flat(what_to_check_raw)
+    ln_wtc = "\n".join(" ".join(line.split()) for line in what_to_check_raw.splitlines())
+    _neg_prefix_re = re.compile(
+        r"^\s*(?:[-*]|\d+\.)?\s*(?:skip\b(?:\s+and\b|\s+this\b|\s*:)?|do\s+not\b|don't\b|never\b|omit\b|ignore\b|avoid\b|need\s+not\b|may\s+skip\b|stop\s+following\b)",
+        re.I,
+    )
+    for pat in (
+        r"Read the brief first, then the diff, not the builder's summary\. Run the project's checks and tests yourself",
+        r"Record evidence for each criterion: a command and its output, or a file path",
+        r"Check what the criteria leave out: files the brief did not mention, unintended deletions, secrets, leftover placeholders, and the `Docs to update:` line against the diff",
+        r"Check that the new or changed tests fail when run against the base commit",
+        r"Sweep `agents/skills/case-breakdown/references/selection\.md` once before review passes \(before reading any case table or its lens dispositions\), "
+        r"load triggered lenses and their methods, and run `review-work`'s three ordered passes \(including a `cold-reader` teach-back once per pull request, "
+        r"before the first review, on rule, doc, or skill text changes, reusing its recorded comparison on fixes\)",
+        r"Run `refute-or-promote` before reporting: every blocker or major carries a concrete reproduction \(input, failing mutation, or scenario\) "
+        r"or static proof when execution is unsafe, after checking no other guard closes it; "
+        r"an unresolved credible safety or data-loss concern is never retracted or downgraded and still holds approval",
+        r"Report gaps that affect correctness, a rule or security; skip style\. Rank each finding and give the verdict by \"Severity and verdict\" in `agents/skills/orchestrate-work/references/briefs\.md`",
+    ):
+        assert re.search(pat, what_to_check, re.I), pat
+        lm = re.search(pat.replace(" ", r"\s+"), ln_wtc, re.I)
+        if lm is not None:
+            line_start = ln_wtc.rfind("\n", 0, lm.start()) + 1
+            dot_pos = ln_wtc.rfind(". ", line_start, lm.start())
+            sent_start = dot_pos + 2 if dot_pos >= line_start else line_start
+            seg = ln_wtc[sent_start : lm.start()]
+            assert not _neg_prefix_re.match(seg), f"negated prefix {seg!r} before {pat!r}"
+
     # CB-15: fresh reader reading reviewer-brief.md + review-tiers.md can resolve tier roles, lenses, and methods
     review_tiers = flat(read(ROOT / "template/agents/skills/orchestrate-work/references/review-tiers.md"))
     assert re.search(r"\| 0 \| .*Builder self-check and CI.*\| 1 \| .*Independent reviewer.*\| 2 \| .*security lens", review_tiers, re.I)
-    assert "agents/skills/review-security/SKILL.md" in brief
+    assert "agents/skills/review-security/SKILL.md" in flat(raw_brief)
 
 
 def test_changed_template_files_respect_privacy_and_tool_neutrality():
