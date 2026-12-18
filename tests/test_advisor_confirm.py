@@ -47,6 +47,30 @@ def test_confirm_implementation_rule(source, rule):
     assert rule in section
 
 
+def test_0052_points_to_current_answer_format():
+    adr = read(ADR)
+    summary = adr.split("## What changed and why\n", 1)[1].split("\n## ", 1)[0]
+    rounds = next(line for line in adr.splitlines() if line.startswith("- **Rounds.**"))
+    current_record = "[ADR 0049](0049-asking-and-authority.md)"
+    assert f"The answer format follows {current_record}." in rounds
+    assert f"The answer-format reference now points to {current_record}, which superseded 0036." in summary
+
+
+@pytest.mark.xfail(
+    not (ROOT / "docs/decisions/0051-roles.md").is_file(),
+    reason="PR #133 adds ADR 0051 and defines dispatch mode in the orchestrator charter",
+    raises=AssertionError,
+    strict=True,
+)
+def test_orchestrator_charter_defines_dispatch_mode():
+    charter = read(ROOT / "template/agents/roles/orchestrator/ROLE.md.jinja")
+    dispatch = re.search(r"^- \*\*Dispatch mode\*\* (?P<definition>[^\n]+)$", charter, re.M)
+    assert dispatch, "The orchestrator charter must define dispatch mode"
+    definition = dispatch.group("definition")
+    assert "`medium` model tier" in definition
+    assert "dispatch from a confirmed plan, read results, and run the gates" in definition
+
+
 def test_0052_restates_and_indexes_0046():
     index = read(ADR_INDEX)
     assert "| Working with the owner | [0052](0052-advisor-method.md) |" in index
