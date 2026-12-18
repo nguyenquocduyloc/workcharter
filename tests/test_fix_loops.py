@@ -51,13 +51,23 @@ SHARED_RANK_SENTENCE = (
     "(it may escalate, request adjudication under the blind adjudication rule, or split)."
 )
 SHARED_ADJUDICATION = (
-    "once per pull request, when majors remain after round 4 (before any fifth round), run one blind adjudication pass "
-    "for the remaining open majors only, using the strongest or strictest reviewer the project has (or "
-    "the same model at higher effort with the full review method"
+    "once per pull request, only when majors remain after the pull-request round budget set at Confirm is spent, "
+    "run a blind adjudication pass for those majors."
 )
-SHARED_BLIND = "withholding prior round arguments"
+ADJUDICATION_METHOD = (
+    "Use the strongest or strictest reviewer available, or the same model at higher effort with the full review method"
+)
+SHARED_BLIND = (
+    "Give the escalation reviewer the remaining major findings and the head diff to evaluate against the contract. "
+    "Withhold earlier verdicts and arguments. Blockers stay open until fixed. Send minors to follow-up issues immediately."
+)
 SHARED_ADJUDICATION_TRIGGER = (
-    "A thread cap or a grader, fixture or golden-task sub-cap never triggers adjudication: those go to triage by state"
+    "A thread cap or a grader, fixture or golden-task sub-cap never triggers adjudication. "
+    "Route those findings to state-based triage"
+)
+ADJUDICATION_LIMITS = (
+    "If the review already runs at maximum strength, keep the model and change the method, or skip adjudication. "
+    "This pass preserves every cap and stop rule. The landing reviewer still reads the full record."
 )
 SHARED_OSCILLATING = (
     "**Oscillating:** run the fixability check, then stop and escalate if the thread is still unresolved."
@@ -152,12 +162,6 @@ def test_adr_0048_exists_and_records_fix_loop_policy():
         "never opens a round by itself. Otherwise it becomes a follow-up issue",
         SHARED_EARLY_STOP,
         SHARED_FIXABILITY,
-        SHARED_ADJUDICATION,
-        SHARED_BLIND,
-        SHARED_ADJUDICATION_TRIGGER,
-        "Send minors to follow-up issues.",
-        "If the review already runs at maximum strength, skip adjudication or switch method.",
-        "This pass preserves every cap and stop rule. The landing reviewer still reads the full record.",
         "At a thread cap, a grader, fixture or golden-task sub-cap, early stop, or the pull-request round budget/reserve "
         "limit, route by state",
         "**Converging:** " + SHARED_SPLIT_SENTENCE,
@@ -170,7 +174,15 @@ def test_adr_0048_exists_and_records_fix_loop_policy():
         "`orchestrate-work/SKILL.md` points to `references/briefs.md` instead of restating the numbers",
         "ADRs (`0048`, `0049`) may restate the rules as decision records",
     )
-    absent(text, "disputed major", "oscillating:** run the fixability check or stop", "adjudicate once at a cap")
+    decision = section(text, "Decision")
+    assert flat(numbered(decision, "- **Blind adjudication")) == flat(
+        "- **Blind adjudication when the PR round budget is spent.** "
+        f"{SHARED_ADJUDICATION[0].upper() + SHARED_ADJUDICATION[1:]} "
+        f"{ADJUDICATION_METHOD} in [ADR 0047](0047-review-method.md). "
+        f"{SHARED_BLIND} {SHARED_ADJUDICATION_TRIGGER}. {ADJUDICATION_LIMITS}"
+    )
+    absent(text, "disputed major", "oscillating:** run the fixability check or stop", "adjudicate once at a cap",
+           "before round 5", "after round 4")
     # Sources: what each supports, and the numbers are local policy.
     pins(
         text,
@@ -244,7 +256,7 @@ def test_decisions_index_and_live_links_updated_from_0044_to_0048_and_0049():
     superseded = index.split("## Superseded", 1)[1]
 
     fix_loops_row = next(line for line in current.splitlines() if "[0048](0048-fix-loops.md)" in line)
-    pins(fix_loops_row, "blind adjudication for open majors before round 5")
+    pins(fix_loops_row, "one blind adjudication pass for open majors when the Confirm PR round budget is spent")
     assert "[0049](0049-asking-and-authority.md)" in current
     assert "0044-asking-and-authority.md" not in current
 
@@ -264,78 +276,94 @@ def test_decisions_index_and_live_links_updated_from_0044_to_0048_and_0049():
                 assert "superseded/0044-asking-and-authority.md" in target, (path, target)
 
 
-def test_briefs_is_single_home_for_fix_loop_rules():
-    briefs = read(BRIEFS)
-    sev = section(briefs, "Severity and verdict")
-    loop = section(briefs, "Fix loop")
+def test_briefs_preserve_severity_acceptance_and_verdict_rules():
+    severity = section(read(BRIEFS), "Severity and verdict")
+    ranking, definitions, acceptance, verdict = re.split(r"\n\s*\n", severity.strip())
 
+    assert flat(ranking) == (
+        "Rank each finding by its impact and tag each blocking finding by finding thread judged by root cause "
+        "(`new` with thread id `Tn` and introduction round `r`, `recurrence of thread Tn`, or "
+        "`introduced by fix round r` with new thread id `Tm`); a security finding is ranked like any other. "
+        + SHARED_RANK_SENTENCE
+    )
+    assert flat(definitions) == (
+        "- **blocker**: wrong, unsafe, or breaks a rule or a contract. A red CI is always a blocker. "
+        "- **major**: meets the letter of the spec but misses its intent, or is fragile. "
+        "- **minor**: style, naming, small improvements."
+    )
+
+    assert acceptance.startswith("A blocker or a major is **blocking**. A blocker is closed only by a fix.")
     pins(
-        sev,
-        "`new` with thread id `Tn` and introduction round `r`, `recurrence of thread Tn`, or `introduced by fix round r` with new thread id `Tm`",
-        "judged by root cause",
-        SHARED_RANK_SENTENCE,
-        "A blocker is closed only by a fix.",
+        acceptance,
         "the reviewer and the builder never accept one",
         "The holder's acceptance never covers a security or safety major, or a major about the grant rules themselves",
         "Each such acceptance covers one named finding and never another.",
+        ". The orchestrator takes an open major to the human as `agents/protocols/escalation.md` says "
+        "(a spawned one reports it to its parent).",
+        ". When the project tracks work items, the builder first returns the item from `doing` to `review` through "
+        "its usual hand-off and commits and pushes that record.",
+        ". A changed brief or light item must pass the field and section checks there, not only the file-list check. "
+        "Otherwise do not carry it forward: report the delta for fresh review and any required owner decision. "
+        "The status goes on the landed head.",
         SHARED_ACCEPTANCE.replace("only the owner accepts", "only the owner (the human above) accepts") + ", within the limits above",
         "(never widening who may accept, never closing a blocker, and never closing a security, safety, or grant-rules "
         "major through a grant holder)",
         SHARED_ACCEPTANCE_TAIL,
     )
+    assert flat(verdict).startswith(
+        "The verdict is `pass` (the reviewer approves: no open blocker or major) or `blocking` (it requests "
+        "changes or rejects the approach). Posting follows the landing procedure's policy gate."
+    )
 
-    pins(
-        loop,
-        "the reviewer checks its proposed fix in a throwaway scratch copy outside the pull request worktree",
-        "the orchestrator never builds",
-        "Count rounds cumulatively across reviewers and fix batches.",
-        "charges 1 pull-request round, plus 1 round to each thread it was sent to fix, whether or not the fix worked "
-        "(a recurrence still counts",
-        "starts at `0` and is first charged by the next batch sent to fix it",
-        "renaming a finding or changing the reviewer never resets a count",
-        "the orchestrator recounts cumulatively from the review record, which holds for each reviewed head its round "
-        "number and the thread ids its batch was sent to fix, plus each finding's thread id and introduction round.",
-        "Preserve the record across rounds, including passing re-reviews and projects without a tracker.",
-        "Give the reviewer the round number and the thread ids the batch was sent to fix, for the review record.",
+
+def test_briefs_is_single_home_for_fix_loop_rules():
+    loop = section(read(BRIEFS), "Fix loop")
+    expected_steps = (
+        "Send each blocking finding back to the builder with its thread id, tag, location and an exact fix from the "
+        "reviewer: the reviewer checks its proposed fix in a throwaway scratch copy outside the pull request worktree, "
+        "against the same rules, confirms it adds no new finding, and must remove the copy afterwards. A reviewer never "
+        "edits tracked files in the worktree, except its review notes and record landing through `review-tiers.md`; "
+        "the orchestrator never builds.",
+        "Count rounds cumulatively across reviewers and fix batches. Each fix batch pushed and re-reviewed after a "
+        "blocking verdict charges 1 pull-request round, plus 1 round to each thread it was sent to fix, whether or not "
+        "the fix worked (a recurrence still counts; so one batch sent to fix three threads consumes 1 pull-request "
+        "round and adds 1 round to each of those three threads). A thread introduced by fix round `r` "
+        "(`introduced by fix round r`, thread id `Tm`) starts at `0` and is first charged by the next batch sent to fix "
+        "it. Tag every blocking finding `new` (thread id `Tn`, introduction round `r`), `recurrence of thread Tn`, or "
+        "`introduced by fix round r` (new thread id `Tm`) judged by root cause; renaming a finding or changing the "
+        "reviewer never resets a count, and the orchestrator recounts cumulatively from the review record, which holds "
+        "for each reviewed head its round number and the thread ids its batch was sent to fix, plus each finding's "
+        "thread id and introduction round. Preserve the record across rounds, including passing re-reviews and "
+        "projects without a tracker.",
         SHARED_FIXABILITY,
-        "the tightest cap fires first, and the owner's Confirm override changes only the pull-request round budget",
-        "Default pull-request round budget is 4 (the owner may change it at Confirm).",
-        ". Cap each single finding thread at 3 rounds,",
-        "at two rounds on one fixture, grader or golden task",
-        "when one stalls, triage it by state as step 8 says",
-        SHARED_MINOR,
-        SHARED_EARLY_STOP,
-        "Then triage or escalate.",
-        "7. **Blind adjudication before round 5:**",
-        SHARED_ADJUDICATION,
-        SHARED_BLIND,
-        SHARED_ADJUDICATION_TRIGGER + " (step 8)",
-        "Send minors to follow-up issues.",
-        "If the review already runs at maximum strength, skip adjudication or switch method.",
-        "This pass preserves every cap and stop rule. The landing reviewer still reads the full record.",
-        "8. **Triage at a cap (thread cap, grader, fixture or golden-task sub-cap, early stop, or pull-request round "
-        "budget/reserve limit):** route by state.",
-        "**Converging:** " + SHARED_SPLIT_SENTENCE,
-        SHARED_OSCILLATING,
-        SHARED_OPEN_ENDED,
-        "**Open major closed by acceptance:** " + SHARED_ACCEPTANCE + ', within `"Severity and verdict"` limits',
-        "acceptance closes the finding, the merge still follows the project's merge policy, and then open a follow-up issue",
-        "(without widening those limits: a blocker is never accepted, and a security or safety major is never closed by a grant holder)",
+        "**Caps and precedence:** the tightest cap fires first, and the owner's Confirm override changes only the "
+        "pull-request round budget. Default pull-request round budget is 4 (the owner may change it at Confirm). "
+        "Cap each single finding thread at 3 rounds, and cap the rounds spent on fixtures, graders and golden tasks "
+        "at two rounds on one fixture, grader or golden task (when one stalls, triage it by state as step 8 says, "
+        "instead of spending the pull request's whole loop limit on it). "
+        f"{SHARED_MINOR} Under a `grant-authority` grant: {SHARED_RESERVE_SENTENCE}",
+        "After each fix push, recompute the tier, re-review the delta (or head diff) and have the reviewer finish "
+        "on the new head through `references/review-tiers.md`'s landing procedure. Give the reviewer the round number "
+        "and the thread ids the batch was sent to fix, for the review record.",
+        f"{SHARED_EARLY_STOP} Then triage or escalate.",
+        "**Blind adjudication when the PR round budget is spent:** "
+        f"{SHARED_ADJUDICATION} {ADJUDICATION_METHOD}. {SHARED_BLIND} "
+        f"{SHARED_ADJUDICATION_TRIGGER} (step 8). {ADJUDICATION_LIMITS}",
+        "**Triage at a cap (thread cap, grader, fixture or golden-task sub-cap, early stop, or pull-request round "
+        "budget/reserve limit):** route by state. "
+        f"**Converging:** {SHARED_SPLIT_SENTENCE} {SHARED_OSCILLATING} {SHARED_OPEN_ENDED} "
+        f'**Open major closed by acceptance:** {SHARED_ACCEPTANCE}, within `"Severity and verdict"` limits '
+        "(without widening those limits: a blocker is never accepted, and a security or safety major is never "
+        "closed by a grant holder); acceptance closes the finding, the merge still follows the project's merge "
+        "policy, and then open a follow-up issue. **Otherwise:** stop and escalate to your parent with the pull "
+        "request, open findings and per-loop change summary.",
     )
-    absent(
-        loop,
-        "disputed major",
-        "adjudication at a cap",
-        "split that part into a follow-up",
-        "run the fixability check or stop and escalate",
-    )
-    # Steps 3 and 4 name the same items: the fixability list holds parsers, graders and validators only.
-    assert "golden-task" not in numbered(loop, "3. ")
-    # The adjudication step fires on round 4 and never on a cap.
-    adjudication = numbered(loop, "7. ")
-    assert "at a cap" not in adjudication.replace(SHARED_ADJUDICATION_TRIGGER, "")
-    # Oscillation never skips the fixability check.
-    assert "or stop" not in numbered(loop, "8. ").split("**Oscillating:**", 1)[1].split("**Open-ended:**", 1)[0]
+    # Match each complete instruction in position so a negated phrase cannot satisfy a positive obligation.
+    prefix, *steps = re.split(r"(?m)^(?=\d+\. )", loop.strip())
+    assert prefix == ""
+    assert [flat(line) for line in steps] == [
+        flat(f"{number}. {expected}") for number, expected in enumerate(expected_steps, start=1)
+    ]
 
 
 def test_orchestrator_reviewer_and_grant_skills_agree_with_briefs():
@@ -388,7 +416,7 @@ def test_orchestrator_reviewer_and_grant_skills_agree_with_briefs():
         "`orchestrate-work`'s `references/briefs.md` (\"Fix loop\").",
         "Leave the reserve unused if those limits are unavailable.",
     )
-    assert not re.search(r"\(\d\)|default \d|\b\d+ rounds?\b", ga_bullet), ga_bullet
+    assert not re.search(r"\(\d\)|default \d|\b\d+ rounds?\b", ga_bullet, re.I), ga_bullet
     for rel in (GRANT_AUTHORITY_SKILL, GRANT_RULES):
         assert "default 4" not in read(rel), rel
     pins(read(BRIEFS), SHARED_RESERVE_SENTENCE)
@@ -417,8 +445,12 @@ def test_orchestrator_reviewer_and_grant_skills_agree_with_briefs():
         "A minor finding is fixed only inside a round already opened for blocking findings; otherwise it is filed as a "
         "follow-up (an issue or the inbox) and never opens a round by itself.",
         "The PR budget defaults to 4 rounds (Confirm may change it), with per-thread cap 3, grader sub-cap 2, tightest cap "
-        "first, early stop after two fix-introduced blocking rounds, and one blind adjudication pass for remaining majors "
-        "before round 5 ([ADR 0048](../decisions/0048-fix-loops.md))",
+        "first, and early stop after two fix-introduced blocking rounds. When the Confirm PR round budget is spent and "
+        "majors remain, run one blind adjudication pass for those majors. Give the escalation reviewer the major "
+        "findings and head diff. Withhold earlier verdicts and arguments. Thread and grader caps go to triage. "
+        "Blockers still require a fix. Send minors to follow-up issues immediately. At maximum review strength, keep the model "
+        "and change the method, or skip adjudication. All caps and stop rules still apply. See "
+        "[ADR 0048](../decisions/0048-fix-loops.md).",
     )
     absent(decisions, "fixed in the same pull request if it takes one round", "blind adjudication before escalating")
 
