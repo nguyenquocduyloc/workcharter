@@ -134,8 +134,9 @@ def test_l1_h1_parallel_work_protocol_sections_pin_complete_rules():
         "- Vertical pull requests in the same wave whose non-generated files and normative rules do not overlap (including tracked items that regenerate `work/ACTIVE.md` or other generated outputs from disjoint sources).",
         "- Non-overlapping code, test, and doc contributions inside one pull request under one integrating builder.",
         "- Research and planning for different items.",
-        "- Review of one pull request while another independent pull request is built, within the quota limits in `agents/skills/orchestrate-work/SKILL.md` (one strict reviewer at a time).",
+        "- Review of one pull request while another independent pull request is built, within the quota, concurrency, and strict-reviewer limits in `agents/skills/orchestrate-work/SKILL.md` (step 2).",
     ])
+    assert "one strict reviewer at a time" not in parallel_sec.lower()
 
     must_not = section(text, "What must not")
     assert_sentences(must_not, [
@@ -152,35 +153,41 @@ def test_l3_split_work_reference_points_to_canonical_homes_has_procedure_dispatc
     assert not (ROOT / "template/agents/skills/split-work").exists(), "L3 chose a reference over a split-work skill"
     split = read(SPLIT_WORK)
 
-    # Top pointer & standalone fallback (one home per rule; no duplicated 80% threshold)
+    # Top-level structure: only Procedure, Dispatch table, and Worked examples sections
+    assert re.findall(r"^## .+$", split, re.M) == [
+        "## Procedure",
+        "## Dispatch table",
+        "## Worked examples",
+    ]
+
+    # Intro and Standalone fallback structure (one home per rule; no duplicated 80% threshold)
     intro = split.split("## Procedure", 1)[0]
-    assert_sentences(intro, [
+    expected_intro_lines = [
+        "# Splitting work into pull requests and waves",
         "Read this reference on demand when planning a brief across pull requests or contributors: by the orchestrator at step 2 of `orchestrate-work` (`SKILL.md`), and by the advisor before Confirm.",
         "- Inter-role delivery boundaries, vertical wave order, integrating-builder scoping, single-home rule authoring, and the generated-output exception are governed by `agents/protocols/parallel-work.md` (\"Delivery shape and boundaries\", \"What can run in parallel\", and \"What must not\").",
         "- Quota limits, concurrency caps, the stop threshold, and strict-reviewer handling are governed by `SKILL.md` step 2 (\"Plan\"); apply them from there rather than repeating thresholds here.",
         "- **Standalone guidance (when `agents/protocols/parallel-work.md` is absent):** split into vertical pull requests (code, tests, and docs together) in waves with contracts and hand-maintained shared files before dependent work; let disjoint work run beside contracts and regenerate disjoint generated outputs after syncing with `main`; allow several contributors inside one pull request only under one integrating builder on builder-owned paths during the building phase (contributors use their own worktrees/branches or return patches with no item moves or PR writes); give each normative rule one home written by one author; keep overlapping files and hard or blocked work sequential; serialize PRs touching hand-maintained shared indexes or decision-record numbering.",
-    ])
+    ]
+    assert [line.strip() for line in intro.splitlines() if line.strip()] == expected_intro_lines
     assert "80%" not in split, "quota threshold belongs only in orchestrate-work/SKILL.md step 2"
     assert "no new step" not in split.lower()
     assert "owns shared or overlapping files" not in split.lower()
 
-    # Normative verbs outside the conditional standalone bullet may only appear inside section title pointers ("What must not")
-    lines_without_fallback = [
-        line for line in split.splitlines()
-        if not line.lstrip().startswith("- **Standalone guidance (when `agents/protocols/parallel-work.md` is absent):**")
-    ]
-    cleaned = "\n".join(lines_without_fallback).replace('"What must not"', "")
-    normative_hits = re.findall(r"\b(?:must|never|only|always)\b", cleaned, re.I)
-    assert not normative_hits, f"unexpected normative verbs outside standalone fallback in split-work.md: {normative_hits}"
-
+    # Structural check of Procedure: exactly 5 numbered planning/pointer steps, no extra rules or lines
     proc = section(split, "Procedure")
-    assert_sentences(proc, [
+    expected_procedure_steps = [
         "1. **Build the Confirm decision-to-PR plan.** Map each confirmed decision and case id in the Confirm pull request plan to its pull request and planned consumer files, seeding **the orchestrator's task coverage map** (`SKILL.md` step 2).",
         "2. **Group cohesive work into vertical slices.** Plan code, tests, and docs together inside each topic pull request, assigning each normative rule to its single home and author as `agents/protocols/parallel-work.md` (\"Delivery shape and boundaries\") directs.",
         "3. **Plan waves, shared files, and record numbering.** Separate contracts, hand-maintained shared files, serialized decision-record restatements, and generated outputs from disjoint sources, and order their waves per `agents/protocols/parallel-work.md` (\"Delivery shape and boundaries\", \"What can run in parallel\", and \"What must not\"). When allocating numbers for serialized decision-record pull requests, check existing records and open pull requests immediately before building each pull request.",
         "4. **Schedule parallel and sequential dispatches.** Plan independent dispatches up to the concurrency and quota limits in `SKILL.md` step 2 (\"Plan\"), and sequence overlapping non-generated files or hard and blocked work per `agents/protocols/parallel-work.md` (\"What must not\", marking later tracked items `blocked` on the upstream merge).",
         "5. **Plan multi-contributor splits inside one pull request.** Where one pull request uses several contributors, plan the integrating builder, contributor worktrees or patches, builder-phase path boundaries, and post-build hand-offs according to `agents/protocols/parallel-work.md` (\"Delivery shape and boundaries\" and \"What must not\"), `agents/protocols/lifecycle.md`, and `references/review-tiers.md`.",
-    ])
+    ]
+    proc_lines = [line.strip() for line in proc.splitlines() if line.strip()]
+    assert proc_lines == expected_procedure_steps
+    for idx, line in enumerate(proc_lines, 1):
+        assert line.startswith(f"{idx}. **"), line
+        assert ("SKILL.md" in line) or ("agents/protocols/parallel-work.md" in line), line
 
     # Every row in the dispatch table pinned cleanly
     rows = dispatch_rows(split)
@@ -223,15 +230,24 @@ def test_l3_split_work_reference_points_to_canonical_homes_has_procedure_dispatc
     ]
 
     examples = section(split, "Worked examples")
-    assert_sentences(examples, [
-        "### Example 1: Code feature (shared schema, two consumers, tracked work items, and multi-contributor internal split)",
+    expected_example_bullets = [
         "- **Wave 1 (contract slice).** Plan PR 1 with the notification payload schema, contract tests, and reference docs; schedule unrelated slices beside Wave 1 per `parallel-work.md` (\"Delivery shape and boundaries\").",
         "- **Wave 2 (disjoint tracked slices).** Once Wave 1 merges, dispatch builder A (`email` item and vertical PR) and builder B (`webhook` item and vertical PR) in separate worktrees within `SKILL.md` step 2 limits; handle the shared generated `work/ACTIVE.md` updates by syncing with `main`, regenerating, and reviewing the regenerated head per `parallel-work.md`.",
         "- **Internal multi-contributor plan (inside the `email` PR).** Assign one integrating builder and separate code and test contributors inside the `email` PR, isolating worktrees/patches, integrating builder-owned paths, and running orchestrator docs hand-offs and Tier 2 reviewer commits strictly per `parallel-work.md`, `lifecycle.md`, and `references/review-tiers.md`.",
-        "### Example 2: Policy or rule-text change across several files",
         "- **Single-home planning.** Assign the normative rule to one protocol home written by one author in Wave 1 and schedule pointer edits according to path ownership per `parallel-work.md` (\"Delivery shape and boundaries\").",
         "- **Serialized decision-record planning.** Place the two decision-record restatement pull requests into sequential waves editing the hand-maintained index, checking existing records and open pull requests right before building each wave per `parallel-work.md`.",
-    ])
+    ]
+    example_lines = [line.strip() for line in examples.splitlines() if line.strip()]
+    example_headings = [line for line in example_lines if line.startswith("### ")]
+    example_scenarios = [line for line in example_lines if line.startswith("Scenario: ")]
+    example_bullets = [line for line in example_lines if line.startswith("- ")]
+    assert example_headings == [
+        "### Example 1: Code feature (shared schema, two consumers, tracked work items, and multi-contributor internal split)",
+        "### Example 2: Policy or rule-text change across several files",
+    ]
+    assert len(example_scenarios) == 2
+    assert example_bullets == expected_example_bullets
+    assert len(example_lines) == len(example_headings) + len(example_scenarios) + len(example_bullets)
 
     # Portability: no markdown links leaving orchestrate-work/
     skill_dir = (ROOT / "template/agents/skills/orchestrate-work").resolve()
@@ -276,12 +292,19 @@ def test_d5_rf_cb01_orchestrator_task_coverage_map():
     ])
 
 
+STRICT_REVIEWER_SENTENCE = (
+    "Run at most as many strict reviewers at once as the user's declared limits allow, "
+    "one by default when none is declared; when the strict reviewer's quota runs out, "
+    "pause that step, report the reset time, never substitute another reviewer."
+)
+
+
 def test_h4_cb19_quota_parallelism_and_strict_reviewer_no_substitution():
     skill = read(ORCHESTRATE_SKILL)
     step2 = step(skill, 2)
     assert_sentences(step2, [
         "Dispatch as many independent pull requests and agents in parallel as the user's declared quota limits allow (`~/.agents/models.md`, else `agents/models.md`), keeping hard or blocked work sequential; by default, once any declared quota window reaches 80%, start no new agent (builder, reader, reviewer, or other worker), let work already running finish and report it, then report the reset time.",
-        "Never substitute a different reviewer when the strict reviewer's quota runs out (pause that step and report the reset time).",
+        STRICT_REVIEWER_SENTENCE,
     ])
     assert "no new step" not in step2.lower()
 
@@ -295,9 +318,12 @@ def test_h4_cb19_quota_parallelism_and_strict_reviewer_no_substitution():
         "and quota status at each launch.",
     ])
 
-    # Quota threshold belongs in SKILL.md step 2 alone (one home per rule)
+    # Quota threshold and strict-reviewer policy belong in SKILL.md step 2 alone (one home per rule)
     for other_rel in (PARALLEL_WORK, SPLIT_WORK, ADVISOR_MODES):
-        assert "80%" not in read(other_rel), other_rel
+        other_text = read(other_rel)
+        assert "80%" not in other_text, other_rel
+        assert "one strict reviewer at a time" not in other_text.lower(), other_rel
+        assert "never substitute" not in other_text.lower(), other_rel
 
 
 def test_i2_cb13_per_pr_measurement_recounted_from_review_records():
@@ -345,28 +371,33 @@ def test_cb11_cb16_constraints_and_one_home_pointers():
 def test_standalone_install_of_advisor_and_orchestrate_work_preserves_split_work_and_fallbacks(tmp_path):
     project = tmp_path / "project"
     project.mkdir()
-    result = subprocess.run(
-        [sys.executable, "-B", str(ROOT / "template/tools/install_skills.py"), "--target", "agents", "--all",
-         "--project", str(project)],
-        cwd=ROOT, capture_output=True, text=True, timeout=120,
+    targets = (
+        ("agents", ".agents/skills"),
+        ("claude", ".claude/skills"),
+        ("opencode", ".opencode/skills"),
     )
-    assert result.returncode == 0, result.stdout + result.stderr
+    for target, rel_dir in targets:
+        result = subprocess.run(
+            [sys.executable, "-B", str(ROOT / "template/tools/install_skills.py"), "--target", target, "--all",
+             "--project", str(project)],
+            cwd=ROOT, capture_output=True, text=True, timeout=120,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
 
-    skills = project / ".agents" / "skills"
-    installed_split = skills / "orchestrate-work" / "references" / "split-work.md"
-    assert installed_split.is_file()
+        skills = project / rel_dir
+        installed_split = skills / "orchestrate-work" / "references" / "split-work.md"
+        assert installed_split.is_file(), (target, installed_split)
+        split_installed = installed_split.read_text(encoding="utf-8")
+        assert "**Standalone guidance (when `agents/protocols/parallel-work.md` is absent):**" in flat(split_installed), target
+
+        skill = (skills / "orchestrate-work" / "SKILL.md").read_text(encoding="utf-8")
+        assert len(skill.split("---", 2)[2].strip().splitlines()) <= 40, target
+        assert_sentences(step(skill, 2), [STRICT_REVIEWER_SENTENCE])
+
+        modes = (skills / "advisor-partner" / "references" / "modes.md").read_text(encoding="utf-8")
+        confirm = confirm_section(modes)
+        assert ".agents/skills/orchestrate-work/references/split-work.md" in flat(confirm), target
+        assert "using the standalone fallback only when the `orchestrate-work` skill is absent" in flat(confirm), target
+
     assert not (project / "agents" / "skills" / "orchestrate-work" / "references" / "split-work.md").exists()
     assert not (project / "agents" / "protocols" / "parallel-work.md").exists()
-
-    modes = (skills / "advisor-partner" / "references" / "modes.md").read_text(encoding="utf-8")
-    confirm = confirm_section(modes)
-    # Points directly to `.agents/skills/orchestrate-work/references/split-work.md` wherever installed
-    assert ".agents/skills/orchestrate-work/references/split-work.md" in flat(confirm)
-    assert "using the standalone fallback only when the `orchestrate-work` skill is absent" in flat(confirm)
-
-    # Installed split-work.md carries standalone guidance when parallel-work.md is absent
-    split_installed = installed_split.read_text(encoding="utf-8")
-    assert "**Standalone guidance (when `agents/protocols/parallel-work.md` is absent):**" in flat(split_installed)
-
-    skill = (skills / "orchestrate-work" / "SKILL.md").read_text(encoding="utf-8")
-    assert len(skill.split("---", 2)[2].strip().splitlines()) <= 40

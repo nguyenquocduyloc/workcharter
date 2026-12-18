@@ -36,7 +36,7 @@ For the decomposition procedure, worked examples, and dispatch table, resolve `r
 - Vertical pull requests in the same wave whose non-generated files and normative rules do not overlap (including tracked items that regenerate `work/ACTIVE.md` or other generated outputs from disjoint sources).
 - Non-overlapping code, test, and doc contributions inside one pull request under one integrating builder.
 - Research and planning for different items.
-- Review of one pull request while another independent pull request is built, within the quota limits in `agents/skills/orchestrate-work/SKILL.md` (one strict reviewer at a time).
+- Review of one pull request while another independent pull request is built, within the quota, concurrency, and strict-reviewer limits in `agents/skills/orchestrate-work/SKILL.md` (step 2).
 
 ## What must not
 
