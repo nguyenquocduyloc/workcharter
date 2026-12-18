@@ -23,11 +23,11 @@ Many agents at once is the normal case. Collisions are prevented by structure, n
 
 ## Delivery shape and boundaries
 
-- **Vertical pull requests in waves.** Default to vertical pull requests (code, tests, and docs together in one pull request), delivered in waves. Contracts (interfaces, schemas) and shared files (shared indexes, manifests, and serialized decision-record restatements) land in an earlier wave before downstream work.
-- **One integrating builder per multi-contributor pull request.** Several contributors inside one pull request are allowed only under one integrating builder who holds the work item (when tracked) and the branch, owns overlapping or shared files, integrates the contributions, and runs the full self-check before handing off to review.
-- **One author per normative rule across all files.** Assign each rule a single author across every file in a wave or pull request so two builders never write competing versions of the same rule.
-- **Split by declared boundary; sequence overlaps.** Contracts and shared files land first, then non-overlapping builders run in parallel (up to the maximum independent agents allowed by the user's declared quota limits in `agents/models.md` and `agents/skills/orchestrate-work/SKILL.md`). Never overlap edits on the same file and hope to resolve conflicts at merge: overlapping files are sequenced, and hard or blocked work runs sequentially.
-- **Decision-record restatements and shared indexes.** Serialize decision-record restatements and edits to shared index files across pull requests; allocate record numbers only when each pull request is built, after checking open pull requests and existing records.
+- **Vertical pull requests in waves.** Default to vertical pull requests (code, tests, and docs together in one pull request), delivered in waves. Contracts (interfaces, schemas) and shared files (shared indexes, manifests, and serialized decision-record restatements) land in an earlier wave before work that depends on them; disjoint work may run beside them.
+- **One integrating builder per multi-contributor pull request.** Several contributors inside one pull request are allowed only under one integrating builder who holds the work item (when tracked) and the pull request's branch. Each contributor works in its own worktree on its own contributor branch or returns a patch; only the integrating builder commits to the pull request's branch, only the integrating builder writes shared or overlapping files (contributors supply changes to them as patches), integrates the contributions, and runs the full self-check before handing off to review.
+- **One author per normative rule across all files.** Each normative rule has one home, written by one author in one pull request so two builders never write competing versions of the same rule; other files point to that home instead of restating it, while path ownership still decides who commits each file.
+- **Split by declared boundary; sequence overlaps.** Only work that depends on a contract or shared file waits for it to merge; disjoint work may run beside it (up to the maximum independent agents allowed by the user's declared quota limits in `agents/models.md` and `agents/skills/orchestrate-work/SKILL.md`). Never overlap edits on the same file and hope to resolve conflicts at merge: overlapping files are sequenced, and hard or blocked work runs sequentially.
+- **Decision-record restatements and shared indexes.** Pull requests that restate decision records or edit the same shared index file never run at once: each starts after the previous one merges. Allocate record numbers only when each pull request is built, after checking open pull requests and existing records.
 
 For the decomposition procedure, worked examples, and dispatch table, see `agents/skills/orchestrate-work/references/split-work.md`.
 
@@ -41,7 +41,7 @@ For the decomposition procedure, worked examples, and dispatch table, see `agent
 ## What must not
 
 - Two items or pull requests that edit the same files, unless sequenced: with work items, set the later one to `blocked` with `--next "wait for <item-id> to merge"`.
-- Two contributors editing the same file inside one pull request without sequencing through the integrating builder.
+- Two contributors editing the same file inside one pull request: only the integrating builder writes shared or overlapping files, taking other contributors' changes as patches.
 - Hard or blocked work run in parallel with dependent work, or speculative parallel edits resolved at merge.
 - Anything touching generated files by hand. They are rebuilt from sources; run the sync tools after merging.
 - Two agents editing `AGENTS.md` or `agents/` in parallel. Harness changes are serialized through the advisor and the human.

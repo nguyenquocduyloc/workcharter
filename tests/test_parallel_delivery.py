@@ -75,17 +75,35 @@ def test_l1_h1_parallel_work_protocol_defines_vertical_waves_integrating_builder
     has(text, r"One writer per path.*`owner_role`.*per-role `writes_files`.*`item_files`")
     has(text, r"Remove the sibling worktree when the item is `done` or `canceled`.*"
               r"Under a `grant` or `grant-authority` run, keep it and list it in the run's report instead\.")
-    # L1: vertical PRs in waves, contracts and shared files first, one integrating builder, one author per normative rule
+    # L1 / Item 4: vertical PRs in waves; only dependent work waits for contracts/shared files, disjoint runs beside
     has(text, r"vertical pull requests.*code, tests,? and docs together.*in waves.*"
-              r"contracts.*shared files.*earlier wave")
+              r"contracts.*shared files.*earlier wave before work that depends on them.*"
+              r"disjoint work may run beside them")
+    # L1 / Item 1 & Item 2: contributors work in own worktrees/branches or send patches;
+    # only the integrating builder commits to PR branch and writes shared/overlapping files
     has(text, r"several contributors inside one pull request.*only under one integrating builder.*"
-              r"holds the (?:work )?item.*branch.*owns (?:overlapping or )?shared files.*"
+              r"holds the (?:work )?item.*pull request's branch.*"
+              r"each contributor works in its own worktree on its own contributor branch or returns a patch.*"
+              r"only the integrating builder commits to the pull request's branch.*"
+              r"only the integrating builder writes shared or overlapping files.*"
+              r"contributors supply changes to them as patches.*"
               r"full self-check")
-    has(text, r"one author per normative rule across all files.*single author.*never write competing versions")
-    # H1 / H4 / CB-18: split by declared boundary, sequence overlaps, hard/blocked sequential, serialized ADR restatements
-    has(text, r"split by declared boundary.*overlapping files.*sequenced")
+    has(text, r"two contributors editing the same file inside one pull request.*"
+              r"only the integrating builder writes shared or overlapping files.*"
+              r"taking other contributors' changes as patches")
+    assert "owns overlapping or shared files" not in text.lower()
+    # L1 / Item 5: one home written by one author; other files point to it; path ownership still decides commits
+    has(text, r"one author per normative rule across all files.*"
+              r"each normative rule has one home, written by one author in one pull request.*"
+              r"other files point to that home instead of restating it.*"
+              r"path ownership still decides who commits each file")
+    # H1 / H4 / CB-18 / Item 4: dependent work waits while disjoint runs beside; shared indexes serialize after merge
+    has(text, r"only work that depends on a contract or shared file waits for it to merge.*"
+              r"disjoint work may run beside it.*overlapping files are sequenced")
     has(text, r"hard or blocked work.*sequential")
-    has(text, r"serialize.*decision-record restatements.*shared index.*allocate.*numbers.*after checking open pull requests")
+    has(text, r"pull requests that restate decision records or edit the same shared index file never run at once.*"
+              r"each starts after the previous one merges.*"
+              r"allocate.*numbers.*after checking open pull requests")
     assert "`agents/skills/orchestrate-work/references/split-work.md`" in text
 
 
@@ -94,13 +112,19 @@ def test_l3_split_work_reference_exists_is_portable_and_has_examples_and_dispatc
     split = read(SPLIT_WORK)
     has(split, r"when to split")
     has(split, r"vertical (?:pull requests|slices).*waves")
-    has(split, r"contracts and shared files.*first|Wave 1")
-    has(split, r"one integrating builder.*holds the (?:branch and )?(?:work )?item.*"
-               r"integrates.*full self-check")
-    has(split, r"one author per normative rule")
-    has(split, r"overlapping files.*sequenced")
+    has(split, r"only work that depends on a contract or shared file.*waits for it to merge.*"
+               r"disjoint slices may run beside Wave 1")
+    has(split, r"each contributor works in its own worktree on its own contributor branch or returns a patch.*"
+               r"only the integrating builder commits to the pull request's branch and writes shared or overlapping files.*"
+               r"full self-check")
+    assert "owns shared or overlapping files" not in split.lower()
+    assert "no new step" not in split.lower()
+    has(split, r"each normative rule has one home.*written by one author in one pull request.*"
+               r"other files point to that home.*path ownership still decides who commits each file")
+    has(split, r"overlapping files are sequenced")
     has(split, r"hard or blocked work.*sequential")
-    has(split, r"decision-record restatements.*shared index.*serialized|serialize.*decision-record restatements")
+    has(split, r"pull requests that restate decision records or edit the same shared index file never run at once.*"
+               r"each starts after the previous one merges")
     has(split, r"allocate.*numbers.*checking.*open pull requests")
     # Dispatch table and two worked examples (one code change, one policy/rule-text change)
     assert re.search(
@@ -139,8 +163,9 @@ def test_d5_rf_cb01_orchestrator_task_coverage_map():
 
     step2 = step(skill, 2)
     has(step2, r"references/split-work\.md")
-    has(step2, r"vertical pull requests.*in waves.*contracts and shared files first.*"
-               r"one integrating builder.*one author per normative rule.*overlapping files.*sequential")
+    has(step2, r"vertical pull requests.*in waves.*`agents/protocols/parallel-work\.md`.*"
+               r"dependent work waits for contracts and shared files while disjoint work runs beside them.*"
+               r"one integrating builder.*one author at one home per normative rule.*overlapping files.*sequential")
     has(step2, r"the orchestrator's task coverage map.*confirmed decision and case id.*"
                r"pull request.*evidence.*intermediate.*plan slice.*repo-wide consistency.*"
                r"full plan-vs-all-pull-requests check.*final pull request or a closeout sweep")
@@ -156,8 +181,11 @@ def test_d5_rf_cb01_orchestrator_task_coverage_map():
 def test_h4_cb19_quota_parallelism_and_strict_reviewer_no_substitution():
     skill = read(ORCHESTRATE_SKILL)
     step2 = step(skill, 2)
-    has(step2, r"maximum independent agents.*declared quota limits.*`~/\.agents/models\.md`.*`agents/models\.md`")
-    has(step2, r"no new step once a declared quota window reaches 80%")
+    has(step2, r"declared quota limits.*`~/\.agents/models\.md`.*`agents/models\.md`.*cap how many independent agents run at once")
+    has(step2, r"once any declared quota window reaches 80%, start no new agent.*"
+               r"builder, reader, reviewer, or other worker.*"
+               r"let work already running finish and report it.*then report the reset time")
+    assert "no new step" not in step2.lower()
     has(step2, r"never substitute a different reviewer when the strict reviewer's quota runs out.*"
                r"pause that step and report the reset time")
 
@@ -201,8 +229,11 @@ def test_cb11_cb16_constraints_and_restating_docs():
         assert len(lines) == 1 and len(lines[0]) <= max_bytes, (skill_rel, len(lines[0]))
 
     # Ownership and contributing docs align with one integrating builder and vertical waves
-    has(read(OWNERSHIP_DOC), r"several contributors.*one pull request.*one integrating builder.*"
-                             r"full self-check.*one author")
+    ownership = read(OWNERSHIP_DOC)
+    assert "owns overlapping or shared files" not in ownership.lower()
+    has(ownership, r"several contributors.*one pull request.*one integrating builder.*"
+                   r"only that integrating builder commits to the pull request branch or writes shared and overlapping files.*"
+                   r"full self-check.*one author.*path ownership still decides who commits each file")
     has(read(CONTRIBUTING_DOC), r"vertical pull requests.*waves.*contracts and shared files first.*"
                                 r"one integrating builder")
 
