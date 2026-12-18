@@ -1,0 +1,171 @@
+"""Deterministic grep for retired terms across template/ and docs/ (CB-03).
+
+Add future retired terms to ``RETIRED_TERMS`` as ``(slug, pattern, samples)`` tuples.
+Superseded ADRs, release notes, and immutable accepted ADRs that still record
+historical wording belong in the explicit allowlist below.
+"""
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+SCAN_PREFIXES = ("template/", "docs/", ".github/")
+ROOT_INSTRUCTION_OR_CONFIG_EXTS = frozenset({".md", ".yml", ".yaml", ".toml", ".ini", ".cfg"})
+ROOT_CONFIG_NAMES = frozenset({"requirements-dev.txt", "requirements.txt", "justfile", ".gitignore", ".gitattributes"})
+
+ALLOWLIST_PREFIXES = (
+    "docs/decisions/superseded/",
+    "docs/maintainers/release-notes/",
+)
+
+ALLOWLIST_PATHS = frozenset({
+    # Immutable accepted ADR 0046 keeps historical pack wording until restated.
+    "docs/decisions/0046-advisor-method.md",
+})
+
+RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
+    (
+        "pack-vocabulary",
+        re.compile(r"\bpacks?\b|pack-[a-z0-9-]+", re.I),
+        (
+            "sweep every pack's observable trigger",
+            "applicable packs",
+            "references/pack-rules.md",
+        ),
+    ),
+    (
+        "unbounded-self-review-loop",
+        re.compile(r"\brepeat until (?:a pass finds )?nothing\b", re.I),
+        (
+            "repeat until a pass finds nothing",
+            "repeat until nothing",
+        ),
+    ),
+)
+
+
+def _is_allowlisted(rel: str) -> bool:
+    return rel in ALLOWLIST_PATHS or rel.startswith(ALLOWLIST_PREFIXES)
+
+
+def _is_root_instruction_or_config(rel: str) -> bool:
+    if "/" in rel:
+        return False
+    p = Path(rel)
+    return p.suffix.lower() in ROOT_INSTRUCTION_OR_CONFIG_EXTS or rel in ROOT_CONFIG_NAMES
+
+
+def _should_scan(rel: str) -> bool:
+    if "__pycache__" in Path(rel).parts:
+        return False
+    return rel.startswith(SCAN_PREFIXES) or _is_root_instruction_or_config(rel)
+
+
+def _has_symlink_component(root: Path, rel: str) -> bool:
+    cur = root
+    for part in Path(rel).parts:
+        cur = cur / part
+        if cur.is_symlink():
+            return True
+    return False
+
+
+def _read_text_nofollow(path: Path) -> str | None:
+    try:
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except OSError:
+        return None
+    try:
+        with os.fdopen(fd, "r", encoding="utf-8") as handle:
+            return handle.read()
+    except (UnicodeDecodeError, OSError):
+        return None
+
+
+def _scan_files(root: Path = ROOT) -> list[tuple[str, str]]:
+    """Collect tracked instruction/config root files and SCAN_PREFIXES via git ls-files without following symlinks."""
+    res = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "-z"],
+        check=True,
+        capture_output=True,
+    )
+    tracked = sorted(entry.decode("utf-8", errors="surrogateescape") for entry in res.stdout.split(b"\0") if entry)
+    files: list[tuple[str, str]] = []
+    for rel in tracked:
+        if not _should_scan(rel) or _has_symlink_component(root, rel):
+            continue
+        path = root / rel
+        if path.is_symlink() or not path.is_file():
+            continue
+        text = _read_text_nofollow(path)
+        if text is not None:
+            files.append((rel, text))
+    return files
+
+
+def _find_retired_term_hits(root: Path = ROOT) -> list[str]:
+    hits: list[str] = []
+    for rel, text in _scan_files(root):
+        if _is_allowlisted(rel):
+            continue
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for slug, pattern, _ in RETIRED_TERMS:
+                if pattern.search(line):
+                    hits.append(f"{rel}:{lineno} [{slug}]")
+    return hits
+
+
+def test_scan_covers_root_and_github_files():
+    scanned = {rel for rel, _ in _scan_files(ROOT)}
+    for required in ("README.md", "AGENTS.md", "copier.yml"):
+        assert required in scanned, f"root file missing from scan: {required}"
+    assert any(rel.startswith(".github/") for rel in scanned), ".github files missing from scan"
+
+
+def test_scan_excludes_untracked_files_symlinks_and_non_config_root_files_and_omits_excerpts(tmp_path):
+    subprocess.run(["git", "init"], cwd=tmp_path, check=True, capture_output=True)
+    (tmp_path / "README.md").write_text("# clean\n", encoding="utf-8")
+    (tmp_path / "external_target.txt").write_text("pack-rules.md SECRET_MARKER\n", encoding="utf-8")
+    # Untracked root dotfile with retired term + synthetic private marker: must be ignored
+    (tmp_path / ".local-notes").write_text("pack-rules.md PRIVATE_SYNTHETIC_MARKER\n", encoding="utf-8")
+    # Tracked non-instruction/non-config root file: must be ignored
+    (tmp_path / "scratch.notes").write_text("pack-rules.md PRIVATE_SYNTHETIC_MARKER\n", encoding="utf-8")
+    # Tracked symlink pointing to target with retired term: must never be followed
+    (tmp_path / "linked.md").symlink_to(tmp_path / "external_target.txt")
+    subprocess.run(["git", "add", "README.md", "scratch.notes", "linked.md"], cwd=tmp_path, check=True, capture_output=True)
+    assert _find_retired_term_hits(tmp_path) == []
+
+    # Now introduce retired term in tracked root README.md and .github/workflows/ci.yml -> fail without printing excerpts
+    (tmp_path / "README.md").write_text("See pack-rules.md PRIVATE_SYNTHETIC_MARKER\n", encoding="utf-8")
+    (tmp_path / ".github" / "workflows").mkdir(parents=True)
+    (tmp_path / ".github" / "workflows" / "ci.yml").write_text("# pack-rules.md PRIVATE_SYNTHETIC_MARKER\n", encoding="utf-8")
+    subprocess.run(["git", "add", "README.md", ".github/workflows/ci.yml"], cwd=tmp_path, check=True, capture_output=True)
+    hits = _find_retired_term_hits(tmp_path)
+    joined = "\n".join(hits)
+    assert ".github/workflows/ci.yml:1" in joined and "README.md:1" in joined
+    assert "PRIVATE_SYNTHETIC_MARKER" not in joined and "pack-rules.md" not in joined
+
+
+def test_retired_term_patterns_match_their_samples():
+    for slug, pattern, samples in RETIRED_TERMS:
+        assert samples, f"{slug} must declare at least one positive sample"
+        for sample in samples:
+            assert pattern.search(sample), f"{slug} did not match sample {sample!r}"
+
+
+def test_allowlist_entries_exist():
+    for prefix in ALLOWLIST_PREFIXES:
+        assert (ROOT / prefix).is_dir(), f"missing allowlist dir: {prefix}"
+    for rel in sorted(ALLOWLIST_PATHS):
+        assert (ROOT / rel).is_file(), f"missing allowlist file: {rel}"
+
+
+def test_no_retired_terms_outside_allowlist():
+    files = _scan_files(ROOT)
+    assert len(files) > 50, f"expected >50 files in scan, saw {len(files)}"
+    hits = _find_retired_term_hits(ROOT)
+    assert not hits, "retired terms found outside allowlist:\n" + "\n".join(hits)
