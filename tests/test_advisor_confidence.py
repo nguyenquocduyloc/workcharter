@@ -1,6 +1,6 @@
 """Tests for confidence inside the advisor recommendation marker and the evidence rubric.
 
-Reads repository files directly; generates nothing. Covers ADR 0044 (restating ADR 0042),
+Reads repository files directly; generates nothing. Covers ADR 0044 (restating ADR 0042, now in superseded/ and restated whole by ADR 0049),
 the advisor modes reference, the escalation protocol, and the root template.
 """
 from __future__ import annotations
@@ -9,7 +9,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ADR_0044 = "docs/decisions/0044-asking-and-authority.md"
+ADR_0044 = "docs/decisions/superseded/0044-asking-and-authority.md"
+ADR_0049 = "docs/decisions/0049-asking-and-authority.md"
 ADR_0042_SUPERSEDED = "docs/decisions/superseded/0042-asking-and-authority.md"
 MODES = "template/agents/skills/advisor-partner/references/modes.md"
 PROTOCOL = "template/agents/protocols/escalation.md"
@@ -41,7 +42,7 @@ def test_a1_01_confidence_scoped_to_recommended_decision_options_only():
     for forbidden in ("Recommended", "high", "medium", "low", "settles if", "✅"):
         assert forbidden not in clarify_block, (forbidden, clarify_block)
 
-    adr44 = flat(read(ADR_0044))
+    adr44 = flat(read(ADR_0049))
     assert re.search(
         r"only on recommended decision options \(never on clarifying readings or grant questions",
         adr44,
@@ -49,7 +50,7 @@ def test_a1_01_confidence_scoped_to_recommended_decision_options_only():
 
 
 def test_a1_02_all_four_sources_agree_on_plain_marker_vs_advisor_confidence():
-    adr44 = flat(read(ADR_0044))
+    adr44 = flat(read(ADR_0049))
     modes = flat(read(MODES))
     protocol = flat(read(PROTOCOL))
     jinja = flat(read(ROOT_TEMPLATE))
@@ -86,6 +87,7 @@ def test_a1_03_adr_0044_is_byte_identical_to_0042_outside_front_matter_change_se
                 "<MARKER_SENTENCE>",
             )
         else:
+            body = body.replace("(../../../template/", "(../../template/")
             body = body.replace(
                 'The recommended option reads `✅ a) (Recommended) ...`, while the advisor puts its confidence '
                 'inside the marker (`✅ a) (Recommended, high)`) only on recommended decision options (never on '
@@ -140,15 +142,15 @@ def test_a1_06_multi_select_example_carries_confidence_on_every_recommended_opti
             assert "settles if" in line, line
 
 
-def test_a1_07_no_live_link_points_to_0042_and_index_points_to_0044():
+def test_a1_07_no_live_link_points_to_0042_and_index_points_to_0049():
     index = read(DECISIONS_INDEX)
     current = index.split("## Current", 1)[1].split("## Superseded", 1)[0]
     superseded = index.split("## Superseded", 1)[1]
-    assert "[0044](0044-asking-and-authority.md)" in current
+    assert "[0049](0049-asking-and-authority.md)" in current
     assert "0042-asking-and-authority.md" not in current
-    for num in ("0016", "0023", "0028", "0029", "0036", "0041", "0042"):
+    for num in ("0016", "0023", "0028", "0029", "0036", "0041", "0042", "0044"):
         row = next(line for line in superseded.splitlines() if line.startswith(f"| [{num}]"))
-        assert "[0044](0044-asking-and-authority.md)" in row, row
+        assert "[0049](0049-asking-and-authority.md)" in row, row
 
     for folder in ("docs", "template"):
         for path in sorted((ROOT / folder).rglob("*.md")):

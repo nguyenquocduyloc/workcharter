@@ -36,6 +36,6 @@ Never ask the human unless they started this session; otherwise report to your p
 
 ## Report back (your final message is all I receive)
 1. Verdict: `pass` or `blocking`.
-2. Findings, ranked blocker, major or minor, each with file and line, why it matters and a recommended fix.
+2. Findings, ranked blocker, major or minor, each with file and line, thread tag (`new`, `recurrence of thread Tn`, or `introduced by fix round r` judged by root cause), thread id and introduction round, why it matters and a recommended fix.
 3. Evidence for each criterion, and the commands you ran.
 4. Original reviewed SHA, landed SHA, review tier, and status: what you posted and the reviewed-files manifest path (required with every success status), or why you posted none.

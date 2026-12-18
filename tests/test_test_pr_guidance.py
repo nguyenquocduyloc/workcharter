@@ -69,7 +69,8 @@ def test_fixtures_graders_and_golden_tasks_have_a_round_cap_and_a_follow_up():
     has(loop, r"cap the rounds spent on fixtures, graders and golden tasks")
     has(loop, r"at two rounds on one fixture, grader or golden task")
     has(loop, r"when one stalls")
-    has(loop, r"split that part into a follow-up")
+    has(loop, r"triage it by state as step 8 says")
+    assert "split that part into a follow-up" not in flat(loop)
     has(loop, r"whole loop limit")
 
 
