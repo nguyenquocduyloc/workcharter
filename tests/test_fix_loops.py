@@ -476,3 +476,17 @@ def test_modified_template_files_stay_tool_neutral_and_cite_no_adrs():
         for token in TOOL_TOKENS:
             assert token not in lowered, (rel, token)
         assert not ADR_CITATION.search(text), f"{rel} must not cite a root ADR"
+
+
+def test_governance_and_role_charter_point_to_the_current_fix_loop_policy():
+    governance = read("docs/decisions/0050-merge-gate-and-governance.md")
+    policy = "[ADR 0048](0048-fix-loops.md)"
+    assert f"Fix-loop limits and escalation follow {policy}." in governance
+    assert f"Minor findings, fix-loop limits and escalation follow {policy}." in governance
+    assert "A minor finding is fixed in the same pull request" not in governance
+    roles = read("docs/decisions/0051-roles.md")
+    charter = read("template/agents/roles/orchestrator/ROLE.md.jinja")
+    trigger = "run one blind adjudication if majors remain after the PR round budget set at Confirm is spent."
+    assert f"may split under {policy} and {trigger}" in roles
+    assert ("may split under the [fix-loop rules](../../skills/orchestrate-work/references/briefs.md#fix-loop) and "
+            + trigger) in charter

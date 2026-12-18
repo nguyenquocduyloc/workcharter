@@ -119,7 +119,7 @@ def test_the_builder_brief_asks_for_the_self_review_and_its_result():
         r"Write no review record; at Tier 1 and 2 the independent review starts after your report",
         r"compute the tier on the committed head you hand over.*report it, then stop for my tier decision\. At Tier 1 and 2 never post `agent-review`",
         r"Read the merge policy.*from the default branch \(`git show origin/<default>:<path>`\), never from your branch\. If you cannot read it there, post nothing and return your self-check: there is no exception",
-        r"Only if I confirm Tier 0 for that head and tell you to finish, use \"Land the record, then post the status\".*naming your own vendor and model in any status",
+        r"Only if I confirm Tier 0 for the prepared SHA and tell you to finish, use \"Land the record, then post the status\".*naming your own vendor and model in any status",
     ):
         rule(block, pattern)
     report = brief.split("## Final report", 1)[1]

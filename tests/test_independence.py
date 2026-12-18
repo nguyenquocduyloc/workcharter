@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import re
 import shutil
-import subprocess
 import sys
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -68,6 +68,9 @@ def test_role_duties_g2_and_l4_across_charters_and_protocols():
         (OWNERSHIP, "The builder writes the item-specific docs on the item branch that the parallel work protocol "
                     "authorizes and records them in `Docs to update:`."),
         (LIFECYCLE, LIFECYCLE_DOCS),
+        (LIFECYCLE, "Never supply a private session ID."),
+        (SKILL, "One builder may carry several related pull requests sequentially or in parallel worktrees, "
+                "each one topic from `main` with a separate reviewer per pull request."),
         (LIFECYCLE, PRE_PIN_DOCS),
         (ORCHESTRATOR, "Before pinning the review head, read `Docs to update:` and land your edits on the item branch, "
                        "including the user-visible `CHANGELOG.md` line under `[Unreleased]` and any cross-PR docs."),
@@ -93,69 +96,12 @@ def test_dispatch_mode_and_cb08_downgrade_escalation_trace():
     assert re.search(r"\|\s*orchestrator \(dispatch\)[^|]*\|\s*medium\s*\|", _read(MODEL_FILES[1]), re.I)
 
 
-def _seed_pre_independence_tools(tpl_repo: Path) -> None:
-    """Restore the pre-PR-4 vendor-based independence rule inside a scratch template copy (no origin/main ref needed)."""
-    lib_path = tpl_repo / "template/tools/_lib.py"
-    lib_text = lib_path.read_text(encoding="utf-8")
-    old_fn_start = "def agent_independence_problem("
-    old_fn_end = "\n\nITEM_ID_RE = "
-    assert old_fn_start in lib_text and old_fn_end in lib_text
-    before, rest = lib_text.split(old_fn_start, 1)
-    _, after = rest.split(old_fn_end, 1)
-    legacy_fn = (
-        "def agent_vendor(agent: str) -> str:\n"
-        "    return agent.split(\"/\", 1)[0].strip().lower()\n\n\n"
-        "def agent_independence_problem(built_agent: str, reviewed_agent: str, tier: int) -> str | None:\n"
-        "    if not built_agent or not reviewed_agent or tier < INDEPENDENT_TIER:\n"
-        "        return None\n"
-        "    if tier >= 2 and agent_vendor(built_agent) == agent_vendor(reviewed_agent):\n"
-        "        return f\"vendor '{agent_vendor(reviewed_agent)}' built this item, and tier {tier} needs a reviewer from a different vendor\"\n"
-        "    if built_agent.strip().lower() == reviewed_agent.strip().lower():\n"
-        "        return f\"agent '{reviewed_agent}' built this item and cannot review it at tier {tier}\"\n"
-        "    return None"
-    )
-    lib_path.write_text(before + legacy_fn + old_fn_end + after, encoding="utf-8")
-
-    chk_path = tpl_repo / "template/tools/check.py"
-    chk_text = chk_path.read_text(encoding="utf-8")
-    old_chk = "        problem = agent_independence_problem(built_by, reviewed_by, tier, built_session, reviewed_session)"
-    new_chk = (
-        "        if reviewed_by and built_by and reviewed_by == built_by:\n"
-        "            rep.error(\"self-review\", r, f\"reviewed_by '{reviewed_by}' cannot be the role that built the item at tier {tier}\")\n"
-        "        problem = agent_independence_problem(built_agent, reviewed_agent, tier)"
-    )
-    assert old_chk in chk_text
-    chk_path.write_text(chk_text.replace(old_chk, new_chk, 1), encoding="utf-8")
-
-    tr_path = tpl_repo / "template/tools/transition.py"
-    tr_text = tr_path.read_text(encoding="utf-8")
-    old_tr = (
-        "        problem = agent_independence_problem(\n"
-        "            built_by,\n"
-        "            by_role,\n"
-        "            tier,\n"
-        "            str(fm.get(\"built_session\") or \"\").strip(),\n"
-        "            (session or \"\").strip(),\n"
-        "        )"
-    )
-    new_tr = (
-        "        if by_role == built_by:\n"
-        "            raise ValueError(f\"independent review required: {by_role} built this item\")\n"
-        "        problem = agent_independence_problem(str(fm.get(\"built_agent\") or \"\").strip(), (agent or \"\").strip(), tier)"
-    )
-    assert old_tr in tr_text
-    tr_path.write_text(tr_text.replace(old_tr, new_tr, 1), encoding="utf-8")
-
-
 def test_copier_update_closes_old_rule_item_in_review_cb17(tmp_path):
     """CB-17: a generated project created under the old vendor rule with a Tier 2 item in review (no session fields) closes cleanly after copier update to HEAD."""
     tpl_repo = tmp_path / "tpl_repo"
-    shutil.copytree(
-        TEMPLATE,
-        tpl_repo,
-        ignore=shutil.ignore_patterns(".git", ".venv", "__pycache__", "tests", "*.pyc", ".pytest_cache"),
-    )
-    _seed_pre_independence_tools(tpl_repo)
+    fixture = ROOT / "tests/fixtures/pre-independence-template.tar.gz"
+    with tarfile.open(fixture, "r:gz") as archive:
+        archive.extractall(tpl_repo, filter="data")
 
     git(tpl_repo, "init", "-q")
     git(tpl_repo, "add", "-A")
@@ -199,21 +145,11 @@ def test_copier_update_closes_old_rule_item_in_review_cb17(tmp_path):
     git(proj, "add", "-A")
     git(proj, "commit", "-qm", "items recorded under old rule")
 
-    # Update tpl_repo to working tree files from this branch
-    for item in tpl_repo.iterdir():
-        if item.name != ".git":
-            if item.is_dir():
-                shutil.rmtree(item)
-            else:
-                item.unlink()
-    for src in TEMPLATE.iterdir():
-        if src.name in (".git", ".venv", "__pycache__", ".pytest_cache"):
-            continue
-        dst = tpl_repo / src.name
-        if src.is_dir():
-            shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache"))
-        else:
-            shutil.copy2(src, dst)
+    # Use the working tree as the new template, keeping the old Git tag for Copier's update.
+    shutil.rmtree(tpl_repo / "template")
+    shutil.copytree(TEMPLATE / "template", tpl_repo / "template",
+                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    shutil.copy2(TEMPLATE / "copier.yml", tpl_repo / "copier.yml")
     git(tpl_repo, "add", "-A")
     git(tpl_repo, "commit", "-qm", "v-new")
     git(tpl_repo, "tag", "v0.99.1")
@@ -254,7 +190,7 @@ DEPENDENCY_RULE = (
 MAJOR_AUTHORITY = "only the owner does, in their own words or through a grant that explicitly covers it"
 DISPATCH_LIMITS = "never classify findings and never split."
 ESCALATION = "when a request hits any of these restrictions or when you encounter a surprise or disputed severity."
-ADJUDICATION = "and run its one blind adjudication at the cap."
+ADJUDICATION = "and run one blind adjudication if majors remain after the PR round budget set at Confirm is spent."
 REVIEWER_MODEL_RULE = (
     f"Tier 1 reviewers may use any model at the `medium` floor or above in a {FRESH_SESSION}. "
     "Tier 2 reviewers use the strongest review model available and at least as strong as the builder's."
@@ -312,7 +248,10 @@ def _check_required_rule(text, required, path):
     required = _flat(required).casefold()
     for match in re.finditer(re.escape(required), text):
         prefix = re.split(r"[.!?]\s+", text[:match.start()])[-1]
-        if not re.search(r"\b(?:do not|don't|must not|does not|did not|need not|cannot|never|may skip|skip|ignore)\s+$", prefix):
+        if not re.search(
+            r"\b(?:do not|don't|must not|does not|did not|need not|cannot|never|may skip|skip|ignore|disregard this rule:)\s+$",
+            prefix,
+        ):
             return
     raise AssertionError(f"{path}: missing operative clause {required!r}")
 
@@ -328,6 +267,11 @@ def test_standalone_dispatch_escalates_instead_of_splitting():
 
 
 @pytest.mark.parametrize(("probe", "path", "before", "after"), [
+    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, LIFECYCLE,
+                 "Never supply a private session ID.", "", id="private-session-id-rule-removed"),
+    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, SKILL,
+                 "with a separate reviewer per pull request.", "with a reviewer shared across pull requests.",
+                 id="shared-reviewer"),
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, BUILDER, BUILDER_DOCS,
                  f"Do not {BUILDER_DOCS[0].lower() + BUILDER_DOCS[1:]}", id="builder-prohibited-from-writing-docs"),
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, PARALLEL, BRANCH_DOCS,
@@ -415,10 +359,17 @@ def _check_session_attestation(text):
     assert not re.search(r"missing session .*?never lets? a builder close its own review", _flat(text), re.I)
 
 
-@pytest.mark.parametrize("path", [LIFECYCLE, "template/tools/_lib.py"])
-def test_session_docs_do_not_claim_to_verify_identity(path):
-    text = _read(path)
+@pytest.mark.parametrize(("path", "comparison"), [
+    (LIFECYCLE, "They compare `built_session` and `reviewed_session` only when both are recorded "
+                "and refuse matching session aliases."),
+    ("template/tools/_lib.py", "When both records carry a session alias, the aliases must differ."),
+])
+def test_session_docs_require_comparison_without_claiming_to_verify_identity(path, comparison):
+    text = _flat(_read(path))
+    _check_required_rule(text, comparison, path)
     _check_session_attestation(text)
+    with pytest.raises(AssertionError):
+        _check_required_rule(text.replace(comparison, ""), comparison, path)
     with pytest.raises(AssertionError):
         _check_session_attestation(text + "\nMissing session fields never let a builder close its own review.")
 

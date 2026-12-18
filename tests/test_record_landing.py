@@ -114,3 +114,60 @@ def test_the_manifest_and_status_use_the_landed_head_in_that_order():
     gate = github.split("## The gate under policy `agent`", 1)[1].split("\n## ", 1)[0]
     rule(gate, r"`head`.*landed head.*reviewer cleared")
     rule(gate, r"manifest.*after landing.*including.*record files")
+
+
+def test_tier_zero_lands_only_after_self_checking_the_prepared_head(tmp_path):
+    import json
+
+    from tests.test_template import generate, git, py
+
+    briefs = read(ORCHESTRATE + "references/briefs.md")
+    builder = read(ORCHESTRATE + "assets/builder-brief.md")
+    for clause in (
+        "send its exact SHA to the builder.",
+        "The builder starts with a clean tree and syncs to that SHA.",
+        "If the SHA changed since handover, the builder repeats its self-check on the prepared head and reports its evidence and tier.",
+        "Confirm Tier 0 for that exact SHA before telling the builder to finish",
+    ):
+        assert clause in briefs
+    assert "Start with a clean tree and sync to that exact SHA." in builder
+    assert "repeat your self-check on the prepared head and report its evidence and tier." in builder
+    assert "Only if I confirm Tier 0 for the prepared SHA" in builder
+    assert "At Tier 0, pin the prepared SHA the orchestrator confirmed" in step(landing(), 1)
+    assert "Use `<reviewed-sha>` as `<record-base-sha>`, including at Tier 0." in step(landing(), 1)
+    assert "At Tier 0, start at the prepared `<reviewed-sha>` you self-checked." in step(landing(), 6)
+
+    project = generate(tmp_path / "project", profile="lean")
+
+    def run(*args):
+        result = py(project, *args)
+        assert result.returncode == 0, result.stderr + result.stdout
+        return result.stdout.strip()
+
+    def commit(message):
+        git(project, "add", "-A")
+        git(project, "commit", "-qm", message)
+        return git(project, "rev-parse", "HEAD").strip()
+
+    git(project, "init", "-q")
+    item_file = Path(run("tools/new_item.py", "tier-zero", "--light", "--status", "doing"))
+    item = item_file.stem
+    base = commit("Seed the light item")
+    run("tools/transition.py", item, "review", "--by", "builder", "--next", "verify", "--evidence", "checked")
+    handover = commit("Hand over the builder check")
+    with (project / "CHANGELOG.md").open("a", encoding="utf-8") as changelog:
+        changelog.write("\n- Clarify the handoff.\n")
+    prepared = commit("Prepare the reviewed head")
+    run("tools/check.py", "--strict")
+    run("tools/transition.py", item, "done", "--by", "builder", "--tier", "0", "--evidence", "rechecked prepared head")
+    landed = commit("Land the record")
+
+    for sha in (handover, prepared, landed):
+        result = json.loads(run("tools/review_tier.py", "--base", base, "--head", sha, "--json"))
+        assert result["tier"] == 0
+
+    def paths_since(start):
+        return set(git(project, "log", "--no-renames", "--name-only", "--format=", f"{start}..{landed}").split())
+
+    assert "CHANGELOG.md" in paths_since(handover)
+    assert paths_since(prepared) == {f"work/items/{item}.md", "work/ACTIVE.md"}

@@ -9,7 +9,7 @@ A builder or a reviewer starts cold, so each gets one brief, filled from a templ
 - Give paths, not summaries. Do not restate `AGENTS.md` or the role charter: the brief names them.
 - One brief per agent.
 - The templates name files as a generated project has them (`agents/...`). If the project lacks one (the skills are installed on their own), give the path of the installed skill's copy instead, and delete a read it has no file for, such as the charters and `review-work`, but never the posting rule: it posts nothing when the policy cannot be read.
-- At Tier 0, confirm the tier for the head the builder handed back (`SKILL.md` step 5; you may raise it), then tell it to finish as `references/review-tiers.md` ("Land the record, then post the status") says, including its `done` move when there is an item. At Tier 1 and 2 the builder stops at `review` and never posts `agent-review`.
+- If the prepared head from `SKILL.md` step 5 is Tier 0, send its exact SHA to the builder. The builder starts with a clean tree and syncs to that SHA. If the SHA changed since handover, the builder repeats its self-check on the prepared head and reports its evidence and tier. Confirm Tier 0 for that exact SHA before telling the builder to finish through `references/review-tiers.md` ("Land the record, then post the status"), including its `done` move when there is an item. At Tier 1 and 2 the builder stops at `review` and never posts `agent-review`.
 - During a `grant` or `grant-authority` run, put the run's pinned forge account in every delegate's brief; any session making a forge write in the run first compares its own logged-in account with the pinned one and stops, writing nothing to the forge, on a mismatch or a failed lookup.
 
 ## Severity and verdict
