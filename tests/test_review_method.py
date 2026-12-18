@@ -227,11 +227,12 @@ def test_mutation_gating_cold_reader_cadence_safety_hold_and_security_single_hom
             "the [trust mechanical checks](lens-trust.md#mechanical-checks)", id="widened-reads",
         ),
         pytest.param(
-            "rules", "rule, policy, or permission text",
+            "rules", "additions or edits to rule, policy, or permission text and changes to branching conditions "
+            "or multi-step handoffs in charters, skills, or workflows",
             "[scenario-tracing](method-scenario-tracing.md)", id="rule-scenarios",
         ),
         pytest.param(
-            "rules", "changes to rules shipped into generated projects",
+            "rules", "edits to agent instruction files, skills, ADRs, workflow policies, or template rule text",
             "[rule-consistency-audit](method-rule-consistency-audit.md)", id="generated-rules",
         ),
         pytest.param(

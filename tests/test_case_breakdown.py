@@ -241,7 +241,7 @@ def test_selection_sweeps_every_lens_with_no_cap_and_self_sufficient_triggers():
 
     idx_sec = text.split("## Lens trigger index", 1)[1].split("## Disposition record", 1)[0]
     has(idx_sec, r"Load only the lens files whose trigger fires, and load `method-\*\.md` files only when a triggered lens or review step triggers them")
-    has(idx_sec, r"Each indented route also triggers its parent lens\.")
+    has(idx_sec, r"Each indented route triggers the lens it is listed under and supplements the routes in that lens file\.")
     for lens in LENSES:
         assert f"({lens})" in text, lens
     trigger_pins = {
@@ -525,7 +525,7 @@ def test_lens_slugs_step_obligations_and_method_authority_rules():
                 r"Check fixtures, graders, and parsers for vacuous passes, missing negative cases, and destructive side effects",
             ),
             "## Mechanical checks": (
-                r"Run \[fail-on-base\]\(method-fail-on-base\.md\) and \[mutation\]\(method-mutation\.md\) on changed code/tests \(see \[selection\]\(selection\.md\): not loaded for docs-only changes or projects without a test suite\)",
+                r"Run \[fail-on-base\]\(method-fail-on-base\.md\) on changed code/tests\. Run \[mutation\]\(method-mutation\.md\) on those changes \(not loaded for docs-only changes or projects without a test suite, per \[selection\]\(selection\.md\)\)\.",
                 r"Trigger \[property-based-testing\]\(method-property-based-testing\.md\) on deterministic logic, \[metamorphic-testing\]\(method-metamorphic-testing\.md\) on oracle-free graders/prompts, \[adversarial-inputs\]\(method-adversarial-inputs\.md\) on graders, parsers, validators, and path matchers, and \[diff-base-vs-head\]\(method-diff-base-vs-head\.md\) on refactors",
                 r"For each added fixture, example, or evaluation case with an expected verdict, check that verdict against the documented rules it exercises\. If the case includes a diff, check lifecycle and record-keeping rules for each path it touches\.",
             ),
@@ -646,6 +646,17 @@ def test_lens_slugs_step_obligations_and_method_authority_rules():
     scenario_trigger = (REFS / "method-scenario-tracing.md").read_text(encoding="utf-8").splitlines()[2]
     has(scenario_trigger, r"\*\*Trigger:\*\* A change adds or edits rule, policy, or permission text, or changes branching conditions or multi-step handoffs in charters, skills, or workflows\.")
 
+    mutation_sections = _md_sections((REFS / "method-mutation.md").read_text(encoding="utf-8"))
+    has(
+        mutation_sections["## Evidence"],
+        r"^List of tested mutants \(what was changed\), baseline pass, and the failing test name or, "
+        r"for step 5, the guarded check and its outcome\.$",
+    )
+    has(
+        mutation_sections["## Failure signal"],
+        r"^Any valid mutant that survives under the applicable criterion in step 4 or 5\.$",
+    )
+
 
 METHOD_PROCEDURES: dict[str, tuple[str, ...]] = {
     "method-adversarial-inputs.md": (
@@ -710,8 +721,8 @@ METHOD_PROCEDURES: dict[str, tuple[str, ...]] = {
         r"^Identify each new or changed rule, branch condition, threshold, or pinned assertion in the diff\.$",
         r"^In a disposable scratch copy outside the worktree \(never in the working tree\), mutate one rule or assertion at a time: negate a condition, shift a threshold by 1, or delete a required check\.$",
         r"^Confirm the unmutated scratch baseline passes first\.$",
-        r"^Run the targeted test command against each mutant and record whether at least one test fails\.$",
-        r"^For every new or changed test check \(an individual assertion or grader check\), mutate or reverse the rule it guards and confirm that specific check fails\.$",
+        r"^For each mutant outside step 5, run the targeted test command and record whether at least one test fails\.$",
+        r"^For every new or changed test check \(an individual assertion or grader check\), mutate or reverse the rule it guards and run the targeted test command\. Count the mutant as killed only if that specific check fails\.$",
         r"^Delete the scratch copy afterwards; builders add missing negative/boundary assertions for any surviving mutant, while reviewers remain read-only and report each surviving mutant as a failing regression case without editing tracked files\.$",
     ),
     "method-pairwise.md": (
@@ -748,7 +759,7 @@ METHOD_PROCEDURES: dict[str, tuple[str, ...]] = {
         r"^Compare every pair of rules with overlapping scope or triggers for direct contradiction \(`must` vs `must not`\) or unresolved precedence\.$",
         r"^Check for unreachable/vacuous rules \(a higher-precedence rule blocks every trigger\) and silent gaps \(valid cases matching no rule\)\.$",
         r"^For any suspected conflict, build a concrete 2-line input scenario that simultaneously triggers both rules and check whether a compliant action exists\.$",
-        r"^Compare changed rules that ship into generated projects with the generated root rules file in every template variant\. Record contradictions by variant\.$",
+        r"^Compare changed rules that ship into generated projects with each root rules file the template's options can generate\. Record contradictions with the corresponding options\.$",
         r"^Report only conflicts backed by a concrete triggering scenario and exact file/line citations\.$",
     ),
     "method-scenario-tracing.md": (

@@ -25,11 +25,11 @@ Give each seam one line so it does not produce duplicate rows:
 
 Each case-breakdown run, builder self-review, and review sweeps every lens's observable trigger once, before its passes, never by project label. There is no cap on lenses (never cap triggered lenses), and an applicable lens is never skipped for budget. Load only the lens files whose trigger fires, and load `method-*.md` files only when a triggered lens or review step triggers them.
 
-Each indented route also triggers its parent lens.
+Each indented route triggers the lens it is listed under and supplements the routes in that lens file.
 
 - `rules` ([lens-rules](lens-rules.md)): triggers when the change adds or modifies rules, precedence, interacting pairs, thresholds, limits or counts, boundaries, state machines, or any checker, rubric or validator.
-  - Route rule, policy, or permission text through [scenario-tracing](method-scenario-tracing.md).
-  - Route changes to rules shipped into generated projects through [rule-consistency-audit](method-rule-consistency-audit.md).
+  - Route additions or edits to rule, policy, or permission text and changes to branching conditions or multi-step handoffs in charters, skills, or workflows through [scenario-tracing](method-scenario-tracing.md).
+  - Route edits to agent instruction files, skills, ADRs, workflow policies, or template rule text through [rule-consistency-audit](method-rule-consistency-audit.md).
 - `tests` ([lens-tests](lens-tests.md)): triggers when the change adds or modifies tests, fixtures, graders or assertions, or alters executable code or testable rules. For docs-only changes and projects with no test suite, mutation and property tests are not loaded, so they can never block one.
   - Route new or changed test checks through [mutation](method-mutation.md) when the mutation trigger fires.
   - Route added fixtures, examples, or evaluation cases with expected verdicts to the [tests mechanical checks](lens-tests.md#mechanical-checks).
