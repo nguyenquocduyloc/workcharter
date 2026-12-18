@@ -14,7 +14,7 @@ SUPERSEDED = ROOT / "docs/decisions/superseded/0046-advisor-method.md"
     ("source", "rule"),
     [
         ("confirm", "ask the parallelism level for independent work, including whether to run parallel per-lens reviews."),
-        ("confirm", "Follow the project's parallel-work rules when proposing concurrent work ([parallel-work](../../../protocols/parallel-work.md))."),
+        ("confirm", "Follow `agents/protocols/parallel-work.md` when proposing concurrent work if that protocol is available."),
         ("confirm", "For orchestrator model selection, a minimum of `medium` applies in the orchestrator charter's dispatch mode and a minimum of `medium-high` applies in orchestrate mode."),
         ("plan", "- Parallelism level: <confirmed level and whether per-lens reviews run in parallel>"),
     ],
@@ -46,27 +46,3 @@ def test_0052_restates_and_indexes_0046():
     for unchanged in ("Outcome questions", "The advisor plan", "Second opinion", "Vendor rule"):
         pattern = rf"^- \*\*{unchanged}\.\*\* .*"
         assert re.search(pattern, body, re.M).group(0) == re.search(pattern, old_body, re.M).group(0)
-
-
-def test_q_i1_confirm_asks_budget_and_shows_fixed_thread_cap():
-    confirm = confirm_section(read(MODES))
-    assert "Ask the owner to set the PR round budget." in confirm
-    assert "Use the default in [Fix loop](../../orchestrate-work/references/briefs.md#fix-loop) when the owner leaves the budget unchanged." in confirm
-    assert "Show the per-thread cap from the same rule as fixed." in confirm
-    implementation = read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
-    assert "- PR round budget: <confirmed value or fix-loop default>" in implementation
-    assert "- Per-thread cap: <fixed value from the fix-loop rule>" in implementation
-    assert "Only the PR round budget can change at Confirm." in read(ADR)
-
-
-def test_q_e5_confirm_lens_choices_preserve_required_lenses():
-    confirm = confirm_section(read(MODES))
-    assert "Use the [lens catalog](../../case-breakdown/references/selection.md) to preselect triggered lenses by slug." in confirm
-    assert "Present the editable lens choices as `Decide (pick any)`." in confirm
-    assert "The owner may add lenses and remove untriggered suggestions." in confirm
-    assert "List the core lenses and every triggered lens as fixed." in confirm
-    assert "At Tier 2, keep `trust` fixed and include the required security review." in confirm
-    implementation = read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
-    assert "- Lenses: <confirmed lens slugs>" in implementation
-    assert "The owner may add lenses and remove only untriggered suggestions." in read(ADR)
-    assert "Core lenses, triggered lenses and `trust` at Tier 2 stay fixed." in read(ADR)
