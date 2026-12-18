@@ -23,9 +23,13 @@ def test_q_e5_confirm_lens_choices_preserve_required_lenses():
     adr = read(ADR)
     change_summary = adr.split("## What changed and why\n", 1)[1].split("\n## ", 1)[0]
     lens_rule = next(line for line in adr.splitlines() if line.startswith("- **Lens selection at Confirm.**"))
-    assert fixed_lenses in change_summary
-    assert fixed_lenses in lens_rule
-    assert "The owner may add lenses and remove only untriggered suggestions." in lens_rule
+    assert f"Confirm now includes a pick-any lens choice. {fixed_lenses}" in change_summary.splitlines()
+    assert lens_rule == (
+        "- **Lens selection at Confirm.** Use the "
+        "[lens catalog](../../template/agents/skills/case-breakdown/references/selection.md) "
+        "to preselect triggered lenses by slug. The owner may add lenses and remove only untriggered suggestions. "
+        f"{fixed_lenses} The advisor presents editable lens choices as pick-any and records the confirmed slugs in Implementation."
+    )
 
 
 @pytest.mark.parametrize(
