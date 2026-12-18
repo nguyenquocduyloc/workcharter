@@ -57,25 +57,25 @@ def test_adr_0047_exists_indexed_and_cites_sources_with_2026_preprints():
     assert re.search(r"local measurement.*deciding evidence", flat(adr), re.I)
 
 
+def _numbered_steps(text: str) -> dict[str, str]:
+    found = re.findall(r"(?ms)^(\d+)\. (.*?)(?=^\d+\. |^## |\Z)", text)
+    return {num: flat(body) for num, body in found}
+
+
 def test_review_work_ordered_passes_security_focus_cold_reader_and_evidence_bar():
     """D3, D5, D6, E4, CB-07: three ordered passes, cold-reader pre-step, security pass, refute-or-promote."""
-    text = flat(read(REVIEW_WORK))
-    assert re.search(r"1\.\s+\*\*Pre-step and setup:\*\*.*cold-reader.*fresh session.*only the changed files.*no brief", text, re.I)
-    assert re.search(r"2\.\s+\*\*Explicit security pass:\*\*.*review-security.*stride-trust-boundary.*adversarial-inputs", text, re.I)
-    p1 = text.index("Pass 1 — Task slice and repo-wide consistency:")
-    p2 = text.index("Pass 2 — PR logic and triggered lenses:")
-    p3 = text.index("Pass 3 — Claim tracing and case-table audit:")
-    ev = text.index("Evidence bar (`refute-or-promote`):")
-    assert p1 < p2 < p3 < ev
-
-    assert re.search(r"Pass 1.*orchestrator's task coverage map.*when there is one.*full plan-vs-all-PRs check on the final PR or a closeout sweep", text, re.I)
-    assert re.search(r"Pass 2.*mutation and property tests never block docs-only changes or projects without a test suite", text, re.I)
-    assert re.search(r"Pass 3.*Trace every factual claim, citation, path, symbol, and output back to primary source", text, re.I)
+    raw = read(REVIEW_WORK)
+    steps = _numbered_steps(raw)
+    assert re.search(r"\*\*Pre-step and setup:\*\*.*`cold-reader`.*once before review.*fresh session.*only the changed files.*no brief", steps["1"], re.I)
+    assert re.search(r"\*\*Explicit security pass:\*\*.*`review-security`.*`stride-trust-boundary`.*`adversarial-inputs`", steps["2"], re.I)
+    assert re.search(r"Pass 1 — Task slice and repo-wide consistency:.*orchestrator's task coverage map.*when there is one.*full plan-vs-all-PRs check on the final PR or a closeout sweep", steps["3"], re.I)
+    assert re.search(r"Pass 2 — PR logic and triggered lenses:.*mutation and property tests never block docs-only changes or projects without a test suite", steps["4"], re.I)
+    assert re.search(r"Pass 3 — Claim tracing and case-table audit:.*Trace every factual claim, citation, path, symbol, and output back to primary source", steps["5"], re.I)
     assert re.search(
-        r"refute-or-promote.*verify exact head lines.*confirm no other guard already closes it.*"
+        r"Evidence bar \(`refute-or-promote`\):.*verify exact head lines.*confirm no other guard already closes it.*"
         r"concrete reproduction.*static proof when execution is unsafe.*"
         r"unresolved credible safety or data-loss concern still holds approval",
-        text,
+        steps["6"],
         re.I,
     )
 
