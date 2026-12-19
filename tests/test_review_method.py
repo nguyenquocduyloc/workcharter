@@ -104,15 +104,24 @@ def test_adr_0053_exists_restates_0047_whole_indexed_and_cites_sources():
         removal_bullet = (
             "  - Every triggered lens applies unless removed by the owner at planning (Confirm) with a risk "
             "acceptance recorded in the plan naming the lens, the risk accepted, and the date "
-            "(`references/selection.md`). The five core areas (core lenses) can never be removed, and at "
-            "Tier 2 or when the brief's Security review line is `required`, the security pass "
-            "(`review-security`) and the `trust` lens can never be removed. Case-breakdown, builder "
-            "self-review, and review skip a removed lens and record it in their per-lens dispositions as "
-            "`removed by owner risk acceptance (<plan reference>)`, not as not triggered. A removal can "
-            "never be used for budget or by an agent: only the owner can make it, and only through the "
-            "plan. A brief carries the removed lenses and the reference to the risk acceptance.\n"
+            "(`references/selection.md`). The five core areas (core lenses) can never be removed by risk "
+            "acceptance and are never skipped for any reason, and at Tier 2 or when the brief's Security "
+            "review line is `required`, the security pass (`review-security`) and the `trust` lens can "
+            "never be removed by risk acceptance and are never skipped for any reason. Only the owner "
+            "removes a lens, and only through the plan; an agent never removes or skips a triggered lens, "
+            "for budget or any other reason. A removal covers only the change the risk acceptance "
+            "describes: if later work triggers the lens on code the acceptance does not cover, the lens "
+            "applies unless the owner extends the acceptance in the plan. Case-breakdown, builder "
+            "self-review, and review skip a permitted removed lens and record it in their per-lens "
+            "dispositions as `removed by owner risk acceptance (<plan reference>)`, not as not triggered "
+            "or not applicable. A brief carries the removed lenses and the reference to the risk "
+            "acceptance.\n"
         )
         assert removal_bullet in body
+        what_changed = adr.split("## What changed and why\n", 1)[1].split("\n## Context", 1)[0]
+        assert "The five core areas (core lenses) can never be removed by risk acceptance and are never skipped for any reason" in flat(what_changed)
+        assert "Only the owner removes a lens, and only through the plan; an agent never removes or skips a triggered lens, for budget or any other reason." in flat(what_changed)
+        assert "A removal covers only the change the risk acceptance describes:" in flat(what_changed)
         body = body.replace(removal_bullet, "")
         body = body.replace(
             "apply triggered lenses not removed by owner risk acceptance (`references/selection.md`) and their methods",
@@ -409,20 +418,22 @@ def test_owner_lens_removal_rules_and_brief_wiring():
     disp_sec = sel_raw.split("## Disposition record", 1)[1]
 
     for pattern in (
-        r"Every triggered lens applies unless removed by the owner at planning \(Confirm\) with a risk acceptance recorded in the plan:",
+        r"Every triggered lens applies unless removed by the owner at planning \(Confirm\) with a risk acceptance recorded in the plan \(naming the lens, the risk accepted, and the date, below\):",
         r"- At planning \(Confirm\), the owner may remove a triggered lens only with a risk acceptance recorded in the plan that names the lens, the risk accepted, and the date\.",
-        r"- The five core areas \(core lenses\) can never be removed\.",
-        r"- At Tier 2, or when the brief's Security review line is `required`, the security pass \(`review-security`\) and the `trust` lens can never be removed\.",
-        r"- A removal can never be used for budget or by an agent: only the owner can make it, and only through the plan\.",
+        r"- The five core areas \(core lenses\) can never be removed by risk acceptance and are never skipped for any reason\.",
+        r"- At Tier 2, or when the brief's Security review line is `required`, the security pass \(`review-security`\) and the `trust` lens can never be removed by risk acceptance and are never skipped for any reason\.",
+        r"- Only the owner removes a lens, and only through the plan\.",
+        r"- An agent never removes or skips a triggered lens, for budget or any other reason\.",
+        r"- A removal covers only the change the risk acceptance describes; if later work triggers the lens on code the acceptance does not cover, the lens applies unless the owner extends the acceptance in the plan\.",
         r"- A brief carries any removed lenses and the reference to the plan's risk acceptance\.",
-        r"- Case-breakdown, builder self-review, and review skip a lens removed by owner risk acceptance \(never loading its file\) and record it in their per-lens dispositions as `removed by owner risk acceptance \(<plan reference>\)`, not as not triggered\.",
+        r"- Case-breakdown, builder self-review, and review skip a lens removed by owner risk acceptance \(never loading its file\) and record it in their per-lens dispositions as `removed by owner risk acceptance \(<plan reference>\)`, not as not triggered or not applicable\.",
     ):
         assert_affirmative_clause(idx_sec, pattern)
 
     assert_affirmative_clause(disp_sec, r"Record one line per lens above the case table using one of four dispositions:")
     assert_affirmative_clause(
         disp_sec,
-        r"- `removed by owner risk acceptance \(<plan reference>\)`: trigger fired, and the owner removed the lens at planning with a recorded risk acceptance; it is not recorded as not triggered\.",
+        r"- `removed by owner risk acceptance \(<plan reference>\)`: trigger fired, and the owner removed the lens at planning with a recorded risk acceptance; it is not recorded as not triggered or not applicable\.",
     )
 
     cb_skill = read(CASE_BREAKDOWN / "SKILL.md")
@@ -442,11 +453,11 @@ def test_owner_lens_removal_rules_and_brief_wiring():
     )
     assert_affirmative_clause(
         rw_raw,
-        r"4\. \*\*Pass 2 — PR logic and triggered lenses:\*\*.*apply triggered lenses and their triggered methods \(skipping and recording any lens removed by owner risk acceptance per `agents/skills/case-breakdown/references/selection\.md`;.*check what criteria omit \(unmentioned files, half-finished sections, placeholders, secrets, unintended deletions\)\.",
+        r"4\. \*\*Pass 2 — PR logic and triggered lenses:\*\*.*apply triggered lenses and their triggered methods \(skipping and recording any lens removed by owner risk acceptance per `agents/skills/case-breakdown/references/selection\.md` using `selection\.md`'s `removed by owner risk acceptance \(<plan reference>\)` disposition, not `not applicable`;.*check what criteria omit \(unmentioned files, half-finished sections, placeholders, secrets, unintended deletions\)\.",
     )
     assert_affirmative_clause(
         rw_raw,
-        r"5\. \*\*Pass 3 — Claim tracing and case-table audit:\*\*.*Verify any removed-lens disposition against `selection\.md` and the plan's recorded risk acceptance\.",
+        r"5\. \*\*Pass 3 — Claim tracing and case-table audit:\*\*.*Verify any removed-lens disposition uses `selection\.md`'s exact `removed by owner risk acceptance \(<plan reference>\)` string \(not `not applicable`\) and matches the plan's recorded risk acceptance\.",
     )
     assert_affirmative_clause(
         rw_raw,
@@ -474,5 +485,5 @@ def test_owner_lens_removal_rules_and_brief_wiring():
     )
     assert_affirmative_clause(
         rb_raw,
-        r"- Skip and record any triggered lens removed by risk acceptance as listed in this brief per `agents/skills/case-breakdown/references/selection\.md` \(and reject any unpermitted removal in Pass 3\)\.",
+        r"- Skip and record only a removal that the plan's recorded risk acceptance permits per `agents/skills/case-breakdown/references/selection\.md` \(covering only the change the acceptance describes\); reject any listed removal that lacks a recorded acceptance, names a core lens, or names `trust` or `review-security` at Tier 2 or when Security review is `required`, and apply that lens\.",
     )

@@ -113,6 +113,11 @@ def find_budget_skip(text, *, allow_selection_anti_skip=False):
     cleaned = flat(text)
     if allow_selection_anti_skip:
         cleaned = cleaned.replace("an applicable lens is never skipped for budget", "", 1)
+        cleaned = cleaned.replace(
+            "An agent never removes or skips a triggered lens, for budget or any other reason.",
+            "",
+            1,
+        )
     m = BUDGET_SKIP_RE.search(cleaned)
     return m.group(0) if m else None
 
