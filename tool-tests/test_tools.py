@@ -1601,7 +1601,11 @@ class DocsBeforeReviewTests(RepoTestCase):
         self.assertIn("| orchestrator |", row)
         self.assertNotIn("Docs to update", row)  # there is no docs step after `done`
         self.assertNotIn("docs updated", read("agents/protocols/review.md"))
-        self.assertIn("the docs and changelog line it names are on the pinned review head", read("work/_templates/review.md"))
+        self.assertIn(
+            "- [ ] The builder's `Docs to update:` line holds against the diff, and the docs and changelog line it names "
+            "are on the pinned review head",
+            read("work/_templates/review.md").splitlines(),
+        )
         lifecycle = read("agents/protocols/lifecycle.md")
         self.assertIn("There is no docs step after `done`", lifecycle)
         self.assertNotIn("after `done`", lifecycle.replace("There is no docs step after `done`", ""))

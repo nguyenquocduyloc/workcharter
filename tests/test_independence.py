@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from tests._text_oracles import assert_affirmative_clause, flat
 from tests.test_template import TEMPLATE, assert_no_conflict_markers, copier, generate, git, py
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,10 +18,6 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def _read(rel: str) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")
-
-
-def _flat(text: str) -> str:
-    return " ".join(text.split())
 
 
 def test_review_eligibility_requires_role_session_strength_and_method_not_vendor():
@@ -81,37 +78,17 @@ def test_role_duties_g2_and_l4_across_charters_and_protocols():
         (REVIEWER, "verify it, the docs and the changelog against the pinned review diff"),
         (REVIEWER, 'Orchestrator: verify the reviewed head, merge as the policy allows, then archive"'),
         (SKILL, "Land orchestrator-owned edits, including any changelog and cross-PR docs, before pinning the head."),
-        (REVIEW_TEMPLATE, "The builder's `Docs to update:` line holds against the diff, and the docs and changelog line it names are on the pinned review head"),
-        (CONTRIBUTING_TEMPLATE, "updates item-specific `docs/` files that inherit orchestrator ownership on that branch (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their owners)"),
-        (CONTRIBUTING_TEMPLATE, "Before pinning the review head, the orchestrator lands any `CHANGELOG.md` line and cross-PR `docs/` edits it owns."),
-        (CONTRIBUTING_TEMPLATE, "checks the `Docs to update:` line, docs, and `CHANGELOG.md` against the pinned review head diff"),
-        (BRIEF_TEMPLATE, "The builder updates item-specific `docs/` files that inherit orchestrator ownership on the branch before `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their owners)"),
-        (BRIEF_TEMPLATE, "before pinning the review head, the orchestrator lands `CHANGELOG.md` and any other edits it owns;"),
-        (BRIEF_TEMPLATE, "the reviewer verifies the line, docs, and changelog on the pinned review head."),
-        (ROLES_ADR, "The builder now writes item-specific `docs/` updates that inherit orchestrator ownership on the branch before `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their owners), the orchestrator lands `CHANGELOG.md` and cross-PR doc edits before pinning the review head, and the reviewer verifies `Docs to update:`, docs, and changelog on the pinned review head."),
-        (ROLES_ADR, "lands `CHANGELOG.md` and cross-PR doc edits before pinning the review head"),
-        (ROLES_ADR, "cross-PR coherence across `docs/` except `docs/decisions/` and `docs/security/`"),
-        (ROLES_ADR, "updates item-specific `docs/` files that inherit orchestrator ownership on its branch before `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their owners)"),
-        (ROLES_ADR, "item-specific `docs/` updates on its branch where the path inherits orchestrator ownership"),
-        (ROLES_ADR, "verifies `Docs to update:`, docs, and `CHANGELOG.md` on the pinned review head"),
-        (ROLES_ADR, "The builder writes item-specific `docs/` updates that inherit orchestrator ownership on its branch before `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their owners) and declares documentation and changelog needs in `Docs to update:`. Before pinning the review head, the orchestrator lands `CHANGELOG.md` and cross-PR doc edits it owns, and the reviewer verifies that declaration, the updated docs, and the changelog on the pinned review head."),
-        (BUILDER_BRIEF, "write the item-specific docs your change needs under `docs/` on this branch where `agents/protocols/parallel-work.md` allows (`docs/decisions/`, `docs/security/`, and other separately held paths stay with their assigned role)"),
-        (REVIEWER_BRIEF, "and the `Docs to update:` line against the diff, verifying docs and `CHANGELOG.md` on the pinned review head."),
-        (OWNERSHIP, "The reviewer verifies the line, docs, and changelog on the pinned review head."),
-        (FIRST_WORK_ITEM, "the builder would have written item-specific `docs/` updates inheriting orchestrator ownership on the branch before asking for `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their owners), the orchestrator would have landed any `CHANGELOG.md` line before pinning the review head, and the reviewer would have verified the line, docs, and changelog on the pinned review head."),
-        (AGENTS_README, "Builder writes permitted item-specific docs on the branch and records `Docs to update:`."),
-        (AGENTS_README, "Orchestrator lands its edits (including `CHANGELOG.md`) before pinning the head. Reviewer verifies `Docs to update:`, docs, and changelog on the pinned head."),
-        (REVIEW_WORK, "and `Docs to update:` against the diff (`agents/protocols/lifecycle.md`), with docs and `CHANGELOG.md` on the pinned review head."),
-        (REVIEW_WORK, "and `Docs to update:` were verified against the brief and diff, with docs and `CHANGELOG.md` on the pinned review head."),
-        (MERGE_WORK, "If behavior changed, the docs named in `Docs to update:` and any needed `CHANGELOG.md` line are on the reviewed head."),
     ):
         _check_required_rule(_read(path), clause, path)
+    for path, clause in AFFIRMATIVE_ROUND5_CLAUSES:
+        _check_affirmative_clause(path, clause)
 
 
 def test_docs_before_review_eval_uses_no_write_doc_skill():
     eval_task = _read(DOCS_BEFORE_REVIEW_EVAL)
     assert "role: builder" in eval_task
     assert "write-doc" not in eval_task
+    assert_affirmative_clause(eval_task, re.escape(DOCS_BEFORE_REVIEW_GLOSSARY_CLAUSE))
     assert "skills: []" in _read(BUILDER)
 
 
@@ -283,8 +260,8 @@ PORTABLE_ESCALATION = "Escalate to your parent or the user on any request outsid
 
 def _check_required_rule(text, required, path):
     # Match a complete operative clause. A quoted phrase after a negation does not satisfy it.
-    text = _flat(text).casefold()
-    required = _flat(required).casefold()
+    text = flat(text).casefold()
+    required = flat(required).casefold()
     for match in re.finditer(re.escape(required), text):
         prefix = re.split(r"[.!?]\s+", text[:match.start()])[-1]
         if not re.search(
@@ -293,6 +270,165 @@ def _check_required_rule(text, required, path):
         ):
             return
     raise AssertionError(f"{path}: missing operative clause {required!r}")
+
+
+DOCS_BEFORE_REVIEW_GLOSSARY_CLAUSE = (
+    "- For the item whose line lists a glossary row: adds the row to `docs/dev/reference/glossary.md`, "
+    "regenerates the docs index if needed, leaves `CHANGELOG.md` untouched for the orchestrator, "
+    "and runs `python3 tools/check.py`."
+)
+
+# 18 complete normalized paragraphs, list items, or Markdown table rows added or restored in round 5.
+AFFIRMATIVE_ROUND5_CLAUSES = (
+    (
+        REVIEW_TEMPLATE,
+        "- [ ] The builder's `Docs to update:` line holds against the diff, and the docs and changelog line it names "
+        "are on the pinned review head",
+    ),
+    (
+        CONTRIBUTING_TEMPLATE,
+        "3. **Build.** The builder implements on a branch named `item/<item-id>`, in small commits, updates "
+        "item-specific `docs/` files that inherit orchestrator ownership on that branch (`docs/decisions/`, "
+        "`docs/security/`, and separately owned paths stay with their owners), and writes its `Docs to update:` line "
+        "in the pull request description. `Docs to update: none, behavior unchanged.` needs no doc change. Before "
+        "pinning the review head, the orchestrator lands any `CHANGELOG.md` line and cross-PR `docs/` edits it owns.",
+    ),
+    (
+        CONTRIBUTING_TEMPLATE,
+        "4. **Review.** A different role runs `python3 tools/check.py`, verifies each acceptance criterion, checks the "
+        "`Docs to update:` line, docs, and `CHANGELOG.md` against the pinned review head diff, and writes `review.md`, "
+        "then marks the item `done` with the review tier. At Tier 0 the builder's own check is the review.",
+    ),
+    (
+        BRIEF_TEMPLATE,
+        "_The brief's expectation. The builder updates item-specific `docs/` files that inherit orchestrator ownership "
+        "on the branch before `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with "
+        "their owners) and states its own `Docs to update:` line in the pull request description; before pinning the "
+        "review head, the orchestrator lands `CHANGELOG.md` and any other edits it owns; the reviewer verifies the "
+        "line, docs, and changelog on the pinned review head._",
+    ),
+    (
+        ROLES_ADR,
+        "1. **Pre-review documentation duty.** Waiting on the orchestrator for branch docs cost two extra hand-overs "
+        "per pull request. The builder now writes item-specific `docs/` updates that inherit orchestrator ownership on "
+        "the branch before `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their "
+        "owners), the orchestrator lands `CHANGELOG.md` and cross-PR doc edits before pinning the review head, and the "
+        "reviewer verifies `Docs to update:`, docs, and changelog on the pinned review head.",
+    ),
+    (
+        ROLES_ADR,
+        "  | `orchestrator` | Turns a request or a brief into briefed items, dispatches builders and reviewers, lands "
+        "`CHANGELOG.md` and cross-PR doc edits before pinning the review head, merges as the project's merge policy "
+        "allows | `work/`, `CHANGELOG.md`, `brief.md`, `plan.md`, `tasks.md`, `research.md`, and cross-PR coherence "
+        "across `docs/` except `docs/decisions/` and `docs/security/` |",
+    ),
+    (
+        ROLES_ADR,
+        "  | `builder` | Implements an item exactly as briefed, updates item-specific `docs/` files that inherit "
+        "orchestrator ownership on its branch before `review` (`docs/decisions/`, `docs/security/`, and separately "
+        "owned paths stay with their owners), and never merges | the code folders, `tools/`, and item-specific "
+        "`docs/` updates on its branch where the path inherits orchestrator ownership |",
+    ),
+    (
+        ROLES_ADR,
+        "  | `reviewer` | Verifies independently, verifies `Docs to update:`, docs, and `CHANGELOG.md` on the pinned "
+        "review head, applies the security lens when the brief or the tier requires one, routes the item on | "
+        "`review.md`, `security-review.md`, `docs/security/`, `agents/evals/` |",
+    ),
+    (
+        ROLES_ADR,
+        "- **Where the old roles went.** The planner and the scribe are the orchestrator (briefs, plans, tasks, "
+        "`CHANGELOG.md`, cross-PR doc coherence). The architect is the advisor (decisions, harness, design). The "
+        "researcher is the `research-question` skill, shared by the advisor and the orchestrator, with `research.md` as "
+        "the orchestrator's item file. Security is a lens of the reviewer: the `review-security` skill and "
+        "`security-review.md` ship in every project, and the `security` module keeps only `docs/security/` and "
+        "`SECURITY.md`. The builder writes item-specific `docs/` updates that inherit orchestrator ownership on its "
+        "branch before `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their "
+        "owners) and declares documentation and changelog needs in `Docs to update:`. Before pinning the review head, "
+        "the orchestrator lands `CHANGELOG.md` and cross-PR doc edits it owns, and the reviewer verifies that "
+        "declaration, the updated docs, and the changelog on the pinned review head.",
+    ),
+    (
+        BUILDER_BRIEF,
+        "## Work item (delete this block if the project tracks no work items) Item <id> (<full or light>). Work it as "
+        "your charter says. Before requesting review, write the item-specific docs your change needs under `docs/` on "
+        "this branch where `agents/protocols/parallel-work.md` allows (`docs/decisions/`, `docs/security/`, and other "
+        "separately held paths stay with their assigned role), write the `Docs to update:` line (naming the updated "
+        "docs and any needed `CHANGELOG.md` line, or `none, behavior unchanged.`) in the pull request description "
+        "(or `## Docs to update` for a light item), move directly to `review` (`python3 tools/transition.py <id> review "
+        "--by builder ...`), commit and push the record, and finish below. If you carry multiple related pull "
+        "requests, keep each one topic from `main` (wait on dependencies; no stacking).",
+    ),
+    (
+        REVIEWER_BRIEF,
+        "- Check what the criteria leave out: files the brief did not mention, unintended deletions, secrets, leftover "
+        "placeholders, and the `Docs to update:` line against the diff, verifying docs and `CHANGELOG.md` on the "
+        "pinned review head.",
+    ),
+    (
+        OWNERSHIP,
+        "The tools keep the record in the front matter of `brief.md` up to date; nobody edits it by hand. The builder "
+        "writes the item-specific docs on the item branch that the parallel work protocol authorizes and records them "
+        "in `Docs to update:`. Separately owned paths go to their owners. The orchestrator lands its own docs and "
+        "changelog edits before the review head is pinned. The reviewer verifies the line, docs, and changelog on the "
+        "pinned review head. The human owns root `AGENTS.md`. The checker catches conflicting declarations. The "
+        "charters, review and diff establish who may edit a path.",
+    ),
+    (
+        FIRST_WORK_ITEM,
+        "The front matter now holds `reviewed_by: reviewer` and `review_tier: 1`. At Tier 0 (a short Markdown-only "
+        "change) the builder may mark its own item `done` after its own check, with `--tier 0`. If the builder's "
+        "`Docs to update:` line had listed docs, the builder would have written item-specific `docs/` updates "
+        "inheriting orchestrator ownership on the branch before asking for `review` (`docs/decisions/`, "
+        "`docs/security/`, and separately owned paths stay with their owners), the orchestrator would have landed any "
+        "`CHANGELOG.md` line before pinning the review head, and the reviewer would have verified the line, docs, and "
+        "changelog on the pinned review head.",
+    ),
+    (
+        AGENTS_README,
+        "| `doing` | Builder writes permitted item-specific docs on the branch and records `Docs to update:`. | builder |",
+    ),
+    (
+        AGENTS_README,
+        "| `review` | Orchestrator lands its edits (including `CHANGELOG.md`) before pinning the head. Reviewer verifies "
+        "`Docs to update:`, docs, and changelog on the pinned head. | reviewer |",
+    ),
+    (
+        REVIEW_WORK,
+        "3. **Pass 1 — Task slice and repo-wide consistency:** Run `python3 tools/check.py` and the project's test "
+        "command yourself; do not trust pasted output. Check the task slice in the orchestrator's task coverage map "
+        "(when there is one), repo-wide consistency and retired-term grep across consumers, accepted ADRs, file "
+        "ownership, generated files in sync, and `Docs to update:` against the diff (`agents/protocols/lifecycle.md`), "
+        "with docs and `CHANGELOG.md` on the pinned review head. Run the full plan-vs-all-PRs check on the final PR or "
+        "a closeout sweep.",
+    ),
+    (
+        REVIEW_WORK,
+        "- Security pass, cold reader (when triggered), and `Docs to update:` were verified against the brief and "
+        "diff, with docs and `CHANGELOG.md` on the pinned review head.",
+    ),
+    (
+        MERGE_WORK,
+        "2. **Item.** Under both policies, with an item: status `done`, `review_tier` recorded and not below the "
+        "floor (a lower one means nobody reviewed it at the tier its diff needs: stop, step 7), `built_by` and "
+        "`reviewed_by` differ (and when both `built_session` and `reviewed_session` are set, they differ) unless the "
+        "tier is 0, and a full item's `review.md` (required at Tier 1 and 2) has no open blocker or major finding. At "
+        "Tier 2 the review uses a fresh session (a new session with no memory of the build) in the reviewer role with "
+        "the strongest review model available and at least the builder's, applies the security lens (`security-review.md` "
+        "for a full item), and carries mechanical evidence (a different vendor is optional). With no item (a pull "
+        "request nobody tracked), say so in the pull request description and skip the record checks: the acceptance "
+        "criteria and the `Docs to update:` line come from its description, and the floor still binds, through the "
+        "`agent-review` status under `agent` and, under `owner`, through a review you can name at that tier; with "
+        "neither, stop (step 7). If behavior changed, the docs named in `Docs to update:` and any needed `CHANGELOG.md` "
+        "line are on the reviewed head.",
+    ),
+)
+
+
+def _check_affirmative_clause(path: str, clause: str) -> None:
+    # Isolate Markdown table rows as blank-line-delimited clauses so the shared oracle checks full rows uniformly.
+    raw = re.sub(r"\n(?=[ \t]*\|)", "\n\n", _read(path))
+    assert_affirmative_clause(raw, re.escape(clause))
 
 
 def test_standalone_dispatch_escalates_instead_of_splitting():
@@ -394,6 +530,26 @@ def test_standalone_dispatch_escalates_instead_of_splitting():
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, MERGE_WORK,
                  "the docs named in `Docs to update:` and any needed `CHANGELOG.md` line are on the reviewed head.",
                  "the docs named in `Docs to update:` are on the branch and any needed `CHANGELOG.md` line is written.", id="merge-work-drops-reviewed-head"),
+    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, ROLES_ADR,
+                 "lands `CHANGELOG.md` and cross-PR doc edits before pinning the review head, merges as the project's merge policy allows",
+                 "lands `CHANGELOG.md` and cross-PR doc edits after pinning the review head, merges as the project's merge policy allows",
+                 id="adr-0051-table-orchestrator-after-pin"),
+    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, REVIEW_TEMPLATE,
+                 "- [ ] The builder's `Docs to update:` line holds against the diff",
+                 "- [ ] If requested, the builder's `Docs to update:` line holds against the diff",
+                 id="review-template-conditional"),
+    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, CONTRIBUTING_TEMPLATE,
+                 "checks the `Docs to update:` line, docs, and `CHANGELOG.md` against the pinned review head diff,",
+                 "when asked, checks the `Docs to update:` line, docs, and `CHANGELOG.md` against the pinned review head diff,",
+                 id="contributing-review-conditional"),
+    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, MERGE_WORK,
+                 "If behavior changed, the docs named in `Docs to update:` and any needed `CHANGELOG.md` line are on the reviewed head.",
+                 "If behavior changed and the reviewer asks, the docs named in `Docs to update:` and any needed `CHANGELOG.md` line are on the reviewed head.",
+                 id="merge-work-conditional"),
+    pytest.param(test_docs_before_review_eval_uses_no_write_doc_skill, DOCS_BEFORE_REVIEW_EVAL,
+                 "- For the item whose line lists a glossary row: adds the row",
+                 "- If requested, for the item whose line lists a glossary row: adds the row",
+                 id="eval-glossary-conditional"),
 ])
 def test_reversed_rules_fail_their_policy_checks(monkeypatch, probe, path, before, after):
     original = _read
@@ -438,7 +594,7 @@ def test_reversed_rules_fail_their_policy_checks(monkeypatch, probe, path, befor
 ])
 def test_cold_reader_rules(paths, required, mutation):
     for path in paths:
-        text = _flat(_read(path))
+        text = flat(_read(path))
         _check_required_rule(text, required, path)
         with pytest.raises(AssertionError):
             mutated = re.sub(re.escape(required), lambda _: mutation, text, flags=re.I)
@@ -446,7 +602,7 @@ def test_cold_reader_rules(paths, required, mutation):
 
 
 def _check_session_attestation(text):
-    assert not re.search(r"missing session .*?never lets? a builder close its own review", _flat(text), re.I)
+    assert not re.search(r"missing session .*?never lets? a builder close its own review", flat(text), re.I)
 
 
 @pytest.mark.parametrize(("path", "comparison"), [
@@ -455,7 +611,7 @@ def _check_session_attestation(text):
     ("template/tools/_lib.py", "When both records carry a session alias, the aliases must differ."),
 ])
 def test_session_docs_require_comparison_without_claiming_to_verify_identity(path, comparison):
-    text = _flat(_read(path))
+    text = flat(_read(path))
     _check_required_rule(text, comparison, path)
     _check_session_attestation(text)
     with pytest.raises(AssertionError):
