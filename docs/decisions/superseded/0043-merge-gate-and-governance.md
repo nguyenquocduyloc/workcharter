@@ -1,11 +1,12 @@
 ---
 title: This repository's merge gate and governance
 type: decision
-status: accepted
+status: superseded
 summary: This repository merges when ci-gate and an agent-review status are green on the exact head, through a head-pinned guard, with review tiers computed from the diff; main is protected, security is reported privately, the owner's account is the only account, and owner approvals in pull requests are paraphrased.
 date: 2026-12-17
 decision_makers: human
 supersedes: ["0013", "0014", "0015", "0017", "0018", "0025", "0038"]
+superseded_by: ["0050"]
 ---
 # 0043: This repository's merge gate and governance
 
@@ -57,7 +58,7 @@ This public repository distributes workflow and agent instructions, so a mistake
 
 ## Where it runs
 
-- [Guard](../../.github/scripts/merge_guarded.sh) (its header lists the checks and exit codes) and its [tests](../../tests/test_merge_guard.py), which also hold the parity with the tier tool.
-- [Review-tier tool](../../template/tools/review_tier.py), the [sensitive-path list](../../.github/sensitive-paths.txt) and the [review tiers reference](../../template/agents/skills/orchestrate-work/references/review-tiers.md) (the pattern grammar and edge cases).
-- [Governance tests](../../tests/test_repo_governance.py), [root rules](../../AGENTS.md), [CODEOWNERS](../../.github/CODEOWNERS), the [test workflow](../../.github/workflows/test.yml), [dependabot configuration](../../.github/dependabot.yml) and [SECURITY.md](../../SECURITY.md).
-- [Maintainer decisions](../maintainers/decisions.md) and the [runbook](../maintainers/runbook.md#merge) (merge procedure, live ruleset lookup).
+- [Guard](../../../.github/scripts/merge_guarded.sh) (its header lists the checks and exit codes) and its [tests](../../../tests/test_merge_guard.py), which also hold the parity with the tier tool.
+- [Review-tier tool](../../../template/tools/review_tier.py), the [sensitive-path list](../../../.github/sensitive-paths.txt) and the [review tiers reference](../../../template/agents/skills/orchestrate-work/references/review-tiers.md) (the pattern grammar and edge cases).
+- [Governance tests](../../../tests/test_repo_governance.py), [root rules](../../../AGENTS.md), [CODEOWNERS](../../../.github/CODEOWNERS), the [test workflow](../../../.github/workflows/test.yml), [dependabot configuration](../../../.github/dependabot.yml) and [SECURITY.md](../../../SECURITY.md).
+- [Maintainer decisions](../../maintainers/decisions.md) and the [runbook](../../maintainers/runbook.md#merge) (merge procedure, live ruleset lookup).

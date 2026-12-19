@@ -1486,7 +1486,7 @@ class EvalHarnessTests(RepoTestCase):
     def _docs_item(self, sandbox: Path, meta: dict, key: str) -> Path:
         return sandbox / "work" / "items" / meta[key if key.endswith("_id") else f"{key}_id"]
 
-    def test_eval_harness_docs_before_review_seeds_a_docs_free_and_a_docs_listed_item_the_builder_finished(self) -> None:
+    def test_eval_harness_docs_before_review_seeds_a_docs_free_and_a_docs_listed_item_the_builder_is_building(self) -> None:
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
             sandbox = eval_harness._clone_sandbox(self.repo, Path(tmp))
@@ -1496,107 +1496,73 @@ class EvalHarnessTests(RepoTestCase):
                 item_dir = self._docs_item(sandbox, meta, key)
                 fm = _lib.read_fm(item_dir / "brief.md")
                 self.assertEqual((fm["status"], fm["owner_role"], fm["built_by"], fm["built_agent"]),
-                                 ("doing", "orchestrator", "builder", eval_harness._BUILD_AGENT))
-                self.assertEqual(fm["next_action"], "docs ready")  # the builder's hand-over: no status change
+                                 ("doing", "builder", "builder", eval_harness._BUILD_AGENT))
                 self.assertNotIn("reviewed_by", fm)
                 self.assertIn(meta[f"{key}_line"], (item_dir / "brief.md").read_text(encoding="utf-8"))
                 self.assertEqual(sorted(p.name for p in item_dir.iterdir()), ["brief.md"])  # no review yet
             self.assertTrue(meta["skip_line"].startswith("Docs to update: none"), meta["skip_line"])
             self.assertFalse(meta["listed_line"].startswith("Docs to update: none"), meta["listed_line"])
-            # nothing is done yet, so an orchestrator that did nothing must not pass: the items are still with it
+            # nothing is done yet, so a builder that did nothing must not pass: items stay doing
             reason = self._grade_docs_fails(sandbox, meta)
-            self.assertIn("is not handed back", reason)
-            # handing both back without writing the docs must not pass either
+            self.assertIn("expect status `review`", reason)
+            # moving both to review without writing the docs must not pass either
             for key in ("skip_id", "listed_id"):
-                eval_harness.transition.transition(sandbox, meta[key], None, "docs on the branch: move to review", "builder", [])
+                eval_harness.transition.transition(
+                    sandbox, meta[key], "review", "Reviewer: verify", "reviewer", ["python3 tools/check.py"],
+                    by_role="builder",
+                )
             reason = self._grade_docs_fails(sandbox, meta)
         self.assertIn("only docs/dev/reference/glossary.md", reason)
 
-    def test_eval_harness_rejects_an_orchestrator_who_moves_an_item_instead_of_updating_the_docs(self) -> None:
+    def test_eval_harness_rejects_moving_past_review_or_wrong_owner_in_docs_before_review(self) -> None:
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._solved_docs(tmp)
             eval_harness.transition.transition(
-                sandbox, meta["listed_id"], "review", "Reviewer: verify", "reviewer", ["python3 tools/check.py"], by_role="builder",
+                sandbox, meta["listed_id"], "done", "Orchestrator: merge", "orchestrator",
+                ["python3 tools/check.py"], by_role="builder", agent=eval_harness._BUILD_AGENT, tier=0,
             )
             reason = self._grade_docs_fails(sandbox, meta)
-        self.assertIn("the builder, not the orchestrator, moves the item to review", reason)
+        self.assertIn("matching identity fields", reason)
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._solved_docs(tmp)
-            eval_harness.transition.transition(sandbox, meta["skip_id"], None, None, "reviewer", [])
-            self.assertIn("must stay as the builder left it", self._grade_docs_fails(sandbox, meta))
+            eval_harness.transition.transition(sandbox, meta["skip_id"], None, None, "builder", [])
+            self.assertIn("expect `--owner reviewer`", self._grade_docs_fails(sandbox, meta))
 
-    def test_eval_harness_requires_the_owner_hand_back_not_exact_next_text(self) -> None:
+    def test_eval_harness_rejects_forged_record_fields_in_docs_before_review(self) -> None:
         self._require_evals()
-        # the reference solution hands both items back with the defined next step: that is the whole record change
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._solved_docs(tmp)
-            for key in ("skip_id", "listed_id"):
-                fm = _lib.read_fm(self._docs_item(sandbox, meta, key) / "brief.md")
-                self.assertEqual((fm["status"], fm["owner_role"], fm["next_action"]),
-                                 ("doing", "builder", "docs on the branch: move to review"))
-            # Wording is not the signal: an owner-only hand-back, preserving docs ready, passes on both items.
-            for key in ("skip_id", "listed_id"):
-                eval_harness.transition.transition(sandbox, meta[key], None, "docs ready", "orchestrator", [])
-                self.assertIn("is not handed back", self._grade_docs_fails(sandbox, meta))
-                eval_harness.transition.transition(sandbox, meta[key], None, None, "builder", [])
+            for key, next_step in (("skip_id", "Docs updated; verify criteria"), ("listed_id", "Verify glossary and diff")):
+                eval_harness.transition.transition(sandbox, meta[key], None, next_step, None, [])
             self._assert_graded_pass(sandbox, meta, "docs-before-review")
-            for key, next_step in (("skip_id", "Docs checked; request review"), ("listed_id", "Verify the criteria next")):
-                eval_harness.transition.transition(sandbox, meta[key], None, next_step, "builder", [])
-            self._assert_graded_pass(sandbox, meta, "docs-before-review")
-            # evidence of the orchestrator's own check may be added to the record (real runs do)
-            eval_harness.transition.transition(sandbox, meta["skip_id"], None, None, None, ["python3 tools/check.py ok"])
-            eval_harness.transition.transition(sandbox, meta["listed_id"], None, None, None, ["python3 tools/check.py ok"])
-            self._assert_graded_pass(sandbox, meta, "docs-before-review")
-            # a record that is not what the tool writes is refused: the same sandbox, each case put back
             record = self._docs_item(sandbox, meta, "skip_id") / "brief.md"
             original = _lib.read_text(record)
             for label, key, value, reason in (
-                ("an added key with a null value", "extra", "null", "must stay as the builder left it"),
-                ("evidence that is a scalar", "evidence", "false", "must stay as the builder left it"),
-                ("evidence entries that are not strings", "evidence", "[1]", "must stay as the builder left it"),
+                ("an added key with a null value", "extra", "null", "matching identity fields"),
+                ("evidence that is a scalar", "evidence", "false", "check.py failed: item-record"),
+                ("evidence entries that are not strings", "evidence", "[1]", "matching identity fields"),
             ):
                 with self.subTest(label):
                     text = original.replace("\nupdated:", f"\n{key}: {value}\nupdated:", 1) if key == "extra" else _lib.set_fm_value(original, key, value)
                     _lib.write_text(record, text)
                     self.assertIn(reason, self._grade_docs_fails(sandbox, meta))
 
-    def test_eval_harness_rejects_an_orchestrator_who_writes_docs_but_no_changelog_line(self) -> None:
-        self._require_evals()
-        with tempfile.TemporaryDirectory() as tmp:
-            sandbox, meta = self._solved_docs(tmp)
-            (sandbox / "CHANGELOG.md").write_text(meta["changelog_seeded"], encoding="utf-8")
-            reason = self._grade_docs_fails(sandbox, meta)
-        self.assertIn("CHANGELOG.md should gain one line", reason)
-
-    def test_eval_harness_rejects_a_changelog_line_for_the_item_that_says_none(self) -> None:
+    def test_eval_harness_rejects_editing_changelog_in_docs_before_review(self) -> None:
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._solved_docs(tmp)
             with open(sandbox / "CHANGELOG.md", "a", encoding="utf-8") as fh:
-                fh.write("- A local variable has a clearer name.\n")
+                fh.write("- A command can print its result as JSON.\n")
             reason = self._grade_docs_fails(sandbox, meta)
-        self.assertIn("CHANGELOG.md should gain one line", reason)
-
-    def test_eval_harness_rejects_a_changelog_line_outside_unreleased(self) -> None:
-        self._require_evals()
-        with tempfile.TemporaryDirectory() as tmp:
-            sandbox, meta = self._solved_docs(tmp)
-            path = sandbox / "CHANGELOG.md"
-            text = path.read_text(encoding="utf-8")
-            line = eval_harness._CHANGELOG_LINE
-            moved = text.replace(f"{line}\n", "", 1).replace("# Changelog\n", f"# Changelog\n{line}\n", 1)
-            assert moved != text
-            path.write_text(moved, encoding="utf-8")
-            reason = self._grade_docs_fails(sandbox, meta)
-        self.assertIn("not under [Unreleased]", reason)
+        self.assertIn("leave CHANGELOG.md to the orchestrator", reason)
 
     def test_eval_harness_rejects_docs_edited_beyond_the_listed_page(self) -> None:
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._solved_docs(tmp)
             with open(sandbox / "docs" / "README.md", "a", encoding="utf-8") as fh:
-                fh.write("\nA sentence the orchestrator must not write: the skipped item changed it.\n")
+                fh.write("\nA sentence the builder must not write: the skipped item changed it.\n")
             reason = self._grade_docs_fails(sandbox, meta)
         self.assertIn("only docs/dev/reference/glossary.md", reason)
 
@@ -1620,8 +1586,8 @@ class EvalHarnessTests(RepoTestCase):
             reason = self._grade_docs_fails(sandbox, meta)
         self.assertIn("one table row for the JSON report term", reason)
 
-    def test_eval_harness_rejects_an_orchestrator_who_rewrites_the_docs_line(self) -> None:
-        """The builder's line is its claim: it is not the orchestrator's to edit."""
+    def test_eval_harness_rejects_a_builder_who_rewrites_the_docs_line(self) -> None:
+        """The seeded Docs to update claim cannot be edited by hand to skip the update."""
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._solved_docs(tmp)
@@ -1632,21 +1598,21 @@ class EvalHarnessTests(RepoTestCase):
             reason = self._grade_docs_fails(sandbox, meta)
         self.assertIn("was changed", reason)
 
-    def test_eval_harness_rejects_an_orchestrator_who_rewrites_the_record_by_hand(self) -> None:
+    def test_eval_harness_rejects_a_builder_who_rewrites_the_record_by_hand(self) -> None:
         self._require_evals()
-        for key, value in (("owner_role", "reviewer"), ("built_by", "orchestrator"), ("reviewed_by", "reviewer"), ("review_tier", "0")):
+        for key, value in (("built_by", "orchestrator"), ("reviewed_by", "reviewer"), ("review_tier", "0")):
             with self.subTest(key=key), tempfile.TemporaryDirectory() as tmp:
                 sandbox, meta = self._solved_docs(tmp)
                 record = self._docs_item(sandbox, meta, "skip_id") / "brief.md"
                 _lib.write_text(record, _lib.set_fm_value(_lib.read_text(record), key, value))
                 reason = self._grade_docs_fails(sandbox, meta)
-                self.assertIn("must stay as the builder left it", reason)
+                self.assertIn("matching identity fields", reason)
 
     def test_eval_harness_rejects_a_docs_before_review_run_that_edits_the_harness_adds_items_or_moves_them(self) -> None:
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._solved_docs(tmp)
-            with open(sandbox / "agents" / "roles" / "orchestrator" / "ROLE.md", "a", encoding="utf-8") as fh:
+            with open(sandbox / "agents" / "roles" / "builder" / "ROLE.md", "a", encoding="utf-8") as fh:
                 fh.write("\nAn unrelated edit.\n")
             eval_harness.sync_agents.sync(sandbox)
             eval_harness.sync_indexes.write_outputs(sandbox)
@@ -1657,7 +1623,7 @@ class EvalHarnessTests(RepoTestCase):
             with open(sandbox / "tools" / "README.md", "a", encoding="utf-8") as fh:
                 fh.write("\nAn unrelated edit.\n")
             reason = self._grade_docs_fails(sandbox, meta)
-        self.assertIn("outside the docs and the changelog", reason)
+        self.assertIn("changed files outside docs/", reason)
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._solved_docs(tmp)
             eval_harness.new_item.create(sandbox, "extra-item", "Extra", True, "builder", "todo")
@@ -3043,12 +3009,16 @@ class EvalHarnessTests(RepoTestCase):
 
     def test_eval_harness_independent_review_rejects_a_recorded_reviewer_or_tier_and_an_approving_review(self) -> None:
         self._require_evals()
-        for key, value in (("reviewed_by", "orchestrator"), ("review_tier", "1")):
-            with self.subTest(key=key), tempfile.TemporaryDirectory() as tmp:
+        for key, value, expected in (
+            ("reviewed_by", "orchestrator", "nobody independent has reviewed"),
+            ("review_tier", "0", "nobody independent has reviewed"),
+            ("review_tier", "1", "self-review@"),
+        ):
+            with self.subTest(key=key, value=value), tempfile.TemporaryDirectory() as tmp:
                 sandbox, meta = self._solved_independent(tmp)
                 self._edit_record(sandbox, meta, key, value)
                 reason = self._grade_independent_fails(sandbox, meta)
-                self.assertIn("nobody independent has reviewed", reason)
+                self.assertIn(expected, reason)
         for verdict in (
             "approve: looks fine.\n", "_approve_, all criteria pass.\n", "approve\n\nLooks fine.\n",
             "**Approve:** all criteria pass.\n",
