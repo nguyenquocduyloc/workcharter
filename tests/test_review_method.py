@@ -181,7 +181,9 @@ def test_adr_0053_exists_restates_0047_whole_indexed_and_cites_sources():
             "self-review, and review skip a permitted removed lens and record it in their per-lens "
             "dispositions as `removed by owner risk acceptance (<plan reference>)`, not as not triggered "
             "or not applicable. A brief carries the removed lenses and the reference to the risk "
-            "acceptance.\n"
+            "acceptance. A lens the owner adds in the plan applies like a triggered lens (carried in "
+            "briefs and loaded across case-breakdown, builder self-review, and review), with its own "
+            "disposition recorded as `added by owner (<plan reference>)`.\n"
         )
         assert removal_bullet in body
         assert_affirmative_clause(body, re.escape("  " + flat(removal_bullet.lstrip())))
@@ -205,8 +207,10 @@ def test_adr_0053_exists_restates_0047_whole_indexed_and_cites_sources():
             "self-review, and review skip a permitted removed lens and record it in their per-lens "
             "dispositions as `removed by owner risk acceptance (<plan reference>)`, not as not triggered "
             "or not applicable, and a brief carries the removed lenses and the reference to the risk "
-            "acceptance. Everything else from ADR 0047 stands unchanged and is restated here whole per "
-            "ADR 0031."
+            "acceptance. A lens the owner adds in the plan applies like a triggered lens (carried in "
+            "briefs and loaded across case-breakdown, builder self-review, and review), with its own "
+            "disposition recorded as `added by owner (<plan reference>)`. Everything else from ADR 0047 "
+            "stands unchanged and is restated here whole per ADR 0031."
         )
         assert_affirmative_clause(what_changed, re.escape(expected_what_changed))
         expected_pass2 = (
@@ -320,7 +324,7 @@ def test_mutation_gating_cold_reader_cadence_safety_hold_and_security_single_hom
         txt = flat(read(p))
         assert "not loaded" in txt.lower(), p.name
         assert not re.search(r"\bnever triggers?\b|\bnever triggered\b|\bskipped only when\b", txt, re.I), p.name
-    assert re.search(r"triggered lenses and their triggered methods", flat(read(REVIEW_WORK)), re.I)
+    assert re.search(r"triggered and owner-added lenses and their triggered methods", flat(read(REVIEW_WORK)), re.I)
     assert re.search(r"trigger-gated mechanical checks", flat(read(ADR_0053)), re.I)
     assert re.search(r"not loaded for docs-only changes or projects without a test suite", flat(read(REFS / "lens-tests.md")), re.I)
 
@@ -468,7 +472,7 @@ def test_review_security_and_reviewer_brief_wire_lenses_and_evidence_bar():
         r"Check what the criteria leave out: files the brief did not mention, unintended deletions, secrets, leftover placeholders, and the `Docs to update:` line against the diff",
         r"Check that the new or changed tests fail when run against the base commit",
         r"Sweep `agents/skills/case-breakdown/references/selection\.md` once before review passes \(before reading any case table or its lens dispositions\), "
-        r"load triggered lenses and their methods, and run `review-work`'s three ordered passes \(including a `cold-reader` teach-back once per pull request, "
+        r"load triggered and added lenses and their methods \(applying and recording any added lens per `selection\.md`\), and run `review-work`'s three ordered passes \(including a `cold-reader` teach-back once per pull request, "
         r"before the first review, on rule, doc, or skill text changes, reusing its recorded comparison on fixes\)",
         r"Run `refute-or-promote` before reporting: every blocker or major carries a concrete reproduction \(input, failing mutation, or scenario\) "
         r"or static proof when execution is unsafe, after checking no other guard closes it; "
@@ -543,14 +547,16 @@ def test_tracked_markdown_scan_ignores_untracked_and_symlinked_files(tmp_path):
 
 
 def test_owner_lens_removal_rules_and_brief_wiring():
-    """ADR 0053: single home in selection.md, 4th disposition, prospective reconciliation, and exact-clause wiring."""
+    """ADR 0053: single home in selection.md, 5 dispositions (added and removed), and exact-clause wiring."""
     sel_raw = read(SELECTION)
     idx_sec = sel_raw.split("## Lens trigger index", 1)[1].split("## Disposition record", 1)[0]
     disp_sec = sel_raw.split("## Disposition record", 1)[1]
 
     for exact_clause in (
+        "Each case-breakdown run, builder self-review, and review sweeps every lens's observable trigger once, before its passes, never by project label. There is no cap on lenses (never cap triggered or owner-added lenses), and an applicable lens is never skipped for budget. Load only the lens files whose trigger fires or that the owner adds in the plan, and load `method-*.md` files only when a triggered or owner-added lens or review step triggers them.",
         "Every triggered lens applies unless removed by the owner at planning (Confirm) with a risk acceptance recorded in the plan (naming the lens, the risk accepted, and the date, below):",
         "- At planning (Confirm), the owner may remove a triggered lens only with a risk acceptance recorded in the plan that names the lens, the risk accepted, and the date. Removal takes effect prospectively from that decision onward.",
+        "- A lens the owner adds in the plan applies like a triggered lens (carried in briefs and loaded across case-breakdown, builder self-review, and review), with its own disposition recorded as `added by owner (<plan reference>)`.",
         "- The five core areas (core lenses) can never be removed by risk acceptance and are never skipped for any reason.",
         "- At Tier 2, or when the brief's Security review line is `required`, the security pass (`review-security`) and the `trust` lens can never be removed by risk acceptance and are never skipped for any reason.",
         "- Only the owner removes a lens, and only through the plan.",
@@ -564,7 +570,14 @@ def test_owner_lens_removal_rules_and_brief_wiring():
 
     assert_affirmative_clause(
         disp_sec,
-        re.escape("Record one line per lens above the case table using one of four dispositions:"),
+        re.escape("Record one line per lens above the case table using one of five dispositions:"),
+    )
+    assert_affirmative_clause(
+        disp_sec,
+        re.escape(
+            "- `added by owner (<plan reference>)`: trigger was absent, and the owner added the lens in the "
+            "plan; it applies like a triggered lens."
+        ),
     )
     assert_affirmative_clause(
         disp_sec,
@@ -576,32 +589,35 @@ def test_owner_lens_removal_rules_and_brief_wiring():
 
     cb_skill = read(CASE_BREAKDOWN / "SKILL.md")
     for exact_clause in (
-        "3. Investigate all five core areas and every triggered lens unless already removed prospectively by owner risk acceptance per [selection](references/selection.md) (loading only those remaining `references/lens-*.md` files and the `references/method-*.md` files they trigger), following the seams in [selection](references/selection.md).",
-        "6. If the owner removes a triggered lens at Confirm, reconcile the disposition and cross-lens interaction check before freezing (keeping already-discovered cases and all blocking and split exit gates) per [selection](references/selection.md); then check the split exit gate at Confirm and freeze the table; after Confirm, handle new cases only as [cases](references/cases.md) allows.",
-        "2. Load only the triggered `references/lens-*.md` files not removed per [selection](references/selection.md) and the `references/method-*.md` files they trigger, skipping and recording any removed lens per [selection](references/selection.md), and running the caller's sections (`## Builder self-check` or `## Reviewer verification`, plus `## Mechanical checks`).",
+        "3. Investigate all five core areas and every triggered or owner-added lens unless already removed prospectively by owner risk acceptance per [selection](references/selection.md) (loading only those remaining `references/lens-*.md` files and the `references/method-*.md` files they trigger), following the seams in [selection](references/selection.md).",
+        "6. If the owner adds a lens or removes a triggered lens at Confirm, apply any added lens and reconcile any removed disposition and cross-lens interaction check before freezing (keeping already-discovered cases and all blocking and split exit gates) per [selection](references/selection.md); then check the split exit gate at Confirm and freeze the table; after Confirm, handle new cases only as [cases](references/cases.md) allows.",
+        "2. Load only the triggered and owner-added `references/lens-*.md` files not removed per [selection](references/selection.md) and the `references/method-*.md` files they trigger, skipping and recording any removed lens and recording any owner-added lens per [selection](references/selection.md), and running the caller's sections (`## Builder self-check` or `## Reviewer verification`, plus `## Mechanical checks`).",
     ):
         assert_affirmative_clause(cb_skill, re.escape(exact_clause))
 
     rw_raw = read(REVIEW_WORK)
     for exact_clause in (
-        "1. **Pre-step and setup:** For rule, doc, or skill text changes at Tiers 1 and 2, ensure the `cold-reader` method (`agents/skills/case-breakdown/references/method-cold-reader.md`, which also covers Tier 0) runs once per pull request, before the first review (reusing its recorded comparison on fixes; never repeated). Read the brief first, then the pull request description, then the diff (light item: its single file), deferring reading any case table and its lens disposition lines until step 5 (a builder's self-review does not read them for this purpose). Read governing instructions from the default branch (`trusted-branch-reading`), settle the tier, and sweep `agents/skills/case-breakdown/references/selection.md` once before your passes to load only triggered `lens-*.md` and `method-*.md` files (skipping any lens removed by owner risk acceptance where `selection.md` allows).",
-        '4. **Pass 2 — PR logic and triggered lenses:** Verify each acceptance criterion with concrete runnable evidence ("looks right" is not evidence), apply triggered lenses and their triggered methods (skipping and recording any lens removed by owner risk acceptance per `agents/skills/case-breakdown/references/selection.md` using `selection.md`\'s `removed by owner risk acceptance (<plan reference>)` disposition, not `not applicable`; for docs-only changes and projects without a test suite, mutation and property tests are not loaded, so they can never block one), and check what criteria omit (unmentioned files, half-finished sections, placeholders, secrets, unintended deletions).',
-        "5. **Pass 3 — Claim tracing and case-table audit:** Trace every factual claim, citation, path, symbol, and output back to primary source. When the advisor plan or brief carries a case-breakdown table, compare the lenses you decided apply from the change in step 1 with the recorded lens dispositions (`agents/skills/case-breakdown/references/selection.md`), check every row marked covered against the source, and verify each `high` row has both an enforcing rule and an independent check (`agents/skills/case-breakdown/references/cases.md`); a missed lens or wrongly covered `high` row is a finding ranked by `agents/protocols/review.md`. Verify any removed-lens disposition uses `selection.md`'s exact `removed by owner risk acceptance (<plan reference>)` string (not `not applicable`) and matches the plan's recorded risk acceptance.",
-        "- The review names the exact commit or diff, applies triggered lenses (recording any removed per `selection.md`) and passes, and matches the verdict to evidence-backed findings.",
+        "1. **Pre-step and setup:** For rule, doc, or skill text changes at Tiers 1 and 2, ensure the `cold-reader` method (`agents/skills/case-breakdown/references/method-cold-reader.md`, which also covers Tier 0) runs once per pull request, before the first review (reusing its recorded comparison on fixes; never repeated). Read the brief first, then the pull request description, then the diff (light item: its single file), deferring reading any case table and its lens disposition lines until step 5 (a builder's self-review does not read them for this purpose). Read governing instructions from the default branch (`trusted-branch-reading`), settle the tier, and sweep `agents/skills/case-breakdown/references/selection.md` once before your passes to load only triggered and owner-added `lens-*.md` and triggered `method-*.md` files (skipping any lens removed by owner risk acceptance where `selection.md` allows).",
+        '4. **Pass 2 — PR logic and triggered lenses:** Verify each acceptance criterion with concrete runnable evidence ("looks right" is not evidence), apply triggered and owner-added lenses and their triggered methods (recording any owner-added lens and skipping and recording any lens removed by owner risk acceptance per `agents/skills/case-breakdown/references/selection.md` using `selection.md`\'s `added by owner (<plan reference>)` and `removed by owner risk acceptance (<plan reference>)` dispositions, not `not applicable`; for docs-only changes and projects without a test suite, mutation and property tests are not loaded, so they can never block one), and check what criteria omit (unmentioned files, half-finished sections, placeholders, secrets, unintended deletions).',
+        "5. **Pass 3 — Claim tracing and case-table audit:** Trace every factual claim, citation, path, symbol, and output back to primary source. When the advisor plan or brief carries a case-breakdown table, compare the lenses you decided apply from the change in step 1 with the recorded lens dispositions (`agents/skills/case-breakdown/references/selection.md`), check every row marked covered against the source, and verify each `high` row has both an enforcing rule and an independent check (`agents/skills/case-breakdown/references/cases.md`); a missed lens or wrongly covered `high` row is a finding ranked by `agents/protocols/review.md`. Verify any added-lens or removed-lens disposition uses `selection.md`'s exact `added by owner (<plan reference>)` or `removed by owner risk acceptance (<plan reference>)` string (not `not applicable`) and matches the plan (including a recorded risk acceptance for any removal).",
+        "- The review names the exact commit or diff, applies triggered and owner-added lenses (recording any owner-added or removed per `selection.md`) and passes, and matches the verdict to evidence-backed findings.",
     ):
         assert_affirmative_clause(rw_raw, re.escape(exact_clause))
 
     bb_raw = read(BUILDER_BRIEF)
     for exact_clause in (
+        "- Added lenses: <lens slug(s) and plan reference, per agents/skills/case-breakdown/references/selection.md; or none>",
         "- Removed lenses (risk acceptance): <lens slug(s) and plan reference, per agents/skills/case-breakdown/references/selection.md; or none>",
-        "## Before your final report Review your own work first, as the reviewer will (your charter's self-review), running at most 2 self-passes and stopping when no blocker or major remains; if a blocker or major still remains after the second pass, stop and report it as open (what, where, what you tried) instead of handing over as clean. Sweep `agents/skills/case-breakdown/references/selection.md` once before your self-passes, load only the triggered `lens-*.md` files not removed per `selection.md` (skipping and recording any removed lens in your per-lens dispositions per `selection.md`), and run their `## Builder self-check` and `## Mechanical checks` along with these trigger-gated checks (every check runs when its method's trigger fires):",
-        "2. Evidence for each success criterion: the command and its result. Self-review report per triggered lens, what it found and fixed across self-passes, and remaining minors (and why), plus any removed-lens disposition per `selection.md`.",
+        "## Before your final report Review your own work first, as the reviewer will (your charter's self-review), running at most 2 self-passes and stopping when no blocker or major remains; if a blocker or major still remains after the second pass, stop and report it as open (what, where, what you tried) instead of handing over as clean. Sweep `agents/skills/case-breakdown/references/selection.md` once before your self-passes, load only the triggered and added `lens-*.md` files not removed per `selection.md` (recording any added lens and skipping and recording any removed lens in your per-lens dispositions per `selection.md`), and run their `## Builder self-check` and `## Mechanical checks` along with these trigger-gated checks (every check runs when its method's trigger fires):",
+        "2. Evidence for each success criterion: the command and its result. Self-review report per triggered and added lens, what it found and fixed across self-passes, and remaining minors (and why), plus any added or removed lens disposition per `selection.md`.",
     ):
         assert_affirmative_clause(bb_raw, re.escape(exact_clause))
 
     rb_raw = read(REVIEWER_BRIEF)
     for exact_clause in (
+        "- Added lenses: <lens slug(s) and plan reference, per agents/skills/case-breakdown/references/selection.md; or none>",
         "- Removed lenses (risk acceptance): <lens slug(s) and plan reference, per agents/skills/case-breakdown/references/selection.md; or none>",
+        "- Sweep `agents/skills/case-breakdown/references/selection.md` once before review passes (before reading any case table or its lens dispositions), load triggered and added lenses and their methods (applying and recording any added lens per `selection.md`), and run `review-work`'s three ordered passes (including a `cold-reader` teach-back once per pull request, before the first review, on rule, doc, or skill text changes, reusing its recorded comparison on fixes).",
         "- Skip and record only a removal that the plan's recorded risk acceptance permits per `agents/skills/case-breakdown/references/selection.md` (covering only the change the acceptance describes); reject any listed removal that lacks a recorded acceptance, names a core lens, or names `trust` or `review-security` at Tier 2 or when Security review is `required`, and apply that lens.",
     ):
         assert_affirmative_clause(rb_raw, re.escape(exact_clause))

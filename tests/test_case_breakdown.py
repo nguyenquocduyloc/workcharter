@@ -220,7 +220,7 @@ def test_selection_sweeps_every_lens_with_no_cap_and_self_sufficient_triggers():
     has(text, r"Read this file alone to decide which lenses apply\. Never open a lens or method file just to learn whether it applies")
     has(text, r"For the row contract, statuses, risk, coverage, keyed notes, freeze rules, split gate and measurement, see \[cases\]\(cases\.md\)")
     has(text, r"Each case-breakdown run, builder self-review, and review sweeps every lens's observable trigger once, before its passes, never by project label")
-    has(text, r"There is no cap on lenses.*never cap triggered lenses.*applicable lens is never skipped for budget")
+    has(text, r"There is no cap on lenses.*never cap triggered or owner-added lenses.*applicable lens is never skipped for budget")
     for path in sorted(SKILL_DIR.rglob("*.md")):
         cap = find_lens_cap(
             path.read_text(encoding="utf-8"),
@@ -245,7 +245,7 @@ def test_selection_sweeps_every_lens_with_no_cap_and_self_sufficient_triggers():
     has(seam_sec, r"`engineering` vs `operations`: `engineering` checks structure, duplication, maintainability and developer experience; `operations` checks external dependencies, timing, performance, cost, compatibility, irreversibility and recovery")
 
     idx_sec = text.split("## Lens trigger index", 1)[1].split("## Disposition record", 1)[0]
-    has(idx_sec, r"Load only the lens files whose trigger fires, and load `method-\*\.md` files only when a triggered lens or review step triggers them")
+    has(idx_sec, r"Load only the lens files whose trigger fires or that the owner adds in the plan, and load `method-\*\.md` files only when a triggered or owner-added lens or review step triggers them")
     assert_affirmative_clause(
         idx_sec, r"Each indented route triggers the lens it is listed under and supplements the routes in that lens file\."
     )
@@ -270,6 +270,10 @@ def test_selection_sweeps_every_lens_with_no_cap_and_self_sufficient_triggers():
     has(text, r"`selected \(<CB-xx>, \.\.\.\)`: naming the case IDs it produced")
     has(text, r"`examined, no material case`: trigger fired and the lens was read, with no blocker or major case found")
     has(text, r"`not applicable — <absent trigger>`: naming the observable trigger that is absent")
+    has(
+        text,
+        r"`added by owner \(<plan reference>\)`: trigger was absent, and the owner added the lens in the plan; it applies like a triggered lens",
+    )
     has(
         text,
         r"`removed by owner risk acceptance \(<plan reference>\)`: trigger fired, and the owner removed the lens at planning with a recorded risk acceptance; it is not recorded as not triggered",
