@@ -9,7 +9,8 @@
 3. Compare every pair of rules with overlapping scope or triggers for direct contradiction (`must` vs `must not`) or unresolved precedence.
 4. Check for unreachable/vacuous rules (a higher-precedence rule blocks every trigger) and silent gaps (valid cases matching no rule).
 5. For any suspected conflict, build a concrete 2-line input scenario that simultaneously triggers both rules and check whether a compliant action exists.
-6. Report only conflicts backed by a concrete triggering scenario and exact file/line citations.
+6. Compare changed rules that ship into generated projects with each root rules file the template's options can generate. Record contradictions with the corresponding options.
+7. Report only conflicts backed by a concrete triggering scenario and exact file/line citations.
 
 ## Evidence
 
