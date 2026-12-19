@@ -43,6 +43,7 @@ Users working with a single model from one vendor cannot rely on cross-vendor di
 
 - One capable reviewer session applies structured, evidence-backed review and bounded builder self-review without extra role slots or startup-budget growth; tier and vendor eligibility remain governed by [ADR 0043](0043-merge-gate-and-governance.md).
 - Reviewers pay a higher per-review execution cost when lenses trigger mechanical checks (such as base-commit failure checks and mutation checks), offset by triggering modules only when relevant and retracting unverified candidates via `refute-or-promote`.
+- The existing lenses and methods specify checks for individual test assertions, documented matcher wording, read boundaries, delegated authority, generated root rules, and documented fixture verdicts. Routing these checks from the shared trigger index makes them available at planning, build, and review without adding a module or startup text.
 - [ADR 0046](superseded/0046-advisor-method.md) remains untouched here and will be restated in a follow-up pull request to point to this record.
 
 ## Where it runs
