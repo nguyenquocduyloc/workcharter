@@ -51,7 +51,7 @@ def test_review_work_separates_builder_self_review_from_independent_review():
             r"cold-reader.*once per pull request, before the first review.*reusing its recorded comparison on fixes; never repeated",
             r"Read the brief first, then the pull request description, then the diff \(light item: its single file\), deferring reading any case table and its lens disposition lines until step 5 \(a builder's self-review does not read them for this purpose\)",
             r"Read governing instructions from the default branch \(`trusted-branch-reading`\), settle the tier",
-            r"sweep `agents/skills/case-breakdown/references/selection\.md` once before your passes to load only triggered `lens-\*\.md` and `method-\*\.md` files",
+            r"sweep `agents/skills/case-breakdown/references/selection\.md` once before your passes to load only triggered and owner-added `lens-\*\.md` and triggered `method-\*\.md` files",
         )),
         ("2", (
             r"explicit security pass.*Brief's Security review section says `required`, or the tier is 2 whatever it says",
@@ -64,7 +64,7 @@ def test_review_work_separates_builder_self_review_from_independent_review():
         )),
         ("4", (
             r"Pass 2.*Verify each acceptance criterion with concrete runnable evidence",
-            r"apply all triggered lenses and their triggered methods.*not loaded, so they can never block one",
+            r"apply triggered and owner-added lenses and their triggered methods.*recording any owner-added lens and skipping and recording any lens removed by owner risk acceptance per `agents/skills/case-breakdown/references/selection\.md`.*not loaded, so they can never block one",
             r"check what criteria omit \(unmentioned files, half-finished sections, placeholders, secrets, unintended deletions\)",
         )),
         ("5", (
@@ -86,7 +86,7 @@ def test_review_work_separates_builder_self_review_from_independent_review():
             rule(checklist[number], pattern)
     verify_sec = skill.split("## Verify\n", 1)[1].split("\n## ", 1)[0]
     for pattern in (
-        r"names the exact commit or diff, applies all triggered lenses and passes, and matches the verdict to evidence-backed findings",
+        r"names the exact commit or diff, applies triggered and owner-added lenses \(recording any owner-added or removed per `selection\.md`\) and passes, and matches the verdict to evidence-backed findings",
         r"Every blocker or major passed `refute-or-promote` with a reproduction, static proof, or credible safety hold",
         r"Security pass, cold reader \(when triggered\), and `Docs to update:` were verified against the brief and diff",
     ):
@@ -108,7 +108,7 @@ def test_the_builder_brief_asks_for_the_self_review_and_its_result():
         r"review your own work first",
         r"at most 2 self-passes.*stopping when no blocker or major remains",
         r"if a blocker or major still remains after the second pass, stop and report it as open \(what, where, what you tried\) instead of handing over as clean",
-        r"agents/skills/case-breakdown/references/selection\.md.*once before your self-passes.*load only the triggered `lens-\*\.md` files.*`## Builder self-check`.*`## Mechanical checks`",
+        r"agents/skills/case-breakdown/references/selection\.md.*once before your self-passes.*load only the triggered and added `lens-\*\.md` files.*`## Builder self-check`.*`## Mechanical checks`",
         r"trigger-gated checks \(every check runs when its method's trigger fires\)",
         r"each success criterion met on your committed head, with the command and its result; read your whole diff against the base and list any file you changed that this brief did not name",
         r"Run the project's checks and tests yourself.*fail-on-base",
@@ -125,7 +125,7 @@ def test_the_builder_brief_asks_for_the_self_review_and_its_result():
     report = brief.split("## Final report", 1)[1]
     for pattern in (
         r"What was done: pull request or branch, head SHA, the tier you computed, and the reviewed-files manifest path",
-        r"Evidence for each success criterion.*Self-review report per triggered lens, what it found and fixed across self-passes, and remaining minors",
+        r"Evidence for each success criterion.*Self-review report per triggered and added lens, what it found and fixed across self-passes, and remaining minors",
         r"Deviations from this brief, and why",
         r"Open questions",
         r"Risks",
