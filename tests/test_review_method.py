@@ -6,7 +6,9 @@ import re
 import shutil
 from pathlib import Path
 
-from _text_oracles import assert_affirmative_match, flat
+import pytest
+
+from _text_oracles import assert_affirmative_clause, assert_affirmative_match, flat
 
 ROOT = Path(__file__).resolve().parents[1]
 ADR_0047 = ROOT / "docs/decisions/0047-review-method.md"
@@ -207,6 +209,43 @@ def test_mutation_gating_cold_reader_cadence_safety_hold_and_security_single_hom
         txt = flat(read(pointer_file))
         assert "lens-trust.md" in txt, pointer_file.name
         assert "stride-trust-boundary" not in txt, f"{pointer_file.name} should point to lens-trust.md instead of naming a subset"
+
+
+@pytest.mark.parametrize(
+    ("lens", "change", "destination"),
+    (
+        pytest.param(
+            "tests", "new or changed test checks",
+            "[mutation](method-mutation.md) when the mutation trigger fires", id="test-checks",
+        ),
+        pytest.param(
+            "trust", "added or changed text matchers",
+            "[adversarial-inputs](method-adversarial-inputs.md)", id="matchers",
+        ),
+        pytest.param(
+            "trust", "widened file reads or snapshots",
+            "the [trust mechanical checks](lens-trust.md#mechanical-checks)", id="widened-reads",
+        ),
+        pytest.param(
+            "rules", "additions or edits to rule, policy, or permission text and changes to branching conditions "
+            "or multi-step handoffs in charters, skills, or workflows",
+            "[scenario-tracing](method-scenario-tracing.md)", id="rule-scenarios",
+        ),
+        pytest.param(
+            "rules", "edits to agent instruction files, skills, ADRs, workflow policies, or template rule text",
+            "[rule-consistency-audit](method-rule-consistency-audit.md)", id="generated-rules",
+        ),
+        pytest.param(
+            "tests", "added or changed fixtures, examples, or evaluation cases with expected verdicts",
+            "the [tests mechanical checks](lens-tests.md#mechanical-checks)", id="fixture-verdicts",
+        ),
+    ),
+)
+def test_selection_routes_generic_review_checks(lens, change, destination):
+    index = read(SELECTION).split("## Lens trigger index", 1)[1].split("## Disposition record", 1)[0]
+    lens_entry = index.split(f"\n- `{lens}` (", 1)[1].split("\n- ", 1)[0]
+    pattern = re.escape(f"  - Route {change}") + r" (?:through|to) " + re.escape(destination) + r"\."
+    assert_affirmative_clause(lens_entry, pattern)
 
 
 def test_review_security_and_reviewer_brief_wire_lenses_and_evidence_bar():

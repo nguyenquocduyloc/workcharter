@@ -12,7 +12,7 @@ Triggers: [fail-on-base](method-fail-on-base.md), [mutation](method-mutation.md)
 ## Builder self-check
 
 - Run new/changed tests on the base commit via [fail-on-base](method-fail-on-base.md) and confirm they fail for the right reason.
-- Mutate each new rule or pinned assertion one at a time via [mutation](method-mutation.md) in a scratch copy and confirm a test fails.
+- Apply [mutation](method-mutation.md) when triggered.
 
 ## Reviewer verification
 
@@ -21,5 +21,6 @@ Triggers: [fail-on-base](method-fail-on-base.md), [mutation](method-mutation.md)
 
 ## Mechanical checks
 
-- Run [fail-on-base](method-fail-on-base.md) and [mutation](method-mutation.md) on changed code/tests (see [selection](selection.md): not loaded for docs-only changes or projects without a test suite).
+- Run [fail-on-base](method-fail-on-base.md) on changed code/tests. Run [mutation](method-mutation.md) on those changes (not loaded for docs-only changes or projects without a test suite, per [selection](selection.md)).
 - Trigger [property-based-testing](method-property-based-testing.md) on deterministic logic, [metamorphic-testing](method-metamorphic-testing.md) on oracle-free graders/prompts, [adversarial-inputs](method-adversarial-inputs.md) on graders, parsers, validators, and path matchers, and [diff-base-vs-head](method-diff-base-vs-head.md) on refactors.
+- For each added or changed fixture, example, or evaluation case with an expected verdict, check that verdict against the documented rules it exercises. Check lifecycle and record-keeping rules for each path the case exercises.

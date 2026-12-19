@@ -24,4 +24,5 @@ Triggers: [stride-trust-boundary](method-stride-trust-boundary.md), [adversarial
 ## Mechanical checks
 
 - Run [stride-trust-boundary](method-stride-trust-boundary.md) (threat model first) and [adversarial-inputs](method-adversarial-inputs.md) on graders, parsers, validators, path matchers, untrusted-input handlers, CI, and shells.
+- For widened file reads or snapshots, probe in a disposable tree with a symlink to a harmless file outside that tree. Record whether the tool follows the link or reads outside the intended tree.
 - Run [trusted-branch-reading](method-trusted-branch-reading.md) on governance/instruction files read during review or merge.

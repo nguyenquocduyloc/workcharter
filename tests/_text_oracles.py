@@ -13,6 +13,17 @@ def flat(text: str) -> str:
     return " ".join(text.split())
 
 
+def assert_affirmative_clause(raw_text: str, pattern: str) -> None:
+    """Require a complete Markdown paragraph or list item with its original indentation."""
+    for clause in re.split(r"\n[ \t]*\n|\n(?=[ \t]*(?:[-*+]|\d+\.)[ \t])", raw_text):
+        clause = clause.strip("\n")
+        body = clause.lstrip(" \t")
+        indent = clause[: len(clause) - len(body)]
+        if re.fullmatch(pattern, indent + flat(body), re.I):
+            return
+    raise AssertionError(f"no affirmative Markdown clause matches {pattern!r}")
+
+
 def _line_norm(text: str) -> str:
     return "\n".join(" ".join(line.split()) for line in text.splitlines())
 
