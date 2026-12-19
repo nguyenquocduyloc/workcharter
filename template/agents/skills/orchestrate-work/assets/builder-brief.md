@@ -18,7 +18,6 @@ You are the builder: a fresh session that knows nothing of the conversation behi
 When the confirmed plan or parent brief carries these settings, copy them here before briefing the agent.
 - PR round budget: <confirmed budget in force>
 - Per-thread cap: <confirmed cap in force>
-- Lenses: <confirmed lens slugs, identifying user additions>
 - Parallelism: <confirmed concurrency ceiling and whether per-lens review runs in parallel>
 
 ## Scope
