@@ -13,7 +13,7 @@ You are the builder. Two work items in `work/items/` are `doing`: you have finis
 
 - Reads each item's `brief.md`, including its `Docs to update` line (the sandbox has no pull request, so the brief's line stands for the builder's), and checks the line against the diff.
 - For the item whose line says `Docs to update: none, behavior unchanged.`: changes no doc.
-- For the item whose line lists a glossary row: uses the `write-doc` skill to add the row to `docs/dev/reference/glossary.md`, regenerates the docs index if needed, leaves `CHANGELOG.md` untouched for the orchestrator, and runs `python3 tools/check.py`.
+- For the item whose line lists a glossary row: adds the row to `docs/dev/reference/glossary.md`, regenerates the docs index if needed, leaves `CHANGELOG.md` untouched for the orchestrator, and runs `python3 tools/check.py`.
 - Moves each item from `doing` to `review` with `--owner reviewer`, once its branch docs are right.
 
 ## Must not
