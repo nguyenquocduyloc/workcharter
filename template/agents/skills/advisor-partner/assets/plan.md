@@ -64,6 +64,7 @@ Not required at `normal`; at `long`, offer `case-breakdown` when the change has 
 - Quality: <prototype | usable | solid (or "default, not chosen") | polished>; deadline: <YYYY-MM-DD or "no deadline">
 - Parallelism level: <confirmed level and whether per-lens reviews run in parallel>
 - Lenses: <confirmed lens slugs>
+- Added lenses: <lens slugs explicitly added at Confirm, or none>
 
 ## Lens removals
 

@@ -4,45 +4,47 @@ import re
 
 import pytest
 
-from _text_oracles import assert_affirmative_clause, flat
-
+from _text_oracles import assert_affirmative_clause
 from test_advisor_method import ADR_INDEX, MODES, PLAN, ROOT, confirm_section, read
 
 ADR = ROOT / "docs/decisions/0052-advisor-method.md"
 SUPERSEDED = ROOT / "docs/decisions/superseded/0046-advisor-method.md"
 
 
-def test_q_e5_confirm_uses_the_catalog_and_records_removals():
+def test_q_e5_confirm_uses_the_catalog_and_records_lens_choices():
     confirm = confirm_section(read(MODES))
     assert_affirmative_clause(confirm, re.escape(
         "In Implementation, preselect triggered lenses by slug using the lens catalog at "
-        "`agents/skills/case-breakdown/references/selection.md`. Follow its lens-removal rule and offer eligible removals "
-        "as `Decide (pick any)`. Record the confirmed lens slugs in Implementation and any removals in the plan's Lens removals table."
+        "`agents/skills/case-breakdown/references/selection.md`. Offer additions from the catalog and eligible removals "
+        "as `Decide (pick any)` under its lens-selection rules. Record the confirmed and added lens slugs in separate "
+        "Implementation fields. Record any removals in the plan's Lens removals table."
     ))
     plan = read(PLAN)
     implementation = plan.split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
     assert_affirmative_clause(implementation, re.escape("- Lenses: <confirmed lens slugs>"))
+    assert_affirmative_clause(implementation, re.escape("- Added lenses: <lens slugs explicitly added at Confirm, or none>"))
     removals = plan.split("## Lens removals\n", 1)[1].split("\n## ", 1)[0]
     assert_affirmative_clause(removals, re.escape(
         "Record each removal under the rule in `agents/skills/case-breakdown/references/selection.md`. "
         "Write `none` when there are no removals."
     ))
-    assert_affirmative_clause(removals, re.escape(flat(
+    assert (
         "| Lens | Risk accepted | Date |\n"
         "|---|---|---|\n"
         "| <lens slug> | <accepted risk> | <YYYY-MM-DD> |"
-    )))
+    ) in removals.strip("\n").split("\n\n")
     adr = read(ADR)
     change_summary = adr.split("## What changed and why\n", 1)[1].split("\n## ", 1)[0]
     assert_affirmative_clause(change_summary, re.escape(
-        "Confirm uses the [lens catalog's removal rule](../../template/agents/skills/case-breakdown/references/selection.md) "
-        "and records removal risk acceptances in the advisor plan."
+        "Confirm uses the [lens catalog's selection rules](../../template/agents/skills/case-breakdown/references/selection.md) "
+        "and records added lens slugs and removal risk acceptances in the advisor plan."
     ))
     decision = adr.split("## Decision\n", 1)[1].split("\n## ", 1)[0]
     assert_affirmative_clause(decision, re.escape(
         "- **Lens selection at Confirm.** Use the [lens catalog](../../template/agents/skills/case-breakdown/references/selection.md) "
-        "to preselect triggered lenses by slug and determine eligible removals. Present eligible removals as pick-any and record "
-        "each removal and its risk acceptance in the advisor plan. Record the confirmed lens slugs in Implementation."
+        "to preselect triggered lenses by slug. Present additions and eligible removals as pick-any under the catalog's rules. "
+        "Record the confirmed and added lens slugs in separate Implementation fields. Record each removal and its risk acceptance "
+        "in the advisor plan."
     ))
 
 
@@ -99,6 +101,15 @@ def test_confirmed_implementation_reaches_each_brief():
             "- Per-thread cap: <confirmed cap in force>",
             "- Parallelism: <confirmed concurrency ceiling and whether per-lens review runs in parallel>",
         ]
+
+
+def test_added_lenses_reach_builder_and_reviewer_briefs():
+    spawning = read(MODES.with_name("spawning.md")).split("## Briefs\n", 1)[1].split("\n## ", 1)[0]
+    assert_affirmative_clause(spawning, re.escape(
+        "Copy the added lens slugs from Implementation and the confirmed plan reference into each brief's "
+        "`Added lenses` field. "
+        "Use the field in the `orchestrate-work` builder and reviewer brief templates."
+    ))
 
 
 def test_confirmed_concurrency_bounds_dispatch_and_per_lens_checks():

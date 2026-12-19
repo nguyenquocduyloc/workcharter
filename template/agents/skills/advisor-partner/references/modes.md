@@ -101,7 +101,7 @@ In Implementation, present the fix-loop limits beside quality and deadline. Ask 
 
 In Implementation, ask the parallelism level for independent work, including whether to run parallel per-lens reviews. Follow `agents/protocols/parallel-work.md` when proposing concurrent work if that protocol is available. For orchestrator model selection, a minimum of `medium` applies in the orchestrator charter's dispatch mode and a minimum of `medium-high` applies in orchestrate mode. See `agents/roles/orchestrator/ROLE.md` for the charter.
 
-In Implementation, preselect triggered lenses by slug using the lens catalog at `agents/skills/case-breakdown/references/selection.md`. Follow its lens-removal rule and offer eligible removals as `Decide (pick any)`. Record the confirmed lens slugs in Implementation and any removals in the plan's Lens removals table.
+In Implementation, preselect triggered lenses by slug using the lens catalog at `agents/skills/case-breakdown/references/selection.md`. Offer additions from the catalog and eligible removals as `Decide (pick any)` under its lens-selection rules. Record the confirmed and added lens slugs in separate Implementation fields. Record any removals in the plan's Lens removals table.
 
 **Write the brief (Brief).** Write the brief for the agreed agent from the confirmed plan, filled from the `orchestrate-work` brief templates ([spawning](spawning.md)); self-check it against the Definition of Done; list its risks. Set the plan to `done`. Spawn nothing: the user hands the brief on.
 
