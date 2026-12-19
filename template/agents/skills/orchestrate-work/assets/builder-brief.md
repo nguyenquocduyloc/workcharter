@@ -13,6 +13,13 @@ You are the builder: a fresh session that knows nothing of the conversation behi
 ## Confirmed decisions (do not reopen)
 - <decision> (source: <path or date>)
 
+## Confirmed implementation
+
+When the confirmed plan or parent brief carries these settings, copy them here before briefing the agent.
+- PR round budget: <confirmed budget in force>
+- Per-thread cap: <confirmed cap in force>
+- Parallelism: <confirmed concurrency ceiling and whether per-lens review runs in parallel>
+
 ## Scope
 - Change: <files or areas>
 - Do not touch: <files, areas, files of other open pull requests>
