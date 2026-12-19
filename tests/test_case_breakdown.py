@@ -163,7 +163,7 @@ def test_skill_front_matter_and_short_body():
 
 
 def test_references_are_flat_and_all_links_stay_inside_skill_folder():
-    """CB-06 & ADR 0047: flat references/*.md, <=35-line lenses with 4 sections, 18 method modules."""
+    """CB-06 & ADR 0047/0053: flat references/*.md, <=35-line lenses with 4 sections, 18 method modules."""
     assert REFS.is_dir()
     subdirs = [p for p in REFS.iterdir() if p.is_dir()]
     assert not subdirs, f"nested folders under references/ are missed by check.py: {subdirs}"
@@ -265,6 +265,10 @@ def test_selection_sweeps_every_lens_with_no_cap_and_self_sufficient_triggers():
     has(text, r"`selected \(<CB-xx>, \.\.\.\)`: naming the case IDs it produced")
     has(text, r"`examined, no material case`: trigger fired and the lens was read, with no blocker or major case found")
     has(text, r"`not applicable — <absent trigger>`: naming the observable trigger that is absent")
+    has(
+        text,
+        r"`removed by owner risk acceptance \(<plan reference>\)`: trigger fired, and the owner removed the lens at planning with a recorded risk acceptance; it is not recorded as not triggered",
+    )
     has(
         text,
         r"End every case-breakdown run with one cross-lens interaction check on the most consequential outcome: "

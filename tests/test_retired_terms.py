@@ -62,6 +62,14 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
             "6 fix loops",
         ),
     ),
+    (
+        "all-triggered-lenses",
+        re.compile(r"\ball triggered lenses\b", re.I),
+        (
+            "apply all triggered lenses",
+            "applies all triggered lenses",
+        ),
+    ),
 )
 
 

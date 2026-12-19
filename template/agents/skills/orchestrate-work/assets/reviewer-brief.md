@@ -8,6 +8,7 @@ You are the reviewer: a fresh session that did not write this change. If the pro
   2. <criterion>
 - Pull request <number or branch>, base <base>. Builder: <vendor>/<model>.
 - Exact head to review: <full 40-character SHA>. If the head you find differs, stop and report that this brief is stale.
+- Removed lenses (risk acceptance): <lens slug(s) and plan reference, per agents/skills/case-breakdown/references/selection.md; or none>
 
 ## What to check
 - Read the brief first, then the diff, not the builder's summary. Run the project's checks and tests yourself.
@@ -15,6 +16,7 @@ You are the reviewer: a fresh session that did not write this change. If the pro
 - Check what the criteria leave out: files the brief did not mention, unintended deletions, secrets, leftover placeholders, and the `Docs to update:` line against the diff.
 - Check that the new or changed tests fail when run against the base commit.
 - Sweep `agents/skills/case-breakdown/references/selection.md` once before review passes (before reading any case table or its lens dispositions), load triggered lenses and their methods, and run `review-work`'s three ordered passes (including a `cold-reader` teach-back once per pull request, before the first review, on rule, doc, or skill text changes, reusing its recorded comparison on fixes).
+- Skip and record any triggered lens removed by risk acceptance as listed in this brief per `agents/skills/case-breakdown/references/selection.md` (and reject any unpermitted removal in Pass 3).
 - Run `refute-or-promote` before reporting: every blocker or major carries a concrete reproduction (input, failing mutation, or scenario) or static proof when execution is unsafe, after checking no other guard closes it; an unresolved credible safety or data-loss concern is never retracted or downgraded and still holds approval.
 - Report gaps that affect correctness, a rule or security; skip style. Rank each finding and give the verdict by "Severity and verdict" in `agents/skills/orchestrate-work/references/briefs.md`.
 

@@ -1,4 +1,4 @@
-"""Review method rules, ADR 0047 provenance, CB-07/11/12/15/16, and cold-reader alignments.
+"""Review method rules, ADR 0053 (restating ADR 0047), CB-07/11/12/15/16, and cold-reader alignments.
 
 Tests rules introduced for single-model/single-vendor review quality without invoking live agents.
 """
@@ -11,7 +11,9 @@ import pytest
 from _text_oracles import assert_affirmative_clause, assert_affirmative_match, flat
 
 ROOT = Path(__file__).resolve().parents[1]
-ADR_0047 = ROOT / "docs/decisions/0047-review-method.md"
+ADR_0053 = ROOT / "docs/decisions/0053-review-method.md"
+ADR_0047_OLD = ROOT / "docs/decisions/0047-review-method.md"
+ADR_0047_SUPERSEDED = ROOT / "docs/decisions/superseded/0047-review-method.md"
 ADR_README = ROOT / "docs/decisions/README.md"
 REVIEW_WORK = ROOT / "template/agents/skills/review-work/SKILL.md"
 REVIEW_SECURITY = ROOT / "template/agents/skills/review-security/SKILL.md"
@@ -45,13 +47,84 @@ def _numbered_steps(text: str) -> dict[str, str]:
     return {num: flat(body) for num, body in found}
 
 
-def test_adr_0047_exists_indexed_scope_and_cites_sources_with_2026_preprints():
-    """CB-12 & Tier-eligibility separation: ADR 0047 decides method, defers tier/vendor eligibility to ADR 0043."""
-    assert ADR_0047.is_file()
-    adr = read(ADR_0047)
+def test_adr_0053_exists_restates_0047_whole_indexed_and_cites_sources():
+    """CB-12 & ADR 0031: ADR 0053 restates 0047 whole with owner lens removal; 0047 lives in superseded/."""
+    assert not ADR_0047_OLD.exists(), "ADR 0047 must move to docs/decisions/superseded/"
+    assert ADR_0047_SUPERSEDED.is_file()
+    assert ADR_0053.is_file()
+
+    adr47 = read(ADR_0047_SUPERSEDED)
+    fm47 = adr47.split("---\n", 2)[1]
+    assert "status: superseded" in fm47
+    assert 'superseded_by: ["0053"]' in fm47
+    assert "date: 2026-12-18" in fm47
+
+    adr = read(ADR_0053)
+    fm53 = adr.split("---\n", 2)[1]
     adr_flat = flat(adr)
-    assert "status: accepted" in adr
-    assert "0047-review-method.md" in read(ADR_README)
+    assert "status: accepted" in fm53
+    assert "date: 2026-12-19" in fm53
+    assert 'supersedes: ["0047"]' in fm53
+    assert "# 0053: Review method" in adr
+    assert "## What changed and why" in adr
+
+    index = read(ADR_README)
+    current = index.split("## Current", 1)[1].split("## Superseded", 1)[0]
+    superseded = index.split("## Superseded", 1)[1]
+    assert "[0053](0053-review-method.md)" in current
+    assert "0047-review-method.md" not in current
+    assert "| [0047](superseded/0047-review-method.md) | Review method | [0053](0053-review-method.md) |" in superseded
+
+    for folder in ("docs", "template"):
+        for path in sorted((ROOT / folder).rglob("*.md")):
+            rel = path.relative_to(ROOT).as_posix()
+            if rel.startswith(("docs/decisions/superseded/", "docs/maintainers/release-notes/")):
+                continue
+            for match in re.finditer(r"[^\s()]*0047-review-method\.md", path.read_text(encoding="utf-8")):
+                assert "superseded/0047-review-method.md" in match.group(0), (rel, match.group(0))
+
+    # Whole-record restatement check: ADR 0053 equals ADR 0047 outside front matter, H1,
+    # What changed and why, the lens-removal clauses, and the superseded link depth.
+    def normalize_restatement(text: str, *, is_47: bool) -> str:
+        body = "## Context" + text.split("---\n", 2)[2].split("## Context", 1)[1]
+        if is_47:
+            body = (
+                body.replace("(../00", "(00")
+                .replace("(../../maintainers/", "(../maintainers/")
+                .replace("(../../../", "(../../")
+            )
+            body = body.replace(
+                "apply all triggered lenses and their methods",
+                "<PASS2_LENSES>",
+            ).replace(
+                "using the triggered lenses' builder checks plus trigger-gated",
+                "<BUILDER_LENSES> plus trigger-gated",
+            )
+            return body
+        removal_bullet = (
+            "  - Every triggered lens applies unless removed by the owner at planning (Confirm) with a risk "
+            "acceptance recorded in the plan naming the lens, the risk accepted, and the date "
+            "(`references/selection.md`). The five core areas (core lenses) can never be removed, and at "
+            "Tier 2 or when the brief's Security review line is `required`, the security pass "
+            "(`review-security`) and the `trust` lens can never be removed. Case-breakdown, builder "
+            "self-review, and review skip a removed lens and record it in their per-lens dispositions as "
+            "`removed by owner risk acceptance (<plan reference>)`, not as not triggered. A removal can "
+            "never be used for budget or by an agent: only the owner can make it, and only through the "
+            "plan. A brief carries the removed lenses and the reference to the risk acceptance.\n"
+        )
+        assert removal_bullet in body
+        body = body.replace(removal_bullet, "")
+        body = body.replace(
+            "apply triggered lenses not removed by owner risk acceptance (`references/selection.md`) and their methods",
+            "<PASS2_LENSES>",
+        ).replace(
+            "using the triggered lenses' builder checks (skipping and recording any lens removed by owner risk acceptance per `references/selection.md`) plus trigger-gated",
+            "<BUILDER_LENSES> plus trigger-gated",
+        )
+        return body
+
+    assert normalize_restatement(adr, is_47=False) == normalize_restatement(adr47, is_47=True)
+
     assert "work/research/" not in adr, "ADRs must not carry relative links to work/research/"
 
     # Scope separation (finding 2) and minors: method only; tier/vendor eligibility stays in ADR 0043
@@ -124,19 +197,19 @@ def test_mutation_gating_cold_reader_cadence_safety_hold_and_security_single_hom
         SELECTION,
         REVIEW_WORK,
         BUILDER_BRIEF,
-        ADR_0047,
+        ADR_0053,
     ):
         txt = flat(read(p))
         assert "not loaded" in txt.lower(), p.name
         assert not re.search(r"\bnever triggers?\b|\bnever triggered\b|\bskipped only when\b", txt, re.I), p.name
     assert re.search(r"triggered lenses and their triggered methods", flat(read(REVIEW_WORK)), re.I)
-    assert re.search(r"trigger-gated mechanical checks", flat(read(ADR_0047)), re.I)
+    assert re.search(r"trigger-gated mechanical checks", flat(read(ADR_0053)), re.I)
     assert re.search(r"not loaded for docs-only changes or projects without a test suite", flat(read(REFS / "lens-tests.md")), re.I)
 
     # Finding 3: open blocker after second pass
     assert re.search(
         r"if a blocker or major still remains after the second pass, the builder stops and reports it as open \(what, where, what was tried\) instead of handing over as clean",
-        flat(read(ADR_0047)),
+        flat(read(ADR_0053)),
         re.I,
     )
 
@@ -178,7 +251,7 @@ def test_mutation_gating_cold_reader_cadence_safety_hold_and_security_single_hom
     )
     assert re.search(r"once per pull request, before the first review.*reusing its recorded comparison on fixes", flat(read(REVIEWER_BRIEF)), re.I)
 
-    adr_flat = flat(read(ADR_0047))
+    adr_flat = flat(read(ADR_0053))
     assert re.search(
         r"Cold reader\.\*\* Runs once per pull request at every tier \(never repeated on fix rounds\).*"
         r"At Tier 0 \(no independent reviewer\), the builder or orchestrator calls a fresh session of the same model.*"
@@ -202,7 +275,7 @@ def test_mutation_gating_cold_reader_cadence_safety_hold_and_security_single_hom
     trust = flat(read(REFS / "lens-trust.md"))
     for method_name in ("stride-trust-boundary", "adversarial-inputs", "trusted-branch-reading"):
         assert method_name in trust
-    adr_sec = [line for line in read(ADR_0047).splitlines() if "**Explicit security pass.**" in line]
+    adr_sec = [line for line in read(ADR_0053).splitlines() if "**Explicit security pass.**" in line]
     assert len(adr_sec) == 1
     assert "lens-trust.md" in adr_sec[0] and "stride-trust-boundary" not in adr_sec[0]
     for pointer_file in (REVIEW_WORK, REVIEW_SECURITY):
@@ -327,3 +400,79 @@ def test_standalone_case_breakdown_install_resolves_every_link(tmp_path):
     assert "standalone fallback when that skill is absent" in flat(read(dest / "references/cases.md")).lower()
     assert "standalone fallback when that skill is absent" in flat(read(dest / "references/lens-trust.md")).lower()
     assert "no weak-reviewer cascade" not in flat(read(REVIEW_WORK)).lower()
+
+
+def test_owner_lens_removal_rules_and_brief_wiring():
+    """ADR 0053: single home in selection.md, 4th disposition, and pointers in skills and brief templates."""
+    sel_raw = read(SELECTION)
+    idx_sec = sel_raw.split("## Lens trigger index", 1)[1].split("## Disposition record", 1)[0]
+    disp_sec = sel_raw.split("## Disposition record", 1)[1]
+
+    for pattern in (
+        r"Every triggered lens applies unless removed by the owner at planning \(Confirm\) with a risk acceptance recorded in the plan:",
+        r"- At planning \(Confirm\), the owner may remove a triggered lens only with a risk acceptance recorded in the plan that names the lens, the risk accepted, and the date\.",
+        r"- The five core areas \(core lenses\) can never be removed\.",
+        r"- At Tier 2, or when the brief's Security review line is `required`, the security pass \(`review-security`\) and the `trust` lens can never be removed\.",
+        r"- A removal can never be used for budget or by an agent: only the owner can make it, and only through the plan\.",
+        r"- A brief carries any removed lenses and the reference to the plan's risk acceptance\.",
+        r"- Case-breakdown, builder self-review, and review skip a lens removed by owner risk acceptance \(never loading its file\) and record it in their per-lens dispositions as `removed by owner risk acceptance \(<plan reference>\)`, not as not triggered\.",
+    ):
+        assert_affirmative_clause(idx_sec, pattern)
+
+    assert_affirmative_clause(disp_sec, r"Record one line per lens above the case table using one of four dispositions:")
+    assert_affirmative_clause(
+        disp_sec,
+        r"- `removed by owner risk acceptance \(<plan reference>\)`: trigger fired, and the owner removed the lens at planning with a recorded risk acceptance; it is not recorded as not triggered\.",
+    )
+
+    cb_skill = read(CASE_BREAKDOWN / "SKILL.md")
+    assert_affirmative_clause(
+        cb_skill,
+        r"3\. Investigate all five core areas and every triggered lens unless removed by owner risk acceptance per \[selection\]\(references/selection\.md\) \(loading only those remaining `references/lens-\*\.md` files and the `references/method-\*\.md` files they trigger\), following the seams in \[selection\]\(references/selection\.md\)\.",
+    )
+    assert_affirmative_clause(
+        cb_skill,
+        r"2\. Load only the triggered `references/lens-\*\.md` files not removed per \[selection\]\(references/selection\.md\) and the `references/method-\*\.md` files they trigger, skipping and recording any removed lens per \[selection\]\(references/selection\.md\), and running the caller's sections \(`## Builder self-check` or `## Reviewer verification`, plus `## Mechanical checks`\)\.",
+    )
+
+    rw_raw = read(REVIEW_WORK)
+    assert_affirmative_clause(
+        rw_raw,
+        r"1\. \*\*Pre-step and setup:\*\*.*sweep `agents/skills/case-breakdown/references/selection\.md` once before your passes to load only triggered `lens-\*\.md` and `method-\*\.md` files \(skipping any lens removed by owner risk acceptance where `selection\.md` allows\)\.",
+    )
+    assert_affirmative_clause(
+        rw_raw,
+        r"4\. \*\*Pass 2 — PR logic and triggered lenses:\*\*.*apply triggered lenses and their triggered methods \(skipping and recording any lens removed by owner risk acceptance per `agents/skills/case-breakdown/references/selection\.md`;.*check what criteria omit \(unmentioned files, half-finished sections, placeholders, secrets, unintended deletions\)\.",
+    )
+    assert_affirmative_clause(
+        rw_raw,
+        r"5\. \*\*Pass 3 — Claim tracing and case-table audit:\*\*.*Verify any removed-lens disposition against `selection\.md` and the plan's recorded risk acceptance\.",
+    )
+    assert_affirmative_clause(
+        rw_raw,
+        r"- The review names the exact commit or diff, applies triggered lenses \(recording any removed per `selection\.md`\) and passes, and matches the verdict to evidence-backed findings\.",
+    )
+
+    bb_raw = read(BUILDER_BRIEF)
+    assert_affirmative_clause(
+        bb_raw,
+        r"- Removed lenses \(risk acceptance\): <lens slug\(s\) and plan reference, per agents/skills/case-breakdown/references/selection\.md; or none>",
+    )
+    assert_affirmative_clause(
+        bb_raw,
+        r"## Before your final report Review your own work first.*Sweep `agents/skills/case-breakdown/references/selection\.md` once before your self-passes, load only the triggered `lens-\*\.md` files not removed per `selection\.md` \(skipping and recording any removed lens in your per-lens dispositions per `selection\.md`\), and run their `## Builder self-check` and `## Mechanical checks` along with these trigger-gated checks \(every check runs when its method's trigger fires\):",
+    )
+    assert_affirmative_clause(
+        bb_raw,
+        r"2\. Evidence for each success criterion: the command and its result\. Self-review report per triggered lens, what it found and fixed across self-passes, and remaining minors \(and why\), plus any removed-lens disposition per `selection\.md`\.",
+    )
+
+    rb_raw = read(REVIEWER_BRIEF)
+    assert_affirmative_clause(
+        rb_raw,
+        r"- Removed lenses \(risk acceptance\): <lens slug\(s\) and plan reference, per agents/skills/case-breakdown/references/selection\.md; or none>",
+    )
+    assert_affirmative_clause(
+        rb_raw,
+        r"- Skip and record any triggered lens removed by risk acceptance as listed in this brief per `agents/skills/case-breakdown/references/selection\.md` \(and reject any unpermitted removal in Pass 3\)\.",
+    )

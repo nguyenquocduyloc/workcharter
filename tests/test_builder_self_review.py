@@ -64,7 +64,7 @@ def test_review_work_separates_builder_self_review_from_independent_review():
         )),
         ("4", (
             r"Pass 2.*Verify each acceptance criterion with concrete runnable evidence",
-            r"apply all triggered lenses and their triggered methods.*not loaded, so they can never block one",
+            r"apply triggered lenses and their triggered methods.*skipping and recording any lens removed by owner risk acceptance per `agents/skills/case-breakdown/references/selection\.md`.*not loaded, so they can never block one",
             r"check what criteria omit \(unmentioned files, half-finished sections, placeholders, secrets, unintended deletions\)",
         )),
         ("5", (
@@ -86,7 +86,7 @@ def test_review_work_separates_builder_self_review_from_independent_review():
             rule(checklist[number], pattern)
     verify_sec = skill.split("## Verify\n", 1)[1].split("\n## ", 1)[0]
     for pattern in (
-        r"names the exact commit or diff, applies all triggered lenses and passes, and matches the verdict to evidence-backed findings",
+        r"names the exact commit or diff, applies triggered lenses \(recording any removed per `selection\.md`\) and passes, and matches the verdict to evidence-backed findings",
         r"Every blocker or major passed `refute-or-promote` with a reproduction, static proof, or credible safety hold",
         r"Security pass, cold reader \(when triggered\), and `Docs to update:` were verified against the brief and diff",
     ):
