@@ -4,32 +4,46 @@ import re
 
 import pytest
 
+from _text_oracles import assert_affirmative_clause, flat
+
 from test_advisor_method import ADR_INDEX, MODES, PLAN, ROOT, confirm_section, read
 
 ADR = ROOT / "docs/decisions/0052-advisor-method.md"
 SUPERSEDED = ROOT / "docs/decisions/superseded/0046-advisor-method.md"
 
 
-def test_q_e5_confirm_lens_choices_preserve_required_lenses():
+def test_q_e5_confirm_uses_the_catalog_and_records_removals():
     confirm = confirm_section(read(MODES))
-    assert "Use the lens catalog at `agents/skills/case-breakdown/references/selection.md` to preselect triggered lenses by slug." in confirm
-    assert "Present the editable lens choices as `Decide (pick any)`." in confirm
-    assert "The user may add lenses and remove untriggered suggestions." in confirm
-    fixed_lenses = "Core lenses and every triggered lens are always fixed. At Tier 2, `trust` is also fixed."
-    assert fixed_lenses in confirm
-    assert "Include the required security review at that tier." in confirm
-    implementation = read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
-    assert "- Lenses: <confirmed lens slugs>" in implementation
+    assert_affirmative_clause(confirm, re.escape(
+        "In Implementation, preselect triggered lenses by slug using the lens catalog at "
+        "`agents/skills/case-breakdown/references/selection.md`. Follow its lens-removal rule and offer eligible removals "
+        "as `Decide (pick any)`. Record the confirmed lens slugs in Implementation and any removals in the plan's Lens removals table."
+    ))
+    plan = read(PLAN)
+    implementation = plan.split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
+    assert_affirmative_clause(implementation, re.escape("- Lenses: <confirmed lens slugs>"))
+    removals = plan.split("## Lens removals\n", 1)[1].split("\n## ", 1)[0]
+    assert_affirmative_clause(removals, re.escape(
+        "Record each removal under the rule in `agents/skills/case-breakdown/references/selection.md`. "
+        "Write `none` when there are no removals."
+    ))
+    assert_affirmative_clause(removals, re.escape(flat(
+        "| Lens | Risk accepted | Date |\n"
+        "|---|---|---|\n"
+        "| <lens slug> | <accepted risk> | <YYYY-MM-DD> |"
+    )))
     adr = read(ADR)
     change_summary = adr.split("## What changed and why\n", 1)[1].split("\n## ", 1)[0]
-    lens_rule = next(line for line in adr.splitlines() if line.startswith("- **Lens selection at Confirm.**"))
-    assert f"Confirm now includes a pick-any lens choice. {fixed_lenses}" in change_summary.splitlines()
-    assert lens_rule == (
-        "- **Lens selection at Confirm.** Use the "
-        "[lens catalog](../../template/agents/skills/case-breakdown/references/selection.md) "
-        "to preselect triggered lenses by slug. The owner may add lenses and remove only untriggered suggestions. "
-        f"{fixed_lenses} The advisor presents editable lens choices as pick-any and records the confirmed slugs in Implementation."
-    )
+    assert_affirmative_clause(change_summary, re.escape(
+        "Confirm uses the [lens catalog's removal rule](../../template/agents/skills/case-breakdown/references/selection.md) "
+        "and records removal risk acceptances in the advisor plan."
+    ))
+    decision = adr.split("## Decision\n", 1)[1].split("\n## ", 1)[0]
+    assert_affirmative_clause(decision, re.escape(
+        "- **Lens selection at Confirm.** Use the [lens catalog](../../template/agents/skills/case-breakdown/references/selection.md) "
+        "to preselect triggered lenses by slug and determine eligible removals. Present eligible removals as pick-any and record "
+        "each removal and its risk acceptance in the advisor plan. Record the confirmed lens slugs in Implementation."
+    ))
 
 
 @pytest.mark.parametrize(
@@ -71,32 +85,20 @@ def test_confirm_resolves_authoritative_references_before_dispatch():
 def test_confirmed_implementation_reaches_each_brief():
     advisor = MODES.parents[1]
     orchestrate = advisor.parent / "orchestrate-work"
-    implementation = read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
-    assert "- User-added lenses: <slugs explicitly added at Confirm, or none>" in implementation.splitlines()
     spawning = read(advisor / "references/spawning.md").split("## Briefs\n", 1)[1].split("\n## ", 1)[0]
-    assert (
-        "Copy the confirmed PR round budget, per-thread cap, lens slugs with user additions identified, "
-        "concurrency ceiling and per-lens review choice from Implementation into each brief, including the orchestrator's. "
+    assert_affirmative_clause(spawning, re.escape(
+        "Copy the confirmed PR round budget, per-thread cap, concurrency ceiling and per-lens review choice "
+        "from Implementation into each brief, including the orchestrator's. "
         "Record serial execution or the maximum number of concurrent agents."
-    ) in spawning.splitlines()
+    ))
     for role in ("builder", "reviewer"):
         brief = read(orchestrate / f"assets/{role}-brief.md").split("## Confirmed implementation\n", 1)[1].split("\n## ", 1)[0]
         assert brief.strip().splitlines() == [
             "When the confirmed plan or parent brief carries these settings, copy them here before briefing the agent.",
             "- PR round budget: <confirmed budget in force>",
             "- Per-thread cap: <confirmed cap in force>",
-            "- Lenses: <confirmed lens slugs, identifying user additions>",
             "- Parallelism: <confirmed concurrency ceiling and whether per-lens review runs in parallel>",
         ]
-
-
-def test_builder_and_review_sweep_include_explicit_lens_additions():
-    selection = read(MODES.parents[2] / "case-breakdown/references/selection.md")
-    triggers = selection.split("## Lens trigger index\n", 1)[1].split("\n## ", 1)[0]
-    assert (
-        "In builder self-review and review, treat a lens the user explicitly added at Confirm and identified in "
-        "the confirmed brief as triggered in addition to those found in the independent sweep."
-    ) in triggers
 
 
 def test_confirmed_concurrency_bounds_dispatch_and_per_lens_checks():

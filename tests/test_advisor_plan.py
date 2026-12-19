@@ -14,7 +14,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = "template/agents/skills/advisor-partner/"
 SECTIONS = ["Objective", "Outcome picture", "Clarifications", "Terms", "Decisions", "Advisor-decided", "Sources", "Scope",
-            "Non-goals", "Success criteria", "Cases", "Implementation", "Resume", "Todo", "UNCONFIRMED points",
+            "Non-goals", "Success criteria", "Cases", "Implementation", "Lens removals", "Resume", "Todo", "UNCONFIRMED points",
             "Risks accepted and disagreements", "Accepted defects"]
 FRONT_MATTER = ["title", "status", "mode", "intensity", "created", "updated", "items"]
 
