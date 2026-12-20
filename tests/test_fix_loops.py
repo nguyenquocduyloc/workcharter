@@ -342,15 +342,18 @@ def test_briefs_is_single_home_for_fix_loop_rules():
         "at two rounds on one fixture, grader or golden task (when one stalls, triage it by state as step 8 says, "
         "instead of spending the pull request's whole loop limit on it). "
         f"{SHARED_MINOR} Under a `grant-authority` grant: {SHARED_RESERVE_SENTENCE}",
-        "After each fix push, recompute the tier, re-review the delta (or head diff) and have the reviewer finish "
+        "After each fix push, repeat step 5 of `SKILL.md` to prepare and pin the head and compute its tier. "
+        "Re-review the delta (or head diff) and have the reviewer finish "
         "on the new head through `references/review-tiers.md`'s landing procedure. Give the reviewer the round number "
         "and the thread ids the batch was sent to fix, for the review record.",
         f"{SHARED_EARLY_STOP} Then triage or escalate.",
         "**Blind adjudication when the PR round budget is spent:** "
         f"{SHARED_ADJUDICATION} {ADJUDICATION_METHOD}. {SHARED_BLIND} "
-        f"{SHARED_ADJUDICATION_TRIGGER} (step 8). {ADJUDICATION_LIMITS}",
+        f"{SHARED_ADJUDICATION_TRIGGER} (step 8). {ADJUDICATION_LIMITS} "
+        "In Dispatch mode, escalate the adjudication decision to your parent or the user.",
         "**Triage at a cap (thread cap, grader, fixture or golden-task sub-cap, early stop, or pull-request round "
-        "budget/reserve limit):** route by state. "
+        "budget/reserve limit):** In Dispatch mode, escalate the stalled work to your parent or the user. "
+        "In Orchestrate mode, route by state. "
         f"**Converging:** {SHARED_SPLIT_SENTENCE} {SHARED_OSCILLATING} {SHARED_OPEN_ENDED} "
         f'**Open major closed by acceptance:** {SHARED_ACCEPTANCE}, within `"Severity and verdict"` limits '
         "(without widening those limits: a blocker is never accepted, and a security or safety major is never "
@@ -473,3 +476,17 @@ def test_modified_template_files_stay_tool_neutral_and_cite_no_adrs():
         for token in TOOL_TOKENS:
             assert token not in lowered, (rel, token)
         assert not ADR_CITATION.search(text), f"{rel} must not cite a root ADR"
+
+
+def test_governance_and_role_charter_point_to_the_current_fix_loop_policy():
+    governance = read("docs/decisions/0050-merge-gate-and-governance.md")
+    policy = "[ADR 0048](0048-fix-loops.md)"
+    assert f"Fix-loop limits and escalation follow {policy}." in governance
+    assert f"Minor findings, fix-loop limits and escalation follow {policy}." in governance
+    assert "A minor finding is fixed in the same pull request" not in governance
+    roles = read("docs/decisions/0051-roles.md")
+    charter = read("template/agents/roles/orchestrator/ROLE.md.jinja")
+    trigger = "run one blind adjudication if majors remain after the PR round budget set at Confirm is spent."
+    assert f"may split under {policy} and {trigger}" in roles
+    assert ("may split under the [fix-loop rules](../../skills/orchestrate-work/references/briefs.md#fix-loop) and "
+            + trigger) in charter

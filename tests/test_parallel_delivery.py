@@ -104,7 +104,7 @@ def test_l1_h1_parallel_work_protocol_sections_pin_complete_rules():
     # Preserved mechanisms and worktree/grant rules
     mech = section(text, "Three mechanisms")
     assert_sentences(mech, [
-        "**One writer per path.** Folder ownership (`owner_role` in folder READMEs), per-role `writes_files` and per-role `item_files` mean two roles never write the same file.",
+        "**One writer per path.** Folder ownership (`owner_role` in folder READMEs), per-role `writes_files` and per-role `item_files` assign a writer to each path.",
     ])
     merging = section(text, "Merging")
     assert_sentences(merging, [
@@ -277,7 +277,7 @@ def test_d5_rf_cb01_orchestrator_task_coverage_map():
 
     step2 = step(skill, 2)
     assert_sentences(step2, [
-        "Keep one topic per pull request, follow `agents/protocols/parallel-work.md` for delivery boundaries and integrating builders, and read `references/split-work.md` on demand to split into pull requests and waves.",
+        "Keep one topic per pull request, follow `agents/protocols/parallel-work.md` for delivery boundaries and integrating builders, and in Orchestrate mode read `references/split-work.md` on demand to split into pull requests and waves.",
         "Build and maintain **the orchestrator's task coverage map** (`decision or case id -> PR -> consumer file(s) -> evidence`), pass the map into each reviewer brief, run intermediate pull request reviews covering each pull request's plan slice plus repo-wide consistency, and run the full plan-vs-all-pull-requests check on the final pull request or a closeout sweep where any unmapped decision fails the final check.",
     ])
 
@@ -393,6 +393,15 @@ def test_standalone_install_of_advisor_and_orchestrate_work_preserves_split_work
         skill = (skills / "orchestrate-work" / "SKILL.md").read_text(encoding="utf-8")
         assert len(skill.split("---", 2)[2].strip().splitlines()) <= 40, target
         assert_sentences(step(skill, 2), [STRICT_REVIEWER_SENTENCE])
+        assert_sentences(skill.split("\n1. ", 1)[0], [
+            "When the orchestrator charter is absent, Dispatch mode may only dispatch from a confirmed plan, "
+            "read results and run gates.",
+            "In Dispatch mode, never classify findings, downgrade findings, split work, accept a major or clear a disputed merge.",
+            "Escalate to your parent or the user on any request outside these limits, surprise or severity dispute.",
+        ])
+        briefs = (skills / "orchestrate-work" / "references" / "briefs.md").read_text(encoding="utf-8")
+        assert_sentences(briefs, ["In Dispatch mode, escalate the stalled work to your parent or the user."])
+        assert not (project / "agents" / "roles" / "orchestrator" / "ROLE.md").exists()
 
         modes = (skills / "advisor-partner" / "references" / "modes.md").read_text(encoding="utf-8")
         confirm = confirm_section(modes)

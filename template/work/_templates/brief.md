@@ -41,7 +41,7 @@ _required or not needed, then the reason. Required when the work touches authent
 
 Docs to update: _none, behavior unchanged, or the docs to update and the CHANGELOG.md line._
 
-_The brief's expectation. The builder states its own line in the pull request description; the orchestrator, or the builder at its request, makes the changes on the branch before `review`; the reviewer checks the line and them against the diff._
+_The brief's expectation. The builder updates item-specific `docs/` files that inherit orchestrator ownership on the branch before `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their owners) and states its own `Docs to update:` line in the pull request description; before pinning the review head, the orchestrator lands `CHANGELOG.md` and any other edits it owns; the reviewer verifies the line, docs, and changelog on the pinned review head._
 
 ## Open questions
 

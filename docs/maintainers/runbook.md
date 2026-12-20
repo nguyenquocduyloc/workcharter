@@ -84,7 +84,8 @@ compares the first two, and fails when a harness path in either matches no entry
    Markdown edit, so the test fails. Every tracked file under a harness directory must match at least one sensitive-path entry. A prefix such as
    `template/agents/` does.
 
-The PR is Tier 2: a reviewer from a different vendor than the builder, plus a security lens, posts
+The PR is Tier 2: a fresh session (a new session with no memory of the build) in the reviewer role using the strongest review model available (at least the builder's),
+plus a security lens and mechanical evidence (a different vendor is optional), posts
 `agent-review` on its latest head.
 
 ## Review a PR
@@ -122,7 +123,7 @@ Each of these found a real defect in an earlier PR.
 - **Charter text has exceptions:** re-read `never`, `done_when` and `escalate_when` against the steps.
 
 ## Merge
-Follow [ADR 0043](../decisions/0043-merge-gate-and-governance.md). A merge needs a successful
+Follow [ADR 0050](../decisions/0050-merge-gate-and-governance.md). A merge needs a successful
 `ci-gate` and a successful `agent-review` commit status on the exact head; required approvals are zero.
 Only a head branch in this repository is eligible.
 

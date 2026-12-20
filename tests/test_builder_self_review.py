@@ -24,7 +24,7 @@ def rule(text, pattern):
     assert_affirmative_match(text, pattern)
 
 
-def test_the_builder_charter_self_reviews_before_the_docs_hand_over():
+def test_the_builder_charter_self_reviews_before_handing_over():
     charter = read("template/agents/roles/builder/ROLE.md")
     step_4 = steps(charter)["4"]
     rule(step_4, r"Build in small commits with tests; run checks and tests")
@@ -44,7 +44,7 @@ def test_review_work_separates_builder_self_review_from_independent_review():
     rule(preamble, r"(?:must not|cannot).*role that (?:built|implemented).*stop and hand it to a fresh session")
     rule(preamble, r"builder's self-review uses triggered lenses in `case-breakdown` and its charter checks")
     rule(preamble, r"no `review\.md`, no verdict")
-    rule(preamble, r"deferring `Docs to update:`, their completion and doc-dependent criteria until after the docs return")
+    rule(preamble, r"verifying `Docs to update:` and docs on the branch before handing over")
     checklist = steps(skill)
     for number, patterns in (
         ("1", (
@@ -119,7 +119,7 @@ def test_the_builder_brief_asks_for_the_self_review_and_its_result():
         r"Write no review record; at Tier 1 and 2 the independent review starts after your report",
         r"compute the tier on the committed head you hand over.*report it, then stop for my tier decision\. At Tier 1 and 2 never post `agent-review`",
         r"Read the merge policy.*from the default branch \(`git show origin/<default>:<path>`\), never from your branch\. If you cannot read it there, post nothing and return your self-check: there is no exception",
-        r"Only if I confirm Tier 0 for that head and tell you to finish, use \"Land the record, then post the status\".*naming your own vendor and model in any status",
+        r"Only if I confirm Tier 0 for the prepared SHA and tell you to finish, use \"Land the record, then post the status\".*naming your own vendor and model in any status",
     ):
         rule(block, pattern)
     report = brief.split("## Final report", 1)[1]

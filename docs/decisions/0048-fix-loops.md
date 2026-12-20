@@ -10,7 +10,7 @@ decision_makers: human
 
 ## Context
 
-A single flat six-round PR cap ([ADR 0043](0043-merge-gate-and-governance.md)) treats every post-review round alike and counts poorly across sequential reviewers, test passes, and batched fixes. Recent runs on complex pull requests spent double-digit fix rounds chasing oscillating grader findings while leaving finished features unmerged, or compounding new regressions inside fix patches before escalating.
+A single flat six-round PR cap ([ADR 0043](superseded/0043-merge-gate-and-governance.md)) treats every post-review round alike and counts poorly across sequential reviewers, test passes, and batched fixes. Recent runs on complex pull requests spent double-digit fix rounds chasing oscillating grader findings while leaving finished features unmerged, or compounding new regressions inside fix patches before escalating.
 
 Kiecker et al. found that the first three to four repair iterations yielded most of the gains in the workflows they studied. Wang-Lin et al. found that iterative blind fixing can damage correct programs and oscillate. Anthropic’s eval guide recommends validating the grader against the task specification and checking that it cannot be bypassed. [Kiecker et al., 2026 preprint, arXiv:2607.05197](https://arxiv.org/abs/2607.05197) · [Wang-Lin et al., 2026 preprint, arXiv:2609.10123](https://arxiv.org/abs/2609.10123) · [Anthropic Engineering, January 2026](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
 
@@ -52,7 +52,7 @@ The caps, early-stop threshold, pre-fix check, and adjudication pass are local p
 - Functional pull requests finish and land without stalling behind one stubborn grader or edge-case thread, provided any split slice independently passes its gate.
 - Majors still open when the PR round budget is spent get one blind adjudication pass, subject to the maximum-strength exception. Single-model projects can raise effort or change the method.
 - Reviewer prompts and `review.md` carry slightly more structured metadata (thread tag, thread id, introduction round), offset by ending runaway fix loops at round 3 per thread or round 4 per pull request by default.
-- [ADR 0044](superseded/0044-asking-and-authority.md) is restated whole in [ADR 0049](0049-asking-and-authority.md) to point the reserve at this record; [ADR 0043](0043-merge-gate-and-governance.md) retains its historical flat-cap wording until restated in its own follow-up PR and remains allowlisted in `tests/test_retired_terms.py`.
+- [ADR 0044](superseded/0044-asking-and-authority.md) is restated whole in [ADR 0049](0049-asking-and-authority.md) to point the reserve at this record; [ADR 0043](superseded/0043-merge-gate-and-governance.md) retains its historical flat-cap wording until restated in its own follow-up PR and remains allowlisted in `tests/test_retired_terms.py`.
 
 ## Where it runs
 

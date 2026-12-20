@@ -42,14 +42,18 @@ Idle is not a state. `python3 tools/check.py` prints a note for every active ite
 | Key | Written when | Value |
 |---|---|---|
 | `built_by` | the item first enters `doing` | `--by`; never overwritten |
-| `built_agent` | the same move, with `--agent` | `<vendor>/<model>` |
+| `built_agent` | the same move, with `--agent` | `<vendor>/<model>` (audit field) |
+| `built_session` | the same move, with `--session` | optional public session alias |
 | `reviewed_by` | `done` | `--by` |
-| `reviewed_agent` | `done`, with `--agent` | `<vendor>/<model>` |
+| `reviewed_agent` | `done`, with `--agent` | `<vendor>/<model>` (audit field) |
+| `reviewed_session` | `done`, with `--session` | optional public session alias |
 | `review_tier` | `done` | `--tier` 0, 1 or 2: the tier the change got (`agents/skills/orchestrate-work/references/review-tiers.md`) |
 
-`done` comes only from `review`, and needs `--tier` and evidence. At Tier 1 and 2 `reviewed_by` must differ from `built_by` and a full item needs `review.md`. When both agents are recorded, Tier 1 refuses the same agent and Tier 2 the same vendor (the part of `<vendor>/<model>` before the first `/`, compared without regard to case). Tier 0 is the builder's self-check: the builder may mark its own item `done`, and no `review.md` is required.
+`done` comes only from `review` and needs `--tier` and evidence. At Tier 1 and Tier 2, both `built_by` and `reviewed_by` must be recorded and must differ. The tools refuse a missing role. They compare `built_session` and `reviewed_session` only when both are recorded and refuse matching session aliases. A full item needs `review.md`. The same `<vendor>/<model>` in a fresh session (a new session with no memory of the build) is allowed, and older records without session fields stay valid. An agent records only the role it actually holds and the alias generated for its own session. A false attestation is a security finding. At Tier 0 the builder may mark its own item `done` after a self-check, and `review.md` is optional.
 
-The record is an audit aid, like the `agent-review` status: `--by` and `--agent` are self-declared, so it shows who claimed to build and review at which tier, not proof of identity. Compare it with the sessions' own records when it matters.
+Generate one public random alias per session and reuse it for every move in that session. Follow the [work item record reference](../../docs/dev/reference/front-matter.md) for the format and generator. Never supply a private session ID.
+
+The record is an audit aid, like the `agent-review` status: `--by`, `--agent` and `--session` are self-declared, so it shows who claimed to build and review at which tier, not proof of identity. Compare it with the sessions' own records when it matters.
 
 ## Front matter
 
@@ -76,12 +80,12 @@ To change only the next step, owner or evidence without moving the status: `pyth
 
 ## Docs to update
 
-Docs change on the item's branch while it is `doing`, so code and docs are reviewed and merged together. The builder writes one line in the pull request description, every time (a light item: in its `## Docs to update` section). The brief's section holds the orchestrator's expectation; the builder's line is the claim:
+Before moving to `review`, the builder writes the item-specific docs on the item branch within the ownership rules in `agents/protocols/parallel-work.md`. The builder states one line in the pull request description every time (a light item: in its `## Docs to update` section). The brief's section holds the orchestrator's expectation; the builder's line is the claim:
 
 - `Docs to update: none, behavior unchanged.` when no behavior changed and no doc describes what you touched (for each changed path, `git grep -n -F "<path>" -- docs` finds nothing);
-- otherwise `Docs to update: <the docs to update, and the CHANGELOG.md line>`.
+- otherwise `Docs to update: <the docs updated on this branch, and any CHANGELOG.md line>`.
 
-When its code is final the builder hands the item over without a status change: `python3 tools/transition.py <id> --owner orchestrator --next "docs ready"`. Until it hands the item back, a `doing` item with `docs ready` is the orchestrator's, whatever the dispatch table says for `doing`. Every hand-over is committed and pushed with its record change (the item's record and `work/ACTIVE.md`), so the next role sees it after fetching; the reviewer uses the landing procedure in `agents/skills/orchestrate-work/references/review-tiers.md`. The orchestrator, who owns `docs/` and `CHANGELOG.md`, makes the doc and changelog changes the line names on that branch and hands it back (`--owner builder --next "docs on the branch: move to review"`). To have the builder write them, it hands the item back with `--owner builder --next "write docs: <which>"` and the builder hands it over again with `docs ready`; only the role that owns the item writes to its branch. A `none` that the diff supports needs no change. The builder moves the item to `review` once they are there. The reviewer checks the line and the docs and changelog against the diff, and sends the item back to `doing` when they are missing or wrong. There is no docs step after `done`. The tools do not read the line: a missing line costs a look at the diff, never a skipped doc. Nobody rewrites another role's line.
+Once code and item docs are ready, the builder moves the item directly to `review` (`python3 tools/transition.py <id> review --by builder ...`), committed and pushed with its record change; the builder need not wait for orchestrator edits to move the item to `review`. Before pinning the review head, the orchestrator lands the `CHANGELOG.md` line and any other edits it owns, including cross-PR docs. Route separately owned edits to their owners before pinning the head. The reviewer verifies the `Docs to update:` line, docs and changelog against that diff, and sends the item back to `doing` when they are missing or wrong. There is no docs step after `done`. The tools do not read the line: a missing line costs a look at the diff, never a skipped doc. Nobody rewrites another role's line.
 
 ## Asking another role for a change
 

@@ -46,7 +46,7 @@ The builder picks the item up by moving it to `doing`. Every status change requi
 python3 tools/transition.py <id> doing --next "Creating the file" --by builder
 ```
 
-Open the front matter again: it now says `built_by: builder`. Add `--agent <vendor>/<model>` to a move to record which agent made it.
+Open the front matter again: it now says `built_by: builder`. Add `--agent <vendor>/<model>` to a move to record which agent made it. Use `--session <alias>` to record the optional public alias from the [front matter schema](../reference/front-matter.md).
 
 Do the work (for this tutorial, nothing real is needed). This tutorial changes no behavior. In real use the builder writes its `Docs to update:` line in the pull request description; this tutorial has no pull request, so, for the tutorial only, put it in the `## Docs to update` section of the brief:
 
@@ -84,7 +84,7 @@ The builder still cannot sign off its own work at Tier 1: `done --by builder --t
 python3 tools/transition.py <id> done --by reviewer --tier 1 --evidence "criterion 1 checked" --next "Orchestrator: merge as the policy allows, then archive"
 ```
 
-The front matter now holds `reviewed_by: reviewer` and `review_tier: 1`. At Tier 0 (a short Markdown-only change) the builder may mark its own item `done` after its own check, with `--tier 0`. If the builder's line had listed docs, the orchestrator would have updated the docs and the changelog on the branch before the item went to `review`.
+The front matter now holds `reviewed_by: reviewer` and `review_tier: 1`. At Tier 0 (a short Markdown-only change) the builder may mark its own item `done` after its own check, with `--tier 0`. If the builder's `Docs to update:` line had listed docs, the builder would have written item-specific `docs/` updates inheriting orchestrator ownership on the branch before asking for `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their owners), the orchestrator would have landed any `CHANGELOG.md` line before pinning the review head, and the reviewer would have verified the line, docs, and changelog on the pinned review head.
 
 ## 7. Archive it
 
