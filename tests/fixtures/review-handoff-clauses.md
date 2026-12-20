@@ -11,7 +11,8 @@ At Tier 1 and Tier 2, both `built_by` and `reviewed_by` must be recorded and mus
 The tools refuse a missing role.
 They compare `built_session` and `reviewed_session` only when both are recorded and refuse matching session aliases.
 A full item needs `review.md`.
-The same `<provider>/<model>` in a fresh session (a new session with no memory of the build) is allowed, and older records without session fields stay valid.
+At Tier 1 and Tier 2, a fresh reviewer session (a new session with no memory of the build) may use the builder's model only under the [Reviewer strength rules](../skills/orchestrate-work/references/review-tiers.md#reviewer-strength).
+Older records without session fields stay valid.
 An agent records only the role it actually holds and the alias generated for its own session.
 A false attestation is a security finding.
 At Tier 0 the builder may mark its own item `done` after a self-check, and `review.md` is optional.
@@ -114,8 +115,8 @@ Otherwise merge under this project's `{{ merge_policy }}` policy (`merge-work`),
 
 ## template/agents/roles/reviewer/ROLE.md
 
-That is the point: you run in a fresh session, never in the role or session that built the item.
-Tier 1 and Tier 2 independence comes from a separate reviewer role in a fresh session (a new session with no memory of the build), with the security lens and mechanical evidence at Tier 2. For model selection and review records, follow `agents/skills/orchestrate-work/references/review-tiers.md`.
+At Tier 1 and Tier 2, review in a separate reviewer role in a fresh session (a new session with no memory of the build). Tier 2 also requires the security lens and mechanical evidence.
+For model selection, including when the builder's model can be used, and for review records, follow `agents/skills/orchestrate-work/references/review-tiers.md`.
 Verdict `approve`: the item is `done`, and the default next owner is the orchestrator, who verifies the reviewed head, merges as the merge policy allows and archives it.
 Before you approve, read the builder's `Docs to update:` line (the pull request description; for a light item, its `## Docs to update` section) and verify it, the docs and the changelog against the pinned review diff (apply the test in `agents/protocols/lifecycle.md` to every changed path).
 The move is `python3 tools/transition.py <id> done --by reviewer --agent <provider>/<model> [--session <alias>] --tier <n> --evidence "<what you ran>" --next "Orchestrator: verify the reviewed head, merge as the policy allows, then archive"`, with the tier of the review performed as the landing procedure defines it.
@@ -151,18 +152,16 @@ If the user chooses a reviewer who would not meet the tier's default model requi
 
 ## template/agents/models.md
 
-| strict-reviewer | Undeclared | Highest available effort for same-model Tier 2 | Use for Tier 2 reviews |
-See `agents/skills/orchestrate-work/references/review-tiers.md` for the reviewer-strength rules and recorded user choices.
+| strict-reviewer | Undeclared | See Reviewer strength for the effort required when using the builder's model at Tier 2 | Class for Tier 1 and Tier 2 reviewer selection |
 The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class.
 Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor.
-Tier 2 selection, the no-class fallback and the same-model rule are defined in the review tiers reference.
+For Tier 1 and Tier 2 model selection, including the no-class fallback, same-model conditions and recorded user choices, see `orchestrate-work/references/review-tiers.md` on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation.
 
 ## template/agents/skills/advisor-partner/references/models.md
 
-Read the `orchestrate-work/references/review-tiers.md` for reviewer strength and recorded user choices from the trusted default branch or the `orchestrate-work` sibling skill in a trusted installation. If neither source is available, stop and ask for the trusted reference before selecting a reviewer.
+For Tier 1 and Tier 2 model selection, including the no-class fallback, same-model conditions and recorded user choices, see `orchestrate-work/references/review-tiers.md` on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation. If neither source is available, stop and ask for the trusted reference before selecting a reviewer.
 The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class.
 Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor.
-Tier 2 selection, the no-class fallback and the same-model rule are defined in the review tiers reference.
 Read the strict-reviewer class only from the committed `agents/models.md`.
 For reviewers, apply the review tiers reference above, including its fallback and user-choice rule. The remaining slot rules here apply only to agents other than reviewers.
 

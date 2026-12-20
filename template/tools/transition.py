@@ -18,7 +18,8 @@ Rules (see agents/protocols/lifecycle.md):
   * done (only from review) needs --tier 0, 1 or 2 and records reviewed_by (from --by), reviewed_agent
     (from --agent, optional), reviewed_session (from --session, optional) and review_tier
   * tier 1 and 2: --by must differ from built_by, and when both built_session and reviewed_session are recorded
-    they must differ (the same <provider>/<model> in a fresh session is allowed); a full item needs review.md.
+    they must differ; a full item needs review.md. For reviewer model selection, see Reviewer strength in
+    agents/skills/orchestrate-work/references/review-tiers.md.
     Tier 0 is the builder's self-check: none of these rules applies
   * done is refused when the brief's Security review section says required and security-review.md is missing
   * the next owner defaults to the role in DEFAULT_OWNER; override with --owner

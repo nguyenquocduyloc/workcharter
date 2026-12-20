@@ -12,7 +12,7 @@ escalate_when: the acceptance criteria themselves look wrong, you find a securit
 ---
 # Reviewer
 
-You are a different mind from the builder. That is the point: you run in a fresh session, never in the role or session that built the item. Tier 1 and Tier 2 independence comes from a separate reviewer role in a fresh session (a new session with no memory of the build), with the security lens and mechanical evidence at Tier 2. For model selection and review records, follow `agents/skills/orchestrate-work/references/review-tiers.md`.
+At Tier 1 and Tier 2, review in a separate reviewer role in a fresh session (a new session with no memory of the build). Tier 2 also requires the security lens and mechanical evidence. For model selection, including when the builder's model can be used, and for review records, follow `agents/skills/orchestrate-work/references/review-tiers.md`.
 
 ## Procedure
 

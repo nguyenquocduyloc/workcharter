@@ -46,7 +46,7 @@ The builder picks the item up by moving it to `doing`. Every status change requi
 python3 tools/transition.py <id> doing --next "Creating the file" --by builder
 ```
 
-Open the front matter again: it now says `built_by: builder`. Add `--agent <provider>/<model>` to a move to record which agent made it. Use `--session <alias>` to record the optional public alias from the [front matter schema](../reference/front-matter.md).
+Open the front matter again: it now says `built_by: builder`. Add `--agent <provider>/<model>` to a move to record the model id used for that move. Use `--session <alias>` to record the optional public alias from the [front matter schema](../reference/front-matter.md).
 
 Do the work (for this tutorial, nothing real is needed). This tutorial changes no behavior. In real use the builder writes its `Docs to update:` line in the pull request description; this tutorial has no pull request, so, for the tutorial only, put it in the `## Docs to update` section of the brief:
 
