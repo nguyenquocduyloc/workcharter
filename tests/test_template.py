@@ -932,6 +932,7 @@ def test_copier_update_merges_improvements_and_respects_cuts(tmp_path):
     git(proj, "commit", "-qam", "local edit")
     r = py(proj, "tools/remove_module.py", "evals", "--apply")
     assert r.returncode == 0, r.stdout + r.stderr
+    assert (proj / "tools/search.py").is_file(), "the update test needs the search module before cutting it"
     r = py(proj, "tools/remove_module.py", "search", "--apply")
     assert r.returncode == 0, r.stdout + r.stderr
     git(proj, "add", "-A")
