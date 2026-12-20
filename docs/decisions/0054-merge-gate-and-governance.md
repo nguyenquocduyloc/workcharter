@@ -28,7 +28,7 @@ This public repository distributes workflow and agent instructions, so a mistake
   | Tier | When | Review |
   |---|---|---|
   | 0 | At most 50 changed lines, Markdown only, no sensitive path, no deleted or renamed file, no binary file | Builder self-check and CI; the builder posts `tier=0` |
-  | 1 | At most 300 changed lines, no sensitive path, no deleted or renamed file, no binary file, and a non-Markdown file or more than 50 changed lines | Independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's and at least at the `medium` floor by default |
+  | 1 | At most 300 changed lines, no sensitive path, no deleted or renamed file, no binary file, and either a non-Markdown file or more than 50 changed lines | Independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's and at least at the `medium` floor by default |
   | 2 | More than 300 changed lines, any sensitive path, any deleted or renamed file, or any binary file | Fresh session (a new session with no memory of the build) in the reviewer role, plus the security lens and mechanical evidence of [ADR 0053](0053-review-method.md) |
 
   Every rename is Tier 2 because it counts as a deletion plus an addition, with or without edits. The local tier tool treats any binary file as Tier 2. The merge guards use GitHub's file records, which supply no binary line count, so their computed floor can be lower. Apply the local Tier 2 floor even when a guard computes Tier 0 or Tier 1.

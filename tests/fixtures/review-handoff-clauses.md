@@ -74,7 +74,7 @@ A Tier 1 choice is documented under the user's reviewer choice.
 A change confined to a grader, evaluator or security code is outside this confirmation rule unless the diff also changes authority-bearing rule text.
 Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor. Apply the recorded user-choice rule below.
 | 0 | At most 50 changed lines, every changed file Markdown, no sensitive path, no deleted or renamed file, no binary file | Builder self-check and CI | The builder |
-| 1 | At most 300 changed lines, no sensitive path, no deleted or renamed file, no binary file, and a non-Markdown file or more than 50 changed lines | Independent reviewer (different role from builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's and at least at the `medium` floor by default | The reviewer |
+| 1 | At most 300 changed lines, no sensitive path, no deleted or renamed file, no binary file, and either a non-Markdown file or more than 50 changed lines | Independent reviewer (different role from builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's and at least at the `medium` floor by default | The reviewer |
 | 2 | More than 300 changed lines, any sensitive path, any deleted or renamed file, or any binary file | Fresh session (a new session with no memory of the build) in the reviewer role, with the security lens and mechanical evidence. Apply reviewer strength below | The reviewer |
 
 ## template/agents/roles/builder/ROLE.md
@@ -142,7 +142,7 @@ Before merging changes to authority-bearing rule text reviewed at Tier 2 with re
 Read the owner's confirmation in your own session or in a record the owner wrote. Record a one-line dated English paraphrase in the pull request text naming the reviewed head. Keep the verbatim words private.
 If the user chooses a reviewer who would not meet the tier's default model requirements, use that choice only with recorded acceptance. The review record and pull request text both name the model as the user's choice and carry a one-line dated English paraphrase of the user's acceptance. Keep the verbatim words private. Without recorded acceptance, apply the default model requirements.
 | 0 | At most 50 changed lines, Markdown only, no sensitive path, no deleted or renamed file, no binary file | Builder self-check and CI; the builder posts `tier=0` |
-| 1 | At most 300 changed lines, no sensitive path, no deleted or renamed file, no binary file, and a non-Markdown file or more than 50 changed lines | Independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's and at least at the `medium` floor by default |
+| 1 | At most 300 changed lines, no sensitive path, no deleted or renamed file, no binary file, and either a non-Markdown file or more than 50 changed lines | Independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's and at least at the `medium` floor by default |
 | 2 | More than 300 changed lines, any sensitive path, any deleted or renamed file, or any binary file | Fresh session (a new session with no memory of the build) in the reviewer role, plus the security lens and mechanical evidence of [ADR 0053](0053-review-method.md) |
 
 ## template/agents/models.md
