@@ -25,8 +25,8 @@ ALLOWLIST_PREFIXES = (
 ALLOWLIST_PATHS = frozenset({
     # Immutable accepted ADR 0046 keeps historical pack wording until restated.
     "docs/decisions/0046-advisor-method.md",
-    # Immutable accepted ADR 0047 names the studies' own "fresh-context review" term.
-    "docs/decisions/0047-review-method.md",
+    # Restated ADR 0053 retains the studies' own "fresh-context recall" term from ADR 0047.
+    "docs/decisions/0053-review-method.md",
     # Historical attribution table recording past model contributions.
     "ACKNOWLEDGEMENTS.md",
 })
@@ -120,6 +120,14 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
             "limit of 6 fix loops",
             "the six fix loops",
             "6 fix loops",
+        ),
+    ),
+    (
+        "all-triggered-lenses",
+        re.compile(r"\ball triggered lenses\b", re.I),
+        (
+            "apply all triggered lenses",
+            "applies all triggered lenses",
         ),
     ),
 )

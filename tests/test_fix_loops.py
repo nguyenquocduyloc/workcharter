@@ -178,7 +178,7 @@ def test_adr_0048_exists_and_records_fix_loop_policy():
     assert flat(numbered(decision, "- **Blind adjudication")) == flat(
         "- **Blind adjudication when the PR round budget is spent.** "
         f"{SHARED_ADJUDICATION[0].upper() + SHARED_ADJUDICATION[1:]} "
-        f"{ADJUDICATION_METHOD} in [ADR 0047](0047-review-method.md). "
+        f"{ADJUDICATION_METHOD} in [ADR 0047](superseded/0047-review-method.md). "
         f"{SHARED_BLIND} {SHARED_ADJUDICATION_TRIGGER}. {ADJUDICATION_LIMITS}"
     )
     absent(text, "disputed major", "oscillating:** run the fixability check or stop", "adjudicate once at a cap",
