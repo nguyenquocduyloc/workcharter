@@ -123,10 +123,9 @@ What empirical and standards evidence supports redesigning a multi-agent reposit
 
 *Note:* `#123` is a single small (`N=1`) 355-line PR after `case-breakdown`, showing feasibility on a narrow slice rather than causal proof or recall parity on larger changes; comparative post-`case-breakdown` catch rates on larger PRs have not been systematically re-coded and remain open until replay.
 
-### 10. Replay results (placeholder)
+### 10. Replay results
 
-> [!NOTE]
-> **Placeholder — Replay results recorded separately:** A four-round blinded catch-rate replay (`K3`) tested `google gemini-4-neon` against `openai gpt-6.3-astra` on six historical defective PR heads (`H1`–`H6`) and seeded faults; rounds 1–4 measured `14`, `9`, `21–22` (`gpt-6.3-astra` control), and `11` of `28` key blockers, recorded in [2026-12-20-k3-reviewer-replay.md](2026-12-20-k3-reviewer-replay.md).
+The [K3 reviewer replay](2026-12-20-k3-reviewer-replay.md) records measured catch rates across four blinded rounds on six historical pull-request heads, with separate results for planted faults and the clean control.
 
 ## Evidence
 
