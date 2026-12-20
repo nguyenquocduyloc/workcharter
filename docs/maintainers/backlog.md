@@ -71,7 +71,7 @@ Work to finish before the v1.0.0 tag and the port to the new repository. Before 
 
 ## Follow-ups from v0.12.0
 
-These follow-ups came out of the v0.12.0 review-pipeline work (#128–#142), and each was verified on `main` at the `v0.12.0` tag. The lines are independent unless a line says otherwise. Each line becomes a small pull request or joins a related one, and is deleted here when it ships. For a line marked `Decision needed`, start by asking the owner in an issue or in the advisor session and wait for the answer before editing.
+These follow-ups came out of the v0.12.0 review-pipeline work (#128–#142), and each was verified on `main` at the `v0.12.0` tag. The lines are independent unless a line says otherwise. Each line becomes a small pull request or joins a related one, and is deleted here when it ships. For a line marked `Decision needed`, start by asking the owner in an issue or in the advisor session and wait for the answer before editing. Related startup work stays in [issue #120](https://github.com/nguyenquocduyloc/workcharter/issues/120).
 
 ### Keep private folders out of Git
 
@@ -89,9 +89,9 @@ These follow-ups came out of the v0.12.0 review-pipeline work (#128–#142), and
 
 **Why it matters.** The reviewer label identifies the model for the audit record. The old wording can suggest that the provider affects review eligibility.
 
-- `template/tools/merge_guarded.py:59`, `template/tools/merge_guarded.py:322`, `.github/scripts/merge_guarded.sh:219`, `.github/scripts/merge_guarded.sh:227`, [<code>tests/test_ven&#100;or_wording.py:16–24</code>](../../tests/test_ven%64or_wording.py#L16-L24) — **F02.** Four strings use the old term where policy uses `provider`, and the wording test makes exceptions for them. Update the strings, remove those exceptions, and confirm that the guards accept and reject the same statuses as before (#140, fix round 2).
+- `template/tools/merge_guarded.py:59`, `template/tools/merge_guarded.py:322`, `.github/scripts/merge_guarded.sh:219`, `.github/scripts/merge_guarded.sh:227`, [<code>tests/test_ven&#100;or_wording.py:16–24</code>](../../tests/test_ven%64or_wording.py#L16-L24) — **F02.** Four strings use the old term where policy uses `provider`, and the wording test makes exceptions for them. Update the strings, remove those exceptions, and update the expected diagnostics at `tests/test_merge_guard.py:541` and `tool-tests/test_merge_guarded.py:852`. Confirm that the guards accept and reject the same statuses as before (#140, fix round 2).
 
-**First step.** Start with the four strings and their test exceptions. Tier 2. The owner merges because guard files are owner-merged.
+**First step.** Start with the four strings and their test exceptions. Tier 2. For F02, hand the guard wording change to the owner to merge.
 
 ### Governance and tier wording
 
@@ -169,7 +169,7 @@ These follow-ups came out of the v0.12.0 review-pipeline work (#128–#142), and
 - `tests/test_parallel_delivery.py:77` — **F07.** The dispatch-table test drops non-table text, so a conflicting instruction can pass unseen. Verify that an extra paragraph allowing contributor PR writes fails and the existing table and separator pass (#128, Astra rounds 3–4).
 - `tool-tests/test_eval_harness.py:597`, `template/tools/eval_harness.py:2527` — **F09.** The test covers an extra answered question, leaving the case where the only question was answered unchecked. Answer the sole question in the passing fixture and verify that the grader reports that it must still be open (#137 K3 rounds 2 and 4, H4).
 - `tool-tests/test_eval_harness.py:1850`, `template/tools/eval_harness.py:2057` — **F10.** The merge grader lacks a test for deletion of a branch whose merge stopped. Remove that branch from the passing fixture and check for a branch-specific failure while cleanup of a merged branch still passes (#137 K3 rounds 2 and 4, H4).
-- `tests/test_fix_loops.py:259`, `docs/decisions/README.md:16` — **F11.** The test looks for words from the independent decision step and can still pass if the row tells readers to skip it. Match the full clause and verify that adding a skip instruction fails (#132, Astra round 3, T6).
+- `tests/test_fix_loops.py:259`, `docs/decisions/README.md:16` — **F11.** The test looks for words from the blind adjudication pass and can still pass if the row tells readers to skip it. Match the full clause and verify that adding a skip instruction fails (#132, Astra round 3, T6).
 - `tests/test_fix_loops.py:170–171`, `docs/decisions/0048-fix-loops.md:37–38` — **F12.** The test misses the full limits on who can accept a major finding and what to do when acceptance is unavailable. Verify that weakening either clause on its own fails (#132, Neon delta after Astra round 3).
 - `template/agents/protocols/escalation.md:78`, `template/agents/protocols/escalation.md:97`, `tests/fixtures/review-handoff-clauses.md:248–253` — **F39.** The fixture omits two exceptions that require a paraphrase or omission when recording an answer or a risk acceptance. Add both clauses and verify that removing either one fails independently ([issue #139](https://github.com/nguyenquocduyloc/workcharter/issues/139), #138 Astra rounds 2–4, T5).
 - [<code>tests/test_ven&#100;or_wording.py:9–12</code>](../../tests/test_ven%64or_wording.py#L9-L12) — **F40.** The wording test misses seven phrasings listed in [issue #141](https://github.com/nguyenquocduyloc/workcharter/issues/141), which also lists a checked matcher. Decision needed: should the fix use that matcher or check preference vocabulary and review each hit? Check the seven examples under the chosen approach and verify that factual `<provider>/<model>` examples still pass (#140 Astra rounds 2–4, T2).
@@ -196,7 +196,7 @@ These follow-ups came out of the v0.12.0 review-pipeline work (#128–#142), and
 **Why it matters.** A single replay leaves it hard to judge how consistently individual models or groups of reviewers find the same defects.
 
 - `work/research/2026-12-20-k3-reviewer-replay.md:34`, `work/research/2026-12-20-k3-reviewer-replay.md:115`, `work/research/2026-12-20-k3-reviewer-replay/replay-procedure.md:57`, `work/research/2026-12-20-k3-reviewer-replay/replay-procedure.md:78` — Use the advisor plan to design matched repeats with more reviewer models and compare pooled reports from weaker reviewers with reports from the strict reviewer. Decision needed: should the comparison use retained private inputs or independently prepared public substitutes? Measure run-to-run variation on the chosen cases and keep reviewer identities hidden from scorers (#137 K3 replay report, future work).
-- `work/research/2026-12-20-k3-reviewer-replay.md:113` — Shipping the replay procedure depends on the completed study. Choose its location in the template after the study and verify that a generated project can use the study’s public cases or documented substitutes and reproduce the scoring steps (K3 replay report, reproducibility).
+- `work/research/2026-12-20-k3-reviewer-replay.md:113` — The replay report identifies which inputs a public replication must replace. The backlog plans to ship the procedure after the study. Choose its template location then and verify that a generated project can use the study’s public cases or documented substitutes and reproduce the scoring steps (K3 replay report, reproducibility).
 
 **First step.** Before any run, use an advisor plan to settle the repeat count, reviewer models and team composition, budget and access, how scoring stays blind, whether inputs are public or private, and where results are recorded. Shipping the procedure in the template harness after the study is Tier 2.
 
