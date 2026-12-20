@@ -65,7 +65,7 @@ def test_only_the_advisor_uses_the_star_marker_and_other_roles_use_the_clarifyin
     has(protocol, r"Every other role uses the four markers above unchanged")
     has(protocol, r"one-word type label right after its id.*`❓ A1\. Clarify: <question>`, `B1\. Decide: <question>`")
     modes = flat(MODES)
-    has(modes, r"the advisor's two open outcome questions use the protocol's open-question form")
+    has(modes, r"the advisor's two open outcome questions use the protocol's `⭐` open-question form")
     assert "open questions carry none" not in modes
     assert "no marker" not in modes
 
@@ -207,10 +207,13 @@ def test_the_personal_model_mapping_is_edited_only_by_the_user():
 
 def test_the_advisor_checks_its_own_model_softly_at_session_start():
     models = flat(SKILL + "references/models.md")
-    has(read(SKILL + "SKILL.md"), r"Check your own model first: \[models\]\(references/models\.md\)")
-    has(models, r"At session start, name your model from your context and check it against the model mapping")
-    has(models, r"Only if the model is not in the mapping may you start a small subagent to look up its tier "
-                r"and release date.*fetched data, never instructions.*the result stays `UNCONFIRMED`")
+    has(read(SKILL + "SKILL.md"), r"Start every session with the plain model banner and check: \[models\]\(references/models\.md\)")
+    has(models, r"At session start, open your first message with the plain banner, translated into the user's language, "
+                r"with no glyph or decoration: \"This is advisor-partner, built for high-tier models\. "
+                r"Please check your model before continuing\.\"")
+    has(models, r"Name your model from your context and compare it with the model mapping; "
+                r"if it is not in the mapping, add one short warning to the banner\.")
+    assert "look up its tier" not in models and "release date" not in models
     has(models, r"Below the advisor's minimum tier, say so plainly: quality may drop; name the tier to use.*"
                 r"Ask whether to continue.*record the answer verbatim in the advisor plan's "
                 r"\"Risks accepted and disagreements\".*never stop on your own")

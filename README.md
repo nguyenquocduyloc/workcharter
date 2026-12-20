@@ -4,6 +4,8 @@ Start a repository where you and your AI agents know who does what. The advisor 
 
 It is a project template that gives one person and their team of AI agents a shared workflow: clear roles for planning, building and reviewing, with work tracking and memory in plain files.
 
+workcharter manages the workflow between you and your agents. It is built from modules and components, so agents load only what is relevant.
+
 [![CI](https://github.com/nguyenquocduyloc/workcharter/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/nguyenquocduyloc/workcharter/actions/workflows/test.yml)
 [![Release](https://img.shields.io/github/v/release/nguyenquocduyloc/workcharter?sort=semver&label=release)](https://github.com/nguyenquocduyloc/workcharter/releases)
 [![License: MIT](https://img.shields.io/github/license/nguyenquocduyloc/workcharter)](LICENSE)

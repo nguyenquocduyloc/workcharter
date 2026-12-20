@@ -1,4 +1,4 @@
-"""Pin the advisor's Confirm controls and the ADR 0052 restatement."""
+"""Pin the advisor's Confirm controls and the ADR 0056 restatement."""
 
 import re
 
@@ -7,8 +7,8 @@ import pytest
 from _text_oracles import assert_affirmative_clause
 from test_advisor_method import ADR_INDEX, MODES, PLAN, ROOT, confirm_section, read
 
-ADR = ROOT / "docs/decisions/0052-advisor-method.md"
-SUPERSEDED = ROOT / "docs/decisions/superseded/0046-advisor-method.md"
+ADR = ROOT / "docs/decisions/0056-advisor-method.md"
+SUPERSEDED = ROOT / "docs/decisions/superseded/0052-advisor-method.md"
 
 
 def test_q_e5_confirm_uses_the_catalog_and_records_lens_choices():
@@ -34,11 +34,6 @@ def test_q_e5_confirm_uses_the_catalog_and_records_lens_choices():
         "| <lens slug> | <accepted risk> | <YYYY-MM-DD> |"
     ) in removals.strip("\n").split("\n\n")
     adr = read(ADR)
-    change_summary = adr.split("## What changed and why\n", 1)[1].split("\n## ", 1)[0]
-    assert_affirmative_clause(change_summary, re.escape(
-        "Confirm uses the [lens catalog's selection rules](../../template/agents/skills/case-breakdown/references/selection.md) "
-        "and records added lens slugs and removal risk acceptances in the advisor plan."
-    ))
     decision = adr.split("## Decision\n", 1)[1].split("\n## ", 1)[0]
     assert_affirmative_clause(decision, re.escape(
         "- **Lens selection at Confirm.** Use the [lens catalog](../../template/agents/skills/case-breakdown/references/selection.md) "
@@ -129,7 +124,7 @@ def test_review_method_keeps_the_original_0046_followup():
         "restated in a follow-up pull request to point to this record."
     ) in review_method.splitlines()
 
-def test_0052_points_to_current_answer_format():
+def test_0056_points_to_current_answer_format():
     adr = read(ADR)
     summary = adr.split("## What changed and why\n", 1)[1].split("\n## ", 1)[0]
     rounds = next(line for line in adr.splitlines() if line.startswith("- **Rounds.**"))
@@ -148,15 +143,15 @@ def test_orchestrator_charter_defines_dispatch_mode():
     assert "dispatch from a confirmed plan, read results, and run the gates" in definition
 
 
-def test_0052_restates_and_indexes_0046():
+def test_0056_restates_and_indexes_0052():
     index = read(ADR_INDEX)
-    assert "| Working with the owner | [0052](0052-advisor-method.md) |" in index
-    assert "| [0046](superseded/0046-advisor-method.md) | Advisor method | [0052](0052-advisor-method.md) |" in index
-    assert not (ROOT / "docs/decisions/0046-advisor-method.md").exists()
+    assert "| Working with the owner | [0056](0056-advisor-method.md) |" in index
+    assert "| [0052](superseded/0052-advisor-method.md) | Advisor method | [0056](0056-advisor-method.md) |" in index
+    assert not (ROOT / "docs/decisions/0052-advisor-method.md").exists()
     _, old_metadata, old_body = read(SUPERSEDED).split("---\n", 2)
     _, metadata, body = read(ADR).split("---\n", 2)
-    assert 'status: superseded\nsuperseded_by: ["0052"]' in old_metadata
-    assert 'supersedes: ["0028", "0029", "0030", "0037", "0045", "0046"]' in metadata
+    assert 'status: superseded\nsuperseded_by: ["0056"]' in old_metadata
+    assert 'supersedes: ["0028", "0029", "0030", "0037", "0045", "0046", "0052"]' in metadata
     assert "## What changed and why\n" in body
     assert "type: decision" in metadata.splitlines()
     assert "status: accepted" in metadata.splitlines()
@@ -169,15 +164,16 @@ def test_0052_restates_and_indexes_0046():
     assert "- Capping lenses or skipping applicable lenses for budget: an unexamined applicable lens misses material cases that cause review rounds." in body.splitlines()
     assert "- Time budgets in the skill text instead of row targets: row targets serve as signals for the work." in body.splitlines()
     assert "the orchestrator slot follows the model floors in the [orchestrator charter](../../template/agents/roles/orchestrator/ROLE.md.jinja)." in body
-    assert (
-        "This record restates ADR 0046 whole under ADR 0031. Confirm now includes the parallelism level. "
-        "The orchestrator model floor follows the charter's two modes, and ADR 0047 settled the previously deferred builder case wiring."
-    ) in body.splitlines()
+    assert "This record restates ADR 0052 whole under ADR 0031." in body
+    assert "no tier or release-date lookup" in body
     assert "The orchestrator charter's dispatch mode uses a minimum of `medium`. Orchestrate mode uses `medium-high` or above." in body
     assert "Ask the parallelism level at Confirm, including whether to run parallel per-lens reviews." in body
-    for unchanged in ("Outcome questions", "The advisor plan", "Second opinion", "Vendor rule"):
+    old_linked = (old_body
+                  .replace("](../0055-asking-and-authority.md)", "](0055-asking-and-authority.md)")
+                  .replace("](../0053-review-method.md)", "](0053-review-method.md)"))
+    for unchanged in ("Rounds", "The advisor plan", "Version rule", "Evaluation Lens", "Vendor rule", "No delegated mode", "The Lens copy"):
         pattern = rf"^- \*\*{unchanged}\.\*\* .*"
-        assert re.search(pattern, body, re.M).group(0) == re.search(pattern, old_body, re.M).group(0)
+        assert re.search(pattern, body, re.M).group(0) == re.search(pattern, old_linked, re.M).group(0)
 
 
 def test_q_i1_confirm_asks_budget_and_shows_fixed_thread_cap():
@@ -192,10 +188,7 @@ def test_q_i1_confirm_asks_budget_and_shows_fixed_thread_cap():
     assert "- PR round budget: <confirmed value or fix-loop default>" in implementation.splitlines()
     assert "- Per-thread cap: <fixed value from the fix-loop rule>" in implementation.splitlines()
     adr = read(ADR)
-    assert (
-        "Confirm now presents the fix-loop limits. "
-        "The existing precedence leaves the per-thread cap fixed when the owner sets the PR round budget."
-    ) in adr.splitlines()
+    assert "only the PR round budget can change at Confirm" in adr
     assert (
         "- **Fix-loop limits at Confirm.** In Implementation, ask the owner to set the PR round budget beside quality and deadline. "
         "Take both values from the [fix-loop rule](../../template/agents/skills/orchestrate-work/references/briefs.md#fix-loop), "

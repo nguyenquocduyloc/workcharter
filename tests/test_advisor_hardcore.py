@@ -275,8 +275,24 @@ def check_no_extreme_left(skill: str, modes: str, reference: str, plan: str) -> 
         assert not re.search(r"\bextreme\b", text, re.I), f"`extreme` left in {name}"
 
 
+RESERVED_ID_PHRASES = (
+    "reserved ids `O1` (purpose) and `O2` (picture)",
+    "the user answers `O1: <text>`",
+    "in Explain, `O1` then `O2`, before the Explain phase",
+)
+RESERVED_ID_SPAN = re.compile(r"`O[12](?:: <text>)?`")
+
+
 def check_no_tool_vendor_or_model_names(text: str, name: str = "text") -> None:
-    """Fail if any vendor or model token appears as a case-insensitive whole word."""
+    """Fail if any vendor or model token appears as a case-insensitive whole word.
+
+    `O1` is a model token; `O2` is not in the token list. The advisor's reserved question ids
+    may appear only in the three exact phrases in references/modes.md, so those phrases, once
+    each, are the only exemption: a bare, inline or embedded O1 anywhere else still fails.
+    """
+    if name == "references/modes.md":
+        for phrase in RESERVED_ID_PHRASES:
+            text = text.replace(phrase, RESERVED_ID_SPAN.sub("", phrase), 1)
     for token in TOOL_TOKENS:
         assert not re.search(rf"\b{re.escape(token)}\b", text, re.I), (name, token)
 
@@ -333,6 +349,24 @@ def test_vendor_check_rejects_negative_fixtures():
         with pytest.raises(AssertionError):
             check_no_tool_vendor_or_model_names(f"Use {token.upper()} here.", token)
     check_no_tool_vendor_or_model_names("metadata:\n  invocation: user\nCheck: `<command>`.\n", "safe-words")
+
+
+def test_vendor_check_exempts_only_the_modes_reserved_id_phrases():
+    modes = read("references/modes.md")
+    for phrase in RESERVED_ID_PHRASES:
+        assert phrase in modes, phrase
+    check_no_tool_vendor_or_model_names(modes, "references/modes.md")
+    for bad in (
+        "Use O1 as the builder model.",
+        "Use `O1` as the builder model.",
+        "model: `O1`",
+        "`model:\nO1`",
+        "`O1` then `O1`",
+    ):
+        with pytest.raises(AssertionError):
+            check_no_tool_vendor_or_model_names(modes + "\n" + bad, "references/modes.md")
+    with pytest.raises(AssertionError):
+        check_no_tool_vendor_or_model_names(RESERVED_ID_PHRASES[0], "SKILL.md")
 
 
 def test_no_attributed_owner_quotes_or_non_latin_in_touched_files():
