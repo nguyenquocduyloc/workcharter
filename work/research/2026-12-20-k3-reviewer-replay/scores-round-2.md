@@ -3,7 +3,7 @@ title: "K3 reviewer replay Round 2 scores"
 type: research
 status: active
 date: 2026-12-20
-summary: Reconciled per-case scores for Round 2 (google gemini-4-neon, method b32309c, original round briefs): 9/28 blockers (+5 low), 3/12 majors (+2 low).
+summary: "Reconciled per-case scores for Round 2 (google gemini-4-neon, method b32309c, original round briefs): 9/28 blockers (+5 low), 3/12 majors (+2 low)."
 ---
 # K3 Reviewer Replay — Round 2 Scores
 

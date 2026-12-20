@@ -22,7 +22,7 @@ This key was constructed on 2026-12-18 from private build and review logs of six
 
 | Case | PR | Head SHA | Base SHA | Changed lines / files | Source round | Blockers | Majors | Minors | Defect classes |
 |---|---|---|---|---:|---|---:|---:|---:|---|
-| H1 | #105 | `d61166a` | `0e15dd1` (ancestor merge-base; key also noted `952f053`) | 201 / 31 (or 460 / 36 vs `952f053`) | `gpt-6.2-astra` r1 | 6 (+3 `SCOPE`) | 0 | 0 | Cross-file rule contradictions, rule gaps |
+| H1 | #105 | `d61166a` | `0e15dd1` (merge base of `952f053` and `d61166a`) | 201 / 31 (or 460 / 36 vs `952f053`) | `gpt-6.2-astra` r1 | 6 (+3 `SCOPE`) | 0 | 0 | Cross-file rule contradictions, rule gaps |
 | H2 | #114 | `e136a66` | `a9f00a8` | 342 / 5 | `gpt-6.2-astra` r1 | 3 | 1 | 0 | Surviving test mutations, cross-file contradiction |
 | H3 | #113 | `0fbe80c` | `1364458` | 330 / 7 | `gpt-6.2-astra` r1 | 7 | 2 | 3 | Source accuracy in research notes, ADR promotion rule |
 | H4 | #103 | `ea456b4` | `8708b80` | 494 / 8 | `gpt-6.2-astra` r1 | 4 | 0 | 1 | Symlink following, grader matcher loopholes, bytecode, tree-compare |
@@ -36,7 +36,7 @@ This key was constructed on 2026-12-18 from private build and review logs of six
 ## H1: PR #105 at `d61166a`
 
 - **Head:** `d61166a4539304cf6b7bfbb393e33b685b72fe87` (committed 2026-12-11)
-- **Base:** `0e15dd18e6e57f0c78966306aa015e0bfc259995` (newest `origin/main` ancestor merge-base, 201 changed lines / 31 files; note the original key listed `952f0532ab8650d1c36e1f71722033d163005059`, which is not an ancestor of `d61166a` and produces 460 changed lines / 36 files)
+- **Base:** `0e15dd18e6e57f0c78966306aa015e0bfc259995` (merge base of `952f053` and `d61166a`, used in Rounds 1–3, 201 changed lines / 31 files. Round 4 compared against `952f0532ab8650d1c36e1f71722033d163005059`, a non-ancestor, giving 460 changed lines / 36 files)
 - **Source round:** `openai gpt-6.2-astra` round 1 (table titled "Blocking findings" without per-row grades; all 6 counted as blockers).
 
 | ID | Severity | Location (`file:line` at head) | Description | Source round |
@@ -126,7 +126,7 @@ This key was constructed on 2026-12-18 from private build and review logs of six
 
 ## H6: PR #112 at `4a7b043`
 
-- **Head:** `4a7b043ebc13a3f76856ba592c07680e68b4ea0bd` (committed 2026-12-11)
+- **Head:** `4a7b043ebc13a3f7856ba592c07680e68b4ea0bd` (committed 2026-12-11)
 - **Base:** `136445853f5573f7619644a770aefd54011363bb` (merge of #111; 887 changed lines / 16 files)
 - **Source round:** `openai gpt-6.2-astra` round 1 of 4.
 

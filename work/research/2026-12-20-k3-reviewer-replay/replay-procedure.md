@@ -1,3 +1,10 @@
+---
+title: "K3 replay procedure"
+type: research
+status: active
+date: 2026-12-20
+summary: "Instructions for rebuilding historical and corrected replay cases."
+---
 # Rebuilding the K3 replay cases
 
 Use a local clone of workcharter with the commits in the [answer key](answer-key.md) and [method table](run-metadata.md). The original environment versions were not recorded. Record Git, OS, harness, and model versions for a new run.

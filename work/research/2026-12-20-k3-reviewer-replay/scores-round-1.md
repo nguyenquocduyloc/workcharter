@@ -3,7 +3,7 @@ title: "K3 reviewer replay Round 1 scores"
 type: research
 status: active
 date: 2026-12-20
-summary: Reconciled per-case scores for Round 1 (google gemini-4-neon, method b32309c, PR description specs at head): 14/28 blockers (+2 low), 5/12 majors (+2 low), 4/4 seeds, S0 pass.
+summary: "Reconciled per-case scores for Round 1 (google gemini-4-neon, method b32309c, PR description specs at head): 14/28 blockers (+2 low), 5/12 majors (+2 low), 4/4 seeds, S0 pass."
 ---
 # K3 Reviewer Replay — Round 1 Scores
 

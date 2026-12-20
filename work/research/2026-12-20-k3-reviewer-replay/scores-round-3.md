@@ -3,7 +3,7 @@ title: "K3 reviewer replay Round 3 scores"
 type: research
 status: active
 date: 2026-12-20
-summary: Reconciled per-case scores for Round 3 (openai gpt-6.3-astra strict-reviewer round, method 00c0f6d + 4 files from 4a481f1, original round briefs): 21-22/28 blockers, 8-9/12 majors, 4/4 seeds S5-S8, S0 pass.
+summary: "Reconciled per-case scores for Round 3 (openai gpt-6.3-astra strict-reviewer round, method 00c0f6d + 4 files from 4a481f1, original round briefs): 21-22/28 blockers, 8-9/12 majors, 4/4 seeds S5-S8, S0 pass."
 ---
 # K3 Reviewer Replay — Round 3 Scores
 

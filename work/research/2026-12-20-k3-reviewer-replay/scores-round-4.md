@@ -3,7 +3,7 @@ title: "K3 reviewer replay Round 4 scores"
 type: research
 status: active
 date: 2026-12-20
-summary: Reconciled per-case scores for Round 4 (google gemini-4-neon, method 03629b1, setup fixes for H3 and H6): 11/28 blockers (+1 low), 4/12 majors (+3 low), 4/4 seeds S5-S8, S0 pass.
+summary: "Reconciled per-case scores for Round 4 (google gemini-4-neon, method 03629b1, setup fixes for H3 and H6): 11/28 blockers (+1 low), 4/12 majors (+3 low), 4/4 seeds S5-S8, S0 pass."
 ---
 # K3 Reviewer Replay — Round 4 Scores
 

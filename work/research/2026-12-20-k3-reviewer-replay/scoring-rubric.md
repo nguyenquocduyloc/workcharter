@@ -1,3 +1,10 @@
+---
+title: "K3 scoring rubric"
+type: research
+status: active
+date: 2026-12-20
+summary: "Matching rules, partial credit, and evidence sensitivity for the K3 replay."
+---
 # K3 scoring rubric
 
 This is the common rubric derived from the scorer briefs. Give scorers the case IDs, specs, reviewer reports stripped of reviewer identity, and the applicable key. Keep scorer judgments independent until reconciliation. Match against the replay's reported evidence. Use source inspection separately to verify extras where possible.

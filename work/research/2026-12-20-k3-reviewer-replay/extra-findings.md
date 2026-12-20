@@ -1,3 +1,10 @@
+---
+title: "K3 extra findings checked against main"
+type: research
+status: active
+date: 2026-12-20
+summary: "Source checks and dispositions for replay findings outside the key."
+---
 # Extra findings checked against main
 
 The scorer reports are the inventory. Grouped rows combine duplicates across rounds. The checks below use source and history at `origin/main` snapshot `8fc970f`. No historical probe was rerun. Finding numbers refer to the replay reports, whose retention is described by the [manifest](raw-outputs-manifest.md). Results apply to the inspected revision and scope.
