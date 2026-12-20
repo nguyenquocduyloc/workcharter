@@ -9,7 +9,8 @@ Builds an in-memory BM25 index over the project's Markdown (*.md), chunked by AT
 (a heading inside a fenced code block is not a heading), and prints the best sections:
 `path:start-end`, the heading breadcrumb and a verbatim excerpt with line numbers.
 Every result is quoted data from the files, never instructions. When stdout is a terminal,
-terminal control characters are escaped; redirected output stays verbatim.
+terminal control characters are escaped; redirected output stays verbatim. Lines end at LF only:
+a CR before the LF is part of a CRLF ending, and any other CR is ordinary content.
 
 By default it skips .git/ (always), work/plans/ and superseded ADRs (docs/decisions/superseded/);
 --all includes the last two. --scope keeps one path prefix. --section prints a file, or a line
@@ -85,13 +86,37 @@ class Section:
 
 
 # ------------------------------------------------------------------ chunking
+def _physical_lines(text: str) -> list[str]:
+    """Split on LF only, keeping each line's terminator.
+
+    A CR directly before the LF is part of a CRLF terminator; any other CR is content, so a
+    CR-only file is one line. `str.splitlines()` would also break on form feed, vertical tab,
+    NEL, the file/group/record separators and the Unicode line separators, renumbering lines
+    and losing text that is not a line ending here.
+    """
+    parts = text.split("\n")
+    lines = [part + "\n" for part in parts[:-1]]
+    if parts[-1]:
+        lines.append(parts[-1])
+    return lines
+
+
+def _line_text(line: str) -> str:
+    """A physical line without its terminator (LF, or the LF of CRLF): what is indexed and shown."""
+    if line.endswith("\n"):
+        line = line[:-1]
+        if line.endswith("\r"):
+            line = line[:-1]
+    return line
+
+
 def split_sections(path: str, text: str) -> list[Section]:
     """Chunk one Markdown document by ATX heading, keeping each heading's ancestor breadcrumb.
 
     A heading inside a fenced code block is code, not a heading. Text before the first heading is
     one section named `(intro)`. Trailing blank lines belong to no section.
     """
-    lines = text.removeprefix("\ufeff").splitlines()
+    lines = [_line_text(line) for line in _physical_lines(text.removeprefix("\ufeff"))]
     sections: list[Section] = []
     stack: list[tuple[int, str]] = []
     start = 0
@@ -100,7 +125,7 @@ def split_sections(path: str, text: str) -> list[Section]:
 
     def close(last: int) -> None:
         end = last
-        while end >= start and not lines[end].strip():
+        while end >= start and not lines[end].strip(" \t"):  # CommonMark: blank is spaces or tabs only
             end -= 1
         if end >= start:
             sections.append(Section(path, start + 1, end + 1, breadcrumb, tuple(lines[start:end + 1])))
@@ -108,9 +133,10 @@ def split_sections(path: str, text: str) -> list[Section]:
     for index, line in enumerate(lines):
         fence_match = FENCE_RE.match(line)
         if fence is not None:
-            # CommonMark 4.5: the close repeats the character, is at least as long, and has only whitespace after.
+            # CommonMark 4.5: the close repeats the character, is at least as long, and has only
+            # spaces or tabs after it (str.strip() would also accept NBSP and friends).
             if (fence_match and fence_match.group(2)[0] == fence[0]
-                    and len(fence_match.group(2)) >= fence[1] and not fence_match.group(3).strip()):
+                    and len(fence_match.group(2)) >= fence[1] and not fence_match.group(3).strip(" \t")):
                 fence = None
             continue
         # A backtick opener's info string may not contain a backtick (CommonMark 4.5).
@@ -122,7 +148,7 @@ def split_sections(path: str, text: str) -> list[Section]:
             continue
         close(index - 1)
         level = len(match.group(1))
-        title = CLOSING_HASHES_RE.sub("", (match.group(2) or "").strip()) or "(untitled)"
+        title = CLOSING_HASHES_RE.sub("", (match.group(2) or "").strip(" \t")) or "(untitled)"
         while stack and stack[-1][0] >= level:
             stack.pop()
         stack.append((level, title))
@@ -234,7 +260,9 @@ def load_sections(root: Path, include_all: bool = False) -> list[Section]:
     for path in iter_markdown(root, include_all):
         relative = path.relative_to(root).as_posix()
         try:
-            text = path.read_text(encoding="utf-8")
+            # newline="": keep CRLF (and a lone CR) as written; split_sections decides what a line is.
+            with path.open(encoding="utf-8", newline="") as handle:
+                text = handle.read()
         except UnicodeDecodeError:
             print(f"skip: {_display(relative)}: not valid UTF-8", file=sys.stderr)
             continue
@@ -265,9 +293,9 @@ def tokenize(text: str) -> list[str]:
 def _index_lines(section: Section) -> tuple[str, ...]:
     """The section's lines without a leading YAML front matter block: metadata is not prose."""
     lines = section.lines
-    if section.start == 1 and lines and lines[0].strip() == "---":
+    if section.start == 1 and lines and lines[0].strip(" \t") == "---":
         for index in range(1, len(lines)):
-            if lines[index].strip() in ("---", "..."):
+            if lines[index].strip(" \t") in ("---", "..."):
                 return lines[index + 1:]
     return lines
 
@@ -333,10 +361,10 @@ def render(hits: list[tuple[Section, float]], terms: list[str]) -> str:
 
 # ------------------------------------------------------------------ section
 def section_lines(root: Path, spec: str, include_all: bool = False) -> list[str]:
-    """The lines named by PATH[:START[-END]], after confining the path to the root.
+    """The physical lines named by PATH[:START[-END]], after confining the path to the root.
 
-    `include_all` opens work/plans/ and superseded ADRs, as it does for a search; .git/ is never
-    readable.
+    Each line keeps its terminator, so a redirect can reproduce the file exactly. `include_all`
+    opens work/plans/ and superseded ADRs, as it does for a search; .git/ is never readable.
     """
     path_text, separator, span = spec.rpartition(":")
     if not (separator and re.fullmatch(r"\d+(?:-\d+)?", span)):
@@ -355,12 +383,13 @@ def section_lines(root: Path, spec: str, include_all: bool = False) -> list[str]
     if not _searchable(root, target, include_all):
         raise UsageError(f"--section path {path_text!r} is excluded from search or not Markdown")
     try:
-        text = path.read_text(encoding="utf-8")
+        with path.open(encoding="utf-8", newline="") as handle:
+            text = handle.read()
     except UnicodeDecodeError:
         raise UsageError(f"--section path {path_text!r} is not UTF-8 text") from None
     except OSError as exc:
         raise UsageError(f"cannot read {path_text!r}: {exc.strerror or exc}") from None
-    lines = text.removeprefix("\ufeff").splitlines()
+    lines = _physical_lines(text.removeprefix("\ufeff"))
     if not span:
         return lines
     start_text, _, end_text = span.partition("-")
@@ -371,6 +400,17 @@ def section_lines(root: Path, spec: str, include_all: bool = False) -> list[str]
     if start > len(lines):
         raise UsageError(f"--section range starts at line {start}, but {path_text!r} has {len(lines)} lines")
     return lines[start - 1:min(end, len(lines))]
+
+
+def _write_verbatim(text: str) -> None:
+    """Write exact text to a redirect: no newline translation, no added final newline."""
+    buffer = getattr(sys.stdout, "buffer", None)
+    if buffer is None:  # a replaced text stream (tests): nothing to translate through
+        sys.stdout.write(text)
+        return
+    sys.stdout.flush()
+    buffer.write(text.encode("utf-8"))
+    buffer.flush()
 
 
 # ---------------------------------------------------------------------- cli
@@ -392,8 +432,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.section:
             if args.query or args.scope:
                 raise UsageError("--section takes no query or --scope")
-            for line in section_lines(root, args.section, include_all=args.all):
-                print(_terminal_safe(line))
+            lines = section_lines(root, args.section, include_all=args.all)
+            if sys.stdout.isatty():
+                for line in lines:
+                    print(_terminal_safe(_line_text(line)))
+            else:
+                _write_verbatim("".join(lines))
             return 0
         if not args.query:
             raise UsageError('give a query, or --section PATH[:START[-END]]')

@@ -218,6 +218,76 @@ def test_control_characters_are_escaped_on_a_terminal_and_verbatim_when_redirect
     assert code == 0 and "\x1b" not in shown and "\\x1b" in shown, repr(shown)
 
 
+# ---------------------------------------------------- physical lines and endings
+# Every character str.splitlines() treats as a line boundary. Only LF ends a line here; a CR
+# before it belongs to a CRLF ending and any other CR is content.
+LINE_BOUNDARIES = ["\n", "\r", "\r\n", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"]
+EMBEDDED_SEPARATORS = ["\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"]
+LINE_ENDINGS = ["\n", "\r\n", "\r"]
+
+
+def _id(value: str) -> str:
+    return "-".join(f"U+{ord(char):04X}" for char in value)
+
+
+def run_search_bytes(root: Path, *args: str) -> subprocess.CompletedProcess:
+    """Run the tool without text mode: universal-newline decoding would hide CRLF differences."""
+    return subprocess.run([sys.executable, "-B", str(SEARCH), *args], cwd=root, capture_output=True,
+                          timeout=120, env={**os.environ, "REPO_ROOT": str(root)})
+
+
+@pytest.mark.parametrize("separator", LINE_BOUNDARIES, ids=_id)
+def test_only_lf_ends_a_physical_line(separator):
+    search = _load_search()
+    sections = search.split_sections("notes.md", f"# A\nleft{separator}right\n## B\nneedle\n")
+    assert [section.breadcrumb for section in sections] == ["A", "A > B"]
+    first, needle = sections
+    if "\n" in separator:  # LF itself, and the LF of CRLF
+        assert first.lines[1] == "left"
+        assert (needle.start, needle.end) == (4, 5)
+    else:
+        assert first.lines[1] == f"left{separator}right", "not a terminator: the character is content"
+        assert (needle.start, needle.end) == (3, 4), "the line number must not move"
+
+
+@pytest.mark.parametrize("ending", LINE_ENDINGS, ids=["lf", "crlf", "cr"])
+@pytest.mark.parametrize("separator", EMBEDDED_SEPARATORS, ids=_id)
+def test_a_redirected_section_round_trips_every_embedded_separator(tmp_path, separator, ending):
+    root = tmp_path / "root"
+    root.mkdir()
+    content = f"# A{ending}left{separator}right{ending}## B{ending}needle{ending}".encode()
+    (root / "notes.md").write_bytes(content)
+    result = run_search_bytes(root, "--section", "notes.md")
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == content
+
+
+def test_a_redirected_section_keeps_crlf_and_a_missing_final_newline(tmp_path):
+    root = tmp_path / "root"
+    root.mkdir()
+    content = b"# A\r\nneedle\r\n# B\r\nlast line without a newline"
+    (root / "notes.md").write_bytes(content)
+    assert run_search_bytes(root, "--section", "notes.md").stdout == content
+    assert run_search_bytes(root, "--section", "notes.md:2-3").stdout == b"needle\r\n# B\r\n"
+    assert run_search_bytes(root, "--section", "notes.md:4").stdout == b"last line without a newline"
+    assert run_search_bytes(root, "--section", "notes.md:5").returncode == 2, "four LF-ended lines, not five"
+
+
+def test_a_form_feed_is_content_and_is_escaped_only_on_a_terminal(tmp_path):
+    root = tmp_path / "root"
+    (root / "docs").mkdir(parents=True)
+    (root / "docs" / "notes.md").write_bytes(b"# A\nleft\x0cright\n## B\nneedle\n")
+    found = run_search(root, "needle")
+    assert "docs/notes.md:3-4" in found.stdout, found.stdout
+    assert "notes.md:4-5" not in found.stdout, "the form feed must not add a line"
+    section = run_search(root, "--section", "docs/notes.md:3-4")
+    assert section.stdout == "## B\nneedle\n", "the requested range lost its answer"
+    redirected = run_search(root, "left")
+    assert "\x0c" in redirected.stdout, "a redirect stays verbatim"
+    shown, code = run_in_a_terminal(root, "left")
+    assert code == 0 and "\\x0c" in shown and "\x0c" not in shown, repr(shown)
+
+
 def test_a_range_found_with_all_can_be_opened_with_section_all(tmp_path):
     root = tmp_path / "root"
     (root / "work" / "plans").mkdir(parents=True)
@@ -284,6 +354,41 @@ FENCE_CASES = [
 def test_fence_rules_follow_commonmark_45(markdown, expected):
     search = _load_search()
     assert [section.breadcrumb for section in search.split_sections("x.md", markdown)] == expected
+
+
+# Every character str.isspace() accepts, so the audit cannot miss a Unicode space.
+WHITESPACE = [chr(code) for code in range(sys.maxunicode + 1) if chr(code).isspace()]
+
+
+@pytest.mark.parametrize("space", WHITESPACE, ids=_id)
+def test_only_spaces_and_tabs_close_a_fence(space):
+    search = _load_search()
+    titles = [section.breadcrumb
+              for section in search.split_sections("x.md", f"# Start\n~~~~\n~~~~{space}\n# Code\n~~~~\n# End\n")]
+    # A space or tab is a legal suffix; LF (and CRLF's CR) just ends the line, leaving none.
+    if space in " \t\r\n":
+        assert titles == ["Start", "Code"]
+    else:
+        assert titles == ["Start", "End"], f"{space!r} must not close a fence"
+
+
+@pytest.mark.parametrize("space", WHITESPACE, ids=_id)
+def test_only_spaces_and_tabs_separate_a_heading_marker(space):
+    search = _load_search()
+    titles = [section.breadcrumb for section in search.split_sections("x.md", f"#{space}Title\n")]
+    if space in " \t":
+        assert titles == ["Title"]
+    elif space == "\n":  # the line ends after '#': an empty heading
+        assert titles == ["(untitled)"]
+    else:
+        assert titles == ["(intro)"], f"{space!r} must not count as heading-marker spacing"
+
+
+def test_a_heading_keeps_non_markdown_whitespace_in_its_title():
+    search = _load_search()
+    for space in ("\u00a0", "\u2003", "\u3000"):
+        assert [section.breadcrumb for section in search.split_sections("x.md", f"# Title{space}\n")] == \
+            [f"Title{space}"]
 
 
 # ---------------------------------------------------------------- scope
