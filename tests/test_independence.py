@@ -189,7 +189,7 @@ SKILL = AGENTS + "skills/orchestrate-work/SKILL.md"
 TIERS = AGENTS + "skills/orchestrate-work/references/review-tiers.md"
 MODEL_FILES = (AGENTS + "models.md", AGENTS + "skills/advisor-partner/references/models.md")
 ROLES_ADR = "docs/decisions/0051-roles.md"
-GOVERNANCE_ADR = "docs/decisions/0050-merge-gate-and-governance.md"
+GOVERNANCE_ADR = "docs/decisions/0054-merge-gate-and-governance.md"
 FRESH_SESSION = "fresh session (a new session with no memory of the build)"
 DEPENDENCY_RULE = (
     "Branch a dependent pull request from `main` only after the pull request it depends on has merged (no stacking)."

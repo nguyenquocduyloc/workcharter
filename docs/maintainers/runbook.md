@@ -123,7 +123,7 @@ Each of these found a real defect in an earlier PR.
 - **Charter text has exceptions:** re-read `never`, `done_when` and `escalate_when` against the steps.
 
 ## Merge
-Follow [ADR 0050](../decisions/0050-merge-gate-and-governance.md). A merge needs a successful
+Follow [ADR 0054](../decisions/0054-merge-gate-and-governance.md). A merge needs a successful
 `ci-gate` and a successful `agent-review` commit status on the exact head; required approvals are zero.
 Only a head branch in this repository is eligible.
 

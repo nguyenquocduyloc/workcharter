@@ -10,11 +10,11 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
 
 ## Standing rules
 
-- **Access.** [ADR 0050](../decisions/0050-merge-gate-and-governance.md)
+- **Access.** [ADR 0054](../decisions/0054-merge-gate-and-governance.md)
   describes the single owner account and shared agent credentials. [CODEOWNERS](../../.github/CODEOWNERS)
   names the owner account. The owner keeps the ruleset, repository settings and every irreversible
   action; agents do not approve and do not change settings.
-- **Main and security.** [ADR 0050](../decisions/0050-merge-gate-and-governance.md)
+- **Main and security.** [ADR 0054](../decisions/0054-merge-gate-and-governance.md)
   records merge commits, pinned workflows and private reporting.
   [ADR 0017](../decisions/superseded/0017-agent-review-replaces-owner-approval.md) replaced the
   owner-approval and Code Owner review requirements of
@@ -54,7 +54,7 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   git configuration planted in the sandbox repository. The agent under test already runs commands on
   the same machine, so a grader is not a security boundary, and fooling it gains that agent nothing.
   A reviewer ranks an evasion-only finding minor, never blocking, and does not file it as follow-up work.
-- **Merging.** [ADR 0050](../decisions/0050-merge-gate-and-governance.md) governs. An
+- **Merging.** [ADR 0054](../decisions/0054-merge-gate-and-governance.md) governs. An
   agent merges only through `.github/scripts/merge_guarded.sh`. The guard checks the open PR, the
   same-repository head, base `main`, the reviewed head and file list, `ci-gate`, `agent-review`,
   every check run and `mergeable_state`; it pins the merge to the head and writes
@@ -85,7 +85,7 @@ researcher and security roles went, and the admission test, which stays in force
 independent review. [ADR 0018](../decisions/superseded/0018-fold-the-harness-into-four-roles.md)
 superseded the eight-role roster of
 [ADR 0006](../decisions/superseded/0006-keep-the-role-roster-and-admission-test.md).
-[ADR 0050](../decisions/0050-merge-gate-and-governance.md) governs the review-tier tool.
+[ADR 0054](../decisions/0054-merge-gate-and-governance.md) governs the review-tier tool.
 [ADR 0033](../decisions/0033-agent-harness.md) governs the flat skill library and checked lists,
 and separates charter routing from skill method.
 
