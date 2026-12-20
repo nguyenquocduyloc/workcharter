@@ -631,7 +631,7 @@ def test_owner_lens_removal_rules_and_brief_wiring():
 ])
 def test_review_tier_sibling_links_work_in_a_standalone_install(tmp_path, target, folder):
     subprocess.run(
-        [sys.executable, str(ROOT / "template/tools/install_skills.py"), "--root", str(ROOT / "template"),
+        [sys.executable, "-B", str(ROOT / "template/tools/install_skills.py"), "--root", str(ROOT / "template"),
          "--project", str(tmp_path), "--target", target, "--all"],
         check=True, capture_output=True, text=True,
     )
