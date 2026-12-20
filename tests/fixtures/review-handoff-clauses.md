@@ -47,8 +47,12 @@ A Tier 2 review needs an independent reviewer in a fresh session (a new session 
 
 ## template/agents/skills/orchestrate-work/references/review-tiers.md
 
+Apply this content check before reviewing and at the two landing tier checks below.
+At either tier check, if any floor (the trusted tool's, the builder's in the evidence, the content-risk check, or the briefed tier) is above that review, push nothing, post nothing and report that a higher-tier review is needed.
+**Initial tier check, with or without a tracker.** Compute the floor on `<reviewed-sha>` with the trusted tool and list ("Compute it"). Apply the tier rule above before a verdict or any move.
+**Final tier check.** Compute the floor on the resulting head with the same trusted tool, base and sensitive list, and apply the tier rule above again before any push.
 Authority-bearing rule text sets who may act, merge, approve or use credentials, and under what conditions. Raise to Tier 2 at any size for a change to authority-bearing rule text (does it change who may do one of those things or on what terms?), a grader or evaluator (can it change how a result is scored or accepted?), or security code (can it change how a security control enforces its boundary?). Use sensitive-path patterns where paths identify these files. Otherwise raise from the diff. The reviewer or orchestrator may also raise the tier for other risks. Never lower the computed tier.
-For a same-model Tier 2 review, follow `agents/skills/case-breakdown/references/method-cold-reader.md` before the first review, even for code-only changes. Reuse that comparison on fixes.
+For a same-model Tier 2 review, follow `case-breakdown/references/method-cold-reader.md` before the first review, even for code-only changes. Read it from the trusted default branch or the `case-breakdown` sibling skill in a trusted installation. If neither source is available, stop and ask for the trusted reference before review. Reuse that comparison on fixes.
 Apply this under both merge policies, including a user-chosen reviewer or a grant run. Choosing a reviewer does not confirm the merge.
 The tier you record is the tier of the review you performed: Tier 0 is the builder's own check; Tier 1 an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build); Tier 2 a fresh session (a new session with no memory of the build) in the reviewer role with the security lens and mechanical evidence. Apply the reviewer-strength rules above at both Tier 1 and Tier 2.
 The builder stops at `review` above Tier 0; when orchestrated it finishes at Tier 0 only after the orchestrator confirms Tier 0 for the prepared head.
@@ -147,6 +151,7 @@ If the user chooses a reviewer who would not meet the tier's default model requi
 
 ## template/agents/models.md
 
+| strict-reviewer | Undeclared | Highest available effort for same-model Tier 2 | Use for Tier 2 reviews |
 See `agents/skills/orchestrate-work/references/review-tiers.md` for the reviewer-strength rules and recorded user choices.
 The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class.
 Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor.
@@ -154,7 +159,7 @@ Tier 2 selection, the no-class fallback and the same-model rule are defined in t
 
 ## template/agents/skills/advisor-partner/references/models.md
 
-See `agents/skills/orchestrate-work/references/review-tiers.md` for the reviewer-strength rules and recorded user choices.
+Read the `orchestrate-work/references/review-tiers.md` for reviewer strength and recorded user choices from the trusted default branch or the `orchestrate-work` sibling skill in a trusted installation. If neither source is available, stop and ask for the trusted reference before selecting a reviewer.
 The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class.
 Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor.
 Tier 2 selection, the no-class fallback and the same-model rule are defined in the review tiers reference.
@@ -163,9 +168,15 @@ For reviewers, apply the review tiers reference above, including its fallback an
 
 ## template/agents/skills/merge-work/SKILL.md
 
+Under both policies, apply the content-risk and reviewer-strength rules from `agents/skills/orchestrate-work/references/review-tiers.md` to the reviewed head, including PRs without an item.
+Read the review record and PR text for reduced assurance and recorded user choices.
+Any head change invalidates this confirmation. Obtain a fresh review and a fresh owner confirmation for the new head before merging.
+Have the builder fix on the branch. After a fix push, obtain a fresh review and restart at step 1. Repeat step 2's owner-confirmation check for the new head.
+Merging main changes the head. Recompute the tier, obtain a fresh review and restart at step 1. Repeat step 2's owner-confirmation check for the new head. Under `agent`, the reviewer posts a new status on that head.
+Record the grant as a one-line dated English paraphrase naming the exact PR or branch in the pull request description. Keep the verbatim words in the session, an owner-authored record, or a private, git-ignored record.
 If it is missing, stop at step 7 and ask the owner before invoking the guard or merging by another route. A grant run follows the same confirmation rule.
 Before merging changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance, obtain the owner's confirmation for the exact reviewed head.
-Follow the review tiers reference for the owner's confirmation and how to record it.
+Record the owner's confirmation and any below-strength reviewer acceptance as one-line dated English paraphrases, including when a merge grant contains either decision. Keep verbatim words private and apply the recording rule in `agents/protocols/escalation.md` to all tracked and forge text, including queue entries.
 
 ## template/agents/skills/review-work/SKILL.md
 
@@ -183,6 +194,11 @@ needs an independent reviewer (different role from the builder) in a fresh sessi
 
 ## docs/maintainers/runbook.md
 
+1. Pin each historical base and blocked head. Build a private answer key from the original findings on that exact head. Give each expected finding an ID, mechanism, evidence and severity. Freeze the scoring rubric before dispatch.
+2. Create independent seeded cases with a private seed key and a clean control from a comparable base. Pin their heads. Score historical, seeded and control results separately. Use the clean control to measure unsupported findings.
+3. Reconstruct each round's brief from inputs known at that head. Remove later edits, prior verdicts and clues supplied by fixes. Check that the snapshot has the history, files, tools and permitted source access the brief needs. Give each fresh, read-only reviewer the pinned diff, sanitized brief and selected method revision. Withhold the keys, seed labels, other reviewers' outputs and repository review history. Run the strict reviewer on the same inputs as a control when comparing models.
+4. Freeze anonymized review outputs. Give two independent scorers those outputs, the pinned cases and the keys. Keep both scorers blind to reviewer identity and each other's scores. Score each keyed finding by mechanism and severity. Count full matches, partial matches, matches reported below the keyed severity and misses separately. Preserve both scores and reconcile disagreements against the evidence.
+5. Classify misses as web when source access prevented a check, setup when the snapshot, brief or tooling prevented it, and method when the reviewer had the needed inputs and still missed it. Record the evidence for each classification, the pinned inputs, model and effort, method revision, tool access, denominators and scorer agreement. Report catch rates by severity along with seed and control outcomes. Treat the answer key as bounded by what the original reviews found.
 Ask the owner and stop before invoking the guard until it is recorded.
 The `agent-review` description is `tier=<n> reviewer=<provider>/<model> verdict=<pass|blocking>` (maximum 140 characters). A pass uses `state=success` and `verdict=pass`. A failure status uses `state=failure` and `verdict=blocking` for the same tier and reviewer fields.
 The local tier tool treats any binary file as Tier 2. The merge guards use GitHub's file records, which supply no binary line count, so their computed floor can be lower. Apply the local Tier 2 floor even when a guard computes Tier 0 or Tier 1.
@@ -204,3 +220,20 @@ User's reviewer choice: <!-- For a below-strength choice, name the model as the 
 
 Reduced assurance: _if applicable, record the reason and carry it into the PR text_.
 User's reviewer choice: _if below the tier's required strength, name the model as the user's choice and enter a one-line dated English paraphrase of the acceptance here and in the PR text. Keep the verbatim words private_.
+
+## template/agents/skills/case-breakdown/references/method-cold-reader.md
+
+**Trigger:** Runs once per pull request at every tier (never repeated on fix rounds), whenever a change modifies rule text, documentation, or skill text: at Tier 0 (no independent reviewer) the builder or orchestrator runs it before finishing; at Tiers 1 and 2 it runs once before the first review and reuses its recorded comparison on fixes. Also run it for any same-model Tier 2 review.
+
+## template/agents/protocols/escalation.md
+
+Record the owner's merge grants and exact-head merge confirmations, and the user's acceptance of a below-strength reviewer, as one-line dated English paraphrases in the queue, committed files, pull request text and issue text. If a grant also includes either decision, paraphrase the whole combined grant. Keep verbatim words in the original session, the owner's own record, or a private, git-ignored record.
+For an owner merge grant, exact-head confirmation or accepted reviewer choice, the queue follows the paraphrase-only rule even outside a grant run.
+
+## template/work/HUMAN.md
+
+Use the same paraphrase format for an owner merge grant, exact-head confirmation or acceptance of a below-strength reviewer, including any combined grant.
+
+## template/agents/skills/advisor-partner/references/extreme.md
+
+- **Allowed sources**: take options only from the user's own model mapping (`~/.agents/models.md` or the project's `agents/models.md`) and the live catalog of what the user has installed or can reach, keeping non-reviewer slots at or above their minimum tiers in [models](models.md). For reviewers, follow [models](models.md) and its recorded user-choice rule.

@@ -7,6 +7,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -621,3 +622,26 @@ def test_owner_lens_removal_rules_and_brief_wiring():
         "- Skip and record only a removal that the plan's recorded risk acceptance permits per `agents/skills/case-breakdown/references/selection.md` (covering only the change the acceptance describes); reject any listed removal that lacks a recorded acceptance, names a core lens, or names `trust` or `review-security` at Tier 2 or when Security review is `required`, and apply that lens.",
     ):
         assert_affirmative_clause(rb_raw, re.escape(exact_clause))
+
+
+@pytest.mark.parametrize(("target", "folder"), [
+    ("agents", ".agents"),
+    ("claude", ".claude"),
+    ("opencode", ".opencode"),
+])
+def test_review_tier_sibling_links_work_in_a_standalone_install(tmp_path, target, folder):
+    subprocess.run(
+        [sys.executable, str(ROOT / "template/tools/install_skills.py"), "--root", str(ROOT / "template"),
+         "--project", str(tmp_path), "--target", target, "--all"],
+        check=True, capture_output=True, text=True,
+    )
+    skills = tmp_path / folder / "skills"
+    for consumer, sibling in (
+        ("advisor-partner/references/models.md", "orchestrate-work/references/review-tiers.md"),
+        ("orchestrate-work/references/review-tiers.md", "case-breakdown/references/method-cold-reader.md"),
+    ):
+        text = read(skills / consumer)
+        assert f"`{sibling}`" in text
+        assert f"`agents/skills/{sibling}`" not in text
+        assert (skills / sibling).is_file()
+    assert not (tmp_path / "agents/skills").exists()

@@ -18,7 +18,7 @@ Skills name a slot and its minimum model tier, never a model. Judge a tier by ca
 
 Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor. Tier 1 and Tier 2 reviewers use a fresh session (a new session with no memory of the build).
 
-The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class. Tier 2 selection, the no-class fallback and the same-model rule are defined in the review tiers reference. See `agents/skills/orchestrate-work/references/review-tiers.md` for the reviewer-strength rules and recorded user choices.
+The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class. Tier 2 selection, the no-class fallback and the same-model rule are defined in the review tiers reference. Read the `orchestrate-work/references/review-tiers.md` for reviewer strength and recorded user choices from the trusted default branch or the `orchestrate-work` sibling skill in a trusted installation. If neither source is available, stop and ask for the trusted reference before selecting a reviewer.
 
 A second opinion comes from a different vendor than the main advisor when available; otherwise it uses the same vendor and a different model, said in the report.
 

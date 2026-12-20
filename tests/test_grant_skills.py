@@ -3466,13 +3466,13 @@ def test_escalation_and_merge_work_carry_the_grant_question_and_paraphrase_rules
         marks_nothing.replace(" and gives no reasons for one", ""),
     )
     paraphrase = (
-        "(for a run of the `grant` or `grant-authority` skill the pull request instead carries a one-line English "
-        "paraphrase of the approval with its date, and the verbatim words stay in the run's private record)"
+        "the pull request description carries a one-line dated English paraphrase of the approval. "
+        "Apply \"Recording an answer\" to keep the exact words private."
     )
     _pinned(
         escalation, paraphrase,
-        paraphrase.replace("a one-line English paraphrase", "the verbatim quote"),
-        paraphrase.replace(", and the verbatim words stay in the run's private record", ""),
+        paraphrase.replace("a one-line dated English paraphrase", "the verbatim quote"),
+        paraphrase.replace("to keep the exact words private.", "to publish the exact words."),
     )
     ceiling = (
         "(the invoker hands over their own authority, `grant` a part of it and `grant-authority` all of it for the "
@@ -3499,13 +3499,13 @@ def test_escalation_and_merge_work_carry_the_grant_question_and_paraphrase_rules
     )
     merge_work = read(MERGE_WORK)
     mw = (
-        "(for a merge a `grant` or `grant-authority` run makes, write a one-line English paraphrase with the date "
-        "instead; the verbatim words stay in the run's private record)"
+        "Record the grant as a one-line dated English paraphrase naming the exact PR or branch in the pull request "
+        "description. Keep the verbatim words in the session, an owner-authored record, or a private, git-ignored record."
     )
     _pinned(
         merge_work, mw,
-        mw.replace("a one-line English paraphrase", "the verbatim words"),
-        mw.replace("the verbatim words stay in the run's private record", "the verbatim words go in the pull request"),
+        mw.replace("a one-line dated English paraphrase", "the verbatim words"),
+        mw.replace("an owner-authored record, or a private, git-ignored record", "the pull request description"),
     )
 
 
@@ -4076,8 +4076,7 @@ def test_a_grant_run_writes_the_owner_approval_as_a_dated_paraphrase_never_as_a_
     step3 = next(line for line in read(MERGE_WORK).splitlines() if line.startswith("3. **Scope.**"))
     has(step3, r"merge only if the owner approved that specific change \(in a `grant-authority` run, the invoker's "
                r"explicit approval of that change; record it as step 1 says, a dated one-line "
-               r"English paraphrase for a `grant` or `grant-authority` run, with the exact words kept in the run's "
-               r"private record;")
+               r"English paraphrase, with the exact words kept private;")
     assert "quote it in the pull request description" not in step3
     escalation = flat(read(PROTOCOL))
     has(escalation, r"Write their answer in the pull request description under \"Decisions made\" \(in a `grant` or "
@@ -4437,7 +4436,7 @@ def test_fix_round_16_a_grant_runs_approval_words_stay_out_of_every_tracked_file
     )
     # An ordinary answer keeps the rule: the words go in unchanged.
     assert "the human's words go in unchanged wherever recorded" in flat(escalation)
-    assert "Record the answer in the human's own words" in flat(escalation)
+    assert "Record the answer in the human's own words unless" in flat(escalation)
 
 
 def test_fix_round_16_the_consent_ends_with_the_run_and_the_reviewer_checks_it_just_before_posting():

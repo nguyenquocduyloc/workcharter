@@ -116,7 +116,8 @@ def check_d03_d04_d14_agents_models_and_authority(modes: str, extreme: str, plan
         extreme,
         "- **Allowed sources**: take options only from the user's own model mapping "
         "(`~/.agents/models.md` or the project's `agents/models.md`) and the live catalog of what the user "
-        "has installed or can reach, keeping every slot at or above its minimum tier in [models](models.md).",
+        "has installed or can reach, keeping non-reviewer slots at or above their minimum tiers in [models](models.md). "
+        "For reviewers, follow [models](models.md) and its recorded user-choice rule.",
     )
     # D-14: missing or empty mapping
     has_exact(

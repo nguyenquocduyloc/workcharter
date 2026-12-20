@@ -34,3 +34,20 @@ def test_review_handoff_clause_survives_neither_deletion_nor_negation(path, clau
         mutated = text.replace(clause, replacement, 1)
         with pytest.raises(AssertionError, match="missing operative clause"):
             _check_required_rule(mutated, clause, path)
+
+
+def test_confirmation_is_required_in_the_item_step_before_scope():
+    merge = ROOT / "template/agents/skills/merge-work/SKILL.md"
+    clause = (
+        "Before merging changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance, "
+        "obtain the owner's confirmation for the exact reviewed head."
+    )
+
+    def has_confirmation(text):
+        step = text.split("\n2. **Item.**", 1)[1].split("\n3. **Scope.**", 1)[0]
+        return any(paragraph.lstrip().startswith(clause) for paragraph in step.split("\n\n"))
+
+    text = merge.read_text(encoding="utf-8")
+    assert has_confirmation(text)
+    assert not has_confirmation(text.replace(clause, "If the owner asks: " + clause, 1))
+    assert not has_confirmation(text.replace(clause, "", 1) + "\n" + clause)
