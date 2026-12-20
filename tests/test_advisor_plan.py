@@ -1,6 +1,6 @@
 """The advisor plan: its template, its git-ignored folder in a generated project, and the question rules.
 
-Generates nothing itself; it copies the shared read-only `full` project. See ADR 0055 (restating ADR 0049) for question rules and ADR 0052 for the advisor plan.
+Generates nothing itself; it copies the shared read-only `full` project. See ADR 0055 (restating ADR 0049) for question rules and ADR 0056 for the advisor plan.
 """
 import os
 import re
@@ -163,13 +163,14 @@ def test_the_advisor_asks_the_two_open_outcome_questions_at_their_moments():
     modes = read(SKILL + "references/modes.md")
     section = " ".join(modes.split("## Questions and rounds", 1)[1].split("## Before you recommend", 1)[0].split())
     has(section, r"\*\*Open\*\* \(the advisor only, not a third kind for every role\).*"
-                  r"two fixed questions about the outcome.*no readings and no recommendation;.*"
-                  r"user's answers verbatim")
+                  r"two fixed questions about the outcome.*no readings and no recommendation, in the protocol's `⭐` form:.*"
+                  r"reserved ids `O1` \(purpose\) and `O2` \(picture\).*short label in the user's language.*"
+                  r"`---` line before them.*user's answers verbatim.*user answers `O1: <text>`")
     has(section, r"purpose question.*\"When this is done, what will you use it for, and what tells you it succeeded\?\".*"
                  r"first Clarify round")
     has(section, r"picture question.*\"Now that the decisions are made, what does the finished result look like to you\?\".*"
-                 r"once the decision questions are closed and before Confirm.*in Explain, before the Explain phase")
-    has(section, r"Every mode asks both, Explain included")
+                 r"once the decision questions are closed and before Confirm.*in Explain, `O1` then `O2`, before the Explain phase")
+    has(section, r"Every mode asks both, Explain included.*Topic letters never use `O`")
 
 
 def test_every_mode_keeps_a_plan_and_explain_has_its_own_two_moments():
@@ -431,8 +432,9 @@ def test_modes_ground_every_recommendation_first():
     text = flat(SKILL + "references/modes.md")
     has(text, r"every decision question.*Advise Conclusion.*recommendation in a Critique.*"
               r"Advisor-decided.*\"Other decisions\".*Every other choice passes the Lens only")
-    has(text, r"libraries, tools, standards, products.*named ideas.*source.*`research-question` when it is installed, "
-              r"otherwise.*subagent.*five lines")
+    has(text, r"libraries, tools, standards, products.*named ideas.*source.*When the research is broad.*"
+              r"research subagent.*otherwise research directly.*`research-question` skill when it is installed, "
+              r"otherwise.*evidence rows: claim \| short verbatim quote \| path:line or URL \+ date \+ version \| gaps")
     has(text, r"repo is enough.*outside the repo.*intensity `long`.*current primary sources")
     has(text, r"Prior art.*Search the repo.*ADRs.*work queue.*open pull requests.*earlier advisor plans.*outside it.*"
               r"same idea already done, rejected or available")
@@ -527,8 +529,13 @@ def test_the_advisor_installed_alone_holds_the_grounding_steps_and_the_stop_rule
     advisor = skills / "advisor-partner"
     modes = " ".join((advisor / "references" / "modes.md").read_text(encoding="utf-8").split())
     grounding = modes.split("## Before you recommend", 1)[1].split("## Advisor plan", 1)[0]
-    has(grounding, r"Ground\..*source.*`research-question` when it is installed, otherwise.*yourself.*subagent.*"
-                   r"five lines.*repo is enough.*current primary sources")
+    has(grounding, r"Ground\..*source.*When the research is broad.*at least 3 independent research questions.*"
+                   r"at least 5 primary documents to compare.*location you do not know and must discover iteratively.*"
+                   r"research subagent.*otherwise research directly.*`research-question` skill when it is installed, otherwise.*"
+                   r"same method.*evidence rows: claim \| short verbatim quote \| path:line or URL \+ date \+ version \| gaps.*"
+                   r"Reread the evidence that decides the recommendation before you recommend.*"
+                   r"allowed in Brief mode.*no tool to spawn a subagent, research directly and say so.*"
+                   r"repo is enough.*current primary sources")
     has(grounding, r"Prior art\..*Judge\..*do nothing.*baseline.*Confidence\..*high, medium or low.*Docs\..*pinned")
     skill = (advisor / "SKILL.md").read_text(encoding="utf-8")
     step6 = next(line for line in skill.splitlines() if line.startswith("6. "))
@@ -601,4 +608,4 @@ def test_adr_0029_records_the_whole_batch():
         title = re.search(r"^title: (.*)$", record.read_text(encoding="utf-8").split("---", 2)[1], re.M).group(1)
         row = next(line for line in index.splitlines() if line.startswith(f"| [{number}]"))
         assert row.startswith(f"| [{number}](superseded/{record.name}) | {title} |"), row
-        assert "[0055](0055-asking-and-authority.md)" in row and "[0052](0052-advisor-method.md)" in row, row
+        assert "[0055](0055-asking-and-authority.md)" in row and "[0056](0056-advisor-method.md)" in row, row

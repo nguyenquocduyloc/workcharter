@@ -1,7 +1,7 @@
 """The `second-opinion` skill, its copied Evaluation Lens, and the removal of delegated mode.
 
 Reads the template and the root decision records directly; generates nothing. The helpers follow
-`tests/test_advisor_plan.py`. See ADR 0052 for the current second-opinion method.
+`tests/test_advisor_plan.py`. See ADR 0056 for the current second-opinion method.
 """
 import re
 from pathlib import Path
@@ -63,7 +63,7 @@ def test_the_skill_answers_the_question_blind_before_it_sees_the_options():
 def test_phase_two_judges_each_option_in_the_same_session():
     text = read(SKILL + "SKILL.md")
     section = " ".join(text.split("## Phase 2", 1)[1].split("## Diverge", 1)[0].split())
-    has(section, r"resumes this same session.*reveals its options.*any candidates the user named")
+    has(section, r"resumes this same session.*reveals the options for your group.*any candidates the user named")
     has(section, r"Ground each option as in phase 1.*verdict per option.*do nothing.*baseline.*"
                  r"through the Evaluation Lens.*6 to 12 months.*reversing it costs")
     has(section, r"Compare the options with your phase-1 answer.*"
@@ -165,7 +165,7 @@ def test_the_advisor_skill_and_spawning_reference_drop_delegation():
                    r"spawn a fresh session.*`second-opinion`")
     has(spawning, r"Phase 1.*open question.*neutral facts.*relevant excerpt of the advisor plan.*"
                    r"no options, concerns or leanings.*models anchor on options they are shown")
-    has(spawning, r"Phase 2.*resume the same session.*reveal your options.*any candidates the user named.*"
+    has(spawning, r"Phase 2.*resume each same session with only that group's options.*any candidates the user named.*"
                    r"verdict per option.*comparison with its phase-1 answer.*"
                    r"whether seeing them changed its view and why")
     has(spawning, r"On request it may diverge.*ask for N ideas \(default 6, at most 10\).*"
@@ -219,4 +219,4 @@ def test_adr_0030_records_the_decision_and_is_indexed():
     row = next(line for line in index.splitlines() if line.startswith("| [0030]"))
     title = re.search(r"^title: (.*)$", front, re.M).group(1)
     assert row.startswith(f"| [0030](superseded/{adrs[0].name}) | {title} |"), row
-    assert "[0052](0052-advisor-method.md)" in row, "the superseded table names the record that holds the decision"
+    assert "[0056](0056-advisor-method.md)" in row, "the superseded table names the record that holds the decision"

@@ -275,8 +275,17 @@ def check_no_extreme_left(skill: str, modes: str, reference: str, plan: str) -> 
         assert not re.search(r"\bextreme\b", text, re.I), f"`extreme` left in {name}"
 
 
+RESERVED_QUESTION_IDS = re.compile(r"\bO[12]\b")
+INLINE_CODE = re.compile(r"`[^`]*`")
+
+
 def check_no_tool_vendor_or_model_names(text: str, name: str = "text") -> None:
-    """Fail if any vendor or model token appears as a case-insensitive whole word."""
+    """Fail if any vendor or model token appears as a case-insensitive whole word.
+
+    The advisor's reserved question ids `O1` and `O2` are not model names, so they are
+    exempt inside inline code; a bare O1 or O2 still fails.
+    """
+    text = INLINE_CODE.sub(lambda span: RESERVED_QUESTION_IDS.sub("", span.group(0)), text)
     for token in TOOL_TOKENS:
         assert not re.search(rf"\b{re.escape(token)}\b", text, re.I), (name, token)
 
