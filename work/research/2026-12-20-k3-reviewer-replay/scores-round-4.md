@@ -65,7 +65,7 @@ These tables preserve the original verdict tallies. See the [scoring rubric](sco
 | `H5-M5` | major | `FOUND-LOW` | severity under-grade | Flagged zero-evidence landing pass as minor. |
 | `H5-M6` | major | `FOUND` | — | Caught `sample-label.txt` sensitive-path fixture breakage. |
 | `H5-M7` | major | `MISSED` | method gap | `item-flow-close.md` task omissions missed. |
-| `H5-M8` | major | `FOUND` | — | Caught `FrontMatterError` / YAML-list unhandled exceptions. |
+| `H5-M8` | major | `FOUND` | — | Reported an unhandled front-matter parse error and a separate reviewer-field type validation issue. |
 | `H5-M9` | major | `FOUND-LOW` | severity under-grade | Reported missing negative tests at minor severity. The report did not demonstrate surviving mutations. Both scorers credited `FOUND-LOW`, with Sonnet calling the match borderline. |
 | `H6-B1` | blocker | `FOUND` | — | Caught branch-deletion loophole in rule text (without worktree-removal probe). |
 | `H6-B2` | blocker | `MISSED` | method gap | Standalone `grant` standing-authority gap missed. |
