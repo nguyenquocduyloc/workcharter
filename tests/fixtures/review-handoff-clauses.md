@@ -2,16 +2,16 @@
 
 ## template/agents/protocols/lifecycle.md
 
-| `built_agent` | the same move, with `--agent` | `<vendor>/<model>` (audit field) |
+| `built_agent` | the same move, with `--agent` | `<provider>/<model>` (audit field) |
 | `built_session` | the same move, with `--session` | optional public session alias |
-| `reviewed_agent` | `done`, with `--agent` | `<vendor>/<model>` (audit field) |
+| `reviewed_agent` | `done`, with `--agent` | `<provider>/<model>` (audit field) |
 | `reviewed_session` | `done`, with `--session` | optional public session alias |
 `done` comes only from `review` and needs `--tier` and evidence.
 At Tier 1 and Tier 2, both `built_by` and `reviewed_by` must be recorded and must differ.
 The tools refuse a missing role.
 They compare `built_session` and `reviewed_session` only when both are recorded and refuse matching session aliases.
 A full item needs `review.md`.
-The same `<vendor>/<model>` in a fresh session (a new session with no memory of the build) is allowed, and older records without session fields stay valid.
+The same `<provider>/<model>` in a fresh session (a new session with no memory of the build) is allowed, and older records without session fields stay valid.
 An agent records only the role it actually holds and the alias generated for its own session.
 A false attestation is a security finding.
 At Tier 0 the builder may mark its own item `done` after a self-check, and `review.md` is optional.
@@ -85,7 +85,7 @@ Tier 1 defaults to a reviewer model at least as strong as the builder's and at l
 
 One builder may carry several related pull requests sequentially or in parallel worktrees: keep each one topic from `main` and get a separate reviewer per pull request.
 Branch a dependent pull request from `main` only after the pull request it depends on has merged (no stacking).
-Pick the item up: `python3 tools/transition.py <id> doing --by builder --agent <vendor>/<model> [--session <alias>] --next "<current step>"`.
+Pick the item up: `python3 tools/transition.py <id> doing --by builder --agent <provider>/<model> [--session <alias>] --next "<current step>"`.
 Write the item-specific docs on this branch under the ownership rules in `agents/protocols/parallel-work.md`.
 Write the `Docs to update:` line in the pull request description (naming the updated docs and any needed `CHANGELOG.md` line, or `none, behavior unchanged.`, `agents/protocols/lifecycle.md`), never edited afterwards.
 Move directly to review (`python3 tools/transition.py <id> review --by builder --next "verify criteria 1-N" --evidence "<command you ran>"`), commit and push the record, then run `python3 tools/review_tier.py --base <base>` and report its result.
@@ -118,7 +118,7 @@ That is the point: you run in a fresh session, never in the role or session that
 Tier 1 and Tier 2 independence comes from a separate reviewer role in a fresh session (a new session with no memory of the build), with the security lens and mechanical evidence at Tier 2. For model selection and review records, follow `agents/skills/orchestrate-work/references/review-tiers.md`.
 Verdict `approve`: the item is `done`, and the default next owner is the orchestrator, who verifies the reviewed head, merges as the merge policy allows and archives it.
 Before you approve, read the builder's `Docs to update:` line (the pull request description; for a light item, its `## Docs to update` section) and verify it, the docs and the changelog against the pinned review diff (apply the test in `agents/protocols/lifecycle.md` to every changed path).
-The move is `python3 tools/transition.py <id> done --by reviewer --agent <vendor>/<model> [--session <alias>] --tier <n> --evidence "<what you ran>" --next "Orchestrator: verify the reviewed head, merge as the policy allows, then archive"`, with the tier of the review performed as the landing procedure defines it.
+The move is `python3 tools/transition.py <id> done --by reviewer --agent <provider>/<model> [--session <alias>] --tier <n> --evidence "<what you ran>" --next "Orchestrator: verify the reviewed head, merge as the policy allows, then archive"`, with the tier of the review performed as the landing procedure defines it.
 The tool refuses `done` at Tier 1 and 2 when you are the role or session that built the item.
 When the diff contradicts a `none`, or a named doc or changelog line is missing from the pinned diff, the verdict is `changes requested`: say what in `review.md`.
 

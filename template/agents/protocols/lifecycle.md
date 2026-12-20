@@ -42,14 +42,14 @@ Idle is not a state. `python3 tools/check.py` prints a note for every active ite
 | Key | Written when | Value |
 |---|---|---|
 | `built_by` | the item first enters `doing` | `--by`; never overwritten |
-| `built_agent` | the same move, with `--agent` | `<vendor>/<model>` (audit field) |
+| `built_agent` | the same move, with `--agent` | `<provider>/<model>` (audit field) |
 | `built_session` | the same move, with `--session` | optional public session alias |
 | `reviewed_by` | `done` | `--by` |
-| `reviewed_agent` | `done`, with `--agent` | `<vendor>/<model>` (audit field) |
+| `reviewed_agent` | `done`, with `--agent` | `<provider>/<model>` (audit field) |
 | `reviewed_session` | `done`, with `--session` | optional public session alias |
 | `review_tier` | `done` | `--tier` 0, 1 or 2: the tier the change got (`agents/skills/orchestrate-work/references/review-tiers.md`) |
 
-`done` comes only from `review` and needs `--tier` and evidence. At Tier 1 and Tier 2, both `built_by` and `reviewed_by` must be recorded and must differ. The tools refuse a missing role. They compare `built_session` and `reviewed_session` only when both are recorded and refuse matching session aliases. A full item needs `review.md`. The same `<vendor>/<model>` in a fresh session (a new session with no memory of the build) is allowed, and older records without session fields stay valid. An agent records only the role it actually holds and the alias generated for its own session. A false attestation is a security finding. At Tier 0 the builder may mark its own item `done` after a self-check, and `review.md` is optional.
+`done` comes only from `review` and needs `--tier` and evidence. At Tier 1 and Tier 2, both `built_by` and `reviewed_by` must be recorded and must differ. The tools refuse a missing role. They compare `built_session` and `reviewed_session` only when both are recorded and refuse matching session aliases. A full item needs `review.md`. The same `<provider>/<model>` in a fresh session (a new session with no memory of the build) is allowed, and older records without session fields stay valid. An agent records only the role it actually holds and the alias generated for its own session. A false attestation is a security finding. At Tier 0 the builder may mark its own item `done` after a self-check, and `review.md` is optional.
 
 Generate one public random alias per session and reuse it for every move in that session. Follow the [work item record reference](../../docs/dev/reference/front-matter.md) for the format and generator. Never supply a private session ID.
 

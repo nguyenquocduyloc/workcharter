@@ -6,7 +6,7 @@ You are the reviewer in a fresh session (a new session with no memory of the bui
 - Brief or spec the change must meet: <path>. Success criteria, verbatim from the confirmed brief:
   1. <criterion>
   2. <criterion>
-- Pull request <number or branch>, base <base>. Builder: <vendor>/<model>.
+- Pull request <number or branch>, base <base>. Builder: <provider>/<model>.
 - Exact head to review: <full 40-character SHA>. If the head you find differs, stop and report that this brief is stale.
 - Added lenses: <lens slug(s) and plan reference, per agents/skills/case-breakdown/references/selection.md; or none>
 - Removed lenses (risk acceptance): <lens slug(s) and plan reference, per agents/skills/case-breakdown/references/selection.md; or none>

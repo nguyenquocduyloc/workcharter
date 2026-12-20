@@ -39,8 +39,8 @@ def test_the_skill_has_the_right_front_matter_and_a_short_body():
     text = read(SKILL + "SKILL.md")
     front = text.split("---", 2)[1]
     assert re.search(r"^name: second-opinion$", front, re.M)
-    assert re.search(r"^description: .*second, independent opinion.*decision the main advisor is weighing.*"
-                     r"different vendor.*available", front, re.M)
+    assert re.search(r"^description: .*second, independent opinion.*fresh session.*"
+                     r"decision the main advisor is weighing", front, re.M)
     assert "invocation" not in front, "the main advisor starts it, so it is not user-invoked"
     assert "metadata:" not in front
     body = text.split("---", 2)[2]
@@ -170,8 +170,6 @@ def test_the_advisor_skill_and_spawning_reference_drop_delegation():
                    r"whether seeing them changed its view and why")
     has(spawning, r"On request it may diverge.*ask for N ideas \(default 6, at most 10\).*"
                    r"at least 2.*`unconventional`")
-    has(spawning, r"different vendor when available.*otherwise.*same vendor and a different model.*"
-                   r"say so in the report")
     has(spawning, r"advice you weigh, not a decision")
     has(spawning, r"When several opinions disagree on a pick.*weigh their agreement on what to reject "
                    r"more than any pick.*a matter of taste goes to the user")
@@ -182,18 +180,13 @@ def test_both_model_tables_put_the_advisor_and_second_opinion_at_high():
     advisor = next(line for line in project.splitlines() if line.startswith("| advisor |"))
     has(advisor, r"strongest generally available model.*at least high")
     row = next(line for line in project.splitlines() if line.startswith("| second-opinion |"))
-    has(row, r"different vendor than the advisor's.*at least high.*with no other vendor.*"
-             r"different model from the advisor's vendor")
+    has(row, r"at least high.*fresh session that runs the second-opinion skill")
     orchestrator = next(line for line in project.splitlines() if line.startswith("| orchestrator |"))
     has(orchestrator, r"at least medium-high")
-    has(project, r"A second opinion uses a different vendor than the main advisor when available.*otherwise.*"
-                 r"same vendor and a different model.*report says which")
     reference = read(ADVISOR + "references/models.md")
     assert "| advisor, second-opinion | high |" in reference
     assert "| orchestrator | medium-high |" in reference
     assert "| advisor, orchestrator, second-opinion | medium-high |" not in reference
-    has(reference, r"A second opinion comes from a different vendor than the main advisor when available.*"
-                    r"otherwise.*same vendor and a different model.*report")
     assert "sub-advisor" not in project + reference
 
 
