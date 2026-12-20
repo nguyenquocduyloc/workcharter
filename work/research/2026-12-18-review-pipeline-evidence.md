@@ -126,7 +126,7 @@ What empirical and standards evidence supports redesigning a multi-agent reposit
 ### 10. Replay results (placeholder)
 
 > [!NOTE]
-> **Placeholder — Replay results pending:** A blinded catch-rate replay comparing the redesigned single-reviewer, mechanical-gate pipeline against the current baseline on historical defective heads (including blocked heads from `#103`, `#105`, `#106`, `#112`) and seeded faults is planned prior to adopting the new gate. Verified metrics (unique confirmed blocker/major recall, false-positive rate, rounds to convergence, and elapsed time) will be recorded here once the replay runs; no replay results exist yet.
+> **Placeholder — Replay results recorded separately:** A four-round blinded catch-rate replay (`K3`) tested `google gemini-4-neon` against `openai gpt-6.3-astra` on six historical defective PR heads (`H1`–`H6`) and seeded faults; rounds 1–4 measured `14`, `9`, `21–22` (`gpt-6.3-astra` control), and `11` of `28` key blockers, recorded in [2026-12-20-k3-reviewer-replay.md](2026-12-20-k3-reviewer-replay.md).
 
 ## Evidence
 
