@@ -31,7 +31,7 @@ Start every session with the plain model banner and check: [models](references/m
 
 ## Verify
 
-- Mode and intensity were stated first.
+- Banner first, then state mode and intensity or ask if unclear.
 - Each round held at most 18 with unique ids; the plan was current.
 - Every `UNCONFIRMED` point was confirmed or dropped.
 - Implement: nothing before acceptance; only upward moves, with a notice; no self-review above Tier 0; briefs follow [spawning](references/spawning.md); results checked and reported.

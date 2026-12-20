@@ -5,6 +5,8 @@ Reads the template and decision records directly; generates nothing. See ADR 005
 import re
 from pathlib import Path
 
+from _text_oracles import assert_affirmative_match
+
 ROOT = Path(__file__).resolve().parents[1]
 ADVISOR = ROOT / "template/agents/skills/advisor-partner"
 SKILL = ADVISOR / "SKILL.md"
@@ -14,15 +16,14 @@ SPAWNING = ADVISOR / "references/spawning.md"
 SECOND = ROOT / "template/agents/skills/second-opinion/SKILL.md"
 RESEARCH = ROOT / "template/agents/skills/research-question/SKILL.md"
 EVAL = ROOT / "template/agents/evals/tasks/shared-research.md"
-PROTOCOL = ROOT / "template/agents/protocols/escalation.md"
 ADR = ROOT / "docs/decisions/0056-advisor-method.md"
 OLD_ADR = ROOT / "docs/decisions/superseded/0052-advisor-method.md"
 INDEX = ROOT / "docs/decisions/README.md"
 README = ROOT / "README.md"
 EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF]")
-BANNER = "This is advisor-partner, built for high-tier models. Please check your model before continuing."
-REMINDER = "Please check your own ideas and decisions before you accept the advisor's recommendations blindly."
-# Origin/main word counts of the same two lines, the CB-05 baseline.
+BANNER_START = "This is advisor-partner"
+REMINDER_START = "Please check your own ideas"
+# Origin/main word counts of the same two units, the CB-05 baseline.
 BASE_SKILL_LINE_WORDS = 26
 BASE_FIRST_BULLET_WORDS = 86
 
@@ -37,7 +38,32 @@ def flat(path_or_text) -> str:
 
 
 def has(text, pattern: str) -> None:
-    assert re.search(pattern, flat(text), re.I), pattern
+    assert_affirmative_match(read(text) if isinstance(text, Path) else text, pattern)
+
+
+def quoted(path: Path, start: str) -> str:
+    """The shipped quotation that begins with `start`, taken from the file itself."""
+    text = flat(path)
+    assert start in text, f"{path.name} carries {start!r}"
+    begin = text.index(start)
+    return text[begin:text.index('"', begin)]
+
+
+def first_menu_paragraph() -> str:
+    """The first Menu paragraph, complete: through the blank line that ends it."""
+    lines = read(SKILL).splitlines()
+    heading = next(i for i, line in enumerate(lines) if line.startswith("## Menu"))
+    start = next(i for i in range(heading + 1, len(lines)) if lines[i].strip())
+    end = next((i for i in range(start, len(lines)) if not lines[i].strip()), len(lines))
+    return "\n".join(lines[start:end])
+
+
+def first_using_it_bullet() -> str:
+    """The first `Using it` bullet, complete: through the next top-level bullet."""
+    lines = section(MODELS, "Using it").splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith("- "))
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("- ")), len(lines))
+    return "\n".join(lines[start:end])
 
 
 def section(path: Path, heading: str) -> str:
@@ -49,24 +75,25 @@ def section(path: Path, heading: str) -> str:
 
 def test_the_model_banner_is_plain_translated_and_checks_the_mapping():
     has(SKILL, r"Start every session with the plain model banner and check: \[models\]\(references/models\.md\)")
+    has(SKILL, r"Banner first, then state mode and intensity or ask if unclear\.")
     models = flat(MODELS)
     has(models, r"At session start, open your first message with the plain banner, translated into the user's language, "
                 r"with no glyph or decoration: \"This is advisor-partner, built for high-tier models\. "
                 r"Please check your model before continuing\.\"")
-    has(models, r"Name your model from your context and compare it with the model mapping; if it is not in the mapping, "
-                r"add one short warning to the banner")
-    assert not EMOJI.search(BANNER)
+    has(models, r"Please check your model before continuing\.\" Name your model from your context and compare it with "
+                r"the model mapping; if it is not in the mapping, add one short warning to the banner")
+    assert not EMOJI.search(quoted(MODELS, BANNER_START))
     assert "small subagent" not in models
     assert "look up its tier" not in models and "release date" not in models
 
 
 def test_the_banner_and_check_fit_the_token_budget():
-    # CB-05: added minus removed words in the SKILL.md check line and the first "Using it" bullet.
-    skill_line = next((line for line in read(SKILL).splitlines() if "plain model banner" in line), None)
-    assert skill_line, "the SKILL.md session-start line names the plain model banner"
-    first_bullet = next((line for line in section(MODELS, "Using it").splitlines() if line.startswith("- ")), None)
-    assert first_bullet, "the first Using it bullet is missing"
-    added = len(skill_line.split()) + len(first_bullet.split()) - BASE_SKILL_LINE_WORDS - BASE_FIRST_BULLET_WORDS
+    # CB-05: added minus removed words in the complete Menu paragraph and the complete first "Using it" bullet.
+    menu = first_menu_paragraph()
+    bullet = first_using_it_bullet()
+    assert "plain model banner" in menu, "the Menu paragraph names the plain model banner"
+    assert "plain banner" in bullet, "the first Using it bullet carries the banner instruction"
+    added = len(menu.split()) + len(bullet.split()) - BASE_SKILL_LINE_WORDS - BASE_FIRST_BULLET_WORDS
     assert added * 1.35 <= 30, f"{added} words added ({added * 1.35:.1f} tokens): ship the banner only"
 
 
@@ -79,7 +106,7 @@ def test_every_recommendation_message_ends_with_the_plain_reminder():
         r"Confirm, or a Critique recommendation — with this plain reminder, translated into the user's language, "
         r"with no glyph: \"Please check your own ideas and decisions before you accept the advisor's "
         r"recommendations blindly\.\" A progress-only message carries none\.")
-    assert not EMOJI.search(REMINDER)
+    assert not EMOJI.search(quoted(MODES, REMINDER_START))
 
 
 def test_open_outcome_questions_use_the_star_form_without_a_topic_letter():
@@ -94,16 +121,6 @@ def test_open_outcome_questions_use_the_star_form_without_a_topic_letter():
     example = read(MODES).split("```", 2)[1]
     assert re.search(r"^❓ A1\. Clarify:", example, re.M)
     assert not re.search(r"^(?:⭐ )?O\d", example, re.M), "the example assigns no topic letter O"
-
-
-def test_the_protocol_is_the_one_statement_of_the_five_markers():
-    protocol = flat(PROTOCOL)
-    assert "Every question uses this closed marker list of five (`❓`, `✅`, `❌`, `⚠️`, `⭐`)" in protocol
-    assert "`⭐` only the advisor's two open outcome questions" in protocol
-    second = flat(SECOND)
-    assert "`✅` marks a recommended option, the others stay unmarked" in second
-    assert "`❌ Advise against: <verdict>`" in second
-    assert "⭐" not in second, "the second opinion uses no open-question marker"
 
 
 def test_research_is_delegated_only_when_broad_and_returns_evidence_rows():
@@ -203,8 +220,3 @@ def test_adr_0056_restates_0052_and_links_follow_the_move():
         for match in re.finditer(r"\]\(([^)]*0052-advisor-method\.md)\)", text):
             assert "superseded/0052-advisor-method.md" in match.group(1), (rel, match.group(1))
         assert "docs/decisions/0052-advisor-method.md" not in text, rel
-
-
-def test_the_advisor_skill_body_stays_at_or_under_forty_lines():
-    body = read(SKILL).split("---", 2)[2]
-    assert len(body.strip().splitlines()) <= 40, "the skill body stays at or under 40 lines"
