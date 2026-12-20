@@ -964,7 +964,7 @@ def test_copier_update_merges_improvements_and_respects_cuts(tmp_path):
     assert "tabs are banned" in note.read_text(), "local edit was lost"
     assert not (proj / "agents/evals").exists(), "cut module was resurrected by the update"
     assert not (proj / "tools/search.py").exists(), "the cut search module was resurrected by the update"
-    assert "Search before reading a whole file" not in (proj / "AGENTS.md").read_text(encoding="utf-8")
+    assert "Find the section first with" not in (proj / "AGENTS.md").read_text(encoding="utf-8")
     assert "new-guide.md" in (proj / "docs/INDEX.md").read_text(), "tasks did not regenerate the index"
     assert_no_conflict_markers(proj)
     r = py(proj, "tools/check.py", "--strict")
@@ -986,7 +986,7 @@ def test_copier_update_merges_improvements_and_respects_cuts(tmp_path):
     assert "tabs are banned" in note.read_text(), "local edit was lost"
     assert not (proj / "agents/evals").exists(), "cut module was resurrected by the update"
     assert not (proj / "tools/search.py").exists(), "the cut search module was resurrected by the update"
-    assert "Search before reading a whole file" not in (proj / "AGENTS.md").read_text(encoding="utf-8")
+    assert "Find the section first with" not in (proj / "AGENTS.md").read_text(encoding="utf-8")
     assert_no_conflict_markers(proj)
     r = py(proj, "tools/check.py", "--strict")
     assert r.returncode == 0, r.stdout

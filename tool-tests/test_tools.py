@@ -2298,7 +2298,12 @@ class SearchTests(RepoTestCase):
         sys.path.insert(0, str(self.repo / "tools"))
         self.addCleanup(sys.path.remove, str(self.repo / "tools"))
         sys.modules.pop("search", None)
-        import search
+        previous_bytecode = sys.dont_write_bytecode
+        sys.dont_write_bytecode = True
+        try:
+            import search
+        finally:
+            sys.dont_write_bytecode = previous_bytecode
         self.search = search
         self.addCleanup(sys.modules.pop, "search", None)
 

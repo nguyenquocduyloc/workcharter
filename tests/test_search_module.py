@@ -29,9 +29,12 @@ def _load_search():
         assert spec and spec.loader
         module = importlib.util.module_from_spec(spec)
         sys.modules[spec.name] = module  # dataclasses looks the module up by name while it defines Section
+        previous_bytecode = sys.dont_write_bytecode
+        sys.dont_write_bytecode = True  # never leave a __pycache__ in the template tree
         try:
             spec.loader.exec_module(module)
         finally:
+            sys.dont_write_bytecode = previous_bytecode
             sys.modules.pop(spec.name, None)
         return module
     finally:
@@ -128,7 +131,7 @@ def test_results_are_framed_as_quoted_data_with_their_path_and_line(tmp_path):
 def test_cutting_search_removes_the_tool_its_rules_line_and_doc_rows(tmp_path):
     project = generate(tmp_path / "p", profile="standard")
     assert (project / "tools" / "search.py").is_file()
-    rule = "- Search before reading a whole file:"
+    rule = "Find the section first with `python3 tools/search.py"
     assert rule in (project / "AGENTS.md").read_text(encoding="utf-8")
     commands = (project / "docs" / "dev" / "reference" / "commands.md").read_text(encoding="utf-8")
     readme = (project / "tools" / "README.md").read_text(encoding="utf-8")
