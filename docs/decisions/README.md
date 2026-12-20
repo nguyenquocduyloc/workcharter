@@ -69,7 +69,6 @@ The old records keep their original text; only their front matter marks them sup
 | [0045](superseded/0045-advisor-method.md) | Advisor method | [0052](0052-advisor-method.md) |
 | [0046](superseded/0046-advisor-method.md) | Advisor method | [0052](0052-advisor-method.md) |
 | [0047](superseded/0047-review-method.md) | Review method | [0053](0053-review-method.md) |
-
 | [0050](superseded/0050-merge-gate-and-governance.md) | This repository's merge gate and governance | [0054](0054-merge-gate-and-governance.md) |
 
 Merges since pull request #97 carry `Merged-under: merge_policy=agent`; earlier merges carry `Delegated-under: ADR-0011`, `ADR-0015` or `ADR-0017`, read against the record named.
