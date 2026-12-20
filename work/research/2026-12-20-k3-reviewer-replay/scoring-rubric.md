@@ -18,7 +18,17 @@ Score each blocker or major in the historical key individually. Exclude historic
 - **MISSED** means there is no matching finding. A nearby complaint with a different root cause gets no credit.
 - For a bundled key item, **full** requires evidence of every material constituent defect. **Including partial** also counts one or more verified constituent defects at blocker or major severity. Equivalent descriptions count. A missing example or probe alone does not make a match partial if the report establishes the underlying defect. H5-M7 in Round 3 gets only partial credit because two policy requirements surfaced in grader findings, without covering the task's omission of those requirements as a whole.
 
-The original briefs did not consistently distinguish full from partial credit. The table below records the reclassification supported by surviving scorer evidence and, for Round 4, the raw reports. Rounds 1–3 cannot be scored afresh from raw reports. The original label and notes are retained in each round's score file.
+The original briefs did not consistently distinguish full from partial credit. The scorer records survive for all four rounds, and raw reports survive for Round 4. The table below lists partial catches supported by that evidence. Each round’s score file retains the original verdict label.
+
+Three major matches in the older scorer records have uncertain completeness. The **strict** full-major count treats these three as partial, requiring affirmative evidence for all constituents. The **lenient** full-major count assumes the original `FOUND` verdict meant complete coverage unless the source shows a specific omission. Both readings count the three matches in the inclusive total.
+
+| Round and item | What survives |
+|---|---|
+| Round 1 H5-M8 | Sonnet records a parser finding at replay lines 32–35. Coverage of the remaining encoding and path-list issues is unverified. |
+| Round 2 H5-M8 | Sonnet and Sol both point to replay lines 20–23. The notes do not establish separate coverage of encoding failures and path handling. |
+| Round 3 H5-M9 | Both scorers point to the mutation finding around replay line 35. Their accounts do not establish coverage of the full set of mutations in the key. |
+
+Full majors out of 12 are **3, 1, 6, 3** under the strict reading and **4, 2, 7, 3** under the lenient reading. Inclusive majors are **5, 3, 9, 4** under both readings.
 
 | Round | Partial blocker matches counted in the inclusive total | Partial major matches counted in the inclusive total |
 |---|---|---|

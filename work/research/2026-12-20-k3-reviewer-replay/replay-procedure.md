@@ -60,8 +60,19 @@ The ordinary status-check regression is available as [S7.patch](S7.patch) agains
 
 - Run Round 1 using the PR descriptions near the recorded heads, as described in [run metadata](run-metadata.md). A description recovered today may differ if its original edits are unavailable.
 - The original Round 2–4 briefs cannot be published. They contain local planning and operational material, private references and owner remarks. An exact rerun needs the retained sanitized extracts through the experiment steward, including the builder context for H1r, H4r and H5r and the restored H6r scope instruction in Round 4. A public replication can prepare independent task descriptions based on the public PRs and commits. Freeze them before exposing the answer key or later PR outcomes and document the substitution.
-- Copy the files listed for the round into `inputs/method/`, preserving repository-relative paths. For Round 3 copy the `00c0f6d` version first, then replace the four files from `4a481f1`. Write the source commit or overlay description to `inputs/method/SOURCE`.
+- To reproduce the historical snapshot, copy the files listed for the round into `inputs/method/`, preserving repository-relative paths. For Round 3 copy the `00c0f6d` version first, then replace the four files from `4a481f1`. Write the source commit or overlay description to `inputs/method/SOURCE`.
+- For a corrected replication, also stage these five files from the round’s baseline (`b32309c` for Rounds 1–2, `00c0f6d` for Round 3, or `03629b1` for Round 4). The historical snapshot omitted them. Record the additions in `inputs/method/SOURCE`. With `method_base` set to the baseline commit:
+
+  ```bash
+  git -C "$source_repo" archive "$method_base" \
+    template/agents/skills/case-breakdown/references/selection.md \
+    template/agents/skills/case-breakdown/references/cases.md \
+    template/agents/skills/orchestrate-work/references/briefs.md \
+    template/agents/protocols/review.md \
+    template/agents/protocols/lifecycle.md |
+    tar -x -C "$case_dir/inputs/method"
+  ```
 
 ## Review and score
 
-Run each case from its case directory in a fresh read-only session with the [reviewer prompt](reviewer-brief.md). The surviving Round 4 command was `xa agy --model gemini-4-neon-high --effort high --brief "$reviewer_prompt"`, without the write flag. Match the [known settings](run-metadata.md) and record explicit web access for each new run. Store outputs outside the case directory. Give the scorers case-labeled reports without reviewer identity, apply the [rubric](scoring-rubric.md), and record full and inclusive recall, minor-rated matches, and first-run and repeated-run results separately. Keep original outputs in local state and cite them by case and SHA-256 prefix.
+Run each case from its case directory in a fresh read-only session with the [reviewer prompt](reviewer-brief.md). The surviving Round 4 command was `xa agy --model gemini-4-neon-high --effort high --brief "$reviewer_prompt"`, without the write flag. Match the [known settings](run-metadata.md) and record explicit web access for each new run. Store outputs outside the case directory. Give the scorers case-labeled reports without reviewer identity, apply the [rubric](scoring-rubric.md), and record full and inclusive recall, minor-rated matches, and first-run and repeated-run results separately. Record strict and lenient full-major counts where evidence of completeness differs. Keep original outputs in local state and cite them by case and SHA-256 prefix.

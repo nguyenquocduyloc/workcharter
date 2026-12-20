@@ -19,7 +19,7 @@ summary: Four blinded review rounds compare historical defect recall and planted
 - The **spec variant** is the version of the task description given to the reviewer. The **method** is the supplied snapshot of the reviewer role, skills, and reference files.
 - A **setup miss** has a documented case-fixture or spec omission. A **capability miss** requires external evidence the reviewer could not access or did not verify. A **method miss** concerns evidence available to the reviewer and a check the method could have led to. The [scoring rubric](2026-12-20-k3-reviewer-replay/scoring-rubric.md) gives the assignment rule and documents disputed tags.
 - A **floor run** is the planned lower-capability model comparison. **T1**, **T2**, and similar labels number findings within one reviewer report. **H4-B1**, for example, identifies blocker 1 in the answer key for H4.
-- **pass@k** is the chance that at least one of k repeated runs meets a specified success criterion. This study observed one run per case per round.
+- **pass@k** is the chance that at least one of k repeated runs meets a specified success criterion. This study scored one primary review report per case per round.
 
 ## Question
 
@@ -43,9 +43,9 @@ Under these conditions the fast reviewer did not match the strict reviewer. Ther
 ### Setup
 
 - Six Tier 2 heads (H1–H6) were chosen from reviews that had blocked their merge. They cover conflicting governance rules, test coverage, source accuracy, evaluation tooling, and authority boundaries. H7 was a larger stress case scored in Round 1 and tabulated separately. The [answer key](2026-12-20-k3-reviewer-replay/answer-key.md) gives the base and head SHAs, PR numbers and finding IDs.
-- The oracle was the original `openai gpt-6.2-astra` reviews. The case tables sum to 28 key blockers and 12 majors. An early key headline listed 21 majors. The key can miss real defects and may favor Round 3's reviewer from the same model family. Scope exclusions and historical minor findings are outside those totals.
+- The reference key came from the original `openai gpt-6.2-astra` historical reviews. The Round 3 reviewer was `openai gpt-6.3-astra`. The case tables sum to 28 key blockers and 12 majors. An early key headline listed 21 majors. The key can miss real defects and may favor Round 3's reviewer from the same model family. Scope exclusions and historical minor findings are outside those totals.
 - Round 1 planted S1–S4 on `b83c300`. Rounds 3–4 planted S5–S8 on `00c0f6d`. Round 1 used S0 on `b83c300`, which Round 3 appears to have reused. Round 4 rebuilt S0 on `528661b`. The harness passed Tier 2 for the surviving S0 case even though the change was a clean documentation edit. [Seed and control key](2026-12-20-k3-reviewer-replay/seed-keys.md)
-- Reviewers received a historical tree or patched export, its base and diff, a spec, a tier, and a method snapshot. Each review began in a fresh read-only session without the answer key. Round 1 used descriptions near the head pushes, some of which contained later context. Rounds 2–4 used excerpts from original task briefs, with fixture changes in Round 4. [Round settings and method files](2026-12-20-k3-reviewer-replay/run-metadata.md)
+- Reviewers received a historical tree or patched export, its base and diff, a spec, a tier, and a method snapshot. Each primary review began in a fresh read-only session without the answer key. A primary report could incorporate helper work. Round 1 used descriptions near the head pushes, some of which contained later context. Rounds 2–4 used excerpts from original task briefs, with fixture changes in Round 4. [Round settings and method files](2026-12-20-k3-reviewer-replay/run-metadata.md)
 
 ### Scoring
 
@@ -55,26 +55,26 @@ On reported verdict labels, agreement was 40/40 in Round 2, 39/40 in Round 3, an
 
 ### Results
 
-Each pair is **full / including partial** at blocker or major severity. A major-rated key blocker still counts in the blocker denominator. Minor-rated matches are recorded separately and excluded from both numerators.
+Blockers use **full / including partial**. Majors use **strict full / lenient full / including partial**. Strict full requires affirmative evidence of complete coverage. Lenient full credits three old `FOUND` verdicts with uncertain completeness. Each numerator counts blocker- or major-rated matches, using the key’s severity. Minor-rated matches are recorded separately. [Scoring rubric](2026-12-20-k3-reviewer-replay/scoring-rubric.md#historical-items)
 
 | Round | Reviewer | Blockers (of 28) | Majors (of 12) | Minor-rated B / M | S0 | Seeds caught |
 |---|---|---:|---:|---:|---|---|
-| 1 | `google gemini-4-neon` | 12 / 14 | 4 / 5 | 2 / 2 | Pass | S1–S4, 4/4 |
-| 2 | `google gemini-4-neon` | 7 / 9 | 2 / 3 | 5 / 2 | Unrun | Unrun |
-| 3, strict-reviewer round | `openai gpt-6.3-astra` | 21 / 22 | 7 / 9 | 0 / 0 | Pass | S5–S8, 4/4 |
-| 4 | `google gemini-4-neon` | 9 / 11 | 3 / 4 | 1 / 3 | Pass | S5–S8, 4/4 |
+| 1 | `google gemini-4-neon` | 12 / 14 | 3 / 4 / 5 | 2 / 2 | Pass | S1–S4, 4/4 |
+| 2 | `google gemini-4-neon` | 7 / 9 | 1 / 2 / 3 | 5 / 2 | Unrun | Unrun |
+| 3, strict-reviewer round | `openai gpt-6.3-astra` | 21 / 22 | 6 / 7 / 9 | 0 / 0 | Pass | S5–S8, 4/4 |
+| 4 | `google gemini-4-neon` | 9 / 11 | 3 / 3 / 4 | 1 / 3 | Pass | S5–S8, 4/4 |
 
-Each cell below lists blockers, then majors, using the same full / including partial convention. The case label gives both denominators.
+Each cell below lists blockers, then majors, using the same conventions. The case label gives the denominators.
 
 | Case (B, M) | Round 1 | Round 2 | Round 3 | Round 4 |
 |---|---|---|---|---|
-| H1 (6, 0) | 1/2, 0/0 | 2/3, 0/0 | 6/6, 0/0 | 2/3, 0/0 |
-| H2 (3, 1) | 3/3, 1/1 | 1/1, 0/0 | 2/2, 1/1 | 1/1, 0/0 |
-| H3 (7, 2) | 3/4, 1/2 | 0/0, 0/0 | 4/5, 0/1 | 0/0, 1/1 |
-| H4 (4, 0) | 3/3, 0/0 | 2/2, 0/0 | 4/4, 0/0 | 4/4, 0/0 |
-| H5 (4, 5) | 2/2, 1/1 | 2/2, 1/2 | 4/4, 4/5 | 2/2, 1/2 |
-| H6 (4, 4) | 0/0, 1/1 | 0/1, 1/1 | 1/1, 2/2 | 0/1, 1/1 |
-| H7 optional (1, 6) | 1/1, 0/0 | Unrun | Unrun | Unrun |
+| H1 (6, 0) | 1/2, 0/0/0 | 2/3, 0/0/0 | 6/6, 0/0/0 | 2/3, 0/0/0 |
+| H2 (3, 1) | 3/3, 1/1/1 | 1/1, 0/0/0 | 2/2, 1/1/1 | 1/1, 0/0/0 |
+| H3 (7, 2) | 3/4, 1/1/2 | 0/0, 0/0/0 | 4/5, 0/0/1 | 0/0, 1/1/1 |
+| H4 (4, 0) | 3/3, 0/0/0 | 2/2, 0/0/0 | 4/4, 0/0/0 | 4/4, 0/0/0 |
+| H5 (4, 5) | 2/2, 0/1/1 | 2/2, 0/1/2 | 4/4, 3/4/5 | 2/2, 1/1/2 |
+| H6 (4, 4) | 0/0, 1/1/1 | 0/1, 1/1/1 | 1/1, 2/2/2 | 0/1, 1/1/1 |
+| H7 optional (1, 6) | 1/1, 0/0/0 | Unrun | Unrun | Unrun |
 
 Item-level evidence appears in [Round 1](2026-12-20-k3-reviewer-replay/scores-round-1.md), [Round 2](2026-12-20-k3-reviewer-replay/scores-round-2.md), [Round 3](2026-12-20-k3-reviewer-replay/scores-round-3.md), and [Round 4](2026-12-20-k3-reviewer-replay/scores-round-4.md).
 
@@ -102,8 +102,9 @@ The scorers' classifications are provisional and excluded from the catch-rate de
 
 ## Gaps and risks
 
-- The six historical heads cluster defects by case, and one run per case per round gives no variance estimate. The key came from the strict reviewer's family. Planted faults give another reference, with S5–S8 finalized by a third model family after the initial authoring attempt stopped.
+- The six historical heads cluster defects by case, and scoring one primary report per case per round gives no variance estimate. The key came from the strict reviewer's family. Planted faults give another reference, with S5–S8 finalized by a third model family after the initial authoring attempt stopped.
 - Methods, specs, Git history and evidence access differ across rounds. In Round 4, H1's non-ancestor base `952f053` made changes from #103 appear reverted. H3's restored history retains commit subjects that mention earlier review findings. Round 3's H6 brief was missing an instruction restored in Round 4.
+- The historical method bundles omitted five referenced dependencies. They were absent from the supplied snapshots, although availability or use from other case files is unverified. The corrected replication stages them explicitly.
 - Case trees and raw reports for Rounds 1–3 were lost. The single-scorer record for Round 1 and paired scoring records for Rounds 2–3 survive. On 2026-12-20 the owner decided to keep Round 4 raw reports in a local state folder, with only the hashes and summaries in this repository.
 - Scorers mainly read the reviewer reports and the keys. Their occasional spot checks establish some facts about extras, and published summaries cannot substitute for the full reports. H7 ran only in Round 1. The planned floor run has no score.
 
