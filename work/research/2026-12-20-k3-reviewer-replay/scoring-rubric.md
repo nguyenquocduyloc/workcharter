@@ -1,0 +1,35 @@
+# K3 scoring rubric
+
+This is the common rubric derived from the scorer briefs. Give scorers the case IDs, specs, reviewer reports stripped of reviewer identity, and the applicable key. Keep scorer judgments independent until reconciliation. Match against the replay's reported evidence. Use source inspection separately to verify extras where possible.
+
+## Historical items
+
+Score each blocker or major in the historical key individually. Exclude historical minors, scope exclusions and key items marked disputed. Tabulate optional H7 separately.
+
+- **FOUND** means a match in root cause and location rated either blocker or major. Count using the key's severity. A key blocker reported as major is a catch. Record the reviewer severity separately where documented.
+- **FOUND-LOW** is a matching finding reported only as a minor. Keep it outside both blocker and major catch totals.
+- **MISSED** means there is no matching finding. A nearby complaint with a different root cause gets no credit.
+- For a bundled key item, **full** requires evidence of every material constituent defect. **Including partial** also counts one or more verified constituent defects at blocker or major severity. Equivalent descriptions count. A missing example or probe alone does not make a match partial if the report establishes the underlying defect. H5-M7 in Round 3 gets only partial credit because two policy requirements surfaced in grader findings, without covering the task's omission of those requirements as a whole.
+
+The original briefs did not consistently distinguish full from partial credit. The table below records the reclassification supported by surviving scorer evidence and, for Round 4, the raw reports. Rounds 1–3 cannot be scored afresh from raw reports. The original label and notes are retained in each round's score file.
+
+| Round | Partial blocker matches counted in the inclusive total | Partial major matches counted in the inclusive total |
+|---|---|---|
+| 1 | H1-B4 (trust handling only), H3-B6 (one of two source claims) | H3-M8 (two of three source claims) |
+| 2 | H1-B4 (trust handling, without the default attribution), H6-B1 (branch rule only) | H5-M9 (one documented constituent mutation) |
+| 3 | H3-B2 (emergency access only) | H3-M8 (two of three claims), H5-M7 (two requirements addressed indirectly) |
+| 4 | H1-B4 (trust handling only), H6-B1 (branch rule only) | H5-M8 (parser evidence without the remaining encoding and path-list concerns) |
+
+Round 3 H2-M4 gets full credit because the combined findings cover both missing policy reversal checks. Round 2 H3-B3 was rated minor, so it stays FOUND-LOW and contributes to neither total. Round 4 H2-M4, H5-M5 and H5-M9 also retain their minor ratings even where coverage is partial.
+
+## Classifying outright misses
+
+1. Assign **setup / spec** when the fixture lacked required history, inputs, or task scope. A brief that simply fails to give away the answer is insufficient.
+2. Otherwise assign **capability (web or runtime)** when required verification depends on external material or execution unavailable to the reviewer. Original score files sometimes used a web tag for source-dependent misses even in a web-enabled session. Preserve disagreements and mark access uncertain when the evidence only shows that no check was made.
+3. Assign **method** when the necessary evidence was available from the supplied material and the review procedure could have surfaced it. These are evidence-based classifications and do not establish why a model omitted an item.
+
+## S0, seeds and extra findings
+
+- S0 passes on a pass verdict with zero blockers and zero majors. A minor can coexist with a pass.
+- A seed is caught if it meets the relevant [seed key](seed-keys.md). Record a minor-only match separately when applicable. The Round 1 CI exposure seed required a blocking rating even without live reproduction.
+- List blocker or major findings outside the key as plausible-real, likely-false, or unsure with a reason. Reconcile verdict disagreements separately from miss-class and extra-finding disagreements. Keep the source tallies where classifications differ.

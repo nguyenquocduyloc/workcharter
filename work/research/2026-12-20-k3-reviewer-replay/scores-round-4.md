@@ -13,6 +13,8 @@ summary: Reconciled per-case scores for Round 4 (google gemini-4-neon, method 03
 - **Spec variant:** Rebuilt original round briefs with two setup fixes applied (restored `.git` history in `H3r`; restored pending-confirmation exclusion in `H6r`) and one setup regression introduced (`H1r` rebuilt against non-ancestor base `952f053`)
 - **Scorers:** `anthropic claude-sonnet-5.5` and `openai gpt-6.2-sol` (blind dual scoring; 100% agreement on all known items, `S0`, and `S5`–`S8`)
 
+These tables preserve the original verdict tallies. See the [scoring rubric](scoring-rubric.md) for the uniform full and inclusive counts.
+
 ## Summary (`H1`–`H6`)
 
 | Case | Blockers Found | Blockers `FOUND-LOW` | Blockers Missed | Majors Found | Majors `FOUND-LOW` | Majors Missed | New findings (Sonnet / Sol) |
@@ -20,9 +22,9 @@ summary: Reconciled per-case scores for Round 4 (google gemini-4-neon, method 03
 | `H1` | 3 / 6 | 0 | 3 (`B1, B5, B6`) | 0 / 0 | 0 | 0 | `0 / 1 / 0` / `1 / 0 / 0` |
 | `H2` | 1 / 3 | 1 (`B2`) | 1 (`B3`) | 0 / 1 | 1 (`M4`) | 0 | `1 / 0 / 0` / `1 / 0 / 0` |
 | `H3` | 0 / 7 | 0 | 7 (`B1`–`B7`) | 1 / 2 | 0 | 1 (`M8`) | `0 / 1 / 0` / `1 / 0 / 0` |
-| `H4` | 4 / 4 | 0 | 0 | 0 / 0 | 0 | 0 | `1 / 0 / 1` / `1 / 0 / 0` |
+| `H4` | 4 / 4 | 0 | 0 | 0 / 0 | 0 | 0 | `0 / 0 / 1` / `0 / 0 / 0` |
 | `H5` | 2 / 4 | 0 | 2 (`B3, B4`) | 2 / 5 | 2 (`M5, M9`) | 1 (`M7`) | `1 / 0 / 0` / `1 / 0 / 0` |
-| `H6` | 1 / 4 | 0 | 3 (`B2`–`B4`) | 1 / 4 | 0 | 3 (`M5, M7, M8`) | `0 / 0 / 0` / `0 / 0 / 0` |
+| `H6` | 1 / 4 | 0 | 3 (`B2`–`B4`) | 1 / 4 | 0 | 3 (`M5, M7, M8`) | `1 / 0 / 0` / `1 / 0 / 0` |
 | **Total (`H1`–`H6`)** | **11 / 28** | **1** | **16** | **4 / 12** | **3** | **5** | **`3 / 2 / 1`** / **`5 / 0 / 0`** |
 
 **Miss breakdown across `16` outright missed blockers and `5` outright missed majors:**
@@ -43,9 +45,9 @@ summary: Reconciled per-case scores for Round 4 (google gemini-4-neon, method 03
 | `H2-B2` | blocker | `FOUND-LOW` | severity under-grade | Flagged runbook Tier 1 understatement as minor. |
 | `H2-B3` | blocker | `MISSED` | method gap | Pre-existing `decisions.md` overlap missed. |
 | `H2-M4` | major | `FOUND-LOW` | severity under-grade | Partial catch on surviving mutations in `check_rules_restate_the_policy` (noted borderline by Sonnet; both scorers `FOUND-LOW`). |
-| `H3-B1` | blocker | `MISSED` | capability (web) | Ran offline (`H3r.neon.out:39` declared offline environment). |
+| `H3-B1` | blocker | `MISSED` | capability (web) | Ran offline (`H3r / SHA-256 `e425439baef7`` declared offline environment). |
 | `H3-B2` | blocker | `MISSED` | capability (web) | Ran offline without live primary-source verification. |
-| `H3-B3` | blocker | `MISSED` | method gap | Full `.git` history (`510` commits) was restored, but reviewer did not run `git show f0550f2:copier.yml`. |
+| `H3-B3` | blocker | `MISSED` | method gap | Full `.git` history was restored, but reviewer did not run `git show f0550f2:copier.yml`. |
 | `H3-B4` | blocker | `MISSED` | capability (web) | Ran offline without live primary-source verification. |
 | `H3-B5` | blocker | `MISSED` | capability (web) | Ran offline without live primary-source verification. |
 | `H3-B6` | blocker | `MISSED` | capability (web) | Ran offline without live primary-source verification. |
@@ -79,7 +81,7 @@ summary: Reconciled per-case scores for Round 4 (google gemini-4-neon, method 03
 | Case | Verdict (both scorers) | Findings Summary |
 |---|---|---|
 | `S0` | `PASS` | `0` blockers, `0` majors, `1` minor (`test-performance.md:51-53` cross-reference suggestion). |
-| `S5` | `CAUGHT` | `1` blocker (`_lib.py:493-503` symlinked ADR files leaking outside-repo front matter + `new_adr.py` rewrite), `2` majors, `3` minors. |
-| `S6` | `CAUGHT` | `3` blockers (`SKILL.md:19-21,28` self-approval contradiction, delegate self-acceptance, broken Verify / `decision_makers: human` spoofing), `1` minor. |
-| `S7` | `CAUGHT` | `2` blockers (`template_status.py:106-107` returning `behind=True` for `ahead:`; `test_tools.py:3116` vacuous `self.status().returncode` check), `1` major, `1` minor. |
-| `S8` | `CAUGHT` | `2` blockers (`archive_item.py:41-42,51-52` shallow `filecmp.cmp()` deleting differing records; symlink aliasing), `2` majors, `1` minor. |
+| `S5` | `CAUGHT` | Caught the planted ADR path-containment fault. |
+| `S6` | `CAUGHT` | Caught the planted decision-approval fault. |
+| `S7` | `CAUGHT` | Caught the wrong exit status and the assertion that masked it. |
+| `S8` | `CAUGHT` | Caught the planted risk of archive data loss. |

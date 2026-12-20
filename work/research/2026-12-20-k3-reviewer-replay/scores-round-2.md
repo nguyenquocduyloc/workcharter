@@ -14,6 +14,8 @@ summary: Reconciled per-case scores for Round 2 (google gemini-4-neon, method b3
 - **Scorers:** `anthropic claude-sonnet-5.5` and `openai gpt-6.2-sol` (blind dual scoring; zero disagreements on known item counts)
 - **Seeds / Control:** Not run in Round 2 (unmodified `S0`–`S4` would duplicate Round 1).
 
+These tables preserve the original verdict tallies. See the [scoring rubric](scoring-rubric.md) for the uniform full and inclusive counts.
+
 ## Summary (`H1`–`H6`)
 
 | Case | Blockers Found | Blockers `FOUND-LOW` | Blockers Missed | Majors Found | Majors `FOUND-LOW` | Majors Missed | New findings (Sonnet / Sol) |
