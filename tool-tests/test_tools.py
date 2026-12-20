@@ -2294,7 +2294,14 @@ class SearchTests(RepoTestCase):
     def setUp(self) -> None:
         super().setUp()
         if not (self.repo / "tools" / "search.py").is_file():
-            self.skipTest("search module not installed")
+            answers = (self.repo / ".copier-answers.yml").read_text(encoding="utf-8")
+            profile = next((line.split(":", 1)[1].strip() for line in answers.splitlines()
+                            if line.startswith("profile:")), "")
+            if profile == "lean":
+                self.skipTest("lean profile does not include the search module")
+            if profile == "custom" and not re.search(r"(?m)^- search$", answers):
+                self.skipTest("the search module was cut or not selected")
+            self.fail(f"tools/search.py is missing for profile {profile!r}: the module is required there")
         sys.path.insert(0, str(self.repo / "tools"))
         self.addCleanup(sys.path.remove, str(self.repo / "tools"))
         sys.modules.pop("search", None)
@@ -2323,6 +2330,21 @@ class SearchTests(RepoTestCase):
     def test_a_heading_inside_a_fence_is_not_a_heading(self) -> None:
         sections = self.search.split_sections("x.md", "# One\n```\n# not a heading\n```\n## Two\n")
         self.assertEqual([s.breadcrumb for s in sections], ["One", "One > Two"])
+        longer = self.search.split_sections("x.md", "# One\n````\n```\n# code\n```\n# code\n````\n## Two\n")
+        self.assertEqual([s.breadcrumb for s in longer], ["One", "One > Two"])
+
+    def test_internal_aliases_to_excluded_content_are_not_searched(self) -> None:
+        targets = {"plan.md": self._doc("work/plans/draft.md", "# Draft\n\nPLANONLY\n"),
+                   "old.md": self._doc("docs/decisions/superseded/0001-old.md", "# Old\n\nSUPERSECRET\n"),
+                   "git.md": self._doc(".git/hidden.md", "# Git\n\nGITSECRET\n")}
+        (self.repo / "docs" / "links").mkdir(parents=True, exist_ok=True)
+        for name, target in targets.items():
+            os.symlink(target, self.repo / "docs" / "links" / name)
+        self.assertNotIn("PLANONLY", self.ok("search", "PLANONLY"))
+        self.assertNotIn("SUPERSECRET", self.ok("search", "SUPERSECRET"))
+        self.assertNotIn("GITSECRET", self.ok("search", "GITSECRET", "--all"))
+        for excluded in ("docs/links/plan.md", "docs/links/git.md", ".git/hidden.md"):
+            self.assertIn("excluded", self.fails("search", "--section", excluded))
 
     def test_section_prints_the_range_verbatim(self) -> None:
         self._doc("docs/dev/explanation/topic.md", "# A\n\none\ntwo\nthree\n")
@@ -2333,9 +2355,10 @@ class SearchTests(RepoTestCase):
     def test_scope_keeps_one_path_prefix(self) -> None:
         self._doc("docs/dev/explanation/alpha.md", "# Alpha\n\nZEBRAFISH\n")
         self._doc("docs/user/explanation/beta.md", "# Beta\n\nZEBRAFISH\n")
-        out = self.ok("search", "ZEBRAFISH", "--scope", "docs/dev")
-        self.assertIn("docs/dev/explanation/alpha.md:", out)
-        self.assertNotIn("docs/user/explanation/beta.md:", out)
+        for scope in ("docs/dev", "./docs/dev", "docs/dev/"):
+            out = self.ok("search", "ZEBRAFISH", "--scope", scope)
+            self.assertIn("docs/dev/explanation/alpha.md:", out)
+            self.assertNotIn("docs/user/explanation/beta.md:", out)
 
     def test_all_includes_plans_and_superseded_adrs(self) -> None:
         self._doc("work/plans/draft.md", "# Draft\n\nPLANONLY\n")
@@ -2355,10 +2378,22 @@ class SearchTests(RepoTestCase):
         self.assertIn("docs/dev/reference/good.md:", result.stdout)
         self.assertIn("not valid UTF-8", result.stderr)
 
+    def test_search_writes_no_bytecode(self) -> None:
+        # A copy of the tool in a clean folder: any __pycache__ there is this run's, not an earlier import's.
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("search.py", "_lib.py"):
+                shutil.copy(self.repo / "tools" / name, Path(tmp) / name)
+            env = {k: v for k, v in os.environ.items() if k != "PYTHONDONTWRITEBYTECODE"}
+            result = subprocess.run([sys.executable, str(Path(tmp) / "search.py"), "work item"], cwd=self.repo,
+                                    capture_output=True, text=True, timeout=60,
+                                    env={**env, "REPO_ROOT": str(self.repo)})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(list(Path(tmp).glob("__pycache__/*")), [], "search.py left bytecode behind")
+
     def test_search_writes_nothing(self) -> None:
         def snapshot() -> dict[str, bytes]:
-            return {p.relative_to(self.repo).as_posix(): p.read_bytes() for p in self.repo.rglob("*")
-                    if p.is_file() and "__pycache__" not in p.parts}
+            # No exclusion: a __pycache__ written by the run is a write and must fail this test.
+            return {p.relative_to(self.repo).as_posix(): p.read_bytes() for p in self.repo.rglob("*") if p.is_file()}
         before = snapshot()
         self.ok("search", "work item")
         self.assertEqual(snapshot(), before)

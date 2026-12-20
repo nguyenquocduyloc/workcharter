@@ -32,11 +32,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import _lib  # noqa: E402  (stops an interpreter older than the minimum Python with one clear line)
+_dont_write_bytecode = sys.dont_write_bytecode
+sys.dont_write_bytecode = True  # leave no tools/__pycache__ behind: the tool is read-only
+try:
+    import _lib  # noqa: E402  (stops an interpreter older than the minimum Python with one clear line)
+finally:
+    sys.dont_write_bytecode = _dont_write_bytecode
 
 HEADING_RE = re.compile(r"^(#{1,6})(?:[ \t]+(.*?))?[ \t]*$")
 CLOSING_HASHES_RE = re.compile(r"[ \t]+#+[ \t]*$")
-FENCE_RE = re.compile(r"^[ \t]*(?:`{3,}|~{3,})")
+FENCE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
 WORD_RE = re.compile(r"[^\W_]+")
 
 K1 = 1.5  # BM25 term-frequency saturation
@@ -86,7 +91,7 @@ def split_sections(path: str, text: str) -> list[Section]:
     stack: list[tuple[int, str]] = []
     start = 0
     breadcrumb = "(intro)"
-    in_fence = False
+    fence: tuple[str, int] | None = None  # the open fence: (character, length)
 
     def close(last: int) -> None:
         end = last
@@ -96,10 +101,15 @@ def split_sections(path: str, text: str) -> list[Section]:
             sections.append(Section(path, start + 1, end + 1, breadcrumb, tuple(lines[start:end + 1])))
 
     for index, line in enumerate(lines):
-        if FENCE_RE.match(line):
-            in_fence = not in_fence
+        fence_match = FENCE_RE.match(line)
+        if fence is not None:
+            # CommonMark: a fence closes only on the same character, at least as long, nothing after it.
+            if (fence_match and fence_match.group(1)[0] == fence[0]
+                    and len(fence_match.group(1)) >= fence[1] and not fence_match.group(2).strip()):
+                fence = None
             continue
-        if in_fence:
+        if fence_match:
+            fence = (fence_match.group(1)[0], len(fence_match.group(1)))
             continue
         match = HEADING_RE.match(line)
         if not match:
@@ -122,12 +132,25 @@ def _excluded(rel: Path) -> bool:
     return any(text == item or text.startswith(item + "/") for item in EXCLUDED_UNLESS_ALL)
 
 
+def _display(text: str) -> str:
+    """Escape nonprinting characters so a name or heading stays on one line inside the frame."""
+    return "".join(char if char.isprintable() else char.encode("unicode_escape").decode("ascii", "replace")
+                   for char in text)
+
+
+def _searchable(relative: Path, include_all: bool) -> bool:
+    """Whether a resolved target (relative to the root) may be searched or printed."""
+    if relative.suffix != ".md" or any(part in _lib.SKIP_DIRS for part in relative.parts[:-1]):
+        return False
+    return include_all or not _excluded(relative)
+
+
 def iter_markdown(root: Path, include_all: bool = False):
     """Yield every Markdown file worth searching, in a stable order.
 
     Never leaves the root: .git/ and other tool or dependency folders are pruned, a directory
     symlink is not descended, and a file symlink whose target is outside the root is skipped.
-    work/plans/ and superseded ADRs are skipped unless `include_all`.
+    work/plans/ and superseded ADRs are skipped unless `include_all`, by name or by target.
     """
     root = root.resolve()
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
@@ -145,14 +168,15 @@ def iter_markdown(root: Path, include_all: bool = False):
             try:
                 resolved = path.resolve(strict=True)
             except (OSError, RuntimeError):
-                print(f"skip: {relative_file.as_posix()}: cannot resolve", file=sys.stderr)
+                print(f"skip: {_display(relative_file.as_posix())}: cannot resolve", file=sys.stderr)
                 continue
             try:
-                resolved.relative_to(root)
+                target = resolved.relative_to(root)
             except ValueError:
-                print(f"skip: {relative_file.as_posix()}: resolves outside the project root", file=sys.stderr)
+                print(f"skip: {_display(relative_file.as_posix())}: resolves outside the project root", file=sys.stderr)
                 continue
-            if resolved.is_file():
+            # The name says .md, but the target decides: a link to excluded or non-Markdown content is skipped.
+            if resolved.is_file() and _searchable(target, include_all):
                 yield path
 
 
@@ -165,10 +189,10 @@ def load_sections(root: Path, include_all: bool = False) -> list[Section]:
         try:
             text = path.read_text(encoding="utf-8")
         except UnicodeDecodeError:
-            print(f"skip: {relative}: not valid UTF-8", file=sys.stderr)
+            print(f"skip: {_display(relative)}: not valid UTF-8", file=sys.stderr)
             continue
         except OSError as exc:
-            print(f"skip: {relative}: {exc.strerror or exc}", file=sys.stderr)
+            print(f"skip: {_display(relative)}: {_display(exc.strerror or str(exc))}", file=sys.stderr)
             continue
         sections.extend(split_sections(relative, text))
     return sections
@@ -253,8 +277,8 @@ def render(hits: list[tuple[Section, float]], terms: list[str]) -> str:
     """The result block: a `path:start-end` header, the breadcrumb and numbered quote lines."""
     out: list[str] = []
     for section, _score in hits:
-        out.append(f"{section.path}:{section.start}-{section.end}")
-        out.append(f"  {section.breadcrumb}")
+        out.append(f"{_display(section.path)}:{section.start}-{section.end}")
+        out.append(f"  {_display(section.breadcrumb)}")
         out.extend(f"  {number} | {line}" for number, line in excerpt(section, terms))
         out.append("")
     return "\n".join(out).rstrip("\n")
@@ -273,6 +297,12 @@ def section_lines(root: Path, spec: str) -> list[str]:
     path = root / path_text
     if not path.is_file():
         raise UsageError(f"--section path {path_text!r} is not a file")
+    try:
+        target = path.resolve().relative_to(root.resolve())
+    except ValueError:
+        raise UsageError(f"--section path {path_text!r} resolves outside the project root") from None
+    if not _searchable(target, include_all=False):
+        raise UsageError(f"--section path {path_text!r} is excluded from search or not Markdown")
     try:
         text = path.read_text(encoding="utf-8")
     except UnicodeDecodeError:
@@ -321,8 +351,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.scope is not None:
             if not _lib.inside_root(root, args.scope):
                 raise UsageError(f"--scope {args.scope!r} is not a relative path inside the project root")
-            scope = args.scope.strip("/")
-            if scope == ".":
+            scope = Path(args.scope).as_posix().strip("/")
+            if scope in ("", "."):
                 scope = ""
         sections = load_sections(root, include_all=args.all)
         if scope:
