@@ -133,9 +133,10 @@ def test_0052_points_to_current_answer_format():
     adr = read(ADR)
     summary = adr.split("## What changed and why\n", 1)[1].split("\n## ", 1)[0]
     rounds = next(line for line in adr.splitlines() if line.startswith("- **Rounds.**"))
-    current_record = "[ADR 0049](0049-asking-and-authority.md)"
+    current_record = "[ADR 0055](0055-asking-and-authority.md)"
     assert f"The answer format follows {current_record}." in rounds
-    assert f"The answer-format reference now points to {current_record}, which superseded 0036." in summary
+    assert (f"The answer-format reference now points to {current_record}, which superseded 0049 and, "
+            f"through it, 0036.") in summary
 
 
 def test_orchestrator_charter_defines_dispatch_mode():

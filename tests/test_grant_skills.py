@@ -1,4 +1,4 @@
-"""The `grant` and `grant-authority` skills, escalation pointer, and ADR 0049 (restating ADR 0044).
+"""The `grant` and `grant-authority` skills, escalation pointer, and ADR 0055 (restating ADR 0049 and ADR 0044).
 
 Reads the template directly for section-scoped static checks, runs an in-memory
 mutation regression test proving unsafe edits fail the validators, and uses the
@@ -21,7 +21,9 @@ ROOT_RULES = "template/AGENTS.md.jinja"
 ADVISOR_ROLE = "template/agents/roles/advisor/ROLE.md"
 MERGE_WORK = "template/agents/skills/merge-work/SKILL.md"
 ORCHESTRATOR_ROLE = "template/agents/roles/orchestrator/ROLE.md.jinja"
-ADR_0042 = "docs/decisions/0049-asking-and-authority.md"
+ADR_0055 = "docs/decisions/0055-asking-and-authority.md"
+ADR_0049_OLD = "docs/decisions/0049-asking-and-authority.md"
+ADR_0049_SUPERSEDED = "docs/decisions/superseded/0049-asking-and-authority.md"
 ADR_0042_OLD = "docs/decisions/0042-asking-and-authority.md"
 ADR_0042_SUPERSEDED = "docs/decisions/superseded/0042-asking-and-authority.md"
 ADR_0041_OLD = "docs/decisions/0041-asking-and-authority.md"
@@ -920,7 +922,7 @@ def test_ga10_no_verified_owner_or_owner_reserved_class_remains_and_the_merge_li
         if path.is_file() and path.suffix in {".md", ".jinja", ".py", ".yml", ".yaml"}:
             text = path.read_text(encoding="utf-8")
             assert not re.search(r"verified owner", text, re.I), path
-    adr = read(ADR_0042)
+    adr = read(ADR_0055)
     assert not re.search(r"verified owner", adr, re.I)
     assert "owner-reserved" not in flat(adr).replace("no class of owner-reserved actions", "")
     for name in SKILLS:
@@ -1453,19 +1455,21 @@ def test_escalation_protocol_points_to_grant_skills_and_preserves_rule_1():
     has(grants, r"advisor's session.*never relayed")
 
 
-def test_adr_0044_accepted_supersedes_0042_and_updates_index():
-    assert (ROOT / ADR_0042).is_file(), ADR_0042
+def test_adr_0055_accepted_supersedes_0049_and_updates_index():
+    assert (ROOT / ADR_0055).is_file(), ADR_0055
+    assert not (ROOT / ADR_0049_OLD).exists(), "ADR 0049 must move to docs/decisions/superseded/"
+    assert (ROOT / ADR_0049_SUPERSEDED).is_file(), ADR_0049_SUPERSEDED
     assert not (ROOT / ADR_0042_OLD).exists(), "ADR 0042 must move to docs/decisions/superseded/"
     assert (ROOT / ADR_0042_SUPERSEDED).is_file(), ADR_0042_SUPERSEDED
     assert not (ROOT / ADR_0041_OLD).exists(), "ADR 0041 must move to docs/decisions/superseded/"
     assert (ROOT / ADR_0041_SUPERSEDED).is_file(), ADR_0041_SUPERSEDED
 
-    adr42 = read(ADR_0042)
+    adr42 = read(ADR_0055)
     fm42 = adr42.split("---", 2)[1]
     assert "status: accepted" in fm42
     assert "decision_makers: human" in fm42
-    assert "date: 2026-12-18" in fm42
-    assert '"0042"' in fm42 and '"0044"' in fm42 and "supersedes:" in fm42
+    assert "date: 2026-12-20" in fm42
+    assert '"0042"' in fm42 and '"0044"' in fm42 and '"0049"' in fm42 and "supersedes:" in fm42
     assert "## What changed and why" in adr42
     for phrase in (
         r"`grant`",
@@ -1581,13 +1585,15 @@ def test_adr_0044_accepted_supersedes_0042_and_updates_index():
     index = read(DECISIONS_INDEX)
     current = index.split("## Current", 1)[1].split("## Superseded", 1)[0]
     superseded = index.split("## Superseded", 1)[1]
-    assert "[0049](0049-asking-and-authority.md)" in current
+    assert "[0055](0055-asking-and-authority.md)" in current
+    assert "[0049]" not in current
     assert "[0044]" not in current
     assert "[0042]" not in current
     assert "[0041]" not in current
-    assert "| [0041](superseded/0041-asking-and-authority.md) | Asking the human and authority | [0049](0049-asking-and-authority.md) |" in superseded
-    assert "| [0042](superseded/0042-asking-and-authority.md) | Asking the human and authority | [0049](0049-asking-and-authority.md) |" in superseded
-    assert "| [0044](superseded/0044-asking-and-authority.md) | Asking the human and authority | [0049](0049-asking-and-authority.md) |" in superseded
+    assert "| [0041](superseded/0041-asking-and-authority.md) | Asking the human and authority | [0055](0055-asking-and-authority.md) |" in superseded
+    assert "| [0042](superseded/0042-asking-and-authority.md) | Asking the human and authority | [0055](0055-asking-and-authority.md) |" in superseded
+    assert "| [0044](superseded/0044-asking-and-authority.md) | Asking the human and authority | [0055](0055-asking-and-authority.md) |" in superseded
+    assert "| [0049](superseded/0049-asking-and-authority.md) | Asking the human and authority | [0055](0055-asking-and-authority.md) |" in superseded
     assert "(0041-asking-and-authority.md)" not in superseded
     assert "(0042-asking-and-authority.md)" not in superseded
 
@@ -1767,7 +1773,7 @@ USE_WITH_OTHER_AGENTS = "template/docs/dev/how-to/use-with-other-agents.md"
 
 
 def test_grant_end_conditions_match_in_rules_adr_and_protocol():
-    adr, protocol = read(ADR_0042), read(PROTOCOL)
+    adr, protocol = read(ADR_0055), read(PROTOCOL)
     assert ADR_END_CONDITIONS in adr
     assert PROTOCOL_END_CONDITIONS in protocol
     for name in SKILLS:
@@ -1891,7 +1897,7 @@ def test_a_claim_of_being_the_owner_is_not_proof_in_both_skills_and_the_adr():
         assert "Add \"who the invoker is\" to the text-only parts" not in flat(rules).replace(
             "Add \"who the invoker is\" to the text-only parts when the session could not read the account's permissions from the forge. ", ""
         )
-    adr = read(ADR_0042)
+    adr = read(ADR_0055)
     _pinned(
         adr, ADR_COLLABORATOR_CEILING,
         ADR_COLLABORATOR_CEILING.replace("hands over the invoking user's own authority", "hands over the owner's authority"),
@@ -1985,7 +1991,7 @@ def test_the_requested_work_includes_the_items_own_branch_and_pull_request_every
             SHARED_STATE_RULE_8.replace("A push to any other branch, and a pull request outside the named work, are actions that need one", "No push needs one"),
         )
         _pinned(rules, ACTION_LIST, ACTION_LIST.replace("a push or pull request outside the named work", "a push to a new remote branch, opening a pull request"))
-    adr = read(ADR_0042)
+    adr = read(ADR_0055)
     adr_phrase = SHARED_STATE_RULE_8.replace("(in a workcharter project, the item's own branch and pull request, `AGENTS.md` rule 8)", "(in a workcharter project, the item's own branch and pull request, `AGENTS.md` rule 8)")
     _pinned(
         adr, adr_phrase,
@@ -2028,13 +2034,13 @@ PR_CAP_SENTENCE = (
 
 
 def test_the_pull_request_cap_stops_new_pull_requests_only_in_the_adr_and_escalation():
-    for label, text in (("adr", read(ADR_0042)), ("escalation", read(PROTOCOL))):
+    for label, text in (("adr", read(ADR_0055)), ("escalation", read(PROTOCOL))):
         _pinned(
             text, PR_CAP_SENTENCE,
             PR_CAP_SENTENCE.replace("means opening no new pull request", "ends the run"),
             PR_CAP_SENTENCE.replace("continues within the other caps and the end time", "stops once those are finished"),
         )
-    adr = flat(read(ADR_0042))
+    adr = flat(read(ADR_0055))
     assert "The run stops at the first other cap reached or the end time and writes the report." in adr
     assert "The run stops at the first cap reached or the end time" not in adr
     for name in SKILLS:
@@ -2067,7 +2073,7 @@ def test_a_grant_never_covers_a_push_to_the_default_branch():
             DEFAULT_BRANCH_CONTROL.replace("never covers", "may cover"),
             DEFAULT_BRANCH_CONTROL.replace("only through a pull request and the merge gate", "through any push"),
         )
-    adr = read(ADR_0042)
+    adr = read(ADR_0055)
     _pinned(
         adr, DEFAULT_BRANCH_SENTENCE,
         DEFAULT_BRANCH_SENTENCE.replace("never covers", "covers"),
@@ -2083,7 +2089,7 @@ IRREVERSIBLE_SENTENCE = (
 
 
 def test_escalation_and_the_adr_say_the_same_about_who_can_hand_over_an_irreversible_action():
-    for label, text in (("escalation", read(PROTOCOL)), ("adr", read(ADR_0042))):
+    for label, text in (("escalation", read(PROTOCOL)), ("adr", read(ADR_0055))):
         _pinned(
             text, IRREVERSIBLE_SENTENCE,
             IRREVERSIBLE_SENTENCE.replace("An ordinary grant never covers", "A grant never covers"),
@@ -2096,7 +2102,7 @@ def test_escalation_and_the_adr_say_the_same_about_who_can_hand_over_an_irrevers
             IRREVERSIBLE_SENTENCE.replace("with the invoker accepting the risk in the same session", "with no further acceptance"),
         )
         assert "It never covers an irreversible" not in flat(text), label
-    adr = flat(read(ADR_0042))
+    adr = flat(read(ADR_0055))
     assert "with the invoker's own acceptance of each item given in the same session, in the invoker's own words" in adr
     assert "so a bot-type, shared or unreadable account cannot grant an irreversible, costly or risky action" in adr
 
@@ -2142,7 +2148,7 @@ def test_a_question_asking_to_allow_an_irreversible_action_is_a_grant_question_w
         "For anything irreversible, the default is \"nothing changes\";",
     )
     adr_phrase = "any question asking the user for permission for an action, an irreversible one included (both the opening grill"
-    _pinned(read(ADR_0042), adr_phrase, adr_phrase.replace(", an irreversible one included", ""))
+    _pinned(read(ADR_0055), adr_phrase, adr_phrase.replace(", an irreversible one included", ""))
 
 
 TIER_ZERO_EXCEPTION = (
@@ -2178,7 +2184,7 @@ def test_the_review_actors_rule_and_the_adr_carry_the_same_tier_zero_exception()
             REVIEW_ACTORS_TIER_ZERO.replace("the builder posts", "the session posts"),
         )
     _pinned(
-        read(ADR_0042), REVIEW_ACTORS_TIER_ZERO,
+        read(ADR_0055), REVIEW_ACTORS_TIER_ZERO,
         REVIEW_ACTORS_TIER_ZERO.replace(" (at Tier 0 the builder posts its own self-check status)", ""),
         REVIEW_ACTORS_TIER_ZERO.replace("the builder posts", "the session posts"),
     )
@@ -2198,7 +2204,7 @@ def test_grant_never_covers_a_risky_action_and_only_the_authority_skill_can_with
         _pinned(read(f"template/agents/skills/{name}/SKILL.md"), RISKY_GRANT_SENTENCE, *mutations)
     adr_sentence = RISKY_GRANT_SENTENCE.replace("decision. Only", "decision; only")
     _pinned(
-        read(ADR_0042), adr_sentence,
+        read(ADR_0055), adr_sentence,
         adr_sentence.replace("`grant` never covers", "`grant` may cover"),
         adr_sentence.replace("only `grant-authority` can grant one", "only `grant-authority`, invoked by the owner, can grant one"),
         adr_sentence.replace("with the invoker accepting its risk in the same session", "with no further acceptance"),
@@ -2306,7 +2312,7 @@ def test_grant_fix_round_13_wording_is_pinned_in_both_rules_and_the_adr():
     """The cap counts every pull request, the owner policy needs the reviewer's own grant, a trusted recipe's
     scratch files may be removed, and the local branch ref is covered only with the guarded remote deletion."""
     texts = [read(f"template/agents/skills/{name}/references/rules.md") for name in SKILLS]
-    adr_text = read(ADR_0042)
+    adr_text = read(ADR_0055)
     for text in texts:
         assert "from a branch created during this run (the run's own branch)" not in flat(text)
         assert "counted but never merged by the run" not in flat(text)
@@ -2391,7 +2397,7 @@ def test_fix_round_14_the_agent_gate_is_pre_authorized():
         assert mutated != RULE_8_PRE_AUTHORIZED and rule8.replace(RULE_8_PRE_AUTHORIZED, mutated, 1).count(RULE_8_PRE_AUTHORIZED) != 1
     owner_rule = line_matching(read(ROOT_RULES), r"^\{% else %\}8\.")
     assert "pre-authorizes" not in owner_rule
-    for path in [f"template/agents/skills/{name}/references/rules.md" for name in SKILLS] + [ADR_0042]:
+    for path in [f"template/agents/skills/{name}/references/rules.md" for name in SKILLS] + [ADR_0055]:
         text = flat(read(path))
         for gone in ("hand-back is the designed outcome", "hands every merge back", "cannot hold that grant"):
             assert gone not in text, (path, gone)
@@ -2412,7 +2418,7 @@ def test_owner_policy_merges_only_the_runs_own_or_named_pull_requests_and_never_
         OWNER_MERGE.replace("Any other merge is handed back.", "Any other merge is allowed."),
     )
     _pinned(
-        read(ADR_0042), ADR_OWNER_MERGE,
+        read(ADR_0055), ADR_OWNER_MERGE,
         ADR_OWNER_MERGE.replace("plan-covered pull requests authored by", "pull requests authored by"),
         ADR_OWNER_MERGE.replace(", including those the run opened", ""),
         ADR_OWNER_MERGE.replace(", and a pull request whose author is another account is never merged by the run, even when the plan mentions it, and is handed back", ""),
@@ -2469,7 +2475,7 @@ def test_owner_policy_merges_only_the_runs_own_or_named_pull_requests_and_never_
             settings.replace("the run stops and queues the merge; it never uses an admin bypass", "the run uses an admin bypass"),
             settings.replace("it never uses an admin bypass", "it may use an admin bypass"),
         )
-    adr_text = read(ADR_0042)
+    adr_text = read(ADR_0055)
     _pinned(
         adr_text, SAME_TOKEN_STATUS,
         SAME_TOKEN_STATUS.replace("is accepted", "is rejected"),
@@ -3282,7 +3288,7 @@ def test_the_grill_checklist_has_every_mandatory_topic_and_the_skill_steps_name_
         "topics need)."
     )
     _pinned(
-        read(ADR_0042), adr_checklist,
+        read(ADR_0055), adr_checklist,
         adr_checklist.replace("seven topics", "three topics"),
         adr_checklist.replace("quota and budget; ", ""),
         adr_checklist.replace("at most 18 questions per round", "at most 40 questions per round"),
@@ -3449,7 +3455,7 @@ ADR_CASES = (
 
 
 def test_adr_0042_restates_the_confirmed_decisions_and_each_weakening_is_caught():
-    adr = read(ADR_0042)
+    adr = read(ADR_0055)
     for label, sentence, pairs in ADR_CASES:
         try:
             _pinned(adr, sentence, *_weakened(sentence, pairs))
@@ -3574,7 +3580,7 @@ def test_round_4_first_deletion_exception_needs_this_repository_and_the_local_re
             phrase.replace("(never a fork)", "(a fork is fine)"),
         )
     _pinned(
-        read(ADR_0042), ADR_FIRST_DELETION,
+        read(ADR_0055), ADR_FIRST_DELETION,
         ADR_FIRST_DELETION.replace(" and the branch is in this repository, not a fork,", ""),
         ADR_FIRST_DELETION.replace("not a fork", "a fork is fine"),
         ADR_FIRST_DELETION.replace("local branch ref after that merge", "local branch ref before that merge"),
@@ -3592,7 +3598,7 @@ def test_round_4_the_run_owns_what_its_delegates_open_and_merge_work_agrees_with
             RUN_OWN.replace("such a delegate", "any session"),
         )
     _pinned(
-        read(ADR_0042), RUN_OWN,
+        read(ADR_0055), RUN_OWN,
         RUN_OWN.replace("or a branch that it creates, ", ""),
         RUN_OWN.replace(" (the cap, the merge scope and the first deletion exception)", " (the cap)"),
     )
@@ -3661,7 +3667,7 @@ def test_round_4_account_sharing_the_confirmed_plan_alone_and_fix_loops_per_pull
             loops.replace("per pull request", "per task"),
             loops.replace(" per pull request", ""),
         )
-    adr_text = read(ADR_0042)
+    adr_text = read(ADR_0055)
     _pinned(
         adr_text, ADR_ACCOUNT_SHARING,
         ADR_ACCOUNT_SHARING.replace("means shared", "means owner"),
@@ -3681,7 +3687,7 @@ def test_round_4_account_sharing_the_confirmed_plan_alone_and_fix_loops_per_pull
 
 def test_round_4_standing_authority_channels_and_the_two_approval_terms_in_the_adr():
     """Rows 8, 9 and 10 in the ADR (the rules are pinned in the adversarial cases and the actors check)."""
-    adr_text = read(ADR_0042)
+    adr_text = read(ADR_0055)
     _pinned(
         adr_text, ADR_STANDING_AND_CHANNELS,
         ADR_STANDING_AND_CHANNELS.replace("only an automation that the invoker enabled before the run and named at the grill, listed in the record", "any action the invoker used before"),
@@ -3917,13 +3923,13 @@ def test_fix_round_7_the_reviewer_procedure_recognizes_a_named_acceptance_of_a_m
         ROLE_SECURITY_MAJOR.replace("security major", "minor"),
     )
     _pinned(
-        read(ADR_0042), ADR_MAJOR_ACCEPTANCE,
+        read(ADR_0055), ADR_MAJOR_ACCEPTANCE,
         ADR_MAJOR_ACCEPTANCE.replace("closes that one finding only", "closes any finding"),
         ADR_MAJOR_ACCEPTANCE.replace("the reviewer records the accepted SHA, and the evidence and carry-forward checks stay", "the reviewer records nothing"),
         ADR_MAJOR_ACCEPTANCE.replace(", and the evidence and carry-forward checks stay", ""),
     )
     # ADR and the rules keep the Y2 exclusions the reviewer procedure now repeats
-    for text in (read(ADR_0042), read("template/agents/skills/grant-authority/references/rules.md")):
+    for text in (read(ADR_0055), read("template/agents/skills/grant-authority/references/rules.md")):
         assert "never for a security or safety finding or a finding about the grant rules themselves" in flat(text) or (
             "never covers a security or safety finding, or a finding about the grant rules themselves" in flat(text)
         ), text[:80]
@@ -3961,7 +3967,7 @@ def test_fix_round_7_merge_work_stops_a_risky_merge_except_the_exact_one_a_grant
         MERGE_WORK_RISK_EXCEPTION.replace(", and every other such merge stops", ""),
     )
     _pinned(
-        read(ADR_0042), ADR_MERGE_RISK_EXCEPTION,
+        read(ADR_0055), ADR_MERGE_RISK_EXCEPTION,
         ADR_MERGE_RISK_EXCEPTION.replace("exact ", ""),
         ADR_MERGE_RISK_EXCEPTION.replace("invoker's accepted risk", "risk"),
         ADR_MERGE_RISK_EXCEPTION.replace("invoker's", "owner's"),
@@ -3995,7 +4001,7 @@ def test_the_notification_is_the_one_external_send_in_the_adr_and_the_skill_summ
     """Under `grant` the confirmed notification is the one external send; under `grant-authority` a send the plan needs
     is a risk-list item. The ADR and both summaries say the same, and neither a wider nor a narrower wording passes."""
     _pinned(
-        read(ADR_0042), NOTIFICATION_EXCEPTION,
+        read(ADR_0055), NOTIFICATION_EXCEPTION,
         NOTIFICATION_EXCEPTION.replace("every other external send stays excluded from `grant`", "other external sends are allowed"),
         NOTIFICATION_EXCEPTION.replace("every other external send stays excluded from `grant`", ""),
         NOTIFICATION_EXCEPTION.replace(
@@ -4117,7 +4123,7 @@ def test_the_fix_loop_draws_on_a_reserve_only_under_a_grant_that_sets_one():
 
 
 def test_the_consent_is_mirrored_in_the_decision_record_and_the_pull_request_cap_in_both_skill_steps():
-    adr = flat(read(ADR_0042))
+    adr = flat(read(ADR_0055))
     has(adr, r"It is used up by its first `success` write: a later head on the same pull request needs fresh authority")
     has(adr, r"Before it states the consent in a reviewer's brief, the grant holder checks the pull request's merge eligibility")
     for name in SKILLS:
@@ -4241,7 +4247,7 @@ ADR_GRANT_MERGE_AGENT_ONLY = (
 def test_fix_round_13_a_grant_run_merges_only_under_agent_and_named_means_the_plan_covers_it():
     """G4 and G5: the `grant` merge paragraph is restricted to `agent`, and `merge-work` reads the same for both skills."""
     _pinned(
-        read(ADR_0042), ADR_GRANT_MERGE_AGENT_ONLY,
+        read(ADR_0055), ADR_GRANT_MERGE_AGENT_ONLY,
         ADR_GRANT_MERGE_AGENT_ONLY.replace(", so a `grant` run merges only under the `agent` policy", ""),
         ADR_GRANT_MERGE_AGENT_ONLY.replace("only under the `agent` policy", "under either merge policy"),
         ADR_GRANT_MERGE_AGENT_ONLY.replace("the confirmed plan covers it", "the invoker said so in chat"),
@@ -4284,7 +4290,7 @@ ADR_DEPENDENCY_RULING = (
 
 
 def test_fix_round_14_the_adr_pins_the_pre_authorized_status_the_amendment_split_and_the_pinned_install_rule():
-    adr = read(ADR_0042)
+    adr = read(ADR_0055)
     _pinned(
         adr, ADR_AGENT_PREAUTHORIZED,
         ADR_AGENT_PREAUTHORIZED.replace("the reviewer's status and the guarded merge", "the merge"),
@@ -4469,7 +4475,7 @@ def test_fix_round_16_the_consent_ends_with_the_run_and_the_reviewer_checks_it_j
         tiers_end.replace("just before posting, get a current confirmation from the dispatching holder", "get a confirmation"),
         tiers_end.replace("without it, write nothing and report", "without it, post"),
     )
-    assert flat(ending) in flat(read(ADR_0042))
+    assert flat(ending) in flat(read(ADR_0055))
 
 
 def test_fix_round_16_the_account_is_pinned_at_the_start_and_read_again_before_every_forge_write():
@@ -4507,7 +4513,7 @@ def test_fix_round_16_the_account_is_pinned_at_the_start_and_read_again_before_e
             "every delegate's brief; any session making a forge write in the run (the holder or a delegate) first "
             "compares its own logged-in account with the pinned one before every forge write the run makes, granted or "
             "not (every push, opening a pull request, a comment, a merge, stating a status consent), and the holder also "
-            "reads it again before starting each next plan task") in flat(read(ADR_0042))
+            "reads it again before starting each next plan task") in flat(read(ADR_0055))
     briefs_line = (
         "During a `grant` or `grant-authority` run, put the run's pinned forge account in every delegate's brief; "
         "any session making a forge write in the run first compares its own logged-in account with the pinned one and "
@@ -4634,7 +4640,7 @@ def test_fix_round_25_trusted_recipe_temp_files_exception_is_pinned():
         ga_sentence.replace("; every other write outside the repository keeps this rule", "; other writes outside the repository need no grant"),
     )
     _pinned(
-        read(ADR_0042),
+        read(ADR_0055),
         ADR_OUTSIDE_TEMP_EXCEPTION,
         ADR_OUTSIDE_TEMP_EXCEPTION.replace("Every other write outside the repository stays an unnamed action under `grant`", "Writes outside the repository are allowed under `grant`"),
         ADR_OUTSIDE_TEMP_EXCEPTION.replace("requires the grant to name it (with a backup first and a diff in the report) under `grant-authority`", "is allowed without naming under `grant-authority`"),

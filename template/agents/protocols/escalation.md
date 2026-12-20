@@ -41,14 +41,15 @@ After the lookup:
 
 This section is the one statement of the rules. Other files point here.
 
-Every question, for every role, uses this closed marker list, at the start of the line only, with no other emoji anywhere:
+Every question uses this closed marker list of five (`❓`, `✅`, `❌`, `⚠️`, `⭐`), at the start of the line only, with no other emoji anywhere:
 
 - `❓` a clarifying question.
 - `✅` the recommended option; other options stay unmarked.
 - `❌` only a "do not do this" verdict (a critique or pushback), never an option.
 - `⚠️` followed by `Risk:` or `UNCONFIRMED:`.
+- `⭐` only the advisor's two open outcome questions (below); no other role uses it.
 
-Open questions carry no marker and no label.
+Every other role uses the four markers above unchanged. The advisor's open outcome questions carry reserved ids `O1` (purpose) and `O2` (picture), a short label in the user's language after the id, not bold (`Purpose:`, `Picture:`; `Mục đích:`, `Hình dung:`), and the marker at line start with the id right after it, for example `⭐ O1. Purpose: <question>`; the user answers `O1: <text>`. A `---` line sets the open questions apart from the closed questions. The id and the label carry the meaning, never the glyph alone; topic letters never use `O`.
 
 Every clarifying and decision question carries a one-word type label right after its id, in the user's language, not bold: `❓ A1. Clarify: <question>`, `B1. Decide: <question>` (`Làm rõ`, `Quyết định`). The marker, where present, stays at line start with the id right after it, so one letter answers ("A1 b").
 
@@ -95,7 +96,7 @@ Do **not** ask about reversible, low-cost choices inside your role that nobody s
 ## Worth and pushback
 
 - **Harmful to the project** (a security risk, data loss, a broken hard rule or accepted ADR, large technical debt): stop. Do not do it or brief it until the human accepts that named risk in their own words, recorded verbatim unless "Recording an answer" requires a paraphrase or omission (the advisor plan, else the pull request description). That acceptance settles the risk only: a change that breaks a hard rule or an accepted ADR still needs its normal change (a new or superseding ADR, a rule change by the human) and the review and merge gate. In a grant run the acceptance is recorded as a dated one-line English paraphrase (see "Recording an answer").
-- **Harmful beyond the project** (to third parties, against the law, exposing a secret): never, whatever the grant.
+- **Harmful beyond the project** (to third parties, against the law, exposing a secret, deceiving people): never, whatever the grant. Deceiving people is content meant to make readers believe something false (fabricated news, misleading claims presented as fact), refused whatever the grant; clearly labelled fiction, satire and opinion stay allowed, and sensational but true content is outside this rule.
 
 **Not worth doing** is any of: no real effect; the benefit is smaller than the cost, as the Lens says; it duplicates something that exists, in the repo or outside; it serves something other than the human's stated purpose; a cheaper path reaches the same outcome; it is hard to reverse for what it brings. Pause that part, give the verdict with its reasons, and keep working on the rest. With no human-facing session in the chain, the pause is a queued question whose default is "that part is not done".
 
