@@ -29,6 +29,8 @@ Docs keys plus: `date` (required once `accepted`), `decision_makers`, `supersede
 
 ## Work item record (the top of `work/items/<id>/brief.md`, or of `<id>.md` for a light item)
 
+A model id is the full `<provider>/<model>` pair. The provider is the namespace the runner reports for the model, and the model is its name within that namespace.
+
 | Key | Required | Meaning |
 |---|---|---|
 | `id` | yes | Equals the folder or file name: `YYYY-MM-DD-kebab-slug` |
@@ -39,7 +41,7 @@ Docs keys plus: `date` (required once `accepted`), `decision_makers`, `supersede
 | `do_not` | no | List of things to avoid |
 | `evidence` | required from `review` on | List of commands run or links |
 | `built_by` | yes from `review` on | Role recorded by `transition.py --by` when the item first enters `doing`; set once, never overwritten |
-| `built_agent` `reviewed_agent` | no | Audit field recording `<vendor>/<model>` via `--agent`. Same model in a fresh session is allowed at all tiers |
+| `built_agent` `reviewed_agent` | no | Audit model id recorded via `--agent`. For use of the builder's model in a fresh reviewer session at Tier 1 or Tier 2, follow [Reviewer strength](../../../agents/skills/orchestrate-work/references/review-tiers.md#reviewer-strength) |
 | `built_session` `reviewed_session` | no | Public session alias recorded via `--session`. At Tier 1 and Tier 2, when both aliases are present they must differ |
 | `reviewed_by` | yes for `done` | Role recorded by `transition.py --by` on `done`; at Tier 1 and 2 it must differ from `built_by` |
 | `review_tier` | yes for `done` | `0`, `1` or `2`, recorded with `--tier` on `done` |

@@ -36,8 +36,8 @@ def test_review_eligibility_requires_role_session_strength_and_method_not_vendor
                          "whatever the item's Security review line says.", REVIEWER_BRIEF)
     _check_required_rule(brief, "Give mechanical evidence for every behavioral check you rely on.", REVIEWER_BRIEF)
     _check_required_rule(
-        _read(REVIEWER), f"Tier 1 and Tier 2 independence comes from a separate reviewer role in a {FRESH_SESSION}, "
-        "with the security lens and mechanical evidence at Tier 2.", REVIEWER,
+        _read(REVIEWER), f"At Tier 1 and Tier 2, review in a separate reviewer role in a {FRESH_SESSION}. "
+        "Tier 2 also requires the security lens and mechanical evidence.", REVIEWER,
     )
     _check_required_rule(_read(SKILL).split("## Stop and ask", 1)[1], TIER_2_STOP, SKILL)
     _check_required_rule(

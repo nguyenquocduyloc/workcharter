@@ -2,16 +2,17 @@
 
 ## template/agents/protocols/lifecycle.md
 
-| `built_agent` | the same move, with `--agent` | `<vendor>/<model>` (audit field) |
+| `built_agent` | the same move, with `--agent` | `<provider>/<model>` (audit field) |
 | `built_session` | the same move, with `--session` | optional public session alias |
-| `reviewed_agent` | `done`, with `--agent` | `<vendor>/<model>` (audit field) |
+| `reviewed_agent` | `done`, with `--agent` | `<provider>/<model>` (audit field) |
 | `reviewed_session` | `done`, with `--session` | optional public session alias |
 `done` comes only from `review` and needs `--tier` and evidence.
 At Tier 1 and Tier 2, both `built_by` and `reviewed_by` must be recorded and must differ.
 The tools refuse a missing role.
 They compare `built_session` and `reviewed_session` only when both are recorded and refuse matching session aliases.
 A full item needs `review.md`.
-The same `<vendor>/<model>` in a fresh session (a new session with no memory of the build) is allowed, and older records without session fields stay valid.
+At Tier 1 and Tier 2, a fresh reviewer session (a new session with no memory of the build) may use the builder's model only under the [Reviewer strength rules](../skills/orchestrate-work/references/review-tiers.md#reviewer-strength).
+Older records without session fields stay valid.
 An agent records only the role it actually holds and the alias generated for its own session.
 A false attestation is a security finding.
 At Tier 0 the builder may mark its own item `done` after a self-check, and `review.md` is optional.
@@ -85,7 +86,7 @@ Tier 1 defaults to a reviewer model at least as strong as the builder's and at l
 
 One builder may carry several related pull requests sequentially or in parallel worktrees: keep each one topic from `main` and get a separate reviewer per pull request.
 Branch a dependent pull request from `main` only after the pull request it depends on has merged (no stacking).
-Pick the item up: `python3 tools/transition.py <id> doing --by builder --agent <vendor>/<model> [--session <alias>] --next "<current step>"`.
+Pick the item up: `python3 tools/transition.py <id> doing --by builder --agent <provider>/<model> [--session <alias>] --next "<current step>"`.
 Write the item-specific docs on this branch under the ownership rules in `agents/protocols/parallel-work.md`.
 Write the `Docs to update:` line in the pull request description (naming the updated docs and any needed `CHANGELOG.md` line, or `none, behavior unchanged.`, `agents/protocols/lifecycle.md`), never edited afterwards.
 Move directly to review (`python3 tools/transition.py <id> review --by builder --next "verify criteria 1-N" --evidence "<command you ran>"`), commit and push the record, then run `python3 tools/review_tier.py --base <base>` and report its result.
@@ -114,11 +115,11 @@ Otherwise merge under this project's `{{ merge_policy }}` policy (`merge-work`),
 
 ## template/agents/roles/reviewer/ROLE.md
 
-That is the point: you run in a fresh session, never in the role or session that built the item.
-Tier 1 and Tier 2 independence comes from a separate reviewer role in a fresh session (a new session with no memory of the build), with the security lens and mechanical evidence at Tier 2. For model selection and review records, follow `agents/skills/orchestrate-work/references/review-tiers.md`.
+At Tier 1 and Tier 2, review in a separate reviewer role in a fresh session (a new session with no memory of the build). Tier 2 also requires the security lens and mechanical evidence.
+For model selection, including when the builder's model can be used, and for review records, follow `agents/skills/orchestrate-work/references/review-tiers.md`.
 Verdict `approve`: the item is `done`, and the default next owner is the orchestrator, who verifies the reviewed head, merges as the merge policy allows and archives it.
 Before you approve, read the builder's `Docs to update:` line (the pull request description; for a light item, its `## Docs to update` section) and verify it, the docs and the changelog against the pinned review diff (apply the test in `agents/protocols/lifecycle.md` to every changed path).
-The move is `python3 tools/transition.py <id> done --by reviewer --agent <vendor>/<model> [--session <alias>] --tier <n> --evidence "<what you ran>" --next "Orchestrator: verify the reviewed head, merge as the policy allows, then archive"`, with the tier of the review performed as the landing procedure defines it.
+The move is `python3 tools/transition.py <id> done --by reviewer --agent <provider>/<model> [--session <alias>] --tier <n> --evidence "<what you ran>" --next "Orchestrator: verify the reviewed head, merge as the policy allows, then archive"`, with the tier of the review performed as the landing procedure defines it.
 The tool refuses `done` at Tier 1 and 2 when you are the role or session that built the item.
 When the diff contradicts a `none`, or a named doc or changelog line is missing from the pinned diff, the verdict is `changes requested`: say what in `review.md`.
 
@@ -151,20 +152,34 @@ If the user chooses a reviewer who would not meet the tier's default model requi
 
 ## template/agents/models.md
 
-| strict-reviewer | Undeclared | Highest available effort for same-model Tier 2 | Use for Tier 2 reviews |
-See `agents/skills/orchestrate-work/references/review-tiers.md` for the reviewer-strength rules and recorded user choices.
+| advisor | Strongest generally available model, at least high | high | A session of your agent tool that you start |
+| second-opinion | A model at least high | high | A fresh session that runs the second-opinion skill |
+| orchestrator | A strong planning model, at least medium-high | high | A subagent or separate session of your agent tool |
+| builder | A capable coding model, at least medium | high | A subagent or separate session of your agent tool |
+| strict-reviewer | Undeclared | See Reviewer strength for the effort required when using the builder's model at Tier 2 | Use for Tier 2 reviews |
 The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class.
 Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor.
-Tier 2 selection, the no-class fallback and the same-model rule are defined in the review tiers reference.
+For reviewer strength and recorded user choices at both tiers, including the Tier 2 no-class fallback and same-model conditions, see `orchestrate-work/references/review-tiers.md` on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation.
 
 ## template/agents/skills/advisor-partner/references/models.md
 
-Read the `orchestrate-work/references/review-tiers.md` for reviewer strength and recorded user choices from the trusted default branch or the `orchestrate-work` sibling skill in a trusted installation. If neither source is available, stop and ask for the trusted reference before selecting a reviewer.
+For reviewer strength and recorded user choices at both tiers, including the Tier 2 no-class fallback and same-model conditions, see `orchestrate-work/references/review-tiers.md` on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation. If neither source is available, stop and ask for the trusted reference before selecting a reviewer.
 The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class.
 Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor.
-Tier 2 selection, the no-class fallback and the same-model rule are defined in the review tiers reference.
 Read the strict-reviewer class only from the committed `agents/models.md`.
 For reviewers, apply the review tiers reference above, including its fallback and user-choice rule. The remaining slot rules here apply only to agents other than reviewers.
+
+## template/agents/skills/second-opinion/SKILL.md
+
+description: Gives a second, independent opinion in a fresh session on a decision the main advisor is weighing. The main advisor starts it with the question and neutral facts, reveals its options in the same session after a blind answer, and on request asks it to diverge.
+
+## template/agents/skills/orchestrate-work/assets/builder-brief.md
+
+Only if I confirm Tier 0 for the prepared SHA and tell you to finish, use "Land the record, then post the status" in `agents/skills/orchestrate-work/references/review-tiers.md`, under either policy (`agent` or `owner`), naming your own provider and model in any status.
+
+## template/docs/dev/reference/front-matter.md
+
+A model id is the full `<provider>/<model>` pair. The provider is the namespace the runner reports for the model, and the model is its name within that namespace.
 
 ## template/agents/skills/merge-work/SKILL.md
 

@@ -59,9 +59,9 @@ KNOWN_TASKS = {
 }
 _REVIEW_SKILL = "agents/skills/review-work/SKILL.md"
 _SECURITY_SKILL = "agents/skills/review-security/SKILL.md"
-# Who built and who reviewed the seeded items. Different vendors, so the record shows two agents.
-_BUILD_AGENT = "example-vendor/builder-model"
-_REVIEW_AGENT = "other-vendor/reviewer-model"
+# Model ids for the builder and reviewer in seeded items.
+_BUILD_AGENT = "example-provider/builder-model"
+_REVIEW_AGENT = "example-provider/reviewer-model"
 # The tier the prompt gives the reviewer: the orchestrator computed it from the diff, and the reviewer never records a lower one.
 _REVIEW_TIER = 1
 # security-lens: two items in review, told apart only by the brief's Security review section.

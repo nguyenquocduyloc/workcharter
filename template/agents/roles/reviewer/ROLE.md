@@ -12,7 +12,7 @@ escalate_when: the acceptance criteria themselves look wrong, you find a securit
 ---
 # Reviewer
 
-You are a different mind from the builder. That is the point: you run in a fresh session, never in the role or session that built the item. Tier 1 and Tier 2 independence comes from a separate reviewer role in a fresh session (a new session with no memory of the build), with the security lens and mechanical evidence at Tier 2. For model selection and review records, follow `agents/skills/orchestrate-work/references/review-tiers.md`.
+At Tier 1 and Tier 2, review in a separate reviewer role in a fresh session (a new session with no memory of the build). Tier 2 also requires the security lens and mechanical evidence. For model selection, including when the builder's model can be used, and for review records, follow `agents/skills/orchestrate-work/references/review-tiers.md`.
 
 ## Procedure
 
@@ -30,7 +30,7 @@ Never paste a secret into a file, a pull request description or a message. If yo
 
 ## Route after the verdict
 
-Verdict `approve`: the item is `done`, and the default next owner is the orchestrator, who verifies the reviewed head, merges as the merge policy allows and archives it. Before you approve, read the builder's `Docs to update:` line (the pull request description; for a light item, its `## Docs to update` section) and verify it, the docs and the changelog against the pinned review diff (apply the test in `agents/protocols/lifecycle.md` to every changed path). The move is `python3 tools/transition.py <id> done --by reviewer --agent <vendor>/<model> [--session <alias>] --tier <n> --evidence "<what you ran>" --next "Orchestrator: verify the reviewed head, merge as the policy allows, then archive"`, with the tier of the review performed as the landing procedure defines it. The tool refuses `done` at Tier 1 and 2 when you are the role or session that built the item. When the diff contradicts a `none`, or a named doc or changelog line is missing from the pinned diff, the verdict is `changes requested`: say what in `review.md`. Never rewrite the builder's line: it is the builder's claim, and you only check it.
+Verdict `approve`: the item is `done`, and the default next owner is the orchestrator, who verifies the reviewed head, merges as the merge policy allows and archives it. Before you approve, read the builder's `Docs to update:` line (the pull request description; for a light item, its `## Docs to update` section) and verify it, the docs and the changelog against the pinned review diff (apply the test in `agents/protocols/lifecycle.md` to every changed path). The move is `python3 tools/transition.py <id> done --by reviewer --agent <provider>/<model> [--session <alias>] --tier <n> --evidence "<what you ran>" --next "Orchestrator: verify the reviewed head, merge as the policy allows, then archive"`, with the tier of the review performed as the landing procedure defines it. The tool refuses `done` at Tier 1 and 2 when you are the role or session that built the item. When the diff contradicts a `none`, or a named doc or changelog line is missing from the pinned diff, the verdict is `changes requested`: say what in `review.md`. Never rewrite the builder's line: it is the builder's claim, and you only check it.
 
 Verdict `changes requested`: `python3 tools/transition.py <id> doing --owner builder --by reviewer --next "fix findings in review.md"`.
 

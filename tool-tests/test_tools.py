@@ -912,11 +912,11 @@ class WorkLifecycleTests(RepoTestCase):
             self.assertIsNone(_lib.agent_independence_problem("builder", "reviewer", tier, "", REVIEW_ALIAS))
             self.assertIsNone(_lib.agent_independence_problem("builder", "reviewer", tier, "", ""))
 
-    def test_agent_must_be_vendor_slash_model(self) -> None:
+    def test_agent_must_be_provider_slash_model(self) -> None:
         item = self.setup_item("agent-format")
         self.ok("transition", item, "--owner", "builder", "--next", "build")
         for bad in ("claude", "a b/c", "/model", "vendor/"):
-            self.assertIn("vendor", self.fails("transition", item, "doing", "--next", "x", "--by", "builder", "--agent", bad), bad)
+            self.assertIn("<provider>/<model>", self.fails("transition", item, "doing", "--next", "x", "--by", "builder", "--agent", bad), bad)
         self.assertEqual(self.record(item)["status"], "todo")
 
     def test_transition_rejects_invalid_session_aliases_without_printing_them(self) -> None:
@@ -989,7 +989,7 @@ class WorkLifecycleTests(RepoTestCase):
         self.ok("check", "--strict")
         h = _lib.find_item(self.repo, item).record
         good = h.read_text(encoding="utf-8")
-        # Same agent (vendor/model) at Tier 2 is allowed in check.py when roles/sessions differ
+        # Same agent (provider/model) at Tier 2 is allowed in check.py when roles/sessions differ
         same_model = _lib.set_fm_value(_lib.set_fm_value(good, "built_agent", "example/m"), "reviewed_agent", "EXAMPLE/M")
         h.write_text(same_model, encoding="utf-8")
         self.ok("check", "--strict")
@@ -1040,7 +1040,7 @@ class WorkLifecycleTests(RepoTestCase):
             "tier out of range": ("review_tier: 1\n", "review_tier: 3\n", "review_tier"),
             "tier not a number": ("review_tier: 1\n", "review_tier: high\n", "review_tier"),
             "evidence": ("evidence: [python3 tools/check.py]", "evidence: []", "evidence"),
-            "agent shape": ("reviewed_agent: other/model-b\n", "reviewed_agent: nobody\n", "<vendor>/<model>"),
+            "agent shape": ("reviewed_agent: other/model-b\n", "reviewed_agent: nobody\n", "<provider>/<model>"),
             "unknown role": ("reviewed_by: reviewer\n", "reviewed_by: wizard\n", "not a role"),
         }
         for name, (old, new, expect) in cases.items():
@@ -1799,7 +1799,7 @@ class RecordForgeryTests(RepoTestCase):
         item = self.setup_item("agent-newline")
         self.ok("transition", item, "--owner", "builder", "--next", "b")
         for bad in ("anthropic/claude\n", "anthropic/claude\nbuilt_by: reviewer", "a/b\r"):
-            self.assertIn("vendor", self.fails("transition", item, "doing", "--by", "builder", "--next", "x", "--agent", bad))
+            self.assertIn("<provider>/<model>", self.fails("transition", item, "doing", "--by", "builder", "--next", "x", "--agent", bad))
         self.assertEqual(self.record(item)["status"], "todo")
 
     def test_the_yaml_helpers_refuse_what_the_tools_must_never_write(self) -> None:

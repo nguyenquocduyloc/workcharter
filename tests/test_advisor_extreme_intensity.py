@@ -124,7 +124,7 @@ def check_d03_d04_d14_agents_models_and_authority(modes: str, extreme: str, plan
         extreme,
         "- **Missing or empty mapping**: if the user's model mapping is missing or empty and the live catalog "
         "does not settle the slot, ask the user which installed agent or model to use, record any unverified "
-        "choice as `UNCONFIRMED`, and never invent model or vendor names.",
+        "choice as `UNCONFIRMED`, and never invent model ids (`<provider>/<model>`).",
     )
     # D-04: no new authority applies across the whole file (## Scope and rules kept, not tucked inside Agents/models).
     scope_section = extreme.split("## Scope and rules kept\n", 1)[1].split("\n## ", 1)[0]
@@ -399,7 +399,7 @@ def test_extreme_validators_reject_mutations():
     with pytest.raises(AssertionError):
         check_d03_d04_d14_agents_models_and_authority(
             modes,
-            extreme.replace("record any unverified choice as `UNCONFIRMED`, and never invent model or vendor names", "pick one", 1),
+            extreme.replace("record any unverified choice as `UNCONFIRMED`, and never invent model ids (`<provider>/<model>`)", "pick one", 1),
             plan,
         )
     with pytest.raises(AssertionError):
