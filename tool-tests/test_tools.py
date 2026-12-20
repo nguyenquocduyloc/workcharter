@@ -2288,6 +2288,86 @@ class ModuleTests(RepoTestCase):
         self.assertIn("unknown module", self.fails("remove_module", "nope"))
 
 
+class SearchTests(RepoTestCase):
+    """tools/search.py, when the optional `search` module is installed."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        if not (self.repo / "tools" / "search.py").is_file():
+            self.skipTest("search module not installed")
+        sys.path.insert(0, str(self.repo / "tools"))
+        self.addCleanup(sys.path.remove, str(self.repo / "tools"))
+        sys.modules.pop("search", None)
+        import search
+        self.search = search
+        self.addCleanup(sys.modules.pop, "search", None)
+
+    def _doc(self, rel: str, text: str) -> Path:
+        path = self.repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def test_finds_a_section_with_path_range_breadcrumb_and_quote(self) -> None:
+        self._doc("docs/dev/explanation/topic.md", "# Topic\n\n## Detail\n\nThe quokka sleeps at noon.\n")
+        out = self.ok("search", "quokka sleeps")
+        self.assertIn("docs/dev/explanation/topic.md:", out)
+        self.assertIn("Topic > Detail", out)
+        self.assertRegex(out, r"(?m)^\s*\d+ \| The quokka sleeps at noon\.$")
+
+    def test_a_heading_inside_a_fence_is_not_a_heading(self) -> None:
+        sections = self.search.split_sections("x.md", "# One\n```\n# not a heading\n```\n## Two\n")
+        self.assertEqual([s.breadcrumb for s in sections], ["One", "One > Two"])
+
+    def test_section_prints_the_range_verbatim(self) -> None:
+        self._doc("docs/dev/explanation/topic.md", "# A\n\none\ntwo\nthree\n")
+        result = self.sh("search", "--section", "docs/dev/explanation/topic.md:3-4")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "one\ntwo\n")
+
+    def test_scope_keeps_one_path_prefix(self) -> None:
+        self._doc("docs/dev/explanation/alpha.md", "# Alpha\n\nZEBRAFISH\n")
+        self._doc("docs/user/explanation/beta.md", "# Beta\n\nZEBRAFISH\n")
+        out = self.ok("search", "ZEBRAFISH", "--scope", "docs/dev")
+        self.assertIn("docs/dev/explanation/alpha.md:", out)
+        self.assertNotIn("docs/user/explanation/beta.md:", out)
+
+    def test_all_includes_plans_and_superseded_adrs(self) -> None:
+        self._doc("work/plans/draft.md", "# Draft\n\nPLANONLY\n")
+        self._doc("docs/decisions/superseded/0001-old.md", "# Old\n\nSUPERSEDEDONLY\n")
+        default = self.sh("search", "PLANONLY")
+        self.assertEqual(default.returncode, 0)
+        self.assertNotIn("PLANONLY", default.stdout)
+        self.assertIn("no matches", default.stderr)
+        self.assertIn("work/plans/draft.md:", self.ok("search", "PLANONLY", "--all"))
+        self.assertIn("docs/decisions/superseded/0001-old.md:", self.ok("search", "SUPERSEDEDONLY", "--all"))
+
+    def test_a_non_utf8_file_is_skipped_with_a_note(self) -> None:
+        (self.repo / "docs" / "dev" / "reference" / "bad.md").write_bytes(b"\xff\xfe# bad\n")
+        self._doc("docs/dev/reference/good.md", "# Good\n\nGOODTOKEN\n")
+        result = self.sh("search", "GOODTOKEN")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("docs/dev/reference/good.md:", result.stdout)
+        self.assertIn("not valid UTF-8", result.stderr)
+
+    def test_search_writes_nothing(self) -> None:
+        def snapshot() -> dict[str, bytes]:
+            return {p.relative_to(self.repo).as_posix(): p.read_bytes() for p in self.repo.rglob("*")
+                    if p.is_file() and "__pycache__" not in p.parts}
+        before = snapshot()
+        self.ok("search", "work item")
+        self.assertEqual(snapshot(), before)
+
+    def test_an_outside_scope_is_refused(self) -> None:
+        self.assertIn("inside the project root", self.fails("search", "x", "--scope", "../outside"))
+
+    def test_limit_caps_the_hits(self) -> None:
+        for name in ("one", "two", "three"):
+            self._doc(f"docs/dev/explanation/{name}.md", f"# {name}\n\nSHAREDTOKEN\n")
+        out = self.ok("search", "SHAREDTOKEN", "--limit", "1")
+        self.assertEqual(out.count("SHAREDTOKEN"), 1, out)
+
+
 class AdapterTests(RepoTestCase):
     def test_adapters_are_generated_and_removed_with_their_source(self) -> None:
         targets = _lib.load_targets(self.repo)

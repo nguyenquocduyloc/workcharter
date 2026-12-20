@@ -19,15 +19,16 @@ import pytest
 from tool_test_fixtures import ROOT_TOOL_TESTS, TOOL_TEST_FILES, install_tool_tests
 
 TEMPLATE = Path(__file__).resolve().parents[1]
-ALL_MODULES = {"product", "operations", "security", "release", "infra", "evals", "github"}
+ALL_MODULES = {"product", "operations", "security", "release", "infra", "evals", "github", "search"}
 PROFILES = {
     "lean": set(),
-    "standard": {"product", "operations", "github"},
+    "standard": {"product", "operations", "github", "search"},
     "full": ALL_MODULES,
 }
 MODULE_PATHS = {
     "product": "docs/product", "operations": "docs/operations", "security": "docs/security",
     "release": "docs/release", "infra": "infra", "evals": "agents/evals", "github": ".github",
+    "search": "tools/search.py",
 }
 
 
@@ -158,7 +159,7 @@ def test_template_does_not_ship_the_maintainers_design_reasoning(full):
     assert (explanation / "ownership-and-handoffs.md").is_file(), "the explanation that stays must still ship"
 
 
-@pytest.mark.parametrize("modules", [[], ["evals"], ["infra", "github"], ["product", "security"]])
+@pytest.mark.parametrize("modules", [[], ["evals"], ["infra", "github"], ["product", "security"], ["search"]])
 def test_custom_profile_picks_exactly_the_chosen_modules(tmp_path, modules):
     data = tmp_path / "answers.yml"
     data.write_text("custom_modules: [" + ", ".join(modules) + "]\n")
@@ -931,8 +932,10 @@ def test_copier_update_merges_improvements_and_respects_cuts(tmp_path):
     git(proj, "commit", "-qam", "local edit")
     r = py(proj, "tools/remove_module.py", "evals", "--apply")
     assert r.returncode == 0, r.stdout + r.stderr
+    r = py(proj, "tools/remove_module.py", "search", "--apply")
+    assert r.returncode == 0, r.stdout + r.stderr
     git(proj, "add", "-A")
-    git(proj, "commit", "-qm", "cut evals")
+    git(proj, "commit", "-qm", "cut evals and search")
     assert "profile: custom" in (proj / ".copier-answers.yml").read_text()
     assert "merge_policy" not in (proj / ".copier-answers.yml").read_text(), "v0.1.0 has no merge_policy question"
     assert _rule8(proj).startswith("8. Merge policy `owner`"), "a project from before the question has the owner-grant rule"
@@ -959,6 +962,8 @@ def test_copier_update_merges_improvements_and_respects_cuts(tmp_path):
     assert "Zebra" in (proj / "docs/dev/reference/glossary.md").read_text()
     assert "tabs are banned" in note.read_text(), "local edit was lost"
     assert not (proj / "agents/evals").exists(), "cut module was resurrected by the update"
+    assert not (proj / "tools/search.py").exists(), "the cut search module was resurrected by the update"
+    assert "Search before reading a whole file" not in (proj / "AGENTS.md").read_text(encoding="utf-8")
     assert "new-guide.md" in (proj / "docs/INDEX.md").read_text(), "tasks did not regenerate the index"
     assert_no_conflict_markers(proj)
     r = py(proj, "tools/check.py", "--strict")
@@ -979,6 +984,8 @@ def test_copier_update_merges_improvements_and_respects_cuts(tmp_path):
     assert "agent-review" in (proj / "agents/roles/orchestrator/ROLE.md").read_text(encoding="utf-8")
     assert "tabs are banned" in note.read_text(), "local edit was lost"
     assert not (proj / "agents/evals").exists(), "cut module was resurrected by the update"
+    assert not (proj / "tools/search.py").exists(), "the cut search module was resurrected by the update"
+    assert "Search before reading a whole file" not in (proj / "AGENTS.md").read_text(encoding="utf-8")
     assert_no_conflict_markers(proj)
     r = py(proj, "tools/check.py", "--strict")
     assert r.returncode == 0, r.stdout
