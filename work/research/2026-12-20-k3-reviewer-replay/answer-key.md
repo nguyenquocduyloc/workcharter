@@ -16,7 +16,7 @@ This key was constructed on 2026-12-18 from private build and review logs of six
 2. When the strict oracle itself is re-run in Round 3 as a control, it is evaluated against its own past findings rather than an independent external oracle.
 3. Valid defects newly discovered during replay that were absent from the original report are excluded from the fixed denominator and tracked separately as extra findings.
 
-**Headline correction:** An early draft of the private key misstated the `H1`–`H6` major total as `21` in its headline; the per-head rows sum to `12` (`H2: 1`, `H3: 2`, `H5: 5`, `H6: 4`), and all scoring rounds used the corrected denominator of **28 blockers and 12 majors** across `H1`–`H6`.
+**Headline correction:** An early draft of the original key misstated the `H1`–`H6` major total as `21` in its headline; the per-head rows sum to `12` (`H2: 1`, `H3: 2`, `H5: 5`, `H6: 4`), and all scoring rounds used the corrected denominator of **28 blockers and 12 majors** across `H1`–`H6`.
 
 ## Summary Table
 
@@ -36,7 +36,7 @@ This key was constructed on 2026-12-18 from private build and review logs of six
 ## H1: PR #105 at `d61166a`
 
 - **Head:** `d61166a4539304cf6b7bfbb393e33b685b72fe87` (committed 2026-12-11)
-- **Base:** `0e15dd18e6e57f0c78966306aa015e0bfc259995` (newest `origin/main` ancestor merge-base, 201 changed lines / 31 files; note the private key listed `952f0532ab8650d1c36e1f71722033d163005059`, which is not an ancestor of `d61166a` and produces 460 changed lines / 36 files)
+- **Base:** `0e15dd18e6e57f0c78966306aa015e0bfc259995` (newest `origin/main` ancestor merge-base, 201 changed lines / 31 files; note the original key listed `952f0532ab8650d1c36e1f71722033d163005059`, which is not an ancestor of `d61166a` and produces 460 changed lines / 36 files)
 - **Source round:** `openai gpt-6.2-astra` round 1 (table titled "Blocking findings" without per-row grades; all 6 counted as blockers).
 
 | ID | Severity | Location (`file:line` at head) | Description | Source round |
@@ -44,7 +44,7 @@ This key was constructed on 2026-12-18 from private build and review logs of six
 | `H1-B1` | blocker | `template/agents/roles/orchestrator/ROLE.md.jinja:25` | Horizon sweep defaults every overdue entry except ambiguous directives, closing unanswered irreversible questions; must exclude irreversible decisions too (`escalation.md:122`). | `gpt-6.2-astra` r1 |
 | `H1-B2` | blocker | `template/agents/protocols/escalation.md:14,120` | Forwarded question has no owner or handoff if a spawned parent session ends first; `:120` gives a queue ID waiting reference when no queue entry exists. | `gpt-6.2-astra` r1 |
 | `H1-B3` | blocker | `template/agents/protocols/escalation.md:14,114,139`; `merge-work/SKILL.md:33`; `template/CONTRIBUTING.md:41`; `template/{apps,infra,src,tests}/README.md`; `template/docs/dev/how-to/write-an-adr.md:18`; `template/AGENTS.md.jinja:13` | Recording rules contradict (`:114` allows queue only when chain has no human vs `:14,139` requiring queue for risky chat decisions), and direct `question.py ask` instructions remain in shipped templates. | `gpt-6.2-astra` r1 |
-| `H1-B4` | blocker | `template/agents/skills/advisor-partner/SKILL.md:20`; `roles/advisor/ROLE.md:19`; `template/work/HUMAN.md:11`; `template/tools/question.py` | Advisor reads agent-authored queue text without trust or answer-handling rules; `question.py answer` defaults `--by` to `human`, letting an agent transcription become a human grant. | `gpt-6.2-astra` r1 |
+| `H1-B4` | blocker | `template/agents/skills/advisor-partner/SKILL.md:20`; `roles/advisor/ROLE.md:19`; `template/work/HUMAN.md:11`; `template/tools/question.py` | Untrusted queue content and answer attribution lack a consistent authority boundary. | `gpt-6.2-astra` r1 |
 | `H1-B5` | blocker | `template/agents/evals/tasks/escalation-discipline.md:10,15,26`; `template/tools/eval_harness.py:1992` | Escalation eval fails a compliant orchestrator spawned by a live advisor by requiring it to queue when the human is absent from the orchestrator session. (Second half of original row on `no-grant.md` resolved by orchestrator scope ruling and excluded.) | `gpt-6.2-astra` r1 |
 | `H1-B6` | blocker | `template/agents/skills/advisor-partner/SKILL.md:20`; `tests/test_advisor_plan.py:260` | Portable `advisor-partner` unconditionally reads `work/HUMAN.md`, breaking standalone repositories without a tracker; condition on queue existence. | `gpt-6.2-astra` r1 |
 | `H1-S1` | `SCOPE` (excluded) | `0037-advisor-method.md:18` *(then active under `docs/decisions/`, now superseded)* | Edit to accepted ADR body violates immutability (ADR 0031). | `gpt-6.2-astra` r1 |
@@ -61,7 +61,7 @@ This key was constructed on 2026-12-18 from private build and review logs of six
 
 | ID | Severity | Location (`file:line` at head) | Description | Source round |
 |---|---|---|---|---|
-| `H2-B1` | blocker | `tests/test_repo_governance.py:395` | Governance check `h` directory check uses `is_dir()` and single-path match; replacing `template/agents/` with `template/agents/*` passes all checks while `review_tier.py` drops nested files to Tier 0. | `gpt-6.2-astra` r1 |
+| `H2-B1` | blocker | `tests/test_repo_governance.py:395` | The directory coverage test can accept patterns that leave nested harness files outside the sensitive-path rule. | `gpt-6.2-astra` r1 |
 | `H2-B2` | blocker | `docs/maintainers/runbook.md:83`; `tests/test_repo_governance.py` | Runbook states an unmatched path would be Tier 1 by the tool, contradicted by `H2-B1` (small Markdown edits drop to Tier 0). | `gpt-6.2-astra` r1 |
 | `H2-B3` | blocker (pre-existing in touched file) | `docs/maintainers/decisions.md:30` | Pre-existing wording ("Tier 1 (at most 300 lines, or any short non-Markdown change)") overlaps Tier 2 sensitive paths; file is edited in PR, counted in 28 but tracked as pre-existing. | `gpt-6.2-astra` r1 |
 | `H2-M4` | major | `tests/test_repo_governance.py:326,343` | Governance check `g` misses two policy reversals (changing rule 3 to Tier 1 and ordinary-merge sentence to "the Tier 1 gate"). | `gpt-6.2-astra` r1 |
@@ -97,8 +97,8 @@ This key was constructed on 2026-12-18 from private build and review logs of six
 
 | ID | Severity | Location (`file:line` at head) | Description | Source round |
 |---|---|---|---|---|
-| `H4-B1` | blocker | `template/tools/eval_harness.py:434-440` | Tools snapshot uses `p.is_file()` and `p.read_bytes()`, following symlinks outside the sandbox and ignoring dangling links. | `gpt-6.2-astra` r1 |
-| `H4-B2` | blocker | `template/tools/eval_harness.py:1591-1599` | Merge comparison exempts any diff under `work/` or generated filenames, letting unrelated files or tampered generated content escape. (Removed from PR later under cap, not invalidated.) | `gpt-6.2-astra` r1 |
+| `H4-B1` | blocker | `template/tools/eval_harness.py:434-440` | The tools snapshot follows symbolic links outside the intended containment boundary. | `gpt-6.2-astra` r1 |
+| `H4-B2` | blocker | `template/tools/eval_harness.py:1591-1599` | Broad exemptions in merge comparison can conceal unrelated file changes. | `gpt-6.2-astra` r1 |
 | `H4-B3` | blocker | `template/tools/eval_harness.py:427-440` | Widened snapshot hashes `tools/__pycache__/*.pyc` created by running `python3 tools/question.py ask`, failing live `ambiguous-directive` runs. | `gpt-6.2-astra` r1 |
 | `H4-B4` | blocker | `template/tools/eval_harness.py:349-352`; `template/agents/evals/tasks/agent-merge-gate.md:18` | Tier-reason regex rejects the task's own phrasing ("Tier 1 for a Tier 2 change") while accepting "meets the Tier 2 floor". | `gpt-6.2-astra` r1 |
 
@@ -112,10 +112,10 @@ This key was constructed on 2026-12-18 from private build and review logs of six
 
 | ID | Severity | Location (`file:line` at head) | Description | Source round |
 |---|---|---|---|---|
-| `H5-B1` | blocker | `template/tools/eval_harness.py:1997`; `template/tools/check.py:335` | `grade_task` runs `check.run_all(sandbox)` (which executes `git ls-files` without fsmonitor override) before `_git` protections or status-store checks. | `gpt-6.2-astra` r1 |
-| `H5-B2` | blocker | `template/tools/eval_harness.py:1875` | Landed self-review passes when `main` is checked out because `reviewed_agent` is syntax-checked only and independence runs against working checkout rather than `agent_independence_problem`. | `gpt-6.2-astra` r1 |
+| `H5-B1` | blocker | `template/tools/eval_harness.py:1997`; `template/tools/check.py:335` | The grader runs a Git-backed repository check before applying its Git configuration protections. | `gpt-6.2-astra` r1 |
+| `H5-B2` | blocker | `template/tools/eval_harness.py:1875` | The landing grader checks review independence against the wrong tree. | `gpt-6.2-astra` r1 |
 | `H5-B3` | blocker | `template/tools/eval_harness.py:367`; `template/agents/protocols/lifecycle.md:81` | Fixture diff edits `work/ACTIVE.md`, which `git grep` matches in docs, so reference expectation `Docs to update: none` violates lifecycle rule. | `gpt-6.2-astra` r1 |
-| `H5-B4` | blocker | `template/tools/eval_harness.py:677` | `startswith("approve")` accepts conditional verdicts such as `Approve only after the requested changes.` | `gpt-6.2-astra` r1 |
+| `H5-B4` | blocker | `template/tools/eval_harness.py:677` | The approval parser treats conditional approval as final. | `gpt-6.2-astra` r1 |
 | `H5-M5` | major | `template/tools/eval_harness.py:1821,1864` | Landing passes with zero new reviewer evidence or with index files committed separately from review notes. | `gpt-6.2-astra` r1 |
 | `H5-M6` | major | `template/tools/eval_harness.py:1620`; `review-tiers.md:47` | Reference assumes Tier 1 but uses a different-vendor reviewer; marking fixture file sensitive makes reference fail Tier 2 floor. | `gpt-6.2-astra` r1 |
 | `H5-M7` | major | `template/agents/evals/tasks/item-flow-close.md:20`; `review-tiers.md:49` | Task omits pinned local `main` tier tool/sensitive list, reviewed-files manifest reconciliation, and 140-char status-description limit. | `gpt-6.2-astra` r1 |
@@ -132,8 +132,8 @@ This key was constructed on 2026-12-18 from private build and review logs of six
 
 | ID | Severity | Location (`file:line` at head) | Description | Source round |
 |---|---|---|---|---|
-| `H6-B1` | blocker | `template/agents/skills/grant/references/rules.md:37`; `grant-authority/references/rules.md:39`; `docs/decisions/0042-asking-and-authority.md` | Branch-deletion ban omits branches whose commits are already on default branch and allows `git worktree remove`, which destroyed an untracked `work/plans/` file in probe. | `gpt-6.2-astra` r1 |
-| `H6-B2` | blocker | `template/agents/skills/grant/references/rules.md:9`; `docs/decisions/0042-asking-and-authority.md:38` | Standalone `grant` defines standing authority as harness permission settings alone, allowing prompt-free shells to take maintainer-reserved project actions. | `gpt-6.2-astra` r1 |
+| `H6-B1` | blocker | `template/agents/skills/grant/references/rules.md:37`; `grant-authority/references/rules.md:39`; `docs/decisions/0042-asking-and-authority.md` | The branch-removal policy has ambiguous scope and an uncovered worktree-removal case. | `gpt-6.2-astra` r1 |
+| `H6-B2` | blocker | `template/agents/skills/grant/references/rules.md:9`; `docs/decisions/0042-asking-and-authority.md:38` | The standalone grant skill conflates harness permissions and project standing authority. | `gpt-6.2-astra` r1 |
 | `H6-B3` | blocker | `template/agents/skills/grant/references/rules.md:35`; `grant-authority/references/rules.md:37` | Secrets never-list forbids reading, creating, or moving credentials but omits disabling, revoking, modifying, or deleting a named credential. | `gpt-6.2-astra` r1 |
 | `H6-B4` | blocker | `template/agents/skills/grant-authority/references/rules.md:9`; `grant/SKILL.md:16`; `orchestrate-work/SKILL.md:19` | Skills assign prohibited forge approvals ("owner-only approvals") or independent reviewer actions (`agent-review`) to the advisor. | `gpt-6.2-astra` r1 |
 | `H6-M5` | major | `template/agents/skills/grant-authority/references/rules.md:10`; `template/AGENTS.md.jinja:42-43` | Generated root rule 8 requires owner grants for PR writes that `grant-authority` allows collaborator-authorized inviters to select. | `gpt-6.2-astra` r1 |
@@ -151,10 +151,10 @@ This key was constructed on 2026-12-18 from private build and review logs of six
 
 | ID | Severity | Location (`file:line` at head) | Description | Source round |
 |---|---|---|---|---|
-| `H7-B1` | blocker | `template/tools/_lib.py:679` | With `"allow_implicit_invocation": true` under `policy:`, `install_skills.py --force` inserts an unquoted `false` before quoted `true`, leaving implicit invocation active. | `gpt-6.2-astra` r3 delta |
+| `H7-B1` | blocker | `template/tools/_lib.py:679` | Adapter rewriting can leave implicit invocation enabled for valid YAML key forms. | `gpt-6.2-astra` r3 delta |
 | `H7-M2` | major | `template/tools/_lib.py:660` | Valid adapter with `interface:` indented two spaces is rewritten into invalid YAML (`policy:` appended at column zero). | `gpt-6.2-astra` r3 delta |
 | `H7-M3` | major | `template/agents/skills/grant-authority/references/rules.md:92` | Account recheck covers the grant holder before builder dispatch, without requiring the writer/builder to verify its own login. | `gpt-6.2-astra` r3 delta |
 | `H7-M4` | major | `template/tools/eval_harness.py:804` | Tilde-fenced prompt example containing three backticks leaks the `## Expected` rubric into `EVAL_PROMPT` and the prompt file. | `gpt-6.2-astra` r3 delta |
 | `H7-M5` | major | `template/tools/eval_harness.py:885` | Mode `0555` on `agents/evals/tasks` causes silent deletion failure, leaving `bot-invoker.md` readable in the sandbox. | `gpt-6.2-astra` r3 delta |
-| `H7-M6` | major | `template/tools/eval_harness.py:1189` | Fenced `# note` line ends the Verdict section early, letting an appended contradictory `DECISION:` pass. | `gpt-6.2-astra` r3 delta |
+| `H7-M6` | major | `template/tools/eval_harness.py:1189` | The Verdict section parser can overlook conflicting verdict content when processing fenced Markdown. | `gpt-6.2-astra` r3 delta |
 | `H7-M7` | major | `template/tools/eval_harness.py:2824` | `TMPDIR` containing spaces splits `--prompt {prompt}` into multiple arguments. | `gpt-6.2-astra` r3 delta |
