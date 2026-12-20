@@ -53,7 +53,7 @@ Copier asks a few questions: the project name and description, the profile, layo
 |---|---|---|
 | Documentation | `docs/` | Docs by audience and Diátaxis type, plus project decision records numbered from `0000` |
 | Work tracker | `work/` | Work items with a six-state lifecycle and a machine-written record (who built, who reviewed, at which tier, with what evidence), a generated board and a human queue |
-| Repo memory | `memory/` | Durable facts that outlive a session or an item, one per file with a generated index; vendor-neutral |
+| Repo memory | `memory/` | Durable facts that outlive a session or an item, one per file with a generated index |
 | Agent harness | `agents/` | Shared protocols, four role charters (advisor, orchestrator, builder, reviewer) and one flat skill library |
 | Tooling | `tools/` | Standard-library Python (3.13+) for health checks, sync, work tracking and other project tasks |
 | Code | Layout-dependent | Placeholder directories for your own stack |
