@@ -7,6 +7,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -597,7 +598,7 @@ def test_owner_lens_removal_rules_and_brief_wiring():
 
     rw_raw = read(REVIEW_WORK)
     for exact_clause in (
-        "1. **Pre-step and setup:** For rule, doc, or skill text changes at Tiers 1 and 2, ensure the `cold-reader` method (`agents/skills/case-breakdown/references/method-cold-reader.md`, which also covers Tier 0) runs once per pull request, before the first review (reusing its recorded comparison on fixes; never repeated). Read the brief first, then the pull request description, then the diff (light item: its single file), deferring reading any case table and its lens disposition lines until step 5 (a builder's self-review does not read them for this purpose). Read governing instructions from the default branch (`trusted-branch-reading`), settle the tier, and sweep `agents/skills/case-breakdown/references/selection.md` once before your passes to load only triggered and owner-added `lens-*.md` and triggered `method-*.md` files (skipping any lens removed by owner risk acceptance where `selection.md` allows).",
+        "1. **Pre-step and setup:** For rule, doc, or skill text changes at Tiers 1 and 2, ensure the `cold-reader` method (`agents/skills/case-breakdown/references/method-cold-reader.md`, which also covers Tier 0) runs once per pull request, before the first review (reusing its recorded comparison on fixes; never repeated). Read the brief first, then the pull request description, then the diff (light item: its single file), deferring reading any case table and its lens disposition lines until step 5 (a builder's self-review does not read them for this purpose). Read governing instructions from the default branch (`trusted-branch-reading`), settle the tier and apply reviewer strength and its cold-reader requirement in `agents/skills/orchestrate-work/references/review-tiers.md`, then sweep `agents/skills/case-breakdown/references/selection.md` once before your passes to load only triggered and owner-added `lens-*.md` and triggered `method-*.md` files (skipping any lens removed by owner risk acceptance where `selection.md` allows).",
         '4. **Pass 2 — PR logic and triggered lenses:** Verify each acceptance criterion with concrete runnable evidence ("looks right" is not evidence), apply triggered and owner-added lenses and their triggered methods (recording any owner-added lens and skipping and recording any lens removed by owner risk acceptance per `agents/skills/case-breakdown/references/selection.md` using `selection.md`\'s `added by owner (<plan reference>)` and `removed by owner risk acceptance (<plan reference>)` dispositions, not `not applicable`; for docs-only changes and projects without a test suite, mutation and property tests are not loaded, so they can never block one), and check what criteria omit (unmentioned files, half-finished sections, placeholders, secrets, unintended deletions).',
         "5. **Pass 3 — Claim tracing and case-table audit:** Trace every factual claim, citation, path, symbol, and output back to primary source. When the advisor plan or brief carries a case-breakdown table, compare the lenses you decided apply from the change in step 1 with the recorded lens dispositions (`agents/skills/case-breakdown/references/selection.md`), check every row marked covered against the source, and verify each `high` row has both an enforcing rule and an independent check (`agents/skills/case-breakdown/references/cases.md`); a missed lens or wrongly covered `high` row is a finding ranked by `agents/protocols/review.md`. Verify any added-lens or removed-lens disposition uses `selection.md`'s exact `added by owner (<plan reference>)` or `removed by owner risk acceptance (<plan reference>)` string (not `not applicable`) and matches the plan (including a recorded risk acceptance for any removal).",
         "- The review names the exact commit or diff, applies triggered and owner-added lenses (recording any owner-added or removed per `selection.md`) and passes, and matches the verdict to evidence-backed findings.",
@@ -621,3 +622,26 @@ def test_owner_lens_removal_rules_and_brief_wiring():
         "- Skip and record only a removal that the plan's recorded risk acceptance permits per `agents/skills/case-breakdown/references/selection.md` (covering only the change the acceptance describes); reject any listed removal that lacks a recorded acceptance, names a core lens, or names `trust` or `review-security` at Tier 2 or when Security review is `required`, and apply that lens.",
     ):
         assert_affirmative_clause(rb_raw, re.escape(exact_clause))
+
+
+@pytest.mark.parametrize(("target", "folder"), [
+    ("agents", ".agents"),
+    ("claude", ".claude"),
+    ("opencode", ".opencode"),
+])
+def test_review_tier_sibling_links_work_in_a_standalone_install(tmp_path, target, folder):
+    subprocess.run(
+        [sys.executable, "-B", str(ROOT / "template/tools/install_skills.py"), "--root", str(ROOT / "template"),
+         "--project", str(tmp_path), "--target", target, "--all"],
+        check=True, capture_output=True, text=True,
+    )
+    skills = tmp_path / folder / "skills"
+    for consumer, sibling in (
+        ("advisor-partner/references/models.md", "orchestrate-work/references/review-tiers.md"),
+        ("orchestrate-work/references/review-tiers.md", "case-breakdown/references/method-cold-reader.md"),
+    ):
+        text = read(skills / consumer)
+        assert f"`{sibling}`" in text
+        assert f"`agents/skills/{sibling}`" not in text
+        assert (skills / sibling).is_file()
+    assert not (tmp_path / "agents/skills").exists()

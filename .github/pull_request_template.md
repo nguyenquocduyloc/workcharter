@@ -17,6 +17,10 @@
 Door type:
 Blast radius:
 
+Reduced assurance: <!-- If applicable, record the reason here and in the review record. -->
+
+User's reviewer choice: <!-- For a below-strength choice, name the model as the user's choice and record a one-line dated English paraphrase of acceptance here and in the review record. Keep the verbatim words private. -->
+
 ## Checklist
 - [ ] Harness & judges check (rule 3): list any protected harness/CI files or existing test/grader files touched, or write `none`:
 - [ ] Independent review done by (a reviewer session that did not write this PR, rule 4):

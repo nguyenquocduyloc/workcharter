@@ -17,3 +17,11 @@ template/**/AGENTS.md
 template/agents/
 template/tools/
 tests/
+
+# Authority rules, grading and evaluation, and security controls outside the harness prefixes.
+SECURITY.md
+template/SECURITY.md
+template/docs/dev/explanation/merge-policy.md
+evals/graders/
+evals/evaluators/
+src/security/

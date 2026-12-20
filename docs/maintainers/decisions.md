@@ -10,11 +10,11 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
 
 ## Standing rules
 
-- **Access.** [ADR 0050](../decisions/0050-merge-gate-and-governance.md)
+- **Access.** [ADR 0054](../decisions/0054-merge-gate-and-governance.md)
   describes the single owner account and shared agent credentials. [CODEOWNERS](../../.github/CODEOWNERS)
   names the owner account. The owner keeps the ruleset, repository settings and every irreversible
   action; agents do not approve and do not change settings.
-- **Main and security.** [ADR 0050](../decisions/0050-merge-gate-and-governance.md)
+- **Main and security.** [ADR 0054](../decisions/0054-merge-gate-and-governance.md)
   records merge commits, pinned workflows and private reporting.
   [ADR 0017](../decisions/superseded/0017-agent-review-replaces-owner-approval.md) replaced the
   owner-approval and Code Owner review requirements of
@@ -22,21 +22,16 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   and the `agent-review` commit status. Use the [live ruleset lookup](runbook.md#check-live-rulesets)
   to confirm `protect-main` and any tag rules. The owner handles settings changes in the GitHub UI.
 - **Protected paths.** Follow root rule 3. A change there is Tier 2: a fresh session (a new session with no memory of the build) in the reviewer
-  role using the strongest review model available (at least the builder's), plus a security lens
-  and mechanical evidence (a different vendor is optional). The path lines of `CODEOWNERS` and the first line
+  role with the security lens and mechanical evidence. Apply the reviewer-strength rules in ADR 0054. The path lines of `CODEOWNERS` and the first line
   of that rule must agree. [Governance tests](../../tests/test_repo_governance.py) detect drift.
 - **Review.** Keep one topic per pull request, branched from `main`. Follow the
   [pull request template](../../.github/pull_request_template.md). Compute the tier from the diff:
-  Tier 0 (at most 50 changed lines, Markdown only, no sensitive path, no deletion) is the builder's
-  self-check; Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than 50 changed lines)
-  needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build);
-  Tier 2 (more than 300 lines, any sensitive path, or any deleted or renamed file) needs a fresh session (a new session with no memory of the build)
-  in the reviewer role using the strongest review model available (at least the builder's), plus a security lens
-  and mechanical evidence (a different vendor is optional). `template/tools/review_tier.py`
-  computes the tier from the diff and the [sensitive-path list](../../.github/sensitive-paths.txt); the
-  merge guard computes the same floor, and a test keeps the two equal; the one exception is a binary
-  file, which the tool counts as over 300 lines and the guard cannot (GitHub gives it no line count),
-  so the tool is stricter there. The orchestrator may raise a tier, never lower it. The reviewer posts
+  Tier 0 (at most 50 changed lines, Markdown only, no sensitive path, no deleted or renamed file, no binary file) is the builder's
+  self-check. Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than 50 changed lines)
+  needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's and at least at the `medium` floor by default.
+  Tier 2 (more than 300 lines, any sensitive path, any deleted or renamed file, or any binary file) needs a fresh session (a new session with no memory of the build)
+  in the reviewer role with the security lens and mechanical evidence. Apply the reviewer-strength rules in ADR 0054. `template/tools/review_tier.py`
+  computes the tier from the diff and the [sensitive-path list](../../.github/sensitive-paths.txt). The local tier tool treats any binary file as Tier 2. The merge guards use GitHub's file records, which supply no binary line count, so their computed floor can be lower. Apply the local Tier 2 floor even when a guard computes Tier 0 or Tier 1. Apply the content-risk raise in root rule 4. The reviewer posts
   `agent-review` on the exact head with the tier and reviewer named. A push makes that status stale.
 - **Findings.** Blocking: red CI, a spec mismatch, a security issue, data loss or a broken contract.
   A minor finding is fixed only inside a round already opened for blocking findings; otherwise it is
@@ -54,8 +49,8 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   git configuration planted in the sandbox repository. The agent under test already runs commands on
   the same machine, so a grader is not a security boundary, and fooling it gains that agent nothing.
   A reviewer ranks an evasion-only finding minor, never blocking, and does not file it as follow-up work.
-- **Merging.** [ADR 0050](../decisions/0050-merge-gate-and-governance.md) governs. An
-  agent merges only through `.github/scripts/merge_guarded.sh`. The guard checks the open PR, the
+- **Merging.** [ADR 0054](../decisions/0054-merge-gate-and-governance.md) governs. An
+  agent merges only through `.github/scripts/merge_guarded.sh`. Apply the owner-confirmation rule in the [runbook](runbook.md#merge) before invoking it. The guard checks the open PR, the
   same-repository head, base `main`, the reviewed head and file list, `ci-gate`, `agent-review`,
   every check run and `mergeable_state`; it pins the merge to the head and writes
   `Merged-under: merge_policy=agent`. If `main` breaks after a merge, an agent may open and merge a
@@ -75,6 +70,10 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   `CODEOWNERS`, the harness files and every other tracked file are accepted by merging their PR
   through that gate.
 
+## Strict-reviewer class
+
+This repository's strict-reviewer class is `openai/gpt-6.3-astra`. The owner declared it on 2026-12-20 under [ADR 0054](../decisions/0054-merge-gate-and-governance.md).
+
 ## Harness
 
 [ADR 0051](../decisions/0051-roles.md) governs the four-role roster
@@ -85,7 +84,7 @@ researcher and security roles went, and the admission test, which stays in force
 independent review. [ADR 0018](../decisions/superseded/0018-fold-the-harness-into-four-roles.md)
 superseded the eight-role roster of
 [ADR 0006](../decisions/superseded/0006-keep-the-role-roster-and-admission-test.md).
-[ADR 0050](../decisions/0050-merge-gate-and-governance.md) governs the review-tier tool.
+[ADR 0054](../decisions/0054-merge-gate-and-governance.md) governs the review-tier tool.
 [ADR 0033](../decisions/0033-agent-harness.md) governs the flat skill library and checked lists,
 and separates charter routing from skill method.
 

@@ -84,8 +84,8 @@ compares the first two, and fails when a harness path in either matches no entry
    Markdown edit, so the test fails. Every tracked file under a harness directory must match at least one sensitive-path entry. A prefix such as
    `template/agents/` does.
 
-The PR is Tier 2: a fresh session (a new session with no memory of the build) in the reviewer role using the strongest review model available (at least the builder's),
-plus a security lens and mechanical evidence (a different vendor is optional), posts
+The PR is Tier 2. A fresh session (a new session with no memory of the build) in the reviewer role applies
+the security lens and supplies mechanical evidence. Select that reviewer as ADR 0054 says. The reviewer posts
 `agent-review` on its latest head.
 
 ## Review a PR
@@ -122,21 +122,27 @@ Each of these found a real defect in an earlier PR.
   a test comment or a commit message.
 - **Charter text has exceptions:** re-read `never`, `done_when` and `escalate_when` against the steps.
 
+## Replay historical reviews
+
+1. Pin each historical base and blocked head. Build a private answer key from the original findings on that exact head. Give each expected finding an ID, mechanism, evidence and severity. Freeze the scoring rubric before dispatch.
+2. Create independent seeded cases with a private seed key and a clean control from a comparable base. Pin their heads. Score historical, seeded and control results separately. Use the clean control to measure unsupported findings.
+3. Reconstruct each round's brief from inputs known at that head. Remove later edits, prior verdicts and clues supplied by fixes. Check that the snapshot has the history, files, tools and permitted source access the brief needs. Give each fresh, read-only reviewer the pinned diff, sanitized brief and selected method revision. Withhold the keys, seed labels, other reviewers' outputs and repository review history. Run the strict reviewer on the same inputs as a control when comparing models.
+4. Freeze anonymized review outputs. Give two independent scorers those outputs, the pinned cases and the keys. Keep both scorers blind to reviewer identity and each other's scores. Score each keyed finding by mechanism and severity. Count full matches, partial matches, matches reported below the keyed severity and misses separately. Preserve both scores and reconcile disagreements against the evidence.
+5. Classify misses as web when source access prevented a check, setup when the snapshot, brief or tooling prevented it, and method when the reviewer had the needed inputs and still missed it. Record the evidence for each classification, the pinned inputs, model and effort, method revision, tool access, denominators and scorer agreement. Report catch rates by severity along with seed and control outcomes. Treat the answer key as bounded by what the original reviews found.
+
 ## Merge
-Follow [ADR 0050](../decisions/0050-merge-gate-and-governance.md). A merge needs a successful
+Follow [ADR 0054](../decisions/0054-merge-gate-and-governance.md). A merge needs a successful
 `ci-gate` and a successful `agent-review` commit status on the exact head; required approvals are zero.
 Only a head branch in this repository is eligible.
 
-The reviewer posts the status after the review its tier requires, naming the tier and the reviewer:
+The reviewer posts the status after the review its tier requires. The `agent-review` description is `tier=<n> reviewer=<provider>/<model> verdict=<pass|blocking>` (maximum 140 characters). A pass uses `state=success` and `verdict=pass`. A failure status uses `state=failure` and `verdict=blocking` for the same tier and reviewer fields. The guards check the status state, tier and reviewer. The verdict field records the reviewer's outcome. For example:
 ```
 head=$(gh api repos/nguyenquocduyloc/workcharter/pulls/<N> --jq .head.sha)
 gh api -X POST "repos/nguyenquocduyloc/workcharter/statuses/$head" \
   -f state=success -f context=agent-review \
-  -f description="tier=<0|1|2> reviewer=<vendor>/<model>"
+  -f description="tier=<n> reviewer=<provider>/<model> verdict=pass"
 ```
-The description is capped at 140 characters. The orchestrator never posts this status. A push makes it
-stale; the reviewer reads the new head and posts a new status. For a blocking finding, the reviewer
-posts `state=failure` or leaves the status absent.
+The orchestrator never posts this status. A push makes it stale, so the reviewer reads the new head and posts a new status. On a blocking verdict, post failure when authorized to do so. Pass-only consent does not authorize a failure status.
 
 The tier is computed from the diff. Run the review-tier tool to get it and the reasons, from the main checkout on the
 default branch, so it uses the default branch's copies of the tool and the path list against the PR's pinned head.
@@ -146,14 +152,17 @@ fetch the PR head and pass its sha:
 git fetch origin main "pull/<N>/head"
 python3 template/tools/review_tier.py --base origin/main --head <head sha> --sensitive .github/sensitive-paths.txt
 ```
-The guard computes the same floor from GitHub's changed files: a sensitive path, a deleted or renamed
+The guard computes its floor from GitHub's changed files: a sensitive path, a deleted or renamed
 file (a rename is a deletion plus an addition, and both paths are matched), or more than 300 changed
 lines needs Tier 2; a non-Markdown file (the old path of a rename or copy counts too) or more than 50
 changed lines needs at least Tier 1, so Tier 0 is Markdown-only. It refuses a status below that floor.
 The list of sensitive paths is `.github/sensitive-paths.txt`, read from trusted `main` by the guard and
 from the working tree by the tool. A parity test in `tests/test_merge_guard.py` feeds both the same
-files and lists, so they agree. The one known difference: a binary file counts as over 300 lines in
-the tool, and GitHub gives the guard no line count for it, so the tool is the stricter.
+files and lists, so they agree. The local tier tool treats any binary file as Tier 2. The merge guards use GitHub's file records, which supply no binary line count, so their computed floor can be lower. Apply the local Tier 2 floor even when a guard computes Tier 0 or Tier 1. Every rename is Tier 2 because it counts as a deletion plus an addition, with or without edits.
+
+Apply the content-risk raise from root rule 4 to the pinned diff. Read the review record and PR text for reduced assurance and recorded user choices. Before merging changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance, obtain the owner's confirmation for the exact reviewed head. Read the owner's confirmation in your own session or in a record the owner wrote. Record a one-line dated English paraphrase in the pull request text naming the reviewed head. Keep the verbatim words private. Ask the owner and stop before invoking the guard until it is recorded.
+
+With one scored review per head per round across six Tier 2 heads, the weaker single reviewer re-found 7–12 of 28 known blockers in full, well under half, while the strict reviewer re-found 21 of 28 in full, about three quarters. [K3 reviewer replay](https://github.com/nguyenquocduyloc/workcharter/blob/a0cac37bac8cb6ae0a3b62e649b9b1771a978ddd/work/research/2026-12-20-k3-reviewer-replay.md)
 
 The orchestrator merges through the guard:
 ```

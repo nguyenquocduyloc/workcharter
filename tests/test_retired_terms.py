@@ -25,6 +25,8 @@ ALLOWLIST_PREFIXES = (
 ALLOWLIST_PATHS = frozenset({
     # Restated ADR 0053 retains the studies' own "fresh-context recall" term from ADR 0047.
     "docs/decisions/0053-review-method.md",
+    # The roles ADR records the original reviewer strength policy. ADR 0054 governs selection.
+    "docs/decisions/0051-roles.md",
     # Historical attribution table recording past model contributions.
     "ACKNOWLEDGEMENTS.md",
 })
@@ -95,6 +97,14 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
             "no second vendor available",
             "Never use a same-vendor reviewer",
             "with no other vendor, stop and ask",
+        ),
+    ),
+    (
+        "superseded-reviewer-strength",
+        re.compile(r"\bstrongest review model available\b|\bTier 1 reviewers may use any model\b", re.I),
+        (
+            "needs the strongest review model available",
+            "Tier 1 reviewers may use any model at the medium floor",
         ),
     ),
     (

@@ -380,9 +380,9 @@ def test_the_protocol_points_to_the_advisor_only_outcome_questions():
     assert "open questions about the outcome" not in " ".join(ambiguous.split())
 
 
-def test_sensitive_answers_are_never_copied_and_every_copy_point_points_to_the_one_exception():
+def test_sensitive_answers_are_never_copied_and_every_copy_point_points_to_the_recording_rule():
     protocol = flat("template/agents/protocols/escalation.md")
-    has(protocol, r"Recording an answer.*one exception is sensitive content.*secret.*credential, token or key.*"
+    has(protocol, r"Recording an answer.*If an answer contains a secret \(credential, token or key\) or "
                   r"private personal data.*only the part that carries the decision.*\[omitted: <kind>\].*"
                   r"never copy the sensitive value into the advisor plan, a brief, the queue or a pull request description")
     for path in (SKILL + "references/modes.md", SKILL + "references/spawning.md", SKILL + "assets/plan.md"):

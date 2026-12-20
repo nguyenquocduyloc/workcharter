@@ -479,9 +479,9 @@ def test_modified_template_files_stay_tool_neutral_and_cite_no_adrs():
 
 
 def test_governance_and_role_charter_point_to_the_current_fix_loop_policy():
-    governance = read("docs/decisions/0050-merge-gate-and-governance.md")
+    governance = read("docs/decisions/0054-merge-gate-and-governance.md")
     policy = "[ADR 0048](0048-fix-loops.md)"
-    assert f"Fix-loop limits and escalation follow {policy}." in governance
+    assert f"Fix-loop limits still follow {policy}." in governance
     assert f"Minor findings, fix-loop limits and escalation follow {policy}." in governance
     assert "A minor finding is fixed in the same pull request" not in governance
     roles = read("docs/decisions/0051-roles.md")

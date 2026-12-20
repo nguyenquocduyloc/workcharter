@@ -39,7 +39,7 @@ CI = ".github/workflows/test.yml"
 RULES = "AGENTS.md"
 DECISIONS = "docs/maintainers/decisions.md"
 RUNBOOK = "docs/maintainers/runbook.md"
-POLICY_RECORD = "docs/decisions/0050-merge-gate-and-governance.md"
+POLICY_RECORD = "docs/decisions/0054-merge-gate-and-governance.md"
 GUARD_SCRIPT = ".github/scripts/merge_guarded.sh"
 SENSITIVE = ".github/sensitive-paths.txt"
 REVIEW_TIER = "template/tools/review_tier.py"
@@ -286,7 +286,7 @@ def sensitive_entries(root: Path) -> set[str]:
 
 @check
 def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
-    """Rules 1, 3 and 4 restate ADR 0050: the Tier 0 floor, the gate that covers a merge, the list that
+    """Rules 1, 3 and 4 restate ADR 0054: the Tier 0 floor, the gate that covers a merge, the list that
     decides Tier 2, and the approval model. The ADR, the path list and the tier tool are the source."""
     problems = []
     tier_tool = read(root, REVIEW_TIER)
@@ -306,11 +306,11 @@ def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
         "`template/tools/review_tier.py`",
         "the default branch's copies of both, not the PR's own, and `--head` set to the PR's head sha.",
         f"Tier 2 is any sensitive path, any deleted or renamed file, any binary file or more than {tier_2} changed lines: "
-        "a fresh session (a new session with no memory of the build) in the reviewer role using the strongest review model available (at least the builder's), plus a security lens and mechanical evidence (a different vendor is optional).",
-        f"Tier 1 (at most {tier_2} changed lines, no Tier 2 trigger) is any non-Markdown file or more than {tier_1} changed lines: "
-        "an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build).",
-        f"Tier 0 is everything else (a Markdown-only change of at most {tier_1} changed lines with no sensitive path "
-        "and no deleted or renamed file): the builder's self-check.",
+        "a fresh session (a new session with no memory of the build) in the reviewer role, plus a security lens and mechanical evidence.",
+        f"Tier 1 (at most {tier_2} changed lines, no deleted or renamed file, and no other Tier 2 trigger) is any non-Markdown file or more than {tier_1} changed lines: "
+        "an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build) using a model at least as strong as the builder's and at least at the `medium` floor, unless the user chooses a reviewer under ADR 0054's recorded-acceptance rule.",
+        f"Tier 0 is everything else (a Markdown-only change of at most {tier_1} changed lines with no sensitive path, "
+        "no deleted or renamed file, and no binary file): the builder's self-check.",
     )
     for needed in clauses:
         if needed not in rule_4:
@@ -337,8 +337,8 @@ def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
         problems.append(f"{SENSITIVE} no longer lists {sorted(missing)}: update the example in {RULES} rule 3")
     if "required approvals are zero and no Code Owner review is required" not in rule_3:
         problems.append(f"{RULES} rule 3 must say required approvals are zero and no Code Owner review is required ({POLICY_RECORD})")
-    if "vendor/model named" not in rule_3:
-        problems.append(f"{RULES} rule 3 must say the status names the reviewer's vendor/model ({POLICY_RECORD})")
+    if "provider/model named" not in rule_3:
+        problems.append(f"{RULES} rule 3 must say the status names the reviewer's provider/model ({POLICY_RECORD})")
     if "no longer requires an owner approval" in rule_3:
         problems.append(f"{RULES} rule 3 still carries the stale owner-approval sentence")
     owners_file = " ".join(w for w in read(root, CODEOWNERS).split() if w != "#").lower()
@@ -347,11 +347,11 @@ def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
     decisions = " ".join(read(root, DECISIONS).split())
     if "Tier 2 gate" in decisions or "through the merge gate at the PR's computed tier" not in decisions:
         problems.append(f"{DECISIONS} must say an ordinary merge goes through the merge gate at the PR's computed tier, not a fixed tier's gate")
-    for needed in (f"Tier 0 (at most {tier_1} changed lines, Markdown only, no sensitive path, no deletion) is the builder's self-check",
+    for needed in (f"Tier 0 (at most {tier_1} changed lines, Markdown only, no sensitive path, no deleted or renamed file, no binary file) is the builder's self-check",
                    f"Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than {tier_1} changed lines) "
-                   "needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build)",
-                   f"Tier 2 (more than {tier_2} lines, any sensitive path, or any deleted or renamed file) "
-                   "needs a fresh session (a new session with no memory of the build) in the reviewer role using the strongest review model available (at least the builder's), plus a security lens and mechanical evidence (a different vendor is optional)"):
+                   "needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's and at least at the `medium` floor by default",
+                   f"Tier 2 (more than {tier_2} lines, any sensitive path, any deleted or renamed file, or any binary file) "
+                   "needs a fresh session (a new session with no memory of the build) in the reviewer role with the security lens and mechanical evidence"):
         if needed not in decisions:
             problems.append(f"{DECISIONS} must state this tier clause ({needed!r}, see rule 4 and {REVIEW_TIER}): Tier 1 has no Tier 2 trigger")
     runbook = " ".join(read(root, RUNBOOK).split())
@@ -389,6 +389,35 @@ def tier_tool():
         from test_merge_guard import _load_review_tier  # loads the tool without leaving bytecode or sys.path behind
         _TIER_TOOL = _load_review_tier()
     return _TIER_TOOL
+
+
+@pytest.mark.parametrize("sensitive_file", [SENSITIVE, "template/agents/sensitive-paths.txt"])
+@pytest.mark.parametrize(("path", "entry", "floor_without_entry"), [
+    ("evals/graders/check.py", "evals/graders/", 1),
+    ("evals/evaluators/score.py", "evals/evaluators/", 1),
+    ("src/security/permissions.py", "src/security/", 1),
+    ("SECURITY.md", "SECURITY.md", 0),
+])
+def test_one_line_content_risk_is_tier_two(sensitive_file, path, entry, floor_without_entry):
+    tool = tier_tool()
+    patterns = tool.parse_patterns(read(ROOT, sensitive_file))
+    changes = [tool.Change(status="M", path=path, added=1)]
+    result = tool.compute_tier(changes, patterns)
+    assert (result["tier"], result["lines"], result["sensitive"]) == (2, 1, [path])
+    assert tool.compute_tier(changes, [p for p in patterns if p != entry])["tier"] == floor_without_entry
+
+
+@pytest.mark.parametrize(("sensitive_file", "path"), [
+    (SENSITIVE, "template/SECURITY.md"),
+    (SENSITIVE, "template/docs/dev/explanation/merge-policy.md"),
+    ("template/agents/sensitive-paths.txt", "docs/dev/explanation/merge-policy.md"),
+])
+def test_one_line_authority_text_entry_is_tier_two(sensitive_file, path):
+    tool = tier_tool()
+    patterns = tool.parse_patterns(read(ROOT, sensitive_file))
+    changes = [tool.Change(status="M", path=path, added=1)]
+    assert tool.compute_tier(changes, patterns)["tier"] == 2
+    assert tool.compute_tier(changes, [pattern for pattern in patterns if pattern != path])["tier"] == 0
 
 
 def paths_from_ls_files_z(raw: bytes) -> list[str]:
@@ -457,6 +486,88 @@ def test_governance_lists_agree(name):
 
 # --- the helpers themselves ----------------------------------------------------------------------
 
+STRICT_REVIEWER_CLASS = "openai/gpt-6.3-astra"
+CLASS_DECLARATION = re.compile(
+    r"(?im)^[ \t]*(?:[-*] +)?(?:\*\*)?(?:this repository's |the )?"
+    r"strict-reviewer class(?:\*\*)?(?: is\b|:)"
+)
+
+
+def tracked_regular_files_under(root: Path, directory: str):
+    from tests.test_retired_terms import _has_symlink_component
+
+    index = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "--stage", "-z", "--", directory],
+        capture_output=True, check=True,
+    ).stdout
+    for entry in paths_from_ls_files_z(index):
+        metadata, rel = entry.split("\t", 1)
+        if metadata.split()[0] not in {"100644", "100755"} or _has_symlink_component(root, rel):
+            continue
+        file = root / rel
+        if file.is_file():
+            yield file
+
+
+def strict_reviewer_class_declarations(root: Path) -> list[str]:
+    return [
+        file.relative_to(root).as_posix()
+        for file in tracked_regular_files_under(root, "docs/maintainers")
+        if file.suffix == ".md"
+        for _ in CLASS_DECLARATION.finditer(file.read_text(encoding="utf-8"))
+    ]
+
+
+def shipped_reviewer_name_leaks(root: Path) -> list[str]:
+    model_name = STRICT_REVIEWER_CLASS.split("/", 1)[1].encode()
+    return [
+        file.relative_to(root).as_posix()
+        for file in tracked_regular_files_under(root, "template")
+        if model_name in file.read_bytes().lower()
+    ]
+
+
+def test_strict_reviewer_class_has_one_maintainer_home_and_does_not_ship():
+    assert strict_reviewer_class_declarations(ROOT) == [DECISIONS]
+    assert f"This repository's strict-reviewer class is `{STRICT_REVIEWER_CLASS}`." in read(ROOT, DECISIONS)
+    leaks = shipped_reviewer_name_leaks(ROOT)
+    assert not leaks, f"Repository reviewer model appears under template/: {leaks}"
+
+
+def test_reviewer_class_scan_ignores_untracked_files_and_symlink_components(tmp_path):
+    root = tmp_path / "repo"
+    nested = root / "template/nested"
+    nested.mkdir(parents=True)
+    leaf = nested / "models.md"
+    leaf.write_text("Safe tracked text", encoding="utf-8")
+    marker = tmp_path / "models.md"
+    marker.write_text(STRICT_REVIEWER_CLASS, encoding="utf-8")
+    (root / "template/linked.md").symlink_to(marker)
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    subprocess.run(["git", "-C", str(root), "add", "template"], check=True)
+
+    leaf.unlink()
+    nested.rmdir()
+    nested.symlink_to(tmp_path, target_is_directory=True)
+    leak = root / "template/models.md"
+    leak.write_text(STRICT_REVIEWER_CLASS, encoding="utf-8")
+    assert shipped_reviewer_name_leaks(root) == []
+    subprocess.run(["git", "-C", str(root), "add", "template/models.md"], check=True)
+    assert shipped_reviewer_name_leaks(root) == ["template/models.md"]
+
+
+def test_reviewer_class_scan_detects_a_conflicting_model(tmp_path):
+    docs = tmp_path / "docs/maintainers"
+    docs.mkdir(parents=True)
+    (docs / "decisions.md").write_text(
+        f"This repository's strict-reviewer class is `{STRICT_REVIEWER_CLASS}`.\n", encoding="utf-8",
+    )
+    (docs / "runbook.md").write_text("**Strict-reviewer class:** `example/other-reviewer`.\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "add", "docs"], check=True)
+    assert strict_reviewer_class_declarations(tmp_path) == [DECISIONS, RUNBOOK]
+
+
 def test_this_file_in_a_rule_counts_for_the_rules_file():
     assert RULES in names_in_rule("3. Edits need approval: `template/agents/`, this file, `CLAUDE.md`.")
     assert RULES not in names_in_rule("3. Edits need approval: `template/agents/`, `CLAUDE.md`.")
@@ -520,7 +631,7 @@ def name_an_account_in_rule_1(root: Path) -> None:
 
 
 def revert_rule_4_tier_0_floor(root: Path) -> None:
-    replace_once(root, RULES, "a Markdown-only change of at most 50 changed lines with no sensitive path and no deleted or renamed file",
+    replace_once(root, RULES, "a Markdown-only change of at most 50 changed lines with no sensitive path, no deleted or renamed file, and no binary file",
                  "Markdown-only changes")
 
 
@@ -530,7 +641,7 @@ def revert_rule_4_tier_1_and_2_triggers(root: Path) -> None:
 
 
 def revert_rule_4_tier_1_reviewer(root: Path) -> None:
-    replace_once(root, RULES, "Tier 1 (at most 300 changed lines, no Tier 2 trigger) is any non-Markdown file or more than 50 changed lines: an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build)",
+    replace_once(root, RULES, "Tier 1 (at most 300 changed lines, no deleted or renamed file, and no other Tier 2 trigger) is any non-Markdown file or more than 50 changed lines: an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build) using a model at least as strong as the builder's",
                  "Tier 1 an independent reviewer in a fresh session")
 
 
@@ -546,8 +657,8 @@ def drop_rule_4_security_lens(root: Path) -> None:
     replace_once(
         root,
         RULES,
-        "any binary file or more than 300 changed lines: a fresh session (a new session with no memory of the build) in the reviewer role using the strongest review model available (at least the builder's), plus a security lens and mechanical evidence (a different vendor is optional).",
-        "any binary file or more than 300 changed lines: a fresh session (a new session with no memory of the build) in the reviewer role using the strongest review model available (at least the builder's) and mechanical evidence (a different vendor is optional).",
+        "any binary file or more than 300 changed lines: a fresh session (a new session with no memory of the build) in the reviewer role, plus a security lens and mechanical evidence.",
+        "any binary file or more than 300 changed lines: a fresh session (a new session with no memory of the build) in the reviewer role with mechanical evidence.",
     )
 
 
@@ -590,7 +701,7 @@ def revert_rule_1_other_exits(root: Path) -> None:
 
 
 def revert_rule_3_status_description(root: Path) -> None:
-    replace_once(root, RULES, "with the tier and the reviewer's vendor/model named", "with the tier and reviewer named")
+    replace_once(root, RULES, "with the tier and the reviewer's provider/model named", "with the tier and reviewer named")
 
 
 def revert_codeowners_ruleset_comment(root: Path) -> None:
@@ -677,7 +788,7 @@ def revert_decisions_gate_label(root: Path) -> None:
 
 
 def revert_decisions_tier_1_overlap(root: Path) -> None:
-    replace_once(root, DECISIONS, "Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than 50 changed lines)\n  needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build);",
+    replace_once(root, DECISIONS, "Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than 50 changed lines)\n  needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's and at least at the `medium` floor by default.",
                  "Tier 1 (at most 300 lines, or any short non-Markdown change) needs an independent\n  reviewer in a fresh session;")
 
 
@@ -699,7 +810,7 @@ def revert_runbook_fallback_tier(root: Path) -> None:
 
 
 def revert_rule_3_approval_sentence(root: Path) -> None:
-    replace_once(root, RULES, "required approvals are zero and no Code Owner review is required (ADR 0050)",
+    replace_once(root, RULES, "required approvals are zero and no Code Owner review is required (ADR 0054)",
                  "the repository policy no longer requires an owner approval. The owner changes the ruleset that currently requires Code Owner review")
 
 

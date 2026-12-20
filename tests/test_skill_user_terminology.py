@@ -35,11 +35,15 @@ def test_the_advisor_first_paragraph_carries_the_vocabulary_bridge():
 
 
 def test_every_remaining_owner_mention_is_an_allowed_term():
+    # The project owner declares reviewer eligibility. The user can separately choose a reviewer.
+    owner_declaration = "The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`."
     hits = []
     for path in FILES:
         text = path.read_text(encoding="utf-8")
         for number, line in enumerate(text.splitlines(), 1):
             stripped = line
+            if path == ROOT / ADVISOR / "references/models.md":
+                stripped = stripped.removeprefix(owner_declaration)
             for allowed in ALLOWED:
                 stripped = stripped.replace(allowed, "")
             if re.search(r"owner", stripped, re.I):

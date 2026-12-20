@@ -13,7 +13,7 @@ summary: Four blinded review rounds compare historical defect recall and planted
 
 - **K3** is the study ID. **H1–H6** label historical pull-request heads, and **H7** is the optional stress case. The **r** suffix marks a copy made for the replay with a replacement spec.
 - A **blocker** is a defect judged serious enough to stop approval. A **major** is a material defect below blocker severity. A **minor** is a lower-impact finding. **FOUND-LOW** means the reviewer reported a matching defect only as a minor.
-- **Tier 0** permits a builder self-check for small Markdown-only changes. **Tier 1** requires an independent reviewer in a fresh session. **Tier 2** requires a fresh independent review with the strongest eligible model, a security lens, and mechanical evidence. The [tier rule](../../docs/decisions/0050-merge-gate-and-governance.md) specifies the escalation criteria.
+- **Tier 0** permits a builder self-check for small Markdown-only changes. **Tier 1** requires an independent reviewer in a fresh session. **Tier 2** requires a fresh independent review with the strongest eligible model, a security lens, and mechanical evidence. The [tier rule](../../docs/decisions/superseded/0050-merge-gate-and-governance.md) specifies the escalation criteria.
 - A **seed** is a deliberately planted fault, S1–S8. **Control** refers to S0, a deliberately clean documentation change.
 - An **oracle** supplies the reference findings. This study uses historical reviews as its oracle, so the key reflects what that reviewer found.
 - The **spec variant** is the version of the task description given to the reviewer. The **method** is the supplied snapshot of the reviewer role, skills, and reference files.

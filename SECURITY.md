@@ -11,7 +11,7 @@ Please include:
 - the impact you believe it has;
 - any suggested fix or mitigation, if you have one.
 
-We will acknowledge your report as soon as we can and keep you informed while it is looked at. This is a small project, so there is no fixed response time. Access and merge boundaries are in [ADR 0050](docs/decisions/0050-merge-gate-and-governance.md); the owner sets the ruleset, and agents merge only after the review gate passes.
+We will acknowledge your report as soon as we can and keep you informed while it is looked at. This is a small project, so there is no fixed response time. Access and merge boundaries are in [ADR 0054](docs/decisions/0054-merge-gate-and-governance.md); the owner sets the ruleset, and agents merge only after the review gate passes.
 
 ## What is in scope
 
