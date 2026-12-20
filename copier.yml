@@ -27,6 +27,7 @@ _exclude:
   - "{% if 'infra' not in enabled_modules %}/infra{% endif %}"
   - "{% if 'evals' not in enabled_modules %}/agents/evals{% endif %}"
   - "{% if 'evals' not in enabled_modules %}/tools/eval_harness.py{% endif %}"
+  - "{% if 'search' not in enabled_modules %}/tools/search.py{% endif %}"
   - "{% if 'github' not in enabled_modules %}/.github{% endif %}"
   - "{% if 'github' not in enabled_modules %}/docs/dev/how-to/protect-the-repo.md{% endif %}"
   - "{% if 'github' not in enabled_modules %}/tools/merge_guarded.py{% endif %}"
@@ -68,8 +69,8 @@ profile:
   type: str
   help: How much of the skeleton to create
   choices:
-    "full: every module (product, operations, security, release, infra, evals, github)": full
-    "standard: product, operations, github": standard
+    "full: every module (product, operations, security, release, infra, evals, github, search)": full
+    "standard: product, operations, github, search": standard
     "lean: core only (docs, work, agents, tools, code folders)": lean
     "custom: choose modules yourself": custom
   default: standard
@@ -86,6 +87,7 @@ custom_modules:
     infra: infra
     evals: evals
     github: github
+    search: search
   default: []
   when: "{{ profile == 'custom' }}"
 
@@ -146,4 +148,4 @@ enabled_modules:
   type: yaml
   when: false
   default: |
-    {% if profile == 'full' %}[product, operations, security, release, infra, evals, github]{% elif profile == 'standard' %}[product, operations, github]{% elif profile == 'custom' %}{{ custom_modules | tojson }}{% else %}[]{% endif %}
+    {% if profile == 'full' %}[product, operations, security, release, infra, evals, github, search]{% elif profile == 'standard' %}[product, operations, github, search]{% elif profile == 'custom' %}{{ custom_modules | tojson }}{% else %}[]{% endif %}
