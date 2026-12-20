@@ -1,6 +1,6 @@
 # Method: cold-reader
 
-**Trigger:** Runs once per pull request at every tier (never repeated on fix rounds), whenever a change modifies rule text, documentation, or skill text: at Tier 0 (no independent reviewer) the builder or orchestrator runs it before finishing; at Tiers 1 and 2 it runs once before the first review and reuses its recorded comparison on fixes.
+**Trigger:** Runs once per pull request at every tier (never repeated on fix rounds), whenever a change modifies rule text, documentation, or skill text: at Tier 0 (no independent reviewer) the builder or orchestrator runs it before finishing; at Tiers 1 and 2 it runs once before the first review and reuses its recorded comparison on fixes. Also run it for any same-model Tier 2 review.
 
 ## Procedure
 

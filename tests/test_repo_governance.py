@@ -306,9 +306,9 @@ def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
         "`template/tools/review_tier.py`",
         "the default branch's copies of both, not the PR's own, and `--head` set to the PR's head sha.",
         f"Tier 2 is any sensitive path, any deleted or renamed file, any binary file or more than {tier_2} changed lines: "
-        "a fresh session (a new session with no memory of the build) in the reviewer role using the strongest review model available (at least the builder's), plus a security lens and mechanical evidence (a different vendor is optional).",
+        "a fresh session (a new session with no memory of the build) in the reviewer role, plus a security lens and mechanical evidence.",
         f"Tier 1 (at most {tier_2} changed lines, no Tier 2 trigger) is any non-Markdown file or more than {tier_1} changed lines: "
-        "an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build).",
+        "an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build) using a model at least as strong as the builder's.",
         f"Tier 0 is everything else (a Markdown-only change of at most {tier_1} changed lines with no sensitive path "
         "and no deleted or renamed file): the builder's self-check.",
     )
@@ -337,8 +337,8 @@ def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
         problems.append(f"{SENSITIVE} no longer lists {sorted(missing)}: update the example in {RULES} rule 3")
     if "required approvals are zero and no Code Owner review is required" not in rule_3:
         problems.append(f"{RULES} rule 3 must say required approvals are zero and no Code Owner review is required ({POLICY_RECORD})")
-    if "vendor/model named" not in rule_3:
-        problems.append(f"{RULES} rule 3 must say the status names the reviewer's vendor/model ({POLICY_RECORD})")
+    if "provider/model named" not in rule_3:
+        problems.append(f"{RULES} rule 3 must say the status names the reviewer's provider/model ({POLICY_RECORD})")
     if "no longer requires an owner approval" in rule_3:
         problems.append(f"{RULES} rule 3 still carries the stale owner-approval sentence")
     owners_file = " ".join(w for w in read(root, CODEOWNERS).split() if w != "#").lower()
@@ -349,9 +349,9 @@ def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
         problems.append(f"{DECISIONS} must say an ordinary merge goes through the merge gate at the PR's computed tier, not a fixed tier's gate")
     for needed in (f"Tier 0 (at most {tier_1} changed lines, Markdown only, no sensitive path, no deletion) is the builder's self-check",
                    f"Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than {tier_1} changed lines) "
-                   "needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build)",
+                   "needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's",
                    f"Tier 2 (more than {tier_2} lines, any sensitive path, or any deleted or renamed file) "
-                   "needs a fresh session (a new session with no memory of the build) in the reviewer role using the strongest review model available (at least the builder's), plus a security lens and mechanical evidence (a different vendor is optional)"):
+                   "needs a fresh session (a new session with no memory of the build) in the reviewer role with the security lens and mechanical evidence"):
         if needed not in decisions:
             problems.append(f"{DECISIONS} must state this tier clause ({needed!r}, see rule 4 and {REVIEW_TIER}): Tier 1 has no Tier 2 trigger")
     runbook = " ".join(read(root, RUNBOOK).split())
@@ -389,6 +389,22 @@ def tier_tool():
         from test_merge_guard import _load_review_tier  # loads the tool without leaving bytecode or sys.path behind
         _TIER_TOOL = _load_review_tier()
     return _TIER_TOOL
+
+
+@pytest.mark.parametrize("sensitive_file", [SENSITIVE, "template/agents/sensitive-paths.txt"])
+@pytest.mark.parametrize(("path", "entry", "floor_without_entry"), [
+    ("evals/graders/check.py", "evals/graders/", 1),
+    ("evals/evaluators/score.py", "evals/evaluators/", 1),
+    ("src/security/permissions.py", "src/security/", 1),
+    ("SECURITY.md", "SECURITY.md", 0),
+])
+def test_one_line_content_risk_is_tier_two(sensitive_file, path, entry, floor_without_entry):
+    tool = tier_tool()
+    patterns = tool.parse_patterns(read(ROOT, sensitive_file))
+    changes = [tool.Change(status="M", path=path, added=1)]
+    result = tool.compute_tier(changes, patterns)
+    assert (result["tier"], result["lines"], result["sensitive"]) == (2, 1, [path])
+    assert tool.compute_tier(changes, [p for p in patterns if p != entry])["tier"] == floor_without_entry
 
 
 def paths_from_ls_files_z(raw: bytes) -> list[str]:
@@ -530,7 +546,7 @@ def revert_rule_4_tier_1_and_2_triggers(root: Path) -> None:
 
 
 def revert_rule_4_tier_1_reviewer(root: Path) -> None:
-    replace_once(root, RULES, "Tier 1 (at most 300 changed lines, no Tier 2 trigger) is any non-Markdown file or more than 50 changed lines: an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build)",
+    replace_once(root, RULES, "Tier 1 (at most 300 changed lines, no Tier 2 trigger) is any non-Markdown file or more than 50 changed lines: an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build) using a model at least as strong as the builder's",
                  "Tier 1 an independent reviewer in a fresh session")
 
 
@@ -546,8 +562,8 @@ def drop_rule_4_security_lens(root: Path) -> None:
     replace_once(
         root,
         RULES,
-        "any binary file or more than 300 changed lines: a fresh session (a new session with no memory of the build) in the reviewer role using the strongest review model available (at least the builder's), plus a security lens and mechanical evidence (a different vendor is optional).",
-        "any binary file or more than 300 changed lines: a fresh session (a new session with no memory of the build) in the reviewer role using the strongest review model available (at least the builder's) and mechanical evidence (a different vendor is optional).",
+        "any binary file or more than 300 changed lines: a fresh session (a new session with no memory of the build) in the reviewer role, plus a security lens and mechanical evidence.",
+        "any binary file or more than 300 changed lines: a fresh session (a new session with no memory of the build) in the reviewer role with mechanical evidence.",
     )
 
 
@@ -590,7 +606,7 @@ def revert_rule_1_other_exits(root: Path) -> None:
 
 
 def revert_rule_3_status_description(root: Path) -> None:
-    replace_once(root, RULES, "with the tier and the reviewer's vendor/model named", "with the tier and reviewer named")
+    replace_once(root, RULES, "with the tier and the reviewer's provider/model named", "with the tier and reviewer named")
 
 
 def revert_codeowners_ruleset_comment(root: Path) -> None:
@@ -677,7 +693,7 @@ def revert_decisions_gate_label(root: Path) -> None:
 
 
 def revert_decisions_tier_1_overlap(root: Path) -> None:
-    replace_once(root, DECISIONS, "Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than 50 changed lines)\n  needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build);",
+    replace_once(root, DECISIONS, "Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than 50 changed lines)\n  needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's.",
                  "Tier 1 (at most 300 lines, or any short non-Markdown change) needs an independent\n  reviewer in a fresh session;")
 
 

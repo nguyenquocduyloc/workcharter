@@ -29,7 +29,8 @@ The reviewer verifies the `Docs to update:` line, docs and changelog against tha
 
 ## template/agents/skills/orchestrate-work/SKILL.md
 
-Pick each worker's model from the mapping (`~/.agents/models.md`, else the project's `agents/models.md`); builders, Tier 1 reviewers and dispatch-mode orchestrators need at least `medium` (judgment needs `medium-high`; Tier 2 reviewers need the strongest review model available and at least the builder's).
+**Merge** after checking the owner-confirmation rule in `references/review-tiers.md`.
+Pick each worker's model from the mapping (`~/.agents/models.md`, else the project's `agents/models.md`); builders and dispatch-mode orchestrators need at least `medium` (judgment needs `medium-high`). Select reviewers using `references/review-tiers.md`.
 When the orchestrator charter is absent, Dispatch mode may only dispatch from a confirmed plan, read results and run gates.
 In Dispatch mode, never classify findings, downgrade findings, split work, accept a major or clear a disputed merge.
 Escalate to your parent or the user on any request outside these limits, surprise or severity dispute.
@@ -42,14 +43,22 @@ In Dispatch mode escalate if these edits are needed.
 Compute the review tier from the resulting diff against the base with the project's review-tier tool (`references/review-tiers.md` says how, from a trusted copy of the tool, and what it computes).
 **Independent review** as the tier requires, on the head pinned in step 5, with a brief filled from `assets/reviewer-brief.md`, read as step 3 says.
 At Tier 0, send the builder the prepared SHA and confirm its tier as "Using the templates" in `references/briefs.md` says.
-A tier 2 review needs an independent reviewer in a fresh session (a new session with no memory of the build) using the strongest review model available (at least the builder's), the security lens and mechanical evidence (a different vendor is optional); if that model floor is unavailable or a dispatch-mode orchestrator meets a surprise or disputed severity, stop and escalate (never downgrade a finding).
+A Tier 2 review needs an independent reviewer in a fresh session (a new session with no memory of the build), the security lens and mechanical evidence. Stop and escalate if no reviewer meets the applicable selection rules in `references/review-tiers.md` or a dispatch-mode orchestrator meets a surprise or disputed severity. Never downgrade a finding.
 
 ## template/agents/skills/orchestrate-work/references/review-tiers.md
 
+Raise to Tier 2 at any size for a change to authority-bearing rule text (does it change who may act, merge, approve, or use credentials?), a grader or evaluator (can it change how a result is scored or accepted?), or security code (can it change how a security control enforces its boundary?). Use sensitive-path patterns where paths identify these files. Otherwise raise from the diff. Never lower the computed tier.
+The owner declares a strict-reviewer class in the project's model mapping. Tier 2 uses that class. If the project has no declared class, use its best available model and record reduced assurance.
+At Tier 2, prefer an eligible different model at least as strong as the builder's. If none is available, use the builder's model if eligible. Whenever the review uses the builder's model, use its highest available effort plus the cold reader and record reduced assurance.
+Before merging a reduced-assurance Tier 2 review of an authority-rule change, obtain the owner's confirmation.
+If the user chooses a reviewer below the tier's strength requirement, use that choice only with recorded acceptance. The review record and pull request text both name the model as the user's choice and carry a one-line dated English paraphrase of the user's acceptance. Keep the verbatim words private. Without recorded acceptance, apply the default strength rule. A below-strength choice at Tier 2 is reduced assurance.
+Follow `agents/skills/case-breakdown/references/method-cold-reader.md` before the first review, even for code-only changes. Reuse that comparison on fixes.
+Record reduced assurance and its reason in both the review record and pull request text.
+Apply this under both merge policies, including a user-chosen reviewer or a grant run. Choosing a reviewer does not confirm the merge.
 | 0 | At most 50 changed lines, every changed file Markdown, no sensitive path, no deleted file | Builder self-check and CI | The builder |
-| 1 | At most 300 changed lines, no sensitive path, no deleted file. Any short non-Markdown change is at least tier 1 | Independent reviewer (different role from builder) in a fresh session (a new session with no memory of the build) | The reviewer |
-| 2 | More than 300 changed lines, or any sensitive path, or any deleted or renamed file | Fresh session (a new session with no memory of the build) in the reviewer role using the strongest review model available and at least the builder's, security lens and mechanical evidence (different vendor is optional) | The reviewer |
-The tier you record is the tier of the review you performed: Tier 0 is the builder's own check; Tier 1 an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build); Tier 2 a fresh session (a new session with no memory of the build) in the reviewer role using the strongest review model available and at least the builder's, the security lens and mechanical evidence (different vendor optional).
+| 1 | At most 300 changed lines, no sensitive path, no deleted file. Any short non-Markdown change is at least tier 1 | Independent reviewer (different role from builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's and at least at the `medium` floor | The reviewer |
+| 2 | More than 300 changed lines, or any sensitive path, or any deleted or renamed file | Fresh session (a new session with no memory of the build) in the reviewer role, with the security lens and mechanical evidence. Apply reviewer strength below | The reviewer |
+The tier you record is the tier of the review you performed: Tier 0 is the builder's own check; Tier 1 an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build); Tier 2 a fresh session (a new session with no memory of the build) in the reviewer role with the security lens and mechanical evidence. Apply the reviewer-strength rules above at both Tier 1 and Tier 2.
 The builder stops at `review` above Tier 0; when orchestrated it finishes at Tier 0 only after the orchestrator confirms Tier 0 for the prepared head.
 Pin `<reviewed-sha>` with `git rev-parse HEAD` and verify it matches the exact head in your brief.
 At Tier 0, pin the prepared SHA the orchestrator confirmed when orchestrated, or the exact head you self-checked otherwise.
@@ -93,9 +102,77 @@ Otherwise merge under this project's `{{ merge_policy }}` policy (`merge-work`),
 ## template/agents/roles/reviewer/ROLE.md
 
 That is the point: you run in a fresh session, never in the role or session that built the item.
-Tier 1 and Tier 2 independence comes from a separate reviewer role in a fresh session (a new session with no memory of the build), using the strongest review model available and at least the builder's at Tier 2 plus the security lens and mechanical evidence (a different vendor is optional); see `agents/skills/orchestrate-work/references/review-tiers.md`.
+Tier 1 and Tier 2 independence comes from a separate reviewer role in a fresh session (a new session with no memory of the build), with the security lens and mechanical evidence at Tier 2. For model selection and review records, follow `agents/skills/orchestrate-work/references/review-tiers.md`.
 Verdict `approve`: the item is `done`, and the default next owner is the orchestrator, who verifies the reviewed head, merges as the merge policy allows and archives it.
 Before you approve, read the builder's `Docs to update:` line (the pull request description; for a light item, its `## Docs to update` section) and verify it, the docs and the changelog against the pinned review diff (apply the test in `agents/protocols/lifecycle.md` to every changed path).
 The move is `python3 tools/transition.py <id> done --by reviewer --agent <vendor>/<model> [--session <alias>] --tier <n> --evidence "<what you ran>" --next "Orchestrator: verify the reviewed head, merge as the policy allows, then archive"`, with the tier of the review performed as the landing procedure defines it.
 The tool refuses `done` at Tier 1 and 2 when you are the role or session that built the item.
 When the diff contradicts a `none`, or a named doc or changelog line is missing from the pinned diff, the verdict is `changes requested`: say what in `review.md`.
+
+## AGENTS.md
+
+Raise to Tier 2 at any size for a change to authority-bearing rule text (does it change who may act, merge, approve, or use credentials?), a grader or evaluator (can it change how a result is scored or accepted?), or security code (can it change how a security control enforces its boundary?). Use sensitive-path patterns where paths identify these files. Otherwise raise from the diff. Never lower the computed tier.
+using a model at least as strong as the builder's. Tier 0 is everything else
+Follow ADR 0054 for model selection, recorded user choices and owner confirmation.
+
+## docs/decisions/0054-merge-gate-and-governance.md
+
+Raise to Tier 2 at any size for a change to authority-bearing rule text (does it change who may act, merge, approve, or use credentials?), a grader or evaluator (can it change how a result is scored or accepted?), or security code (can it change how a security control enforces its boundary?). Use sensitive-path patterns where paths identify these files. Otherwise raise from the diff. Never lower the computed tier.
+The owner declares a strict-reviewer class in the project's model mapping. Tier 2 uses that class. If the project has no declared class, use its best available model and record reduced assurance.
+At Tier 2, prefer an eligible different model at least as strong as the builder's. If none is available, use the builder's model if eligible. Whenever the review uses the builder's model, use its highest available effort plus the cold reader and record reduced assurance.
+Before merging a reduced-assurance Tier 2 review of an authority-rule change, obtain the owner's confirmation.
+If the user chooses a reviewer below the tier's strength requirement, use that choice only with recorded acceptance. The review record and pull request text both name the model as the user's choice and carry a one-line dated English paraphrase of the user's acceptance. Keep the verbatim words private. Without recorded acceptance, apply the default strength rule. A below-strength choice at Tier 2 is reduced assurance.
+with a model at least as strong as the builder's |
+Record reduced assurance in both the review record and the pull request text. Keep these details out of the commit status.
+
+## template/agents/models.md
+
+Tier 1 uses a reviewer model at least as strong as the builder's and at least at the `medium` floor.
+The owner declares a strict-reviewer class in the project's model mapping. Tier 2 uses that class. If the project has no declared class, use its best available model and record reduced assurance.
+At Tier 2, prefer an eligible different model at least as strong as the builder's. If none is available, use the builder's model if eligible. Whenever the review uses the builder's model, use its highest available effort plus the cold reader and record reduced assurance.
+See `agents/skills/orchestrate-work/references/review-tiers.md` for the reviewer-strength rules and recorded user choices.
+
+## template/agents/skills/advisor-partner/references/models.md
+
+Tier 1 uses a reviewer model at least as strong as the builder's and at least at the `medium` floor.
+The owner declares a strict-reviewer class in the project's model mapping. Tier 2 uses that class. If the project has no declared class, use its best available model and record reduced assurance.
+At Tier 2, prefer an eligible different model at least as strong as the builder's. If none is available, use the builder's model if eligible. Whenever the review uses the builder's model, use its highest available effort plus the cold reader and record reduced assurance.
+See `agents/skills/orchestrate-work/references/review-tiers.md` for the reviewer-strength rules and recorded user choices.
+
+## template/agents/skills/merge-work/SKILL.md
+
+Before merging a reduced-assurance Tier 2 review of an authority-rule change, obtain the owner's confirmation.
+If it is missing, stop at step 7 and ask the owner before invoking the guard or merging by another route. A grant run follows the same confirmation rule.
+
+## template/agents/skills/review-work/SKILL.md
+
+settle the tier and apply reviewer strength and its cold-reader requirement in `agents/skills/orchestrate-work/references/review-tiers.md`, then sweep
+
+## template/agents/skills/orchestrate-work/assets/reviewer-brief.md
+
+Apply the reviewer-strength rules in `agents/skills/orchestrate-work/references/review-tiers.md` for <builder provider>/<builder model>. Record any reduced assurance and user choice as those rules require.
+
+## docs/maintainers/decisions.md
+
+needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's.
+Apply the content-risk raise in root rule 4.
+
+## docs/maintainers/runbook.md
+
+Before merging a reduced-assurance Tier 2 review of an authority-rule change, obtain the owner's confirmation.
+Ask the owner and stop before invoking the guard until it is recorded.
+
+## .github/pull_request_template.md
+
+Reduced assurance: <!-- If applicable, record the reason here and in the review record. -->
+User's reviewer choice: <!-- For a below-strength choice, name the model as the user's choice and record a one-line dated English paraphrase of acceptance here and in the review record. Keep the verbatim words private. -->
+
+## template/.github/pull_request_template.md
+
+Reduced assurance: <!-- If applicable, record the reason here and in the review record. -->
+User's reviewer choice: <!-- For a below-strength choice, name the model as the user's choice and record a one-line dated English paraphrase of acceptance here and in the review record. Keep the verbatim words private. -->
+
+## template/work/_templates/review.md
+
+Reduced assurance: _if applicable, record the reason and carry it into the PR text_.
+User's reviewer choice: _if below the tier's required strength, name the model as the user's choice and enter a one-line dated English paraphrase of the acceptance here and in the PR text. Keep the verbatim words private_.

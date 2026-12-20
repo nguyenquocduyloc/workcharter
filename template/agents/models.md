@@ -21,7 +21,7 @@ Which model each agent slot uses. Lookup order: the owner's personal `~/.agents/
 
 Tier 1 uses a reviewer model at least as strong as the builder's and at least at the `medium` floor. Tier 1 and Tier 2 reviewers use a fresh session (a new session with no memory of the build).
 
-The owner declares a strict-reviewer class in the project's model mapping. Tier 2 uses that class. If the project has no declared class, use its best available model and record reduced assurance. At Tier 2, prefer a different model at least as strong as the builder's among eligible models. If the review uses the builder's model, use its highest available effort plus the cold reader and record reduced assurance. See `agents/skills/orchestrate-work/references/review-tiers.md` for the reviewer-strength rules and recorded user choices.
+The owner declares a strict-reviewer class in the project's model mapping. Tier 2 uses that class. If the project has no declared class, use its best available model and record reduced assurance. At Tier 2, prefer an eligible different model at least as strong as the builder's. If none is available, use the builder's model if eligible. Whenever the review uses the builder's model, use its highest available effort plus the cold reader and record reduced assurance. See `agents/skills/orchestrate-work/references/review-tiers.md` for the reviewer-strength rules and recorded user choices.
 
 Set the strict-reviewer row to the models the project owner declares eligible. Leave the row undeclared until the owner makes that choice. The personal mapping can supply model assignments. Read the project's declaration for Tier 2 eligibility.
 

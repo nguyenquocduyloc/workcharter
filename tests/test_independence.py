@@ -22,12 +22,12 @@ def _read(rel: str) -> str:
 
 def test_review_eligibility_requires_role_session_strength_and_method_not_vendor():
     rows = _read(TIERS).splitlines()
-    assert f"| Independent reviewer (different role from builder) in a {FRESH_SESSION} | The reviewer |" in next(
+    assert f"| Independent reviewer (different role from builder) in a {FRESH_SESSION}, with a model at least as strong as the builder's and at least at the `medium` floor | The reviewer |" in next(
         row for row in rows if row.startswith("| 1 |")
     )
     assert (
-        f"| {FRESH_SESSION.capitalize()} in the reviewer role using the strongest review model available and "
-        "at least the builder's, security lens and mechanical evidence (different vendor is optional) | The reviewer |"
+        f"| {FRESH_SESSION.capitalize()} in the reviewer role, with the security lens and mechanical evidence. "
+        "Apply reviewer strength below | The reviewer |"
     ) in next(row for row in rows if row.startswith("| 2 |"))
 
     brief = _read(REVIEWER_BRIEF).split("[TIER 2 ONLY", 1)[1].split("[END TIER 2 ONLY]", 1)[0]
@@ -37,15 +37,13 @@ def test_review_eligibility_requires_role_session_strength_and_method_not_vendor
     _check_required_rule(brief, "Give mechanical evidence for every behavioral check you rely on.", REVIEWER_BRIEF)
     _check_required_rule(
         _read(REVIEWER), f"Tier 1 and Tier 2 independence comes from a separate reviewer role in a {FRESH_SESSION}, "
-        "using the strongest review model available and at least the builder's at Tier 2 plus the security lens and "
-        "mechanical evidence (a different vendor is optional);", REVIEWER,
+        "with the security lens and mechanical evidence at Tier 2.", REVIEWER,
     )
     _check_required_rule(_read(SKILL).split("## Stop and ask", 1)[1], TIER_2_STOP, SKILL)
     _check_required_rule(
         _read(AGENTS + "skills/merge-work/SKILL.md"),
-        f"At Tier 2 the review uses a {FRESH_SESSION} in the reviewer role with the strongest review model available "
-        "and at least the builder's, applies the security lens (`security-review.md` for a full item), and carries "
-        "mechanical evidence (a different vendor is optional).", "merge-work",
+        f"At Tier 2 the review uses a {FRESH_SESSION} in the reviewer role, "
+        "applies the security lens (`security-review.md` for a full item), and carries mechanical evidence.", "merge-work",
     )
 
 
@@ -198,10 +196,6 @@ MAJOR_AUTHORITY = "only the owner does, in their own words or through a grant th
 DISPATCH_LIMITS = "never classify findings and never split."
 ESCALATION = "when a request hits any of these restrictions or when you encounter a surprise or disputed severity."
 ADJUDICATION = "and run one blind adjudication if majors remain after the PR round budget set at Confirm is spent."
-REVIEWER_MODEL_RULE = (
-    f"Tier 1 reviewers may use any model at the `medium` floor or above in a {FRESH_SESSION}. "
-    "Tier 2 reviewers use the strongest review model available and at least as strong as the builder's."
-)
 
 PARALLEL = AGENTS + "protocols/parallel-work.md"
 DONE = AGENTS + "protocols/definition-of-done.md"
@@ -219,16 +213,11 @@ FIRST_WORK_ITEM = "template/docs/dev/tutorials/first-work-item.md"
 DOCS_BEFORE_REVIEW_EVAL = AGENTS + "evals/tasks/docs-before-review.md"
 BRIEFS = AGENTS + "skills/orchestrate-work/references/briefs.md"
 
-REVIEWER_ELIGIBILITY = (
-    f"You must run in a {FRESH_SESSION} in a different role from the builder, "
-    "using the strongest review model available and at least the builder's (<builder vendor>/<builder model>); "
-    "a different vendor is optional."
-)
+REVIEWER_ELIGIBILITY = f"You must run in a {FRESH_SESSION} in a different role from the builder."
 TIER_2_STOP = (
-    f"A tier 2 review needs an independent reviewer in a {FRESH_SESSION} using the strongest review model available "
-    "(at least the builder's), the security lens and mechanical evidence (a different vendor is optional); "
-    "if that model floor is unavailable or a dispatch-mode orchestrator meets a surprise or disputed severity, "
-    "stop and escalate (never downgrade a finding)."
+    f"A Tier 2 review needs an independent reviewer in a {FRESH_SESSION}, the security lens and mechanical evidence. "
+    "Stop and escalate if no reviewer meets the applicable selection rules in `references/review-tiers.md` or a "
+    "dispatch-mode orchestrator meets a surprise or disputed severity. Never downgrade a finding."
 )
 BUILDER_DOCS = "Write the item-specific docs on this branch under the ownership rules in `agents/protocols/parallel-work.md`."
 ROOT_DOCS = "Builders may edit item-specific docs on the item branch under the ownership exception in `agents/protocols/parallel-work.md`."
@@ -297,7 +286,8 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
         CONTRIBUTING_TEMPLATE,
         "4. **Review.** A different role runs `python3 tools/check.py`, verifies each acceptance criterion, checks the "
         "`Docs to update:` line, docs, and `CHANGELOG.md` against the pinned review head diff, and writes `review.md`, "
-        "then marks the item `done` with the review tier. At Tier 0 the builder's own check is the review.",
+        "then marks the item `done` with the review tier. At Tier 0 the builder's own check is the review. "
+        "Use the [review tiers](agents/skills/orchestrate-work/references/review-tiers.md) for content risk and reviewer selection.",
     ),
     (
         BRIEF_TEMPLATE,
@@ -413,9 +403,8 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
         "floor (a lower one means nobody reviewed it at the tier its diff needs: stop, step 7), `built_by` and "
         "`reviewed_by` differ (and when both `built_session` and `reviewed_session` are set, they differ) unless the "
         "tier is 0, and a full item's `review.md` (required at Tier 1 and 2) has no open blocker or major finding. At "
-        "Tier 2 the review uses a fresh session (a new session with no memory of the build) in the reviewer role with "
-        "the strongest review model available and at least the builder's, applies the security lens (`security-review.md` "
-        "for a full item), and carries mechanical evidence (a different vendor is optional). With no item (a pull "
+        "Tier 2 the review uses a fresh session (a new session with no memory of the build) in the reviewer role, "
+        "applies the security lens (`security-review.md` for a full item), and carries mechanical evidence. With no item (a pull "
         "request nobody tracked), say so in the pull request description and skip the record checks: the acceptance "
         "criteria and the `Docs to update:` line come from its description, and the floor still binds, through the "
         "`agent-review` status under `agent` and, under `owner`, through a review you can name at that tier; with "
@@ -470,15 +459,15 @@ def test_standalone_dispatch_escalates_instead_of_splitting():
                  "In Dispatch mode, escalate the stalled work to your parent or the user.",
                  "In Dispatch mode, split the stalled work.", id="fixture-split-allowed"),
     pytest.param(test_review_eligibility_requires_role_session_strength_and_method_not_vendor, TIERS,
-                 "security lens and mechanical evidence (different vendor is optional) |",
-                 "security lens (different vendor is optional) |", id="tier-table-evidence-removed"),
+                 "with the security lens and mechanical evidence. Apply reviewer strength below |",
+                 "with the security lens. Apply reviewer strength below |", id="tier-table-evidence-removed"),
     pytest.param(test_review_eligibility_requires_role_session_strength_and_method_not_vendor, REVIEWER_BRIEF,
                  "Give mechanical evidence for every behavioral check you rely on.",
                  "Do not give mechanical evidence for every behavioral check you rely on.", id="reviewer-evidence-negated"),
     pytest.param(test_review_eligibility_requires_role_session_strength_and_method_not_vendor, REVIEWER_BRIEF,
-                 "a different vendor is optional.", "a different vendor is mandatory.", id="reviewer-vendor-mandatory"),
+                 REVIEWER_ELIGIBILITY, REVIEWER_ELIGIBILITY.replace("different role", "same role"), id="reviewer-same-role"),
     pytest.param(test_review_eligibility_requires_role_session_strength_and_method_not_vendor, SKILL,
-                 "(a different vendor is optional);", "(a different vendor is required);", id="skill-vendor-mandatory"),
+                 TIER_2_STOP, TIER_2_STOP.replace("Stop and escalate", "Proceed"), id="skill-no-escalation"),
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, REVIEW_TEMPLATE,
                  "and the docs and changelog line it names are on the pinned review head",
                  "and the docs it names under `docs/` are on the branch", id="review-template-drops-changelog"),
@@ -570,11 +559,6 @@ def test_reversed_rules_fail_their_policy_checks(monkeypatch, probe, path, befor
                  "never downgrades a reviewer's finding, never accepts a major "
                  f"({MAJOR_AUTHORITY}) and never clears a merge on a disputed severity.",
                  "never downgrades a reviewer's finding.", id="adr-all-modes"),
-    pytest.param(MODEL_FILES, REVIEWER_MODEL_RULE,
-                 REVIEWER_MODEL_RULE.replace("any model", "the strongest model only"), id="reviewer-model-floors"),
-    pytest.param(MODEL_FILES, REVIEWER_MODEL_RULE,
-                 REVIEWER_MODEL_RULE.replace("and at least as strong as the builder's", ""),
-                 id="reviewer-model-strength"),
     pytest.param((LIFECYCLE,), "both `built_by` and `reviewed_by` must be recorded and must differ. "
                  "The tools refuse a missing role.", "Roles must differ when both are recorded.", id="required-roles"),
     pytest.param((LIFECYCLE,), "They compare `built_session` and `reviewed_session` only when both are recorded "
@@ -585,7 +569,7 @@ def test_reversed_rules_fail_their_policy_checks(monkeypatch, probe, path, befor
                  id="fresh-session-tier-1"),
     pytest.param(("AGENTS.md", GOVERNANCE_ADR, TIERS), f"{FRESH_SESSION} in the reviewer role",
                  "fresh reviewer session", id="fresh-session-tier-2"),
-    pytest.param((TIERS,), f"in a {FRESH_SESSION} | The reviewer |", "in a fresh context | The reviewer |",
+    pytest.param((TIERS,), f"in a {FRESH_SESSION}, with a model", "in a fresh context, with a model",
                  id="tier-table-fresh-session"),
     pytest.param((REVIEW,), f"Tier 1 and Tier 2 both use a {FRESH_SESSION} in the reviewer role.",
                  "Tier 1 and Tier 2 both use a fresh context in the reviewer role.", id="review-protocol-fresh-session"),

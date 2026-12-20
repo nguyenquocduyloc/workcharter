@@ -1453,6 +1453,23 @@ def test_root_decision_records_have_unique_numbers_and_resolving_links():
                     assert (folder / rel).resolve().is_file(), f"{doc.name}: broken relative link {target}"
 
 
+def test_governance_adr_is_restated_and_indexed():
+    root = TEMPLATE / "docs" / "decisions"
+    current_path = root / "0054-merge-gate-and-governance.md"
+    prior_path = root / "superseded" / "0050-merge-gate-and-governance.md"
+    current = current_path.read_text(encoding="utf-8")
+    prior = prior_path.read_text(encoding="utf-8")
+    index = (root / "README.md").read_text(encoding="utf-8")
+    assert 'supersedes: ["0050"]' in current.split("---", 2)[1]
+    assert 'status: superseded' in prior.split("---", 2)[1]
+    assert 'superseded_by: ["0054"]' in prior.split("---", 2)[1]
+    assert f"[0054]({current_path.name})" in index.split("## Superseded", 1)[0]
+    assert f"[0050](superseded/{prior_path.name})" in index.split("## Superseded", 1)[1]
+    assert f"[ADR 0050](superseded/{prior_path.name})" in current
+    for heading in ("Context", "Decision", "Considered and rejected", "Consequences", "Where it runs"):
+        assert f"\n## {heading}\n" in current
+
+
 def _answers(project: Path) -> str:
     return (project / ".copier-answers.yml").read_text(encoding="utf-8")
 
