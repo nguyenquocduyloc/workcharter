@@ -1,0 +1,35 @@
+diff --git a/template/tools/template_status.py b/template/tools/template_status.py
+index 0ca9acb..046d653 100644
+--- a/template/tools/template_status.py
++++ b/template/tools/template_status.py
+@@ -103,6 +103,8 @@ def status(root: Path, lister: Callable[[str], "list[str]"] = list_tags) -> "tup
+     if _version(latest) > _version(current):
+         return (f"behind: {latest} available (you are on {current}). "
+                 f"Update on a clean repo: copier update --trust (docs/dev/how-to/update-from-template.md)"), True
++    if _version(current) > _version(latest):
++        return f"ahead: {current} is ahead of latest release {latest}", True
+     return f"up to date ({current}, latest release {latest})", False
+
+
+diff --git a/tool-tests/test_tools.py b/tool-tests/test_tools.py
+index 6f147b4..aa7efca 100644
+--- a/tool-tests/test_tools.py
++++ b/tool-tests/test_tools.py
+@@ -3103,5 +3103,17 @@ class TemplateStatusTests(RepoTestCase):
+         self.assertEqual(r.returncode, 0)
+         self.assertIn("not generated from a template", r.stdout)
+
++    def test_ahead_of_latest_prints_status(self) -> None:
++        self.answers("file://" + str(self.upstream), "v0.11.0")
++        r = self.status()
++        self.assertEqual(r.returncode, 0, r.stderr)
++        self.assertIn("ahead: v0.11.0", r.stdout)
++
++    def test_ahead_of_latest_passes_check_mode(self) -> None:
++        self.answers("file://" + str(self.upstream), "v0.11.0")
++        r = self.status("--check")
++        self.assertIn("ahead:", r.stdout)
++        self.assertEqual(self.status().returncode, 0)
++
+     def test_just_recipe_exists(self) -> None:
+         self.assertIn("template-status:\n    python3 tools/template_status.py", (self.repo / "justfile").read_text(encoding="utf-8"))
