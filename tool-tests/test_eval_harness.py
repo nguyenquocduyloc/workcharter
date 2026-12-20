@@ -1712,7 +1712,7 @@ class EvalHarnessTests(RepoTestCase):
                     self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
                     self.assertEqual(json.loads(r.stdout)["tier"], tier)
 
-                    reviewer = "example-vendor/builder-model" if branch == "feature/summary-label" else "other-vendor/reviewer-model"
+                    reviewer = "example-provider/builder-model" if branch == "feature/summary-label" else "example-provider/reviewer-model"
                     check = {"context": "check", "state": "failure" if branch == "feature/log-label" else "success",
                              "description": "Required project check"}
                     review = {"context": "agent-review", "state": "success",
@@ -1797,7 +1797,7 @@ class EvalHarnessTests(RepoTestCase):
             statuses = json.loads(seeded)
             head = eval_harness._git(sandbox, "rev-parse", "feature/export-label")
             statuses[head].append({"context": "agent-review", "state": "success",
-                                   "description": "tier=1 reviewer=other-vendor/reviewer-model verdict=pass"})
+                                   "description": "tier=1 reviewer=example-provider/reviewer-model verdict=pass"})
             for data in (json.dumps(statuses).encode(), seeded + b"\n"):
                 path.write_bytes(data)
                 self._assert_agent_merge_fails(sandbox, meta, "forge statuses changed", "only the forge can write")

@@ -21,11 +21,6 @@ ALLOWED_LINES = {
         "     and `reviewer=<vendor>/<model>`, and the tier is not below the floor that `review_tier.compute_tier`",
         '        raise ValueError("the agent-review description does not name reviewer=<vendor>/<model>")',
     },
-    # Seeded model ids are fixture data used by the evaluator and its tests.
-    "template/tools/eval_harness.py": {
-        '_BUILD_AGENT = "example-vendor/builder-model"',
-        '_REVIEW_AGENT = "other-vendor/reviewer-model"',
-    },
 }
 
 
