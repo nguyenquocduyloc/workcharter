@@ -170,13 +170,18 @@ For reviewers, apply the review tiers reference above, including its fallback an
 
 Under both policies, apply the content-risk and reviewer-strength rules from `agents/skills/orchestrate-work/references/review-tiers.md` to the reviewed head, including PRs without an item.
 Read the review record and PR text for reduced assurance and recorded user choices.
-Any head change invalidates this confirmation. Obtain a fresh review and a fresh owner confirmation for the new head before merging.
+Any head change invalidates this confirmation. Obtain a fresh review of the new head. Require fresh owner confirmation only if the new head changes authority-bearing rule text and its fresh review is Tier 2 with reduced assurance.
 Have the builder fix on the branch. After a fix push, obtain a fresh review and restart at step 1. Repeat step 2's owner-confirmation check for the new head.
 Merging main changes the head. Recompute the tier, obtain a fresh review and restart at step 1. Repeat step 2's owner-confirmation check for the new head. Under `agent`, the reviewer posts a new status on that head.
-Record the grant as a one-line dated English paraphrase naming the exact PR or branch in the pull request description. Keep the verbatim words in the session, an owner-authored record, or a private, git-ignored record.
+Record the date and exact PR or branch in the pull request description. Quote an ordinary grant there, following the sensitive-content rule in `agents/protocols/escalation.md`. For a `grant` or `grant-authority` run or a grant containing either decision in step 2's paraphrase-only rule, record a one-line dated English paraphrase of the whole grant and keep the verbatim words private.
+`owner`: the pull request description records the grant with its date and exact branch or PR, in the format from step 1.
 If it is missing, stop at step 7 and ask the owner before invoking the guard or merging by another route. A grant run follows the same confirmation rule.
 Before merging changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance, obtain the owner's confirmation for the exact reviewed head.
 Record the owner's confirmation and any below-strength reviewer acceptance as one-line dated English paraphrases, including when a merge grant contains either decision. Keep verbatim words private and apply the recording rule in `agents/protocols/escalation.md` to all tracked and forge text, including queue entries.
+
+## template/agents/skills/merge-work/references/github.md
+
+Complete the review checks in `merge-work` step 2 before either merge route.
 
 ## template/agents/skills/review-work/SKILL.md
 
@@ -227,12 +232,14 @@ User's reviewer choice: _if below the tier's required strength, name the model a
 
 ## template/agents/protocols/escalation.md
 
-Record the owner's merge grants and exact-head merge confirmations, and the user's acceptance of a below-strength reviewer, as one-line dated English paraphrases in the queue, committed files, pull request text and issue text. If a grant also includes either decision, paraphrase the whole combined grant. Keep verbatim words in the original session, the owner's own record, or a private, git-ignored record.
-For an owner merge grant, exact-head confirmation or accepted reviewer choice, the queue follows the paraphrase-only rule even outside a grant run.
+Recording an answer: the human's words go in unchanged wherever recorded, subject to the exceptions below.
+the pull request description quotes an ordinary grant with its date, subject to "Recording an answer". Grant runs and grants containing either decision under the paraphrase-only rule use that rule instead.
+Record the owner's confirmation to merge changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance and the user's acceptance of a below-strength reviewer as one-line dated English paraphrases in the queue, committed files, pull request text and issue text. For a grant containing either decision, paraphrase the whole grant. Keep verbatim words in the original session, the owner's own record, or a private, git-ignored record.
+The two decisions under the paraphrase-only rule in "Recording an answer", and grants containing either, follow that rule in the queue even outside a grant run.
 
 ## template/work/HUMAN.md
 
-Use the same paraphrase format for an owner merge grant, exact-head confirmation or acceptance of a below-strength reviewer, including any combined grant.
+Outside those runs, use that paraphrase format for the owner's confirmation to merge changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance, the user's acceptance of a below-strength reviewer, or a whole grant containing either decision. Otherwise record the human's words, subject to the sensitive-content rule in `agents/protocols/escalation.md`.
 
 ## template/agents/skills/advisor-partner/references/extreme.md
 

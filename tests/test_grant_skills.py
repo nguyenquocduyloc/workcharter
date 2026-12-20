@@ -3466,13 +3466,13 @@ def test_escalation_and_merge_work_carry_the_grant_question_and_paraphrase_rules
         marks_nothing.replace(" and gives no reasons for one", ""),
     )
     paraphrase = (
-        "the pull request description carries a one-line dated English paraphrase of the approval. "
-        "Apply \"Recording an answer\" to keep the exact words private."
+        'the pull request description quotes an ordinary grant with its date, subject to "Recording an answer". '
+        "Grant runs and grants containing either decision under the paraphrase-only rule use that rule instead."
     )
     _pinned(
         escalation, paraphrase,
-        paraphrase.replace("a one-line dated English paraphrase", "the verbatim quote"),
-        paraphrase.replace("to keep the exact words private.", "to publish the exact words."),
+        paraphrase.replace("quotes an ordinary grant with its date", "paraphrases every ordinary grant"),
+        paraphrase.replace("and grants containing either decision", ""),
     )
     ceiling = (
         "(the invoker hands over their own authority, `grant` a part of it and `grant-authority` all of it for the "
@@ -3499,13 +3499,16 @@ def test_escalation_and_merge_work_carry_the_grant_question_and_paraphrase_rules
     )
     merge_work = read(MERGE_WORK)
     mw = (
-        "Record the grant as a one-line dated English paraphrase naming the exact PR or branch in the pull request "
-        "description. Keep the verbatim words in the session, an owner-authored record, or a private, git-ignored record."
+        "Record the date and exact PR or branch in the pull request description. Quote an ordinary grant there, "
+        "following the sensitive-content rule in `agents/protocols/escalation.md`. For a `grant` or `grant-authority` "
+        "run or a grant containing either decision in step 2's paraphrase-only rule, record a one-line dated English "
+        "paraphrase of the whole grant and keep the verbatim words private."
     )
     _pinned(
         merge_work, mw,
-        mw.replace("a one-line dated English paraphrase", "the verbatim words"),
-        mw.replace("an owner-authored record, or a private, git-ignored record", "the pull request description"),
+        mw.replace("Quote an ordinary grant there", "Paraphrase every ordinary grant there"),
+        mw.replace(" or a grant containing either decision in step 2's paraphrase-only rule", ""),
+        mw.replace("keep the verbatim words private", "publish the verbatim words"),
     )
 
 
@@ -4075,8 +4078,7 @@ def test_the_direct_owner_merge_is_for_ordinary_grants_only_and_the_recipe_comme
 def test_a_grant_run_writes_the_owner_approval_as_a_dated_paraphrase_never_as_a_quote():
     step3 = next(line for line in read(MERGE_WORK).splitlines() if line.startswith("3. **Scope.**"))
     has(step3, r"merge only if the owner approved that specific change \(in a `grant-authority` run, the invoker's "
-               r"explicit approval of that change; record it as step 1 says, a dated one-line "
-               r"English paraphrase, with the exact words kept private;")
+               r"explicit approval of that change; record it as step 1 says for grant runs;")
     assert "quote it in the pull request description" not in step3
     escalation = flat(read(PROTOCOL))
     has(escalation, r"Write their answer in the pull request description under \"Decisions made\" \(in a `grant` or "
