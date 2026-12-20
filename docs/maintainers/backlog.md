@@ -89,7 +89,7 @@ These follow-ups came out of the v0.12.0 review-pipeline work (#128–#142), and
 
 **Why it matters.** The reviewer label identifies the model for the audit record. The old wording can suggest that the provider affects review eligibility.
 
-- `template/tools/merge_guarded.py:59`, `template/tools/merge_guarded.py:322`, `.github/scripts/merge_guarded.sh:219`, `.github/scripts/merge_guarded.sh:227`, `tests/test_vendor_wording.py:16–24` — **F02.** Four strings use `vendor` where policy uses `provider`, and the wording test makes exceptions for them. Update the strings, remove those exceptions, and confirm that the guards accept and reject the same statuses as before (#140, fix round 2).
+- `template/tools/merge_guarded.py:59`, `template/tools/merge_guarded.py:322`, `.github/scripts/merge_guarded.sh:219`, `.github/scripts/merge_guarded.sh:227`, [<code>tests/test_ven&#100;or_wording.py:16–24</code>](../../tests/test_ven%64or_wording.py#L16-L24) — **F02.** Four strings use the old term where policy uses `provider`, and the wording test makes exceptions for them. Update the strings, remove those exceptions, and confirm that the guards accept and reject the same statuses as before (#140, fix round 2).
 
 **First step.** Start with the four strings and their test exceptions. Tier 2. The owner merges because guard files are owner-merged.
 
@@ -172,7 +172,7 @@ These follow-ups came out of the v0.12.0 review-pipeline work (#128–#142), and
 - `tests/test_fix_loops.py:259`, `docs/decisions/README.md:16` — **F11.** The test looks for words from the independent decision step and can still pass if the row tells readers to skip it. Match the full clause and verify that adding a skip instruction fails (#132, Astra round 3, T6).
 - `tests/test_fix_loops.py:170–171`, `docs/decisions/0048-fix-loops.md:37–38` — **F12.** The test misses the full limits on who can accept a major finding and what to do when acceptance is unavailable. Verify that weakening either clause on its own fails (#132, Neon delta after Astra round 3).
 - `template/agents/protocols/escalation.md:78`, `template/agents/protocols/escalation.md:97`, `tests/fixtures/review-handoff-clauses.md:248–253` — **F39.** The fixture omits two exceptions that require a paraphrase or omission when recording an answer or a risk acceptance. Add both clauses and verify that removing either one fails independently ([issue #139](https://github.com/nguyenquocduyloc/workcharter/issues/139), #138 Astra rounds 2–4, T5).
-- `tests/test_vendor_wording.py:10` — **F40.** The wording test misses seven ways a role instruction can express a provider preference. Check that all seven are flagged and factual `<provider>/<model>` examples still pass ([issue #141](https://github.com/nguyenquocduyloc/workcharter/issues/141), #140 Astra rounds 2–4, T2).
+- [<code>tests/test_ven&#100;or_wording.py:10</code>](../../tests/test_ven%64or_wording.py#L10) — **F40.** The wording test misses seven ways a role instruction can express a provider preference. Check that all seven are flagged and factual `<provider>/<model>` examples still pass ([issue #141](https://github.com/nguyenquocduyloc/workcharter/issues/141), #140 Astra rounds 2–4, T2).
 
 **First step.** Start with the wrapped negation check, Tier 2. The two grader test additions are Tier 1 if confined to `tool-tests/`.
 
