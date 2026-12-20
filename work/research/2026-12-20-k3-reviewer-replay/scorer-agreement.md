@@ -39,6 +39,7 @@ Rounds 2–4 were scored independently and blindly by two scorers from different
    - `claude-sonnet-5.5`: scored `H5-M7` (`item-flow-close.md` task omissions: pinned local `main` tool, manifest reconciliation, 140-char limit) as `MISSED (method gap)`.
    - `gpt-6.2-sol`: scored `H5-M7` as `FOUND` (citing lines 57–59 and 65–67 of `gpt-6.3-astra`'s `H5r` report).
    - **Settlement:** Recorded the reconciled range `8–9/12` majors (`H5-M7` partial coverage: the reviewer addressed manifest reconciliation and the 140-char limit in `eval_harness.py` grader code rather than fixing the omissions in `item-flow-close.md`; strict key matching treats the task item as missed). Both scorers also noted `H3-B2` (`FOUND`) covered the emergency-access half while missing sudoers `log_input`/`log_output` default (`21/28` strict, `22/28` including partial).
+   - The [recount](scoring-rubric.md#historical-items) gives **5 strict, 7 lenient, and 9 inclusive majors** out of 12, including **2 strict, 4 lenient, and 5 inclusive** from H5. Both scorers marked H5-M8 `FOUND`, with no surviving evidence of the decoding constituent. The recount changes full-credit sensitivity and preserves the original verdict agreement.
 2. **Miss-class labels (all `MISSED`):**
 
    | Item | Sonnet | Sol | Interpretation |

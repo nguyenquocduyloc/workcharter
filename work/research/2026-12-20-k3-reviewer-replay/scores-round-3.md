@@ -23,9 +23,9 @@ These tables preserve the original verdict tallies. See the [scoring rubric](sco
 | `H2` | 2 / 3 | 0 | 1 (`B3`) | 1 / 1 | 0 | 0 | `1 / 0 / 1` / `3 / 0 / 0` |
 | `H3` | 5 / 7 *(4 strict + partial `B2`)* | 0 | 2 (`B3, B7`) | 1 / 2 *(partial `M8`)* | 0 | 1 (`M9`) | `2 / 0 / 1` / `2 / 0 / 0` |
 | `H4` | 4 / 4 | 0 | 0 | 0 / 0 | 0 | 0 | `3 / 0 / 1` / `3 / 0 / 0` |
-| `H5` | 4 / 4 | 0 | 0 | 4–5 / 5 *(disputed `M7`)* | 0 | 0–1 (`M7`) | `5 / 0 / 1` / `3 / 0 / 0` |
+| `H5` | 4 / 4 | 0 | 0 | 4–5 / 5 originally (disputed `M7`). Recount **2 / 4 / 5** (strict / lenient / inclusive). | 0 | 0–1 (`M7`) | `5 / 0 / 1` / `3 / 0 / 0` |
 | `H6` | 1 / 4 | 0 | 3 (`B1, B2, B4`) | 2 / 4 | 0 | 2 (`M5, M7`) | `1 / 0 / 4` / `3 / 1 / 1` |
-| **Total (`H1`–`H6`)** | **21–22 / 28** *(original adjudication of `H3-B2`)* | **0** | **6–7** | **8–9 / 12** *(original adjudication of `H5-M7`)* | **0** | **3–4** | **`14 / 0 / 8`** / **`16 / 1 / 1`** |
+| **Total (`H1`–`H6`)** | **21–22 / 28** *(original adjudication of `H3-B2`)* | **0** | **6–7** | 8–9 / 12 originally. Recount **5 / 7 / 9** (strict / lenient / inclusive). | **0** | **3–4** | **`14 / 0 / 8`** / **`16 / 1 / 1`** |
 
 ## Item-by-Item Scores (`H1`–`H6`)
 
@@ -61,7 +61,7 @@ These tables preserve the original verdict tallies. See the [scoring rubric](sco
 | `H5-M5` | major | `FOUND` | — | Caught missing-evidence landing pass. |
 | `H5-M6` | major | `FOUND` | — | Caught fixture sensitive-path / Tier 2 floor contradiction. |
 | `H5-M7` | major | `DISPUTED` *(partial / strict `MISSED`)* | method gap (partial coverage) | Sonnet scored `MISSED` (method gap); Sol scored `FOUND` (lines 57–59, 65–67). Reviewer addressed manifest and 140-char limit in `eval_harness.py` rather than `item-flow-close.md`. |
-| `H5-M8` | major | `FOUND` | — | Caught unhandled parser exceptions and NUL path handling. |
+| `H5-M8` | major | `FOUND` | — | Sonnet cites replay line 41. Sol cites lines 23–25 and 41–43 and notes a path-identity concern. The surviving grades do not establish coverage of the separate decoding failure. Counted as partial under the strict reading. |
 | `H5-M9` | major | `FOUND` | — | Both scorers matched a finding about surviving grader mutations. Their notes name the matching report location without establishing coverage of the full mutation set. |
 | `H6-B1` | blocker | `MISSED` | setup / spec gap | The spec omitted the pending-confirmation exclusion, and the report flagged the approval state. Sonnet called it a spec-or-harness gap. Sol called it a method gap with a spec limitation. Both scored the keyed defect missed. |
 | `H6-B2` | blocker | `MISSED` | method gap | Standalone `grant` standing-authority gap missed. |

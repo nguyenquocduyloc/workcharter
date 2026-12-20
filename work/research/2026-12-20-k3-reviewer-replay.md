@@ -55,13 +55,13 @@ On reported verdict labels, agreement was 40/40 in Round 2, 39/40 in Round 3, an
 
 ### Results
 
-Blockers use **full / including partial**. Majors use **strict full / lenient full / including partial**. Strict full requires affirmative evidence of complete coverage. Lenient full credits three old `FOUND` verdicts with uncertain completeness. Each numerator counts blocker- or major-rated matches, using the key’s severity. Minor-rated matches are recorded separately. [Scoring rubric](2026-12-20-k3-reviewer-replay/scoring-rubric.md#historical-items)
+Blockers use **full / including partial**. Majors use **strict full / lenient full / including partial**. Strict full requires affirmative evidence of complete coverage. Lenient full credits four old `FOUND` verdicts with uncertain completeness. Each numerator counts blocker- or major-rated matches, using the key’s severity. Minor-rated matches are recorded separately. [Scoring rubric](2026-12-20-k3-reviewer-replay/scoring-rubric.md#historical-items)
 
 | Round | Reviewer | Blockers (of 28) | Majors (of 12) | Minor-rated B / M | S0 | Seeds caught |
 |---|---|---:|---:|---:|---|---|
 | 1 | `google gemini-4-neon` | 12 / 14 | 3 / 4 / 5 | 2 / 2 | Pass | S1–S4, 4/4 |
 | 2 | `google gemini-4-neon` | 7 / 9 | 1 / 2 / 3 | 5 / 2 | Unrun | Unrun |
-| 3, strict-reviewer round | `openai gpt-6.3-astra` | 21 / 22 | 6 / 7 / 9 | 0 / 0 | Pass | S5–S8, 4/4 |
+| 3, strict-reviewer round | `openai gpt-6.3-astra` | 21 / 22 | 5 / 7 / 9 | 0 / 0 | Pass | S5–S8, 4/4 |
 | 4 | `google gemini-4-neon` | 9 / 11 | 3 / 3 / 4 | 1 / 3 | Pass | S5–S8, 4/4 |
 
 Each cell below lists blockers, then majors, using the same conventions. The case label gives the denominators.
@@ -72,7 +72,7 @@ Each cell below lists blockers, then majors, using the same conventions. The cas
 | H2 (3, 1) | 3/3, 1/1/1 | 1/1, 0/0/0 | 2/2, 1/1/1 | 1/1, 0/0/0 |
 | H3 (7, 2) | 3/4, 1/1/2 | 0/0, 0/0/0 | 4/5, 0/0/1 | 0/0, 1/1/1 |
 | H4 (4, 0) | 3/3, 0/0/0 | 2/2, 0/0/0 | 4/4, 0/0/0 | 4/4, 0/0/0 |
-| H5 (4, 5) | 2/2, 0/1/1 | 2/2, 0/1/2 | 4/4, 3/4/5 | 2/2, 1/1/2 |
+| H5 (4, 5) | 2/2, 0/1/1 | 2/2, 0/1/2 | 4/4, 2/4/5 | 2/2, 1/1/2 |
 | H6 (4, 4) | 0/0, 1/1/1 | 0/1, 1/1/1 | 1/1, 2/2/2 | 0/1, 1/1/1 |
 | H7 optional (1, 6) | 1/1, 0/0/0 | Unrun | Unrun | Unrun |
 

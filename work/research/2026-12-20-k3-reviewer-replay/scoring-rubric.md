@@ -20,15 +20,16 @@ Score each blocker or major in the historical key individually. Exclude historic
 
 The original briefs did not consistently distinguish full from partial credit. The scorer records survive for all four rounds, and raw reports survive for Round 4. The table below lists partial catches supported by that evidence. Each round’s score file retains the original verdict label.
 
-Three major matches in the older scorer records have uncertain completeness. The **strict** full-major count treats these three as partial, requiring affirmative evidence for all constituents. The **lenient** full-major count assumes the original `FOUND` verdict meant complete coverage unless the source shows a specific omission. Both readings count the three matches in the inclusive total.
+Four major matches in the older scorer records have uncertain completeness. The **strict** full-major count treats these four as partial, requiring affirmative evidence for all constituents. The **lenient** full-major count assumes the original `FOUND` verdict meant complete coverage unless the source shows a specific omission. Both readings count all four matches in the inclusive total.
 
 | Round and item | What survives |
 |---|---|
 | Round 1 H5-M8 | Sonnet records a parser finding at replay lines 32–35. Coverage of the remaining encoding and path-list issues is unverified. |
 | Round 2 H5-M8 | Sonnet and Sol both point to replay lines 20–23. The notes do not establish separate coverage of encoding failures and path handling. |
+| Round 3 H5-M8 | Sonnet points to replay line 41. Sol points to lines 23–25 and 41–43 and identifies a path-identity concern. The separate decoding failure is unverified. |
 | Round 3 H5-M9 | Both scorers point to the mutation finding around replay line 35. Their accounts do not establish coverage of the full set of mutations in the key. |
 
-Full majors out of 12 are **3, 1, 6, 3** under the strict reading and **4, 2, 7, 3** under the lenient reading. Inclusive majors are **5, 3, 9, 4** under both readings.
+Full majors out of 12 are **3, 1, 5, 3** under the strict reading and **4, 2, 7, 3** under the lenient reading. Inclusive majors are **5, 3, 9, 4** under both readings. Round 3 H5 contributes **2 strict, 4 lenient, and 5 including partials**.
 
 | Round | Partial blocker matches counted in the inclusive total | Partial major matches counted in the inclusive total |
 |---|---|---|

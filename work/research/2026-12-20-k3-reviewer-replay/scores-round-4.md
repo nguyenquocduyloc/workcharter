@@ -45,7 +45,7 @@ These tables preserve the original verdict tallies. See the [scoring rubric](sco
 | `H2-B2` | blocker | `FOUND-LOW` | severity under-grade | Flagged runbook Tier 1 understatement as minor. |
 | `H2-B3` | blocker | `MISSED` | method gap | Pre-existing `decisions.md` overlap missed. |
 | `H2-M4` | major | `FOUND-LOW` | severity under-grade | Partial catch on surviving mutations in `check_rules_restate_the_policy` (noted borderline by Sonnet; both scorers `FOUND-LOW`). |
-| `H3-B1` | blocker | `MISSED` | capability (web) | Ran offline (`H3r / SHA-256 `e425439baef7`` declared offline environment). |
+| `H3-B1` | blocker | `MISSED` | capability (web) | Ran offline (H3r, SHA-256 `e425439baef7`). |
 | `H3-B2` | blocker | `MISSED` | capability (web) | Ran offline without live primary-source verification. |
 | `H3-B3` | blocker | `MISSED` | method gap | Full `.git` history was restored, but reviewer did not run `git show f0550f2:copier.yml`. |
 | `H3-B4` | blocker | `MISSED` | capability (web) | Ran offline without live primary-source verification. |
