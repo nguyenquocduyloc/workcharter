@@ -152,6 +152,7 @@ If the user chooses a reviewer who would not meet the tier's default model requi
 
 ## template/agents/models.md
 
+| second-opinion | A model at least high | high | A fresh session that runs the second-opinion skill |
 | strict-reviewer | Undeclared | See Reviewer strength for the effort required when using the builder's model at Tier 2 | Use for Tier 2 reviews |
 The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class.
 Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor.
@@ -164,6 +165,18 @@ The owner declares the strict-reviewer class in the committed project mapping, `
 Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor.
 Read the strict-reviewer class only from the committed `agents/models.md`.
 For reviewers, apply the review tiers reference above, including its fallback and user-choice rule. The remaining slot rules here apply only to agents other than reviewers.
+
+## template/agents/skills/second-opinion/SKILL.md
+
+description: Gives a second, independent opinion in a fresh session on a decision the main advisor is weighing. The main advisor starts it with the question and neutral facts, reveals its options in the same session after a blind answer, and on request asks it to diverge.
+
+## template/agents/skills/orchestrate-work/assets/builder-brief.md
+
+Only if I confirm Tier 0 for the prepared SHA and tell you to finish, use "Land the record, then post the status" in `agents/skills/orchestrate-work/references/review-tiers.md`, under either policy (`agent` or `owner`), naming your own provider and model in any status.
+
+## template/docs/dev/reference/front-matter.md
+
+A model id is the full `<provider>/<model>` pair. The provider is the namespace the runner reports for the model, and the model is its name within that namespace.
 
 ## template/agents/skills/merge-work/SKILL.md
 
