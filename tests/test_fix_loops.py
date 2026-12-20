@@ -241,8 +241,9 @@ def test_adr_0055_restates_0049_whole_and_points_reserve_to_0048():
         "four existing markers. The advisor's open outcome questions carry reserved ids `O1` (purpose) and `O2` "
         "(picture), a short label in the user's language after the id, not bold (`Purpose:`, `Picture:`; "
         "`Mục đích:`, `Hình dung:`), and the marker at line start with the id right after it "
-        "(`⭐ O1. Purpose: <question>`); the user answers `O1: <text>`, a `---` line sets them apart from the closed "
-        "questions, the id and the label carry the meaning, never the glyph alone, and topic letters never use `O`."
+        "(`⭐ O1. Purpose: <question>`); the user answers `O1: <text>`, a `---` line before them sets them apart from "
+        "the closed questions, the id and the label carry the meaning, never the glyph alone, and topic letters never "
+        "use `O`."
     )
     old_harm_sentence = "Harm beyond the project (third parties, the law, a secret) is never done, whatever the grant."
     new_harm_sentence = (

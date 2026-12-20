@@ -48,7 +48,7 @@ def test_the_advisor_open_outcome_questions_have_reserved_ids_labels_and_a_separ
                   r"\(`Purpose:`, `Picture:`; `Mục đích:`, `Hình dung:`\)")
     has(protocol, r"marker at line start with the id right after it, for example `⭐ O1\. Purpose: <question>`")
     has(protocol, r"the user answers `O1: <text>`")
-    has(protocol, r"`---` line sets the open questions apart from the closed questions")
+    has(protocol, r"`---` line before them sets the open questions apart from the closed questions")
     has(protocol, r"id and the label carry the meaning, never the glyph alone")
     has(protocol, r"topic letters never use `O`")
 

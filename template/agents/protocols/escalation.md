@@ -49,7 +49,7 @@ Every question uses this closed marker list of five (`❓`, `✅`, `❌`, `⚠�
 - `⚠️` followed by `Risk:` or `UNCONFIRMED:`.
 - `⭐` only the advisor's two open outcome questions (below); no other role uses it.
 
-Every other role uses the four markers above unchanged. The advisor's open outcome questions carry reserved ids `O1` (purpose) and `O2` (picture), a short label in the user's language after the id, not bold (`Purpose:`, `Picture:`; `Mục đích:`, `Hình dung:`), and the marker at line start with the id right after it, for example `⭐ O1. Purpose: <question>`; the user answers `O1: <text>`. A `---` line sets the open questions apart from the closed questions. The id and the label carry the meaning, never the glyph alone; topic letters never use `O`.
+Every other role uses the four markers above unchanged. The advisor's open outcome questions carry reserved ids `O1` (purpose) and `O2` (picture), a short label in the user's language after the id, not bold (`Purpose:`, `Picture:`; `Mục đích:`, `Hình dung:`), and the marker at line start with the id right after it, for example `⭐ O1. Purpose: <question>`; the user answers `O1: <text>`. A `---` line before them sets the open questions apart from the closed questions. The id and the label carry the meaning, never the glyph alone; topic letters never use `O`.
 
 Every clarifying and decision question carries a one-word type label right after its id, in the user's language, not bold: `❓ A1. Clarify: <question>`, `B1. Decide: <question>` (`Làm rõ`, `Quyết định`). The marker, where present, stays at line start with the id right after it, so one letter answers ("A1 b").
 
