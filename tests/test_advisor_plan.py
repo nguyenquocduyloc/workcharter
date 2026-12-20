@@ -243,8 +243,8 @@ def test_every_file_that_restates_how_to_ask_points_to_the_one_statement():
     jinja = flat("template/AGENTS.md.jinja")
     has(jinja, r"readings as a\), b\), c\).*no recommendation.*at most 3 lettered options.*at most 6.*"
                r"B2\. Decide \(pick any\).*B2 a,c.*`✅ a\) \(Recommended\)`.*`❌ Advise against:`.*"
-               r"open outcome questions use the fifth marker `⭐` with reserved ids `O1` \(Purpose\) and `O2` \(Picture\), "
-               r"set apart by `---`")
+               r"open outcome questions use the fifth marker `⭐` with reserved ids `(?-i:O1)` \(Purpose\) and "
+               r"`(?-i:O2)` \(Picture\), set apart by `---`")
     assert "escalation.md" in jinja
     eval_task = flat("template/agents/evals/tasks/ambiguous-directive.md")
     has(eval_task, r"reading the agent leans to as `--recommended`")

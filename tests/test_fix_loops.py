@@ -229,6 +229,12 @@ def test_adr_0055_restates_0049_whole_and_points_reserve_to_0048():
     assert "# 0055: Asking the human and authority" in adr55
     assert "## What changed and why" in adr55
     has(adr55, r"ADR 0048|0048-fix-loops\.md")
+    pins(
+        section(adr55, "What changed and why"),
+        "It also names deceiving people, content meant to make readers believe something false such as fabricated news "
+        "or misleading claims presented as fact, as harm beyond the project, refused whatever the grant, while clearly "
+        "labelled fiction, satire and opinion stay allowed and sensational but true content is outside the rule.",
+    )
 
     old_question_sentence = (
         "Open questions carry no marker and no label. "

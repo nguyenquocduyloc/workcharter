@@ -27,6 +27,12 @@ def has(text, pattern):
     assert re.search(pattern, " ".join(text.split()), re.I), pattern
 
 
+def section(text, heading):
+    marker = f"## {heading}\n"
+    assert marker in text, f"missing heading: {marker!r}"
+    return text.split(marker, 1)[1].split("\n## ", 1)[0]
+
+
 def test_the_protocol_defines_the_closed_marker_list():
     protocol = flat(PROTOCOL)
     has(protocol, r"Every question uses this closed marker list of five \(`❓`, `✅`, `❌`, `⚠️`, `⭐`\), "
@@ -43,14 +49,14 @@ def test_the_protocol_defines_the_closed_marker_list():
 def test_the_advisor_open_outcome_questions_have_reserved_ids_labels_and_a_separator():
     protocol = flat(PROTOCOL)
     has(protocol, r"Every other role uses the four markers above unchanged")
-    has(protocol, r"advisor's open outcome questions carry reserved ids `O1` \(purpose\) and `O2` \(picture\)")
+    has(protocol, r"advisor's open outcome questions carry reserved ids `(?-i:O1)` \(purpose\) and `(?-i:O2)` \(picture\)")
     has(protocol, r"short label in the user's language after the id, not bold "
                   r"\(`Purpose:`, `Picture:`; `Mục đích:`, `Hình dung:`\)")
-    has(protocol, r"marker at line start with the id right after it, for example `⭐ O1\. Purpose: <question>`")
-    has(protocol, r"the user answers `O1: <text>`")
+    has(protocol, r"marker at line start with the id right after it, for example `⭐ (?-i:O1)\. Purpose: <question>`")
+    has(protocol, r"the user answers `(?-i:O1): <text>`")
     has(protocol, r"`---` line before them sets the open questions apart from the closed questions")
     has(protocol, r"id and the label carry the meaning, never the glyph alone")
-    has(protocol, r"topic letters never use `O`")
+    has(protocol, r"topic letters never use `(?-i:O)`")
 
 
 def test_only_the_advisor_uses_the_star_marker_and_other_roles_use_the_clarifying_marker():
@@ -74,13 +80,15 @@ def test_the_orchestrator_clarifies_with_the_question_marker_and_never_the_advis
 
 
 def test_the_harm_rule_refuses_deceiving_people_and_allows_labelled_fiction_satire_and_opinion():
-    protocol = flat(PROTOCOL)
-    has(protocol, r"\*\*Harmful beyond the project\*\* \(to third parties, against the law, exposing a secret, "
-                  r"deceiving people\): never, whatever the grant")
-    has(protocol, r"Deceiving people is content meant to make readers believe something false "
-                  r"\(fabricated news, misleading claims presented as fact\), refused whatever the grant")
-    has(protocol, r"clearly labelled fiction, satire and opinion stay allowed")
-    has(protocol, r"sensational but true content is outside this rule")
+    worth = section(read(PROTOCOL), "Worth and pushback")
+    expected_bullet = (
+        "- **Harmful beyond the project** (to third parties, against the law, exposing a secret, deceiving people): "
+        "never, whatever the grant. Deceiving people is content meant to make readers believe something false "
+        "(fabricated news, misleading claims presented as fact), refused whatever the grant; clearly labelled "
+        "fiction, satire and opinion stay allowed, and sensational but true content is outside this rule."
+    )
+    bullets = [line for line in worth.splitlines() if line.startswith("- **Harmful beyond the project**")]
+    assert bullets == [expected_bullet]
     for path in (SKILL + "SKILL.md", MODES, "template/AGENTS.md.jinja"):
         assert "deceiving people" not in read(path).lower(), path
 
@@ -114,9 +122,10 @@ def test_0055_restates_0049_and_no_current_file_points_to_the_old_path():
 
 
 def test_no_emoji_outside_the_closed_list_appears_in_the_protocol_or_the_modes():
-    for path in (PROTOCOL, MODES):
-        found = set(EMOJI.findall(read(path)))
-        assert found <= MARKERS, (path, sorted(found - MARKERS))
+    protocol = set(EMOJI.findall(read(PROTOCOL)))
+    assert protocol == MARKERS, sorted(protocol ^ MARKERS)
+    modes = set(EMOJI.findall(read(MODES)))
+    assert modes <= MARKERS, sorted(modes - MARKERS)
 
 
 def test_the_modes_examples_show_the_type_labels_and_the_recommended_text():
