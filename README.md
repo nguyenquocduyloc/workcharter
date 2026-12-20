@@ -64,8 +64,8 @@ Projects are generated from `template/`. This repository maintains that source, 
 
 | Profile | Optional modules |
 |---|---|
-| `full` | product, operations, security, release, infra, evals, github |
-| `standard` (default) | product, operations, github |
+| `full` | product, operations, security, release, infra, evals, github, search |
+| `standard` (default) | product, operations, github, search |
 | `lean` | None |
 | `custom` | Choose the modules |
 
