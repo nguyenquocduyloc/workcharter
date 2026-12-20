@@ -22,21 +22,19 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   and the `agent-review` commit status. Use the [live ruleset lookup](runbook.md#check-live-rulesets)
   to confirm `protect-main` and any tag rules. The owner handles settings changes in the GitHub UI.
 - **Protected paths.** Follow root rule 3. A change there is Tier 2: a fresh session (a new session with no memory of the build) in the reviewer
-  role using the strongest review model available (at least the builder's), plus a security lens
-  and mechanical evidence (a different vendor is optional). The path lines of `CODEOWNERS` and the first line
+  role with the security lens and mechanical evidence. Apply the reviewer-strength rules in ADR 0054. The path lines of `CODEOWNERS` and the first line
   of that rule must agree. [Governance tests](../../tests/test_repo_governance.py) detect drift.
 - **Review.** Keep one topic per pull request, branched from `main`. Follow the
   [pull request template](../../.github/pull_request_template.md). Compute the tier from the diff:
   Tier 0 (at most 50 changed lines, Markdown only, no sensitive path, no deletion) is the builder's
   self-check; Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than 50 changed lines)
-  needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build);
+  needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's.
   Tier 2 (more than 300 lines, any sensitive path, or any deleted or renamed file) needs a fresh session (a new session with no memory of the build)
-  in the reviewer role using the strongest review model available (at least the builder's), plus a security lens
-  and mechanical evidence (a different vendor is optional). `template/tools/review_tier.py`
+  in the reviewer role with the security lens and mechanical evidence. Apply the reviewer-strength rules in ADR 0054. `template/tools/review_tier.py`
   computes the tier from the diff and the [sensitive-path list](../../.github/sensitive-paths.txt); the
   merge guard computes the same floor, and a test keeps the two equal; the one exception is a binary
   file, which the tool counts as over 300 lines and the guard cannot (GitHub gives it no line count),
-  so the tool is stricter there. The orchestrator may raise a tier, never lower it. The reviewer posts
+  so the tool is stricter there. Apply the content-risk raise in root rule 4. The reviewer posts
   `agent-review` on the exact head with the tier and reviewer named. A push makes that status stale.
 - **Findings.** Blocking: red CI, a spec mismatch, a security issue, data loss or a broken contract.
   A minor finding is fixed only inside a round already opened for blocking findings; otherwise it is
@@ -55,7 +53,7 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   the same machine, so a grader is not a security boundary, and fooling it gains that agent nothing.
   A reviewer ranks an evasion-only finding minor, never blocking, and does not file it as follow-up work.
 - **Merging.** [ADR 0054](../decisions/0054-merge-gate-and-governance.md) governs. An
-  agent merges only through `.github/scripts/merge_guarded.sh`. The guard checks the open PR, the
+  agent merges only through `.github/scripts/merge_guarded.sh`. Apply the owner-confirmation rule in the [runbook](runbook.md#merge) before invoking it. The guard checks the open PR, the
   same-repository head, base `main`, the reviewed head and file list, `ci-gate`, `agent-review`,
   every check run and `mergeable_state`; it pins the merge to the head and writes
   `Merged-under: merge_policy=agent`. If `main` breaks after a merge, an agent may open and merge a

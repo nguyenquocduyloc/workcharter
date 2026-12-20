@@ -34,7 +34,7 @@ This public repository distributes workflow and agent instructions, so a mistake
   Whoever builds never reviews their own work above Tier 0. The sensitive paths are listed in one file that the guard reads from trusted `main` and the review-tier tool reads too; it covers the harness paths of the root rules, CI and workflows, the merge policy and its guard, work-state tools, the Copier configuration, the shipped harness and the decision records. This repository keeps `tests/` and `docs/decisions/` sensitive.
 - **Reviewer strength.** The owner declares a strict-reviewer class in the project's model mapping. Tier 2 uses that class. If the project has no declared class, use its best available model and record reduced assurance.
 
-  At Tier 2, prefer a different model at least as strong as the builder's. If the review uses the builder's model, use its highest available effort plus the cold reader and record reduced assurance.
+  At Tier 2, prefer a different model at least as strong as the builder's among eligible models. If the review uses the builder's model, use its highest available effort plus the cold reader and record reduced assurance.
 
   If the user chooses a reviewer below the tier's strength requirement, use that choice only with recorded acceptance. The review record and pull request text both name the model as the user's choice and carry a one-line dated English paraphrase of the user's acceptance. Keep the verbatim words private. Without recorded acceptance, apply the default strength rule. A below-strength choice at Tier 2 is reduced assurance.
 

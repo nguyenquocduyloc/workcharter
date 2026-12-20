@@ -84,8 +84,8 @@ compares the first two, and fails when a harness path in either matches no entry
    Markdown edit, so the test fails. Every tracked file under a harness directory must match at least one sensitive-path entry. A prefix such as
    `template/agents/` does.
 
-The PR is Tier 2: a fresh session (a new session with no memory of the build) in the reviewer role using the strongest review model available (at least the builder's),
-plus a security lens and mechanical evidence (a different vendor is optional), posts
+The PR is Tier 2. A fresh session (a new session with no memory of the build) in the reviewer role applies
+the security lens and supplies mechanical evidence. Select that reviewer as ADR 0054 says. The reviewer posts
 `agent-review` on its latest head.
 
 ## Review a PR
@@ -122,6 +122,14 @@ Each of these found a real defect in an earlier PR.
   a test comment or a commit message.
 - **Charter text has exceptions:** re-read `never`, `done_when` and `escalate_when` against the steps.
 
+## Replay historical reviews
+
+1. Pin each historical base and blocked head. Build a private answer key from the original findings on that exact head. Give each expected finding an ID, mechanism, evidence and severity. Freeze the scoring rubric before dispatch.
+2. Create independent seeded cases with a private seed key and a clean control from a comparable base. Pin their heads. Score historical, seeded and control results separately. Use the clean control to measure unsupported findings.
+3. Reconstruct each round's brief from inputs known at that head. Remove later edits, prior verdicts and clues supplied by fixes. Check that the snapshot has the history, files, tools and permitted source access the brief needs. Give each fresh, read-only reviewer the pinned diff, sanitized brief and selected method revision. Withhold the keys, seed labels, other reviewers' outputs and repository review history. Run the strict reviewer on the same inputs as a control when comparing models.
+4. Freeze anonymized review outputs. Give two independent scorers those outputs, the pinned cases and the keys. Keep both scorers blind to reviewer identity and each other's scores. Score each keyed finding by mechanism and severity. Count full matches, partial matches, matches reported below the keyed severity and misses separately. Preserve both scores and reconcile disagreements against the evidence.
+5. Classify misses as web when source access prevented a check, setup when the snapshot, brief or tooling prevented it, and method when the reviewer had the needed inputs and still missed it. Record the evidence for each classification, the pinned inputs, model and effort, method revision, tool access, denominators and scorer agreement. Report catch rates by severity along with seed and control outcomes. Treat the answer key as bounded by what the original reviews found.
+
 ## Merge
 Follow [ADR 0054](../decisions/0054-merge-gate-and-governance.md). A merge needs a successful
 `ci-gate` and a successful `agent-review` commit status on the exact head; required approvals are zero.
@@ -154,6 +162,8 @@ The list of sensitive paths is `.github/sensitive-paths.txt`, read from trusted 
 from the working tree by the tool. A parity test in `tests/test_merge_guard.py` feeds both the same
 files and lists, so they agree. The one known difference: a binary file counts as over 300 lines in
 the tool, and GitHub gives the guard no line count for it, so the tool is the stricter.
+
+Apply the content-risk raise from root rule 4 to the pinned diff. Read the review record and PR text for reduced assurance and recorded user choices. Before merging a reduced-assurance Tier 2 review of an authority-rule change, obtain the owner's confirmation. Ask the owner and stop before invoking the guard until it is recorded.
 
 The orchestrator merges through the guard:
 ```
