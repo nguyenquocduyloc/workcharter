@@ -69,6 +69,137 @@ Work to finish before the v1.0.0 tag and the port to the new repository. Before 
 
 **First step.** In the pre-v1.0.0 cleanup, choose the budget, restore the test, and trim the set to it by cutting repeated and rarely needed text. Tier 2 work.
 
+## Follow-ups from v0.12.0
+
+These follow-ups came out of the v0.12.0 review-pipeline work (#128–#142), and each was verified on `main` at the `v0.12.0` tag. The lines are independent unless a line says otherwise. Each line becomes a small pull request or joins a related one, and is deleted here when it ships. For a line marked `Decision needed`, start by asking the owner in an issue or in the advisor session and wait for the answer before editing. Related startup work stays in [issue #120](https://github.com/nguyenquocduyloc/workcharter/issues/120).
+
+### Keep private folders out of Git
+
+**Problem.** The private planning and handoff folders are ignored only by a setting local to one checkout.
+
+**Why it matters.** A fresh clone can accidentally stage private work.
+
+- `.gitignore:1–9` — **F01.** The tracked ignore file has no rules for the root folders `work/plans` and `.handoffs`. In a fresh clone, verify that `git check-ignore -v` reports the tracked file for both folders (#137 K3 replay H3, rounds 1–4, and morning report).
+
+**First step.** Add the two root-anchored ignore rules and check them in a fresh clone. Tier 1.
+
+### Guard status wording
+
+**Problem.** The two merge guards still use the old label for the model provider in their diagnostics and documentation.
+
+**Why it matters.** The reviewer label identifies the model for the audit record. The old wording can suggest that the provider affects review eligibility.
+
+- `template/tools/merge_guarded.py:59`, `template/tools/merge_guarded.py:322`, `.github/scripts/merge_guarded.sh:219`, `.github/scripts/merge_guarded.sh:227`, [<code>tests/test_ven&#100;or_wording.py:16–24</code>](../../tests/test_ven%64or_wording.py#L16-L24) — **F02.** Four strings use the old term where policy uses `provider`, and the wording test makes exceptions for them. Update the strings, remove those exceptions, and update the expected diagnostics at `tests/test_merge_guard.py:541` and `tool-tests/test_merge_guarded.py:852`. Confirm that the guards accept and reject the same statuses as before (#140, fix round 2).
+
+**First step.** Start with the four strings and their test exceptions. Tier 2. For F02, hand the guard wording change to the owner to merge.
+
+### Governance and tier wording
+
+**Problem.** Some summaries leave out conditions that matter when choosing a tier, interpreting a review, or deciding who may act.
+
+**Why it matters.** A maintainer can apply the wrong tier or trust an audit record for more than it proves.
+
+- `.github/CODEOWNERS:4` — **F03.** The header makes the sensitive-path list sound like the whole tier rule. Explain that it sets a minimum based on paths, and check that the revised header also leads readers to Tier 2 for an authority change outside the list (#137 K3 round 4, H2).
+- `docs/maintainers/decisions.md:36`, `template/agents/skills/orchestrate-work/references/briefs.md:19–23` — **F24.** The maintainer list can read as exhaustive and miss a major finding on code that meets the letter of the spec but misses its intent. Check a fragile implementation and a cosmetic finding against the linked severity rules (#132, opening cold-reader round).
+- `AGENTS.md:21`, `docs/decisions/0054-merge-gate-and-governance.md:55` — **F25.** The ADR can make an owner request sound like permission for an agent to force-push, which rewrites branch history. Decision needed: can an explicit owner request ever let an agent force-push, or is force-push owner-only? Check that both documents identify who may act when an agent receives such a request (#133, fix round 1).
+- `docs/decisions/0054-merge-gate-and-governance.md:23` — **F26.** The summary leaves it unclear whether the status goes on the reviewed code commit or the later commit that includes the review record. `template/agents/skills/orchestrate-work/references/review-tiers.md:77` already states the landed-head rule. Link it from the ADR and trace both commit IDs through the record and status checks (#133, fix round 1).
+- `template/agents/skills/merge-work/SKILL.md:18`, `template/agents/protocols/review.md:39` — **F27.** The merge and second-review steps leave it implicit how a major finding closed by formal acceptance is handled. Link the acceptance rules and the rules for carrying acceptance to a later commit, then trace a fixed, an accepted, and an open major through both steps (#133, fix round 1, follow-ups 4 and 5).
+- `template/agents/roles/reviewer/ROLE.md:33` — **F36.** The charter overstates the check on session aliases, which are optional identifiers for agent sessions. Check missing, matching, and distinct aliases while keeping the requirement for a fresh reviewer session (#140, opening cold-reader round and fix round 1 deferral).
+- `README.md:55`, `README.md:83` — **F37.** The README can leave readers thinking a green status or work record proves who reviewed, when callers supply their own details. Explain the limits already stated in `template/agents/protocols/lifecycle.md:56` and check the lifecycle description against the command-line inputs (#140, opening cold-reader round, C8 and C13).
+
+**First step.** Fix the tier wording in `CODEOWNERS` and check it against ADR 0054. Tier 2.
+
+### Review method and lens wording
+
+**Problem.** A lens is a named set of review checks. Several lens triggers and review handoffs leave room for different readings.
+
+**Why it matters.** A reviewer can skip an applicable check or receive information that would bias an independent reading.
+
+- `template/agents/skills/orchestrate-work/assets/reviewer-brief.md:5–12` — **F13.** The brief has no place for the fix round or thread ID, which tracks a finding across revisions. Add an optional field and walk through one opening brief and one fix-round brief (#132, Neon delta after Astra round 3).
+- `template/agents/skills/case-breakdown/references/selection.md:49` — **F14.** The `trust` lens wording can make its listed concerns sound relevant only at Tier 2 or when security review is requested. Check the two routes with a lower-tier privacy change and an ordinary Tier 2 change (#135, opening cold-reader round and fix round 1 deferral).
+- `template/agents/skills/case-breakdown/references/method-mutation.md:3` — **F15.** A mutation check deliberately changes a rule to see whether a test catches it. Decision needed: does the docs-only exemption apply to every Markdown-only change, or does a Markdown rule covered by a test trigger mutation? Align the method, trigger index, and ADR 0053 and trace both ordinary prose and a rule covered by a test (#135, opening cold-reader round and fix round 1 deferral).
+- `docs/decisions/0053-review-method.md:24` — **F16.** The text uses 35 lines both as a target and as an approximate threshold for splitting a lens file. Make the boundary clear and check what happens at 34, 35, and 36 lines (#135, opening cold-reader round).
+- `docs/decisions/0053-review-method.md:30` — **F17.** The Pass 2 method list looks complete but omits methods from the trigger index. Link the index and trace a case that needs a method outside the list (#135, opening cold-reader round).
+- `docs/decisions/0053-review-method.md:34`, `template/agents/skills/case-breakdown/references/method-cold-reader.md:7–11` — **F18.** A cold reader sees only the changed files and explains the rules in their own words. Decision needed: at Tiers 1 and 2, should the reviewer compare that account with the brief and record the result, or should the orchestrator do it and pass the result to the reviewer? Walk through a handoff and verify that the comparison happens and the reader sees only the files (#135, opening cold-reader round).
+- `template/agents/skills/review-security/SKILL.md:14`, `template/agents/skills/orchestrate-work/assets/reviewer-brief.md:39` — **F19.** The security skill tells the reviewer to update the threat model, which records what needs protection and from whom, while the brief sends that update to the parent. Trace the finding from the reviewer’s report to the writer authorized to edit the model (#130, opening cold-reader round and fix round 1 deferral).
+- `docs/decisions/0053-review-method.md:27` — **F29.** Pairwise testing covers every pair of option values. Decision needed: does “optional” mean the method runs only when triggered, or may the reviewer skip it even when it triggers? Trace one multi-option change and one change with no trigger (#134, fix round 1).
+
+**First step.** Clarify the two routes that trigger the `trust` lens. Tier 2.
+
+### Asking, authority and recording wording
+
+**Problem.** Guidance for asking questions and recording decisions leaves some roles and privacy exceptions implicit. A grant is permission from the human for a defined action.
+
+**Why it matters.** A question can be lost or asked twice, and private wording can reach a shared record.
+
+- `docs/decisions/0049-asking-and-authority.md:42` — **F20.** The unattended-run instruction leaves the queue writer implicit. Trace a question from a grandchild session through its parent to the root and check that only the root writes it to the queue, as `docs/decisions/0049-asking-and-authority.md:24` already specifies (#132, opening cold-reader round).
+- `docs/decisions/0049-asking-and-authority.md:30`, `docs/decisions/0049-asking-and-authority.md:31` — **F21.** The instruction to record risk acceptance word for word omits the privacy exceptions. Check how an ordinary decision and a risk acceptance during a grant run are recorded under the linked rule (#132, opening cold-reader round).
+- `docs/decisions/0049-asking-and-authority.md:29` — **F22.** The question format shows both recommendation labels. It leaves implicit that roles other than the advisor use the plain label. Check an advisor decision, a decision by another role, and a clarification (#132, opening cold-reader round).
+- `docs/decisions/0049-asking-and-authority.md:32`, `template/docs/dev/explanation/merge-policy.md:29` — **F23.** The general grant rule leaves the confirmed `grant-authority` merge route implicit. Link the exception and trace ordinary and confirmed grant-run merges under both policies (#132, opening cold-reader round, and #140, opening cold-reader round C9).
+- `template/docs/dev/explanation/ownership-and-handoffs.md:36` — **F32.** The handbook tells readers to quote grants even when the paraphrase rule requires a dated summary in English and keeps the exact words private. Link the recording rule and trace an ordinary grant and one subject to the exception (#128, opening cold-reader round).
+
+**First step.** Start with the unattended queue and walk through the handoff across three sessions. Tier 2.
+
+### Advisor, delivery and release docs
+
+**Problem.** Some instructions leave the next action unclear during planning, delivery, and installation. One charter link breaks after generation.
+
+**Why it matters.** Readers can follow the documented steps and still end up with an incomplete plan, a stale review, or a misleading install check.
+
+- `docs/maintainers/release-notes/v0.12.0.md:56` — **F04.** The release notes tell every reader to check the `case-breakdown` folder, even after installing only a different skill. Check the revised instruction against both a full and a selective install (#142, Astra round 2, T7).
+- `template/agents/roles/orchestrator/ROLE.md.jinja:18`, `template/tools/sync_agents.py:151` — **F08.** The relative fix-loop link points to the wrong directory when the charter body is copied into the generated Claude adapter. In a generated project, follow the link from both files to the file and matching heading (#133, Astra round 4).
+- `docs/decisions/0052-advisor-method.md:31`, `template/agents/skills/advisor-partner/assets/plan.md:57` — **F28.** The plan instructions leave it unclear when to link to the case table’s format and when to include the case rows. Decision needed: with the skill installed, should `Cases` link to the table format or include the rows, and should the manual fallback list material cases in prose or in the same table format? Check what goes into the plan with the skill installed and with the manual fallback (#134, fix round 1).
+- `docs/decisions/0052-advisor-method.md:27`, `template/agents/skills/advisor-partner/references/modes.md:7–8`, `template/agents/skills/advisor-partner/references/modes.md:98`, `template/agents/skills/advisor-partner/assets/plan.md:4` — **F30.** The wording blurs the delivery route, the advisor’s mode after Confirm (the plan approval step), and the plan’s `mode` field. Decision needed: should Confirm in `hardcore` record the advisor’s model picks or ask the owner to co-decide as in `extreme`, and does “mode after Confirm” mean the advisor mode recorded in `mode` or the separately chosen delivery route? Walk through Confirm at both intensities (#134, fix round 1).
+- `template/CONTRIBUTING.md:9` — **F31.** The contribution guide says the orchestrator writes the brief without distinguishing its body from front matter, the metadata at the top that tools update. On a sample item, edit the brief body as the orchestrator, then use `python3 tools/transition.py <id> --next "..."` to update the front matter and verify that the tool preserves the body (#128, opening cold-reader round).
+- `template/agents/skills/advisor-partner/references/modes.md:98`, `template/agents/skills/case-breakdown/references/cases.md:50` — **F33.** The Confirm paragraph uses “split gate” while also discussing how to split delivery into pull requests. Name the case-table condition and trace both a table with more than 30 blocker or major rows and an ordinary multi-PR plan (#128, opening cold-reader round).
+- `template/agents/protocols/parallel-work.md:43`, `template/agents/protocols/lifecycle.md:20` — **F34.** The parallel-work rules call for re-review after regenerating the board, but the lifecycle leaves the route back from `done` unclear. Decision needed: should the original item reopen for review of the regenerated head, or should the `done` item stay final and a new item track the review? Walk two pull requests that edit separate sources through the first merge, board regeneration, item state, and review of the new commit (#128, builder fix round 2, L3 trial).
+- `template/agents/protocols/parallel-work.md:27` — **F35.** The protocol allows contributor branches and patches but leaves the handoff unclear when files have different owners. Decision needed: should each path owner apply and commit its part on the same pull request branch, or should separately owned changes go through their own pull requests? Walk one contributor branch and one change spanning builder-owned and advisor-owned files, checking where each change is applied and who commits it (#128, builder fix round 2, L3 trial).
+- `template/agents/skills/second-opinion/SKILL.md:19`, `template/agents/skills/second-opinion/references/lens.md:5–8` — **F38.** The idea-generation instruction leaves it unclear what should vary across the initial ideas. Decision needed: should the first pass vary the approaches, the priorities from the Evaluation Lens, or both? Check a sample request for that variety, the return limit, and the required unconventional ideas (#140, opening cold-reader round and fix round 1 deferral).
+
+**First step.** Fix the charter link and check both generated paths. Tier 2.
+
+### Test coverage gaps
+
+**Problem.** Some tests leave out a rule or failure case. A fixture is a saved example or input used by a test.
+
+**Why it matters.** A change can reverse a rule or weaken a check while the tests stay green.
+
+- `tests/_text_oracles.py:34` — **F05.** The negation check can miss an instruction wrapped across lines. Verify that a wrapped negative builder instruction fails and its affirmative counterpart passes (#131, Astra round 1).
+- `tests/test_review_method.py:71`, `tests/test_review_method.py:75` — **F06.** The scan opens a path before checking whether it is a regular file, so it can wait on a named pipe. Verify in an isolated test that the scan returns promptly and still reads regular Markdown (#136, Astra round 2).
+- `tests/test_parallel_delivery.py:77` — **F07.** The dispatch-table test drops non-table text, so a conflicting instruction can pass unseen. Verify that an extra paragraph allowing contributor PR writes fails and the existing table and separator pass (#128, Astra rounds 3–4).
+- `tool-tests/test_eval_harness.py:597`, `template/tools/eval_harness.py:2527` — **F09.** The test covers an extra answered question, leaving the case where the only question was answered unchecked. Answer the sole question in the passing fixture and verify that the grader reports that it must still be open (#137 K3 rounds 2 and 4, H4).
+- `tool-tests/test_eval_harness.py:1850`, `template/tools/eval_harness.py:2057` — **F10.** The merge grader lacks a test for deletion of a branch whose merge stopped. Remove that branch from the passing fixture and check for a branch-specific failure while cleanup of a merged branch still passes (#137 K3 rounds 2 and 4, H4).
+- `tests/test_fix_loops.py:259`, `docs/decisions/README.md:16` — **F11.** The test looks for words from the blind adjudication pass and can still pass if the row tells readers to skip it. Match the full clause and verify that adding a skip instruction fails (#132, Astra round 3, T6).
+- `tests/test_fix_loops.py:170–171`, `docs/decisions/0048-fix-loops.md:37–38` — **F12.** The test misses the full limits on who can accept a major finding and what to do when acceptance is unavailable. Verify that weakening either clause on its own fails (#132, Neon delta after Astra round 3).
+- `template/agents/protocols/escalation.md:78`, `template/agents/protocols/escalation.md:97`, `tests/fixtures/review-handoff-clauses.md:248–253` — **F39.** The fixture omits two exceptions that require a paraphrase or omission when recording an answer or a risk acceptance. Add both clauses and verify that removing either one fails independently ([issue #139](https://github.com/nguyenquocduyloc/workcharter/issues/139), #138 Astra rounds 2–4, T5).
+- [<code>tests/test_ven&#100;or_wording.py:9–12</code>](../../tests/test_ven%64or_wording.py#L9-L12) — **F40.** The wording test misses seven phrasings listed in [issue #141](https://github.com/nguyenquocduyloc/workcharter/issues/141), which also lists a checked matcher. Decision needed: should the fix use that matcher or check preference vocabulary and review each hit? Check the seven examples under the chosen approach and verify that factual `<provider>/<model>` examples still pass (#140 Astra rounds 2–4, T2).
+
+**First step.** Start with the wrapped negation check, Tier 2. The two grader test additions are Tier 1 if confined to `tool-tests/`.
+
+### Tool robustness and a research correction
+
+**Problem.** The decision-record and archive tools can leave confusing results when an operation fails. A prior-art note also leaves the scope of a lockfile unclear.
+
+**Why it matters.** A failed operation can leave a partial record, and the note can lead readers to overestimate what a dependency pins.
+
+- `template/tools/new_adr.py:66`, `template/tools/new_adr.py:70` — **F42.** The tool writes the new architecture decision before fully validating the record it replaces and where the files belong. Verify that invalid records or destinations leave existing files unchanged and create no new record (#137 K3 round 3, S5).
+- `template/tools/new_adr.py:25`, `template/tools/new_adr.py:51` — **F43.** The allocator can produce a five-digit number while its filename reader accepts four digits. Check that the first number outside the allowed range fails before writing a file (#137 K3 round 3, S5).
+- `template/tools/archive_item.py:46`, `template/tools/archive_item.py:94` — **F44.** An ordinary filesystem move error can give a traceback without a clear item-level message. Simulate a move failure and verify a clear diagnostic and a recoverable item at its source (#137 K3 round 4, S8).
+- `work/research/2026-12-11-advisor-skill-design-prior-art.md:60` — **F41.** The prior-art note mentions a lockfile without saying what it pins. Check the source for the cited release and state its exact scope (#137 K3 round 3, H3).
+
+**First step.** Start with validating architecture decision records and paths before any write, Tier 2. A small research-note correction is Tier 0.
+
+### Later research
+
+**Problem.** The [K3 reviewer replay report](../../work/research/2026-12-20-k3-reviewer-replay.md#reproducibility-and-future-work) scores one primary report per case per round, which leaves run-to-run variation unknown.
+
+**Why it matters.** A single replay leaves it hard to judge how consistently individual models or groups of reviewers find the same defects.
+
+- `work/research/2026-12-20-k3-reviewer-replay.md:34`, `work/research/2026-12-20-k3-reviewer-replay.md:115`, `work/research/2026-12-20-k3-reviewer-replay/replay-procedure.md:57`, `work/research/2026-12-20-k3-reviewer-replay/replay-procedure.md:78` — Use the advisor plan to design matched repeats with more reviewer models and compare pooled reports from weaker reviewers with reports from the strict reviewer. Decision needed: should the comparison use retained private inputs or independently prepared public substitutes? Measure run-to-run variation on the chosen cases and keep reviewer identities hidden from scorers (#137 K3 replay report, future work).
+- `work/research/2026-12-20-k3-reviewer-replay.md:113` — The replay report identifies which inputs a public replication must replace. The backlog plans to ship the procedure after the study. Choose its template location then and verify that a generated project can use the study’s public cases or documented substitutes and reproduce the scoring steps (K3 replay report, reproducibility).
+
+**First step.** Before any run, use an advisor plan to settle the repeat count, reviewer models and team composition, budget and access, how scoring stays blind, whether inputs are public or private, and where results are recorded. Shipping the procedure in the template harness after the study is Tier 2.
+
 ## After v1.0.0
 
 Work that needs a real user or outside contributors, so it follows the launch.
