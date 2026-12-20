@@ -31,7 +31,7 @@ Work to finish before the v1.0.0 tag and the port to the new repository. Before 
 
 ### Fix ADR 0035 before the port: size the advisor's own work by review tier
 
-**Problem.** [ADR 0035](../decisions/0035-roles.md) says the advisor does small work itself "up to about 300 changed lines", while `advisor-partner/references/spawning.md` sizes the same choice by review tier, and 0035 itself rejects choosing by lines alone.
+**Problem.** [ADR 0035](../decisions/superseded/0035-roles.md) says the advisor does small work itself "up to about 300 changed lines", while `advisor-partner/references/spawning.md` sizes the same choice by review tier, and 0035 itself rejects choosing by lines alone.
 
 **Why it matters.** Two sources give an advisor two rules for when to do work itself and when to spawn a builder, and the shipped skill is the one an agent follows. The port is the last cheap moment to settle it, because [ADR 0031](../decisions/0031-decision-records.md) allows a consolidation edit before the port and a new record for a few words is not worth it.
 

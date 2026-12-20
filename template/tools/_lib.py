@@ -56,10 +56,8 @@ DEFAULT_OWNER = {
 }
 # The review tier recorded on `done` (tools/review_tier.py computes the minimum from the diff).
 REVIEW_TIERS = (0, 1, 2)
-# A tier at or above this needs a reviewer who is not the builder.
+# A tier at or above this needs a reviewer who is not the builder (by role, and by session when both record one).
 INDEPENDENT_TIER = 1
-# A tier at or above this also needs a reviewer from a different vendor than the builder (when both agents are recorded).
-CROSS_VENDOR_TIER = 2
 # Stale is computed, never stored: an active item whose `updated` is older than this gets a note from check.py.
 STALE_DAYS = 14
 DONE_ARCHIVE_DAYS = 7
@@ -70,6 +68,10 @@ MEMORY_INDEX = "MEMORY.md"
 FACT_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 # What `--agent` records: "<vendor>/<model>", no spaces.
 AGENT_RE = re.compile(r"[^\s/]+/\S+")  # use fullmatch: `$` would let a trailing newline through
+# What `--session` records: an optional public random alias.
+SESSION_ALIAS_RE = re.compile(r"alias-[0-9a-f]{32}")
+SESSION_ALIAS_FIELDS = ("built_session", "reviewed_session")
+SESSION_ALIAS_FORMAT = "must be a public alias: alias- followed by 32 lowercase hexadecimal digits"
 
 DOC_TYPES = ("tutorial", "how-to", "reference", "explanation", "decision", "index", "meta")
 DOC_STATUSES = ("placeholder", "draft", "active", "deprecated", "generated")
@@ -308,6 +310,8 @@ def parse_front_matter(text: str, map_keys: tuple[str, ...] = ()) -> tuple[dict[
             if stripped.startswith("- ") or stripped == "-":
                 if key is None:
                     raise FrontMatterError(f"line {offset}: list item without a key")
+                if key in SESSION_ALIAS_FIELDS:
+                    raise FrontMatterError(f"line {offset}: {key} {SESSION_ALIAS_FORMAT}")
                 if data.get(key) is None:
                     data[key] = []
                 if not isinstance(data[key], list):
@@ -344,6 +348,13 @@ def parse_front_matter(text: str, map_keys: tuple[str, ...] = ()) -> tuple[dict[
         key, rest = km.group(1), _strip_comment(km.group(2)).strip()
         if key in data:
             raise FrontMatterError(f"line {offset}: duplicate key '{key}'")
+        if key in SESSION_ALIAS_FIELDS:
+            try:
+                data[key] = _scalar(rest) if rest else None
+            except FrontMatterError:
+                # Scalar-parse errors can quote raw input. Session fields may contain private IDs.
+                raise FrontMatterError(f"line {offset}: {key} {SESSION_ALIAS_FORMAT}") from None
+            continue
         if rest in ("|", ">", "|-", ">-"):
             raise FrontMatterError(f"line {offset}: block scalars are not supported")
         if rest == "":
@@ -1029,22 +1040,36 @@ def load_targets(root: Path) -> dict[str, dict[str, Any]]:
     return targets
 
 
-def agent_vendor(agent: str) -> str:
-    """The vendor of an `<vendor>/<model>` agent: the part before the first `/`, lowercased."""
-    return agent.split("/", 1)[0].strip().lower()
+def valid_session_alias(value: object) -> bool:
+    return isinstance(value, str) and SESSION_ALIAS_RE.fullmatch(value) is not None
 
 
-def agent_independence_problem(built_agent: str, reviewed_agent: str, tier: int) -> str | None:
-    """Why the two recorded agents cannot be builder and reviewer at this tier, or None. Tier 1: not the same agent.
-    Tier 2: not the same vendor. Both must be recorded for the rule to apply; tier 0 has no rule."""
-    if not built_agent or not reviewed_agent or tier < INDEPENDENT_TIER:
+def agent_independence_problem(
+    built_by: str,
+    reviewed_by: str,
+    tier: int,
+    built_session: str = "",
+    reviewed_session: str = "",
+) -> str | None:
+    """Why builder and reviewer records fail the independence rule at this tier, or None.
+
+    Tier 0 has no independence rule. At tier 1 and above: both roles must be recorded,
+    built_by must differ from reviewed_by. When both records carry a session alias,
+    the aliases must differ. The same model in a fresh session is allowed and older
+    records without session fields stay valid.
+    """
+    if tier < INDEPENDENT_TIER:
         return None
-    if tier >= CROSS_VENDOR_TIER:
-        if agent_vendor(built_agent) == agent_vendor(reviewed_agent):
-            return f"vendor '{agent_vendor(reviewed_agent)}' built this item, and tier {tier} needs a reviewer from a different vendor"
-        return None
-    if built_agent.strip().lower() == reviewed_agent.strip().lower():
-        return f"agent '{reviewed_agent}' built this item and cannot review it at tier {tier}"
+    b_role = built_by.strip().lower()
+    r_role = reviewed_by.strip().lower()
+    if not b_role or not r_role:
+        return f"both built_by and reviewed_by must be recorded at tier {tier}"
+    if b_role == r_role:
+        return f"role '{reviewed_by.strip()}' built this item and cannot review it at tier {tier}"
+    b_sess = built_session.strip()
+    r_sess = reviewed_session.strip()
+    if b_sess and r_sess and b_sess == r_sess:
+        return f"the same session alias was recorded for the build and review at tier {tier}"
     return None
 
 

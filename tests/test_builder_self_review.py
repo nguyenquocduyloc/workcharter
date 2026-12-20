@@ -24,7 +24,7 @@ def rule(text, pattern):
     assert_affirmative_match(text, pattern)
 
 
-def test_the_builder_charter_self_reviews_before_the_docs_hand_over():
+def test_the_builder_charter_self_reviews_before_handing_over():
     charter = read("template/agents/roles/builder/ROLE.md")
     step_4 = steps(charter)["4"]
     rule(step_4, r"Build in small commits with tests; run checks and tests")
@@ -44,14 +44,14 @@ def test_review_work_separates_builder_self_review_from_independent_review():
     rule(preamble, r"(?:must not|cannot).*role that (?:built|implemented).*stop and hand it to a fresh session")
     rule(preamble, r"builder's self-review uses triggered lenses in `case-breakdown` and its charter checks")
     rule(preamble, r"no `review\.md`, no verdict")
-    rule(preamble, r"deferring `Docs to update:`, their completion and doc-dependent criteria until after the docs return")
+    rule(preamble, r"verifying `Docs to update:` and docs on the branch before handing over")
     checklist = steps(skill)
     for number, patterns in (
         ("1", (
             r"cold-reader.*once per pull request, before the first review.*reusing its recorded comparison on fixes; never repeated",
             r"Read the brief first, then the pull request description, then the diff \(light item: its single file\), deferring reading any case table and its lens disposition lines until step 5 \(a builder's self-review does not read them for this purpose\)",
             r"Read governing instructions from the default branch \(`trusted-branch-reading`\), settle the tier",
-            r"sweep `agents/skills/case-breakdown/references/selection\.md` once before your passes to load only triggered `lens-\*\.md` and `method-\*\.md` files",
+            r"sweep `agents/skills/case-breakdown/references/selection\.md` once before your passes to load only triggered and owner-added `lens-\*\.md` and triggered `method-\*\.md` files",
         )),
         ("2", (
             r"explicit security pass.*Brief's Security review section says `required`, or the tier is 2 whatever it says",
@@ -64,7 +64,7 @@ def test_review_work_separates_builder_self_review_from_independent_review():
         )),
         ("4", (
             r"Pass 2.*Verify each acceptance criterion with concrete runnable evidence",
-            r"apply all triggered lenses and their triggered methods.*not loaded, so they can never block one",
+            r"apply triggered and owner-added lenses and their triggered methods.*recording any owner-added lens and skipping and recording any lens removed by owner risk acceptance per `agents/skills/case-breakdown/references/selection\.md`.*not loaded, so they can never block one",
             r"check what criteria omit \(unmentioned files, half-finished sections, placeholders, secrets, unintended deletions\)",
         )),
         ("5", (
@@ -86,7 +86,7 @@ def test_review_work_separates_builder_self_review_from_independent_review():
             rule(checklist[number], pattern)
     verify_sec = skill.split("## Verify\n", 1)[1].split("\n## ", 1)[0]
     for pattern in (
-        r"names the exact commit or diff, applies all triggered lenses and passes, and matches the verdict to evidence-backed findings",
+        r"names the exact commit or diff, applies triggered and owner-added lenses \(recording any owner-added or removed per `selection\.md`\) and passes, and matches the verdict to evidence-backed findings",
         r"Every blocker or major passed `refute-or-promote` with a reproduction, static proof, or credible safety hold",
         r"Security pass, cold reader \(when triggered\), and `Docs to update:` were verified against the brief and diff",
     ):
@@ -108,7 +108,7 @@ def test_the_builder_brief_asks_for_the_self_review_and_its_result():
         r"review your own work first",
         r"at most 2 self-passes.*stopping when no blocker or major remains",
         r"if a blocker or major still remains after the second pass, stop and report it as open \(what, where, what you tried\) instead of handing over as clean",
-        r"agents/skills/case-breakdown/references/selection\.md.*once before your self-passes.*load only the triggered `lens-\*\.md` files.*`## Builder self-check`.*`## Mechanical checks`",
+        r"agents/skills/case-breakdown/references/selection\.md.*once before your self-passes.*load only the triggered and added `lens-\*\.md` files.*`## Builder self-check`.*`## Mechanical checks`",
         r"trigger-gated checks \(every check runs when its method's trigger fires\)",
         r"each success criterion met on your committed head, with the command and its result; read your whole diff against the base and list any file you changed that this brief did not name",
         r"Run the project's checks and tests yourself.*fail-on-base",
@@ -119,13 +119,13 @@ def test_the_builder_brief_asks_for_the_self_review_and_its_result():
         r"Write no review record; at Tier 1 and 2 the independent review starts after your report",
         r"compute the tier on the committed head you hand over.*report it, then stop for my tier decision\. At Tier 1 and 2 never post `agent-review`",
         r"Read the merge policy.*from the default branch \(`git show origin/<default>:<path>`\), never from your branch\. If you cannot read it there, post nothing and return your self-check: there is no exception",
-        r"Only if I confirm Tier 0 for that head and tell you to finish, use \"Land the record, then post the status\".*naming your own vendor and model in any status",
+        r"Only if I confirm Tier 0 for the prepared SHA and tell you to finish, use \"Land the record, then post the status\".*naming your own vendor and model in any status",
     ):
         rule(block, pattern)
     report = brief.split("## Final report", 1)[1]
     for pattern in (
         r"What was done: pull request or branch, head SHA, the tier you computed, and the reviewed-files manifest path",
-        r"Evidence for each success criterion.*Self-review report per triggered lens, what it found and fixed across self-passes, and remaining minors",
+        r"Evidence for each success criterion.*Self-review report per triggered and added lens, what it found and fixed across self-passes, and remaining minors",
         r"Deviations from this brief, and why",
         r"Open questions",
         r"Risks",

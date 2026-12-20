@@ -23,7 +23,20 @@ Give each seam one line so it does not produce duplicate rows:
 
 ## Lens trigger index
 
-Each case-breakdown run, builder self-review, and review sweeps every lens's observable trigger once, before its passes, never by project label. There is no cap on lenses (never cap triggered lenses), and an applicable lens is never skipped for budget. Load only the lens files whose trigger fires, and load `method-*.md` files only when a triggered lens or review step triggers them.
+Each case-breakdown run, builder self-review, and review sweeps every lens's observable trigger once, before its passes, never by project label. There is no cap on lenses (never cap triggered or owner-added lenses), and an applicable lens is never skipped for budget. Load only the lens files whose trigger fires or that the owner adds in the plan, and load `method-*.md` files only when a triggered or owner-added lens or review step triggers them.
+
+Every triggered lens applies unless removed by the owner at planning (Confirm) with a risk acceptance recorded in the plan (naming the lens, the risk accepted, and the date, below):
+
+- At planning (Confirm), the owner may remove a triggered lens only with a risk acceptance recorded in the plan that names the lens, the risk accepted, and the date. Removal takes effect prospectively from that decision onward.
+- A lens the owner adds in the plan applies like a triggered lens (carried in briefs and loaded across case-breakdown, builder self-review, and review), with its own disposition recorded as `added by owner (<plan reference>)`.
+- The five core areas (core lenses) can never be removed by risk acceptance and are never skipped for any reason.
+- At Tier 2, or when the brief's Security review line is `required`, the security pass (`review-security`) and the `trust` lens can never be removed by risk acceptance and are never skipped for any reason.
+- Only the owner removes a lens, and only through the plan.
+- An agent never removes or skips a triggered lens, for budget or any other reason.
+- A removal covers only the change the risk acceptance describes; if later work triggers the lens on code the acceptance does not cover, the lens applies unless the owner extends the acceptance in the plan.
+- A brief carries any removed lenses and the reference to the plan's risk acceptance.
+- When the owner removes a triggered lens at Confirm after pre-Confirm investigation has already run, reconcile the pre-Confirm table before freezing it: replace only the affected lens's disposition with `removed by owner risk acceptance (<plan reference>)`, repeat the cross-lens interaction check across the remaining non-removed lenses, keep any cases already discovered, and keep all blocking and split exit gates intact.
+- After that decision, any subsequent case-breakdown run, builder self-review, and review skip a permitted removed lens (never loading its file) and record it in their per-lens dispositions as `removed by owner risk acceptance (<plan reference>)`, not as not triggered or not applicable.
 
 Each indented route triggers the lens it is listed under and supplements the routes in that lens file.
 
@@ -43,10 +56,12 @@ Each indented route triggers the lens it is listed under and supplements the rou
 
 ## Disposition record and interaction check
 
-Record one line per lens above the case table using one of three dispositions:
+Record one line per lens above the case table using one of five dispositions:
 
 - `selected (<CB-xx>, ...)`: naming the case IDs it produced.
 - `examined, no material case`: trigger fired and the lens was read, with no blocker or major case found.
 - `not applicable — <absent trigger>`: naming the observable trigger that is absent.
+- `added by owner (<plan reference>)`: trigger was absent, and the owner added the lens in the plan; it applies like a triggered lens.
+- `removed by owner risk acceptance (<plan reference>)`: trigger fired, and the owner removed the lens at planning with a recorded risk acceptance; it is not recorded as not triggered or not applicable.
 
 End every case-breakdown run with one cross-lens interaction check on the most consequential outcome: when two or more lenses are selected, combine two selected lenses (the pair most likely to produce the most consequential outcome); when a single lens is selected, combine it with a core area; when none is selected, record that no lens was selected.

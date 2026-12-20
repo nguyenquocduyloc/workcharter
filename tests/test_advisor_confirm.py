@@ -123,7 +123,7 @@ def test_confirmed_concurrency_bounds_dispatch_and_per_lens_checks():
 
 
 def test_review_method_keeps_the_original_0046_followup():
-    review_method = read(ADR.with_name("0047-review-method.md"))
+    review_method = read(ADR.with_name("0053-review-method.md"))
     assert (
         "- [ADR 0046](superseded/0046-advisor-method.md) remains untouched here and will be "
         "restated in a follow-up pull request to point to this record."
@@ -138,12 +138,6 @@ def test_0052_points_to_current_answer_format():
     assert f"The answer-format reference now points to {current_record}, which superseded 0036." in summary
 
 
-@pytest.mark.xfail(
-    not (ROOT / "docs/decisions/0051-roles.md").is_file(),
-    reason="PR #133 adds ADR 0051 and defines dispatch mode in the orchestrator charter",
-    raises=AssertionError,
-    strict=True,
-)
 def test_orchestrator_charter_defines_dispatch_mode():
     charter = read(ROOT / "template/agents/roles/orchestrator/ROLE.md.jinja")
     dispatch = re.search(r"^- \*\*Dispatch mode\*\* (?P<definition>[^\n]+)$", charter, re.M)
@@ -170,7 +164,7 @@ def test_0052_restates_and_indexes_0046():
     cases = next(line for line in body.splitlines() if line.startswith("- **Case-breakdown before Confirm.**"))
     assert "the reviewer first decides from the change which lenses apply, then compares with the recorded dispositions" in cases
     assert "a missed lens or a wrongly `covered` `high` row is a finding ranked by the existing severity scale." in cases
-    assert "builders and reviewers use the catalog by path. Builder and reviewer case wiring follows [ADR 0047](0047-review-method.md)." in cases
+    assert "builders and reviewers use the catalog by path. Builder and reviewer case wiring follows [ADR 0053](0053-review-method.md)." in cases
     assert "- Capping lenses or skipping applicable lenses for budget: an unexamined applicable lens misses material cases that cause review rounds." in body.splitlines()
     assert "- Time budgets in the skill text instead of row targets: row targets serve as signals for the work." in body.splitlines()
     assert "the orchestrator slot follows the model floors in the [orchestrator charter](../../template/agents/roles/orchestrator/ROLE.md.jinja)." in body
