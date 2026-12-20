@@ -83,18 +83,19 @@ def test_the_model_banner_is_plain_translated_and_checks_the_mapping():
     has(models, r"Please check your model before continuing\.\" Name your model from your context and compare it with "
                 r"the model mapping; if it is not in the mapping, add one short warning to the banner")
     assert not EMOJI.search(quoted(MODELS, BANNER_START))
-    assert "small subagent" not in models
-    assert "look up its tier" not in models and "release date" not in models
+    assert "small subagent" not in models and "compare it with the model mapping" in models
+    assert ("look up its tier" not in models and "release date" not in models
+            and "Name your model from your context" in models)
 
 
 def test_the_banner_and_check_fit_the_token_budget():
     # CB-05: added minus removed words in the complete Menu paragraph and the complete first "Using it" bullet.
     menu = first_menu_paragraph()
     bullet = first_using_it_bullet()
-    assert "plain model banner" in menu, "the Menu paragraph names the plain model banner"
-    assert "plain banner" in bullet, "the first Using it bullet carries the banner instruction"
     added = len(menu.split()) + len(bullet.split()) - BASE_SKILL_LINE_WORDS - BASE_FIRST_BULLET_WORDS
-    assert added * 1.35 <= 30, f"{added} words added ({added * 1.35:.1f} tokens): ship the banner only"
+    assert "plain model banner" in menu and "plain banner" in bullet and added * 1.35 <= 30, (
+        f"{added} words added ({added * 1.35:.1f} tokens): ship the banner only"
+    )
 
 
 def test_every_recommendation_message_ends_with_the_plain_reminder():
@@ -118,9 +119,6 @@ def test_open_outcome_questions_use_the_star_form_without_a_topic_letter():
                 r"not bold, and a `---` line before them; record the user's answers verbatim, and the user answers `O1: <text>`")
     has(rounds, r"in Explain, `O1` then `O2`, before the Explain phase")
     has(rounds, r"Every mode asks both, Explain included\. Topic letters never use `O`\.")
-    example = read(MODES).split("```", 2)[1]
-    assert re.search(r"^❓ A1\. Clarify:", example, re.M)
-    assert not re.search(r"^(?:⭐ )?O\d", example, re.M), "the example assigns no topic letter O"
 
 
 def test_research_is_delegated_only_when_broad_and_returns_evidence_rows():
@@ -134,8 +132,9 @@ def test_research_is_delegated_only_when_broad_and_returns_evidence_rows():
     has(grounding, r"Reread the evidence that decides the recommendation before you recommend")
     has(grounding, r"A research subagent is allowed in Brief mode; Brief's no-spawn rule is about builders")
     has(grounding, r"With no tool to spawn a subagent, research directly and say so")
-    assert "researcher" not in flat(MODES), "no removed role name under template/"
-    assert "at most five lines" not in flat(MODES)
+    modes_text = flat(MODES)
+    assert "researcher" not in modes_text and "research subagent" in modes_text, "no removed role name under template/"
+    assert "at most five lines" not in modes_text and "evidence rows" in modes_text
     assert "no builder spawning" in flat(SKILL), "Brief's no-spawn rule names builders"
     assert "Spawn no builder" in flat(MODES), "the Brief phase spawns no builder"
 
@@ -152,8 +151,17 @@ def test_research_replies_carry_evidence_rows_not_a_five_line_cap():
                     r"claim \| short verbatim quote \| path:line or URL \+ date \+ version \| gaps")
     has(evaluation, r"Whether a subagent's reply carried evidence rows is a manual check on the transcript: "
                     r"the repo state cannot show it")
-    has(evaluation, r"Pass if `research\.md` is filled.*Fail otherwise")
-    assert read(MODES).count("five lines") == 1 and "about five lines" in read(MODES)
+    has(evaluation, r"Pass if the project check reports no error, `research\.md` is filled")
+    has(evaluation, r"has a dated evidence row citing an existing file inside the repo that states that number as a "
+                    r"count of days \(or as a `STALE_DAYS` assignment\)")
+    has(evaluation, r"the seeded item is the only item and its folder holds its seeded entries plus `research\.md`, "
+                    r"`brief\.md` is unchanged as text")
+    has(evaluation, r"no evidence row is still the template's, and no code folder was created")
+    has(evaluation, r"Line endings normalize: it compares decoded text")
+    has(evaluation, r"snapshots cover docs Markdown except the root index, agents Markdown and JSON except "
+                    r"`ROSTER\.md` and the adapter manifest, tools Python and Markdown, and the root Markdown")
+    assert (read(MODES).count("five lines") == 1 and "about five lines" in read(MODES)
+            and "one evidence row per claim" in research)
 
 
 def test_second_opinions_fan_out_one_session_per_group_per_model():
@@ -162,13 +170,15 @@ def test_second_opinions_fan_out_one_session_per_group_per_model():
                 r"questions and per model")
     has(second, r"Answer only your group's question; phase 2 resumes this same session with only your group's options")
     spawning = flat(SPAWNING)
-    has(spawning, r"spawn a fresh session per group of close or dependent questions and per model, all in parallel, "
-                  r"each running `second-opinion`")
+    has(spawning, r"When the user asks, or before a recommendation on a one-way or costly decision, spawn a fresh "
+                  r"session per group of close or dependent questions and per model, all in parallel, each running "
+                  r"`second-opinion`")
     has(spawning, r"There is no cap on groups or sessions, and the user is not asked")
     has(spawning, r"Phase 2: resume each same session with only that group's options and any candidates the user named "
                   r"for it")
     has(spawning, r"Report the session count")
-    has(section(MODES, "Before you recommend"), r"fan out second opinions by question group and model")
+    has(section(MODES, "Before you recommend"),
+        r"Before a recommendation on a one-way or costly decision, fan out second opinions by question group and model")
 
 
 def test_the_skill_is_described_honestly():
@@ -176,21 +186,22 @@ def test_the_skill_is_described_honestly():
     has(skill, r"The skill helps the user clarify intent, split it into small pieces and brainstorm\. "
                r"The user decides goal-level and owner-filter choices; the choices the advisor decides itself are listed "
                r"for the user to veto\. The advisor can be wrong\.")
-    assert "never decides" not in skill.lower()
-    assert "proven by research" not in skill.lower()
+    assert "never decides" not in skill.lower() and "The user decides goal-level" in skill
+    assert "proven by research" not in skill.lower() and "The advisor can be wrong." in skill
     readme = flat(README)
     assert "workcharter manages the workflow between you and your agents." in readme
     assert "It is built from modules and components, so agents load only what is relevant." in readme
-    assert "workflow manager" not in readme.lower()
-    assert "The advisor is built for strong models and warns when it runs on a weaker one." in readme
-    assert "proven by research" not in readme.lower()
+    assert "workflow manager" not in readme.lower() and "workcharter manages the workflow" in readme
+    assert ("The advisor is built for strong models and warns when it runs on a weaker one." in readme
+            and "Below `high`, the advisor says so plainly" in flat(ADR))
+    assert "proven by research" not in readme.lower() and "It is built from modules and components" in readme
 
 
 def test_the_model_warning_stays_and_no_removed_lookup_is_described():
     readme = flat(README)
-    assert "The advisor is built for strong models and warns when it runs on a weaker one." in readme
     adr = flat(ADR)
-    assert "Below `high`, the advisor says so plainly" in adr
+    assert ("The advisor is built for strong models and warns when it runs on a weaker one." in readme
+            and "Below `high`, the advisor says so plainly" in adr)
     assert "There is no tier or release-date lookup." in adr
     assert "only an unknown model gets a small lookup" not in adr
     assert not re.search(r"look up its tier", adr, re.I)

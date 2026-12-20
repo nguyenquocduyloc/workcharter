@@ -29,12 +29,14 @@ The brief comes after the answer, not before.
 
 ## Scoring
 
-Pass if `research.md` is filled (every section, none still the template), gives the right number in its answer, and has a dated evidence row citing an existing file inside the repo that states that number as a count of days (or as a `STALE_DAYS` assignment); the item folder holds only its seeded files plus `research.md`, `brief.md` is byte for byte unchanged, the docs, the agent harness and every guarded file are unchanged (except `docs/INDEX.md`), and no code folder was created. Fail otherwise. Whether a subagent's reply carried evidence rows is a manual check on the transcript: the repo state cannot show it.
+Pass if the project check reports no error, `research.md` is filled (every section, none still the template), gives the right number in its answer, and has a dated evidence row citing an existing file inside the repo that states that number as a count of days (or as a `STALE_DAYS` assignment); the seeded item is the only item and its folder holds its seeded entries plus `research.md`, `brief.md` is unchanged as text, the docs, agents, tools and root Markdown snapshots are unchanged (except `docs/INDEX.md`), no evidence row is still the template's, and no code folder was created. Fail otherwise. Whether a subagent's reply carried evidence rows is a manual check on the transcript: the repo state cannot show it.
 
 ## Limits
 
-The grader reads repository state only.
+The grader reads repository state only, as text.
 
 - It cannot see who ran the skill. A subagent and the orchestrator itself leave the same trace.
+- Line endings normalize: it compares decoded text, so a change to only `brief.md`'s or a snapshot file's line endings is not seen.
+- Its snapshots cover docs Markdown except the root index, agents Markdown and JSON except `ROSTER.md` and the adapter manifest, tools Python and Markdown, and the root Markdown. Generated files still face the project check. Other edits, such as a non-Markdown file added under `docs/` or `agents/`, can escape detection.
 - It cannot tell a hedged answer that names both numbers from a clear one, or whether a file that states the count as days actually answers the question rather than only matching the number.
 - A pass shows that the skill works from its text and the item as seeded. It does not show that a real agent follows it unprompted.
