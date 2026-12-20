@@ -1937,8 +1937,11 @@ class BriefTemplateTests(unittest.TestCase):
         text = self.read("reviewer-brief.md")
         self.assertEqual(len(self.TIER2.findall(text)), 1, "one marked Tier 2 block")
         block = self.TIER2.search(text).group(0)
-        self.assertIn("different vendor is optional", block.lower())
-        self.assertIn("strongest review model", block.lower())
+        self.assertIn(
+            "Apply the reviewer-strength rules in `agents/skills/orchestrate-work/references/review-tiers.md` "
+            "for <builder provider>/<builder model>. Record any reduced assurance and user choice as those rules require.",
+            block,
+        )
         self.assertIn("agents/skills/review-security/SKILL.md", block)
         tier1 = self.TIER2.sub("", text)  # what the orchestrator hands a Tier 1 reviewer
         self.assertNotIn("TIER 2", tier1)
