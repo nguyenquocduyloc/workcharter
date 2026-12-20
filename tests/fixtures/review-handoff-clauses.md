@@ -47,12 +47,12 @@ A Tier 2 review needs an independent reviewer in a fresh session (a new session 
 
 ## template/agents/skills/orchestrate-work/references/review-tiers.md
 
-Raise to Tier 2 at any size for a change to authority-bearing rule text (does it change who may act, merge, approve, or use credentials?), a grader or evaluator (can it change how a result is scored or accepted?), or security code (can it change how a security control enforces its boundary?). Use sensitive-path patterns where paths identify these files. Otherwise raise from the diff. Never lower the computed tier.
+Raise to Tier 2 at any size for a change to authority-bearing rule text (does it change who may act, merge, approve, or use credentials?), a grader or evaluator (can it change how a result is scored or accepted?), or security code (can it change how a security control enforces its boundary?). Use sensitive-path patterns where paths identify these files. Otherwise raise from the diff. The reviewer or orchestrator may also raise the tier for other risks. Never lower the computed tier.
 The owner declares a strict-reviewer class in the project's model mapping. Tier 2 uses that class. If the project has no declared class, use its best available model and record reduced assurance.
 At Tier 2, prefer an eligible different model at least as strong as the builder's. If none is available, use the builder's model if eligible. Whenever the review uses the builder's model, use its highest available effort plus the cold reader and record reduced assurance.
 Before merging a reduced-assurance Tier 2 review of an authority-rule change, obtain the owner's confirmation.
 If the user chooses a reviewer below the tier's strength requirement, use that choice only with recorded acceptance. The review record and pull request text both name the model as the user's choice and carry a one-line dated English paraphrase of the user's acceptance. Keep the verbatim words private. Without recorded acceptance, apply the default strength rule. A below-strength choice at Tier 2 is reduced assurance.
-Follow `agents/skills/case-breakdown/references/method-cold-reader.md` before the first review, even for code-only changes. Reuse that comparison on fixes.
+For a same-model Tier 2 review, follow `agents/skills/case-breakdown/references/method-cold-reader.md` before the first review, even for code-only changes. Reuse that comparison on fixes.
 Record reduced assurance and its reason in both the review record and pull request text.
 Apply this under both merge policies, including a user-chosen reviewer or a grant run. Choosing a reviewer does not confirm the merge.
 | 0 | At most 50 changed lines, every changed file Markdown, no sensitive path, no deleted file | Builder self-check and CI | The builder |
@@ -111,13 +111,13 @@ When the diff contradicts a `none`, or a named doc or changelog line is missing 
 
 ## AGENTS.md
 
-Raise to Tier 2 at any size for a change to authority-bearing rule text (does it change who may act, merge, approve, or use credentials?), a grader or evaluator (can it change how a result is scored or accepted?), or security code (can it change how a security control enforces its boundary?). Use sensitive-path patterns where paths identify these files. Otherwise raise from the diff. Never lower the computed tier.
+Raise to Tier 2 at any size for a change to authority-bearing rule text (does it change who may act, merge, approve, or use credentials?), a grader or evaluator (can it change how a result is scored or accepted?), or security code (can it change how a security control enforces its boundary?). Use sensitive-path patterns where paths identify these files. Otherwise raise from the diff. The reviewer or orchestrator may also raise the tier for other risks. Never lower the computed tier.
 using a model at least as strong as the builder's. Tier 0 is everything else
 Follow ADR 0054 for model selection, recorded user choices and owner confirmation.
 
 ## docs/decisions/0054-merge-gate-and-governance.md
 
-Raise to Tier 2 at any size for a change to authority-bearing rule text (does it change who may act, merge, approve, or use credentials?), a grader or evaluator (can it change how a result is scored or accepted?), or security code (can it change how a security control enforces its boundary?). Use sensitive-path patterns where paths identify these files. Otherwise raise from the diff. Never lower the computed tier.
+Raise to Tier 2 at any size for a change to authority-bearing rule text (does it change who may act, merge, approve, or use credentials?), a grader or evaluator (can it change how a result is scored or accepted?), or security code (can it change how a security control enforces its boundary?). Use sensitive-path patterns where paths identify these files. Otherwise raise from the diff. The reviewer or orchestrator may also raise the tier for other risks. Never lower the computed tier.
 The owner declares a strict-reviewer class in the project's model mapping. Tier 2 uses that class. If the project has no declared class, use its best available model and record reduced assurance.
 At Tier 2, prefer an eligible different model at least as strong as the builder's. If none is available, use the builder's model if eligible. Whenever the review uses the builder's model, use its highest available effort plus the cold reader and record reduced assurance.
 Before merging a reduced-assurance Tier 2 review of an authority-rule change, obtain the owner's confirmation.
