@@ -3757,7 +3757,10 @@ TIERS_GATE_START = (
     "or has the invoker's consent that the dispatching session states in your brief, for one pull request (bound by "
     "its number, or by a `grant-authority` plan line once the run opens it) and one pass-status write (see \"The status\"); otherwise"
 )
-TIERS_GATE_STATUS = "or with the narrow consent in the first bullet below. Its description"
+TIERS_GATE_STATUS = (
+    "under policy `agent`, or under `owner` only with the owner's own grant for that write, "
+    "or with the narrow consent in the first bullet below."
+)
 ESCALATION_GATE_EXCEPTION = (
     "The one narrow exception is for the `owner` policy's `agent-review` status: the invoker's consent, given by confirming in `grant-authority` the block whose plan includes the merge, for one "
     "pass-status write on one pull request (bound by its number, or by a `grant-authority` plan line once this run opens it), stated by "
