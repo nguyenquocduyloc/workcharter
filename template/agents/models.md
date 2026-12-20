@@ -17,12 +17,12 @@ The Model column describes the capability required for each unassigned slot. Eff
 | orchestrator (dispatch) | A model following a confirmed plan under permitted dispatch operations only, at least medium | medium | A subagent or separate session of your agent tool |
 | builder | A capable coding model, at least medium | high | A subagent or separate session of your agent tool |
 | reviewer | See Reviewer strength | See Reviewer strength | A fresh reviewer session |
-| strict-reviewer | Undeclared | See Reviewer strength for the effort required when using the builder's model at Tier 2 | Class for Tier 1 and Tier 2 reviewer selection |
+| strict-reviewer | Undeclared | See Reviewer strength for the effort required when using the builder's model at Tier 2 | Use for Tier 2 reviews |
 
 ## Reviewer strength
 
 Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor. Tier 1 and Tier 2 reviewers use a fresh session (a new session with no memory of the build).
 
-The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class. For Tier 1 and Tier 2 model selection, including the no-class fallback, same-model conditions and recorded user choices, see `orchestrate-work/references/review-tiers.md` on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation.
+The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class. For reviewer strength and recorded user choices at both tiers, including the Tier 2 no-class fallback and same-model conditions, see `orchestrate-work/references/review-tiers.md` on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation.
 
 In the committed table, set the strict-reviewer row to the models the owner declares. Leave the row undeclared until the owner makes that choice.

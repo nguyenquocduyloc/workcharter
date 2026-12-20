@@ -152,14 +152,14 @@ If the user chooses a reviewer who would not meet the tier's default model requi
 
 ## template/agents/models.md
 
-| strict-reviewer | Undeclared | See Reviewer strength for the effort required when using the builder's model at Tier 2 | Class for Tier 1 and Tier 2 reviewer selection |
+| strict-reviewer | Undeclared | See Reviewer strength for the effort required when using the builder's model at Tier 2 | Use for Tier 2 reviews |
 The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class.
 Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor.
-For Tier 1 and Tier 2 model selection, including the no-class fallback, same-model conditions and recorded user choices, see `orchestrate-work/references/review-tiers.md` on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation.
+For reviewer strength and recorded user choices at both tiers, including the Tier 2 no-class fallback and same-model conditions, see `orchestrate-work/references/review-tiers.md` on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation.
 
 ## template/agents/skills/advisor-partner/references/models.md
 
-For Tier 1 and Tier 2 model selection, including the no-class fallback, same-model conditions and recorded user choices, see `orchestrate-work/references/review-tiers.md` on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation. If neither source is available, stop and ask for the trusted reference before selecting a reviewer.
+For reviewer strength and recorded user choices at both tiers, including the Tier 2 no-class fallback and same-model conditions, see `orchestrate-work/references/review-tiers.md` on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation. If neither source is available, stop and ask for the trusted reference before selecting a reviewer.
 The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class.
 Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor.
 Read the strict-reviewer class only from the committed `agents/models.md`.
