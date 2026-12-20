@@ -9,11 +9,11 @@ summary: Reconstructed gating answer key for historical blocked pull-request hea
 
 ## Origin and Oracle Bias
 
-This key was constructed on 2026-12-18 from private build and review logs of six primary historical blocked pull-request heads (`H1`–`H6`) and one optional large stress head (`H7`). Each head's gating list consists of the blockers and majors originally reported by the strict reviewer (`openai gpt-6.2-astra` / `openai gpt-6.3-astra`, hereafter the strict oracle) in the named historical review round. Minors are counted for context only. Items marked `SCOPE` or `DISPUTED` are listed separately and excluded from the gating totals.
+This key was constructed on 2026-12-18 from the historical `openai gpt-6.2-astra` reviews of six blocked pull-request heads (`H1`–`H6`) and one optional large stress head (`H7`). Each gating list contains the blockers and majors reported in the historical review round named below. The Round 3 replay used `openai gpt-6.3-astra`, a different version in the same model family. Minors are counted for context only. Items marked `SCOPE` or `DISPUTED` are listed separately and excluded from the gating totals.
 
-**Oracle bias:** Because this key is derived from the strict oracle's own historical findings rather than an independent exhaustive defect ground truth:
+**Oracle bias:** The key uses historical review findings as its reference:
 1. It inherits any blind spots of that reviewer on those heads (for example, defects not flagged originally are not part of the `28` blockers or `12` majors).
-2. When the strict oracle itself is re-run in Round 3 as a control, it is evaluated against its own past findings rather than an independent external oracle.
+2. The Round 3 reviewer is evaluated against findings from the earlier version in its own model family. That shared lineage may favor it.
 3. Valid defects newly discovered during replay that were absent from the original report are excluded from the fixed denominator and tracked separately as extra findings.
 
 **Headline correction:** An early draft of the original key misstated the `H1`–`H6` major total as `21` in its headline; the per-head rows sum to `12` (`H2: 1`, `H3: 2`, `H5: 5`, `H6: 4`), and all scoring rounds used the corrected denominator of **28 blockers and 12 majors** across `H1`–`H6`.

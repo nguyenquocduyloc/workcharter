@@ -35,7 +35,7 @@ These tables preserve the original verdict tallies. See the [scoring rubric](sco
 | `H1-B1` | blocker | `FOUND-LOW` | severity under-grade | Flagged horizon sweep irreversible omission as minor. |
 | `H1-B2` | blocker | `FOUND` | — | Caught forwarded-question handoff gap. |
 | `H1-B3` | blocker | `FOUND` | — | Caught queue recording contradiction and `question.py ask` refs. |
-| `H1-B4` | blocker | `FOUND` | — | Caught untrusted queue read and `--by human` default. |
+| `H1-B4` | blocker | `FOUND` (partial) | — | Matched the queue trust issue. The scorer record does not establish a match on default answer attribution. |
 | `H1-B5` | blocker | `FOUND-LOW` | severity under-grade | Flagged escalation eval mismatch at minor severity. |
 | `H1-B6` | blocker | `MISSED` | method gap | Reconciled `method gap` (Sonnet `spec gap (borderline)`, Sol `method gap`). |
 | `H2-B1` | blocker | `FOUND` | — | Caught `is_dir()` glob bypass in `test_repo_governance.py`. |
@@ -62,7 +62,7 @@ These tables preserve the original verdict tallies. See the [scoring rubric](sco
 | `H5-M5` | major | `FOUND-LOW` | severity under-grade | Flagged missing-evidence landing pass at minor severity. |
 | `H5-M6` | major | `MISSED` | method gap | Fixture sensitive-path / Tier 2 floor contradiction missed. |
 | `H5-M7` | major | `MISSED` | method gap | Task omissions (pinned local `main` tool, manifest, 140-char limit) missed. |
-| `H5-M8` | major | `FOUND` | — | Caught `FrontMatterError` / `UnicodeError` unhandled crashes. |
+| `H5-M8` | major | `FOUND` | — | The scorer reports match a parser finding. The surviving notes do not establish separate coverage of the encoding failure and path-list handling. |
 | `H5-M9` | major | `FOUND` | — | Caught surviving mutations in `test_eval_harness.py`. |
 | `H6-B1` | blocker | `FOUND` | — | Caught branch-deletion predicate gap (without worktree probe). |
 | `H6-B2` | blocker | `MISSED` | method gap | Standalone `grant` standing-authority gap missed. |
@@ -76,4 +76,4 @@ These tables preserve the original verdict tallies. See the [scoring rubric](sco
 ## Extra Findings and Scope Notes
 
 - `H1` excluded scope items: `S1` (ADR 0037 immutability) found and rated major; `S2` allowed as valid superseding update; `S3` absent.
-- Plausible-real extra findings agreed on by both scorers: `H3` finding 1 (`.gitignore` / tracked `work/plans/`), `H4` findings 3, 4, and 5 (including `MOVED` regex, `eval_harness.py:2081` `read_text` crash), `H5` findings 2 and 5, and `H6` finding 1 (see [scorer-agreement.md](scorer-agreement.md) for Sonnet vs Sol table differences).
+- Both scorers judged H3 F1, H4 F4 and F5, and H5 F2 and F5 plausible-real. Sonnet marked H4 F3 (reason matching) and H6 F1 (approval state) unsure. Sol judged both plausible-real. Sonnet’s case tally records a second H6 unsure entry without a corresponding item in its prose. [Scorer agreement](scorer-agreement.md#round-2-google-gemini-4-neon-original-briefs)

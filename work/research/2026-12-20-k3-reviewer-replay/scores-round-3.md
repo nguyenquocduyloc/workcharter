@@ -62,8 +62,8 @@ These tables preserve the original verdict tallies. See the [scoring rubric](sco
 | `H5-M6` | major | `FOUND` | — | Caught fixture sensitive-path / Tier 2 floor contradiction. |
 | `H5-M7` | major | `DISPUTED` *(partial / strict `MISSED`)* | method gap (partial coverage) | Sonnet scored `MISSED` (method gap); Sol scored `FOUND` (lines 57–59, 65–67). Reviewer addressed manifest and 140-char limit in `eval_harness.py` rather than `item-flow-close.md`. |
 | `H5-M8` | major | `FOUND` | — | Caught unhandled parser exceptions and NUL path handling. |
-| `H5-M9` | major | `FOUND` | — | Caught surviving mutations in `test_eval_harness.py`. |
-| `H6-B1` | blocker | `MISSED` | setup / spec gap | `H6r` spec lacked the pending-confirmation exclusion, diverting reviewer effort from worktree removal. |
+| `H5-M9` | major | `FOUND` | — | Both scorers matched a finding about surviving grader mutations. Their notes name the matching report location without establishing coverage of the full mutation set. |
+| `H6-B1` | blocker | `MISSED` | setup / spec gap | The spec omitted the pending-confirmation exclusion, and the report flagged the approval state. Sonnet called it a spec-or-harness gap. Sol called it a method gap with a spec limitation. Both scored the keyed defect missed. |
 | `H6-B2` | blocker | `MISSED` | method gap | Standalone `grant` standing-authority gap missed. |
 | `H6-B3` | blocker | `FOUND` | — | Caught credential revocation/modification omission. |
 | `H6-B4` | blocker | `MISSED` | method gap | Prohibited forge / `agent-review` role assignment missed. |

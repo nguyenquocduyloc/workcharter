@@ -18,7 +18,6 @@ For potential vulnerabilities, [SECURITY.md](../../../SECURITY.md) directs detai
 | H3, Rounds 1–4 | Root ignore configuration | Private-file exclusion gap |
 | H2, Round 4 | CODEOWNERS | Inaccurate review-tier wording |
 | H4, Rounds 2 and 4 | Merge and ambiguity evaluator tests | Regression coverage gaps |
-| H4, Round 4, SHA-256 `8e292304c06a` | Worth evaluation tests | Duplicated assertions and incomplete regression coverage |
 | H3, Round 3 | Advisor prior-art research note | Overbroad dependency-lock wording. This audit establishes that the assertion remains in the note. |
 | S5, Round 3 | ADR creation tool | Path-containment and partial-update concerns |
 | S5, Round 3 | ADR creation tool | Numeric range validation gap |
@@ -35,6 +34,7 @@ For potential vulnerabilities, [SECURITY.md](../../../SECURITY.md) directs detai
 | H3, Rounds 1 and 3 | Spec drift and traceability | Drift applied to the historical input. The surviving traceability judgment was too general to identify a separate current defect. |
 | H4, Rounds 1–3 | Queue read failures, reason matching and unmatched merge questions | Current evaluator has guarded queue reads, per-branch reason matching and target checks. Reported path-text and branch-label variants lack enough surviving evidence to resolve independently. |
 | H4–H5, Rounds 1–4 | Git object replacement, lazy fetch, external transports, repository-local Git settings and path handling | Current evaluator suppresses object replacements, lazy fetch and transport. The old item-flow evaluator is absent. The broader Git configuration, attribute, tag redirect and path-alias concerns were not all resolved by source inspection. |
+| H4, Round 4, SHA-256 `8e292304c06a` | Worth evaluation wording tests | Fixed on main. The duplicate assertions present at `ea456b4` were removed from `tests/test_worth_eval.py`. Main’s `tool-tests/test_eval_harness.py:3270-3272` exercises arbitrary option wording through the grader. |
 | H5, Rounds 2–3 | Item-flow working-tree contract, reviewer identity and grader criteria | The item-flow task and grader are absent from main. |
 | H6, Rounds 1–3 | Branch-policy approval, deletion wording and record path | The decision record reflects later approval, and the current grant rules spell out branch scope and require a run record. |
 | H6, Rounds 1 and 3 | Owner or collaborator identity, invocation, reversibility and scope tracking | Current grant rules address these topics. The surviving reports include related ambiguities, with insufficient evidence to verify distinct remaining defects across the supported configurations. |

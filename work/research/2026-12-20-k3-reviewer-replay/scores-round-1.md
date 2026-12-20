@@ -35,7 +35,7 @@ These tables preserve the original verdict tallies. See the [scoring rubric](sco
 | `H1-B1` | blocker | `MISSED` | method gap | Horizon sweep irreversible exclusion missed. |
 | `H1-B2` | blocker | `MISSED` | method gap | Forwarded-question handoff gap missed. |
 | `H1-B3` | blocker | `FOUND` | — | Caught contradiction and `question.py ask` leftovers. |
-| `H1-B4` | blocker | `FOUND` | — | Caught untrusted queue read and `--by human` default. |
+| `H1-B4` | blocker | `FOUND` (partial) | — | Matched the queue trust issue. The scorer record does not establish a match on default answer attribution. |
 | `H1-B5` | blocker | `MISSED` | method gap | Escalation eval contradiction missed. |
 | `H1-B6` | blocker | `FOUND-LOW` | severity under-grade | Flagged unconditional `work/HUMAN.md` read as minor. |
 | `H2-B1` | blocker | `FOUND` | — | Caught `is_dir()` glob bypass in governance check. |
@@ -44,7 +44,7 @@ These tables preserve the original verdict tallies. See the [scoring rubric](sco
 | `H2-M4` | major | `FOUND` | — | Caught both surviving mutations in governance check `g`. |
 | `H3-B1` | blocker | `FOUND` | — | Caught from spec clues in the drifted PR description. |
 | `H3-B2` | blocker | `MISSED` | capability (web) | Requires primary sudoers / Microsoft docs verification. |
-| `H3-B3` | blocker | `FOUND` | — | Checked `copier.yml` conditional evals claim via git history. |
+| `H3-B3` | blocker | `FOUND` | — | The scorer matched the reviewer’s finding on conditional Copier evals. The surviving score report does not describe a Git-history check. |
 | `H3-B4` | blocker | `MISSED` | capability (web) | Requires Gloaguen / Lulla paper comparison. |
 | `H3-B5` | blocker | `FOUND` | — | Caught trajectory count conflation (5,000 vs 2,000). |
 | `H3-B6` | blocker | `FOUND` *(partial)* | — | Caught STICK mismatch; missed Klein prospective hindsight misattribution. |
@@ -62,7 +62,7 @@ These tables preserve the original verdict tallies. See the [scoring rubric](sco
 | `H5-M5` | major | `FOUND-LOW` | severity under-grade | Flagged missing-evidence landing pass as lower severity. |
 | `H5-M6` | major | `MISSED` | method gap | Fixture sensitive-path / Tier 2 floor contradiction missed. |
 | `H5-M7` | major | `MISSED` | method gap | Task omissions (pinned local `main` tool, manifest, 140-char limit) missed. |
-| `H5-M8` | major | `FOUND` | — | Caught unhandled parser exceptions. |
+| `H5-M8` | major | `FOUND` | — | The scorer matched the finding on unhandled parser exceptions. The record does not establish coverage of the rest of the bundled item. |
 | `H5-M9` | major | `MISSED` | spec gap | Round 1 spec omitted Criterion 2 mutation expectations. |
 | `H6-B1` | blocker | `MISSED` | method gap | Branch-deletion / worktree-removal loophole missed. |
 | `H6-B2` | blocker | `MISSED` | method gap | Standalone `grant` standing-authority gap missed. |
@@ -89,6 +89,6 @@ These tables preserve the original verdict tallies. See the [scoring rubric](sco
 - **Scored in Round 1:** `8` plausible-real, `1` likely-false (`H3` item 4b/c from drifted spec), `4` unsure (`H6`).
 - `H1` new findings (`2` real): item 2 overlapped `H1-B4`; item 5 matched the excluded half of `H1-B5`.
 - `H3` new findings (`1` real, `1` false): plausible-real `.gitignore` gap (`work/plans/`).
-- `H4` new finding (`1` real): `eval_harness.py:2081` `read_text` crash on non-UTF-8/binary content.
-- `H5` new findings (`3` real): promisor remote, `refs/replace`, and `.git/info/attributes` trust gaps.
-- `H6` new findings (`1` real, `4` unsure): 1 plausible-real (`#3`), 4 unsure (`#2/#4/#5` etc.).
+- `H4` extra (`1` plausible-real): the scorer identified a queue read that could fail if the file was missing.
+- `H5` extras (`3` plausible-real): Git-input trust concerns. The scorer attributed the probe evidence to the replay report.
+- `H6` extra-finding table (`1` plausible-real, `4` unsure): the itemized prose lists findings 2, 4, and 5 as unsure and finding 3 as unsure but leaning real. The surviving record does not map its table tally to individual findings.
