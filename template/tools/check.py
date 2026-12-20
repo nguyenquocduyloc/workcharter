@@ -604,7 +604,7 @@ def _check_record(item, fm: dict, status: str, roles: set[str], r: str, rep: Rep
             rep.error("item-record", r, f"{key} '{value}' is not a role")
     for key, value in (("built_agent", built_agent), ("reviewed_agent", reviewed_agent)):
         if value and not AGENT_RE.fullmatch(value):
-            rep.error("item-record", r, f"{key} '{value}' must look like <vendor>/<model>")
+            rep.error("item-record", r, f"{key} '{value}' must look like <provider>/<model>")
     for key in SESSION_ALIAS_FIELDS:
         if key in fm and not valid_session_alias(fm[key]):
             rep.error("item-record", r, f"{key} {SESSION_ALIAS_FORMAT}")

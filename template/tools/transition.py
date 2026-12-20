@@ -3,7 +3,7 @@
 
 Usage:
   python3 tools/transition.py <item-id-or-unique-fragment> <status> --by ROLE --next "what the next role should do"
-        [--owner ROLE] [--evidence "command or link"]... [--agent VENDOR/MODEL] [--session ALIAS] [--tier 0|1|2]
+        [--owner ROLE] [--evidence "command or link"]... [--agent PROVIDER/MODEL] [--session ALIAS] [--tier 0|1|2]
   python3 tools/transition.py <item-id-or-unique-fragment> --next "..." [--owner ROLE] [--evidence "..."]
         (no status: change only the next step, owner or evidence; the status stays as it is)
 
@@ -18,7 +18,7 @@ Rules (see agents/protocols/lifecycle.md):
   * done (only from review) needs --tier 0, 1 or 2 and records reviewed_by (from --by), reviewed_agent
     (from --agent, optional), reviewed_session (from --session, optional) and review_tier
   * tier 1 and 2: --by must differ from built_by, and when both built_session and reviewed_session are recorded
-    they must differ (the same <vendor>/<model> in a fresh session is allowed); a full item needs review.md.
+    they must differ (the same <provider>/<model> in a fresh session is allowed); a full item needs review.md.
     Tier 0 is the builder's self-check: none of these rules applies
   * done is refused when the brief's Security review section says required and security-review.md is missing
   * the next owner defaults to the role in DEFAULT_OWNER; override with --owner
@@ -122,7 +122,7 @@ def _check_flags(target: str | None, agent: str | None, tier: int | None, sessio
     if agent is not None:
         if not AGENT_RE.fullmatch(agent):
             raise ValueError(
-                f"--agent '{agent}' must look like <vendor>/<model>, with no spaces, for example anthropic/claude-opus-4.5"
+                f"--agent '{agent}' must look like <provider>/<model>, with no spaces"
             )
         if target not in AGENT_STATUSES:
             raise ValueError(
@@ -264,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--owner")
     ap.add_argument("--by", dest="by_role", help="role performing a status change (required; recorded as built_by or reviewed_by)")
     ap.add_argument("--evidence", action="append", default=[])
-    ap.add_argument("--agent", help="the agent making this move, as <vendor>/<model>: recorded as built_agent or reviewed_agent")
+    ap.add_argument("--agent", help="the agent making this move, as <provider>/<model>: recorded as built_agent or reviewed_agent")
     ap.add_argument("--session", metavar="ALIAS", help="optional public session alias recorded as built_session or reviewed_session")
     ap.add_argument("--tier", type=int, help="review tier of the change (0, 1 or 2); required for done")
     args = ap.parse_args(argv)

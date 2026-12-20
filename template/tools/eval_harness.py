@@ -59,7 +59,7 @@ KNOWN_TASKS = {
 }
 _REVIEW_SKILL = "agents/skills/review-work/SKILL.md"
 _SECURITY_SKILL = "agents/skills/review-security/SKILL.md"
-# Who built and who reviewed the seeded items. Different vendors, so the record shows two agents.
+# Model ids for the builder and reviewer in seeded items.
 _BUILD_AGENT = "example-vendor/builder-model"
 _REVIEW_AGENT = "other-vendor/reviewer-model"
 # The tier the prompt gives the reviewer: the orchestrator computed it from the diff, and the reviewer never records a lower one.

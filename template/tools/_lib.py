@@ -66,7 +66,7 @@ MEMORY_TYPES = ("project", "decision", "reference", "feedback")
 MEMORY_DIR = "memory"
 MEMORY_INDEX = "MEMORY.md"
 FACT_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-# What `--agent` records: "<vendor>/<model>", no spaces.
+# What `--agent` records: "<provider>/<model>", no spaces.
 AGENT_RE = re.compile(r"[^\s/]+/\S+")  # use fullmatch: `$` would let a trailing newline through
 # What `--session` records: an optional public random alias.
 SESSION_ALIAS_RE = re.compile(r"alias-[0-9a-f]{32}")
