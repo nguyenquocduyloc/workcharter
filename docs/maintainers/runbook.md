@@ -162,6 +162,8 @@ files and lists, so they agree. The local tier tool treats any binary file as Ti
 
 Apply the content-risk raise from root rule 4 to the pinned diff. Read the review record and PR text for reduced assurance and recorded user choices. Before merging changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance, obtain the owner's confirmation for the exact reviewed head. Read the owner's confirmation in your own session or in a record the owner wrote. Record a one-line dated English paraphrase in the pull request text naming the reviewed head. Keep the verbatim words private. Ask the owner and stop before invoking the guard until it is recorded.
 
+With one scored review per head per round across six Tier 2 heads, the weaker single reviewer re-found 7–12 of 28 known blockers in full, well under half, while the strict reviewer re-found 21 of 28 in full, about three quarters. [K3 reviewer replay](https://github.com/nguyenquocduyloc/workcharter/blob/a0cac37bac8cb6ae0a3b62e649b9b1771a978ddd/work/research/2026-12-20-k3-reviewer-replay.md)
+
 The orchestrator merges through the guard:
 ```
 gh api --paginate repos/nguyenquocduyloc/workcharter/pulls/<N>/files --jq '.[].filename' | sort > /tmp/reviewed-files.txt
