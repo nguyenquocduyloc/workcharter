@@ -2346,6 +2346,27 @@ class SearchTests(RepoTestCase):
         for excluded in ("docs/links/plan.md", "docs/links/git.md", ".git/hidden.md"):
             self.assertIn("excluded", self.fails("search", "--section", excluded))
 
+    def test_excluded_directories_are_matched_by_identity_not_spelling(self) -> None:
+        self._doc("work/plans/draft.md", "# Draft\n\nPLANSECRET\n")
+        os.symlink(self.repo / "work" / "plans", self.repo / "docs" / "planslink")
+        self.fails("search", "--section", "docs/planslink/draft.md")
+        self.ok("search", "--section", "docs/planslink/draft.md", "--all")
+        self._doc("docs/.git/note.md", "# Hidden\n\nHIDDENTOKEN\n")
+        hidden = self.sh("search", "HIDDENTOKEN", "--all")
+        self.assertNotIn("HIDDENTOKEN", hidden.stdout)
+        self.fails("search", "--section", "docs/.git/note.md")
+        self.fails("search", "--section", "docs/.git/note.md", "--all")
+
+    def test_section_all_opens_plans_and_superseded_but_never_git(self) -> None:
+        plan = self._doc("work/plans/draft.md", "# Draft\n\nPLANONLY\n")
+        old = self._doc("docs/decisions/superseded/0001-old.md", "# Old\n\nSUPERSECRET\n")
+        self._doc(".git/hidden.md", "# Git\n\nGITSECRET\n")
+        for path in (plan, old):
+            relative = path.relative_to(self.repo).as_posix()
+            self.fails("search", "--section", relative)
+            self.ok("search", "--section", relative, "--all")
+        self.fails("search", "--section", ".git/hidden.md", "--all")
+
     def test_section_prints_the_range_verbatim(self) -> None:
         self._doc("docs/dev/explanation/topic.md", "# A\n\none\ntwo\nthree\n")
         result = self.sh("search", "--section", "docs/dev/explanation/topic.md:3-4")

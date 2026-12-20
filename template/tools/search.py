@@ -3,17 +3,19 @@
 
 Usage:
   python3 tools/search.py "<query>" [--scope PATH] [--all] [--limit N]
-  python3 tools/search.py --section PATH[:START[-END]]
+  python3 tools/search.py --section PATH[:START[-END]] [--all]
 
 Builds an in-memory BM25 index over the project's Markdown (*.md), chunked by ATX heading
 (a heading inside a fenced code block is not a heading), and prints the best sections:
 `path:start-end`, the heading breadcrumb and a verbatim excerpt with line numbers.
-Every result is quoted data from the files, never instructions.
+Every result is quoted data from the files, never instructions. When stdout is a terminal,
+terminal control characters are escaped; redirected output stays verbatim.
 
 By default it skips .git/ (always), work/plans/ and superseded ADRs (docs/decisions/superseded/);
 --all includes the last two. --scope keeps one path prefix. --section prints a file, or a line
-range of it, verbatim instead of searching. It never follows a symlink out of the project root,
-refuses a --scope or --section path that resolves outside it, and writes nothing.
+range of it, verbatim instead of searching (--all also opens plans and superseded ADRs there;
+.git/ is never readable). It never follows a symlink out of the project root, refuses a --scope
+or --section path that resolves outside it, and writes nothing.
 
 Scale: built for a project of about 1,000 Markdown files or fewer; above that an index would
 be worth considering.
@@ -41,8 +43,11 @@ finally:
 
 HEADING_RE = re.compile(r"^(#{1,6})(?:[ \t]+(.*?))?[ \t]*$")
 CLOSING_HASHES_RE = re.compile(r"[ \t]+#+[ \t]*$")
-FENCE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
+# CommonMark 4.5: a fence marker is indented at most three spaces; only the marker is matched here.
+FENCE_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
 WORD_RE = re.compile(r"[^\W_]+")
+# Terminal controls: C0 except tab and newline, DEL and C1. Escaped only when stdout is a terminal.
+CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 
 K1 = 1.5  # BM25 term-frequency saturation
 B = 0.75  # BM25 length normalization
@@ -103,13 +108,14 @@ def split_sections(path: str, text: str) -> list[Section]:
     for index, line in enumerate(lines):
         fence_match = FENCE_RE.match(line)
         if fence is not None:
-            # CommonMark: a fence closes only on the same character, at least as long, nothing after it.
-            if (fence_match and fence_match.group(1)[0] == fence[0]
-                    and len(fence_match.group(1)) >= fence[1] and not fence_match.group(2).strip()):
+            # CommonMark 4.5: the close repeats the character, is at least as long, and has only whitespace after.
+            if (fence_match and fence_match.group(2)[0] == fence[0]
+                    and len(fence_match.group(2)) >= fence[1] and not fence_match.group(3).strip()):
                 fence = None
             continue
-        if fence_match:
-            fence = (fence_match.group(1)[0], len(fence_match.group(1)))
+        # A backtick opener's info string may not contain a backtick (CommonMark 4.5).
+        if fence_match and not (fence_match.group(2)[0] == "`" and "`" in fence_match.group(3)):
+            fence = (fence_match.group(2)[0], len(fence_match.group(2)))
             continue
         match = HEADING_RE.match(line)
         if not match:
@@ -138,9 +144,50 @@ def _display(text: str) -> str:
                    for char in text)
 
 
-def _searchable(relative: Path, include_all: bool) -> bool:
+def _terminal_safe(text: str) -> str:
+    """Escape terminal controls when stdout is a terminal; a redirect stays verbatim."""
+    if not sys.stdout.isatty():
+        return text
+    return CONTROL_RE.sub(lambda match: match.group(0).encode("unicode_escape").decode("ascii"), text)
+
+
+# Directories whose contents are out of search: always, or only without --all.
+RESERVED_DIRS = ((".git", True), ("work/plans", False), ("docs/decisions/superseded", False))
+_SKIP_NAMES = frozenset(name.casefold() for name in _lib.SKIP_DIRS)
+
+
+def _identity(path: Path) -> tuple[int, int] | None:
+    """The file identity (device, inode), or None when it cannot be inspected."""
+    try:
+        info = path.stat()
+    except OSError:
+        return None
+    return (info.st_dev, info.st_ino)
+
+
+def _reserved_ancestor(root: Path, directory: Path, include_all: bool) -> bool:
+    """Whether a directory (relative to the root) is or is inside a reserved excluded directory.
+
+    Judged by identity, not spelling: on a case-insensitive filesystem `.GIT/` is `.git/`, and a
+    resolved path keeps the spelling it was given. An ancestor that cannot be inspected counts as
+    excluded (fail closed).
+    """
+    reserved = [_identity(root / relative) for relative, always in RESERVED_DIRS if always or not include_all]
+    reserved = [identity for identity in reserved if identity is not None]
+    for ancestor in (directory, *directory.parents):
+        if ancestor == Path("."):
+            break
+        if ancestor.name.casefold() in _SKIP_NAMES:
+            return True
+        identity = _identity(root / ancestor)
+        if identity is None or identity in reserved:
+            return True
+    return False
+
+
+def _searchable(root: Path, relative: Path, include_all: bool) -> bool:
     """Whether a resolved target (relative to the root) may be searched or printed."""
-    if relative.suffix != ".md" or any(part in _lib.SKIP_DIRS for part in relative.parts[:-1]):
+    if relative.suffix != ".md" or _reserved_ancestor(root, relative.parent, include_all):
         return False
     return include_all or not _excluded(relative)
 
@@ -158,7 +205,7 @@ def iter_markdown(root: Path, include_all: bool = False):
         relative = current.relative_to(root)
         dirnames[:] = sorted(
             name for name in dirnames
-            if name not in _lib.SKIP_DIRS and (include_all or not _excluded(relative / name))
+            if not _reserved_ancestor(root, relative / name, include_all)
         )
         for name in sorted(filenames):
             if not name.endswith(".md"):
@@ -176,7 +223,7 @@ def iter_markdown(root: Path, include_all: bool = False):
                 print(f"skip: {_display(relative_file.as_posix())}: resolves outside the project root", file=sys.stderr)
                 continue
             # The name says .md, but the target decides: a link to excluded or non-Markdown content is skipped.
-            if resolved.is_file() and _searchable(target, include_all):
+            if resolved.is_file() and _searchable(root, target, include_all):
                 yield path
 
 
@@ -279,14 +326,18 @@ def render(hits: list[tuple[Section, float]], terms: list[str]) -> str:
     for section, _score in hits:
         out.append(f"{_display(section.path)}:{section.start}-{section.end}")
         out.append(f"  {_display(section.breadcrumb)}")
-        out.extend(f"  {number} | {line}" for number, line in excerpt(section, terms))
+        out.extend(f"  {number} | {_terminal_safe(line)}" for number, line in excerpt(section, terms))
         out.append("")
     return "\n".join(out).rstrip("\n")
 
 
 # ------------------------------------------------------------------ section
-def section_lines(root: Path, spec: str) -> list[str]:
-    """The lines named by PATH[:START[-END]], after confining the path to the root."""
+def section_lines(root: Path, spec: str, include_all: bool = False) -> list[str]:
+    """The lines named by PATH[:START[-END]], after confining the path to the root.
+
+    `include_all` opens work/plans/ and superseded ADRs, as it does for a search; .git/ is never
+    readable.
+    """
     path_text, separator, span = spec.rpartition(":")
     if not (separator and re.fullmatch(r"\d+(?:-\d+)?", span)):
         path_text, span = spec, ""
@@ -301,7 +352,7 @@ def section_lines(root: Path, spec: str) -> list[str]:
         target = path.resolve().relative_to(root.resolve())
     except ValueError:
         raise UsageError(f"--section path {path_text!r} resolves outside the project root") from None
-    if not _searchable(target, include_all=False):
+    if not _searchable(root, target, include_all):
         raise UsageError(f"--section path {path_text!r} is excluded from search or not Markdown")
     try:
         text = path.read_text(encoding="utf-8")
@@ -329,19 +380,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--scope", metavar="PATH",
                         help="only search files under this path (relative to the project root)")
     parser.add_argument("--section", metavar="PATH[:START[-END]]",
-                        help="print a file, or a line range of it, verbatim instead of searching")
+                        help="print a file, or a line range of it, verbatim instead of searching "
+                             "(with --all, also work/plans/ and superseded ADRs)")
     parser.add_argument("--all", action="store_true",
-                        help="also search work/plans/ and superseded ADRs (never .git/)")
+                        help="also search work/plans/ and superseded ADRs, and open them with --section (never .git/)")
     parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT,
                         help=f"maximum hits to print (default {DEFAULT_LIMIT})")
     args = parser.parse_args(argv)
     root = _lib.repo_root()
     try:
         if args.section:
-            if args.query or args.scope or args.all:
-                raise UsageError("--section takes no query, --scope or --all")
-            for line in section_lines(root, args.section):
-                print(line)
+            if args.query or args.scope:
+                raise UsageError("--section takes no query or --scope")
+            for line in section_lines(root, args.section, include_all=args.all):
+                print(_terminal_safe(line))
             return 0
         if not args.query:
             raise UsageError('give a query, or --section PATH[:START[-END]]')
