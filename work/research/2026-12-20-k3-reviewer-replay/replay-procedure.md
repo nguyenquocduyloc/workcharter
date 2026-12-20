@@ -22,8 +22,10 @@ For H3r in Round 4, restore history in a separate disposable clone and transfer 
 ```bash
 git clone --no-local --no-checkout "$source_repo" "$history_clone"
 git -C "$history_clone" checkout --detach "$head"
-git -C "$history_clone" for-each-ref --format='delete %(refname)' |
-  git -C "$history_clone" update-ref --stdin
+git -C "$history_clone" for-each-ref --format='%(refname)' > "$ref_list"
+while read -r ref; do
+  git -C "$history_clone" update-ref --no-deref -d "$ref"
+done < "$ref_list"
 git -C "$history_clone" reflog expire --expire=now --all
 git -C "$history_clone" gc --prune=now
 test "$(git -C "$history_clone" rev-parse HEAD)" = "$(git -C "$source_repo" rev-parse "$head")"
