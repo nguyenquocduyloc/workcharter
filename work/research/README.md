@@ -19,6 +19,10 @@ Working space for this repository's research notes: sourced comparisons, prior-a
 - Advisor plans stay in `work/plans/` (local, never committed).
 - Private material never enters this folder: no local paths, conversation or runner IDs, account/billing/quota details, private names, or verbatim owner remarks.
 
+## Notes
+
+- [K3 reviewer replay](2026-12-20-k3-reviewer-replay.md) records four rounds of blinded review on historical pull requests and planted faults.
+
 ## Promotion to durable docs
 
 `work/research/` holds point-in-time working research, not durable documentation. When a finding needs to outlive the discussion, promote the durable conclusion to `docs/design/`, or have a **new** ADR in `docs/decisions/` cite a commit permalink or a durable document (not a relative link to a note here, because accepted ADRs are immutable under [ADR 0031](../../docs/decisions/0031-decision-records.md) and a relative link would break when the note is retired). Only after that citation or promotion exists, delete the note here once fully superseded (or update it if other findings remain active).

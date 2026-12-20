@@ -123,10 +123,9 @@ What empirical and standards evidence supports redesigning a multi-agent reposit
 
 *Note:* `#123` is a single small (`N=1`) 355-line PR after `case-breakdown`, showing feasibility on a narrow slice rather than causal proof or recall parity on larger changes; comparative post-`case-breakdown` catch rates on larger PRs have not been systematically re-coded and remain open until replay.
 
-### 10. Replay results (placeholder)
+### 10. Replay results
 
-> [!NOTE]
-> **Placeholder — Replay results pending:** A blinded catch-rate replay comparing the redesigned single-reviewer, mechanical-gate pipeline against the current baseline on historical defective heads (including blocked heads from `#103`, `#105`, `#106`, `#112`) and seeded faults is planned prior to adopting the new gate. Verified metrics (unique confirmed blocker/major recall, false-positive rate, rounds to convergence, and elapsed time) will be recorded here once the replay runs; no replay results exist yet.
+The [K3 reviewer replay](2026-12-20-k3-reviewer-replay.md) records measured catch rates across four blinded rounds on six historical pull-request heads, with separate results for planted faults and the clean control.
 
 ## Evidence
 
