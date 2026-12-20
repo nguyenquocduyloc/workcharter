@@ -473,6 +473,28 @@ def test_governance_lists_agree(name):
 
 # --- the helpers themselves ----------------------------------------------------------------------
 
+def test_strict_reviewer_class_has_one_maintainer_home_and_does_not_ship():
+    model = "openai/gpt-6.3-astra"
+    maintainer_docs = sorted((ROOT / "docs/maintainers").rglob("*.md"))
+    declarations = [
+        doc.relative_to(ROOT).as_posix()
+        for doc in maintainer_docs
+        for paragraph in doc.read_text(encoding="utf-8").split("\n\n")
+        if "strict-reviewer class" in paragraph.casefold() and model in paragraph.casefold()
+    ]
+    assert declarations == [DECISIONS]
+    assert f"This repository's strict-reviewer class is `{model}`." in read(ROOT, DECISIONS)
+
+    model_name = model.split("/", 1)[1].encode()
+    template = ROOT / "template"
+    leaks = [
+        file.relative_to(ROOT).as_posix()
+        for file in sorted(template.rglob("*"))
+        if file.is_file() and model_name in file.read_bytes().lower()
+    ]
+    assert not leaks, f"Repository reviewer model appears under template/: {leaks}"
+
+
 def test_this_file_in_a_rule_counts_for_the_rules_file():
     assert RULES in names_in_rule("3. Edits need approval: `template/agents/`, this file, `CLAUDE.md`.")
     assert RULES not in names_in_rule("3. Edits need approval: `template/agents/`, `CLAUDE.md`.")

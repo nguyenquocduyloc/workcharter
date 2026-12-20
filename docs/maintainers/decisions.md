@@ -70,6 +70,10 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   `CODEOWNERS`, the harness files and every other tracked file are accepted by merging their PR
   through that gate.
 
+## Strict-reviewer class
+
+This repository's strict-reviewer class is `openai/gpt-6.3-astra`. The owner declared it on 2026-12-20 under [ADR 0054](../decisions/0054-merge-gate-and-governance.md).
+
 ## Harness
 
 [ADR 0051](../decisions/0051-roles.md) governs the four-role roster

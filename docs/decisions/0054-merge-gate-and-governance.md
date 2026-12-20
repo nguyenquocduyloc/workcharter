@@ -34,7 +34,7 @@ This public repository distributes workflow and agent instructions, so a mistake
   Every rename is Tier 2 because it counts as a deletion plus an addition, with or without edits. The local tier tool treats any binary file as Tier 2. The merge guards use GitHub's file records, which supply no binary line count, so their computed floor can be lower. Apply the local Tier 2 floor even when a guard computes Tier 0 or Tier 1.
 
   Whoever builds never reviews their own work above Tier 0. The sensitive paths are listed in one file that the guard reads from trusted `main` and the review-tier tool reads too; it covers the harness paths of the root rules, CI and workflows, the merge policy and its guard, work-state tools, the Copier configuration, the shipped harness and the decision records. This repository keeps `tests/` and `docs/decisions/` sensitive.
-- **Reviewer strength.** The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class.
+- **Reviewer strength.** The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class. This template repository declares its own class in [maintainer decisions](../maintainers/decisions.md#strict-reviewer-class).
 
   With a declared class, use a model the review tool can start from that class. Prefer a different model at least as strong as the builder's. Otherwise use the builder's model if it is in the class and can be started. If neither is possible, stop and ask unless the user-choice rule supplies a reviewer.
 
