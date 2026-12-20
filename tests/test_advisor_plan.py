@@ -1,6 +1,6 @@
 """The advisor plan: its template, its git-ignored folder in a generated project, and the question rules.
 
-Generates nothing itself; it copies the shared read-only `full` project. See ADR 0049 (restating ADR 0044) for question rules and ADR 0052 for the advisor plan.
+Generates nothing itself; it copies the shared read-only `full` project. See ADR 0055 (restating ADR 0049) for question rules and ADR 0052 for the advisor plan.
 """
 import os
 import re
@@ -163,7 +163,7 @@ def test_the_advisor_asks_the_two_open_outcome_questions_at_their_moments():
     modes = read(SKILL + "references/modes.md")
     section = " ".join(modes.split("## Questions and rounds", 1)[1].split("## Before you recommend", 1)[0].split())
     has(section, r"\*\*Open\*\* \(the advisor only, not a third kind for every role\).*"
-                  r"two fixed questions about the outcome.*no readings, no recommendation and no marker.*"
+                  r"two fixed questions about the outcome.*no readings and no recommendation;.*"
                   r"user's answers verbatim")
     has(section, r"purpose question.*\"When this is done, what will you use it for, and what tells you it succeeded\?\".*"
                  r"first Clarify round")
@@ -232,16 +232,19 @@ def test_every_file_that_restates_how_to_ask_points_to_the_one_statement():
     has(protocol, r"Two kinds of question This section is the one statement of the rules")
     has(protocol, r"readings as a\), b\), c\).*I read it as b.*No recommendation")
     has(protocol, r"owner-decision filter.*changes the goal.*one-way or costly.*facts only the human has.*accepted ADR")
-    has(protocol, r"closed marker list, at the start of the line only, with no other emoji.*"
-                  r"`❓` a clarifying question.*`✅` the recommended option.*`❌` only a \"do not do this\" verdict.*"
-                  r"never an option.*`⚠️` followed by `Risk:` or `UNCONFIRMED:`.*Open questions carry no marker")
+    has(protocol, r"closed marker list of five \(`❓`, `✅`, `❌`, `⚠️`, `⭐`\), at the start of the line only, "
+                  r"with no other emoji.*`❓` a clarifying question.*`✅` the recommended option.*"
+                  r"`❌` only a \"do not do this\" verdict.*never an option.*`⚠️` followed by `Risk:` or `UNCONFIRMED:`.*"
+                  r"`⭐` only the advisor's two open outcome questions")
     has(protocol, r"single-choice question offers at most 3.*multi-select.*at most 6.*B2 a,c.*"
                   r"recommended option `✅ a\) \(Recommended\) <option>`.*`❌ Advise against: <verdict>`")
     has(protocol, r"Exactly one reading is left.*`UNCONFIRMED`.*evidence")
     has(protocol, r"`--recommended` holds the reading you lean to.*decision question it holds the recommendation")
     jinja = flat("template/AGENTS.md.jinja")
     has(jinja, r"readings as a\), b\), c\).*no recommendation.*at most 3 lettered options.*at most 6.*"
-               r"B2\. Decide \(pick any\).*B2 a,c.*`✅ a\) \(Recommended\)`.*`❌ Advise against:`")
+               r"B2\. Decide \(pick any\).*B2 a,c.*`✅ a\) \(Recommended\)`.*`❌ Advise against:`.*"
+               r"open outcome questions use the fifth marker `⭐` with reserved ids `(?-i:O1)` \(Purpose\) and "
+               r"`(?-i:O2)` \(Picture\), set apart by `---`")
     assert "escalation.md" in jinja
     eval_task = flat("template/agents/evals/tasks/ambiguous-directive.md")
     has(eval_task, r"reading the agent leans to as `--recommended`")
@@ -598,4 +601,4 @@ def test_adr_0029_records_the_whole_batch():
         title = re.search(r"^title: (.*)$", record.read_text(encoding="utf-8").split("---", 2)[1], re.M).group(1)
         row = next(line for line in index.splitlines() if line.startswith(f"| [{number}]"))
         assert row.startswith(f"| [{number}](superseded/{record.name}) | {title} |"), row
-        assert "[0049](0049-asking-and-authority.md)" in row and "[0052](0052-advisor-method.md)" in row, row
+        assert "[0055](0055-asking-and-authority.md)" in row and "[0052](0052-advisor-method.md)" in row, row

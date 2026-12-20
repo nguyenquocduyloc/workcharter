@@ -1,4 +1,4 @@
-"""The advisor's closed question markers and the plan's resume section.
+"""The closed question markers, the advisory open-question form, the harm rule and the plan's resume section.
 
 Reads the template directly; generates nothing. The helpers follow `tests/test_advisor_plan.py`.
 """
@@ -11,7 +11,7 @@ MODES = SKILL + "references/modes.md"
 PLAN = SKILL + "assets/plan.md"
 PROTOCOL = "template/agents/protocols/escalation.md"
 EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF]")
-MARKERS = {"❓", "✅", "❌", "⚠"}
+MARKERS = {"❓", "✅", "❌", "⚠", "⭐"}
 CEILING = "18 questions is a ceiling, not a target: ask the fewest that settle the frontier"
 
 
@@ -27,22 +27,105 @@ def has(text, pattern):
     assert re.search(pattern, " ".join(text.split()), re.I), pattern
 
 
+def section(text, heading):
+    marker = f"## {heading}\n"
+    assert marker in text, f"missing heading: {marker!r}"
+    return text.split(marker, 1)[1].split("\n## ", 1)[0]
+
+
 def test_the_protocol_defines_the_closed_marker_list():
     protocol = flat(PROTOCOL)
-    has(protocol, r"Every question, for every role, uses this closed marker list, at the start of the line only, "
-                  r"with no other emoji anywhere")
+    has(protocol, r"Every question uses this closed marker list of five \(`❓`, `✅`, `❌`, `⚠️`, `⭐`\), "
+                  r"at the start of the line only, with no other emoji anywhere")
     has(protocol, r"`❓` a clarifying question")
     has(protocol, r"`✅` the recommended option; other options stay unmarked")
     has(protocol, r"`❌` only a \"do not do this\" verdict.*never an option")
     has(protocol, r"`⚠️` followed by `Risk:` or `UNCONFIRMED:`")
-    has(protocol, r"Open questions carry no marker and no label")
+    has(protocol, r"`⭐` only the advisor's two open outcome questions \(below\); no other role uses it")
+    assert "Open questions carry no marker" not in protocol
     assert "no icons" not in protocol, "the old no-icons rule is gone"
 
 
+def test_the_advisor_open_outcome_questions_have_reserved_ids_labels_and_a_separator():
+    protocol = flat(PROTOCOL)
+    has(protocol, r"Every other role uses the four markers above unchanged")
+    has(protocol, r"advisor's open outcome questions carry reserved ids `(?-i:O1)` \(purpose\) and `(?-i:O2)` \(picture\)")
+    has(protocol, r"short label in the user's language after the id, not bold "
+                  r"\(`Purpose:`, `Picture:`; `Mục đích:`, `Hình dung:`\)")
+    has(protocol, r"marker at line start with the id right after it, for example `⭐ (?-i:O1)\. Purpose: <question>`")
+    has(protocol, r"the user answers `(?-i:O1): <text>`")
+    has(protocol, r"`---` line before them sets the open questions apart from the closed questions")
+    has(protocol, r"id and the label carry the meaning, never the glyph alone")
+    has(protocol, r"topic letters never use `(?-i:O)`")
+
+
+def test_only_the_advisor_uses_the_star_marker_and_other_roles_use_the_clarifying_marker():
+    protocol = flat(PROTOCOL)
+    has(protocol, r"`⭐` only the advisor's two open outcome questions \(below\); no other role uses it")
+    has(protocol, r"Every other role uses the four markers above unchanged")
+    has(protocol, r"one-word type label right after its id.*`❓ A1\. Clarify: <question>`, `B1\. Decide: <question>`")
+    modes = flat(MODES)
+    has(modes, r"the advisor's two open outcome questions use the protocol's open-question form")
+    assert "open questions carry none" not in modes
+    assert "no marker" not in modes
+
+
+def test_the_orchestrator_clarifies_with_the_question_marker_and_never_the_advisor_star():
+    protocol = flat(PROTOCOL)
+    has(protocol, r"`❓` a clarifying question")
+    has(protocol, r"`⭐` only the advisor's two open outcome questions \(below\); no other role uses it")
+    orchestrator = read("template/agents/roles/orchestrator/ROLE.md.jinja")
+    assert "Use the question format in `agents/protocols/escalation.md`" in orchestrator
+    assert "⭐" not in orchestrator
+
+
+def test_the_harm_rule_refuses_deceiving_people_and_allows_labelled_fiction_satire_and_opinion():
+    worth = section(read(PROTOCOL), "Worth and pushback")
+    expected_bullet = (
+        "- **Harmful beyond the project** (to third parties, against the law, exposing a secret, deceiving people): "
+        "never, whatever the grant. Deceiving people is content meant to make readers believe something false "
+        "(fabricated news, misleading claims presented as fact), refused whatever the grant; clearly labelled "
+        "fiction, satire and opinion stay allowed, and sensational but true content is outside this rule."
+    )
+    bullets = [line for line in worth.splitlines() if line.startswith("- **Harmful beyond the project**")]
+    assert bullets == [expected_bullet]
+    for path in (SKILL + "SKILL.md", MODES, "template/AGENTS.md.jinja"):
+        assert "deceiving people" not in read(path).lower(), path
+
+
+def test_0055_restates_0049_and_no_current_file_points_to_the_old_path():
+    current = "docs/decisions/0055-asking-and-authority.md"
+    old = "docs/decisions/0049-asking-and-authority.md"
+    moved = "docs/decisions/superseded/0049-asking-and-authority.md"
+    assert (ROOT / current).is_file()
+    assert not (ROOT / old).exists()
+    assert (ROOT / moved).is_file()
+    assert 'status: superseded' in read(moved).split("---", 2)[1]
+    assert 'superseded_by: ["0055"]' in read(moved).split("---", 2)[1]
+    assert 'status: accepted' in read(current).split("---", 2)[1]
+    assert '"0049"' in read(current).split("---", 2)[1]
+    index = read("docs/decisions/README.md")
+    current_rows = index.split("## Current", 1)[1].split("## Superseded", 1)[0]
+    assert "[0055](0055-asking-and-authority.md)" in current_rows
+    assert "0049-asking-and-authority.md" not in current_rows
+    assert "| [0049](superseded/0049-asking-and-authority.md) | Asking the human and authority | " \
+           "[0055](0055-asking-and-authority.md) |" in index
+    for folder in ("docs", "template"):
+        for path in sorted((ROOT / folder).rglob("*.md")):
+            rel = path.relative_to(ROOT).as_posix()
+            if rel.startswith(("docs/decisions/superseded/", "docs/maintainers/release-notes/")):
+                continue
+            text = path.read_text(encoding="utf-8")
+            for match in re.finditer(r"\]\(([^)]*0049-asking-and-authority\.md)\)", text):
+                target = match.group(1)
+                assert "superseded/0049-asking-and-authority.md" in target, (rel, target)
+
+
 def test_no_emoji_outside_the_closed_list_appears_in_the_protocol_or_the_modes():
-    for path in (PROTOCOL, MODES):
-        found = set(EMOJI.findall(read(path)))
-        assert found <= MARKERS, (path, sorted(found - MARKERS))
+    protocol = set(EMOJI.findall(read(PROTOCOL)))
+    assert protocol == MARKERS, sorted(protocol ^ MARKERS)
+    modes = set(EMOJI.findall(read(MODES)))
+    assert modes <= MARKERS, sorted(modes - MARKERS)
 
 
 def test_the_modes_examples_show_the_type_labels_and_the_recommended_text():
