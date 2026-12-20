@@ -22,7 +22,7 @@ def _read(rel: str) -> str:
 
 def test_review_eligibility_requires_role_session_strength_and_method_not_vendor():
     rows = _read(TIERS).splitlines()
-    assert f"| Independent reviewer (different role from builder) in a {FRESH_SESSION}, with a model at least as strong as the builder's and at least at the `medium` floor | The reviewer |" in next(
+    assert f"| Independent reviewer (different role from builder) in a {FRESH_SESSION}, with a model at least as strong as the builder's and at least at the `medium` floor by default | The reviewer |" in next(
         row for row in rows if row.startswith("| 1 |")
     )
     assert (

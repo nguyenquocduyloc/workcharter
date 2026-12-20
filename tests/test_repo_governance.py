@@ -307,10 +307,10 @@ def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
         "the default branch's copies of both, not the PR's own, and `--head` set to the PR's head sha.",
         f"Tier 2 is any sensitive path, any deleted or renamed file, any binary file or more than {tier_2} changed lines: "
         "a fresh session (a new session with no memory of the build) in the reviewer role, plus a security lens and mechanical evidence.",
-        f"Tier 1 (at most {tier_2} changed lines, no Tier 2 trigger) is any non-Markdown file or more than {tier_1} changed lines: "
-        "an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build) using a model at least as strong as the builder's.",
-        f"Tier 0 is everything else (a Markdown-only change of at most {tier_1} changed lines with no sensitive path "
-        "and no deleted or renamed file): the builder's self-check.",
+        f"Tier 1 (at most {tier_2} changed lines, no deleted or renamed file, and no other Tier 2 trigger) is any non-Markdown file or more than {tier_1} changed lines: "
+        "an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build) using a model at least as strong as the builder's and at least at the `medium` floor, unless the user chooses a reviewer under ADR 0054's recorded-acceptance rule.",
+        f"Tier 0 is everything else (a Markdown-only change of at most {tier_1} changed lines with no sensitive path, "
+        "no deleted or renamed file, and no binary file): the builder's self-check.",
     )
     for needed in clauses:
         if needed not in rule_4:
@@ -347,10 +347,10 @@ def check_rules_restate_the_policy(root: Path) -> list[str]:  # g
     decisions = " ".join(read(root, DECISIONS).split())
     if "Tier 2 gate" in decisions or "through the merge gate at the PR's computed tier" not in decisions:
         problems.append(f"{DECISIONS} must say an ordinary merge goes through the merge gate at the PR's computed tier, not a fixed tier's gate")
-    for needed in (f"Tier 0 (at most {tier_1} changed lines, Markdown only, no sensitive path, no deletion) is the builder's self-check",
+    for needed in (f"Tier 0 (at most {tier_1} changed lines, Markdown only, no sensitive path, no deleted or renamed file, no binary file) is the builder's self-check",
                    f"Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than {tier_1} changed lines) "
-                   "needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's",
-                   f"Tier 2 (more than {tier_2} lines, any sensitive path, or any deleted or renamed file) "
+                   "needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's and at least at the `medium` floor by default",
+                   f"Tier 2 (more than {tier_2} lines, any sensitive path, any deleted or renamed file, or any binary file) "
                    "needs a fresh session (a new session with no memory of the build) in the reviewer role with the security lens and mechanical evidence"):
         if needed not in decisions:
             problems.append(f"{DECISIONS} must state this tier clause ({needed!r}, see rule 4 and {REVIEW_TIER}): Tier 1 has no Tier 2 trigger")
@@ -536,7 +536,7 @@ def name_an_account_in_rule_1(root: Path) -> None:
 
 
 def revert_rule_4_tier_0_floor(root: Path) -> None:
-    replace_once(root, RULES, "a Markdown-only change of at most 50 changed lines with no sensitive path and no deleted or renamed file",
+    replace_once(root, RULES, "a Markdown-only change of at most 50 changed lines with no sensitive path, no deleted or renamed file, and no binary file",
                  "Markdown-only changes")
 
 
@@ -546,7 +546,7 @@ def revert_rule_4_tier_1_and_2_triggers(root: Path) -> None:
 
 
 def revert_rule_4_tier_1_reviewer(root: Path) -> None:
-    replace_once(root, RULES, "Tier 1 (at most 300 changed lines, no Tier 2 trigger) is any non-Markdown file or more than 50 changed lines: an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build) using a model at least as strong as the builder's",
+    replace_once(root, RULES, "Tier 1 (at most 300 changed lines, no deleted or renamed file, and no other Tier 2 trigger) is any non-Markdown file or more than 50 changed lines: an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build) using a model at least as strong as the builder's",
                  "Tier 1 an independent reviewer in a fresh session")
 
 
@@ -693,7 +693,7 @@ def revert_decisions_gate_label(root: Path) -> None:
 
 
 def revert_decisions_tier_1_overlap(root: Path) -> None:
-    replace_once(root, DECISIONS, "Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than 50 changed lines)\n  needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's.",
+    replace_once(root, DECISIONS, "Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than 50 changed lines)\n  needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's and at least at the `medium` floor by default.",
                  "Tier 1 (at most 300 lines, or any short non-Markdown change) needs an independent\n  reviewer in a fresh session;")
 
 

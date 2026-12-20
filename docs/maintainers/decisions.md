@@ -26,15 +26,12 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   of that rule must agree. [Governance tests](../../tests/test_repo_governance.py) detect drift.
 - **Review.** Keep one topic per pull request, branched from `main`. Follow the
   [pull request template](../../.github/pull_request_template.md). Compute the tier from the diff:
-  Tier 0 (at most 50 changed lines, Markdown only, no sensitive path, no deletion) is the builder's
-  self-check; Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than 50 changed lines)
-  needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's.
-  Tier 2 (more than 300 lines, any sensitive path, or any deleted or renamed file) needs a fresh session (a new session with no memory of the build)
+  Tier 0 (at most 50 changed lines, Markdown only, no sensitive path, no deleted or renamed file, no binary file) is the builder's
+  self-check. Tier 1 (no Tier 2 trigger, and either a non-Markdown file or more than 50 changed lines)
+  needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's and at least at the `medium` floor by default.
+  Tier 2 (more than 300 lines, any sensitive path, any deleted or renamed file, or any binary file) needs a fresh session (a new session with no memory of the build)
   in the reviewer role with the security lens and mechanical evidence. Apply the reviewer-strength rules in ADR 0054. `template/tools/review_tier.py`
-  computes the tier from the diff and the [sensitive-path list](../../.github/sensitive-paths.txt); the
-  merge guard computes the same floor, and a test keeps the two equal; the one exception is a binary
-  file, which the tool counts as over 300 lines and the guard cannot (GitHub gives it no line count),
-  so the tool is stricter there. Apply the content-risk raise in root rule 4. The reviewer posts
+  computes the tier from the diff and the [sensitive-path list](../../.github/sensitive-paths.txt). The local tier tool treats any binary file as Tier 2. The merge guards use GitHub's file records, which supply no binary line count, so their computed floor can be lower. Apply the local Tier 2 floor even when a guard computes Tier 0 or Tier 1. Apply the content-risk raise in root rule 4. The reviewer posts
   `agent-review` on the exact head with the tier and reviewer named. A push makes that status stale.
 - **Findings.** Blocking: red CI, a spec mismatch, a security issue, data loss or a broken contract.
   A minor finding is fixed only inside a round already opened for blocking findings; otherwise it is

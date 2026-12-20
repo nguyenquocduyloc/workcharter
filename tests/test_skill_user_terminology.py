@@ -36,7 +36,7 @@ def test_the_advisor_first_paragraph_carries_the_vocabulary_bridge():
 
 def test_every_remaining_owner_mention_is_an_allowed_term():
     # The project owner declares reviewer eligibility. The user can separately choose a reviewer.
-    owner_declaration = "The owner declares a strict-reviewer class in the project's model mapping."
+    owner_declaration = "The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`."
     hits = []
     for path in FILES:
         text = path.read_text(encoding="utf-8")
