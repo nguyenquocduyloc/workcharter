@@ -152,7 +152,10 @@ If the user chooses a reviewer who would not meet the tier's default model requi
 
 ## template/agents/models.md
 
+| advisor | Strongest generally available model, at least high | high | A session of your agent tool that you start |
 | second-opinion | A model at least high | high | A fresh session that runs the second-opinion skill |
+| orchestrator | A strong planning model, at least medium-high | high | A subagent or separate session of your agent tool |
+| builder | A capable coding model, at least medium | high | A subagent or separate session of your agent tool |
 | strict-reviewer | Undeclared | See Reviewer strength for the effort required when using the builder's model at Tier 2 | Use for Tier 2 reviews |
 The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class.
 Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor.

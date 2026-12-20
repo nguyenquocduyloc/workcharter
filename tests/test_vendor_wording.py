@@ -7,7 +7,8 @@ from tests.test_retired_terms import ROOT, _scan_files
 
 ROOT_FILES = {"AGENTS.md", "CLAUDE.md", "README.md", ".github/scripts/merge_guarded.sh"}
 PROVIDER_PREFERENCE = re.compile(
-    r"\b(?:prefer|use|choose|select|require)\b[^.!?\n]*\b(?:different|same|another|other|second)\s+provider\b",
+    r"\b(?:prefer|use|choose|select|require|second[- ]opinion\s+(?:uses|comes\s+from))"
+    r"\b[^.!?\n]*\b(?:different|same|another|other|second)\s+provider\b",
     re.IGNORECASE,
 )
 
