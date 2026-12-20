@@ -11,7 +11,7 @@ decision_makers: human
 
 ## Context
 
-Users working with a single model from one vendor cannot rely on cross-vendor diversity for strong reviews. Without a structured method and mechanical evidence, single-model review sessions miss cross-file inconsistencies, report unverified or false-positive blockers, miss edge-case tests, and trigger unbounded builder fix churn on minor style issues. Earlier work in [ADR 0046](../0046-advisor-method.md) added planning-time case tables and deferred wiring `case-breakdown` into builder self-review and settling the broader review method until the advisor and reviewer checks settled. This record defines how a review is carried out (method, lenses, evidence bar, and passes), designed so one capable model can run the method; who is eligible to review at each tier remains governed by [ADR 0043](0043-merge-gate-and-governance.md) and the tier rules rather than this record.
+Users working with a single model from one vendor cannot rely on cross-vendor diversity for strong reviews. Without a structured method and mechanical evidence, single-model review sessions miss cross-file inconsistencies, report unverified or false-positive blockers, miss edge-case tests, and trigger unbounded builder fix churn on minor style issues. Earlier work in [ADR 0046](0046-advisor-method.md) added planning-time case tables and deferred wiring `case-breakdown` into builder self-review and settling the broader review method until the advisor and reviewer checks settled. This record defines how a review is carried out (method, lenses, evidence bar, and passes), designed so one capable model can run the method; who is eligible to review at each tier remains governed by [ADR 0043](0043-merge-gate-and-governance.md) and the tier rules rather than this record.
 
 ## Decision
 
@@ -45,7 +45,7 @@ Users working with a single model from one vendor cannot rely on cross-vendor di
 - One capable reviewer session applies structured, evidence-backed review and bounded builder self-review without extra role slots or startup-budget growth; tier and vendor eligibility remain governed by [ADR 0043](0043-merge-gate-and-governance.md).
 - Reviewers pay a higher per-review execution cost when lenses trigger mechanical checks (such as base-commit failure checks and mutation checks), offset by triggering modules only when relevant and retracting unverified candidates via `refute-or-promote`.
 - The existing lenses and methods specify checks for individual test assertions, documented matcher wording, read boundaries, delegated authority, generated root rules, and documented fixture verdicts. Routing these checks from the shared trigger index makes them available at planning, build, and review without adding a module or startup text.
-- [ADR 0046](../0046-advisor-method.md) remains untouched here and will be restated in a follow-up pull request to point to this record.
+- [ADR 0046](0046-advisor-method.md) remains untouched here and will be restated in a follow-up pull request to point to this record.
 
 ## Where it runs
 

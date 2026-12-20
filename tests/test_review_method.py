@@ -243,7 +243,7 @@ def test_adr_0053_exists_restates_0047_whole_indexed_and_cites_sources():
             "using the triggered lenses' builder checks (skipping and recording any lens removed by owner risk acceptance per `references/selection.md`) plus trigger-gated",
             "<BUILDER_LENSES> plus trigger-gated",
         )
-        return body.replace("(superseded/0043-", "(0043-")
+        return body.replace("(superseded/0043-", "(0043-").replace("(superseded/0046-", "(0046-")
 
     assert normalize_restatement(adr, is_47=False) == normalize_restatement(adr47, is_47=True)
 

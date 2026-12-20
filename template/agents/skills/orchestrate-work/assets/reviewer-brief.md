@@ -11,6 +11,13 @@ You are the reviewer in a fresh session (a new session with no memory of the bui
 - Added lenses: <lens slug(s) and plan reference, per agents/skills/case-breakdown/references/selection.md; or none>
 - Removed lenses (risk acceptance): <lens slug(s) and plan reference, per agents/skills/case-breakdown/references/selection.md; or none>
 
+## Confirmed implementation
+
+When the confirmed plan or parent brief carries these settings, copy them here before briefing the agent.
+- PR round budget: <confirmed budget in force>
+- Per-thread cap: <confirmed cap in force>
+- Parallelism: <confirmed concurrency ceiling and whether per-lens review runs in parallel>
+
 ## What to check
 - Read the brief first, then the diff, not the builder's summary. Run the project's checks and tests yourself.
 - Record evidence for each criterion: a command and its output, or a file path.

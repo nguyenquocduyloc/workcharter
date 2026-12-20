@@ -23,8 +23,6 @@ ALLOWLIST_PREFIXES = (
 )
 
 ALLOWLIST_PATHS = frozenset({
-    # Immutable accepted ADR 0046 keeps historical pack wording until restated.
-    "docs/decisions/0046-advisor-method.md",
     # Restated ADR 0053 retains the studies' own "fresh-context recall" term from ADR 0047.
     "docs/decisions/0053-review-method.md",
     # Historical attribution table recording past model contributions.
