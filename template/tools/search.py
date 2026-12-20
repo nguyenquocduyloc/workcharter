@@ -41,6 +41,13 @@ WORD_RE = re.compile(r"[^\W_]+")
 
 K1 = 1.5  # BM25 term-frequency saturation
 B = 0.75  # BM25 length normalization
+HEADING_WEIGHT = 2.0  # a query term in the heading is worth this many extra occurrences
+# Function words carry no topic; dropping them keeps a short section from matching on "what does" alone.
+STOPWORDS = frozenset("""
+a an and are as at be been but by can could did do does doing for from had has have he her here him
+his how i if in into is it its just me my no not of on or our should so some than that the their them
+then there these they this those to was we were what when where which who why will with would you your
+""".split())
 DEFAULT_LIMIT = 5
 EXCERPT_LINES = 6
 # Skipped unless --all: plans are drafts, and a superseded ADR is kept for history, not for answers.
@@ -168,17 +175,42 @@ def load_sections(root: Path, include_all: bool = False) -> list[Section]:
 
 
 # ------------------------------------------------------------------ ranking
+def stem(word: str) -> str:
+    """Fold English plurals so `tier` matches `tiers` and `status` matches `statuses`."""
+    if len(word) > 4 and word.endswith("ies"):
+        return word[:-3] + "y"
+    if len(word) > 4 and word.endswith("es") and len(word[:-2]) >= 3 and word[:-2].endswith(("s", "x", "z", "ch", "sh")):
+        return word[:-2]
+    if len(word) > 3 and word.endswith("s") and not word.endswith(("ss", "us", "is")):
+        return word[:-1]
+    return word
+
+
 def tokenize(text: str) -> list[str]:
-    """Lowercase word tokens: letters and digits, no punctuation or underscore."""
-    return WORD_RE.findall(text.lower())
+    """Lowercase word tokens: letters and digits, no punctuation, stopwords dropped, plurals folded."""
+    return [stem(word) for word in WORD_RE.findall(text.lower()) if word not in STOPWORDS]
+
+
+def _index_lines(section: Section) -> tuple[str, ...]:
+    """The section's lines without a leading YAML front matter block: metadata is not prose."""
+    lines = section.lines
+    if section.start == 1 and lines and lines[0].strip() == "---":
+        for index in range(1, len(lines)):
+            if lines[index].strip() in ("---", "..."):
+                return lines[index + 1:]
+    return lines
 
 
 def rank(query: str, sections: list[Section], limit: int = DEFAULT_LIMIT) -> list[tuple[Section, float]]:
-    """The best sections for a query under BM25 (Okapi), best first; a zero score never matches."""
+    """The best sections for a query under BM25 (Okapi), best first; a zero score never matches.
+
+    The heading breadcrumb is a weighted field: a query term in a section's heading adds
+    `HEADING_WEIGHT` times its idf, so a matching heading outranks a passing mention.
+    """
     terms = tokenize(query)
     if not terms or not sections:
         return []
-    docs = [tokenize(section.text) for section in sections]
+    docs = [tokenize("\n".join(_index_lines(section))) for section in sections]
     count = len(docs)
     average = sum(len(doc) for doc in docs) / count
     document_frequency: Counter[str] = Counter()
@@ -198,6 +230,8 @@ def rank(query: str, sections: list[Section], limit: int = DEFAULT_LIMIT) -> lis
                 continue
             frequency = frequencies[term]
             score += idf[term] * frequency * (K1 + 1) / (frequency + K1 * (1 - B + B * length / average))
+        heading_terms = set(tokenize(section.breadcrumb)) if section.lines and HEADING_RE.match(section.lines[0]) else set()
+        score += HEADING_WEIGHT * sum(idf[term] for term in set(terms) if term in heading_terms and term in idf)
         if score > 0:
             scored.append((section, score))
     scored.sort(key=lambda pair: (-pair[1], pair[0].path, pair[0].start))
