@@ -111,9 +111,9 @@ def test_copier_update_closes_old_rule_item_in_review_cb17(tmp_path):
     git(tpl_repo, "init", "-q")
     git(tpl_repo, "add", "-A")
     git(tpl_repo, "commit", "-qm", "v-old")
-    git(tpl_repo, "tag", "v0.99.0")
+    git(tpl_repo, "tag", "v0.12.0")
 
-    proj = generate(tmp_path / "proj", tpl_repo, "--vcs-ref", "v0.99.0", profile="full")
+    proj = generate(tmp_path / "proj", tpl_repo, "--vcs-ref", "v0.12.0", profile="full")
     git(proj, "init", "-q")
     git(proj, "add", "-A")
     git(proj, "commit", "-qm", "init from old rule")
@@ -130,7 +130,7 @@ def test_copier_update_closes_old_rule_item_in_review_cb17(tmp_path):
     assert py(proj, "tools/item_file.py", legacy_id, "review").returncode == 0
     assert py(proj, "tools/item_file.py", legacy_id, "security-review").returncode == 0
 
-    # Under the old rule (v0.99.0), same-vendor vendor-a/model-1 cannot close Tier 2:
+    # Under the old rule (v0.12.0), same-vendor vendor-a/model-1 cannot close Tier 2:
     refused = py(proj, "tools/transition.py", legacy_id, "done", "--by", "reviewer",
                  "--agent", "vendor-a/model-1", "--tier", "2", "--evidence", "checked")
     assert refused.returncode != 0
@@ -150,16 +150,17 @@ def test_copier_update_closes_old_rule_item_in_review_cb17(tmp_path):
     git(proj, "add", "-A")
     git(proj, "commit", "-qm", "items recorded under old rule")
 
-    # Use the working tree as the new template, keeping the old Git tag for Copier's update.
+    # Use the working tree as the new template. Order the synthetic tags across
+    # the real retirement migration so adapter regeneration also runs here.
     shutil.rmtree(tpl_repo / "template")
     shutil.copytree(TEMPLATE / "template", tpl_repo / "template",
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     shutil.copy2(TEMPLATE / "copier.yml", tpl_repo / "copier.yml")
     git(tpl_repo, "add", "-A")
     git(tpl_repo, "commit", "-qm", "v-new")
-    git(tpl_repo, "tag", "v0.99.1")
+    git(tpl_repo, "tag", "v0.14.0")
 
-    upd = copier("update", "--defaults", "--trust", "-q", "--vcs-ref", "v0.99.1", cwd=proj)
+    upd = copier("update", "--defaults", "--trust", "-q", "--vcs-ref", "v0.14.0", cwd=proj)
     assert upd.returncode == 0, f"{upd.stdout}\n{upd.stderr}"
     assert_no_conflict_markers(proj)
 

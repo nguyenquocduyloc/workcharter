@@ -236,6 +236,7 @@ def test_current_adr_preserves_asking_and_archives_prior_authority():
 
 @pytest.fixture
 def harness(monkeypatch):
+    monkeypatch.setattr(sys, "dont_write_bytecode", True)
     monkeypatch.syspath_prepend(str(TEMPLATE / "template" / "tools"))
     return importlib.import_module("eval_harness")
 
