@@ -6,7 +6,7 @@ Reads the template and the root decision records directly; generates nothing. Th
 import re
 from pathlib import Path
 
-from _text_oracles import assert_affirmative_clause
+from _text_oracles import assert_affirmative_clause, assert_affirmative_match
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = "template/agents/skills/second-opinion/"
@@ -57,10 +57,22 @@ def test_the_skill_answers_the_question_blind_before_it_sees_the_options():
     has(text, r"Phase 1.*open question.*neutral facts.*relevant excerpt of the advisor plan.*"
               r"without its options, concerns or leanings")
     has(text, r"Phase 1.*Answer on your own")
-    has(text, r"Without a plan, use the requester's question, facts and constraints.*"
-              r"Check available project material.*current primary sources.*outside facts.*"
-              r"If evidence is missing, state the gap and qualify the answer")
+    has(text, r"Without a plan, use the requester's question, facts and constraints")
     has(text, r"judge the evidence through the \[lens\]\(references/lens\.md\)")
+
+
+def test_grounding_requires_prior_art_for_every_question_and_option():
+    text = read(SKILL + "SKILL.md")
+    phase_one = text.split("## Phase 1", 1)[1].split("## Phase 2", 1)[0]
+    phase_two = text.split("## Phase 2", 1)[1].split("## Grounding", 1)[0]
+    grounding = text.partition("## Grounding\n")[2].split("## Diverge", 1)[0].strip()
+    assert grounding == (
+        "For every question and option, first search available project records for prior attempts and decisions. "
+        "Ground your judgment in what you find. If project evidence is missing, state the gap and qualify your "
+        "answer. Check current primary sources for outside claims."
+    )
+    assert_affirmative_match(phase_one, r"Follow Grounding and answer on your own\.")
+    assert_affirmative_match(phase_two, r"Ground each option as in phase 1\.")
 
 
 def test_early_disclosure_restarts_delegated_opinions_but_allows_direct_informed_advice():
@@ -76,7 +88,7 @@ def test_early_disclosure_restarts_delegated_opinions_but_allows_direct_informed
 
 def test_phase_two_judges_each_option_in_the_same_session():
     text = read(SKILL + "SKILL.md")
-    section = " ".join(text.split("## Phase 2", 1)[1].split("## Diverge", 1)[0].split())
+    section = " ".join(text.split("## Phase 2", 1)[1].split("## Grounding", 1)[0].split())
     has(section, r"resumes this same session.*reveals the options for your group.*any candidates the user named")
     has(section, r"Ground each option as in phase 1.*verdict per option.*do nothing.*baseline.*"
                  r"through the Evaluation Lens.*6 to 12 months.*reversing it costs")
