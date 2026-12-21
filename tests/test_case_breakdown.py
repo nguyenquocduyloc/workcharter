@@ -348,7 +348,7 @@ def test_cases_contract_risk_non_code_checks_authority_freeze_split_and_measurem
     # Exact 8-column header and format rules
     assert "`ID | Area | Risk | Status | Case | Expected | Enforced | Check`" in text
     has(text, r"IDs are `CB-01`, `CB-02`.*never encode the area.*never reused or renumbered.*ID order")
-    has(text, r"Pipes are unpadded.*8 cells per row.*Escape literal pipes")
+    has(text, r"Pipes are unpadded.*8 cells per row.*Put a backslash before each literal pipe")
     has(text, r"Use `—` for an absent value.*never leave a blank cell.*Do not add a tally line")
     has(text, r"`Area`: stable slug from")
     has(text, r"`Case`: the trigger")
@@ -360,8 +360,9 @@ def test_cases_contract_risk_non_code_checks_authority_freeze_split_and_measurem
     # Risk and linked severity definition (linked in backticks, not copied)
     has(text, r"`high`: irreversible, security, privacy or secrets, authority, money, legal, safety, or material third-party harm")
     has(text, r"`normal`: covers other material cases")
-    has(text, r"Only blocker or major cases enter the table.*`agents/skills/orchestrate-work/references/briefs\.md`")
-    assert "meets the letter of the spec" not in text, "link briefs.md severity instead of copying it"
+    has(text, r"Only blocker or major cases enter the table.*`agents/skills/orchestrate-work/references/briefs\.md` \(optional integration: orchestrate-work\)")
+    has(text, r"Otherwise use these ranks.*blocker is wrong, unsafe or breaks a rule or contract.*"
+              r"major meets the letter but misses the intent or is fragile.*minor is a small improvement")
 
     # Statuses & coverage bar
     has(text, r"`ask-owner`: an owner decision is owed; blocks Confirm")
@@ -556,7 +557,7 @@ def test_lens_slugs_step_obligations_and_method_authority_rules():
                 r"Verify elevated or destructive actions enforce trusted checks and fail closed",
             ),
             "## Reviewer verification": (
-                r"Apply `agents/skills/review-security/SKILL\.md` only at Tier 2 or when the brief marks Security review `required` \(standalone fallback when that skill is absent: map new inputs, trust boundaries, secrets, authorization, and dependencies; inspect error paths for leaks\); at other tiers when not required, run Mechanical checks below without the formal security pass",
+                r"At Tier 2 or when the brief marks Security review `required`, use `agents/skills/review-security/SKILL\.md` \(optional integration: review-security\) if available\. Otherwise map new inputs, trust boundaries, secrets, authorization and dependencies\. Inspect error paths for leaks\. Follow any project approval gates\. At other tiers when not required, run Mechanical checks below without the formal security pass",
                 r"Route safety and data-loss findings through the \[quality-level decision table\]\(components/quality-levels\.md\). Name secrets by location only",
             ),
             "## Mechanical checks": (

@@ -6,7 +6,8 @@ Targets:
   opencode  .opencode/skills/<name>/
   agents    .agents/skills/<name>/
 
-The whole skill folder is copied. Source symlinks are refused. A user-only skill (metadata.invocation: user) gets the
+The whole skill folder is copied. Source symlinks and symlinks along the destination below the project root are
+refused. A user-only skill (metadata.invocation: user) gets the
 target's flag: `disable-model-invocation` in the claude copy, `agents/openai.yaml` in the agents copy (an existing file keeps its other keys). By default --all skips skills
 whose front matter declares metadata.requires; naming a skill installs it anyway.
 """
@@ -51,6 +52,17 @@ def refuse_source_links(skill: Path) -> None:
             raise OSError(f"source path is a symlink: {path.relative_to(skill).as_posix()}")
 
 
+def check_destination(project: Path, path: Path) -> None:
+    relative = path.relative_to(project)
+    current = project
+    for part in relative.parts:
+        current /= part
+        if current.is_symlink():
+            raise OSError(f"destination path is a symlink: {current.relative_to(project).as_posix()}")
+    if not path.resolve().is_relative_to(project):
+        raise OSError(f"destination leaves the project: {relative.as_posix()}")
+
+
 def remove_path(path: Path) -> None:
     if path.is_symlink() or path.is_file():
         path.unlink()
@@ -69,13 +81,15 @@ def _prepare_agents_adapter(skill_dir: Path) -> bytes | None:
     return _lib.agents_adapter_bytes(adapter.read_bytes() if adapter.is_file() else None)
 
 
-def install_skill(src: Path, dest: Path, target: str) -> None:
+def install_skill(src: Path, dest: Path, target: str, project: Path) -> None:
     """Copy to a temporary sibling, then replace dest without losing it on a copy failure."""
     refuse_source_links(src)
+    check_destination(project, dest)
     tmp = Path(tempfile.mkdtemp(prefix=f".{dest.name}.new-", dir=dest.parent))
     backup: Path | None = None
     try:
         # Keep any link introduced during staging as a link for validation.
+        check_destination(project, tmp)
         shutil.copytree(src, tmp, dirs_exist_ok=True, ignore=IGNORE, symlinks=True)
         refuse_source_links(tmp)
         try:
@@ -87,32 +101,44 @@ def install_skill(src: Path, dest: Path, target: str) -> None:
             text = skill_md.read_bytes().decode("utf-8")
             converted = _lib.claude_skill_text(text)
             if converted != text:
+                check_destination(project, skill_md)
                 skill_md.write_bytes(converted.encode("utf-8"))
         elif target == "agents":
             adapter_bytes = _prepare_agents_adapter(tmp)
             if adapter_bytes is not None:
                 adapter = tmp / _lib.AGENTS_ADAPTER_PATH
+                check_destination(project, adapter)
                 adapter.parent.mkdir(parents=True, exist_ok=True)
+                check_destination(project, adapter)
                 adapter.write_bytes(adapter_bytes)
-        if dest.exists() or dest.is_symlink():
+        check_destination(project, dest)
+        if dest.exists():
             backup = Path(tempfile.mkdtemp(prefix=f".{dest.name}.old-", dir=dest.parent))
+            check_destination(project, backup)
             backup.rmdir()
             dest.rename(backup)
         try:
+            check_destination(project, tmp)
+            check_destination(project, dest)
             tmp.rename(dest)
         except BaseException:
-            if backup is not None and not (dest.exists() or dest.is_symlink()):
-                backup.rename(dest)
-                backup = None
+            if backup is not None:
+                check_destination(project, backup)
+                check_destination(project, dest)
+                if not dest.exists():
+                    backup.rename(dest)
+                    backup = None
             raise
         if backup is not None:
             try:
+                check_destination(project, backup)
                 remove_path(backup)
             except OSError:
                 pass
             backup = None
     finally:
-        if tmp.exists() or tmp.is_symlink():
+        check_destination(project, tmp)
+        if tmp.exists():
             remove_path(tmp)
 
 
@@ -173,6 +199,11 @@ def main(argv: list[str] | None = None) -> int:
                 )
 
     dest_root = project / TARGETS[args.target]
+    try:
+        check_destination(project, dest_root)
+    except OSError as exc:
+        print(f"error: unavailable destination {dest_root.relative_to(project)}: {exc}", file=sys.stderr)
+        return 1
     if not args.dry_run:
         try:
             dest_root.mkdir(parents=True, exist_ok=True)
@@ -185,7 +216,13 @@ def main(argv: list[str] | None = None) -> int:
         src = root / _lib.SKILLS_DIR / name
         dest = dest_root / name
         relative = dest.relative_to(project).as_posix()
-        exists = dest.exists() or dest.is_symlink()
+        try:
+            check_destination(project, dest)
+        except OSError as exc:
+            print(f"skipped {name}: {exc}")
+            failed += 1
+            continue
+        exists = dest.exists()
         if exists and not args.force:
             reason = f"{relative} exists (use --force to replace)"
             print(f"would skip {name}: {reason}" if args.dry_run else f"skipped {name}: {reason}")
@@ -206,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"would {action} {name} -> {relative}")
             continue
         try:
-            install_skill(src, dest, args.target)
+            install_skill(src, dest, args.target, project)
         except (OSError, UnicodeError, _lib.AdapterConflict) as exc:
             print(f"skipped {name}: {exc}")
             failed += 1

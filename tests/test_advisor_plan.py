@@ -438,6 +438,18 @@ def test_the_advisor_installed_alone_holds_the_grounding_steps_and_the_stop_rule
         assert not (project / "work").exists()
 
 
+def test_bulk_install_includes_portable_research_question(tmp_path):
+    result = subprocess.run(
+        [sys.executable, "-B", str(ROOT / "template/tools/install_skills.py"), "--target", "agents",
+         "--root", str(ROOT / "template"), "--all", "--project", str(tmp_path)],
+        cwd=ROOT, capture_output=True, text=True, timeout=45,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (tmp_path / ".agents/skills/research-question/SKILL.md").is_file()
+    assert not (tmp_path / "agents").exists()
+    assert not (tmp_path / "work").exists()
+
+
 def test_the_plan_records_sources_confidence_and_accepted_risks():
     text = read(SKILL + "assets/plan.md")
     has(text, r"## Sources.*Entity \| Source \| Date \| Version")

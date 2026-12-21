@@ -30,7 +30,7 @@ Every triggered lens applies unless removed by the owner at planning (Confirm) w
 - At planning (Confirm), the owner may remove a triggered lens only with a risk acceptance recorded in the plan that names the lens, the risk accepted, and the date. Removal takes effect prospectively from that decision onward.
 - A lens the owner adds in the plan applies like a triggered lens (carried in briefs and loaded across case-breakdown, builder self-review, and review), with its own disposition recorded as `added by owner (<plan reference>)`.
 - The five core areas (core lenses) can never be removed by risk acceptance and are never skipped for any reason.
-- At Tier 2, or when the brief's Security review line is `required`, the security pass (`review-security`) and the `trust` lens can never be removed by risk acceptance and are never skipped for any reason.
+- At Tier 2, or when the brief's Security review line is `required`, the security pass in the [trust lens](lens-trust.md#reviewer-verification) and the `trust` lens can never be removed by risk acceptance and are never skipped for any reason.
 - Only the owner removes a lens, and only through the plan.
 - An agent never removes or skips a triggered lens, for budget or any other reason.
 - A removal covers only the change the risk acceptance describes; if later work triggers the lens on code the acceptance does not cover, the lens applies unless the owner extends the acceptance in the plan.

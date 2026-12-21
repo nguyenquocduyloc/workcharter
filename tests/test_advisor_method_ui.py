@@ -140,7 +140,7 @@ def test_research_is_delegated_only_when_broad_and_returns_evidence_rows():
 def test_research_replies_carry_evidence_rows_not_a_five_line_cap():
     research = flat(RESEARCH)
     assert "five lines" not in research
-    has(research, r"A subagent replies to its caller with the path of `research\.md` when it wrote one, the answer in "
+    has(research, r"A subagent replies to its caller with the path of the note when it wrote one, the answer in "
                    r"one sentence, the confidence, the gaps that matter, and one evidence row per claim: "
                    r"claim \| short verbatim quote \| path:line or URL \+ date \+ version \| gaps")
     evaluation = flat(EVAL)

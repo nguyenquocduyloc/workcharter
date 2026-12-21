@@ -135,12 +135,15 @@ def test_progress_report_pins_evidence_rule_and_checkbox_mismatches():
 def test_progress_report_pins_weights_sum_and_no_todo_cases():
     skill_text = read(SKILL_MD)
     rules_text = read(RULES_MD)
+    validation_step = next(line for line in skill_text.splitlines() if line.startswith("3. "))
+    stop_rule = skill_text.split("## Stop and ask", 1)[1]
+    for validation in (validation_step, stop_rule, rules_text):
+        has(validation, r"do not sum to 100")
+        has(validation, r"report.*at the top.*compute nothing as a? ?percent.*recommend confirming corrected weights with the plan owner")
     for text in (skill_text, rules_text):
-        has(text, r"weights do not sum to 100")
-        has(text, r"report.*at the top.*compute nothing as a? ?percent.*recommend fixing the weights at the next Confirm")
         has(text, r"(?:no|for a) `## Todo` section.*nothing to measure")
     has(rules_text, r"weights across all Todo lines sum to 100")
-    has(rules_text, r"set at Confirm")
+    has(rules_text, r"weight agreed when the plan is approved")
 
 
 def test_progress_report_pins_in_progress_apart_read_only_decisions_and_standalone():
@@ -169,8 +172,14 @@ def test_progress_report_pins_in_progress_apart_read_only_decisions_and_standalo
         r"\*\*In progress apart:\*\*[^.\n!?]*\bseparate \*\*In progress \(not counted\)\*\*[^.\n!?]*"
         r"\bwithout inflating completion\b",
     )
-    has(rules_text, r"`Advisor-decided`.*decision log")
-    has(rules_text, r"Installed alone.*without `advisor-partner` or a workcharter project.*no question queue.*no merge guard.*written plan file the user points to")
+    has(rules_text, r"`Advisor-decided`.*log when available.*If the log is unavailable, use the plan")
+    has(skill_text, r"Read the plan the user supplies.*If no plan can be identified, ask the user for the plan")
+    optional = section(rules_text, "Optional integrations").strip()
+    assert optional.splitlines()[-1] == (
+        "- If forge access is unavailable (optional integration: forge), verify local delivered files directly. "
+        "For any line that relies on forge evidence, report that the forge is unavailable and leave that "
+        "evidence unverified. Keep those lines in the report. Count only verified lines toward completion and keep the original weights."
+    )
 
 
 def test_plan_template_todo_has_weight_and_evidence_format():

@@ -448,7 +448,8 @@ def test_review_security_and_reviewer_brief_wire_lenses_and_evidence_bar():
     assert re.search(r"`trust` \(\[lens-trust\]\(lens-trust\.md\)\): always triggers at Tier 2 or when the brief's Security review line is `required`", selection, re.I)
     lens_trust_rev = flat(read(REFS / "lens-trust.md").split("## Reviewer verification", 1)[1].split("## Mechanical checks", 1)[0])
     assert re.search(
-        r"Apply `agents/skills/review-security/SKILL\.md` only at Tier 2 or when the brief marks Security review `required`.*"
+        r"At Tier 2 or when the brief marks Security review `required`, use "
+        r"`agents/skills/review-security/SKILL\.md` \(optional integration: review-security\) if available\..*"
         r"at other tiers when not required, run Mechanical checks below without the formal security pass",
         lens_trust_rev,
         re.I,
@@ -500,17 +501,17 @@ def test_standalone_case_breakdown_install_resolves_every_link(tmp_path):
             resolved = (md.parent / target_path).resolve()
             assert resolved.is_relative_to(dest.resolve()) and resolved.exists(), (md.name, target)
         for line in content.splitlines():
-            for ref_path in re.findall(r"`((?:agents|references)/[^`]+)`", line):
+            for ref in re.finditer(r"`((?:agents|references)/[^`]+)`", line):
+                ref_path = ref[1]
                 if ref_path.startswith("references/"):
                     matches = list(dest.glob(ref_path)) if "*" in ref_path else ([dest / ref_path] if (dest / ref_path).exists() else [])
                     assert matches, (md.name, ref_path)
                 else:
-                    assert re.search(r"standalone fallback when that skill is absent", line, re.I), (
+                    assert re.match(r" \(optional integration: [a-z0-9-]+\) if available\. Otherwise ",
+                                    line[ref.end():]), (
                         f"{md.name} cites external {ref_path} without a standalone fallback on the same line"
                     )
     assert "no test suite" in flat(read(dest / "references/selection.md")).lower()
-    assert "standalone fallback when that skill is absent" in flat(read(dest / "references/cases.md")).lower()
-    assert "standalone fallback when that skill is absent" in flat(read(dest / "references/lens-trust.md")).lower()
     assert "no weak-reviewer cascade" not in flat(read(REVIEW_WORK)).lower()
 
 
@@ -548,7 +549,7 @@ def test_owner_lens_removal_rules_and_brief_wiring():
         "- At planning (Confirm), the owner may remove a triggered lens only with a risk acceptance recorded in the plan that names the lens, the risk accepted, and the date. Removal takes effect prospectively from that decision onward.",
         "- A lens the owner adds in the plan applies like a triggered lens (carried in briefs and loaded across case-breakdown, builder self-review, and review), with its own disposition recorded as `added by owner (<plan reference>)`.",
         "- The five core areas (core lenses) can never be removed by risk acceptance and are never skipped for any reason.",
-        "- At Tier 2, or when the brief's Security review line is `required`, the security pass (`review-security`) and the `trust` lens can never be removed by risk acceptance and are never skipped for any reason.",
+        "- At Tier 2, or when the brief's Security review line is `required`, the security pass in the [trust lens](lens-trust.md#reviewer-verification) and the `trust` lens can never be removed by risk acceptance and are never skipped for any reason.",
         "- Only the owner removes a lens, and only through the plan.",
         "- An agent never removes or skips a triggered lens, for budget or any other reason.",
         "- A removal covers only the change the risk acceptance describes; if later work triggers the lens on code the acceptance does not cover, the lens applies unless the owner extends the acceptance in the plan.",
