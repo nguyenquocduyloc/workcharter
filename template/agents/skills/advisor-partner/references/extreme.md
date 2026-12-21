@@ -7,12 +7,12 @@ Load this file only when the intensity is `extreme`; in `normal`, `long` and `ha
 - **Hardcore base**: `extreme` keeps every rule of `hardcore` unchanged — the [owner-decision filter](questions.md#which-choices-to-ask-about) through criterion 3, the nine [question-families](question-families.md), the frontier rule, the 18-question ceiling, the two open outcome questions, and Confirm with mandatory `case-breakdown` ([modes](modes.md)).
 - **Design questions, not grant questions**: every co-decided point uses the decision-question format of [modes](modes.md) with a marked recommendation and confidence (follow the marker and evidence rubric in [modes](modes.md)).
 - **Declining a point**: if the user declines to co-decide a point, decide it yourself and record it under `## Advisor-decided` in the advisor plan, naming the user's delegation; the intensity stays `extreme` and later points are still offered. A grant question is never delegated this way: it stays the user's decision with no recommendation ([permission questions](questions.md#question-markers)).
-- **No new authority**: `extreme` grants no new authority across any co-decided area — agent or model choices come from the user's existing mapping and catalog, and spending, account changes or other grants stay the user's (`agents/protocols/escalation.md`).
+- **No new authority**: `extreme` grants no new authority across any co-decided area — agent or model choices come from the user's existing mapping and catalog, and spending, account changes or other grants stay the user's ([permission and stops](components/advisor-asking.md)).
 
 ## Agents and models per role
 
 - **Co-decide each role**: present the agent or model for each needed role slot ([models](models.md)) as a decision question with a marked recommendation and confidence, so the user co-decides; record the chosen agent or model per role in the plan's `## Implementation` section.
-- **Allowed sources**: take options only from the user's own model mapping (`~/.agents/models.md` or the project's `agents/models.md`) and the live catalog of what the user has installed or can reach, keeping non-reviewer slots at or above their minimum tiers in [models](models.md). For reviewers, follow [models](models.md) and its recorded user-choice rule.
+- **Allowed sources**: take options only from the user's own model mapping (the personal or project mapping) and the live catalog of what the user has installed or can reach, keeping non-reviewer slots at or above their minimum tiers in [models](models.md). For reviewers, follow [models](models.md) and its recorded user-choice rule.
 - **Missing or empty mapping**: if the user's model mapping is missing or empty and the live catalog does not settle the slot, ask the user which installed agent or model to use, record any unverified choice as `UNCONFIRMED`, and never invent model ids (`<provider>/<model>`).
 
 ## Plan structure

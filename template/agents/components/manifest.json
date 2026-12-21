@@ -1,4 +1,20 @@
 {
+  "advisor-asking.md": [
+    "advisor-associate",
+    "advisor-partner"
+  ],
+  "advisor-evaluation.md": [
+    "advisor-associate",
+    "advisor-partner"
+  ],
+  "advisor-long.md": [
+    "advisor-associate",
+    "advisor-partner"
+  ],
+  "advisor-plan.md": [
+    "advisor-associate",
+    "advisor-partner"
+  ],
   "quality-levels.md": [
     "advisor-partner",
     "case-breakdown",

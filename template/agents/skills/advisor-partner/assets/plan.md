@@ -2,14 +2,15 @@
 title: <short title of the objective>
 status: draft
 mode: <advise|brief|implement|explain>
-intensity: <normal|long|hardcore|extreme>
+skill: advisor-partner
+intensity: <long|hardcore|extreme>
 created: <YYYY-MM-DD>
 updated: <YYYY-MM-DD>
 items: []
 ---
 # Advisor plan: <short title>
 
-This plan is not an item's `plan.md`. Status `draft` is not a grant: nobody builds from it; set `confirmed` when the user accepts the Confirm statement and `done` when the work is delivered (in Explain, the confirmed objective and the delivered Critique). User answers are word for word: a summary is not their words. Never copy a secret or private personal data: keep the decision-bearing part and mark `[omitted: <kind>]` (`agents/protocols/escalation.md`, "Recording an answer").
+Use [plan storage](../references/components/advisor-plan.md) for privacy, updates and status.
 
 ## Objective
 <The user's words, quoted.>
@@ -54,7 +55,7 @@ Choices the advisor made because they failed the owner-decision filter, or point
 1. <criterion>. Check: `<command>`. Expected: <result>.
 
 ## Cases
-Not required at `normal`; at `long`, offer `case-breakdown` when the change has a `high`-risk trigger in `agents/skills/case-breakdown/references/cases.md` (the user may decline; record a declined `long` offer here); mandatory at every intensity above `long` before Confirm; whenever it runs and the skill is not installed, list material cases here by hand; follow `agents/skills/case-breakdown/references/selection.md` and record the table defined in `agents/skills/case-breakdown/references/cases.md`.
+<Material cases or declined offer at long. Follow [cases and delivery](../references/delivery.md).>
 
 ## Implementation
 - <choice>
@@ -65,14 +66,6 @@ Not required at `normal`; at `long`, offer `case-breakdown` when the change has 
 - Parallelism level: <confirmed level and whether per-lens reviews run in parallel>
 - Lenses: <confirmed lens slugs>
 - Added lenses: <lens slugs explicitly added at Confirm, or none>
-
-## Lens removals
-
-Record each removal under the rule in `agents/skills/case-breakdown/references/selection.md`. Write `none` when there are no removals.
-
-| Lens | Risk accepted | Date |
-|---|---|---|
-| <lens slug> | <accepted risk> | <YYYY-MM-DD> |
 
 ## Resume
 Point to files, never copy; no secrets; mark any omission `[omitted: <kind>]`.

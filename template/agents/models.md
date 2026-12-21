@@ -2,7 +2,7 @@
 title: Model mapping
 type: reference
 status: active
-summary: The default model, effort and start method for each agent slot, described by capability, for the `advisor-partner` skill and the agents it spawns.
+summary: The default model, effort and start method for each agent slot, described by capability, for the advisor skills and the agents they spawn.
 owner_role: advisor
 ---
 # Model mapping
@@ -11,7 +11,8 @@ The Model column describes the capability required for each unassigned slot. Eff
 
 | Slot | Model | Effort | How to start |
 |---|---|---|---|
-| advisor | Strongest generally available model, at least high | high | A session of your agent tool that you start |
+| advisor-associate | At least medium-high | medium-high | A session of your agent tool that you start |
+| advisor-partner | Strongest generally available model, at least high | high | A session of your agent tool that you start |
 | second-opinion | A model at least high | high | A fresh session that runs the second-opinion skill |
 | orchestrator | A strong planning model, at least medium-high | high | A subagent or separate session of your agent tool |
 | orchestrator (dispatch) | A model following a confirmed plan under permitted dispatch operations only, at least medium | medium | A subagent or separate session of your agent tool |
