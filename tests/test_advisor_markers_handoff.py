@@ -211,6 +211,7 @@ def test_reviewer_rule_mutations_are_rejected(path, old, new):
     ("b) Giữ lại (mặc định)", "b) Hold (default)"),
 ], ids=["send-type", "publish-type", "recommendation-language", "default-language"])
 def test_mixed_round_reviewer_mutations_are_rejected(old, new):
+    assert_section(read(QUESTIONS), QUESTIONS, "Question markers")
     fixture = read(MIXED_ROUND)
     check_mixed_round(fixture)
     assert old in fixture
