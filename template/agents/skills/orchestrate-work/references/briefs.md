@@ -14,7 +14,7 @@ A builder or a reviewer starts cold, so each gets one brief, filled from a templ
 
 ## Severity and verdict
 
-Rank each finding by its impact and tag each blocking finding by finding thread judged by root cause (`new` with thread id `Tn` and introduction round `r`, `recurrence of thread Tn`, or `introduced by fix round r` with new thread id `Tm` and a short reference to the earlier thread or change); a security finding is ranked like any other. A finding's rank is the reviewer's, and the orchestrator never downgrades a major to a minor (it may escalate, request adjudication under the blind adjudication rule, or split).
+Rank each finding by its impact and tag each blocking finding by finding thread judged by root cause (`new` with thread id `Tn` and introduction round `r`, `recurrence of thread Tn`, or `introduced by fix round r` with a short reference to the earlier thread or change. If a fix regresses within a recurring thread, keep its thread id and record both tags when first reported. Preserve its introduction round on later recurrences); a security finding is ranked like any other. A finding's rank is the reviewer's, and the orchestrator never downgrades a major to a minor (it may escalate, request adjudication under the blind adjudication rule, or split).
 
 - **blocker**: wrong, unsafe, or breaks a rule or a contract. A red CI is always a blocker.
 - **major**: meets the letter of the spec but misses its intent, or is fragile.
@@ -28,7 +28,7 @@ Use the table's verdict. Posting follows the landing procedure's policy gate. Wh
 
 ## Fix loop
 
-1. Apply the [quality-level decision table](components/quality-levels.md) to the pinned head. Append the round, reviewed head, targeted thread ids and finding tags to the same review record across all batches and reviewers. Preserve ranks.
+1. Apply the [quality-level decision table](components/quality-levels.md) to the pinned head. Append one consolidated verdict per round to the same review record, including the pinned head, targeted thread ids and finding tags. Per-lens results feed that verdict. Preserve ranks.
 2. Before the first fix of any parser, grader or validator finding, check its threat model and contract. For Fix, send the builder the thread, location and proposed fix. Scratch-test the proposal only if uncertain, risky or disputed, outside the worktree, and remove it afterwards. The reviewer never edits the worktree except its review notes and record landing through `review-tiers.md`.
 3. Only for a genuinely disputed finding, Orchestrate mode may ask a fresh, qualified reviewer to adjudicate from the contract, head diff and finding. Withhold prior verdicts and arguments. The landing reviewer reads the whole record. In Dispatch mode, report the dispute to your parent. Adjudication cannot buy another fix round.
 4. For a fix, pin the new head, recompute the tier and re-review through the [landing procedure](review-tiers.md#land-the-record-then-post-the-status). When the table calls for a method change or fallback, apply it within the brief and your role's authority. In Dispatch mode, escalate the stalled work to your parent or the user.

@@ -3,22 +3,15 @@ title: Roles
 type: decision
 status: accepted
 summary: The harness has four roles (advisor, orchestrator with orchestrate and dispatch modes, builder writing branch docs and optionally carrying several related pull requests, and reviewer) chosen by an admission test; independence rests on role and fresh session (different vendor optional), and a role lands its own record on its item branch under a reviewer write limit.
-date: 2026-12-18
+date: 2026-12-21
 decision_makers: human
-supersedes: ["0006", "0018", "0020", "0024", "0035"]
+supersedes: ["0006", "0018", "0020", "0024", "0035", "0051"]
 ---
-# 0051: Roles
+# 0060: Roles
 
 ## What changed and why
 
-Four role duties and independence rules changed from ADR 0035 to remove extra round trips, define dispatch authority, and let single-vendor and single-model users finish reviews:
-
-1. **Pre-review documentation duty.** Waiting on the orchestrator for branch docs cost two extra hand-overs per pull request. The builder now writes item-specific `docs/` updates that inherit orchestrator ownership on the branch before `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their owners), the orchestrator lands `CHANGELOG.md` and cross-PR doc edits before pinning the review head, and the reviewer verifies `Docs to update:`, docs, and changelog on the pinned review head.
-2. **Multiple pull requests per builder.** One builder may carry several related pull requests sequentially or in parallel worktrees to reuse context, keeping each one topic from `main` with a separate independent reviewer per pull request. Branch a dependent pull request from `main` only after the pull request it depends on has merged (no stacking).
-3. **Orchestrator modes.** Dispatch runs at a `medium` floor on a confirmed plan. Orchestrate runs at `medium-high` or above for judgment. The Decision section defines which actions each mode may take and when Dispatch must escalate.
-4. **Independence without a mandatory second vendor.** Tier 1 and Tier 2 reviews no longer demand a different vendor: Tier 1 uses an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), and Tier 2 uses a fresh session (a new session with no memory of the build) in the reviewer role with the strongest review model available (at least the builder's), the security lens and mechanical evidence, with a different vendor optional. Work-item identity checks compare role and optional public session aliases instead of rejecting same-model or same-vendor agents.
-
-Everything else from ADR 0035 stands unchanged and is restated here whole per ADR 0031.
+This restates ADR 0051 whole. Orchestration follows the quality-level fix loop, including its narrower blind-adjudication trigger.
 
 ## Context
 
@@ -37,7 +30,7 @@ A fresh session costs context and a handoff, while review needs independence and
 
   The owner approves only the shared understanding. The advisor is both a role and a skill: the skill is the method of a session the owner starts (modes, questions, spawning); the role is the charter that owns `docs/decisions/` and `agents/` and is the maker of the brief the orchestrator executes.
 - **Where the old roles went.** The planner and the scribe are the orchestrator (briefs, plans, tasks, `CHANGELOG.md`, cross-PR doc coherence). The architect is the advisor (decisions, harness, design). The researcher is the `research-question` skill, shared by the advisor and the orchestrator, with `research.md` as the orchestrator's item file. Security is a lens of the reviewer: the `review-security` skill and `security-review.md` ship in every project, and the `security` module keeps only `docs/security/` and `SECURITY.md`. The builder writes item-specific `docs/` updates that inherit orchestrator ownership on its branch before `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their owners) and declares documentation and changelog needs in `Docs to update:`. Before pinning the review head, the orchestrator lands `CHANGELOG.md` and cross-PR doc edits it owns, and the reviewer verifies that declaration, the updated docs, and the changelog on the pinned review head.
-- **Orchestrator modes.** In every mode the orchestrator never downgrades a reviewer's finding, never accepts a major (only the owner does, in their own words or through a grant that explicitly covers it) and never clears a merge on a disputed severity. Dispatch mode (at least `medium`) may only dispatch from a confirmed plan, read results and run the gates. In Dispatch mode, never classify findings and never split. Escalate when a request hits any of these restrictions or when you encounter a surprise or disputed severity. Orchestrate mode (at least `medium-high`) may split under [ADR 0048](0048-fix-loops.md) and run one blind adjudication if majors remain after the PR round budget set at Confirm is spent.
+- **Orchestrator modes.** In every mode the orchestrator never downgrades a reviewer's finding, never accepts a major (only the owner does, in their own words or through a grant that explicitly covers it) and never clears a merge on a disputed severity. Dispatch mode (at least `medium`) may only dispatch from a confirmed plan, read results and run the gates. In Dispatch mode, never classify findings and never split. Escalate when a request hits any of these restrictions or when you encounter a surprise or disputed severity. Orchestrate mode (at least `medium-high`) may split under [ADR 0058](0058-quality-levels-and-fix-loops.md) and may request blind adjudication only for a genuinely disputed finding.
 - **Multiple pull requests per builder.** One builder may carry several related pull requests sequentially or in parallel worktrees, keeping each one topic from `main` with a separate independent reviewer per pull request. Branch a dependent pull request from `main` only after the pull request it depends on has merged (no stacking).
 - **Admission test.** Add a role only if it has at least one of: exclusive ownership of paths or work-item files; a different access level from its callers; the checker half of a maker and checker pair; work output large enough to need its own context window. Any other method stays a skill. The test is necessary, not sufficient: a role that passes it can still be better as a hat of its neighbor when one session does both steps of one flow. QA work stays with the existing roles until real-agent baselines show test quality is the failing step.
 - **Hats and review.** A session may wear more than one role and says so in the pull request description. Review is done by a fresh session independent of the build. Use a separate context for isolated or restricted work where it helps.

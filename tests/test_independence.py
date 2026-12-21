@@ -186,7 +186,8 @@ REVIEW = AGENTS + "protocols/review.md"
 SKILL = AGENTS + "skills/orchestrate-work/SKILL.md"
 TIERS = AGENTS + "skills/orchestrate-work/references/review-tiers.md"
 MODEL_FILES = (AGENTS + "models.md", AGENTS + "skills/advisor-partner/references/models.md")
-ROLES_ADR = "docs/decisions/0051-roles.md"
+ROLES_ADR = "docs/decisions/0060-roles.md"
+PRIOR_ROLES_ADR = "docs/decisions/superseded/0051-roles.md"
 GOVERNANCE_ADR = "docs/decisions/0054-merge-gate-and-governance.md"
 FRESH_SESSION = "fresh session (a new session with no memory of the build)"
 DEPENDENCY_RULE = (
@@ -298,7 +299,7 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
         "line, docs, and changelog on the pinned review head._",
     ),
     (
-        ROLES_ADR,
+        PRIOR_ROLES_ADR,
         "1. **Pre-review documentation duty.** Waiting on the orchestrator for branch docs cost two extra hand-overs "
         "per pull request. The builder now writes item-specific `docs/` updates that inherit orchestrator ownership on "
         "the branch before `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their "
@@ -486,7 +487,7 @@ def test_standalone_dispatch_escalates_instead_of_splitting():
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, BRIEF_TEMPLATE,
                  "before pinning the review head, the orchestrator lands `CHANGELOG.md` and any other edits it owns; the reviewer verifies the line, docs, and changelog on the pinned review head.",
                  "the reviewer verifies both against the diff; the orchestrator keeps `CHANGELOG.md` and cross-PR coherence.", id="brief-drops-pre-pin-and-log"),
-    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, ROLES_ADR,
+    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, PRIOR_ROLES_ADR,
                  "writes item-specific `docs/` updates that inherit orchestrator ownership on the branch before `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their owners), the orchestrator lands `CHANGELOG.md` and cross-PR doc edits before pinning the review head, and the reviewer verifies `Docs to update:`, docs, and changelog on the pinned review head.",
                  "writes the `docs/` updates its own change needs on the branch before `review`, the reviewer verifies `Docs to update:` and those docs against the diff, and the orchestrator keeps `CHANGELOG.md` and cross-PR doc coherence.", id="adr-0051-summary-drops-carveout-and-pin"),
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, ROLES_ADR,

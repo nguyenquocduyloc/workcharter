@@ -67,7 +67,7 @@ This repository's strict-reviewer class is `openai/gpt-6.3-astra`. The owner dec
 
 ## Harness
 
-[ADR 0051](../decisions/0051-roles.md) governs the four-role roster
+[ADR 0060](../decisions/0060-roles.md) governs the four-role roster
 (advisor, orchestrator, builder, reviewer), orchestrator orchestrate and dispatch modes (`medium-high`
 for judgment; minimum `medium` for dispatch with every surprise or disputed severity escalated), builder
 branch docs before review and multiple related pull requests, where the planner, scribe, architect,
@@ -79,7 +79,7 @@ superseded the eight-role roster of
 [ADR 0033](../decisions/0033-agent-harness.md) governs the flat skill library and checked lists,
 and separates charter routing from skill method.
 
-[ADR 0051](../decisions/0051-roles.md) lets the advisor run
+[ADR 0060](../decisions/0060-roles.md) lets the advisor run
 confirmed work one of three ways: do small work itself, orchestrate medium work itself, or delegate
 large work to an orchestrator. The earlier
 [ADR 0020](../decisions/superseded/0020-let-the-advisor-do-orchestrate-or-delegate.md) superseded only

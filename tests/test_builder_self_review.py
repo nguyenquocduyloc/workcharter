@@ -32,7 +32,7 @@ def test_the_builder_charter_self_reviews_before_handing_over():
     rule(step_4, r"before step 5, self-review your diff \(no `review\.md`, no verdict\)")
     rule(step_4, r"sweep `agents/skills/case-breakdown/references/selection\.md` once for triggered lenses plus trigger-gated checks")
     rule(step_4, r"tests, fail-on-base, triggered mutation, retired-term grep, prose reread")
-    rule(step_4, r"fix blockers/majors, at most 2 passes \(stop per brief if any remain; do not hand over\); report per lens, list minors")
+    rule(step_4, r"fix what you can in at most 2 self-passes\. Report per lens and hand over all remaining findings as open")
     assert charter.index(step_4) < charter.index(steps(charter)["5"])
 
 
@@ -105,9 +105,8 @@ def test_the_builder_brief_asks_for_the_self_review_and_its_result():
     brief = read("template/agents/skills/orchestrate-work/assets/builder-brief.md")
     block = brief.split("## Before your final report\n", 1)[1].split("\n## ", 1)[0]
     for pattern in (
-        r"review your own work first",
-        r"at most 2 self-passes.*stopping when no blocker or major remains",
-        r"if a blocker or major still remains after the second pass, stop and report it as open \(what, where, what you tried\) instead of handing over as clean",
+        r"Run at most 2 builder self-passes",
+        r"Hand over any remaining findings as open \(what, where and what you tried\)",
         r"agents/skills/case-breakdown/references/selection\.md.*once before your self-passes.*load only the triggered and added `lens-\*\.md` files.*`## Builder self-check`.*`## Mechanical checks`",
         r"trigger-gated checks \(every check runs when its method's trigger fires\)",
         r"each success criterion met on your committed head, with the command and its result; read your whole diff against the base and list any file you changed that this brief did not name",
@@ -115,11 +114,11 @@ def test_the_builder_brief_asks_for_the_self_review_and_its_result():
         r"when the change adds a rule, check, or test that a test can pin, mutate each one at a time in a disposable scratch copy and confirm a test fails \(`mutation`; not loaded for docs-only changes or projects without a test suite\)",
         r"Grep for retired terms, leftover placeholders, secrets, personal paths, or forbidden tool/model names, and reread every sentence you wrote for a single unambiguous meaning and zero contradictions with existing rules",
         r"At Tier 0, run the review methods selected by `case-breakdown/references/selection\.md` before finishing",
-        r"Fix blockers and majors, commit, re-run checks, and list remaining minors in your report instead of looping on them",
+        r"Commit, re-run checks and report the remaining findings",
         r"Write no review record; at Tier 1 and 2 the independent review starts after your report",
         r"compute the tier on the committed head you hand over.*report it, then stop for my tier decision\. At Tier 1 and 2 never post `agent-review`",
         r"Read the merge policy.*from the default branch \(`git show origin/<default>:<path>`\), never from your branch\. If you cannot read it there, post nothing and return your self-check: there is no exception",
-        r"Only if I confirm Tier 0 for the prepared SHA and tell you to finish, use \"Land the record, then post the status\".*naming your own provider and model in any status",
+        r"After a pass on that SHA, and only if I confirm Tier 0 for the prepared SHA and tell you to finish, use \"Land the record, then post the status\".*naming your own provider and model in any status",
     ):
         rule(block, pattern)
     report = brief.split("## Final report", 1)[1]

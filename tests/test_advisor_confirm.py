@@ -120,9 +120,9 @@ def test_confirmed_concurrency_bounds_dispatch_and_per_lens_checks():
 
 
 def test_review_method_keeps_the_original_0046_followup():
-    review_method = read(ADR.with_name("0053-review-method.md"))
+    review_method = read(ADR.parent / "superseded/0053-review-method.md")
     assert (
-        "- [ADR 0046](superseded/0046-advisor-method.md) remains untouched here and will be "
+        "- [ADR 0046](0046-advisor-method.md) remains untouched here and will be "
         "restated in a follow-up pull request to point to this record."
     ) in review_method.splitlines()
 
@@ -159,7 +159,7 @@ def test_0059_restates_and_indexes_0056():
     cases = next(line for line in body.splitlines() if line.startswith("- **Case-breakdown before Confirm.**"))
     assert "the reviewer first decides from the change which lenses apply, then compares with the recorded dispositions" in cases
     assert "a missed lens or a wrongly `covered` `high` row is a finding ranked by the existing severity scale." in cases
-    assert "builders and reviewers use the catalog by path. Builder and reviewer case wiring follows [ADR 0053](0053-review-method.md)." in cases
+    assert "builders and reviewers use the catalog by path. Builder and reviewer case wiring follows [ADR 0061](0061-review-method.md)." in cases
     assert "- Capping lenses or skipping applicable lenses for budget: an unexamined applicable lens misses material cases that cause review rounds." in body.splitlines()
     assert "- Time budgets in the skill text instead of row targets: row targets serve as signals for the work." in body.splitlines()
     assert "the orchestrator slot follows the model floors in the [orchestrator charter](../../template/agents/roles/orchestrator/ROLE.md.jinja)." in body

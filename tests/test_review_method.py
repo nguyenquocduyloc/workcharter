@@ -15,7 +15,8 @@ import pytest
 from _text_oracles import assert_affirmative_clause, assert_affirmative_match, flat
 
 ROOT = Path(__file__).resolve().parents[1]
-ADR_0053 = ROOT / "docs/decisions/0053-review-method.md"
+ADR_0053 = ROOT / "docs/decisions/superseded/0053-review-method.md"
+ADR_0061 = ROOT / "docs/decisions/0061-review-method.md"
 ADR_0047_OLD = ROOT / "docs/decisions/0047-review-method.md"
 ADR_0047_SUPERSEDED = ROOT / "docs/decisions/superseded/0047-review-method.md"
 ADR_README = ROOT / "docs/decisions/README.md"
@@ -114,7 +115,7 @@ def test_adr_0053_exists_restates_0047_whole_indexed_and_cites_sources():
     adr = read(ADR_0053)
     fm53 = adr.split("---\n", 2)[1]
     adr_flat = flat(adr)
-    assert "status: accepted" in fm53
+    assert "status: superseded" in fm53 and 'superseded_by: ["0061"]' in fm53
     assert "date: 2026-12-19" in fm53
     assert 'supersedes: ["0047"]' in fm53
     expected_0053_summary = (
@@ -131,14 +132,14 @@ def test_adr_0053_exists_restates_0047_whole_indexed_and_cites_sources():
     current = index.split("## Current", 1)[1].split("## Superseded", 1)[0]
     superseded = index.split("## Superseded", 1)[1]
     expected_current_row = (
-        "| Review method | [0053](0053-review-method.md) | Canonical lens catalog and trigger-gated method "
+        "| Review method | [0061](0061-review-method.md) | Canonical lens catalog and trigger-gated method "
         "modules in `case-breakdown` (with owner-only lens removal by recorded risk acceptance), three "
         "ordered review passes in one session, evidence bar with `refute-or-promote`, explicit security "
         "pass, cold reader, and bounded builder self-review. |"
     )
     assert expected_current_row in current
     assert "0047-review-method.md" not in current
-    assert "| [0047](superseded/0047-review-method.md) | Review method | [0053](0053-review-method.md) |" in superseded
+    assert "| [0047](superseded/0047-review-method.md) | Review method | [0061](0061-review-method.md) |" in superseded
 
     for rel, content in _tracked_markdown_files(ROOT, ("docs", "template")):
         if rel.startswith(("docs/decisions/superseded/", "docs/maintainers/release-notes/")):
@@ -164,6 +165,9 @@ def test_adr_0053_exists_restates_0047_whole_indexed_and_cites_sources():
                 "<BUILDER_LENSES> plus trigger-gated",
             )
             return body
+        body = (body.replace("(../00", "(00")
+                    .replace("(../../maintainers/", "(../maintainers/")
+                    .replace("(../../../", "(../../"))
         removal_bullet = (
             "  - Every triggered lens applies unless removed by the owner at planning (Confirm) with a risk "
             "acceptance recorded in the plan naming the lens, the risk accepted, and the date "
@@ -328,10 +332,10 @@ def test_mutation_gating_cold_reader_cadence_safety_hold_and_security_single_hom
     assert re.search(r"trigger-gated mechanical checks", flat(read(ADR_0053)), re.I)
     assert re.search(r"not loaded for docs-only changes or projects without a test suite", flat(read(REFS / "lens-tests.md")), re.I)
 
-    # Finding 3: open blocker after second pass
+    # Finding 3: bounded builder self-passes and a handoff with open findings
     assert re.search(
-        r"if a blocker or major still remains after the second pass, the builder stops and reports it as open \(what, where, what was tried\) instead of handing over as clean",
-        flat(read(ADR_0053)),
+        r"the builder runs at most 2 self-passes and hands over the remaining findings as open \(what, where and what was tried\)",
+        flat(read(ADR_0061)),
         re.I,
     )
 
@@ -373,7 +377,7 @@ def test_mutation_gating_cold_reader_cadence_safety_hold_and_security_single_hom
     # Finding 5: refute-or-promote explicit carve-out for credible safety/data-loss hold
     rp = read(REFS / "method-refute-or-promote.md")
     assert re.search(
-        r"never retract or downgrade an unresolved credible safety or data-loss concern for lack of a runnable reproduction.*keep it blocking as a hold with the scenario or static argument stated",
+        r"Keep unresolved credible safety or data-loss concerns with their scenario or static argument. Apply the \[quality-level decision table\]",
         flat(rp),
         re.I,
     )
@@ -594,7 +598,7 @@ def test_owner_lens_removal_rules_and_brief_wiring():
     for exact_clause in (
         "- Added lenses: <lens slug(s) and plan reference, per agents/skills/case-breakdown/references/selection.md; or none>",
         "- Removed lenses (risk acceptance): <lens slug(s) and plan reference, per agents/skills/case-breakdown/references/selection.md; or none>",
-        "## Before your final report Review your own work first, as the reviewer will (your charter's self-review), running at most 2 self-passes and stopping when no blocker or major remains; if a blocker or major still remains after the second pass, stop and report it as open (what, where, what you tried) instead of handing over as clean. Sweep `agents/skills/case-breakdown/references/selection.md` once before your self-passes, load only the triggered and added `lens-*.md` files not removed per `selection.md` (recording any added lens and skipping and recording any removed lens in your per-lens dispositions per `selection.md`), and run their `## Builder self-check` and `## Mechanical checks` along with these trigger-gated checks (every check runs when its method's trigger fires):",
+        "## Before your final report Run at most 2 builder self-passes. Hand over any remaining findings as open (what, where and what you tried). At Tier 1 and 2 the independent reviewer applies the quality-level decision table. Sweep `agents/skills/case-breakdown/references/selection.md` once before your self-passes, load only the triggered and added `lens-*.md` files not removed per `selection.md` (recording any added lens and skipping and recording any removed lens in your per-lens dispositions per `selection.md`), and run their `## Builder self-check` and `## Mechanical checks` along with these trigger-gated checks (every check runs when its method's trigger fires):",
         "2. Evidence for each success criterion: the command and its result. Self-review report per triggered and added lens, what it found and fixed across self-passes, and remaining minors (and why), plus any added or removed lens disposition per `selection.md`.",
     ):
         assert_affirmative_clause(bb_raw, re.escape(exact_clause))

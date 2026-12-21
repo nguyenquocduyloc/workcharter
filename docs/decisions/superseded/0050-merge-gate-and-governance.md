@@ -12,7 +12,7 @@ supersedes: ["0013", "0014", "0015", "0017", "0018", "0025", "0038", "0043"]
 
 ## What changed and why
 
-ADR 0043 required a Tier 2 reviewer to come from a different vendor than the builder, which excluded single-vendor and single-model users from closing Tier 2 work, and stated a fixed six-loop cap for findings. Capability and structured review method predict review quality better than holding a second vendor account, so independence at Tier 1 and Tier 2 now rests on role separation in a fresh session, with Tier 2 requiring the strongest review model available (at least the builder's), the security lens and the mechanical evidence of [ADR 0053](../0053-review-method.md); a different vendor is optional. Fix-loop limits and escalation follow [ADR 0048](0048-fix-loops.md). Everything else from ADR 0043 stands unchanged and is restated here whole per ADR 0031.
+ADR 0043 required a Tier 2 reviewer to come from a different vendor than the builder, which excluded single-vendor and single-model users from closing Tier 2 work, and stated a fixed six-loop cap for findings. Capability and structured review method predict review quality better than holding a second vendor account, so independence at Tier 1 and Tier 2 now rests on role separation in a fresh session, with Tier 2 requiring the strongest review model available (at least the builder's), the security lens and the mechanical evidence of [ADR 0053](0053-review-method.md); a different vendor is optional. Fix-loop limits and escalation follow [ADR 0048](0048-fix-loops.md). Everything else from ADR 0043 stands unchanged and is restated here whole per ADR 0031.
 
 ## Context
 

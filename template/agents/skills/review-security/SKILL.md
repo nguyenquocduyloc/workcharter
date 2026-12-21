@@ -21,7 +21,7 @@ Use this for changes that add inputs, trust boundaries, secrets, dependencies, p
    - personal data collected, logged or kept without a reason.
 4. Create `security-review.md` with `python3 tools/item_file.py <id> security-review`, then fill it: findings ranked blocker, major or minor under the severity scale in `review-work`, each with impact, evidence and a recommended fix. If the file already exists (the item came back for a second look), add a dated section to it: the tool will not overwrite it.
 5. If a finding needs the human (risk acceptance, disclosure, spend), raise it as `agents/protocols/escalation.md` says, with a recommendation and the cost of guessing wrong.
-6. Report; do not fix. The verdict stays the reviewer's: `review-work` turns the findings into `approve` or `changes requested`.
+6. Report; do not fix. The reviewer applies the [quality-level decision table](../review-work/references/components/quality-levels.md).
 
 ## Verify
 
@@ -32,6 +32,6 @@ Use this for changes that add inputs, trust boundaries, secrets, dependencies, p
 
 ## Stop and ask
 
-- You find an exposed secret, a data-loss risk or a privacy issue.
+- The quality-level decision table calls for a hold.
 - A finding needs disclosure or risk acceptance.
 - The change needs production access or spend to verify, or you cannot tell whether the behavior is intended.

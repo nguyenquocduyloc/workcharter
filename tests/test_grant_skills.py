@@ -3853,10 +3853,7 @@ BRIEFS_MAJOR_SCOPE = (
     "and of the acceptance. The verbatim grant words stay only in the grant holder's private record, never in the "
     "review notes."
 )
-ROLE_MAJOR_NEVER = (
-    "or has an open major finding that neither the human nor a `grant-authority` grant holder (only where "
-    "`agents/skills/orchestrate-work/references/briefs.md` allows) has accepted"
-)
+ROLE_VERDICT_ROUTE = "the quality-level decision table in review-work calls for a blocking verdict"
 ROLE_SECURITY_MAJOR = "(a security major is never closed by a grant holder's acceptance)"
 ADR_MAJOR_ACCEPTANCE = (
     "The reviewer procedure (`briefs.md`) and the reviewer charter recognize that acceptance: the grant holder's "
@@ -3865,7 +3862,6 @@ ADR_MAJOR_ACCEPTANCE = (
 )
 
 
-@pytest.mark.skip(reason="PR-3 reconciles grant acceptance pins with the PR-2 verdict table.")
 def test_fix_round_7_the_reviewer_procedure_recognizes_a_named_acceptance_of_a_major_and_only_that():
     briefs = read(BRIEFS)
     _pinned(
@@ -3912,11 +3908,8 @@ def test_fix_round_7_the_reviewer_procedure_recognizes_a_named_acceptance_of_a_m
         assert kept in body, kept
     role = read(REVIEWER_ROLE)
     _pinned(
-        role, ROLE_MAJOR_NEVER,
-        ROLE_MAJOR_NEVER.replace("neither the human nor a `grant-authority` grant holder", "the human"),
-        ROLE_MAJOR_NEVER.replace("neither the human nor a `grant-authority` grant holder", "neither the human nor anyone"),
-        ROLE_MAJOR_NEVER.replace(" (only where `agents/skills/orchestrate-work/references/briefs.md` allows)", ""),
-        ROLE_MAJOR_NEVER.replace("only where", "wherever"),
+        role, ROLE_VERDICT_ROUTE,
+        ROLE_VERDICT_ROUTE.replace("blocking verdict", "passing verdict"),
     )
     _pinned(
         role, ROLE_SECURITY_MAJOR,

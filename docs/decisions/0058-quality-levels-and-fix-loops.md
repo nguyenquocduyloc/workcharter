@@ -21,7 +21,7 @@ Keep a cumulative review record and root-cause threads across reviewers and batc
 
 The generated root rules declare the security setting beside the project-wide rules so reviewers and mergers can read the same value from the trusted base. The template ships with `block`. The user alone can set `allow` in their own words in session.
 
-This decision retires the fix-round reserve. PR-3 restates ADR 0055 and the grant skills, which still describe that reserve until the grant rewrite. The roles record's reference to ADR 0048 also follows this supersession, including the tighter trigger for its optional blind adjudication.
+This decision retires the fix-round reserve. PR-3 restates ADR 0055 and the grant skills, which still describe that reserve until the grant rewrite. [ADR 0060](0060-roles.md) and [ADR 0061](0061-review-method.md) align the role and review methods with this decision.
 
 ## Considered and rejected
 

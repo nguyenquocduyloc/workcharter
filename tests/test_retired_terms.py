@@ -9,6 +9,8 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+
+import pytest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,10 +25,6 @@ ALLOWLIST_PREFIXES = (
 )
 
 ALLOWLIST_PATHS = frozenset({
-    # Restated ADR 0053 retains the studies' own "fresh-context recall" term from ADR 0047.
-    "docs/decisions/0053-review-method.md",
-    # The roles ADR records the original reviewer strength policy. ADR 0054 governs selection.
-    "docs/decisions/0051-roles.md",
     # Historical attribution table recording past model contributions.
     "ACKNOWLEDGEMENTS.md",
 })
@@ -144,6 +142,8 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
         re.compile(
             r"\bper[- ]thread (?:cap|limit)\b|\bcap each single finding thread\b"
             r"|\b(?:pull.request|PR) (?:round )?budget\b.{0,55}\bdefault(?:s to)?\s+`?4\b"
+            r"|\bdefault\s+(?:pull[- ]request|PR)\s+(?:round\s+)?budget\s+(?:is|of|=)\s+`?4\b"
+            r"|\bcap the rounds spent on fixtures, graders and golden tasks\b"
             r"|\bdefault\s+`?4`?\s+(?:PR |fix |review )?rounds?\b"
             r"|\b(?:grader|fixture|golden.task)[^.\n]{0,50}\bsub[- ]cap\b"
             r"|\breserve of extra fix rounds\b",
@@ -155,11 +155,11 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
     (
         "per-pr-fix-loop-metrics",
         re.compile(
-            r"\bper[- ](?:pull[- ]request|PR) (?:measurement|fix[- ]loop (?:metrics|stats))\b"
-            r"|\bfive[- ](?:pull[- ]request|PR) (?:measurement review )?checkpoint\b",
+            r"\bper[- ](?:pull[- ]request|PR) (?:measurements?|stats|metrics|fix[- ]loop (?:metrics|stats))\b"
+            r"|\b(?:five|5)[- ](?:pull[- ]request|PR) (?:measurement review )?checkpoint\b",
             re.I,
         ),
-        ("per-pull-request measurement", "five-pull-request measurement review checkpoint"),
+        ("per-pull-request measurement", "per-PR stats", "five-pull-request measurement review checkpoint"),
     ),
 )
 
@@ -246,6 +246,9 @@ def _find_retired_term_hits(root: Path = ROOT) -> list[str]:
             continue
         for lineno, line in enumerate(text.splitlines(), 1):
             for slug, pattern, _ in RETIRED_TERMS:
+                # ADR 0061 preserves the study's own terminology from ADR 0047.
+                if slug == "fresh-context-second-term" and rel == "docs/decisions/0061-review-method.md" and line.startswith("- **Research grounding and local evidence.**"):
+                    continue
                 checked = line
                 if slug in {"fixed-fix-loop-limits", "per-pr-fix-loop-metrics"}:
                     checked = _without_retired_fix_loop_history(rel, line)
@@ -304,3 +307,23 @@ def test_no_retired_terms_outside_allowlist():
     assert len(files) > 50, f"expected >50 files in scan, saw {len(files)}"
     hits = _find_retired_term_hits(ROOT)
     assert not hits, "retired terms found outside allowlist:\n" + "\n".join(hits)
+
+
+@pytest.mark.parametrize(("policy", "retired"), [
+    ("fixed-fix-loop-limits", "Default pull-request round budget is 4 (the owner may change it at Confirm)."),
+    ("fixed-fix-loop-limits", "The PR round budget defaults to 4 rounds."),
+    ("fixed-fix-loop-limits", "cap the rounds spent on fixtures, graders and golden tasks at two rounds on one fixture, grader or golden task"),
+    ("per-pr-fix-loop-metrics", "per-PR stats"),
+    ("per-pr-fix-loop-metrics", "per-pull-request measurement recounted from the review records"),
+    ("per-pr-fix-loop-metrics", "the series closeout five-pull-request measurement review checkpoint"),
+])
+def test_original_fix_loop_wordings_are_rejected_in_shipped_files(tmp_path, policy, retired):
+    path = Path("template/agents/skills/orchestrate-work/references/briefs.md")
+    doc = tmp_path / path
+    doc.parent.mkdir(parents=True)
+    doc.write_text("# Briefs\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", str(path)], cwd=tmp_path, check=True)
+    assert not _find_retired_term_hits(tmp_path)
+    doc.write_text(f"# Briefs\n\n{retired}\n", encoding="utf-8")
+    assert f"{path}:3 [{policy}]" in _find_retired_term_hits(tmp_path)

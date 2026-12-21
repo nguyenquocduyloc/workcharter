@@ -557,7 +557,7 @@ def test_lens_slugs_step_obligations_and_method_authority_rules():
             ),
             "## Reviewer verification": (
                 r"Apply `agents/skills/review-security/SKILL\.md` only at Tier 2 or when the brief marks Security review `required` \(standalone fallback when that skill is absent: map new inputs, trust boundaries, secrets, authorization, and dependencies; inspect error paths for leaks\); at other tiers when not required, run Mechanical checks below without the formal security pass",
-                r"Hold approval on any unresolved credible safety or data-loss concern even when a runnable exploit is unsafe; name secrets by location only",
+                r"Route safety and data-loss findings through the \[quality-level decision table\]\(components/quality-levels\.md\). Name secrets by location only",
             ),
             "## Mechanical checks": (
                 r"Run \[stride-trust-boundary\]\(method-stride-trust-boundary\.md\) \(threat model first\) and \[adversarial-inputs\]\(method-adversarial-inputs\.md\) on graders, parsers, validators, path matchers, untrusted-input handlers, CI, and shells",
@@ -794,7 +794,7 @@ METHOD_PROCEDURES: dict[str, tuple[str, ...]] = {
         r"^Re-read the exact referenced file and lines on the reviewed head \(and base commit if claiming a regression\) to verify what the code or text actually says\.$",
         r"^Attempt to build a concrete counterexample: run a minimal failing command or test for code, or trace an actual workflow scenario for rule text\.$",
         r"^Check whether an existing guard, caller invariant, test, or higher-precedence rule already prevents the alleged failure\.$",
-        r"^Promote findings backed by verified source lines and an unrefuted reproduction or static proof; retract disproved or unverified candidates\. Exception: never retract or downgrade an unresolved credible safety or data-loss concern for lack of a runnable reproduction — keep it blocking as a hold with the scenario or static argument stated\.$",
+        r"^Promote findings backed by verified source lines and an unrefuted reproduction or static proof; retract disproved or unverified candidates\. Keep unresolved credible safety or data-loss concerns with their scenario or static argument\. Apply the \[quality-level decision table\]\(components/quality-levels\.md\) to the retained findings\.$",
     ),
     "method-rule-consistency-audit.md": (
         r"^Extract every normative rule touched or referenced as a tuple: `\(id, authority_level, scope, trigger, obligation_or_prohibition\)`\.$",
