@@ -198,7 +198,7 @@ def test_a2_04_adr_0045_preserves_0037_word_for_word():
 def test_a2_05_a2_06_quality_levels_deadline_and_red_lines():
     assert_document(read(DELIVERY), DELIVERY.relative_to(ROOT).as_posix())
     assert "[quality-level decision table](components/quality-levels.md)" in read(DELIVERY)
-    assert "[quality-level decision table](../references/components/quality-levels.md)" in read(PLAN)
+    assert "Use the quality-level decision table linked from delivery guidance." in read(PLAN)
     assert "[ADR 0058](0058-quality-levels-and-fix-loops.md)" in read(ADR_0056)
     assert "Only Brief and Implement prepare execution." in read(DELIVERY)
     assert "State the quality level and deadline." in read(DELIVERY)
@@ -211,7 +211,7 @@ def test_a2_07_accepted_defects_fields_and_verbatim_risks_preserved():
     for field in ("what it is", "its severity", "why it is accepted", "the workaround", "the paydown"):
         assert field in read(MODES.parent / "components/quality-levels.md")
     assert "Use the table's fields for any accepted defect." in read(DELIVERY)
-    assert "| Id | Risk or disagreement | The user's words (verbatim) |" in read(PLAN)
+    assert "accepted risks and dates. Cite answer ids for the user's words." in read(PLAN)
 
 
 def test_a2_08_reviewer_decides_lenses_from_change_first():

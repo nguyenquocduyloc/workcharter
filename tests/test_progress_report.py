@@ -176,10 +176,10 @@ def test_progress_report_pins_in_progress_apart_read_only_decisions_and_standalo
 def test_plan_template_todo_has_weight_and_evidence_format():
     plan = read(PLAN_TEMPLATE)
     todo = section(plan, "Todo")
-    has(todo, r"Weights sum to 100, set at Confirm")
+    has(todo, r"Weights sum to 100 in every status.*provisional weights in draft.*set them at Confirm")
     has(todo, r"counts toward completion only with evidence")
     has(todo, r"`progress-report`")
-    has(todo, r"-\s*\[\s*\]\s*<weight>% <task>.*evidence:\s*<merged pull request with green CI, or delivered file>")
+    has(todo, r"- \[ \] 100% T1 .* — evidence: pending")
 
 
 def test_progress_report_installs_alone_and_sets_user_only_adapter_flags(default_project, tmp_path):

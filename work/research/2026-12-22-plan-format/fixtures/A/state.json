@@ -1,0 +1,93 @@
+{
+  "resume": {
+    "phase": "Implementation, round 2",
+    "next_action": "Build the print proof for the catalog.",
+    "blocker": "Q07 needs the credit-line treatment for unsigned works."
+  },
+  "format_version": 1,
+  "status": "confirmed",
+  "open_questions": [
+    {
+      "id": "Q07",
+      "question": "How should the credit line read for unsigned works?"
+    },
+    {
+      "id": "Q08",
+      "question": "Should large type use a separate print layout?"
+    },
+    {
+      "id": "Q09",
+      "question": "Which gallery map revision should ship?"
+    }
+  ],
+  "todo": [
+    {
+      "id": "T01",
+      "weight": 10,
+      "task": "Export source records",
+      "done": true,
+      "evidence": "E-101 accepted source export"
+    },
+    {
+      "id": "T02",
+      "weight": 15,
+      "task": "Validate gallery ordering",
+      "done": true,
+      "evidence": "E-102 approved route sample"
+    },
+    {
+      "id": "T03",
+      "weight": 12,
+      "task": "Build the offline search index",
+      "done": false,
+      "evidence": ""
+    },
+    {
+      "id": "T04",
+      "weight": 18,
+      "task": "Verify the image fallback",
+      "done": false,
+      "evidence": ""
+    },
+    {
+      "id": "T05",
+      "weight": 8,
+      "task": "Build the print proof",
+      "done": false,
+      "evidence": ""
+    },
+    {
+      "id": "T06",
+      "weight": 14,
+      "task": "Review the accessibility notes",
+      "done": false,
+      "evidence": ""
+    },
+    {
+      "id": "T07",
+      "weight": 16,
+      "task": "Verify the gallery map",
+      "done": false,
+      "evidence": ""
+    },
+    {
+      "id": "T08",
+      "weight": 7,
+      "task": "Package the catalog",
+      "done": false,
+      "evidence": ""
+    }
+  ],
+  "in_flight": [
+    {
+      "id": "318",
+      "title": "Render gallery groups",
+      "status": "review"
+    },
+    {
+      "id": "321",
+      "title": "Render long captions",
+      "status": "draft"
+    }
+  ]
+}

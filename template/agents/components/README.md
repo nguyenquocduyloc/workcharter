@@ -4,7 +4,7 @@ owner_role: builder
 ---
 # Shared skill components
 
-Keep each shared rule in a kebab-case Markdown file here. In `manifest.json`, map its filename to the consuming skill folder names. For example, `{"writing-rules.md": ["write-doc", "record-decision"]}` copies `writing-rules.md` into both skills' `references/components/` folders.
+Use kebab-case names. In `manifest.json`, map each component path to its consuming skill names. Top-level Markdown copies into `references/components/`. Shared Markdown templates and stdlib Python tools copy into the skill at their corresponding `assets/` and `scripts/` paths.
 
 Edit the canonical file and run `python3 tools/sync_components.py`, then `python3 tools/sync_agents.py` to rebuild any enabled adapter copies. Commit the canonical file, manifest and skill-local copies together. Link to the skill-local copy from the skill. The installer includes that copy when it installs just the consuming skill.
 

@@ -76,6 +76,28 @@ def test_component_copies_sync_install_and_fail_check_on_drift(project, tmp_path
     assert findings(project, "component-drift") == []
 
 
+def test_asset_and_script_components_sync_to_skill_local_paths(project):
+    paths = ("assets/plan.md", "scripts/plan-tool.py")
+    payloads = (b"# Sample plan\n", b"print('sample')\n")
+    for name, payload in zip(paths, payloads):
+        source = project / COMPONENTS / name
+        source.parent.mkdir(exist_ok=True)
+        source.write_bytes(payload)
+    (project / COMPONENTS / "manifest.json").write_text(
+        json.dumps({name: ["write-doc"] for name in paths}), encoding="utf-8")
+    copies = [project / SKILLS / "write-doc" / name for name in paths]
+    tool(project, "sync_components")
+    for copy, payload in zip(copies, payloads):
+        assert copy.read_bytes() == payload
+        copy.write_bytes(payload + b"\n")
+    assert len(findings(project, "component-drift", status=1)) == 2
+    tool(project, "sync_components", "--check", status=1)
+    tool(project, "sync_components")
+    tool(project, "sync_components", "--check")
+    for copy, payload in zip(copies, payloads):
+        assert copy.read_bytes() == payload
+
+
 def test_component_manifest_rejects_symlink_destinations_before_writing(project, tmp_path):
     seed_component(project, "write-doc", "record-decision")
     outside = tmp_path / "outside"
@@ -97,6 +119,9 @@ def test_component_manifest_rejects_symlink_destinations_before_writing(project,
     ("component", "consumer", "diagnostic"),
     [
         ("../outside.md", "write-doc", "invalid component filename"),
+        ("assets/../outside.md", "write-doc", "invalid component filename"),
+        ("scripts/../outside.py", "write-doc", "invalid component filename"),
+        ("scripts/outside.sh", "write-doc", "invalid component filename"),
         ("Outside.md", "write-doc", "invalid component filename"),
         ("writing-rules.md", "../outside", "invalid skill name"),
         ("writing-rules.md", "Outside", "invalid skill name"),

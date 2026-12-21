@@ -17,6 +17,9 @@
 
 ### Changed
 
+- Both advisors use one Markdown plan template with Resume first, a required weighted Todo, and byte-exact fenced answers. New plans use one private directory each, with plan.md and any attachments inside it. Each standalone advisor ships the checker and stdin recorder.
+- Existing plans can be resumed at their current paths and in their current format. To migrate one, choose a private directory, move the existing file to plan.md inside it, and move its attachments there. Update path references, convert the sections using the shared template, preserve the recorded answer bytes, and run the new checker.
+
 - Reviewers use `reviewed_files.py` to record and reconcile the reviewed paths. The merge procedure points to `grant-authority` for grant-run rules.
 
 ### Fixed

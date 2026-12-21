@@ -164,7 +164,7 @@ def test_the_import_record_keeps_every_adr_0010_field_and_the_exact_license():
 def test_the_advisor_clarify_phase_and_plan_carry_terms():
     modes = read("template/agents/skills/advisor-partner/references/modes.md")
     clarify = modes.split("**Clarify.**", 1)[1].split("**Advise.**", 1)[0]
-    has(clarify, r"user's term is vague or conflicts with the glossary, agree one meaning and record it under Terms \(optional integration: model-domain\)")
+    has(clarify, r"user's term is vague or conflicts with the glossary, agree one meaning and record it in the plan's `Terms` section \(optional integration: model-domain\)")
     plan = read("template/agents/skills/advisor-partner/assets/plan.md")
     assert "## Terms" in plan
     assert "| Term | Meaning | Source answer id |" in plan
@@ -176,7 +176,7 @@ def test_the_brief_carries_the_plans_terms():
     spawning = read("template/agents/skills/advisor-partner/references/spawning.md")
     briefs = spawning.split("## Briefs", 1)[1].split("## Second opinion", 1)[0]
     has(briefs, r"Cut each role's brief from the confirmed plan")
-    has(briefs, r"settled terms from the plan's Terms section")
+    has(briefs, r"settled terms from the plan's `Terms` section")
     has(briefs, r"Cite the plan and give decision-bearing excerpts only when safe and necessary")
     assert "[plan privacy](components/advisor-plan.md)" in briefs
 
