@@ -11,8 +11,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL_DIR = ROOT / "template" / "agents" / "skills" / "advisor-partner"
-DOMAINS = SKILL_DIR / "references" / "domains"
-MODES = SKILL_DIR / "references" / "modes.md"
+DOMAINS = SKILL_DIR / "references" / "components"
+MODES = DOMAINS / "advisor-recommendations.md"
 
 NAMES = ("product", "design", "marketing")
 SECTIONS = ("Key questions to settle", "Frameworks to draw on", "Red lines", "Builder skill to look for")
@@ -26,7 +26,7 @@ ROUTING = re.compile(r"\*\*Domain\.\*\*.*product.*design.*marketing.*at most two
 
 
 def read(name):
-    return (DOMAINS / f"{name}.md").read_text(encoding="utf-8")
+    return (DOMAINS / f"advisor-domain-{name}.md").read_text(encoding="utf-8")
 
 
 def sections(text):
@@ -52,7 +52,7 @@ def vendor_tokens(text):
 
 @pytest.mark.parametrize("name", NAMES)
 def test_each_checklist_exists_with_the_four_sections_and_a_sensible_size(name):
-    path = DOMAINS / f"{name}.md"
+    path = DOMAINS / f"advisor-domain-{name}.md"
     assert path.is_file(), path
     text = read(name)
     assert text.startswith(f"# Domain checklist: "), name
@@ -62,7 +62,7 @@ def test_each_checklist_exists_with_the_four_sections_and_a_sensible_size(name):
 
 
 def test_only_the_three_checklists_exist():
-    assert sorted(p.stem for p in DOMAINS.glob("*.md")) == sorted(NAMES)
+    assert sorted(p.stem.removeprefix("advisor-domain-") for p in DOMAINS.glob("advisor-domain-*.md")) == sorted(NAMES)
 
 
 def test_the_design_checklist_carries_the_five_vetting_criteria():
@@ -86,15 +86,15 @@ def test_the_checklists_name_no_vendor_or_product_and_link_only_inside_the_skill
 def test_the_checklists_keep_the_decision_with_the_owner(name):
     text = " ".join(read(name).split())
     assert re.search(r"never replaces them|feeds your research and your questions; it never replaces them", text, re.I)
-    assert "[owner-decision filter](../questions.md#which-choices-to-ask-about)" in text
+    assert "Follow the selected intensity's question rules" in text
 
 
 def test_modes_routes_to_the_matching_checklist_at_most_two_at_a_time():
     modes = MODES.read_text(encoding="utf-8")
     assert has_routing(modes)
     for name in NAMES:
-        assert f"(domains/{name}.md)" in modes, name
-        assert (MODES.parent / "domains" / f"{name}.md").is_file()
+        assert f"(advisor-domain-{name}.md)" in modes, name
+        assert (MODES.parent / f"advisor-domain-{name}.md").is_file()
     line = next(l for l in modes.splitlines() if ROUTING.search(l))
     assert re.search(r"never replaces them or changes who decides, and it is a prompt for research, not a source", line)
     assert not re.search(r"a prompt for research, not a source", line.replace("a prompt for research, not a source", "a source"))
@@ -148,8 +148,8 @@ def has_tiebreak(line):
 
 def has_clarifying_carve_out(text):
     text = " ".join(text.split())
-    return ("Only [owner-decision filter](../questions.md#which-choices-to-ask-about) choices reach the user as decision questions" in text
-            and "clarifying questions about intent are asked as usual" in text)
+    return ("Follow the selected intensity's question rules" in text
+            and "clarifying questions about intent" in text)
 
 
 def has_absolute_data_red_line(text):
@@ -180,7 +180,7 @@ def test_the_product_checklist_does_not_forbid_clarifying_questions():
     text = read("product")
     assert has_clarifying_carve_out(text)
     assert "only the owner-decision filter sends a question" not in text
-    assert not has_clarifying_carve_out(text.replace(", and clarifying questions about intent are asked as usual", ""))
+    assert not has_clarifying_carve_out(text.replace(", including clarifying questions about intent", ""))
 
 
 def test_the_routing_line_breaks_ties_and_still_checks_a_third_fields_red_lines():
@@ -199,7 +199,7 @@ def vet_first_user_decides(text):
     section = builder_section(text)
     return ("before you recommend it" in section
             and "Installing a third-party skill runs someone else's code (and possibly hooks) in the user's environment" in section
-            and "[costly-to-reverse choice](../questions.md#which-choices-to-ask-about). The user decides after vetting" in section
+            and "costly-to-reverse choice. The user decides after vetting" in section
             and "record the source, revision, author and license you checked" in section
             and "adopt" not in section
             and "as for any new tool" not in section
@@ -217,7 +217,7 @@ def test_vetting_comes_first_and_the_user_decides_installing():
     assert vet_first_user_decides(read("design"))
     for name in ("product", "marketing"):
         assert points_to_design_vet(read(name)), name
-        assert "[design](design.md)" in read(name), name
+        assert "[design](advisor-domain-design.md)" in read(name), name
 
 
 def test_a_vet_that_lets_the_advisor_install_a_skill_fails_the_check():
@@ -225,7 +225,7 @@ def test_a_vet_that_lets_the_advisor_install_a_skill_fails_the_check():
     assert vet_first_user_decides(design)
     assert not vet_first_user_decides(design.replace("before you recommend it", "before you recommend, install or use it"))
     assert not vet_first_user_decides(design.replace("The user decides after vetting", "install it once vetted"))
-    assert not vet_first_user_decides(design.replace("[costly-to-reverse choice]", "[routine choice]"))
+    assert not vet_first_user_decides(design.replace("costly-to-reverse choice", "routine choice"))
     assert not vet_first_user_decides(design.replace("The user decides after vetting", "the user decides whether to install or adopt it, as for any new tool"))
     assert not vet_first_user_decides(design.replace("record the source, revision, author and license you checked", "note what you checked"))
     for name in ("product", "marketing"):
@@ -282,7 +282,7 @@ def has_marketing_dark_pattern_line(text):
 
 def has_scope_line(text):
     return ("Never silently add outcomes to the agreed scope; state boundaries and success criteria for each "
-            "agreed outcome, and escalate scope changes through the owner-decision filter."
+            "agreed outcome, and escalate scope changes with the user."
             in " ".join(text.split()))
 
 
@@ -326,7 +326,7 @@ def test_the_product_scope_line_forbids_silent_additions_not_several_agreed_outc
     assert "Never fold several outcomes into one scope" not in product
     assert not has_scope_line(product.replace("Never silently add", "Never add"))
     assert not has_scope_line(product.replace("state boundaries and success criteria for each agreed outcome, and ", ""))
-    assert not has_scope_line(product.replace("escalate scope changes through the owner-decision filter", "decide scope changes yourself"))
+    assert not has_scope_line(product.replace("escalate scope changes with the user", "decide scope changes yourself"))
 
 
 def test_copying_needs_permission_and_a_license_check_and_is_not_banned_outright():

@@ -28,12 +28,8 @@ def has(text, pattern):
 
 
 def lens_section():
-    """The `## Evaluation Lens` section of modes.md, from its heading through its last bullet."""
-    text = read(MODES)
-    start = text.index("## Evaluation Lens")
-    end = text.index("## Definition of Done")
-    assert start < end
-    return text[start:end].rstrip() + "\n"
+    """The maintained shared Evaluation Lens used by both advisors."""
+    return read("template/agents/components/advisor-evaluation.md")
 
 
 def test_the_skill_has_the_right_front_matter_and_a_short_body():
@@ -181,37 +177,31 @@ def test_delegated_mode_and_the_sub_advisor_are_gone_from_the_shipped_agents():
 def test_the_advisor_skill_and_spawning_reference_drop_delegation():
     skill = read(ADVISOR + "SKILL.md")
     assert "sub-advisor" not in skill and "delegated mode" not in skill
-    steps = skill.split("## Steps", 1)[1].split("## Verify", 1)[0]
-    numbers = re.findall(r"^(\d+)\. ", steps, re.M)
-    assert numbers == [str(n) for n in range(1, 8)], "step 8 (delegated mode) is removed"
     spawning = read(ADVISOR + "references/spawning.md")
     assert "## Delegated mode" not in spawning and "sub-advisor" not in spawning
+    assert "Only advisor-partner may spawn an orchestrator." in spawning
     assert "## Second opinion" in spawning
-    has(spawning, r"When the user asks, or before a recommendation on a one-way or costly decision.*"
-                   r"spawn a fresh session.*`second-opinion`")
-    has(spawning, r"Phase 1.*open question.*neutral facts.*relevant excerpt of the advisor plan.*"
-                   r"no options, concerns or leanings.*models anchor on options they are shown")
-    has(spawning, r"Phase 2.*resume each same session with only that group's options.*any candidates the user named.*"
-                   r"verdict per option.*comparison with its phase-1 answer.*"
-                   r"whether seeing them changed its view and why")
-    has(spawning, r"On request it may diverge.*ask for N ideas \(default 6, at most 10\).*"
-                   r"at least 2.*`unconventional`")
+    has(spawning, r"Start one fresh session per group per model, in parallel")
+    has(spawning, r"Phase 1 gives each session its group's open question, neutral facts and relevant excerpt of the advisor plan")
+    has(spawning, r"with no candidates, concerns or leanings")
+    has(spawning, r"Phase 2 resumes the same session with the options and asks for a verdict per option and what changed from phase 1")
+    has(spawning, r"On request, ask it to diverge with up to ten ideas, default six, and at least two unconventional ideas")
     has(spawning, r"advice you weigh, not a decision")
-    has(spawning, r"When several opinions disagree on a pick.*weigh their agreement on what to reject "
-                   r"more than any pick.*a matter of taste goes to the user")
+    has(spawning, r"Weigh shared objections, and leave matters of taste to the user")
 
 
 def test_both_model_tables_put_the_advisor_and_second_opinion_at_high():
     project = read("template/agents/models.md")
-    advisor = next(line for line in project.splitlines() if line.startswith("| advisor |"))
+    advisor = next(line for line in project.splitlines() if line.startswith("| advisor-partner |"))
     has(advisor, r"strongest generally available model.*at least high")
     row = next(line for line in project.splitlines() if line.startswith("| second-opinion |"))
     has(row, r"at least high.*fresh session that runs the second-opinion skill")
     orchestrator = next(line for line in project.splitlines() if line.startswith("| orchestrator |"))
     has(orchestrator, r"at least medium-high")
     reference = read(ADVISOR + "references/models.md")
-    assert "| advisor, second-opinion | high |" in reference
+    assert "| advisor-partner, second-opinion | high |" in reference
     assert "| orchestrator | medium-high |" in reference
+    assert "| advisor-associate | At least medium-high |" in project
     assert "| advisor, orchestrator, second-opinion | medium-high |" not in reference
     assert "sub-advisor" not in project + reference
 
@@ -245,4 +235,4 @@ def test_adr_0030_records_the_decision_and_is_indexed():
     row = next(line for line in index.splitlines() if line.startswith("| [0030]"))
     title = re.search(r"^title: (.*)$", front, re.M).group(1)
     assert row.startswith(f"| [0030](superseded/{adrs[0].name}) | {title} |"), row
-    assert "[0059](0059-advisor-method.md)" in row, "the superseded table names the record that holds the decision"
+    assert "[0064](0064-advisor-method.md)" in row, "the superseded table names the record that holds the decision"

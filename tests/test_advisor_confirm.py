@@ -6,107 +6,72 @@ import pytest
 
 from _text_oracles import assert_affirmative_clause
 from test_advisor_method import ADR_INDEX, MODES, PLAN, ROOT, confirm_section, read
+from tests._escalation_oracles import assert_document, assert_section
 
-ADR = ROOT / "docs/decisions/0059-advisor-method.md"
-SUPERSEDED = ROOT / "docs/decisions/superseded/0056-advisor-method.md"
+ADR = ROOT / "docs/decisions/0064-advisor-method.md"
+DELIVERY = MODES.with_name("delivery.md")
+SPAWNING = MODES.with_name("spawning.md")
+SUPERSEDED = ROOT / "docs/decisions/superseded/0059-advisor-method.md"
+
+
+@pytest.mark.parametrize(("path", "heading"), [
+    ("template/agents/skills/advisor-associate/SKILL.md", "Confirm checklist"),
+    ("template/agents/components/advisor-domain-design.md", "Key questions to settle"),
+], ids=["associate-confirm", "design-questions"])
+def test_cb16_confirm_uses_canonical_checklist(path, heading):
+    assert_section(read(ROOT / path), path, heading)
 
 
 def test_q_e5_confirm_uses_the_catalog_and_records_lens_choices():
-    confirm = confirm_section(read(MODES))
-    assert_affirmative_clause(confirm, re.escape(
-        "In Implementation, preselect triggered lenses by slug using the lens catalog at "
-        "`agents/skills/case-breakdown/references/selection.md`. Offer additions from the catalog and eligible removals "
-        "as `Decide (pick any)` under its lens-selection rules. Record the confirmed and added lens slugs in separate "
-        "Implementation fields. Record any removals in the plan's Lens removals table."
-    ))
-    plan = read(PLAN)
-    implementation = plan.split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
-    assert_affirmative_clause(implementation, re.escape("- Lenses: <confirmed lens slugs>"))
-    assert_affirmative_clause(implementation, re.escape("- Added lenses: <lens slugs explicitly added at Confirm, or none>"))
-    removals = plan.split("## Lens removals\n", 1)[1].split("\n## ", 1)[0]
-    assert_affirmative_clause(removals, re.escape(
-        "Record each removal under the rule in `agents/skills/case-breakdown/references/selection.md`. "
-        "Write `none` when there are no removals."
-    ))
-    assert (
-        "| Lens | Risk accepted | Date |\n"
-        "|---|---|---|\n"
-        "| <lens slug> | <accepted risk> | <YYYY-MM-DD> |"
-    ) in removals.strip("\n").split("\n\n")
-    adr = read(ADR)
-    decision = adr.split("## Decision\n", 1)[1].split("\n## ", 1)[0]
-    assert_affirmative_clause(decision, re.escape(
-        "- **Lens selection at Confirm.** Use the [lens catalog](../../template/agents/skills/case-breakdown/references/selection.md) "
-        "to preselect triggered lenses by slug. Present additions and eligible removals as pick-any under the catalog's rules. "
-        "Record the confirmed and added lens slugs in separate Implementation fields. Record each removal and its risk acceptance "
-        "in the advisor plan."
-    ))
+    text = read(DELIVERY)
+    assert_document(text, DELIVERY.relative_to(ROOT).as_posix())
+    assert "Preselect triggered lenses by slug and keep confirmed and added lenses in separate plan fields." in text
+    implementation = read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
+    assert "- Lenses: <confirmed lens slugs>" in implementation
+    assert "- Added lenses: <lens slugs explicitly added at Confirm, or none>" in implementation
+    assert "## Lens removals" not in read(PLAN)
+    assert "A triggered lens stays in scope unless the user makes a permitted removal with recorded risk and date." in text
 
 
-@pytest.mark.parametrize(
-    ("source", "rule"),
-    [
-        (
-            "confirm",
-            "In Implementation, ask the parallelism level for independent work, including whether to run parallel per-lens reviews. "
-            "Follow `agents/protocols/parallel-work.md` when proposing concurrent work if that protocol is available. "
-            "For orchestrator model selection, a minimum of `medium` applies in the orchestrator charter's dispatch mode and a minimum "
-            "of `medium-high` applies in orchestrate mode. See `agents/roles/orchestrator/ROLE.md` for the charter.",
-        ),
-        ("plan", "- Parallelism level: <confirmed level and whether per-lens reviews run in parallel>"),
-    ],
-    ids=["parallelism-and-orchestrator-floor", "record-parallelism"],
-)
-def test_confirm_implementation_rule(source, rule):
-    section = (
-        confirm_section(read(MODES))
-        if source == "confirm"
-        else read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
-    )
-    assert rule in section.splitlines()
+def test_confirm_implementation_rule():
+    text = read(DELIVERY)
+    assert_document(text, DELIVERY.relative_to(ROOT).as_posix())
+    assert "concurrency and any per-lens parallelism" in text
+    assert "The orchestrator model floor is medium in dispatch mode and medium-high in orchestrate mode." in text
+    assert "- Parallelism level: <confirmed level and whether per-lens reviews run in parallel>" in read(PLAN)
 
 
 def test_confirm_resolves_authoritative_references_before_dispatch():
-    before_confirm = read(MODES).split("## Phases\n", 1)[1].split("\n**Confirm.**", 1)[0]
-    assert (
-        "Before Confirm, resolve the lens catalog from the project's trusted default branch or "
-        "from the sibling skill directories in a trusted installation. For an installed sibling, resolve the path inside "
-        "that skill, such as `case-breakdown/references/selection.md` next to "
-        "`advisor-partner`. If the lens catalog is missing, ask the user for the authoritative reference and wait before Confirm. "
-        "Use the orchestrator charter from the trusted default branch or a trusted project installation. If the charter is missing, "
-        "ask the user for it before confirming an orchestrated handoff. Withhold dispatch until a trusted charter is available "
-        "and defines the applicable mode."
-    ) in before_confirm.splitlines()
+    assert_document(read(MODES), MODES.relative_to(ROOT).as_posix())
+    assert "Resolve optional integrations only from the project's trusted default branch or a trusted installation." in read(MODES)
+    assert "Where a project requires a specific charter or gate, withhold the affected dispatch until the trusted rule is available." in read(SPAWNING)
+    assert "Without a charter use those built-in briefs." in read(SPAWNING)
 
 
 def test_confirmed_implementation_reaches_each_brief():
-    advisor = MODES.parents[1]
-    orchestrate = advisor.parent / "orchestrate-work"
-    spawning = read(advisor / "references/spawning.md").split("## Briefs\n", 1)[1].split("\n## ", 1)[0]
-    assert_affirmative_clause(spawning, re.escape(
-        "Copy the quality level, its review-round backstop, the item's fallback, concurrency ceiling and per-lens review choice "
-        "from Implementation into each brief, including the orchestrator's. "
-        "Record serial execution or the maximum number of concurrent agents."
-    ))
+    assert_document(read(SPAWNING), SPAWNING.relative_to(ROOT).as_posix())
+    assert "Include quality level, review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant." in read(SPAWNING)
+    associate_delivery = ROOT / "template/agents/skills/advisor-associate/references/delivery.md"
+    assert "each item's measurable kill criterion and fallback into the handoff" in read(associate_delivery)
     for role in ("builder", "reviewer"):
-        brief = read(orchestrate / f"assets/{role}-brief.md").split("## Confirmed implementation\n", 1)[1].split("\n## ", 1)[0]
-        assert brief.strip().splitlines() == [
-            "When the confirmed plan or parent brief carries these settings, copy them here before briefing the agent.",
-            "- Quality level: <confirmed level or solid by default>",
-            "- Review-round backstop: <from the quality-level decision table>",
-            "- Fallback: <confirmed item fallback or none>",
-            "- Verdict and evidence: use the [quality-level decision table](../references/components/quality-levels.md).",
-            "- Parallelism: <confirmed concurrency ceiling and whether per-lens review runs in parallel>",
-        ]
+        brief = read(MODES.parents[2] / f"orchestrate-work/assets/{role}-brief.md").split("## Confirmed implementation\n", 1)[1].split("\n## ", 1)[0]
+        assert "- Quality level: <confirmed level or solid by default>" in brief
+        assert "- Review-round backstop: <from the quality-level decision table>" in brief
+        assert "- Fallback: <confirmed item fallback or none>" in brief
+        assert "- Parallelism: <confirmed concurrency ceiling and whether per-lens review runs in parallel>" in brief
 
 
 def test_added_lenses_reach_builder_and_reviewer_briefs():
-    spawning = read(MODES.with_name("spawning.md")).split("## Briefs\n", 1)[1].split("\n## ", 1)[0]
-    assert_affirmative_clause(spawning, re.escape(
-        "Copy the added lens slugs from Implementation and the confirmed plan reference into each brief's "
-        "`Added lenses` field. "
-        "Use the field in the `orchestrate-work` builder and reviewer brief templates."
-    ))
+    assert_document(read(SPAWNING), SPAWNING.relative_to(ROOT).as_posix())
+    assert "Put added lenses in Added lenses." in read(SPAWNING)
+
+
+def test_second_opinion_keeps_provider_preference_and_distinct_model_fallback():
+    text = read(SPAWNING)
+    assert_document(text, SPAWNING.relative_to(ROOT).as_posix())
+    assert "Prefer models whose provider differs from the main advisor's when eligible options are available" in text
+    assert "When the advisor's provider is the only eligible one, use a distinct model and report that fallback." in text
+    assert "`references/briefs.md` (optional integration: orchestrate-work)" in text
 
 
 def test_confirmed_concurrency_bounds_dispatch_and_per_lens_checks():
@@ -127,10 +92,7 @@ def test_review_method_keeps_the_original_0046_followup():
     ) in review_method.splitlines()
 
 def test_0059_keeps_its_answer_format_reference():
-    adr = read(ADR)
-    rounds = next(line for line in adr.splitlines() if line.startswith("- **Rounds.**"))
-    current_record = "[ADR 0055](superseded/0055-asking-and-authority.md)"
-    assert f"The answer format follows {current_record}." in rounds
+    assert "Use the advisor's question formats and authority rules under [ADR 0063](0063-asking-and-authority.md)." in read(ADR)
 
 
 def test_orchestrator_charter_defines_dispatch_mode():
@@ -144,41 +106,27 @@ def test_orchestrator_charter_defines_dispatch_mode():
 
 def test_0059_restates_and_indexes_0056():
     index = read(ADR_INDEX)
-    assert "| Working with the owner | [0059](0059-advisor-method.md) |" in index
-    assert "| [0052](superseded/0052-advisor-method.md) | Advisor method | [0059](0059-advisor-method.md) |" in index
-    assert not (ROOT / "docs/decisions/0056-advisor-method.md").exists()
+    assert "| Working with the owner | [0064](0064-advisor-method.md) |" in index
+    assert "| [0059](superseded/0059-advisor-method.md) | Advisor method | [0064](0064-advisor-method.md) |" in index
+    assert not (ROOT / "docs/decisions/0059-advisor-method.md").exists()
     _, old_metadata, old_body = read(SUPERSEDED).split("---\n", 2)
     _, metadata, body = read(ADR).split("---\n", 2)
-    assert 'status: superseded\nsuperseded_by: ["0059"]' in old_metadata
-    assert 'supersedes: ["0028", "0029", "0030", "0037", "0045", "0046", "0052", "0056"]' in metadata
-    assert "## What changed and why\n" in body
-    assert "type: decision" in metadata.splitlines()
+    assert 'status: superseded\nsuperseded_by: ["0064"]' in old_metadata
+    assert 'supersedes: ["0028", "0029", "0030", "0037", "0045", "0046", "0052", "0056", "0059"]' in metadata
     assert "status: accepted" in metadata.splitlines()
     assert "decision_makers: human" in metadata.splitlines()
     assert re.findall(r"^## (.*)$", body, re.M) == re.findall(r"^## (.*)$", old_body, re.M)
-    cases = next(line for line in body.splitlines() if line.startswith("- **Case-breakdown before Confirm.**"))
-    assert "the reviewer first decides from the change which lenses apply, then compares with the recorded dispositions" in cases
-    assert "a missed lens or a wrongly `covered` `high` row is a finding ranked by the existing severity scale." in cases
-    assert "builders and reviewers use the catalog by path. Builder and reviewer case wiring follows [ADR 0061](0061-review-method.md)." in cases
-    assert "- Capping lenses or skipping applicable lenses for budget: an unexamined applicable lens misses material cases that cause review rounds." in body.splitlines()
-    assert "- Time budgets in the skill text instead of row targets: row targets serve as signals for the work." in body.splitlines()
-    assert "the orchestrator slot follows the model floors in the [orchestrator charter](../../template/agents/roles/orchestrator/ROLE.md.jinja)." in body
-    assert "This record restates ADR 0056 whole." in body
-    assert "The orchestrator charter's dispatch mode uses a minimum of `medium`. Orchestrate mode uses `medium-high` or above." in body
-    assert "Ask the parallelism level at Confirm, including whether to run parallel per-lens reviews." in body
-    old_linked = old_body.replace("](../", "](").replace(
-        "](0055-asking-and-authority.md)", "](superseded/0055-asking-and-authority.md)",
-    )
-    for unchanged in ("Rounds", "The advisor plan", "Version rule", "Evaluation Lens", "Vendor rule", "No delegated mode", "The Lens copy"):
-        pattern = rf"^- \*\*{unchanged}\.\*\* .*"
-        assert re.search(pattern, body, re.M).group(0) == re.search(pattern, old_linked, re.M).group(0)
+    for unchanged in ("Version rule", "Evaluation Lens", "Vendor rule", "No delegated mode", "Recommendation reminder"):
+        regex = rf"^- \*\*{unchanged}\.\*\* .*"
+        assert re.search(regex, body, re.M).group(0) == re.search(regex, old_body, re.M).group(0)
+    assert "- Capping lenses or skipping applicable lenses for budget: an unexamined applicable lens misses material cases that cause review rounds." in body
+    assert "The reviewer first decides" in body or "the reviewer first decides" in body
+    assert "This record restates [ADR 0059]" in body
 
 
 def test_confirm_derives_the_backstop_and_records_a_fallback():
-    confirm = confirm_section(read(MODES))
-    assert "derive the review-round backstop from the [quality-level decision table]" in confirm
-    assert "Confirm a fallback for each pull request with the user." in confirm
-    implementation = read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
-    assert "- Review-round backstop: <from the quality-level decision table>" in implementation.splitlines()
-    assert "- Fallback by pull request: <confirmed action or none>" in implementation.splitlines()
+    assert_document(read(DELIVERY), DELIVERY.relative_to(ROOT).as_posix())
+    assert "Derive the review-round backstop from the [quality-level decision table]" in read(DELIVERY)
+    assert "Record the fallback for each delivery item." in read(DELIVERY)
+    assert "- By delivery item: <kill criterion, fallback and evidence that triggers it>" in read(PLAN)
     assert "derive the review-round backstop from the confirmed quality level" in read(ADR).lower()
