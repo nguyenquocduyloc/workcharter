@@ -927,16 +927,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps([asdict(f) for f in rep.items], indent=2))
     else:
+        e, w, n, i = rep.count("error"), rep.count("warn"), rep.count("note"), rep.count("info")
+        if not (e or w):
+            print(f"ok ({i} placeholder(s); list them with: python3 tools/check.py --stubs)")
         order = {"error": 0, "warn": 1, "note": 2, "info": 3}
         for f in sorted(rep.items, key=lambda f: (order[f.level], f.code, f.where)):
             if f.level == "info":
                 continue
             print(f"{f.level.upper():<5}  {f.code:<16} {f.where}  {f.msg}")
-        e, w, n, i = rep.count("error"), rep.count("warn"), rep.count("note"), rep.count("info")
         if e or w:
             print(f"-- {e} error(s), {w} warning(s), {n} note(s), {i} placeholder(s)")
-        else:
-            print(f"ok ({i} placeholder(s); list them with: python3 tools/check.py --stubs)")
     failed = rep.count("error") > 0 or (args.strict and rep.count("warn") > 0)
     return 1 if failed else 0
 

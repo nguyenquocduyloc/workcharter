@@ -3753,9 +3753,12 @@ class NewSkillTests(unittest.TestCase):
         fm, _ = self.parse("example-skill")
         self.assertEqual(fm["name"], "example-skill")
         self.assertEqual(fm["description"], "<fill: what this skill does and when to use it>")
-        for tool in ("check.py", "sync_agents.py", "sync_indexes.py", "_lib.py"):
-            (self.root / "tools").mkdir(exist_ok=True)
-            shutil.copy(ROOT / "tools" / tool, self.root / "tools" / tool)
+        tools = ROOT / "tools"
+        (self.root / "tools").mkdir(exist_ok=True)
+        for tool in (tools / "check.py", tools / "_lib.py", *sorted(tools.glob("sync_*.py"))):
+            shutil.copy(tool, self.root / "tools" / tool.name)
+        (self.root / "agents" / "components").mkdir()
+        write(self.root / "agents" / "components" / "manifest.json", "{}\n")
         (self.root / "agents" / "roles" / "example").mkdir(parents=True, exist_ok=True)
         write(self.root / "agents" / "roles" / "example" / "ROLE.md",
               "---\nrole: example\nmission: Test scaffolding.\nreads: []\nnever: []\ndone_when: []\n"
@@ -3768,6 +3771,7 @@ class NewSkillTests(unittest.TestCase):
         self.assertEqual(check.returncode, 1, check.stdout + check.stderr)
         self.assertIn("skill-stub", check.stdout + check.stderr)
         self.assertIn("agents/skills/example-skill/SKILL.md", check.stdout + check.stderr)
+        self.assertIn("skill-tokens", check.stdout)
         self.assertNotIn("skill-unlisted", check.stdout + check.stderr)
 
     def test_unreadable_front_matter_in_another_skill_refuses_scaffolding(self) -> None:
