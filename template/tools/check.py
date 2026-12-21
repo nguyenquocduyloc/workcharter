@@ -494,7 +494,7 @@ def outside_skill_path(root: Path, folder: Path, source: Path, value: str) -> bo
         return True
     if path.startswith(("/", "~/", "$HOME/", "${HOME}/")) or re.match(r"^[A-Za-z]:/", path):
         return True
-    if not path or re.search(r"[\s<>{}|*]", path) or re.match(r"^[\w+.-]+://", path):
+    if not path or re.search(r"[<>{}|*]", path) or re.match(r"^[\w+.-]+://", path):
         return False
     if "/" not in path and not (root / path).is_file():
         return False
@@ -510,6 +510,8 @@ def outside_skill_path(root: Path, folder: Path, source: Path, value: str) -> bo
             return not candidate.resolve().is_relative_to(boundary)
     if (root / path.split("/", 1)[0]).exists():
         return not (root / path).resolve().is_relative_to(boundary)
+    if any(char.isspace() for char in path):
+        return False
     return not relative.is_relative_to(boundary)
 
 

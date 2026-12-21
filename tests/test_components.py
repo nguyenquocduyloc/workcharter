@@ -93,11 +93,63 @@ def test_component_manifest_rejects_symlink_destinations_before_writing(project,
     assert not (project / SKILLS / "write-doc" / COPY).exists()
 
 
+@pytest.mark.parametrize(
+    ("component", "consumer", "diagnostic"),
+    [
+        ("../outside.md", "write-doc", "invalid component filename"),
+        ("Outside.md", "write-doc", "invalid component filename"),
+        ("writing-rules.md", "../outside", "invalid skill name"),
+        ("writing-rules.md", "Outside", "invalid skill name"),
+    ],
+)
+def test_component_manifest_rejects_invalid_names(project, component, consumer, diagnostic):
+    data = seed_component(project, "write-doc")
+    (project / "agents/outside.md").write_bytes(data)
+    (project / COMPONENTS / "Outside.md").write_bytes(data)
+    for path in ("agents/outside", f"{SKILLS}/Outside"):
+        folder = project / path
+        folder.mkdir()
+        (folder / "SKILL.md").write_text("Fixture for manifest validation.\n", encoding="utf-8")
+    (project / COMPONENTS / "manifest.json").write_text(
+        json.dumps({"writing-rules.md": ["write-doc"], component: [consumer]}), encoding="utf-8",
+    )
+    errors = findings(project, "component-manifest", status=1)
+    assert len(errors) == 1 and diagnostic in errors[0]["msg"]
+    assert diagnostic in tool(project, "sync_components", "--check", status=1).stderr
+    assert diagnostic in tool(project, "sync_components", status=1).stderr
+    assert not list((project / "agents").rglob("references/components"))
+
+
+@pytest.mark.parametrize("directory", [False, True], ids=["file", "directory"])
+def test_standalone_install_refuses_source_symlinks(project, tmp_path, directory):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    sentinel = outside / "rules.md"
+    sentinel.write_text("Harmless fixture outside the skill.\n", encoding="utf-8")
+    assets = project / SKILLS / "write-doc" / "assets"
+    assets.mkdir(exist_ok=True)
+    (assets / "alias").symlink_to(outside if directory else sentinel, target_is_directory=directory)
+    installed = tmp_path / "standalone"
+    destination = installed / ".agents/skills/write-doc"
+    destination.mkdir(parents=True)
+    previous = b"Previous install.\n"
+    (destination / "SKILL.md").write_bytes(previous)
+
+    args = ("--target", "agents", "--skill", "write-doc", "--project", str(installed), "--force")
+    for flags in (("--dry-run",), ()):
+        result = tool(project, "install_skills", *args, *flags, status=1)
+        assert "source path is a symlink: assets/alias" in result.stdout
+        assert list(destination.iterdir()) == [destination / "SKILL.md"]
+        assert (destination / "SKILL.md").read_bytes() == previous
+        assert list(destination.parent.iterdir()) == [destination]
+
+
 def test_portable_paths_include_nested_assets_and_respect_scoped_opt_ins(project, tmp_path):
     skill = project / SKILLS / "write-doc"
     asset = skill / "assets/domain/plan.txt"
     asset.parent.mkdir(parents=True)
     (asset.parent / "local.txt").write_text("Local instructions.", encoding="utf-8")
+    (asset.parent / "local rules.md").write_text("Local instructions.", encoding="utf-8")
     asset.write_text(
         "Read `agents/protocols/x.md`.\n"
         "If installed, read `agents/protocols/optional.md` (optional integration: work-tracker).\n"
@@ -105,6 +157,13 @@ def test_portable_paths_include_nested_assets_and_respect_scoped_opt_ins(project
         "If installed, use `agents/protocols/optional.md` (optional integration: work-tracker) and read `agents/protocols/rules.md`.\n"
         "Read `AGENTS.md`.\n"
         "Read `agents/protocols/unnamed.md` (optional integration: ).\n",
+        encoding="utf-8",
+    )
+    (asset.parent / "spaced-paths.txt").write_text(
+        "Read `agents/protocols/my rules.md` and `../../../foo file.md`.\n"
+        "Read `./local rules.md` and `local rules.md`.\n"
+        "Read `agents/protocols/optional rules.md` (optional integration: work-tracker).\n"
+        "See `https://example.org/guide with spaces`.\n",
         encoding="utf-8",
     )
     (skill / "assets/binary.dat").write_bytes(b"\x00`agents/protocols/binary.md`")
@@ -121,8 +180,34 @@ def test_portable_paths_include_nested_assets_and_respect_scoped_opt_ins(project
              and f["where"].startswith((f"{SKILLS}/write-doc/", f"{SKILLS}/review-work/"))]
     assert [(f["where"], f["level"]) for f in notes] == [
         (f"{SKILLS}/write-doc/assets/domain/plan.txt:{line}", "note") for line in (1, 3, 4, 5, 6)
-    ]
-    assert all("optional.md" not in f["msg"] for f in notes)
+    ] + [(f"{SKILLS}/write-doc/assets/domain/spaced-paths.txt:1", "note")] * 2
+    assert {"agents/protocols/my rules.md", "../../../foo file.md"} == {
+        f["msg"].split(": ", 1)[1].split("; ", 1)[0] for f in notes[5:]
+    }
+    assert all("optional" not in f["msg"].split("; ", 1)[0] for f in notes)
+
+
+@pytest.mark.parametrize(
+    ("body_length", "reference_length", "body_tokens", "over_budget"),
+    [(3996, 7996, 999, False), (4000, 8000, 1000, False), (4001, 8001, 1001, True)],
+    ids=["one-below", "exact", "one-above"],
+)
+def test_skill_sizes_character_boundaries(project, body_length, reference_length, body_tokens, over_budget):
+    skill = project / SKILLS / "write-doc"
+    entry = skill / "SKILL.md"
+    _, header, _ = entry.read_text(encoding="utf-8").split("---", 2)
+    entry.write_text(f"---{header}---\n" + "x" * body_length + "\n", encoding="utf-8")
+    reference = skill / "references/boundary.txt"
+    reference.parent.mkdir(exist_ok=True)
+    reference.write_text("x" * reference_length + "\n", encoding="utf-8")
+    tool(project, "sync_agents")
+
+    prefix = f"{SKILLS}/write-doc/"
+    sizes = [f for f in findings(project, "skill-size") if f["where"].startswith(prefix)]
+    paths = ["SKILL.md", "references/boundary.txt"] if over_budget else []
+    assert [(f["where"], f["level"]) for f in sizes] == [(prefix + path, "note") for path in paths]
+    totals = findings(project, "skill-tokens")
+    assert any(f["where"] == prefix + "SKILL.md" and f"body ~{body_tokens}," in f["msg"] for f in totals)
 
 
 def test_skill_sizes_use_tokens_and_normal_path_counts_unique_declared_reads(project):

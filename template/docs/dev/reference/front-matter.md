@@ -103,7 +103,7 @@ metadata:
 
 A skill with `requires: work-tracker` depends on the project tracker. A portable skill works with its own folder alone. Claude's adapter translates `invocation: user` to `disable-model-invocation: true` in the generated skill copy. It preloads a skill's full contents into a subagent only when exactly one role lists it and it is eligible for model invocation. Keep tool-specific fields in adapter output.
 
-The checker requires a charter listing and checks portable Markdown links. It warns above 40 body lines, counted after trimming the body with interior blank lines included, and on unfinished text in `SKILL.md` or its Markdown reference files. See [the check codes](commands.md#check-codes).
+The checker requires a charter listing and checks portable Markdown links. It reports non-failing notes above 1,000 estimated tokens for the `SKILL.md` body and 2,000 per reference file. Unfinished text in `SKILL.md` or a Markdown reference produces a warning that fails in strict mode. See [skill checks](commands.md#skill-checks).
 
 ## Folder README (top-level folders, workspace components, and any folder that owns something)
 
