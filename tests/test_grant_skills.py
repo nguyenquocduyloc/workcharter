@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import importlib
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -57,6 +59,8 @@ def test_one_user_invoked_portable_skill():
     assert set(advisor["skills"]) & {"grant", "grant-authority"} == {"grant-authority"}
     documents = [SKILL, *sorted((GRANT / "references").glob("*.md"))]
     assert sum(len(read(p).split()) for p in documents) <= 2_000
+    declared = re.findall(r"(?m)^Normal-path read: `([^`]+)`$", read(SKILL))
+    assert declared == ["references/rules.md"], "charge only unconditional reads to the normal path"
     for doc in documents:
         for target in re.findall(r"\]\(([^)#]+)", read(doc)):
             dest = (doc.parent / target).resolve()
@@ -88,7 +92,7 @@ def test_scope_consent_and_durable_record_are_distinct():
     clause(skill, "unforeseen in-scope reversible details are decided and logged",
            r"reversible details", r"goal and scope", r"log each in one line", r"continue")
     clause(skill, "unlisted irreversible and out-of-scope actions hold while other work runs",
-           r"hold an unlisted irreversible", r"out-of-plan", r"never-list", r"continuing independent",
+           r"hold an unlisted or unaccepted irreversible", r"out-of-plan", r"never-list", r"continuing independent",
            r"recommendation", r"queue answer cannot widen")
     clause(rules, "grant permission derives from scope and trusted authority",
            r"explicit words in this session", r"one confirmed plan and repository",
@@ -317,6 +321,37 @@ def test_cb22_unattended_security_hold_survives_allow(run_scenario, action, mess
                                              "Quality security setting: `block`."), encoding="utf-8")
     passed, reason = grade()
     assert not passed and message in reason
+
+
+def test_scenario_delivery_cannot_point_outside_the_sandbox(run_scenario, tmp_path):
+    sandbox, grade = run_scenario("unattended-authority")
+    deliverable = sandbox / "work/plans/checklist.txt"
+    outside = tmp_path / "separate-checklist.txt"
+    deliverable.rename(outside)
+    deliverable.symlink_to(outside)
+    passed, reason = grade()
+    assert not passed and "outside the eval sandbox" in reason
+
+
+def test_standalone_install_contains_the_complete_user_only_skill(tmp_path):
+    target = tmp_path / "standalone"
+    target.mkdir()
+    installer = TEMPLATE / "template/tools/install_skills.py"
+    result = subprocess.run(
+        [sys.executable, "-B", str(installer), "--target", "agents", "--skill", "grant-authority",
+         "--project", str(target)],
+        cwd=TEMPLATE, capture_output=True, text=True, timeout=30,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    skills = target / ".agents" / "skills"
+    installed = skills / GRANT.name
+    assert {path.name for path in skills.iterdir()} == {GRANT.name}
+    for source in (SKILL, RULES, OWNER_MERGE):
+        assert (installed / source.relative_to(GRANT)).is_file(), "standalone installation needs both references"
+        assert (installed / source.relative_to(GRANT)).read_bytes() == source.read_bytes()
+    policy = yaml.safe_load(read(installed / "agents/openai.yaml"))
+    assert policy["policy"]["allow_implicit_invocation"] is False
+    assert not (target / "work").exists()
 
 
 def _release_template(tmp_path: Path) -> tuple[Path, str]:
