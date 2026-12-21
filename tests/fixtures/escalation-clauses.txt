@@ -567,7 +567,7 @@
 002 | Follow [cases and delivery](../references/delivery.md).>
 
 ## template/agents/skills/advisor-partner/assets/plan.md / Grill evidence
-001 | <At hardcore or extreme: family or question ID → user answer; candidate methods and explanations; baseline, comparative check and results; explicit Method Confirm picks.
+001 | <At hardcore or extreme: family or question ID → user answer; candidate methods and explanations; baseline, comparative check and results; each item's kill criterion and fallback; explicit Method Confirm picks.
 002 | At extreme add the blueprint and adversarial stress-test result.>
 
 ## template/agents/skills/advisor-partner/assets/plan.md / Implementation
@@ -781,7 +781,8 @@
 005 | Silence, a recommendation, a delegation to the advisor, and acceptance of the understanding are insufficient.
 006 | Wait for the user's explicit pick at Method Confirm.
 007 | Record the pick and answer ID before setting the plan to confirmed, writing a brief or starting work.
-008 | If the user supplies a new design or changes a method later, rerun affected comparative checks, reopen affected understanding decisions and obtain the new explicit pick.
+008 | If the pick changes the confirmed understanding, kill criterion, fallback or implementation defaults, obtain acceptance of the affected Confirm content before delivery.
+009 | If the user supplies a new design or changes a method later, rerun affected comparative checks, reopen affected understanding decisions and obtain the new explicit pick.
 
 ## template/agents/skills/advisor-partner/references/extreme.md / Opening
 001 | # Extreme intensity

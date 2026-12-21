@@ -58,7 +58,7 @@ Record discretionary choices and any explicitly delegated blueprint detail, nami
 <Material cases or declined offer at long. Follow [cases and delivery](../references/delivery.md).>
 
 ## Grill evidence
-<At hardcore or extreme: family or question ID → user answer; candidate methods and explanations; baseline, comparative check and results; explicit Method Confirm picks. At extreme add the blueprint and adversarial stress-test result.>
+<At hardcore or extreme: family or question ID → user answer; candidate methods and explanations; baseline, comparative check and results; each item's kill criterion and fallback; explicit Method Confirm picks. At extreme add the blueprint and adversarial stress-test result.>
 
 ## Implementation
 <Brief or Implement only.>
