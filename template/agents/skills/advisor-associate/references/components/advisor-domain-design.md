@@ -5,6 +5,8 @@ Load when the objective is how something looks, reads or is used: interfaces, fl
 ## Key questions to settle
 
 - Who uses it, in what situation, on what device or medium, and with what ability or constraint?
+- Which details must be legible at each viewing distance and in grayscale or photocopies? What weather or wear must it withstand outdoors?
+- Which production defects should the maker check for, such as generated-image artifacts or text clipped during export?
 - What is the one task it must make easy, and what does failure look like for the end user?
 - Is there an existing design system, brand guide or convention to follow, or is this a first decision?
 - What must be accessible, and to which level of standard?

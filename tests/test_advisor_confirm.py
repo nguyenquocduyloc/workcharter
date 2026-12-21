@@ -6,12 +6,20 @@ import pytest
 
 from _text_oracles import assert_affirmative_clause
 from test_advisor_method import ADR_INDEX, MODES, PLAN, ROOT, confirm_section, read
+from tests._escalation_oracles import assert_document, assert_section
 
 ADR = ROOT / "docs/decisions/0064-advisor-method.md"
 DELIVERY = MODES.with_name("delivery.md")
 SPAWNING = MODES.with_name("spawning.md")
 SUPERSEDED = ROOT / "docs/decisions/superseded/0059-advisor-method.md"
-from tests._escalation_oracles import assert_document
+
+
+@pytest.mark.parametrize(("path", "heading"), [
+    ("template/agents/skills/advisor-associate/SKILL.md", "Confirm checklist"),
+    ("template/agents/components/advisor-domain-design.md", "Key questions to settle"),
+], ids=["associate-confirm", "design-questions"])
+def test_cb16_confirm_uses_canonical_checklist(path, heading):
+    assert_section(read(ROOT / path), path, heading)
 
 
 def test_q_e5_confirm_uses_the_catalog_and_records_lens_choices():

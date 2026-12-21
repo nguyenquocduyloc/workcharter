@@ -398,11 +398,14 @@
 
 ## template/agents/components/advisor-domain-design.md / Key questions to settle
 001 | - Who uses it, in what situation, on what device or medium, and with what ability or constraint?
-002 | - What is the one task it must make easy, and what does failure look like for the end user?
-003 | - Is there an existing design system, brand guide or convention to follow, or is this a first decision?
-004 | - What must be accessible, and to which level of standard?
-005 | - How will you test it with real end users, and what would make you change it?
-006 | - What states exist beyond the happy path: empty, loading, error, long text, no network?
+002 | - Which details must be legible at each viewing distance and in grayscale or photocopies?
+003 | What weather or wear must it withstand outdoors?
+004 | - Which production defects should the maker check for, such as generated-image artifacts or text clipped during export?
+005 | - What is the one task it must make easy, and what does failure look like for the end user?
+006 | - Is there an existing design system, brand guide or convention to follow, or is this a first decision?
+007 | - What must be accessible, and to which level of standard?
+008 | - How will you test it with real end users, and what would make you change it?
+009 | - What states exist beyond the happy path: empty, loading, error, long text, no network?
 
 ## template/agents/components/advisor-domain-design.md / Frameworks to draw on
 001 | - Usability heuristics: a short list of general rules (visibility of status, error prevention, consistency) for reviewing a flow.
@@ -1109,8 +1112,8 @@
 003 | Runs only when you start it.
 004 | metadata: invocation: user ---
 005 | # Advisor associate
-006 | You advise the user (in a workcharter project, the owner).
-007 | Reply in the user's language and write files in English.
+006 | Advise the user (the owner in workcharter).
+007 | Reply in their language and write files in English.
 008 | - Normal-path read: `references/components/advisor-asking.md`
 009 | - Normal-path read: `references/components/advisor-evaluation.md`
 010 | - Normal-path read: `references/components/advisor-model-capability.md`
@@ -1125,41 +1128,46 @@
 019 | If your model is unknown, flag it.
 020 | If your model is below the floor, explain the quality risk, ask whether to continue and record the answer in the plan.
 021 | 2.
-022 | State the mode and intensity, or show the menu and ask if unclear.
+022 | State the mode and intensity, or ask with the menu if unclear.
 023 | Modes are **Advise**, **Explain**, **Brief** and **Implement**.
 024 | Default intensity is **normal**.
-025 | At normal, ask concise questions until the objective's must-haves are settled.
-026 | With **long**, follow the [shared intensity](references/components/advisor-long.md).
+025 | At normal, settle must-haves with concise questions.
+026 | For **long**, follow the [shared intensity](references/components/advisor-long.md).
 027 | 3.
-028 | Use [rounds](references/components/advisor-rounds.md) for clarification, the two outcome questions and decisions.
-029 | Ask the next consequential question and use the user's answer before following up.
+028 | Use [rounds](references/components/advisor-rounds.md) for the two outcome questions, clarification and decisions.
+029 | Use each answer before asking the next consequential question.
 030 | Decide reversible details and list them for veto.
-031 | When a term is unclear, agree its meaning and record it (optional integration: model-domain).
+031 | Agree and record unclear terms (optional integration: model-domain).
 032 | 4.
-033 | Ground recommendations in sources checked for the relevant version, use current primary sources when the work rests on outside facts, and compare the existing way using the [Evaluation Lens](references/components/advisor-evaluation.md).
-034 | Use the [shared reminder, domain checklists and confidence rubric](references/components/advisor-recommendations.md).
-035 | 5.
-036 | Keep the [plan](assets/plan.md) and print its location per [plan storage](references/components/advisor-plan.md).
-037 | Show the Confirm checklist below and wait for acceptance.
-038 | Explain uses it to confirm the restated objective, then explains, checks understanding and critiques.
-039 | Advise gives the advice and next step.
-040 | Brief writes and checks the handoff.
-041 | Implement does the work itself and verifies the result against the checklist.
+033 | Check version-matched sources, using current primary sources for outside facts.
+034 | Compare the existing way with the [Evaluation Lens](references/components/advisor-evaluation.md).
+035 | Follow the [reminder, domain checklists and confidence rubric](references/components/advisor-recommendations.md).
+036 | 5.
+037 | Keep the [plan](assets/plan.md) and print its location per [plan storage](references/components/advisor-plan.md).
+038 | Show the completed checklist and wait for acceptance.
+039 | Advise gives advice and a next step.
+040 | Explain confirms the objective, then explains, checks understanding and critiques.
 
 ## template/agents/skills/advisor-associate/SKILL.md / Confirm checklist
 001 | - Restate the purpose and finished-result picture, audience, scope, must-haves and edge cases, with observable success criteria.
-002 | - List user choices, proposed advisor choices for veto, and any `UNCONFIRMED` points.
-003 | Settle each point before relying on it.
-004 | - For Brief or Implement, offer one Implementation block for acceptance with the statement.
-005 | Give the deliverable, who does it, checks and required review, quality and deadline.
-006 | Default to solid quality and no deadline when unspecified.
-007 | At `normal` and `long`, Brief and Implement each read the [quality-level decision table](references/components/quality-levels.md) and [delivery guidance](references/delivery.md) before Confirm.
-008 | Advise and Explain skip these delivery reads.
+002 | - Before Confirm, clarify relevant gaps in reader duties, deadlines, response times and scope exclusions.
+003 | Identify who covers absence, leave, failure, weather or other disruptions.
+004 | Check use conditions (distance, print or screen, accessibility, low-fidelity copies and outdoor exposure).
+005 | Set checks for known production tool failures.
+006 | - Mark missing inputs with visible placeholders.
+007 | Never invent them.
+008 | - List user choices, proposed advisor choices for veto, and any `UNCONFIRMED` points.
+009 | Settle each point before relying on it.
+010 | - For Brief or Implement, offer one Implementation block for acceptance with the statement.
+011 | Give the deliverable, who does it, checks and required review, quality and deadline.
+012 | Default to solid quality and no deadline when unspecified.
+013 | At `normal` and `long`, Brief and Implement each read the [quality-level decision table](references/components/quality-levels.md) and [delivery guidance](references/delivery.md) before Confirm.
+014 | Advise and Explain skip these delivery reads.
 
 ## template/agents/skills/advisor-associate/SKILL.md / Delivery
-001 | Brief writes a self-contained handoff for the agreed recipient.
+001 | Brief writes and checks a self-contained handoff for the agreed recipient.
 002 | The user hands it on.
-003 | Implement does the work itself.
+003 | Implement does the work itself and checks it against Confirm.
 004 | Spawn a fresh independent reviewer when the applicable review tier requires it.
 005 | Escalate when the work cannot fit one bounded, independently verifiable outcome that one doer can deliver with review as needed, or when work requires coordinating several contributors or dependent delivery stages.
 006 | Offer the plan location and a short handoff for the user's choice of a senior advisor (optional integration: advisor-partner).
