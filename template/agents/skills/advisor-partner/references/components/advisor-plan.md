@@ -4,7 +4,7 @@ Every mode creates a plan at the user's first answer and updates it before the n
 
 Keep only decision-bearing user words verbatim. Omit secrets and private personal data as `[omitted: <kind>]`. Keep approvals and named-risk acceptances verbatim only in the private plan or original conversation. On resume, reconcile the plan with available records and restate progress before the next question. On request, refresh Resume and hand off a path and a short kickoff naming the skills, next step and any pending questions. Share a sanitized summary with recipients who cannot read the plan. Never carry words verbatim into tracked artifacts.
 
-Use the user's explicit plan path first if it is safe to write. Otherwise use `work/plans/` (optional integration: work-tracker) only when Git confirms the directory and destination are ignored. Check every enclosing Git repository so a nested checkout cannot hide an outer tracked file. Otherwise use ~/.agents/plans/<name>-<hash>/ outside Git, resolving it inside your home directory. If there is no safe writable location, keep the plan in the session. Always print the chosen path or “in-session only”, and reuse the same path on updates, checking it again each time.
+Try the user's explicit path, then `work/plans/` (optional integration: work-tracker) if that directory is ignored. In every enclosing checkout, verify both the destination and its empty temporary sibling as ignored and untracked before writing private bytes. Otherwise use ~/.agents/plans/<name>-<hash>/ inside your home and outside Git. If no location is safe and writable, keep the plan in-session. Print the chosen path or “in-session only”. Recheck the path on each update.
 
 Pass the Python block as the source to `python3 -c` from the project directory, then a date-prefixed slug and optional explicit path. Send the redacted Markdown separately through stdin. Keep it in-session if your tools cannot separate stdin from arguments. On update, reread and identify the same private plan first. Pass its exact previously printed path and the SHA-256 of its verified current bytes as the third argument. The digest guards updates to the verified plan. Existing files without a matching digest are collisions.
 
@@ -92,13 +92,15 @@ def verify_prior(path, digest):
     if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
         raise OSError("plan changed since it was read")
 
-def write(path, payload, digest):
+def write(path, payload, digest, repos):
     verify_prior(path, digest)
     temporary = None
     try:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        with NamedTemporaryFile(dir=path.parent, delete=False) as file:
+        with NamedTemporaryFile(dir=path.parent, suffix=path.suffix, delete=False) as file:
             temporary = Path(file.name)
+            if any(not untracked_and_ignored(repo, temporary) for repo in repos):
+                raise OSError("temporary plan path is not private")
             file.write(payload)
         if digest is None:
             path.hardlink_to(temporary)
@@ -149,7 +151,7 @@ def main():
                 continue
             if any(not untracked_and_ignored(repo, path) for repo in repos):
                 continue
-            write(path, payload, digest if kind == "explicit" else None)
+            write(path, payload, digest if kind == "explicit" else None, repos)
         except (OSError, RuntimeError, ValueError):
             continue
         sys.stdout.buffer.write(os.fsencode(path) + b"\n")

@@ -275,6 +275,147 @@ def test_cb09_updates_only_the_verified_plan(plan_repo, tmp_path, kind):
         assert path.read_bytes() == updated
 
 
+@pytest.mark.parametrize("pattern", ["/private.md", "*.md"], ids=["anchored", "extension"])
+@pytest.mark.parametrize("update", [False, True], ids=["create", "update"])
+@pytest.mark.parametrize("boundary", ["interrupt", "stage-during-publish"])
+def test_cb09_temporary_plan_is_private_before_publish(plan_repo, tmp_path, pattern, update, boundary):
+    (plan_repo / ".gitignore").write_text(pattern + "\n", encoding="utf-8")
+    run("git", "add", ".gitignore", cwd=plan_repo)
+    destination = plan_repo / "private.md"
+    args = [str(destination)]
+    if update:
+        destination.write_bytes(b"prior plan")
+        args.append(hashlib.sha256(b"prior plan").hexdigest())
+    run("git", "check-ignore", "-q", "--", str(destination), cwd=plan_repo)
+    original_index = run("git", "ls-files", "--stage", "-z", cwd=plan_repo)
+
+    # Inject a fault or run a real staging subprocess at the publish boundary.
+    # Only the synthetic fixture bytes go through stdin.
+    hook = f"""
+import os
+from pathlib import Path
+import subprocess
+
+def at_publish(method):
+    def publish(*args):
+        if {boundary == 'interrupt'}:
+            os._exit(73)
+        subprocess.run(["git", "add", "-A"], check=True)
+        return method(*args)
+    return publish
+
+Path.hardlink_to = at_publish(Path.hardlink_to)
+Path.replace = at_publish(Path.replace)
+"""
+    home = tmp_path / "home"
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", hook + plan_program(), SLUG, *args], cwd=plan_repo,
+        env={**os.environ, "HOME": str(home)}, input=PAYLOAD, capture_output=True,
+    )
+    if boundary == "interrupt":
+        assert result.returncode == 73, result.stderr
+        run("git", "add", "-A", cwd=plan_repo)
+    else:
+        assert result.returncode == 0, result.stderr
+    assert run("git", "ls-files", "--stage", "-z", cwd=plan_repo) == original_index
+
+    saved = destination
+    if pattern == "/private.md":
+        assert sorted(path.name for path in plan_repo.iterdir()) == (
+            [".git", ".gitignore", "private.md"] if update else [".git", ".gitignore"]
+        )
+        if update:
+            assert destination.read_bytes() == b"prior plan"
+        if boundary == "interrupt":
+            assert [path.read_bytes() for path in home.rglob("*.md")] == [PAYLOAD]
+        else:
+            saved = Path(os.fsdecode(result.stdout.removesuffix(b"\n")))
+            assert saved.is_relative_to(home)
+    if boundary == "interrupt" and pattern == "*.md":
+        leftover, = set(plan_repo.glob("*.md")) - {destination}
+        assert leftover.read_bytes() == PAYLOAD
+        run("git", "check-ignore", "-q", "--", str(leftover), cwd=plan_repo)
+        if update:
+            assert destination.read_bytes() == b"prior plan"
+        else:
+            assert not destination.exists()
+    if boundary == "stage-during-publish":
+        assert saved.read_bytes() == PAYLOAD
+        assert set(plan_repo.glob("*.md")) == ({destination} if saved == destination or update else set())
+
+
+def test_cb09_temporary_plan_checks_outer_checkout(plan_repo, tmp_path):
+    nested = plan_repo / "nested"
+    nested.mkdir()
+    run("git", "init", "-q", cwd=nested)
+    (nested / ".git/info/exclude").write_text("*.md\n", encoding="utf-8")
+    (plan_repo / ".gitignore").write_text("/nested/private.md\n", encoding="utf-8")
+    destination = nested / "private.md"
+    for repo in (nested, plan_repo):
+        run("git", "check-ignore", "-q", "--", str(destination), cwd=repo)
+
+    home = tmp_path / "home"
+    saved = Path(save_plan(nested, home, destination))
+    assert saved.is_relative_to(home)
+    assert saved.read_bytes() == PAYLOAD
+    assert not list(nested.glob("*.md"))
+
+
+def test_cb09_temporary_plan_rejects_an_indexed_alias(plan_repo, tmp_path):
+    (plan_repo / ".gitignore").write_text("*.md\n", encoding="utf-8")
+    tracked = plan_repo / "Temp\r.md"
+    tracked.write_bytes(b"indexed sample")
+    run("git", "config", "core.ignorecase", "true", cwd=plan_repo)
+    run("git", "add", "-f", "--", tracked.name, cwd=plan_repo)
+    tracked.unlink()
+    alias = tracked.with_name(tracked.name.lower())
+    run("git", "check-ignore", "-q", "--", alias.name, cwd=plan_repo)
+
+    # Select a known empty temporary name to exercise its raw index-byte check.
+    hook = f"""
+from pathlib import Path
+import tempfile
+
+allocate = tempfile.NamedTemporaryFile
+def allocate_sample(*, dir, **kwargs):
+    if dir == Path.cwd():
+        return (dir / {alias.name!r}).open("xb")
+    return allocate(dir=dir, **kwargs)
+tempfile.NamedTemporaryFile = allocate_sample
+"""
+    home = tmp_path / "home"
+    destination = plan_repo / "private.md"
+    original_status = run("git", "status", "--porcelain", "-z", cwd=plan_repo)
+    saved = Path(save_plan(plan_repo, home, destination, program=hook + plan_program()))
+    assert saved.is_relative_to(home)
+    assert saved.read_bytes() == PAYLOAD
+    assert not list(plan_repo.glob("*.md"))
+    assert run("git", "status", "--porcelain", "-z", cwd=plan_repo) == original_status
+
+
+def test_cb09_temporary_plan_checks_before_write(plan_repo, tmp_path):
+    (plan_repo / ".gitignore").write_text("/private.md\n", encoding="utf-8")
+    hook = """
+from pathlib import Path
+import tempfile
+
+allocate = tempfile.NamedTemporaryFile
+def observe_write(**kwargs):
+    file = allocate(**kwargs)
+    write = file.write
+    def checked_write(payload):
+        assert not Path(file.name).is_relative_to(Path.cwd()), "write before private path check"
+        return write(payload)
+    file.write = checked_write
+    return file
+tempfile.NamedTemporaryFile = observe_write
+"""
+    home = tmp_path / "home"
+    saved = Path(save_plan(plan_repo, home, plan_repo / "private.md", program=hook + plan_program()))
+    assert saved.is_relative_to(home)
+    assert saved.read_bytes() == PAYLOAD
+
+
 @pytest.mark.parametrize("kind", ["symlink", "hard-link", "parent-traversal"])
 def test_cb09_refuses_alias_even_with_verified_bytes(plan_repo, tmp_path, kind):
     target = tmp_path / "prior.md"

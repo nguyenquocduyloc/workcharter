@@ -226,12 +226,12 @@
 013 | On request, refresh Resume and hand off a path and a short kickoff naming the skills, next step and any pending questions.
 014 | Share a sanitized summary with recipients who cannot read the plan.
 015 | Never carry words verbatim into tracked artifacts.
-016 | Use the user's explicit plan path first if it is safe to write.
-017 | Otherwise use `work/plans/` (optional integration: work-tracker) only when Git confirms the directory and destination are ignored.
-018 | Check every enclosing Git repository so a nested checkout cannot hide an outer tracked file.
-019 | Otherwise use ~/.agents/plans/<name>-<hash>/ outside Git, resolving it inside your home directory.
-020 | If there is no safe writable location, keep the plan in the session.
-021 | Always print the chosen path or “in-session only”, and reuse the same path on updates, checking it again each time.
+016 | Try the user's explicit path, then `work/plans/` (optional integration: work-tracker) if that directory is ignored.
+017 | In every enclosing checkout, verify both the destination and its empty temporary sibling as ignored and untracked before writing private bytes.
+018 | Otherwise use ~/.agents/plans/<name>-<hash>/ inside your home and outside Git.
+019 | If no location is safe and writable, keep the plan in-session.
+020 | Print the chosen path or “in-session only”.
+021 | Recheck the path on each update.
 022 | Pass the Python block as the source to `python3 -c` from the project directory, then a date-prefixed slug and optional explicit path.
 023 | Send the redacted Markdown separately through stdin.
 024 | Keep it in-session if your tools cannot separate stdin from arguments.
@@ -323,72 +323,74 @@
 110 |     if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
 111 |         raise OSError("plan changed since it was read")
 112 |
-113 | def write(path, payload, digest):
+113 | def write(path, payload, digest, repos):
 114 |     verify_prior(path, digest)
 115 |     temporary = None
 116 |     try:
 117 |         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-118 |         with NamedTemporaryFile(dir=path.parent, delete=False) as file:
+118 |         with NamedTemporaryFile(dir=path.parent, suffix=path.suffix, delete=False) as file:
 119 |             temporary = Path(file.name)
-120 |             file.write(payload)
-121 |         if digest is None:
-122 |             path.hardlink_to(temporary)
-123 |         else:
-124 |             verify_prior(path, digest)
-125 |             temporary.replace(path)
-126 |     finally:
-127 |         if temporary is not None:
-128 |             temporary.unlink(missing_ok=True)
-129 |
-130 | def main():
-131 |     slug = sys.argv[1] if len(sys.argv) > 1 else ""
-132 |     digest = sys.argv[3] if len(sys.argv) > 3 else None
-133 |     if (not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", slug) or len(sys.argv) > 4
-134 |             or (digest is not None and not re.fullmatch(r"[a-f0-9]{64}", digest))):
-135 |         print("in-session only")
-136 |         return
-137 |     location = Path.cwd().resolve()
-138 |     try:
-139 |         root = checkout(location)
-140 |     except OSError:
-141 |         root = None
-142 |     payload = sys.stdin.buffer.read()
-143 |     name = slug + ".md"
-144 |     candidates = []
-145 |     if len(sys.argv) > 2:
-146 |         candidates.append((Path(sys.argv[2]), "explicit"))
-147 |     if root is not None:
-148 |         candidates.append((root / "work" / "plans" / name, "tracker"))
-149 |     workspace = root or location
-150 |     key = hashlib.sha256(os.fsencode(workspace)).hexdigest()[:12]
-151 |     label = re.sub(r"[^a-z0-9-]+", "-", workspace.name.lower()).strip("-")[:60] or "workspace"
-152 |     try:
-153 |         home = Path.home().resolve()
-154 |         candidates.append((home / ".agents" / "plans" / f"{label}-{key}" / name, "private"))
-155 |     except (OSError, RuntimeError):
-156 |         pass
-157 |     for candidate, kind in candidates:
-158 |         try:
-159 |             path = exact_path(candidate)
-160 |             repos = enclosing_checkouts(path.parent)
-161 |             if kind == "private" and (repos or not path.is_relative_to(home)):
-162 |                 continue
-163 |             if kind == "tracker" and (
-164 |                 not repos or repos[0] != root or path.parent != root / "work" / "plans"
-165 |                 or not ignored(root, str(path.parent) + "/")
-166 |             ):
-167 |                 continue
-168 |             if any(not untracked_and_ignored(repo, path) for repo in repos):
+120 |             if any(not untracked_and_ignored(repo, temporary) for repo in repos):
+121 |                 raise OSError("temporary plan path is not private")
+122 |             file.write(payload)
+123 |         if digest is None:
+124 |             path.hardlink_to(temporary)
+125 |         else:
+126 |             verify_prior(path, digest)
+127 |             temporary.replace(path)
+128 |     finally:
+129 |         if temporary is not None:
+130 |             temporary.unlink(missing_ok=True)
+131 |
+132 | def main():
+133 |     slug = sys.argv[1] if len(sys.argv) > 1 else ""
+134 |     digest = sys.argv[3] if len(sys.argv) > 3 else None
+135 |     if (not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", slug) or len(sys.argv) > 4
+136 |             or (digest is not None and not re.fullmatch(r"[a-f0-9]{64}", digest))):
+137 |         print("in-session only")
+138 |         return
+139 |     location = Path.cwd().resolve()
+140 |     try:
+141 |         root = checkout(location)
+142 |     except OSError:
+143 |         root = None
+144 |     payload = sys.stdin.buffer.read()
+145 |     name = slug + ".md"
+146 |     candidates = []
+147 |     if len(sys.argv) > 2:
+148 |         candidates.append((Path(sys.argv[2]), "explicit"))
+149 |     if root is not None:
+150 |         candidates.append((root / "work" / "plans" / name, "tracker"))
+151 |     workspace = root or location
+152 |     key = hashlib.sha256(os.fsencode(workspace)).hexdigest()[:12]
+153 |     label = re.sub(r"[^a-z0-9-]+", "-", workspace.name.lower()).strip("-")[:60] or "workspace"
+154 |     try:
+155 |         home = Path.home().resolve()
+156 |         candidates.append((home / ".agents" / "plans" / f"{label}-{key}" / name, "private"))
+157 |     except (OSError, RuntimeError):
+158 |         pass
+159 |     for candidate, kind in candidates:
+160 |         try:
+161 |             path = exact_path(candidate)
+162 |             repos = enclosing_checkouts(path.parent)
+163 |             if kind == "private" and (repos or not path.is_relative_to(home)):
+164 |                 continue
+165 |             if kind == "tracker" and (
+166 |                 not repos or repos[0] != root or path.parent != root / "work" / "plans"
+167 |                 or not ignored(root, str(path.parent) + "/")
+168 |             ):
 169 |                 continue
-170 |             write(path, payload, digest if kind == "explicit" else None)
-171 |         except (OSError, RuntimeError, ValueError):
-172 |             continue
-173 |         sys.stdout.buffer.write(os.fsencode(path) + b"\n")
-174 |         return
-175 |     print("in-session only")
-176 |
-177 | main()
-178 | ```
+170 |             if any(not untracked_and_ignored(repo, path) for repo in repos):
+171 |                 continue
+172 |             write(path, payload, digest if kind == "explicit" else None, repos)
+173 |         except (OSError, RuntimeError, ValueError):
+174 |             continue
+175 |         sys.stdout.buffer.write(os.fsencode(path) + b"\n")
+176 |         return
+177 |     print("in-session only")
+178 |
+179 | main()
+180 | ```
 
 ## template/agents/components/advisor-domain-design.md / Opening
 001 | # Domain checklist: design and UX
