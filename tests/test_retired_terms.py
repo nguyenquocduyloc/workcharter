@@ -240,32 +240,45 @@ def _scan_files(root: Path = ROOT) -> list[tuple[str, str]]:
 
 
 
-# Scan soft wraps within a Markdown block and report its first source line.
-# A bullet, heading, table row or fence starts a new block even with no blank line.
-BLOCK_START = re.compile(r"^\s*(?:[-+*]\s|\d+[.)]\s|#{1,6}\s|\||```|~~~)")
-INLINE_LINK = re.compile(r"\[([^\]]+)\]\([^)]*\)")
+# Keep block boundaries and source line numbers. Strip quote prefixes before
+# grouping so that a soft wrap in a quote is read like a soft wrap in prose.
+QUOTE_PREFIX = re.compile(r"^(?:[ \t]*>[ \t]?)+")
+LIST_OR_HEADING = r"(?:[-+*]|\d+[.)]|#{1,6})[ \t]+"
+REFERENCE_DEFINITION = r"\[[^\]\n]+\]:[ \t]*"
+BLOCK_START = re.compile(rf"^[ \t]*(?:{LIST_OR_HEADING}|{REFERENCE_DEFINITION}|\||```|~~~)")
+LINE_PREFIX = re.compile(rf"^[ \t]*(?:{LIST_OR_HEADING}|{REFERENCE_DEFINITION})", re.M)
+INLINE_LINK = re.compile(r"\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)")
+REFERENCE_LINK = re.compile(r"\[([^\]]+)\](?:\[[^\]]*\])?")
 INLINE_EMPHASIS = re.compile(r"(\*{1,3}|\b_{1,3})(?=\S)(.*?\S)\1(?!\w)")
+HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
 
 
 def _markdown_blocks(text):
     lines = []
     start = 1
     for number, line in enumerate(text.splitlines(), 1):
+        line = QUOTE_PREFIX.sub("", line)
         if lines and (not line.strip() or BLOCK_START.match(line)):
-            yield start, " ".join(lines)
+            yield start, "\n".join(lines)
             lines = []
         if line.strip():
             if not lines:
                 start = number
             lines.append(line)
     if lines:
-        yield start, " ".join(lines)
+        yield start, "\n".join(lines)
 
 
 def _normalize_markdown(text):
-    text = INLINE_LINK.sub(r"\1", text).replace("`", "")
-    text = INLINE_EMPHASIS.sub(r"\2", text)
-    return " ".join(text.split()).casefold()
+    # Scan comments separately as source instructions, and also look at the
+    # visible text in case a comment interrupts a retired phrase.
+    for rendition in (text.replace("<!--", "").replace("-->", ""), HTML_COMMENT.sub("", text)):
+        plain = LINE_PREFIX.sub("", rendition)
+        plain = " ".join(plain.replace("|", " ").replace("`", "").split())
+        plain = INLINE_LINK.sub(r"\1", plain)
+        plain = REFERENCE_LINK.sub(r"\1", plain)
+        plain = INLINE_EMPHASIS.sub(r"\2", plain)
+        yield " ".join(plain.split()).casefold()
 
 
 def _find_retired_term_hits(root: Path = ROOT) -> list[str]:
@@ -290,9 +303,9 @@ def _find_retired_term_hits(root: Path = ROOT) -> list[str]:
                         "in the reviewer role,",
                         1,
                     )
-                normalized = _normalize_markdown(checked) if markdown else checked.casefold()
                 # Keep the source check for retired link destinations as well.
-                if pattern.search(normalized) or pattern.search(checked):
+                raw = " ".join(checked.splitlines())
+                if pattern.search(raw) or (markdown and any(pattern.search(plain) for plain in _normalize_markdown(checked))):
                     hits.append(f"{rel}:{lineno} [{slug}]")
     return hits
 
@@ -349,7 +362,10 @@ def test_no_retired_terms_outside_allowlist():
     assert not hits, "retired terms found outside allowlist:\n" + "\n".join(hits)
 
 
-@pytest.mark.parametrize("formatting", ["plain", "wrapped", "emphasized", "inline"])
+@pytest.mark.parametrize("formatting", [
+    "plain", "wrapped", "block quote", "nested list", "reference link", "inline link",
+    "emphasis", "code span", "table cell", "HTML comment",
+])
 @pytest.mark.parametrize(("policy", "retired"), [
     ("fixed-fix-loop-limits", "Per-thread cap"),
     ("fixed-fix-loop-limits", "Cap each single finding thread at 3"),
@@ -362,8 +378,10 @@ def test_no_retired_terms_outside_allowlist():
     ("per-pr-fix-loop-metrics", "per-PR stats"),
     ("per-pr-fix-loop-metrics", "per-pull-request measurement recounted from the review records"),
     ("per-pr-fix-loop-metrics", "the series closeout five-pull-request measurement review checkpoint"),
+    *[(slug, samples[0]) for slug, _, samples in RETIRED_TERMS
+      if slug not in {"fixed-fix-loop-limits", "per-pr-fix-loop-metrics"}],
 ])
-def test_original_fix_loop_wordings_are_rejected_in_shipped_files(tmp_path, policy, retired, formatting):
+def test_retired_wordings_are_rejected_in_shipped_files(tmp_path, policy, retired, formatting):
     path = Path("template/agents/skills/orchestrate-work/references/briefs.md")
     doc = tmp_path / path
     doc.parent.mkdir(parents=True)
@@ -373,23 +391,49 @@ def test_original_fix_loop_wordings_are_rejected_in_shipped_files(tmp_path, poli
     assert not _find_retired_term_hits(tmp_path)
     words = retired.split()
     split = len(words) // 2
-    if formatting == "wrapped":
-        # Use the reviewer's exact wrap points for the reproduced misses.
-        if "Default pull-request round budget" in retired:
-            split = words.index("budget") + 1
-        elif "cap the rounds spent on fixtures" in retired:
-            split = words.index("graders") + 2
-        elif "reserve of extra fix rounds" in retired:
-            split = words.index("extra") + 1
-        retired = " ".join(words[:split]) + "\n    " + " ".join(words[split:])
-    elif formatting == "emphasized":
-        words[split] = f"**{words[split]}**"
-        retired = " ".join(words)
-    elif formatting == "inline":
-        words[split] = f"[`{words[split]}`](guide.md)"
-        retired = " ".join(words).upper()
-    doc.write_text(f"# Briefs\n\n{retired}\n", encoding="utf-8")
-    assert f"{path}:3 [{policy}]" in _find_retired_term_hits(tmp_path)
+    # Retain the reviewer's original soft wraps and reference-link spelling.
+    if retired.startswith("Default pull-request"):
+        split = words.index("budget") + 1
+    elif retired.startswith("cap the rounds spent"):
+        split = words.index("and") + 1
+    elif retired.startswith("reserve of extra"):
+        split = words.index("extra") + 1
+    left, right = " ".join(words[:split]), " ".join(words[split:])
+    word, rest = words[split], " ".join(words[split + 1:])
+    versions = {
+        "plain": retired,
+        "wrapped": f"{left}\n    {right}",
+        "block quote": f"> {left}\n> {right}",
+        "nested list": f"- Rules\n  - {left}\n    {right}",
+        "reference link": f"{left} [{word}][rule] {rest}\n\n[rule]: ../references/briefs.md",
+        "inline link": f"{left} [`{word}`](guide.md) {rest}".upper(),
+        "emphasis": f"{left} **{word}** {rest}",
+        "code span": f"{left} `{word}` {rest}",
+        "table cell": f"| Rule |\n| --- |\n| {left} **{word}** {rest} |",
+        "HTML comment": f"<!-- {left}\n{right} -->",
+    }
+    if formatting == "reference link" and retired == "Per-thread cap":
+        versions[formatting] = "Per-thread [cap][rule]: 3 rounds.\n\n[rule]: ../references/briefs.md"
+    doc.write_text(f"# Briefs\n\n{versions[formatting]}\n", encoding="utf-8")
+    expected_line = 3 + {"nested list": 1, "table cell": 2}.get(formatting, 0)
+    assert f"{path}:{expected_line} [{policy}]" in _find_retired_term_hits(tmp_path)
+
+
+@pytest.mark.parametrize("retired", [
+    "## Per-thread [cap][]\n\n[cap]: guide.md",
+    "1. Per-thread [cap]\n\n[cap]: guide.md",
+    "Per-thread <!-- rationale --> cap",
+    "> > Per-thread\n> > cap",
+    "<!-- Per-thread [cap][rule] -->\n\n[rule]: guide.md",
+])
+def test_retired_terms_in_combined_markdown_forms(retired):
+    assert any(
+        pattern.search(plain)
+        for _, block in _markdown_blocks(retired)
+        for plain in _normalize_markdown(block)
+        for slug, pattern, _ in RETIRED_TERMS
+        if slug == "fixed-fix-loop-limits"
+    )
 
 
 def test_retired_markdown_link_destination_remains_visible(tmp_path):

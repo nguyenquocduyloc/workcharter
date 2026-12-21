@@ -19,15 +19,28 @@ BRIEFS = SKILLS / "orchestrate-work/references/briefs.md"
 MERGE = SKILLS / "merge-work/SKILL.md"
 LEVELS = {"prototype": 2, "usable": 3, "solid": 6, "polished": 10}
 SEVERITIES = ("blocker", "major", "minor")
+SEVERITY_SELECTORS = {"Any"} | {
+    " or ".join(group)
+    for size in range(1, len(SEVERITIES) + 1)
+    for group in itertools.combinations(SEVERITIES, size)
+}
+OUTCOMES = {"Fix", "Fall back", "Hold", "Hold and fall back", "Record", "Use severity"}
 CONDITIONS = (
     "Ordinary defect", "Required evidence missing", "Red CI", "Harm beyond project",
     "Secrets", "Hard rule", "Security, block", "Data loss, block",
     "Security, allow", "Data loss, allow", "Safety scope or required consent unresolved",
 )
+RED_LINES = CONDITIONS[2:]
+EVIDENCE_HEADER = ("Level", "Review-round backstop", "Evidence before pass")
 ACTION_HEADER = (
-    "| Level | Severity | Condition | Below backstop | At backstop | "
-    "Unattended grant-authority, below | Unattended grant-authority, at |"
+    "Level", "Severity", "Condition", "Below backstop", "At backstop",
+    "Unattended grant-authority, below", "Unattended grant-authority, at",
 )
+REPLAY_HEADER = (
+    "Head", "Entry", "Reviewer", "Targeted threads (replay subset)",
+    "Blocking tags (replay subset)", "First reports of fix regressions",
+)
+TABLE_ROW = re.compile(r"\|(?: [^| \t]+(?: [^| \t]+)* \|)+")
 CONSUMERS = {
     "advisor-partner", "case-breakdown", "merge-work", "orchestrate-work", "review-security", "review-work",
 }
@@ -40,15 +53,18 @@ ROUTES = [
 ]
 
 
-def table_rows(text, width):
+def parse_table(block, header, row_count):
+    """Consume the entire table block, including its header and delimiter."""
+    lines = block.split("\n")
+    assert len(lines) == row_count + 2, "unexpected table row count"
     rows = []
-    for line in text.splitlines():
-        if line.startswith("| "):
-            cells = tuple(cell.strip() for cell in line.strip("|").split("|"))
-            if len(cells) == width and cells[0] not in ("Level", "---"):
-                rows.append(cells)
-    assert rows, f"missing {width}-column table"
-    return rows
+    for line in lines:
+        assert TABLE_ROW.fullmatch(line), "unexpected table row format"
+        cells = tuple(line[2:-2].split(" | "))
+        assert len(cells) == len(header), "unexpected table width"
+        rows.append(cells)
+    assert rows[0] == header and rows[1] == ("---",) * len(header), "unexpected table header or delimiter"
+    return rows[2:]
 
 
 def action(rows, level, severity, condition, at, unattended):
@@ -87,40 +103,40 @@ def expected_action(level, severity, condition, at, unattended):
 # the decision pointers in plaintext. Pin the surrounding prose too: otherwise
 # an override in a different section, appendix or table can bypass the pointer.
 # Update a fingerprint only after reviewing the full changed consumer for
-# independent decision rules. Whitespace-only reflow keeps the fingerprint.
+# independent decision rules. Preserve line structure so formatting changes cannot alter the policy.
 APPROVED_CONSUMERS = {
-    # Fingerprints are computed from whitespace-normalized UTF-8 text.
+    # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "fdab86dada7805b6e794eaad67f20f99569e4252aafda71fe0c617542208e03b",
+        "c545f73a59c008410c546466380707fa89fc7057edd293e21b28742cef5ba18d",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
-        "b7a5aa5ed1dae10162f6223c95d10dfde87c726bfce285dd1a085113e19bdbfa",
+        "07492cf142b533fc327db7edd95a19ae872c2016b34609650abfe9ee73515d2d",
     "template/agents/skills/review-work/SKILL.md":
-        "efa7c349bf5fe6399d1835237a7d55bbe2899decc30fdf641adb98d75d31ff9e",
+        "aec41af003531f4888e5e5c67808820ef70947e1525662bf3b7e13689ee37e3e",
     "template/agents/skills/merge-work/SKILL.md":
-        "cc7aef8da508b4a073814d7d897e6365ec13868b82414148c16a85016296d6ba",
+        "67d50cfe9ab7cb2ac4a29274f90c301bf8e953cbaa23be0adb83729c2dcf4897",
     "docs/decisions/0058-quality-levels-and-fix-loops.md":
-        "25434faf20e07b0e885f102a2710ce25c3377cf4259d435edd7a0e97e23266a4",
+        "40e3ae36182efc9186498eab349ab6eda8cf19dcb8d269fc3fb488d3a6f6afc1",
     "docs/decisions/0059-advisor-method.md":
-        "935e003900618f786eda1d522dce126f7e8c6367beb1016432168e63050eb527",
+        "49e0955dc2d9da843fc6b9c87244b494ca12d2f9d72fc567f6bd357d30144558",
     "docs/decisions/0060-roles.md":
-        "7c60c00668d0e6373bb95f65cccd2f87581a3b07cdcc91dd42c610b6b92bd60f",
+        "573a30be9b0a39392aae61f3e1215a53c0d3dbf58a8bc0231199ccce6da2138c",
     "docs/decisions/0061-review-method.md":
-        "9938104b40a98eb64317b2dcace03517209682e55f43bd6f37ebc5de825f4600",
+        "4c5929298b3e46662ae854c041cd9323c0d940ecbd4d29bacf91994ffa8a1bb2",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "b8d3aef565bd31237c89cb287c9da7115910e40e8cab357bfdac3bcffc661521",
+        "163504771111322f841dce0e2a323f4f9fa1792863bff035213cb382e2cd850a",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
-        "aa05afdd55af43e3d4c03511fccb8beb44367fadc5d5ae4c0f7068f38e88eb37",
+        "4568584303955afed77b324977353f45ac80dca4ed3862039a66cef64bedc6e4",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
-        "ab34114ed854c6828837d4b98d73dce9ddcaa3841eb675feed5f88e35ab0381f",
+        "cb84add813940ba676692772a0d5ddeeeaf31b19119a4002573371a97a514c49",
     "template/agents/skills/review-security/SKILL.md":
-        "b5f03dcc9cf704cc4e2e41edf8a8580839568a93096216547b0b25289c1aba21",
+        "688a892c76a00d041d15ee7ed2848a72256e47254efc5802e813293201a7532e",
     "template/docs/dev/explanation/ownership-and-handoffs.md":
-        "44e3d079d0329d232ebb9c8f8be91d493b273fd324d2c4494c238059d1646032",
+        "d491feba13edfc958c90fdebbe05e3e370dac62d94cd325cd68965599a4f5b89",
 }
 
 
 def assert_consumer_prose(path, text):
-    fingerprint = hashlib.sha256(" ".join(text.split()).encode("utf-8")).hexdigest()
+    fingerprint = hashlib.sha256(text.encode("utf-8")).hexdigest()
     if fingerprint != APPROVED_CONSUMERS[path.relative_to(ROOT).as_posix()]:
         pytest.fail(f"{path.relative_to(ROOT)} differs from its approved policy prose", pytrace=False)
 
@@ -163,6 +179,8 @@ def test_consumers_delegate_normative_decisions(consumer):
     path = ROOT / consumer
     text = read_policy(path)
     assert_consumer_prose(path, text)
+    with pytest.raises(pytest.fail.Exception, match="approved policy prose"):
+        assert_consumer_prose(path, " ".join(text.split()))
     for opposite in (
         "At solid, always pass open majors.",
         "At polished minor defects may always merge.",
@@ -212,7 +230,12 @@ def test_table_link_uses_only_the_designated_destination(target):
         table_link(MERGE, text, "references/components/quality-levels.md")
 
 
-def assert_component_actions(text):
+def parse_component(text):
+    """Accept only the approved prose blocks and the two parsed tables.
+
+    Every line belongs to one of these blocks. Pipe prefixes and Markdown
+    rendering never exempt an unrecognized line from validation.
+    """
     expected = [
         '# Quality levels',
         'Use the level in the confirmed brief. If it is omitted, use `solid` and list the effective level in the pull request body. Count from 1. One round is one consolidated review verdict on one pinned head, regardless of parallel lens reviewers. Fix batches and reviewer changes carry the count forward.',
@@ -224,12 +247,23 @@ def assert_component_actions(text):
         '- **Record:** Keep the finding open as an accepted defect with what it is, its severity, why it is accepted, the workaround and the paydown. The orchestrator files the follow-up within its authority or records it for the parent. The selected level supplies the acceptance threshold and conveys no authority to accept a separate risk.',
         "The reviewer gives `pass` only when the required evidence is present and every remaining finding resolves to Record. Otherwise give `blocking`. A red CI always blocks. Merge still requires the project's hard rules, never-list, exact-head review and CI gates, guard and authority.",
     ]
-    assert [line for line in text.splitlines() if line and not line.startswith("|")] == expected
+    blocks = text.removesuffix("\n").split("\n\n")
+    assert len(blocks) == 7, "unexpected component block count"
+    title, intro, evidence_block, precedence, action_block, definitions, verdict = blocks
+    assert [title, intro, precedence, *definitions.split("\n"), verdict] == expected
+    evidence = parse_table(evidence_block, EVIDENCE_HEADER, len(LEVELS))
+    actions = parse_table(action_block, ACTION_HEADER, 16)
+    for level, severity, condition, *outcomes in actions:
+        assert level in (*LEVELS, "Any")
+        assert severity in SEVERITY_SELECTORS
+        assert condition in CONDITIONS
+        assert set(outcomes) <= OUTCOMES
+    return evidence, actions
 
 
 def test_component_action_prose_rejects_conflicting_instructions():
     text = read_policy(COMPONENT)
-    assert_component_actions(text)
+    parse_component(text)
     for mutation in (
         text.replace("A fallback never merges automatically.", "A fallback merges automatically."),
         text.replace("An unattended grant never clears the hold", "An unattended grant can clear the hold"),
@@ -237,7 +271,7 @@ def test_component_action_prose_rejects_conflicting_instructions():
         text + "\nAt the backstop, automatically merge.\n",
     ):
         with pytest.raises(AssertionError):
-            assert_component_actions(mutation)
+            parse_component(mutation)
 
 
 @pytest.mark.parametrize(("consumer", "clause", "target"), ROUTES, ids=["briefs", "reviewer-brief", "review-work", "merge-work", "ADR"])
@@ -249,8 +283,7 @@ def test_cb01_every_consumer_routes_every_cell(consumer, clause, target):
     if read_policy_bytes(path) != read_policy_bytes(COMPONENT):
         pytest.fail("quality-level component copy differs from canonical bytes", pytrace=False)
     table = read_policy(path)
-    assert ACTION_HEADER in table.splitlines()
-    rows = table_rows(table, 7)
+    _, rows = parse_component(table)
     assert {row[2] for row in rows} == set(CONDITIONS)
     for cell in itertools.product(LEVELS, SEVERITIES, CONDITIONS, (False, True), (False, True)):
         assert action(rows, *cell) == expected_action(*cell), cell
@@ -260,7 +293,7 @@ def test_component_copies_and_evidence():
     manifest = json.loads(read_policy(COMPONENT.parent / "manifest.json"))
     assert set(manifest[COMPONENT.name]) == CONSUMERS
     text = read_policy(COMPONENT)
-    rows = table_rows(text, 3)
+    rows, _ = parse_component(text)
     assert [(level, int(rounds)) for level, rounds, _ in rows] == list(LEVELS.items())
     assert [evidence for _, _, evidence in rows] == [
         "The intended function works.",
@@ -289,10 +322,11 @@ def test_component_copies_and_evidence():
 
 def below_threshold(level, rounds, introduced, method_changed=False, condition="Ordinary defect"):
     text = read_policy(COMPONENT)
-    backstop = {name: int(count) for name, count, _ in table_rows(text, 3)}[level]
+    evidence, rows = parse_component(text)
+    backstop = {name: int(count) for name, count, _ in evidence}[level]
     if rounds > backstop:
         return "Unreachable"
-    result = action(table_rows(text, 7), level, "blocker", condition, rounds == backstop, True)
+    result = action(rows, level, "blocker", condition, rounds == backstop, True)
     if result == "Fix" and introduced >= 2:
         return "Fall back" if method_changed else "Change method"
     return result
@@ -314,7 +348,7 @@ def test_cb02_review_backstops_and_replay_145():
         results = [below_threshold(level, r, 0, condition="Required evidence missing") for r in (n - 1, n, n + 1)]
         assert results == ["Fix", "Fall back", "Unreachable"]
     replay = read_policy(ROOT / "tests/fixtures/pr-145-review-rounds.md")
-    entries = table_rows(replay, 6)[1:]  # discard the descriptive column headings
+    entries = parse_table(replay.removesuffix("\n").split("\n\n")[-1], REPLAY_HEADER, 6)
     expected = ["Fix", "Fix", "Fix", "Change method", "Fall back"]
     assert replay_actions(entries) == expected
     replacement = [
@@ -413,11 +447,51 @@ def test_verdict_and_exact_head_gate_follow_the_table():
 def test_cb20_red_lines_with_allow_and_shipped_default():
     root_rule = read_policy(ROOT / "template/AGENTS.md.jinja")
     assert re.findall(r"^Quality security setting: .*$", root_rule, re.M) == ["Quality security setting: `block`."]
-    rows = table_rows(read_policy(COMPONENT), 7)
-    for level, severity, condition, at, unattended in itertools.product(
-        LEVELS, SEVERITIES, ("Harm beyond project", "Secrets", "Hard rule", "Red CI"), (False, True), (False, True)
-    ):
-        assert action(rows, level, severity, condition, at, unattended) != "Record"
+    assert_red_line_actions(read_policy(COMPONENT))
+
+
+def assert_red_line_actions(text):
+    _, rows = parse_component(text)
+    for cell in itertools.product(LEVELS, SEVERITIES, RED_LINES, (False, True), (False, True)):
+        assert action(rows, *cell) == expected_action(*cell), cell
+
+
+@pytest.mark.parametrize("condition", RED_LINES)
+@pytest.mark.parametrize("formatting", [
+    "plain", "wrapped", "block quote", "nested list", "reference link", "inline link",
+    "emphasis", "code span", "table cell", "HTML comment",
+])
+def test_cb20_rejects_red_line_overrides(condition, formatting):
+    text = read_policy(COMPONENT)
+    row, = [line for line in text.splitlines() if line.startswith(f"| Any | Any | {condition} |")]
+    override = f"| Any | Any | {condition} | Record | Record | Record | Record |"
+    mutations = {
+        "plain": override,
+        "wrapped": override.replace(" | Record", " |\nRecord", 1),
+        "block quote": f"> {override}",
+        "nested list": f"  - {override}",
+        "reference link": override.replace(condition, f"[{condition}][rule]") + "\n\n[rule]: guide.md",
+        "inline link": override.replace(condition, f"[{condition}](guide.md)"),
+        "emphasis": override.replace(condition, f"**{condition}**"),
+        "code span": override.replace(condition, f"`{condition}`"),
+        "table cell": override.replace(condition, f"{condition} | Extra cell"),
+        "HTML comment": f"<!-- {override} -->",
+    }
+    # Replace the row so an unchanged row count cannot mask a format bypass.
+    with pytest.raises(AssertionError):
+        assert_red_line_actions(text.replace(row, mutations[formatting], 1))
+
+
+@pytest.mark.parametrize("mutation", [
+    "|Any | Any | Secrets | Record | Record | Record | Record |",
+    "| Any | Any | Secrets | Record | Record | Record | Record |",
+    "| Any | Any | Secrets |",
+    "| --- | --- | --- | --- | --- | --- | --- |",
+])
+def test_cb20_rejects_extra_rows_in_the_decision_table(mutation):
+    text = read_policy(COMPONENT)
+    with pytest.raises(AssertionError, match="unexpected table row count"):
+        assert_red_line_actions(text.replace("| Any | Any | Secrets |", mutation + "\n| Any | Any | Secrets |", 1))
 
 
 def test_cb22_only_user_changes_security_and_unattended_merges_hold():
@@ -432,7 +506,7 @@ def test_cb22_only_user_changes_security_and_unattended_merges_hold():
     assert_affirmative_match(read_policy(MERGE), re.escape(
         "An agent never changes the security setting. A red-line hold keeps the merge for the user even in an unattended run."
     ))
-    rows = table_rows(text, 7)
+    _, rows = parse_component(text)
     for level, severity, condition, at in itertools.product(
         LEVELS, SEVERITIES, ("Security, allow", "Data loss, allow"), (False, True)
     ):
@@ -479,7 +553,7 @@ def test_builder_handoff_and_tier_zero_use_the_same_decision_table():
     assert "Require a pass on the prepared SHA." in brief
     for text in (builder, brief):
         assert re.search(r"apply the (?:same )?quality-level decision table and fix loop, including polished minors", text, re.I)
-    rows = table_rows(read_policy(COMPONENT), 7)
+    _, rows = parse_component(read_policy(COMPONENT))
     assert action(rows, "usable", "major", "Ordinary defect", False, False) == "Record"
     assert action(rows, "polished", "minor", "Ordinary defect", False, False) == "Fix"
 
@@ -487,7 +561,7 @@ def test_builder_handoff_and_tier_zero_use_the_same_decision_table():
 def test_attended_allow_requires_established_scope_and_separate_consent():
     text = read_policy(COMPONENT)
     assert "verified in-project impact and any separate named-risk consent required by project policy" in text
-    rows = table_rows(text, 7)
+    _, rows = parse_component(text)
     for condition in ("Security, allow", "Data loss, allow"):
         assert action(rows, "prototype", "blocker", condition, False, False) == "Record"
     assert action(rows, "prototype", "blocker", "Safety scope or required consent unresolved", False, False) == "Hold"
@@ -505,7 +579,7 @@ def test_attended_allow_requires_established_scope_and_separate_consent():
 
 def test_fallback_disposition_and_independent_replacement_review():
     component = read_policy(COMPONENT)
-    assert_component_actions(component)
+    parse_component(component)
     guide = read_policy(SKILLS / "orchestrate-work/SKILL.md")
     for clause in (
         "On draft or hold, report the open findings, fallback, next owner and what unblocks the item.",
