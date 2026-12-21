@@ -62,3 +62,74 @@ def test_confirmation_is_required_in_the_merge_checks(path, start, end, prefix):
     without_confirmation = text.replace(clause, "", 1)
     moved = without_confirmation.replace("\n" + end, "\n" + end + "\n\n" + prefix + clause, 1)
     assert not has_confirmation(moved)
+
+
+GRANT = ROOT / "template/agents/skills/grant-authority"
+MERGE = ROOT / "template/agents/skills/merge-work"
+
+
+@pytest.mark.parametrize(("topic", "route", "equivalents"), [
+    (
+        "only the invoking holder of a confirmed, scoped grant",
+        "[grant-authority](../grant-authority/SKILL.md) and its [rules](../grant-authority/references/rules.md)",
+        [("SKILL.md", "The invoking session alone uses the grant."),
+         ("SKILL.md", "Wait for explicit in-session confirmation before executing."),
+         ("references/rules.md", "Scope is one confirmed plan and repository, bounded by the invoker's authority")],
+    ),
+    (
+        "dated paraphrase and private verbatim consent",
+        "for authority, scope, risk, evidence, recording and holds under either policy.",
+        [("SKILL.md", "Retain the confirmed scope, pinned account, expiry, verbatim acceptances and one-line decisions for compaction in the same session."),
+         ("SKILL.md", "Use only dated one-line English paraphrases of approvals in tracked files, commits, pull requests and issues."),
+         ("references/owner-merge.md", "Record a dated one-line English approval paraphrase in the eligible PR description, including for a named PR the run did not open.")],
+    ),
+    (
+        "specific sensitive-change approval outside the general plan consent",
+        "`owner`: follow [owner-merge](../grant-authority/references/owner-merge.md) during a grant run.",
+        [("references/owner-merge.md", "Changes to or deletions of existing tests or their config, tools, repository forge configuration including the .github directory, agent rules or the root agent instructions require the invoker's explicit approval of those changes in this session."),
+         ("references/owner-merge.md", "New tests alone do not trigger that approval.")],
+    ),
+    (
+        "the scope of accepted risk and the hold when it is missing",
+        "During a `grant-authority` run, apply its rules for accepted risk and the merge gate.",
+        [("references/rules.md", "Individually name each planned action with its risk"),
+         ("references/rules.md", "Unlisted or unaccepted items stay held."),
+         ("references/rules.md", "The hard rules, six-item never-list and merge gate always apply.")],
+    ),
+    (
+        "exact-head confirmation still applies during a run",
+        "For a grant containing either decision in step 2's paraphrase-only rule",
+        [("references/rules.md", "For Tier 2 authority-bearing changes reviewed with reduced assurance, require the owner's confirmation for that exact reviewed head."),
+         ("references/rules.md", "Prior plan or reviewer consent never approves an unknown head.")],
+    ),
+    (
+        "eligible PRs and evidence of both branch-deletion cases",
+        "[grant-authority's merge gate](../grant-authority/references/rules.md#merge-gate)",
+        [("references/rules.md", "Under either policy the holder merges only plan-covered, same-repository PRs authored by the invoker's own account, with evidence for the branch-deletion exception."),
+         ("references/rules.md", "The only branch exception is the exact same-repository PR head, never a fork, either opened from a branch created by this run (including its delegates), or named in the confirmed plan and authored by the invoker's own account.")],
+    ),
+    (
+        "green CI and review on the exact head, trusted guard only, otherwise hold",
+        "If the run lacks the guard or eligibility evidence, hand the pull request back to the owner.",
+        [("references/rules.md", "Require the trusted guard’s configured CI gate (`ci-gate` where configured) and `agent-review` at the required tier to be green on the exact head."),
+         ("references/rules.md", "Use only the trusted default-branch merge guard and a merge commit pinned to that SHA."),
+         ("references/rules.md", "Hold if the guard or evidence is missing or the gate refuses.")],
+    ),
+    (
+        "commenting on PRs opened by the run only",
+        "For grant runs see [grant-authority's merge gate](../../grant-authority/references/rules.md#merge-gate).",
+        [("references/rules.md", "Public comments stay on this run's PRs."),
+         ("references/rules.md", "Do not modify a PR this run did not open, including its labels and other metadata.")],
+    ),
+    (
+        "no direct owner-policy merge",
+        "For a grant run, follow [owner-merge](../../grant-authority/references/owner-merge.md) and `merge-work` step 8.",
+        [("references/owner-merge.md", "Use the project's trusted owner-policy guard procedure."),
+         ("references/owner-merge.md", "An ordinary grant's direct merge route is unavailable.")],
+    ),
+], ids=lambda value: value if isinstance(value, str) and "[" not in value and len(value) < 75 else None)
+def test_removed_grant_rules_have_a_canonical_source(topic, route, equivalents):
+    merge = MERGE / ("references/github.md" if "../../grant-authority/" in route else "SKILL.md")
+    assert route in merge.read_text(encoding="utf-8"), topic
+    for source, clause in equivalents:
+        _check_required_rule((GRANT / source).read_text(encoding="utf-8"), clause, topic)

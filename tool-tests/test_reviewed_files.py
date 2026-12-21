@@ -1,0 +1,246 @@
+"""Exercise the reviewed-files CLI with real git commits and fixture GitHub responses."""
+from __future__ import annotations
+
+import json
+import os
+import stat
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+TOOL = (HERE.parent if HERE.parent.name == "tools" else HERE.parent / "template/tools") / "reviewed_files.py"
+HEAD = "a" * 40
+LIVE = ("repos/example/project/pulls/12", "repos/example/project/pulls/12/files?per_page=100")
+
+
+class ReviewedFilesTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.scratch = Path(directory.name)
+        self.repo = self.scratch / "repo"
+        self.repo.mkdir()
+        self.output = self.scratch / "output"
+        self.output.mkdir()
+        self.env = {
+            **os.environ, "REPO_ROOT": str(self.repo),
+            "PATH": str(self.scratch) + os.pathsep + os.environ["PATH"],
+        }
+
+    def git(self, *args):
+        result = subprocess.run(
+            ["git", "-c", "user.name=Reviewer", "-c", "user.email=reviewer@example.test",
+             "-c", "diff.renames=true", "-c", "commit.gpgSign=false", *args],
+            cwd=self.repo, check=True, capture_output=True,
+        )
+        return result.stdout
+
+    def commit(self):
+        self.git("add", "--all")
+        self.git("commit", "--allow-empty", "-qm", "Fixture")
+        return self.git("rev-parse", "HEAD").decode().strip()
+
+    def cli(self, *args):
+        return subprocess.run(
+            [sys.executable, "-I", "-B", str(TOOL), *map(str, args)],
+            cwd=self.repo, env=self.env, capture_output=True, text=True, timeout=10,
+        )
+
+    def record(self, base, head):
+        return self.cli("manifest", "--pr", 12, "--base", base, "--head", head, "--directory", self.output)
+
+    def test_manifest_matches_the_recipe_on_a_three_dot_diff(self):
+        self.git("init", "-q")
+        (self.repo / "old\nname").write_text("identical rename content")
+        (self.repo / "deleted.txt").write_text("removed")
+        fork = self.commit()
+        branch = self.git("branch", "--show-current").decode().strip()
+        self.git("checkout", "-qb", "base")
+        (self.repo / "base-only.txt").touch()
+        base = self.commit()
+        self.git("checkout", "-q", branch)
+        name = 'é"quote\\backslash\ttab.txt'
+        (self.repo / "old\nname").rename(self.repo / name)
+        (self.repo / "deleted.txt").unlink()
+        (self.repo / "-leading").touch()
+        head = self.commit()
+        result = self.record(base, head)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        path = Path(result.stdout.strip().removeprefix("manifest: "))
+        self.assertEqual(path.name, f"reviewed-files-12-{base}-{head}.txt")
+        self.assertEqual(path.parent.parent, self.output)
+        self.assertEqual(stat.S_IMODE(path.parent.stat().st_mode), 0o700)
+        recipe_names = self.git("diff", "--name-only", "-z", f"{base}...{head}").split(b"\0")[:-1]
+        self.assertEqual(path.read_bytes(), b"".join(name + b"\n" for name in sorted(recipe_names)))
+        self.assertEqual(path.read_bytes(), f"-leading\ndeleted.txt\n{name}\n".encode())
+        empty = self.record(fork, fork)
+        self.assertEqual(empty.returncode, 0, empty.stderr)
+        self.assertEqual(Path(empty.stdout.strip().removeprefix("manifest: ")).read_bytes(), b"")
+        second = self.record(base, head)
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertNotEqual(second.stdout, result.stdout)
+
+    def test_manifest_refuses_line_breaks_and_git_failure(self):
+        self.git("init", "-q")
+        base = self.commit()
+        for char in ("\r", "\n"):
+            with self.subTest(char=char):
+                path = self.repo / f"line{char}break"
+                path.touch()
+                head = self.commit()
+                path.unlink()
+                deleted = self.commit()
+                for older, newer in ((base, head), (head, deleted)):
+                    result = self.record(older, newer)
+                    self.assertIn("current filename holds a line break", result.stderr)
+                    self.assertEqual(result.returncode, 1)
+                base = deleted
+        result = self.record(base, "0" * 40)
+        self.assertIn("cannot read git diff", result.stderr)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(list(self.output.iterdir()), [])
+
+    def test_manifest_cleans_up_a_partial_write(self):
+        self.git("init", "-q")
+        base = self.commit()
+        script = """
+import runpy
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+def partial_write(path, data):
+    path.touch()
+    raise OSError("write failed")
+
+sys.argv = sys.argv[1:]
+with patch.object(Path, "write_bytes", partial_write):
+    runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+        result = subprocess.run(
+            [sys.executable, "-I", "-B", "-c", script, str(TOOL), "manifest",
+             "--pr", "12", "--base", base, "--head", base, "--directory", str(self.output)],
+            cwd=self.repo, env=self.env, capture_output=True, text=True, timeout=10,
+        )
+        self.assert_refused(result, "write failed")
+        self.assertEqual(list(self.output.iterdir()), [])
+
+    def compare(self, pages, manifest, *, count=1, before=None, after=None, failure=None):
+        (self.output / "manifest").write_bytes(manifest)
+        calls = [["api", LIVE[0]], ["api", "--paginate", LIVE[1]], ["api", LIVE[0]]]
+        steps = self.scratch / "steps.json"
+        responses = [
+            json.dumps({"head": {"sha": HEAD}, "changed_files": count} if before is None else before),
+            pages,
+            json.dumps({"head": {"sha": HEAD}, "changed_files": count} if after is None else after),
+        ]
+        steps.write_text(json.dumps(list(zip(calls, responses))), encoding="utf-8")
+        gh = self.scratch / "gh"
+        gh.write_text(
+            f"#!{sys.executable}\n"
+            "import json, sys\nfrom pathlib import Path\n"
+            "steps = Path(__file__).with_name('steps.json')\n"
+            "pending = json.loads(steps.read_text())\n"
+            "expected, body = pending.pop(0)\n"
+            "assert expected == sys.argv[1:], sys.argv\n"
+            "steps.write_text(json.dumps(pending))\n"
+            "print(body)\n"
+            f"sys.exit(4 if len(pending) == {None if failure is None else 2 - failure} else 0)\n",
+            encoding="utf-8",
+        )
+        gh.chmod(0o700)
+        result = self.cli("reconcile", "--repo", "example/project", "--pr", 12,
+                          "--head", HEAD, "--manifest", self.output / "manifest")
+        # Even a failing file-page read may have returned a partial body.
+        remaining = json.loads(steps.read_text())
+        self.assertEqual(len(remaining), 0 if failure is None else 2 - failure, result.stderr)
+        return result
+
+    def assert_refused(self, result, diagnostic):
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(diagnostic, result.stderr)
+        self.assertEqual(result.stdout, "")
+
+    def test_reconcile_matches_paginated_unicode_renamed_deleted_and_copied_paths(self):
+        pages = json.dumps([
+            {"filename": "é", "status": "renamed", "previous_filename": "old"},
+            {"filename": "gone", "status": "removed"},
+        ]) + json.dumps([{"filename": "copy", "status": "copied", "previous_filename": "old copy"}])
+        result = self.compare(pages, "copy\ngone\né\n".encode(), count=3)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("MATCH", result.stdout)
+        self.assertEqual(self.compare("[]", b"", count=0).returncode, 0)
+
+    def test_reconcile_checks_both_heads_and_counts(self):
+        for phase in ("before", "after"):
+            paths = '[{"filename":"file"}]'
+            for pr in ([], {}, {"head": []}, {"head": {"sha": "b" * 40}, "changed_files": 1}):
+                with self.subTest(phase=phase, pr=pr):
+                    self.assert_refused(self.compare(paths, b"file\n", **{phase: pr}), "not the reviewed head")
+            for invalid in (None, True, -1, "1", 1.0):
+                with self.subTest(phase=phase, count=invalid):
+                    pr = {"head": {"sha": HEAD}, "changed_files": invalid}
+                    self.assert_refused(self.compare(paths, b"file\n", **{phase: pr}), "not a count")
+        changed = {"head": {"sha": HEAD}, "changed_files": 2}
+        self.assert_refused(self.compare(paths, b"file\n", after=changed), "count changed while it was read")
+
+    def test_reconcile_refuses_bad_pages_records_and_partial_reads(self):
+        for pages, diagnostic in (
+            (" ", "no page"),
+            ("[]{", "ERROR:"),
+            ("[]{}", "not a list of files"),
+            ("[][null]", "record that is not a file"),
+            ('[{"filename":""}]', "invalid filename"),
+            ('[{"filename":2}]', "invalid filename"),
+            ('[{"filename":"file","previous_filename":2}]', "invalid filename"),
+            ('[{"filename":"file","status":"copied","previous_filename":""}]', "has no old path"),
+            ('[{"filename":"file","status":"renamed"}]', "has no old path"),
+        ):
+            with self.subTest(pages=pages):
+                self.assert_refused(self.compare(pages, b"", count=0), diagnostic)
+        for index in range(3):
+            with self.subTest(failed_read=index):
+                self.assert_refused(self.compare("[]", b"", count=0, failure=index), "cannot read")
+
+    def test_reconcile_refuses_line_breaks_in_either_path(self):
+        for char in ("\r", "\n"):
+            for key in ("filename", "previous_filename"):
+                with self.subTest(char=char, key=key):
+                    file = {"filename": "file", "status": "renamed", "previous_filename": "old"}
+                    file[key] += char + "another"
+                    self.assert_refused(self.compare(json.dumps([file]), b"file\n"), "with a line break")
+
+    def test_reconcile_enforces_raw_limit_distinct_count_and_literal_match(self):
+        records = [{"filename": f"file-{index:04}"} for index in range(2999)]
+        expected = b"".join(f"file-{index:04}\n".encode() for index in range(2999))
+        self.assertEqual(self.compare(json.dumps(records), expected, count=2999).returncode, 0)
+        self.assert_refused(self.compare(json.dumps(records + records[:1]), expected, count=2999), "3000 or more")
+        duplicate = '[{"filename":"file"},{"filename":"file"}]'
+        self.assert_refused(self.compare(duplicate, b"file\nfile\n", count=2), "1 distinct files")
+        # The original recipe counts distinct paths but also preserves duplicates for the byte comparison.
+        self.assert_refused(self.compare(duplicate, b"file\n"), "differs from the reviewed manifest")
+        for wrong in (b"other\n", b"file\r\n", b"file"):
+            with self.subTest(wrong=wrong):
+                self.assert_refused(self.compare('[{"filename":"file"}]', wrong), "differs from the reviewed manifest")
+
+    def test_cli_rejects_unpinned_heads_and_invalid_target_components(self):
+        args = ["reconcile", "--pr", "12", "--repo", "example/project", "--head", HEAD,
+                "--manifest", str(self.output / "manifest")]
+        for flag, value, diagnostic in (
+            ("--head", "HEAD", "full commit SHA"),
+            ("--repo", "example/..", "owner/repo"),
+            ("--pr", "../12", "positive pull request number"),
+        ):
+            with self.subTest(flag=flag):
+                mutated = args.copy()
+                mutated[mutated.index(flag) + 1] = value
+                result = self.cli(*mutated)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn(diagnostic, result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -324,7 +324,7 @@ def test_cloud_grants_dependencies_and_existing_prs_preserve_scope():
 
 def test_merge_holds_use_the_grant_rule_and_preserve_default_deny():
     step = clause(read(MERGE_WORK), "a deploy-on-merge hold in a valid run uses the grant question rule",
-                  r"stop and ask", r"grant-authority.*accepted risk",
+                  r"stop and ask", r"during a `grant-authority` run, apply its rules for accepted risk and the merge gate",
                   r"for holds during a `grant-authority` run, follow that skill.s held-question rule",
                   r"outside those runs, when the stop is a permission that was not granted",
                   r"none: grant question, default deny", r"not granted")
