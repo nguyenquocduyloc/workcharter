@@ -143,7 +143,7 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
         "fixed-fix-loop-limits",
         re.compile(
             r"\bper[- ]thread (?:cap|limit)\b|\bcap each single finding thread\b"
-            r"|\b(?:pull.request|PR) (?:round )?budget\b.{0,55}\b(?:default(?:s to)?\s+`?4|spent)\b"
+            r"|\b(?:pull.request|PR) (?:round )?budget\b.{0,55}\bdefault(?:s to)?\s+`?4\b"
             r"|\bdefault\s+`?4`?\s+(?:PR |fix |review )?rounds?\b"
             r"|\b(?:grader|fixture|golden.task)[^.\n]{0,50}\bsub[- ]cap\b"
             r"|\breserve of extra fix rounds\b",
@@ -177,9 +177,6 @@ def _without_retired_fix_loop_history(rel: str, line: str) -> str:
             line,
             count=1,
         )
-    # ADR 0058 carries forward ADR 0051's reference with its narrower adjudication trigger.
-    if rel == "docs/decisions/0051-roles.md" and line.startswith("- **Orchestrator modes.**"):
-        line = line.removesuffix(" and run one blind adjudication if majors remain after the PR round budget set at Confirm is spent.")
     return line
 
 

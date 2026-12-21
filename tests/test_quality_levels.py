@@ -23,6 +23,10 @@ CONDITIONS = (
     "Secrets", "Hard rule", "Security, block", "Data loss, block",
     "Security, allow", "Data loss, allow",
 )
+ACTION_HEADER = (
+    "| Level | Severity | Condition | Below backstop | At backstop | "
+    "Unattended grant-authority, below | Unattended grant-authority, at |"
+)
 CONSUMERS = {
     "advisor-partner", "case-breakdown", "merge-work", "orchestrate-work", "review-work",
 }
@@ -85,7 +89,9 @@ def test_cb01_every_consumer_routes_every_cell(consumer, clause, target):
     assert not re.search(r"no open (?:blocker|major)|a blocker or a major is \*\*blocking", text, re.I)
     path = consumer.parent / target
     assert path.read_bytes() == COMPONENT.read_bytes()
-    rows = table_rows(path.read_text(), 7)
+    table = path.read_text()
+    assert ACTION_HEADER in table.splitlines()
+    rows = table_rows(table, 7)
     assert {row[2] for row in rows} == set(CONDITIONS)
     for cell in itertools.product(LEVELS, SEVERITIES, CONDITIONS, (False, True), (False, True)):
         assert action(rows, *cell) == expected_action(*cell), cell
@@ -165,6 +171,22 @@ def test_fix_loop_keeps_contract_review_and_root_cause_trace():
     ):
         assert_affirmative_match(text, re.escape(clause))
 
+
+
+def test_verdict_and_exact_head_gate_follow_the_table():
+    text = COMPONENT.read_text()
+    for clause in (
+        "If it is omitted, use `solid` and list the effective level in the pull request body.",
+        "Apply the first matching row for each finding and condition. Check all applicable red lines.",
+        "For a mix of findings take the most restrictive action: Hold and fall back, Fall back, Hold, Fix, Record.",
+        "Use the evidence row even when there are no findings.",
+        "Keep the finding open as an accepted defect with what it is, its severity, why it is accepted, the workaround and the paydown.",
+        "The orchestrator files the follow-up within its authority or records it for the parent.",
+        "The reviewer gives `pass` only when the required evidence is present and every remaining finding resolves to Record. Otherwise give `blocking`.",
+        "A red CI always blocks.",
+        "Merge still requires the project's hard rules, never-list, exact-head review and CI gates, guard and authority.",
+    ):
+        assert_affirmative_match(text, re.escape(clause))
 
 def test_cb20_red_lines_with_allow_and_shipped_default():
     root_rule = (ROOT / "template/AGENTS.md.jinja").read_text()

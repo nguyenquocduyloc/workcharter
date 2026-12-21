@@ -70,9 +70,9 @@ The old records keep their original text; only their front matter marks them sup
 | [0045](superseded/0045-advisor-method.md) | Advisor method | [0059](0059-advisor-method.md) |
 | [0046](superseded/0046-advisor-method.md) | Advisor method | [0059](0059-advisor-method.md) |
 | [0047](superseded/0047-review-method.md) | Review method | [0053](0053-review-method.md) |
+| [0048](superseded/0048-fix-loops.md) | Fix loops | [0058](0058-quality-levels-and-fix-loops.md) |
 | [0049](superseded/0049-asking-and-authority.md) | Asking the human and authority | [0055](0055-asking-and-authority.md) |
 | [0050](superseded/0050-merge-gate-and-governance.md) | This repository's merge gate and governance | [0054](0054-merge-gate-and-governance.md) |
-| [0048](superseded/0048-fix-loops.md) | Fix loops | [0058](0058-quality-levels-and-fix-loops.md) |
 | [0052](superseded/0052-advisor-method.md) | Advisor method | [0059](0059-advisor-method.md) |
 | [0056](superseded/0056-advisor-method.md) | Advisor method | [0059](0059-advisor-method.md) |
 
