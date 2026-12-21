@@ -93,7 +93,7 @@ def test_scope_consent_and_durable_record_are_distinct():
            r"reversible details", r"goal and scope", r"log each in one line", r"continue")
     clause(skill, "unlisted irreversible and out-of-scope actions hold while other work runs",
            r"hold an unlisted or unaccepted irreversible", r"out-of-plan", r"never-list", r"continuing independent",
-           r"recommendation", r"queue answer cannot widen")
+           r"recommend", r"queue answer cannot widen")
     clause(rules, "grant permission derives from scope and trusted authority",
            r"explicit words in this session", r"one confirmed plan and repository",
            r"invoker.s authority", r"policy", r"verified forge permissions", r"harness")
@@ -163,7 +163,8 @@ def test_six_fixed_boundaries_and_precise_cleanup():
 def test_merge_gate_on_exact_head_under_both_policies():
     rules = read(RULES)
     clause(rules, "an eligible merge ships through the trusted guard only",
-           r"stricter settings win", r"looser settings grant nothing", r"ci-gate", r"agent-review",
+           r"stricter settings win", r"looser settings grant nothing", r"configured ci gate",
+           r"ci-gate` where configured", r"agent-review",
            r"required tier", r"on the exact head", r"independent reviewer", r"tier 0",
            r"trusted default-branch merge guard", r"merge commit pinned", r"never bypass")
     clause(rules, "scope and authorship are required under both policies",
