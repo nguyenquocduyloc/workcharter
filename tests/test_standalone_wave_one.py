@@ -1,16 +1,14 @@
 """CB-08: check the instructions and files that the standalone installer actually ships."""
 
 import json
-import posixpath
 import re
 import subprocess
 import sys
-from dataclasses import dataclass
-from fnmatch import fnmatchcase
 from pathlib import Path
-from urllib.parse import unquote
 
 import pytest
+
+from _standalone_reads import Inventory, missing_reads
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "template"
 SKILLS = (
@@ -18,13 +16,6 @@ SKILLS = (
     "record-decision", "model-domain", "research-question",
 )
 
-# Tokenize Markdown presentation, then use the inventory to decide which
-# tokens name files or directories, independent of path spelling.
-MARKED = re.compile(r'`([^`]+)`|\*\*(.+?)\*\*|"([^"]+)"')
-TOKEN = re.compile(r"[^\s`*\[\]()<>|,;\"“”‘’]+")
-URL = re.compile(r"\b(?:https?://|mailto:)[^\s<>\[\]`]+")
-LINK = re.compile(r"\[[^\]\n]*\]\(\s*(?:<([^>]+)>|([^\s)]+))(?:\s+\"[^\"]*\")?\s*\)")
-LINK_DEFINITION = re.compile(r"^\s*\[[^\]\n]+\]:\s*(?:<([^>]+)>|(\S+))")
 INTEGRATION_NAME = re.compile(r"optional integration: ([a-z0-9-]+)")
 DECISION_BAR = (
     "2. Check the bar: hard to reverse, costly, security-relevant, affects several parts, or likely to be "
@@ -153,110 +144,6 @@ APPROVED_NONLOCAL = {
 }
 
 
-@dataclass(frozen=True)
-class Inventory:
-    paths: set[str]
-    files_by_name: set[str]
-    directories_by_name: set[str]
-
-    @classmethod
-    def from_trees(cls, *trees: Path) -> "Inventory":
-        paths, files, directories = set(), set(), set()
-        for tree in trees:
-            for path in tree.rglob("*"):
-                paths.add(path.relative_to(tree).as_posix())
-                if path.is_dir():
-                    directories.add(path.name)
-                else:
-                    files.add(path.name)
-        return cls(paths, files, directories)
-
-    def contains(self, value: str, skill_file: Path, *, directory_name: bool) -> bool:
-        if "/" not in value:
-            return value in self.files_by_name or (directory_name and value in self.directories_by_name)
-        skill_root = Path("agents/skills") / skill_file.parts[0]
-        prefixes = (Path("."), skill_root, Path("agents/skills") / skill_file.parent)
-        candidates = [posixpath.normpath(str(prefix / value)) for prefix in prefixes]
-        if "*" in value:
-            return any(fnmatchcase(path, pattern) for pattern in candidates for path in self.paths)
-        return any(path in self.paths for path in candidates)
-
-
-# These directory names double as ordinary prose or role/skill names in the
-# bundles. A link, path separator or explicit file operand still counts.
-PROSE_NAMES = frozenset("""
-    advisor advisor-partner agents builder case-breakdown data decisions docs
-    environments explanation grant-authority how-to items memory model-domain
-    operations orchestrate-work orchestrator product progress-report protocols
-    record-decision reference references research research-question results
-    reviewer review-security roles second-opinion security skills tasks tests
-    tools user work workflows write-doc
-""".split())
-FILE_OPERANDS = re.compile(r"\b(?:read|open|load|consult)\s+(?:the (?:file|folder|directory)\s+)?$", re.I)
-
-
-def path_value(token: str) -> str:
-    value = unquote(token.rstrip(".!?").strip("'")).replace("\\", "/")
-    return re.split(r"#|:\d+(?:$|:)", value, maxsplit=1)[0].rstrip("/")
-
-
-def references(line: str):
-    """Yield a token, whether it is a link target, and whether it is clearly a path."""
-    for match in LINK.finditer(line):
-        yield match[1] or match[2], True, True
-    definition = LINK_DEFINITION.match(line)
-    if definition:
-        yield definition[1] or definition[2], True, True
-    prose = URL.sub("", LINK_DEFINITION.sub("", LINK.sub("", line)))
-    for span in MARKED.finditer(prose):
-        value = span[1] or span[2] or span[3]
-        if " " in value or "*" in value:
-            yield value, False, bool(FILE_OPERANDS.search(prose[:span.start()]))
-    for token in TOKEN.finditer(prose):
-        yield token[0], False, bool(FILE_OPERANDS.search(prose[:token.start()].rstrip("`*")))
-
-
-def resolves_in_bundle(value: str, folder: Path, source: Path, local: Inventory, *, link: bool) -> bool:
-    if link:
-        target = (source.parent / value).resolve()
-        return target.is_relative_to(folder) and target.exists()
-    if value in local.files_by_name or value in local.directories_by_name:
-        return True
-    for base in (source.parent, folder):
-        candidate = (base / value).resolve()
-        if candidate.is_relative_to(folder) and (candidate.exists() or (
-            "*" in value and any(p.resolve().is_relative_to(folder) for p in base.glob(value))
-        )):
-            return True
-    return False
-
-
-def missing_reads(folder: Path, project: Inventory) -> list[str]:
-    folder = folder.resolve()
-    local = Inventory.from_trees(folder)
-    missing = []
-    for source in sorted(folder.rglob("*.md")):
-        relative = source.relative_to(folder)
-        skill_file = Path(folder.name) / relative
-        for number, line in enumerate(source.read_text(encoding="utf-8").splitlines(), 1):
-            proven = [path_value(v) for v in APPROVED_NONLOCAL.get((skill_file.as_posix(), line), ())]
-            reported = set()
-            for token, link, operand in references(line):
-                value = path_value(token)
-                if not value or URL.fullmatch(token):
-                    continue
-                if value in proven:
-                    proven.remove(value)
-                    continue
-                bare_directory = operand or "/" in token or value not in PROSE_NAMES
-                if not link and not project.contains(value, skill_file, directory_name=bare_directory):
-                    continue
-                if value not in reported and not resolves_in_bundle(value, folder, source, local, link=link):
-                    missing.append(f"{relative.as_posix()}:{number}: {value}")
-                    reported.add(value)
-    return missing
-
-
 def required_policy(skill: str, folder: Path) -> list[str]:
     path = folder / "SKILL.md"
     if skill == "record-decision":
@@ -290,88 +177,27 @@ def required_policy(skill: str, folder: Path) -> list[str]:
     return []
 
 
-@pytest.mark.parametrize("markup, name", [
-    ("Read `references/handbook.pdf` before drafting.", "references/handbook.pdf"),
-    ("Read **missing.md** before drafting.", "missing.md"),
-    ("Read handbook.docx before drafting.", "handbook.docx"),
-    ("Read [the handbook](<reference files/handbook.pdf>) first.", "reference files/handbook.pdf"),
-    ("[handbook]: references/handbook.pdf", "references/handbook.pdf"),
-    ("Read `missing.md` (optional integration: docs-tooling) before drafting.", "missing.md"),
-    ("Read **references/handbook** before drafting.", "references/handbook"),
-    ("Read the file **.projectrules** before drafting.", ".projectrules"),
-    ("Read the file at references/handbook.", "references/handbook"),
-    ("The handbook is at **round-notes.pdf**.", "round-notes.pdf"),
-    ("Read the file at `training/handbook`.", "training/handbook"),
-])
-def test_missing_reference_forms_and_colocated_fallbacks(tmp_path, markup, name):
-    folder = tmp_path / "write-doc"
-    (folder / "references").mkdir(parents=True)
-    (folder / "references/available.pdf").touch()
-    entry = folder / "SKILL.md"
-    entry.write_text(f"Read **references/available.pdf** first.\n{markup}\n", encoding="utf-8")
-    full_tree = tmp_path / "template"
-    (full_tree / name).parent.mkdir(parents=True)
-    (full_tree / name).touch()
-    assert missing_reads(folder, Inventory.from_trees(full_tree)) == [f"SKILL.md:2: {name}"]
+@pytest.fixture(scope="module")
+def project_inventory(full):
+    return Inventory.from_trees(TEMPLATE, full)
 
 
-@pytest.mark.parametrize("nested_dotfile", (True, False), ids=("dotfiles", "extensionless"))
-def test_inventory_catches_the_numbered_review_corpus(tmp_path, nested_dotfile):
-    folder = tmp_path / "installed/write-doc"
-    full_tree = tmp_path / "full"
-    paths = [
-        f"references/.projectrules{i:03d}" if nested_dotfile else f"training/handbook{i:03d}"
-        for i in range(100)
-    ]
-    for path in paths + ["references/local.pdf"]:
-        destination = full_tree / path
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.touch()
-    (folder / "references").mkdir(parents=True)
-    (folder / "references/local.pdf").touch()
-    lines = ["Read the file **references/local.pdf** before drafting."]
-    for index, path in enumerate(paths):
-        if nested_dotfile:
-            mark = "`" if index % 2 == 0 else "**"
-            lines.append(f"Read the file {mark}{path}{mark} before drafting.")
-        else:
-            lines.append(f"Read the handbook at {path} before drafting.")
-    (folder / "SKILL.md").write_text("\n".join(lines), encoding="utf-8")
-    assert missing_reads(folder, Inventory.from_trees(full_tree)) == [
-        f"SKILL.md:{number}: {path}" for number, path in enumerate(paths, 2)
-    ]
-
-
-def test_inventory_checks_each_scope_and_keeps_markdown_links_relative(tmp_path):
-    folder = tmp_path / "installed/write-doc"
-    full_tree = tmp_path / "full"
-    for path in (
-        "policy/notes", "policy/samples/example", "agents/skills/write-doc/assets/private/readme",
-        "agents/skills/write-doc/terms/lexicon", "agents/skills/other/SKILL.md",
-    ):
-        target = full_tree / path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.touch()
-    (folder / "references").mkdir(parents=True)
-    (folder / "references/local").touch()
-    (folder / "references/reading.md").write_text(
-        "Open policy/notes.\nInspect policy/samples.\nRead assets/private/readme.\n"
-        "Consult lexicon.\nRead ../../other/SKILL.md.\n"
-        "Read [the local file](local).\nRead [the missing local file](../local).\n"
-        "Read `assets/private/read*`.\n",
-        encoding="utf-8",
-    )
-    assert missing_reads(folder, Inventory.from_trees(full_tree)) == [
-        f"references/reading.md:{line}: {path}"
-        for line, path in (
-            (1, "policy/notes"), (2, "policy/samples"), (3, "assets/private/readme"),
-            (4, "lexicon"), (5, "../../other/SKILL.md"), (7, "../local"), (8, "assets/private/read*"),
-        )
-    ]
+def bundle_problems(skill: str, folder: Path, inventory: Inventory) -> list[str]:
+    problems = missing_reads(folder, inventory, APPROVED_NONLOCAL)
+    problems.extend(required_policy(skill, folder))
+    body = "\n".join(p.read_text(encoding="utf-8") for p in sorted(folder.rglob("*.md"))
+                     if p.name != "CREDITS.md")
+    documented = set(INTEGRATION_NAME.findall(" ".join(FALLBACKS[skill])))
+    for name in sorted(set(INTEGRATION_NAME.findall(body)) - documented):
+        problems.append(f"no fallback check for optional integration: {name}")
+    for fallback in FALLBACKS[skill]:
+        if not re.search(fallback, body):
+            problems.append(f"missing fallback: {fallback}")
+    return problems
 
 
 @pytest.mark.parametrize("skill", SKILLS)
-def test_each_skill_has_local_reads_and_fallbacks_after_installing_alone(skill, tmp_path, full):
+def test_each_skill_has_local_reads_and_fallbacks_after_installing_alone(skill, tmp_path, project_inventory):
     project = tmp_path / "empty"
     project.mkdir()
     installed = subprocess.run(
@@ -385,16 +211,7 @@ def test_each_skill_has_local_reads_and_fallbacks_after_installing_alone(skill, 
     assert list(project.iterdir()) == [project / ".agents"]
 
     folder = parent / skill
-    problems = missing_reads(folder, Inventory.from_trees(TEMPLATE, full))
-    problems.extend(required_policy(skill, folder))
-    body = "\n".join(p.read_text(encoding="utf-8") for p in sorted(folder.rglob("*.md"))
-                     if p.name != "CREDITS.md")
-    documented = set(INTEGRATION_NAME.findall(" ".join(FALLBACKS[skill])))
-    for name in sorted(set(INTEGRATION_NAME.findall(body)) - documented):
-        problems.append(f"no fallback check for optional integration: {name}")
-    for fallback in FALLBACKS[skill]:
-        if not re.search(fallback, body):
-            problems.append(f"missing fallback: {fallback}")
+    problems = bundle_problems(skill, folder, project_inventory)
     if installed.stderr:
         problems.append(installed.stderr.strip())
     assert not problems, "\n".join(problems)
@@ -415,9 +232,9 @@ def test_generated_wave_one_skills_are_portable_and_have_no_outside_path_notes(f
 
 
 @pytest.mark.parametrize("skill", SKILLS)
-def test_rendered_skill_references_resolve_within_the_bundle(skill, full):
-    folder = full / "agents/skills" / skill
-    assert missing_reads(folder, Inventory.from_trees(TEMPLATE, full)) == []
+def test_rendered_skills_keep_local_reads_and_fallbacks(skill, full, project_inventory):
+    problems = bundle_problems(skill, full / "agents/skills" / skill, project_inventory)
+    assert not problems, "\n".join(problems)
 
 
 @pytest.mark.parametrize("dry_run", (False, True), ids=("install", "dry-run"))
