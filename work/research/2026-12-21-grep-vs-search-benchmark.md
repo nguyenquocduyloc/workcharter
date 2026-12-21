@@ -39,12 +39,12 @@ Does an optional stdlib BM25 Markdown search tool (`tools/search.py`, in the clo
 
 Search to grep token ratio: Savant 0.50, DeepSeek 1.87, Sol 0.97, Sonnet 1.34, Hydrogen 1.35.
 
-**Compliance.** For the Sonnet and Hydrogen sessions the transcripts were read and each condition used only its allowed tools (reported by the orchestrating session; the event logs kept for the run hold only the final answer and usage, so this note could not re-check it). For the other three models only command-name counts (`search.py`, `grep` or `rg`) were checked. Those counts include the brief text itself, so they cannot establish which tools were executed, and compliance for those three is unverified. Only the Sonnet and Hydrogen transcripts were checked. The counts did show search sessions calling `search.py` heavily (64 to 94 matches for Savant and DeepSeek, 68 for Sol) and grep sessions calling grep or rg.
+**Compliance.** For the Sonnet and Hydrogen sessions the transcripts were read and each condition used only its allowed tools (reported by the orchestrating session; the event logs kept for the run hold only the final answer and usage, so this note could not re-check it). For the other three models only command-name counts (`search.py`, `grep` or `rg`) were checked. Those counts include the brief text itself, so they cannot establish which tools were executed, and compliance for those three is unverified. Only the Sonnet and Hydrogen transcripts were checked. For reference only, as text matches that include the brief, `search.py` appeared 64 to 94 times in the Savant, DeepSeek and Sol search logs, and `grep` or `rg` appeared 11 to 58 times in their grep logs.
 
 ## Gaps and risks
 
 - One run per model per condition: no variance estimate, so a two-answer difference in 150 cannot be separated from chance.
-- The questions were written by the builder of #145, so any bias would favour search, and search still did not win.
+- The 15 questions and their heading-based answer key were written by the builder of #145, so they may not be neutral. This run cannot tell which condition such bias would favour.
 - The SEARCH condition forbade grep and file reads. Real use would let an agent mix both, so this tests search alone, not search as an addition.
 - Small corpus (252 files, with well-named headings and files): grep scales poorly with size, and this benchmark does not reach that regime.
 - Token totals include the harness's per-turn overhead and differ by harness, so compare within a model, not across models. Output tokens for some harnesses include reasoning.
