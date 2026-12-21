@@ -166,7 +166,9 @@ def test_0059_restates_and_indexes_0056():
     assert "This record restates ADR 0056 whole." in body
     assert "The orchestrator charter's dispatch mode uses a minimum of `medium`. Orchestrate mode uses `medium-high` or above." in body
     assert "Ask the parallelism level at Confirm, including whether to run parallel per-lens reviews." in body
-    old_linked = old_body.replace("](../", "](")
+    old_linked = old_body.replace("](../", "](").replace(
+        "](0055-asking-and-authority.md)", "](superseded/0055-asking-and-authority.md)",
+    )
     for unchanged in ("Rounds", "The advisor plan", "Version rule", "Evaluation Lens", "Vendor rule", "No delegated mode", "The Lens copy"):
         pattern = rf"^- \*\*{unchanged}\.\*\* .*"
         assert re.search(pattern, body, re.M).group(0) == re.search(pattern, old_linked, re.M).group(0)
