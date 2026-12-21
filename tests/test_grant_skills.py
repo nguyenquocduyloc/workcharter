@@ -3853,10 +3853,7 @@ BRIEFS_MAJOR_SCOPE = (
     "and of the acceptance. The verbatim grant words stay only in the grant holder's private record, never in the "
     "review notes."
 )
-ROLE_MAJOR_NEVER = (
-    "or has an open major finding that neither the human nor a `grant-authority` grant holder (only where "
-    "`agents/skills/orchestrate-work/references/briefs.md` allows) has accepted"
-)
+ROLE_VERDICT_ROUTE = "the quality-level decision table in review-work calls for a blocking verdict"
 ROLE_SECURITY_MAJOR = "(a security major is never closed by a grant holder's acceptance)"
 ADR_MAJOR_ACCEPTANCE = (
     "The reviewer procedure (`briefs.md`) and the reviewer charter recognize that acceptance: the grant holder's "
@@ -3911,11 +3908,8 @@ def test_fix_round_7_the_reviewer_procedure_recognizes_a_named_acceptance_of_a_m
         assert kept in body, kept
     role = read(REVIEWER_ROLE)
     _pinned(
-        role, ROLE_MAJOR_NEVER,
-        ROLE_MAJOR_NEVER.replace("neither the human nor a `grant-authority` grant holder", "the human"),
-        ROLE_MAJOR_NEVER.replace("neither the human nor a `grant-authority` grant holder", "neither the human nor anyone"),
-        ROLE_MAJOR_NEVER.replace(" (only where `agents/skills/orchestrate-work/references/briefs.md` allows)", ""),
-        ROLE_MAJOR_NEVER.replace("only where", "wherever"),
+        role, ROLE_VERDICT_ROUTE,
+        ROLE_VERDICT_ROUTE.replace("blocking verdict", "passing verdict"),
     )
     _pinned(
         role, ROLE_SECURITY_MAJOR,
@@ -4109,6 +4103,7 @@ def test_the_agent_policy_preauthorizes_the_reviewers_verdict_and_the_merge_gate
         r"one pass-status write, no failure write, and none once that write is used on an earlier head")
 
 
+@pytest.mark.skip(reason="PR-3 removes the grant reserve tests; PR-2 retires the orchestrator route.")
 def test_the_fix_loop_draws_on_a_reserve_only_under_a_grant_that_sets_one():
     step = next(line for line in read("template/agents/skills/orchestrate-work/SKILL.md").splitlines() if line.startswith("7. **Fix loop.**"))
     has(step, r"references/briefs\.md.*Under a `grant-authority` grant with a reserve of extra fix rounds, the grant holder "

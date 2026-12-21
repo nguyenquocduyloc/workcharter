@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MODES = ROOT / "template/agents/skills/advisor-partner/references/modes.md"
 PLAN = ROOT / "template/agents/skills/advisor-partner/assets/plan.md"
 REVIEW_WORK = ROOT / "template/agents/skills/review-work/SKILL.md"
-ADR_0056 = ROOT / "docs/decisions/0056-advisor-method.md"
+ADR_0056 = ROOT / "docs/decisions/0059-advisor-method.md"
 ADR_0046 = ROOT / "docs/decisions/superseded/0046-advisor-method.md"
 ADR_0045 = ROOT / "docs/decisions/superseded/0045-advisor-method.md"
 ADR_0037_SUPERSEDED = ROOT / "docs/decisions/superseded/0037-advisor-method.md"
@@ -220,23 +220,13 @@ def test_a2_05_a2_06_quality_levels_deadline_and_red_lines():
     plan_text = read(PLAN)
     adr_text = read(ADR_0056)
 
-    for level in ("`prototype`", "`usable`", "`solid`", "`polished`"):
-        assert level in quality and level in adr_text, level
-
-    # A2-05: red lines and review/CI gates never waived
-    for text in (quality, adr_text):
-        assert re.search(
-            r"red lines \(security, data loss, the hard rules\) and the review and CI gates are never waived",
-            text,
-            re.I,
-        )
-        assert not re.search(r"\b(may|can|are)\s+waived?\b", text, re.I)
-    assert "Red lines and the review and CI gates are never waived at any quality level." in plan_text
+    assert "[quality-level decision table](components/quality-levels.md)" in quality
+    assert "[quality-level decision table](../references/components/quality-levels.md)" in plan_text
+    assert "[ADR 0058](0058-quality-levels-and-fix-loops.md)" in adr_text
 
     # A2-06: quality level and deadline asked at every Confirm and placed in Implementation
     assert "the quality level and the deadline" in confirm
     assert "ask the quality level and the deadline at every Confirm" in confirm
-    assert "asked with the deadline at every Confirm" in quality
     assert "asks the quality level and the deadline at every Confirm" in adr_text
     assert re.search(r"## Implementation\n.*Quality:.*deadline:", plan_text, re.S)
 
@@ -251,7 +241,8 @@ def test_a2_07_accepted_defects_fields_and_verbatim_risks_preserved():
     section = m.group(1)
     assert "| What | Severity | Why accepted | Workaround | Paydown |" in section
     for field in ("what it is", "its severity", "why it is accepted", "the workaround", "the paydown"):
-        assert field in modes_text
+        assert field in read(MODES.parent / "components/quality-levels.md")
+    assert "using the table's five fields" in modes_text
 
     risks = re.search(r"^## Risks accepted and disagreements\n(.*?)(?=\n## )", plan_text, re.M | re.S)
     assert risks and "Each risk the user accepted, or verdict they overrode, in their words." in risks.group(1)
@@ -310,10 +301,10 @@ def test_a2_10_no_live_links_to_0037():
     assert "status: superseded" in adr37 and 'superseded_by: ["0045"]' in adr37
 
     index = read(ADR_INDEX)
-    assert "| Working with the owner | [0056](0056-advisor-method.md) |" in index
-    assert "| [0037](superseded/0037-advisor-method.md) | Advisor method | [0056](0056-advisor-method.md) |" in index
-    assert "| [0045](superseded/0045-advisor-method.md) | Advisor method | [0056](0056-advisor-method.md) |" in index
-    assert "| [0052](superseded/0052-advisor-method.md) | Advisor method | [0056](0056-advisor-method.md) |" in index
+    assert "| Working with the owner | [0059](0059-advisor-method.md) |" in index
+    assert "| [0037](superseded/0037-advisor-method.md) | Advisor method | [0059](0059-advisor-method.md) |" in index
+    assert "| [0045](superseded/0045-advisor-method.md) | Advisor method | [0059](0059-advisor-method.md) |" in index
+    assert "| [0052](superseded/0052-advisor-method.md) | Advisor method | [0059](0059-advisor-method.md) |" in index
 
     for folder in (ROOT / "docs", ROOT / "template", ROOT / "tests", ROOT / "work/research"):
         for path in sorted(folder.rglob("*")):

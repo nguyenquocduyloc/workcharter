@@ -1,1 +1,10 @@
-{}
+{
+  "quality-levels.md": [
+    "advisor-partner",
+    "case-breakdown",
+    "merge-work",
+    "orchestrate-work",
+    "review-security",
+    "review-work"
+  ]
+}

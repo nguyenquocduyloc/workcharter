@@ -103,6 +103,7 @@ def test_component_manifest_rejects_symlink_destinations_before_writing(project,
     ],
 )
 def test_component_manifest_rejects_invalid_names(project, component, consumer, diagnostic):
+    existing = set((project / "agents").rglob("references/components"))
     data = seed_component(project, "write-doc")
     (project / "agents/outside.md").write_bytes(data)
     (project / COMPONENTS / "Outside.md").write_bytes(data)
@@ -117,7 +118,8 @@ def test_component_manifest_rejects_invalid_names(project, component, consumer, 
     assert len(errors) == 1 and diagnostic in errors[0]["msg"]
     assert diagnostic in tool(project, "sync_components", "--check", status=1).stderr
     assert diagnostic in tool(project, "sync_components", status=1).stderr
-    assert not list((project / "agents").rglob("references/components"))
+    assert set((project / "agents").rglob("references/components")) == existing
+    assert not (project / SKILLS / "write-doc" / COPY).exists()
 
 
 @pytest.mark.parametrize("directory", [False, True], ids=["file", "directory"])

@@ -28,7 +28,7 @@ sys.path.insert(0, str(_HERE))
 import _lib  # noqa: E402
 import archive_item  # noqa: E402
 import eval_harness  # noqa: E402
-from test_tools import RepoTestCase, run  # noqa: E402
+from test_tools import RepoTestCase, remove_skill_fixture, run  # noqa: E402
 
 
 class EvalHarnessTests(RepoTestCase):
@@ -397,8 +397,7 @@ class EvalHarnessTests(RepoTestCase):
             self.skipTest("evals module not installed")
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._skill_sandbox(tmp)
-            skills = sandbox / "agents" / "skills"
-            shutil.rmtree(skills / "review-work")
+            remove_skill_fixture(sandbox, "review-work")
             charter = sandbox / "agents" / "roles" / "reviewer" / "ROLE.md"
             # the reviewer still lists its security lens, so only the missing review-work skill is the cause
             charter.write_text(re.sub(r"(?m)^skills: .*$", "skills: [review-security]", charter.read_text()))

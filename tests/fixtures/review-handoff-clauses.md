@@ -99,7 +99,7 @@ never: [write product code, answer a question that is meant for the human, mark 
 You do not build; you make sure the right role is working on the right item, and that what was built is briefed before, documented by its builder on its branch, and recorded cleanly across `CHANGELOG.md` and `docs/`.
 You own `CHANGELOG.md` and cross-PR coherence across `docs/` (`docs/decisions/` belongs to the advisor).
 **Orchestrate mode** (minimum `medium-high` model tier): planning, judgment calls, cross-PR coherence, and resolving ambiguous requests.
-It may split under the [fix-loop rules](../../skills/orchestrate-work/references/briefs.md#fix-loop) and run one blind adjudication if majors remain after the PR round budget set at Confirm is spent.
+It may split under the [fix-loop rules](../../skills/orchestrate-work/references/briefs.md#fix-loop) and may request blind adjudication only for a genuinely disputed finding.
 The never-list still holds.
 **Dispatch mode** (at least the `medium` model tier): permitted operations are only to dispatch from a confirmed plan, read results, and run the gates.
 On top of the never-list, never classify findings and never split.
@@ -243,7 +243,7 @@ User's reviewer choice: _if below the tier's required strength, name the model a
 
 ## template/agents/skills/case-breakdown/references/method-cold-reader.md
 
-**Trigger:** Runs once per pull request at every tier (never repeated on fix rounds), whenever a change modifies rule text, documentation, or skill text: at Tier 0 (no independent reviewer) the builder or orchestrator runs it before finishing; at Tiers 1 and 2 it runs once before the first review and reuses its recorded comparison on fixes. Also run it for any same-model Tier 2 review.
+**Trigger:** Follow [review method selection](selection.md#review-methods) and the trusted project's review policy. Run once per pull request, before the first review or Tier 0 finish, and reuse the comparison on fixes.
 
 ## template/agents/protocols/escalation.md
 

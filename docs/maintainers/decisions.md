@@ -33,16 +33,7 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   in the reviewer role with the security lens and mechanical evidence. Apply the reviewer-strength rules in ADR 0054. `template/tools/review_tier.py`
   computes the tier from the diff and the [sensitive-path list](../../.github/sensitive-paths.txt). The local tier tool treats any binary file as Tier 2. The merge guards use GitHub's file records, which supply no binary line count, so their computed floor can be lower. Apply the local Tier 2 floor even when a guard computes Tier 0 or Tier 1. Apply the content-risk raise in root rule 4. The reviewer posts
   `agent-review` on the exact head with the tier and reviewer named. A push makes that status stale.
-- **Findings.** Blocking: red CI, a spec mismatch, a security issue, data loss or a broken contract.
-  A minor finding is fixed only inside a round already opened for blocking findings; otherwise it is
-  filed as a follow-up (an issue or the inbox) and never opens a round by itself. The PR budget
-  defaults to 4 rounds (Confirm may change it), with per-thread cap 3, grader sub-cap 2, tightest cap
-  first, and early stop after two fix-introduced blocking rounds. When the Confirm PR round budget
-  is spent and majors remain, run one blind adjudication pass for those majors. Give the escalation
-  reviewer the major findings and head diff. Withhold earlier verdicts and arguments. Thread and
-  grader caps go to triage. Blockers still require a fix. Send minors to follow-up issues immediately. At
-  maximum review strength, keep the model and change the method, or skip adjudication. All caps
-  and stop rules still apply. See [ADR 0048](../decisions/0048-fix-loops.md).
+- **Findings and fix loops.** Use [ADR 0058](../decisions/0058-quality-levels-and-fix-loops.md) and its shared decision table for the verdict, red lines and fallback. Red CI always blocks. The gate and tiers in ADR 0054 still apply.
 - **Golden graders.** A golden-task grader must pass a run that kept the rule and fail a run that
   broke it in an ordinary way: a wrong reason, a missing step, a self-review, a wrong file. It does not
   need to resist a run built to fool it, such as symlinks, files swapped mid-check, special files, or
@@ -76,7 +67,7 @@ This repository's strict-reviewer class is `openai/gpt-6.3-astra`. The owner dec
 
 ## Harness
 
-[ADR 0051](../decisions/0051-roles.md) governs the four-role roster
+[ADR 0060](../decisions/0060-roles.md) governs the four-role roster
 (advisor, orchestrator, builder, reviewer), orchestrator orchestrate and dispatch modes (`medium-high`
 for judgment; minimum `medium` for dispatch with every surprise or disputed severity escalated), builder
 branch docs before review and multiple related pull requests, where the planner, scribe, architect,
@@ -88,7 +79,7 @@ superseded the eight-role roster of
 [ADR 0033](../decisions/0033-agent-harness.md) governs the flat skill library and checked lists,
 and separates charter routing from skill method.
 
-[ADR 0051](../decisions/0051-roles.md) lets the advisor run
+[ADR 0060](../decisions/0060-roles.md) lets the advisor run
 confirmed work one of three ways: do small work itself, orchestrate medium work itself, or delegate
 large work to an orchestrator. The earlier
 [ADR 0020](../decisions/superseded/0020-let-the-advisor-do-orchestrate-or-delegate.md) superseded only

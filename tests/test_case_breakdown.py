@@ -41,6 +41,7 @@ METHODS = (
     "method-rule-consistency-audit.md",
     "method-scenario-tracing.md",
     "method-stride-trust-boundary.md",
+    "method-tester.md",
     "method-traceability-matrix.md",
     "method-trusted-branch-reading.md",
 )
@@ -171,7 +172,7 @@ def test_references_are_flat_and_all_links_stay_inside_skill_folder():
     """CB-06 & ADR 0047/0053: flat references/*.md, <=35-line lenses with 4 sections, 18 method modules."""
     assert REFS.is_dir()
     subdirs = [p for p in REFS.iterdir() if p.is_dir()]
-    assert not subdirs, f"nested folders under references/ are missed by check.py: {subdirs}"
+    assert subdirs == [REFS / "components"], subdirs
     actual_md = sorted(p.name for p in REFS.glob("*.md"))
     expected_md = sorted(["selection.md", "cases.md", *LENSES, *METHODS])
     assert actual_md == expected_md
@@ -556,7 +557,7 @@ def test_lens_slugs_step_obligations_and_method_authority_rules():
             ),
             "## Reviewer verification": (
                 r"Apply `agents/skills/review-security/SKILL\.md` only at Tier 2 or when the brief marks Security review `required` \(standalone fallback when that skill is absent: map new inputs, trust boundaries, secrets, authorization, and dependencies; inspect error paths for leaks\); at other tiers when not required, run Mechanical checks below without the formal security pass",
-                r"Hold approval on any unresolved credible safety or data-loss concern even when a runnable exploit is unsafe; name secrets by location only",
+                r"Route safety and data-loss findings through the \[quality-level decision table\]\(components/quality-levels\.md\). Name secrets by location only",
             ),
             "## Mechanical checks": (
                 r"Run \[stride-trust-boundary\]\(method-stride-trust-boundary\.md\) \(threat model first\) and \[adversarial-inputs\]\(method-adversarial-inputs\.md\) on graders, parsers, validators, path matchers, untrusted-input handlers, CI, and shells",
@@ -594,11 +595,11 @@ def test_lens_slugs_step_obligations_and_method_authority_rules():
                 r"Grep across the repository for retired terms, verify instructions work in a fresh session without hidden context, and at Tier 0 fix real mismatches from `cold-reader` before finishing",
             ),
             "## Reviewer verification": (
-                r"At Tiers 1 and 2, verify or reuse the once-per-PR `cold-reader` comparison from Mechanical checks before passing",
+                r"At Tiers 1 and 2, verify or reuse the triggered comparisons from Mechanical checks before passing",
                 r"Trace realistic user/agent scenarios against changed prose to catch ambiguous conditionals or dead links",
             ),
             "## Mechanical checks": (
-                r"Run \[cold-reader\]\(method-cold-reader\.md\) once per pull request at every tier on rule, doc, or skill text edits \(Tier 0: builder or orchestrator before finishing; Tiers 1–2: reviewer before the first review, reusing the comparison on fixes\)",
+                r"Run the comparison methods triggered by \[selection\]\(selection\.md#review-methods\)",
                 r"Run deterministic retired-term grep and link/format checks across changed docs and templates",
                 r"Run \[scenario-tracing\]\(method-scenario-tracing\.md\) and \[rule-consistency-audit\]\(method-rule-consistency-audit\.md\) on rule/doc/skill edits",
             ),
@@ -793,7 +794,7 @@ METHOD_PROCEDURES: dict[str, tuple[str, ...]] = {
         r"^Re-read the exact referenced file and lines on the reviewed head \(and base commit if claiming a regression\) to verify what the code or text actually says\.$",
         r"^Attempt to build a concrete counterexample: run a minimal failing command or test for code, or trace an actual workflow scenario for rule text\.$",
         r"^Check whether an existing guard, caller invariant, test, or higher-precedence rule already prevents the alleged failure\.$",
-        r"^Promote findings backed by verified source lines and an unrefuted reproduction or static proof; retract disproved or unverified candidates\. Exception: never retract or downgrade an unresolved credible safety or data-loss concern for lack of a runnable reproduction — keep it blocking as a hold with the scenario or static argument stated\.$",
+        r"^Promote findings backed by verified source lines and an unrefuted reproduction or static proof; retract disproved or unverified candidates\. Keep unresolved credible safety or data-loss concerns with their scenario or static argument\. Apply the \[quality-level decision table\]\(components/quality-levels\.md\) to the retained findings\.$",
     ),
     "method-rule-consistency-audit.md": (
         r"^Extract every normative rule touched or referenced as a tuple: `\(id, authority_level, scope, trigger, obligation_or_prohibition\)`\.$",
@@ -821,6 +822,13 @@ METHOD_PROCEDURES: dict[str, tuple[str, ...]] = {
         r"^For each applicable threat, name the concrete attack vector and the existing or missing control \(`file:line`\)\.$",
         r"^Verify that enforcement controls execute from trusted code/branches rather than untrusted PR or input state\.$",
         r"^Link every mitigated medium/high threat to an automated test or static check\.$",
+    ),
+    "method-tester.md": (
+        r"^Choose representative real tasks and state the expected outcomes before running them\.$",
+        r"^Give a fresh session the same task inputs for the result and the old way\. Withhold the build history and expected winner\. If there is no predecessor, compare with the existing manual workflow or doing nothing\.$",
+        r"^Ask the tester to perform both workflows and record observable outcomes, friction and any failures\. Use safe test data and keep changes isolated\.$",
+        r"^Compare evidence against the brief and rank reproducible gaps\.$",
+        r"^Reuse results on fixes only for unaffected tasks\. Repeat affected comparisons on the reviewed head\.$",
     ),
     "method-traceability-matrix.md": (
         r'^List each discrete requirement \("must", "must not", exit code, refusal condition\) from the originating plan or spec with a short ID \(`R1\.\.Rn`\)\.$',

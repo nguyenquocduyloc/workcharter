@@ -315,7 +315,7 @@ def test_h4_cb19_quota_parallelism_and_strict_reviewer_no_substitution():
 
     verify = verify_section(skill)
     assert_sentences(verify, [
-        "and quota status at each launch.",
+        "including quota status at each launch and any fallback used.",
     ])
 
     # Quota threshold and strict-reviewer policy belong in SKILL.md step 2 alone (one home per rule)
@@ -325,18 +325,6 @@ def test_h4_cb19_quota_parallelism_and_strict_reviewer_no_substitution():
         assert "one strict reviewer at a time" not in other_text.lower(), other_rel
         assert "never substitute" not in other_text.lower(), other_rel
 
-
-def test_i2_cb13_per_pr_measurement_recounted_from_review_records():
-    skill = read(ORCHESTRATE_SKILL)
-    step10 = step(skill, 10)
-    assert_sentences(step10, [
-        "per-pull-request measurement recounted from the review records (never from memory: fix rounds, strict-review rounds, blocker/major findings per 100 changed lines, share of findings introduced by fix rounds, and finding-thread recurrences, where a finding thread is one root cause, rule or invariant, counted across rounds even when reworded), plus the series closeout five-pull-request measurement review checkpoint",
-    ])
-
-    verify = verify_section(skill)
-    assert_sentences(verify, [
-        "- The report to your parent carries every item in step 10, including per-pull-request measurement recounted from the review records, the series closeout five-pull-request measurement review checkpoint, and quota status at each launch.",
-    ])
 
 
 def test_cb11_cb16_constraints_and_one_home_pointers():

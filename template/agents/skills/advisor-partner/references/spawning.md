@@ -22,7 +22,7 @@ The tier comes from the diff and the rules are in the `orchestrate-work` skill's
 
 ## Briefs
 
-Copy the confirmed PR round budget, per-thread cap, concurrency ceiling and per-lens review choice from Implementation into each brief, including the orchestrator's. Record serial execution or the maximum number of concurrent agents.
+Copy the quality level, its review-round backstop, the item's fallback, concurrency ceiling and per-lens review choice from Implementation into each brief, including the orchestrator's. Record serial execution or the maximum number of concurrent agents.
 
 Copy the added lens slugs from Implementation and the confirmed plan reference into each brief's `Added lenses` field. Use the field in the `orchestrate-work` builder and reviewer brief templates.
 

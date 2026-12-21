@@ -11,6 +11,8 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 
 SCAN_PREFIXES = ("template/", "docs/", ".github/")
@@ -23,10 +25,6 @@ ALLOWLIST_PREFIXES = (
 )
 
 ALLOWLIST_PATHS = frozenset({
-    # Restated ADR 0053 retains the studies' own "fresh-context recall" term from ADR 0047.
-    "docs/decisions/0053-review-method.md",
-    # The roles ADR records the original reviewer strength policy. ADR 0054 governs selection.
-    "docs/decisions/0051-roles.md",
     # Historical attribution table recording past model contributions.
     "ACKNOWLEDGEMENTS.md",
 })
@@ -138,7 +136,48 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
             "applies all triggered lenses",
         ),
     ),
+
+    (
+        "fixed-fix-loop-limits",
+        re.compile(
+            r"\bper[- ]thread (?:cap|limit)\b|\bcap each single finding thread\b"
+            r"|\b(?:pull.request|PR) (?:round )?budget\b.{0,55}\bdefault(?:s to)?\s+`?4\b"
+            r"|\bdefault\s+(?:pull[- ]request|PR)\s+(?:round\s+)?budget\s+(?:is|of|=)\s+`?4\b"
+            r"|\bcap the rounds spent on fixtures, graders and golden tasks\b"
+            r"|\bdefault\s+`?4`?\s+(?:PR |fix |review )?rounds?\b"
+            r"|\b(?:grader|fixture|golden.task)[^.\n]{0,50}\bsub[- ]cap\b"
+            r"|\breserve of extra fix rounds\b",
+            re.I,
+        ),
+        ("per-thread cap", "cap each single finding thread at 3", "PR round budget defaults to 4",
+         "default 4 rounds", "grader, fixture and golden-task sub-cap", "reserve of extra fix rounds"),
+    ),
+    (
+        "per-pr-fix-loop-metrics",
+        re.compile(
+            r"\bper[- ](?:pull[- ]request|PR) (?:measurements?|stats|metrics|fix[- ]loop (?:metrics|stats))\b"
+            r"|\b(?:five|5)[- ](?:pull[- ]request|PR) (?:measurement review )?checkpoint\b",
+            re.I,
+        ),
+        ("per-pull-request measurement", "per-PR stats", "five-pull-request measurement review checkpoint"),
+    ),
 )
+
+
+def _without_retired_fix_loop_history(rel: str, line: str) -> str:
+    # PR-3 removes these grant skill instructions. Keep scanning for unrelated retired terms.
+    if rel.startswith(("template/agents/skills/grant/", "template/agents/skills/grant-authority/")):
+        return ""
+    # PR-3 restates ADR 0055. Exempt only the reserve sentence in its delegation clause.
+    if rel == "docs/decisions/0055-asking-and-authority.md" and line.startswith("- **Delegation and review findings.**"):
+        line = re.sub(
+            r"Under \[ADR 0048\]\(0048-fix-loops\.md\): The invoker may set, at the grill, "
+            r"a reserve of extra fix rounds[^.]*\.",
+            "",
+            line,
+            count=1,
+        )
+    return line
 
 
 def _is_allowlisted(rel: str) -> bool:
@@ -200,14 +239,73 @@ def _scan_files(root: Path = ROOT) -> list[tuple[str, str]]:
     return files
 
 
+
+# Keep block boundaries and source line numbers. Strip quote prefixes before
+# grouping so that a soft wrap in a quote is read like a soft wrap in prose.
+QUOTE_PREFIX = re.compile(r"^(?:[ \t]*>[ \t]?)+")
+LIST_OR_HEADING = r"(?:[-+*]|\d+[.)]|#{1,6})[ \t]+"
+REFERENCE_DEFINITION = r"\[[^\]\n]+\]:[ \t]*"
+BLOCK_START = re.compile(rf"^[ \t]*(?:{LIST_OR_HEADING}|{REFERENCE_DEFINITION}|\||```|~~~)")
+LINE_PREFIX = re.compile(rf"^[ \t]*(?:{LIST_OR_HEADING}|{REFERENCE_DEFINITION})", re.M)
+INLINE_LINK = re.compile(r"\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)")
+REFERENCE_LINK = re.compile(r"\[([^\]]+)\](?:\[[^\]]*\])?")
+INLINE_EMPHASIS = re.compile(r"(\*{1,3}|\b_{1,3})(?=\S)(.*?\S)\1(?!\w)")
+HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
+
+
+def _markdown_blocks(text):
+    lines = []
+    start = 1
+    for number, line in enumerate(text.splitlines(), 1):
+        line = QUOTE_PREFIX.sub("", line)
+        if lines and (not line.strip() or BLOCK_START.match(line)):
+            yield start, "\n".join(lines)
+            lines = []
+        if line.strip():
+            if not lines:
+                start = number
+            lines.append(line)
+    if lines:
+        yield start, "\n".join(lines)
+
+
+def _normalize_markdown(text):
+    # Scan comments separately as source instructions, and also look at the
+    # visible text in case a comment interrupts a retired phrase.
+    for rendition in (text.replace("<!--", "").replace("-->", ""), HTML_COMMENT.sub("", text)):
+        plain = LINE_PREFIX.sub("", rendition)
+        plain = " ".join(plain.replace("|", " ").replace("`", "").split())
+        plain = INLINE_LINK.sub(r"\1", plain)
+        plain = REFERENCE_LINK.sub(r"\1", plain)
+        plain = INLINE_EMPHASIS.sub(r"\2", plain)
+        yield " ".join(plain.split()).casefold()
+
+
 def _find_retired_term_hits(root: Path = ROOT) -> list[str]:
     hits: list[str] = []
     for rel, text in _scan_files(root):
         if _is_allowlisted(rel):
             continue
-        for lineno, line in enumerate(text.splitlines(), 1):
+        markdown = rel.endswith((".md", ".md.jinja"))
+        blocks = _markdown_blocks(text) if markdown else enumerate(text.splitlines(), 1)
+        for lineno, line in blocks:
             for slug, pattern, _ in RETIRED_TERMS:
-                if pattern.search(line):
+                # ADR 0061 preserves the study's own terminology from ADR 0047.
+                if slug == "fresh-context-second-term" and rel == "docs/decisions/0061-review-method.md" and line.startswith("- **Research grounding and local evidence.**"):
+                    continue
+                checked = line
+                if slug in {"fixed-fix-loop-limits", "per-pr-fix-loop-metrics"}:
+                    checked = _without_retired_fix_loop_history(rel, line)
+                # ADR 0060 preserves the earlier advisor-way description. ADR 0054 governs reviewer selection.
+                if slug == "superseded-reviewer-strength" and rel == "docs/decisions/0060-roles.md":
+                    checked = checked.replace(
+                        "in the reviewer role using the strongest review model available and at least the builder's,",
+                        "in the reviewer role,",
+                        1,
+                    )
+                # Keep the source check for retired link destinations as well.
+                raw = " ".join(checked.splitlines())
+                if pattern.search(raw) or (markdown and any(pattern.search(plain) for plain in _normalize_markdown(checked))):
                     hits.append(f"{rel}:{lineno} [{slug}]")
     return hits
 
@@ -262,3 +360,85 @@ def test_no_retired_terms_outside_allowlist():
     assert len(files) > 50, f"expected >50 files in scan, saw {len(files)}"
     hits = _find_retired_term_hits(ROOT)
     assert not hits, "retired terms found outside allowlist:\n" + "\n".join(hits)
+
+
+@pytest.mark.parametrize("formatting", [
+    "plain", "wrapped", "block quote", "nested list", "reference link", "inline link",
+    "emphasis", "code span", "table cell", "HTML comment",
+])
+@pytest.mark.parametrize(("policy", "retired"), [
+    ("fixed-fix-loop-limits", "Per-thread cap"),
+    ("fixed-fix-loop-limits", "Cap each single finding thread at 3"),
+    ("fixed-fix-loop-limits", "default 4 rounds"),
+    ("fixed-fix-loop-limits", "reserve of extra fix rounds"),
+    ("fixed-fix-loop-limits", "grader, fixture and golden-task sub-cap"),
+    ("fixed-fix-loop-limits", "Default pull-request round budget is 4 (the owner may change it at Confirm)."),
+    ("fixed-fix-loop-limits", "The PR round budget defaults to 4 rounds."),
+    ("fixed-fix-loop-limits", "cap the rounds spent on fixtures, graders and golden tasks at two rounds on one fixture, grader or golden task"),
+    ("per-pr-fix-loop-metrics", "per-PR stats"),
+    ("per-pr-fix-loop-metrics", "per-pull-request measurement recounted from the review records"),
+    ("per-pr-fix-loop-metrics", "the series closeout five-pull-request measurement review checkpoint"),
+    *[(slug, samples[0]) for slug, _, samples in RETIRED_TERMS
+      if slug not in {"fixed-fix-loop-limits", "per-pr-fix-loop-metrics"}],
+])
+def test_retired_wordings_are_rejected_in_shipped_files(tmp_path, policy, retired, formatting):
+    path = Path("template/agents/skills/orchestrate-work/references/briefs.md")
+    doc = tmp_path / path
+    doc.parent.mkdir(parents=True)
+    doc.write_text("# Briefs\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", str(path)], cwd=tmp_path, check=True)
+    assert not _find_retired_term_hits(tmp_path)
+    words = retired.split()
+    split = len(words) // 2
+    # Retain the reviewer's original soft wraps and reference-link spelling.
+    if retired.startswith("Default pull-request"):
+        split = words.index("budget") + 1
+    elif retired.startswith("cap the rounds spent"):
+        split = words.index("and") + 1
+    elif retired.startswith("reserve of extra"):
+        split = words.index("extra") + 1
+    left, right = " ".join(words[:split]), " ".join(words[split:])
+    word, rest = words[split], " ".join(words[split + 1:])
+    versions = {
+        "plain": retired,
+        "wrapped": f"{left}\n    {right}",
+        "block quote": f"> {left}\n> {right}",
+        "nested list": f"- Rules\n  - {left}\n    {right}",
+        "reference link": f"{left} [{word}][rule] {rest}\n\n[rule]: ../references/briefs.md",
+        "inline link": f"{left} [`{word}`](guide.md) {rest}".upper(),
+        "emphasis": f"{left} **{word}** {rest}",
+        "code span": f"{left} `{word}` {rest}",
+        "table cell": f"| Rule |\n| --- |\n| {left} **{word}** {rest} |",
+        "HTML comment": f"<!-- {left}\n{right} -->",
+    }
+    if formatting == "reference link" and retired == "Per-thread cap":
+        versions[formatting] = "Per-thread [cap][rule]: 3 rounds.\n\n[rule]: ../references/briefs.md"
+    doc.write_text(f"# Briefs\n\n{versions[formatting]}\n", encoding="utf-8")
+    expected_line = 3 + {"nested list": 1, "table cell": 2}.get(formatting, 0)
+    assert f"{path}:{expected_line} [{policy}]" in _find_retired_term_hits(tmp_path)
+
+
+@pytest.mark.parametrize("retired", [
+    "## Per-thread [cap][]\n\n[cap]: guide.md",
+    "1. Per-thread [cap]\n\n[cap]: guide.md",
+    "Per-thread <!-- rationale --> cap",
+    "> > Per-thread\n> > cap",
+    "<!-- Per-thread [cap][rule] -->\n\n[rule]: guide.md",
+])
+def test_retired_terms_in_combined_markdown_forms(retired):
+    assert any(
+        pattern.search(plain)
+        for _, block in _markdown_blocks(retired)
+        for plain in _normalize_markdown(block)
+        for slug, pattern, _ in RETIRED_TERMS
+        if slug == "fixed-fix-loop-limits"
+    )
+
+
+def test_retired_markdown_link_destination_remains_visible(tmp_path):
+    doc = tmp_path / "README.md"
+    doc.write_text("See [the rules](references/pack-rules.md).\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", "README.md"], cwd=tmp_path, check=True)
+    assert "README.md:1 [pack-vocabulary]" in _find_retired_term_hits(tmp_path)

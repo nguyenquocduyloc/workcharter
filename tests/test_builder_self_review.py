@@ -32,7 +32,7 @@ def test_the_builder_charter_self_reviews_before_handing_over():
     rule(step_4, r"before step 5, self-review your diff \(no `review\.md`, no verdict\)")
     rule(step_4, r"sweep `agents/skills/case-breakdown/references/selection\.md` once for triggered lenses plus trigger-gated checks")
     rule(step_4, r"tests, fail-on-base, triggered mutation, retired-term grep, prose reread")
-    rule(step_4, r"fix blockers/majors, at most 2 passes \(stop per brief if any remain; do not hand over\); report per lens, list minors")
+    rule(step_4, r"fix what you can in at most 2 self-passes\. Report per lens and hand over all remaining findings as open")
     assert charter.index(step_4) < charter.index(steps(charter)["5"])
 
 
@@ -48,7 +48,7 @@ def test_review_work_separates_builder_self_review_from_independent_review():
     checklist = steps(skill)
     for number, patterns in (
         ("1", (
-            r"cold-reader.*once per pull request, before the first review.*reusing its recorded comparison on fixes; never repeated",
+            r"run the tester and cold-reader methods selected there and in the selection reference",
             r"Read the brief first, then the pull request description, then the diff \(light item: its single file\), deferring reading any case table and its lens disposition lines until step 5 \(a builder's self-review does not read them for this purpose\)",
             r"Read governing instructions from the default branch \(`trusted-branch-reading`\), settle the tier",
             r"sweep `agents/skills/case-breakdown/references/selection\.md` once before your passes to load only triggered and owner-added `lens-\*\.md` and triggered `method-\*\.md` files",
@@ -74,10 +74,10 @@ def test_review_work_separates_builder_self_review_from_independent_review():
         ("6", (
             r"refute-or-promote.*verify exact head lines, confirm no other guard already closes it",
             r"attach a concrete reproduction .* or static proof when execution is unsafe",
-            r"unresolved credible safety or data-loss concern is never retracted or downgraded and still holds approval",
+            r"unresolved credible safety or data-loss concern is never retracted or downgraded and is routed by the quality-level decision table",
         )),
         ("7", (
-            r"Create `review\.md` once with `python3 tools/item_file\.py <id> review`.*preserve previous entries and append.*then the verdict, per-criterion evidence, any reduced assurance or user choice as the review tiers reference requires, and ranked findings",
+            r"Create `review\.md` once with `python3 tools/item_file\.py <id> review`.*preserve previous entries and append.*then the table's verdict, accepted defects and follow-ups, per-criterion evidence, any reduced assurance or user choice as the review tiers reference requires, and ranked findings",
             r"Land the record, then post the status.*records the reviewed-files manifest on the landed head, reconciles it with the live list and posts `agent-review` where the policy allows; do neither here",
             r"Move the item per the reviewer's `ROLE\.md`; never fix findings yourself",
         )),
@@ -86,15 +86,15 @@ def test_review_work_separates_builder_self_review_from_independent_review():
             rule(checklist[number], pattern)
     verify_sec = skill.split("## Verify\n", 1)[1].split("\n## ", 1)[0]
     for pattern in (
-        r"names the exact commit or diff, applies triggered and owner-added lenses \(recording any owner-added or removed per `selection\.md`\) and passes, and matches the verdict to evidence-backed findings",
+        r"names the exact commit or diff, applies triggered and owner-added lenses \(recording any owner-added or removed per `selection\.md`\) and passes, and matches the verdict to the table and evidence-backed findings",
         r"Every blocker or major passed `refute-or-promote` with a reproduction, static proof, or credible safety hold",
-        r"Security pass, cold reader \(when triggered\), and `Docs to update:` were verified against the brief and diff",
+        r"Security pass, tester and cold reader \(when triggered\), and `Docs to update:` were verified against the brief and diff",
     ):
         rule(verify_sec, pattern)
     stop_sec = skill.split("## Stop and ask\n", 1)[1]
     for pattern in (
         r"You built the change, the acceptance criteria look wrong, or unmentioned file edits are unexplained",
-        r"You find an exposed secret, data-loss risk, or irreversible problem",
+        r"The table calls for a red-line hold, or you find an irreversible problem",
     ):
         rule(stop_sec, pattern)
     with pytest.raises(AssertionError, match="duplicate numbered steps"):
@@ -105,17 +105,16 @@ def test_the_builder_brief_asks_for_the_self_review_and_its_result():
     brief = read("template/agents/skills/orchestrate-work/assets/builder-brief.md")
     block = brief.split("## Before your final report\n", 1)[1].split("\n## ", 1)[0]
     for pattern in (
-        r"review your own work first",
-        r"at most 2 self-passes.*stopping when no blocker or major remains",
-        r"if a blocker or major still remains after the second pass, stop and report it as open \(what, where, what you tried\) instead of handing over as clean",
+        r"Run at most 2 builder self-passes",
+        r"Hand over any remaining findings as open \(what, where and what you tried\)",
         r"agents/skills/case-breakdown/references/selection\.md.*once before your self-passes.*load only the triggered and added `lens-\*\.md` files.*`## Builder self-check`.*`## Mechanical checks`",
         r"trigger-gated checks \(every check runs when its method's trigger fires\)",
         r"each success criterion met on your committed head, with the command and its result; read your whole diff against the base and list any file you changed that this brief did not name",
         r"Run the project's checks and tests yourself.*fail-on-base",
         r"when the change adds a rule, check, or test that a test can pin, mutate each one at a time in a disposable scratch copy and confirm a test fails \(`mutation`; not loaded for docs-only changes or projects without a test suite\)",
         r"Grep for retired terms, leftover placeholders, secrets, personal paths, or forbidden tool/model names, and reread every sentence you wrote for a single unambiguous meaning and zero contradictions with existing rules",
-        r"at Tier 0, ensure `cold-reader`.*runs once per pull request \(before finishing, never repeated on fix rounds\) and fix real mismatches before handing over or landing",
-        r"Fix blockers and majors, commit, re-run checks, and list remaining minors in your report instead of looping on them",
+        r"At Tier 0, run the review methods selected by `case-breakdown/references/selection\.md` before finishing",
+        r"Commit, re-run checks and report the remaining findings",
         r"Write no review record; at Tier 1 and 2 the independent review starts after your report",
         r"compute the tier on the committed head you hand over.*report it, then stop for my tier decision\. At Tier 1 and 2 never post `agent-review`",
         r"Read the merge policy.*from the default branch \(`git show origin/<default>:<path>`\), never from your branch\. If you cannot read it there, post nothing and return your self-check: there is no exception",

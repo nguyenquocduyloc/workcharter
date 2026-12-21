@@ -186,7 +186,8 @@ REVIEW = AGENTS + "protocols/review.md"
 SKILL = AGENTS + "skills/orchestrate-work/SKILL.md"
 TIERS = AGENTS + "skills/orchestrate-work/references/review-tiers.md"
 MODEL_FILES = (AGENTS + "models.md", AGENTS + "skills/advisor-partner/references/models.md")
-ROLES_ADR = "docs/decisions/0051-roles.md"
+ROLES_ADR = "docs/decisions/0060-roles.md"
+PRIOR_ROLES_ADR = "docs/decisions/superseded/0051-roles.md"
 GOVERNANCE_ADR = "docs/decisions/0054-merge-gate-and-governance.md"
 FRESH_SESSION = "fresh session (a new session with no memory of the build)"
 DEPENDENCY_RULE = (
@@ -195,7 +196,7 @@ DEPENDENCY_RULE = (
 MAJOR_AUTHORITY = "only the owner does, in their own words or through a grant that explicitly covers it"
 DISPATCH_LIMITS = "never classify findings and never split."
 ESCALATION = "when a request hits any of these restrictions or when you encounter a surprise or disputed severity."
-ADJUDICATION = "and run one blind adjudication if majors remain after the PR round budget set at Confirm is spent."
+ADJUDICATION = "and may request blind adjudication only for a genuinely disputed finding."
 
 PARALLEL = AGENTS + "protocols/parallel-work.md"
 DONE = AGENTS + "protocols/definition-of-done.md"
@@ -298,7 +299,7 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
         "line, docs, and changelog on the pinned review head._",
     ),
     (
-        ROLES_ADR,
+        PRIOR_ROLES_ADR,
         "1. **Pre-review documentation duty.** Waiting on the orchestrator for branch docs cost two extra hand-overs "
         "per pull request. The builder now writes item-specific `docs/` updates that inherit orchestrator ownership on "
         "the branch before `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their "
@@ -394,7 +395,7 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
     ),
     (
         REVIEW_WORK,
-        "- Security pass, cold reader (when triggered), and `Docs to update:` were verified against the brief and "
+        "- Security pass, tester and cold reader (when triggered), and `Docs to update:` were verified against the brief and "
         "diff, with docs and `CHANGELOG.md` on the pinned review head.",
     ),
     (
@@ -402,7 +403,7 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
         "2. **Item.** Under both policies, with an item: status `done`, `review_tier` recorded and not below the "
         "floor (a lower one means nobody reviewed it at the tier its diff needs: stop, step 7), `built_by` and "
         "`reviewed_by` differ (and when both `built_session` and `reviewed_session` are set, they differ) unless the "
-        "tier is 0, and a full item's `review.md` (required at Tier 1 and 2) has no open blocker or major finding. At "
+        "tier is 0, and a full item's `review.md` (required at Tier 1 and 2) exists. At "
         "Tier 2 the review uses a fresh session (a new session with no memory of the build) in the reviewer role, "
         "applies the security lens (`security-review.md` for a full item), and carries mechanical evidence. With no item (a pull "
         "request nobody tracked), say so in the pull request description and skip the record checks: the acceptance "
@@ -486,7 +487,7 @@ def test_standalone_dispatch_escalates_instead_of_splitting():
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, BRIEF_TEMPLATE,
                  "before pinning the review head, the orchestrator lands `CHANGELOG.md` and any other edits it owns; the reviewer verifies the line, docs, and changelog on the pinned review head.",
                  "the reviewer verifies both against the diff; the orchestrator keeps `CHANGELOG.md` and cross-PR coherence.", id="brief-drops-pre-pin-and-log"),
-    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, ROLES_ADR,
+    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, PRIOR_ROLES_ADR,
                  "writes item-specific `docs/` updates that inherit orchestrator ownership on the branch before `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their owners), the orchestrator lands `CHANGELOG.md` and cross-PR doc edits before pinning the review head, and the reviewer verifies `Docs to update:`, docs, and changelog on the pinned review head.",
                  "writes the `docs/` updates its own change needs on the branch before `review`, the reviewer verifies `Docs to update:` and those docs against the diff, and the orchestrator keeps `CHANGELOG.md` and cross-PR doc coherence.", id="adr-0051-summary-drops-carveout-and-pin"),
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, ROLES_ADR,
@@ -554,7 +555,7 @@ def test_reversed_rules_fail_their_policy_checks(monkeypatch, probe, path, befor
 @pytest.mark.parametrize(("paths", "required", "mutation"), [
     pytest.param((ORCHESTRATOR, ROLES_ADR), DISPATCH_LIMITS, "never classify findings.", id="dispatch-split"),
     pytest.param((ORCHESTRATOR, ROLES_ADR), ESCALATION, "when you encounter a surprise.", id="dispatch-escalation"),
-    pytest.param((ORCHESTRATOR, ROLES_ADR), ADJUDICATION, ".", id="orchestrate-adjudication"),
+    pytest.param((ORCHESTRATOR,), ADJUDICATION, ".", id="orchestrate-adjudication"),
     pytest.param((ROLES_ADR,),
                  "never downgrades a reviewer's finding, never accepts a major "
                  f"({MAJOR_AUTHORITY}) and never clears a merge on a disputed severity.",
