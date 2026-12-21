@@ -27,6 +27,7 @@ ROOT = HERE.parents[1] if HERE.parent.name == "tools" else HERE.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import _lib  # noqa: E402
+import install_skills  # noqa: E402
 import new_item  # noqa: E402
 import review_tier  # noqa: E402
 import transition  # noqa: E402
@@ -3274,6 +3275,31 @@ class InstallSkillsTests(unittest.TestCase):
             "install_skills", self.root, "--target", target, "--project", str(self.project), *args,
         )
 
+    def prior_install(self) -> Path:
+        dest = self.project / ".claude" / "skills" / "example-skill"
+        write(dest / "SKILL.md", "Previous install.\n")
+        return dest
+
+    def assert_prior_install_preserved(self, dest: Path) -> None:
+        self.assertEqual(list(dest.iterdir()), [dest / "SKILL.md"])
+        self.assertEqual((dest / "SKILL.md").read_bytes(), b"Previous install.\n")
+        self.assertEqual(list(dest.parent.iterdir()), [dest])
+
+    def link_fixture(self, path: Path, target: Path) -> None:
+        try:
+            path.symlink_to(target, target_is_directory=target.is_dir())
+        except OSError:
+            self.skipTest("symlinks are not available")
+
+    def invoke_forced_install(self, *flags: str) -> tuple[int, str]:
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            status = install_skills.main([
+                "--root", str(self.root), "--project", str(self.project), "--target", "claude",
+                "--skill", "example-skill", "--force", *flags,
+            ])
+        return status, output.getvalue()
+
     def test_copies_the_whole_skill_folder(self) -> None:
         source = self.skill("example-skill")
         write(source / "references" / "notes.md", "note\n")
@@ -3590,6 +3616,68 @@ class InstallSkillsTests(unittest.TestCase):
         self.assertIn("skipped example-skill:", result.stdout)
         self.assertEqual((dest / "SKILL.md").read_text(encoding="utf-8"), "old\n")
         self.assertEqual(list(dest.parent.glob(".example-skill.*")), [])
+
+    def test_linked_skill_entry_is_refused_before_reading_metadata(self) -> None:
+        entry = self.skill("example-skill") / "SKILL.md"
+        target = Path(self._tmp.name) / "entry.md"
+        entry.rename(target)
+        self.link_fixture(entry, target)
+        dest = self.prior_install()
+
+        for flags in (("--dry-run",), ()):
+            with self.subTest(flags=flags):
+                with mock.patch.object(_lib, "read_skill_fm", side_effect=AssertionError("linked entry metadata was read")):
+                    status, output = self.invoke_forced_install(*flags)
+                self.assertEqual(status, 1, output)
+                self.assertIn("source path is a symlink: SKILL.md", output)
+                self.assert_prior_install_preserved(dest)
+
+    def test_linked_source_skill_folder_is_refused(self) -> None:
+        source = self.skill("example-skill")
+        target = Path(self._tmp.name) / "skill"
+        source.rename(target)
+        self.link_fixture(source, target)
+        dest = self.prior_install()
+
+        for flags in (("--dry-run",), ()):
+            with self.subTest(flags=flags):
+                result = self.install("claude", "--skill", "example-skill", "--force", *flags)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("source skill folder is a symlink", result.stdout)
+                self.assert_prior_install_preserved(dest)
+
+    def test_linked_source_parent_is_refused(self) -> None:
+        parent = self.skill("example-skill").parent
+        target = Path(self._tmp.name) / "skills"
+        parent.rename(target)
+        self.link_fixture(parent, target)
+        dest = self.prior_install()
+
+        for flags in (("--dry-run",), ()):
+            with self.subTest(flags=flags):
+                result = self.install("claude", "--skill", "example-skill", "--force", *flags)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("source directory is a symlink: agents/skills", result.stderr)
+                self.assert_prior_install_preserved(dest)
+
+    def test_link_added_during_staging_cannot_replace_prior_install(self) -> None:
+        skill = self.skill("example-skill")
+        target = Path(self._tmp.name) / "note.txt"
+        write(target, "Harmless fixture outside the skill.\n")
+        dest = self.prior_install()
+        original_copytree = shutil.copytree
+
+        def add_link_then_copy(src, dst, **kwargs):
+            # The original source has no links when preflight runs.
+            self.link_fixture(skill / "note.txt", target)
+            return original_copytree(src, dst, **kwargs)
+
+        with mock.patch.object(shutil, "copytree", side_effect=add_link_then_copy) as copy:
+            status, output = self.invoke_forced_install()
+        copy.assert_called_once()
+        self.assertEqual(status, 1, output)
+        self.assertIn("source path is a symlink: note.txt", output)
+        self.assert_prior_install_preserved(dest)
 
     def test_all_continues_after_a_copy_failure(self) -> None:
         broken = self.skill("a-broken")
