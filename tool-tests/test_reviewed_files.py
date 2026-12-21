@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import stat
 import subprocess
 import sys
@@ -227,20 +228,53 @@ with patch.object(Path, "write_bytes", partial_write):
             with self.subTest(wrong=wrong):
                 self.assert_refused(self.compare('[{"filename":"file"}]', wrong), "differs from the reviewed manifest")
 
+    def test_reconcile_names_the_first_difference_safely(self):
+        live_path = "new\x1b[31m\tfileé"
+        reviewed_path = b"old\rpath"
+        pages = json.dumps([{"filename": "!first"}, {"filename": live_path}])
+        result = self.compare(pages, b"!first\n" + reviewed_path + b"\n", count=2)
+        self.assert_refused(result, "differs from the reviewed manifest at line 2")
+        self.assertIn(f"reviewed {reviewed_path!r}, live {live_path.encode()!r}", result.stderr)
+        self.assertNotIn("\x1b", result.stderr)
+        self.assertNotIn("\t", result.stderr)
+        self.assertEqual(len(result.stderr.splitlines()), 1)
+
+        path = "\x1b" * 128 + "tail"
+        result = self.compare(json.dumps([{"filename": path}]), b"")
+        self.assert_refused(result, "at line 1 (reviewed end of file, live " + repr(path.encode()[:96]) + "...)")
+        self.assertNotIn("tail", result.stderr)
+        result = self.compare("[]", b"removed", count=0)
+        self.assert_refused(result, "reviewed b'removed' (missing final LF), live end of file")
+
     def test_cli_rejects_unpinned_heads_and_invalid_target_components(self):
-        args = ["reconcile", "--pr", "12", "--repo", "example/project", "--head", HEAD,
-                "--manifest", str(self.output / "manifest")]
-        for flag, value, diagnostic in (
-            ("--head", "HEAD", "full commit SHA"),
-            ("--repo", "example/..", "owner/repo"),
-            ("--pr", "../12", "positive pull request number"),
+        calls = self.scratch / "subprocess-called"
+        for executable in ("git", "gh"):
+            shim = self.scratch / executable
+            shim.write_text(f"#!/bin/sh\ntouch {shlex.quote(str(calls))}\nexit 1\n")
+            shim.chmod(0o700)
+        record = ["manifest", "--base", "b" * 40, "--head", HEAD, "--pr", "12",
+                  "--directory", str(self.output)]
+        compare = ["reconcile", "--pr", "12", "--repo", "example/project", "--head", HEAD,
+                   "--manifest", str(self.output / "manifest")]
+        for args, flag, value, diagnostic in (
+            (record, "--base", "HEAD", "full commit SHA"),
+            (record, "--head", "HEAD", "full commit SHA"),
+            (record, "--pr", "0", "positive pull request number"),
+            (compare, "--head", "HEAD", "full commit SHA"),
+            (compare, "--repo", "example/..", "owner/repo"),
+            (compare, "--repo", "example/bad/repo", "owner/repo"),
+            (compare, "--repo", "example/repo?ref=main", "owner/repo"),
+            (compare, "--pr", "../12", "positive pull request number"),
         ):
-            with self.subTest(flag=flag):
+            with self.subTest(command=args[0], flag=flag, value=value):
                 mutated = args.copy()
                 mutated[mutated.index(flag) + 1] = value
                 result = self.cli(*mutated)
+                self.assertFalse(calls.exists(), "invalid arguments reached git or gh")
                 self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(result.stdout, "")
                 self.assertIn(diagnostic, result.stderr)
+        self.assertEqual(list(self.output.iterdir()), [])
 
 
 if __name__ == "__main__":

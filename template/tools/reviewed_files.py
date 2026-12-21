@@ -6,6 +6,7 @@ Run the trusted default branch's copy with python3 -I -B, from the reviewed clon
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import re
@@ -13,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from itertools import zip_longest
 from pathlib import Path
 
 # Under -I, import the shared version check from this tool's trusted directory.
@@ -95,6 +97,18 @@ def live_names(text: str) -> list[bytes]:
     return names
 
 
+def path_preview(line: bytes | None) -> str:
+    if line is None:
+        return "end of file"
+    path = line.removesuffix(b"\n")
+    preview = repr(path[:96])
+    if len(path) > 96:
+        preview += "..."
+    if not line.endswith(b"\n"):
+        preview += " (missing final LF)"
+    return preview
+
+
 def reconcile(root: Path, repo: str, pr: int, head: str, manifest: Path) -> None:
     endpoint = f"repos/{repo}/pulls/{pr}"
     before = read_command(root, "gh", "api", endpoint, error="cannot read the pull request before the live list")
@@ -108,8 +122,16 @@ def reconcile(root: Path, repo: str, pr: int, head: str, manifest: Path) -> None
     distinct = len(set(names))
     if distinct != count:
         raise ReviewedFilesError(f"GitHub listed {distinct} distinct files, but the pull request changes {count}")
-    if manifest_bytes(names) != manifest.read_bytes():
-        raise ReviewedFilesError("the live list differs from the reviewed manifest")
+    reviewed = manifest.read_bytes()
+    live = manifest_bytes(names)
+    if live != reviewed:
+        pairs = zip_longest(io.BytesIO(reviewed), io.BytesIO(live))
+        for number, (expected, actual) in enumerate(pairs, 1):
+            if expected != actual:
+                raise ReviewedFilesError(
+                    f"the live list differs from the reviewed manifest at line {number} "
+                    f"(reviewed {path_preview(expected)}, live {path_preview(actual)})"
+                )
 
 
 def commit_sha(value: str) -> str:
