@@ -39,8 +39,9 @@ DECISION_APPROVAL = (
     "A significant, costly, irreversible or security-relevant decision, one that reverses an accepted record, "
     "or one reserved by project policy requires human approval even if it is small and reversible. Record it "
     "as `proposed` until an authorized human has explicitly approved it. Only an authorized human may accept "
-    "it. You may record that human's explicit acceptance and its source. A small reversible decision may "
-    "start as `accepted` only if it is within your remit and requires no human approval."
+    "it. If the authorized human explicitly approved before the first save, record it as `accepted` and "
+    "cite the approval source. Without such approval, start a decision as `accepted` only when it is small, "
+    "reversible, within your remit and requires no human approval."
 )
 DECISION_STOP = (
     "Before acting on any decision that requires human approval, stop and route the proposal as in step 5. "
