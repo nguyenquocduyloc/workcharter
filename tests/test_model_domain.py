@@ -106,7 +106,7 @@ def test_the_skill_routes_every_settled_term_through_k1():
                r"create or use a root-level \*\*GLOSSARY\.md\*\* when the first term settles")
     has(text, r"project assigns a glossary owner \(optional integration: glossary-owner\), route settled terms to "
                r"that owner.*In workcharter, advisors record them in the advisor plan's `## Terms` section and brief "
-               r"for the orchestrator, and researchers propose mappings in their output")
+               r"for the orchestrator\. Research agents propose mappings in their output")
     has(text, r"Without an assigned owner, edit the glossary directly")
     has(text, r"Glossary rows hold meanings only: no implementation detail, specs or scratch notes")
 
