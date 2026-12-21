@@ -39,6 +39,10 @@
     "advisor-associate",
     "advisor-partner"
   ],
+  "assets/plan.md": [
+    "advisor-associate",
+    "advisor-partner"
+  ],
   "quality-levels.md": [
     "advisor-associate",
     "advisor-partner",
@@ -47,5 +51,9 @@
     "orchestrate-work",
     "review-security",
     "review-work"
+  ],
+  "scripts/advisor-plan-tool.py": [
+    "advisor-associate",
+    "advisor-partner"
   ]
 }

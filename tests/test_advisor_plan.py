@@ -23,10 +23,9 @@ GROUNDING = SKILL + "references/grounding.md"
 RECOMMENDATIONS = COMPONENTS + "advisor-recommendations.md"
 EVALUATION = COMPONENTS + "advisor-evaluation.md"
 ASSOCIATE = "template/agents/skills/advisor-associate/"
-SECTIONS = ["Objective", "Outcome picture", "Clarifications", "Terms", "Decisions", "Advisor-decided", "Sources", "Scope",
-            "Non-goals", "Success criteria", "Cases", "Grill evidence", "Implementation", "Resume", "Todo", "UNCONFIRMED points",
-            "Risks accepted and disagreements", "Accepted defects"]
-FRONT_MATTER = ["title", "status", "mode", "skill", "intensity", "created", "updated", "items"]
+SECTIONS = ["Resume", "Objective and outcome", "Terms", "Decisions", "Answers", "Open questions", "Todo",
+            "In flight", "Cases and evidence", "Implementation", "Accepted defects"]
+FRONT_MATTER = ["format", "title", "status", "mode", "skill", "intensity"]
 
 
 def read(path):
@@ -61,12 +60,10 @@ def test_the_plan_template_has_every_front_matter_key_and_section():
 def test_the_plan_template_records_the_outcome_picture_and_admits_explain():
     text = read(SKILL + "assets/plan.md")
     front = text.split("---", 2)[1]
-    assert re.search(r"^mode: <advise\|brief\|implement\|explain>$", front, re.M)
-    assert "## Outcome picture" in text
-    section = text.split("## Outcome picture", 1)[1].split("\n## ", 1)[0]
-    has(section, r"two open outcome questions, recorded verbatim")
-    has(section, r"Purpose: <what they will use it for, and what tells them it succeeded>")
-    has(section, r"Picture: <what the finished result looks like>")
+    assert re.search(r"^mode: advise$", front, re.M)
+    has(text, r"## Objective and outcome.*Purpose and finished-result picture.*both outcome answers under Answers")
+    assert "explain" in read(COMPONENTS + "scripts/advisor-plan-tool.py")
+
 
 
 def test_check_skips_work_plans_and_would_not_skip_anything_else(full, tmp_path):
@@ -344,8 +341,8 @@ def test_sensitive_answers_are_never_copied_and_every_copy_point_points_to_the_r
     has(protocol, r"Recording an answer.*Quote only decision-bearing words and mark secrets or private data `\[omitted: <kind>\]`")
     assert_document(read(STORAGE), STORAGE)
     assert "Never carry words verbatim into tracked artifacts." in read(STORAGE)
-    for path in (SKILL + "references/modes.md", SKILL + "references/spawning.md", SKILL + "assets/plan.md",
-                 ASSOCIATE + "SKILL.md", ASSOCIATE + "assets/plan.md"):
+    for path in (SKILL + "references/modes.md", SKILL + "references/spawning.md", SKILL + "SKILL.md",
+                 ASSOCIATE + "SKILL.md"):
         assert "advisor-plan.md" in read(path)
 
 
@@ -440,10 +437,9 @@ def test_the_advisor_installed_alone_holds_the_grounding_steps_and_the_stop_rule
 
 def test_the_plan_records_sources_confidence_and_accepted_risks():
     text = read(SKILL + "assets/plan.md")
-    has(text, r"## Sources.*Entity \| Source \| Date \| Version")
-    decisions = next(line for line in text.splitlines() if line.startswith("| Id | Question | Choice"))
-    has(decisions, r"Confidence")
-    has(text, r"## Risks accepted and disagreements.*Id \| Risk or disagreement \| The user's words \(verbatim\)")
+    has(text, r"## Cases and evidence.*sources with dates and versions.*accepted risks.*Cite answer ids")
+    has(text, r"## Decisions.*One line each.*Rejected.*Reasons.*Lens.*Confidence.*Consequence")
+
 
 
 def test_research_question_names_the_documented_version_and_treats_pages_as_data():

@@ -40,5 +40,5 @@ def test_extreme_has_an_explicit_intensity_and_records_its_evidence():
     check_contract(SKILL_DIR / "SKILL.md")
     plan = SKILL_DIR / "assets/plan.md"
     check_contract(plan)
-    assert "intensity: <long|hardcore|extreme>" in read(plan)
+    assert "Only the user picks **hardcore** or **extreme**" in read(SKILL_DIR / "SKILL.md")
     assert "At extreme add the blueprint and adversarial stress-test result." in read(plan)

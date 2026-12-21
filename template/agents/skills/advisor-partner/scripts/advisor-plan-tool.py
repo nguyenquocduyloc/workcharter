@@ -1,0 +1,307 @@
+"""Publish private advisor plans and check or record answers in format 1."""
+
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+from tempfile import NamedTemporaryFile
+import unicodedata
+
+def git(directory, *args):
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    return subprocess.run(
+        ["git", "-C", str(directory), *args], env=env, capture_output=True
+    )
+
+def checkout(path):
+    directory = next(directory for directory in (path, *path.parents) if directory.is_dir())
+    result = git(directory, "rev-parse", "--show-toplevel")
+    if result.returncode == 0:
+        if not result.stdout.endswith(b"\n") or len(result.stdout) == 1:
+            raise OSError("cannot read checkout path")
+        return Path(os.fsdecode(result.stdout[:-1])).resolve(strict=True)
+    if git(directory, "rev-parse", "--is-inside-git-dir").stdout == b"true\n":
+        raise OSError("Git administration directory")
+    if any((parent / ".git").exists() for parent in (directory, *directory.parents)):
+        raise OSError("cannot verify repository")
+    return None
+
+def enclosing_checkouts(path):
+    roots = []
+    while (root := checkout(path)) is not None:
+        if root in roots:
+            raise OSError("cannot verify enclosing repository")
+        roots.append(root)
+        if root == root.parent:
+            break
+        path = root.parent
+    return roots
+
+def ignored(root, path):
+    return git(root, "check-ignore", "-q", "--", str(path)).returncode == 0
+
+def untracked_and_ignored(root, path):
+    index = git(root, "--literal-pathspecs", "ls-files", "-z", "--error-unmatch", "--", str(path))
+    if index.returncode != 1 or not ignored(root, path):
+        return False
+    # An indexed spelling can differ from the directory entry, or be absent on disk.
+    entries = git(root, "ls-files", "--cached", "-z")
+    key = folded(os.fsencode(path.relative_to(root).as_posix()))
+    return entries.returncode == 0 and all(key != folded(name) for name in entries.stdout.split(b"\0"))
+
+def folded(name):
+    return os.fsencode(unicodedata.normalize("NFD", os.fsdecode(name)).casefold())
+
+def exact_path(candidate):
+    expanded = candidate.expanduser()
+    if ".." in expanded.parts:
+        raise OSError("parent traversal")
+    path = expanded.absolute()
+    for entry in (*reversed(path.parents), path):
+        if entry == entry.parent:
+            continue
+        try:
+            mode = entry.lstat().st_mode
+        except FileNotFoundError:
+            break
+        if stat.S_ISLNK(mode) or os.fsencode(entry.name) not in os.listdir(os.fsencode(entry.parent)):
+            raise OSError("filesystem alias")
+    return path.resolve()
+
+def verify_prior(path, digest):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        if digest is None:
+            return
+        raise
+    if digest is None or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise OSError("destination collision or alias")
+    if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        raise OSError("plan changed since it was read")
+
+class PlanBusy(RuntimeError):
+    pass
+
+
+def write(path, payload, digest, repos):
+    verify_prior(path, digest)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    lock = path.parent / ".advisor-plan-write" if digest is not None else None
+    if lock is not None:
+        try:
+            lock.mkdir(mode=0o700)
+        except FileExistsError as error:
+            raise PlanBusy("Plan directory has an active write guard") from error
+    temporary = None
+    try:
+        with NamedTemporaryFile(dir=path.parent, suffix=path.suffix, delete=False) as file:
+            temporary = Path(file.name)
+            if any(not untracked_and_ignored(repo, temporary) for repo in repos):
+                raise OSError("temporary plan path is not private")
+            file.write(payload)
+        if digest is None:
+            path.hardlink_to(temporary)
+        else:
+            verify_prior(path, digest)
+            temporary.replace(path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+        if lock is not None:
+            lock.rmdir()
+
+
+def save(args):
+    slug, requested, digest = args.slug, args.path, args.digest
+    if (not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", slug)
+            or (digest is not None and not re.fullmatch(r"[a-f0-9]{64}", digest))):
+        print("in-session only")
+        return
+    location = Path.cwd().resolve()
+    try:
+        root = checkout(location)
+    except OSError:
+        root = None
+    payload = sys.stdin.buffer.read()
+    name = Path(slug) / "plan.md"
+    candidates = []
+    if requested is not None:
+        explicit = requested if requested.name == "plan.md" or digest else requested / "plan.md"
+        candidates.append((explicit, "explicit"))
+    if root is not None:
+        candidates.append((root / "work" / "plans" / name, "tracker"))
+    workspace = root or location
+    key = hashlib.sha256(os.fsencode(workspace)).hexdigest()[:12]
+    label = re.sub(r"[^a-z0-9-]+", "-", workspace.name.lower()).strip("-")[:60] or "workspace"
+    try:
+        home = Path.home().resolve()
+        candidates.append((home / ".agents" / "plans" / f"{label}-{key}" / name, "private"))
+    except (OSError, RuntimeError):
+        pass
+    for candidate, kind in candidates:
+        try:
+            path = exact_path(candidate)
+            repos = enclosing_checkouts(path.parent)
+            if kind == "private" and (repos or not path.is_relative_to(home)):
+                continue
+            if kind == "tracker" and (
+                not repos or repos[0] != root or path.parent != root / "work" / "plans" / slug
+                or not ignored(root, str(path.parent) + "/")
+            ):
+                continue
+            if any(not untracked_and_ignored(repo, path) for repo in repos):
+                continue
+            write(path, payload, digest if kind == "explicit" else None, repos)
+        except PlanBusy:
+            raise
+        except (OSError, RuntimeError, ValueError):
+            continue
+        sys.stdout.buffer.write(os.fsencode(path) + b"\n")
+        return
+    print("in-session only")
+
+SECTIONS = (
+    b"Resume", b"Objective and outcome", b"Terms", b"Decisions", b"Answers",
+    b"Open questions", b"Todo", b"In flight", b"Cases and evidence",
+    b"Implementation", b"Accepted defects",
+)
+FRONT = re.compile(
+    rb"---\nformat: 1\ntitle: [^\n]+\nstatus: (?:draft|confirmed|done)\n"
+    rb"mode: (?:advise|explain|brief|implement)\nskill: advisor-(associate|partner)\n"
+    rb"intensity: (normal|long|hardcore|extreme)\n---\n\n"
+)
+ANSWER = re.compile(
+    rb"^(### (Q[1-9][0-9]*) [^\n]+)\n(~{4,})text\n(.*?)\n\3\n", re.M | re.S
+)
+ENTRY = {
+    b"Decisions": rb"- (D[1-9][0-9]*) \S.*",
+    b"Open questions": rb"- (Q[1-9][0-9]*) \S.*",
+    b"In flight": rb"- (PR[1-9][0-9]*) \S.*",
+    b"Todo": (rb"- \[([ x])\] ([1-9][0-9]?|100)% (T[1-9][0-9]*) (\S.*?) "
+              + "—".encode() + rb" evidence: (.*)"),
+}
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def entries(section):
+    return [line for line in section.split(b"\n")
+            if line.strip() and not re.fullmatch(rb"<!-- .* -->", line)]
+
+
+def parse(data):
+    data.decode("utf-8")
+    require(b"\x00" not in data, "NUL in plan")
+    blocks = list(ANSWER.finditer(data))
+    for block in blocks:
+        require(bool(block[4]) and block[3] not in block[4], "Answer fence also occurs in its payload or payload is empty")
+    outline = ANSWER.sub(lambda block: b"\x00" + block[1] + b"\n", data)
+    require(b"\r" not in outline, "Use LF for plan structure")
+    front = FRONT.match(outline)
+    require(front is not None, "Invalid format-1 front matter")
+    intensities = {b"associate": (b"normal", b"long"), b"partner": (b"long", b"hardcore", b"extreme")}
+    require(front[2] in intensities[front[1]], "Intensity does not belong to the selected advisor")
+    headings = list(re.finditer(rb"^ {0,3}## ([^\n]+)(?:\n|\Z)", outline, re.M))
+    require(tuple(heading[1] for heading in headings) == SECTIONS
+            and headings[0].start() == front.end() and all(h[0].startswith(b"## ") for h in headings), "Expected fixed sections with Resume first")
+    sections = {}
+    for index, heading in enumerate(headings):
+        end = headings[index + 1].start() if index + 1 < len(headings) else len(outline)
+        sections[heading[1]] = outline[heading.end():end]
+    resume = entries(sections[b"Resume"])
+    labels = (b"Phase and round", b"Topic letters used", b"Next question or step", b"Blocker", b"If/then")
+    require(len(resume) == len(labels) and all(
+        re.fullmatch(rb"- " + re.escape(label) + rb": \S.*", line)
+        for label, line in zip(labels, resume)
+    ), "Resume must contain its five labeled lines")
+
+    require(entries(sections[b"Answers"]) == [b"\x00" + block[1] for block in blocks],
+            "Answers require intact fenced blocks under Answers")
+    seen = {block[2] for block in blocks}
+    require(len(seen) == len(blocks), "Duplicate record id")
+    total = 0
+    for section, pattern in ENTRY.items():
+        for line in entries(sections[section]):
+            match = re.fullmatch(pattern, line)
+            require(match is not None, f"Invalid record in {section.decode()}")
+            key = match[1]
+            if section == b"Todo":
+                done, weight, key, _, evidence = match.groups()
+                require(done != b"x" or (evidence.strip().lower() not in
+                        (b"", b"pending", b"none", b"-") and not evidence.strip().startswith(b"<")), "Completed Todo needs evidence")
+                total += int(weight)
+            require(key not in seen, "Duplicate record id")
+            seen.add(key)
+    require(total == 100, "Todo weights must total 100")
+
+
+def plan_path(candidate):
+    path = exact_path(candidate)
+    require(path.name == "plan.md", "Expected a dedicated directory containing plan.md")
+    info = path.lstat()
+    require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1, "Plan must be a regular file without aliases")
+    return path
+
+
+def record(args):
+    path = plan_path(args.path)
+    repos = enclosing_checkouts(path.parent)
+    require(all(untracked_and_ignored(repo, path) for repo in repos), "Plan path is not private")
+    original = path.read_bytes()
+    parse(original)
+    question_id = args.question.encode("ascii")
+    require(re.fullmatch(rb"Q[1-9][0-9]*", question_id), "Expected an open question id")
+    payload = sys.stdin.buffer.read()
+    require(bool(payload), "Expected answer bytes on stdin")
+    longest_run = max((len(run) for run in re.findall(rb"~+", payload)), default=0)
+    fence = b"~" * max(4, longest_run + 1)
+    # Skip existing blocks when locating a section. Their payload may contain headings.
+    outline = ANSWER.sub(lambda match: b" " * (match.end() - match.start() - 1) + b"\n", original)
+    start = outline.index(b"\n## Open questions\n") + len(b"\n## Open questions\n")
+    end = outline.index(b"\n## Todo\n", start)
+    questions = original[start:end]
+    question = re.search(rb"^- (" + question_id + rb" [^\n]+)\n", questions, re.M)
+    require(question is not None, "Question is not open")
+    block = b"\n### " + question[1] + b"\n" + fence + b"text\n" + payload + b"\n" + fence + b"\n"
+    # Insert before Open questions, remove only the matched open record, and retain all other bytes.
+    heading = start - len(b"\n## Open questions\n")
+    updated = (original[:heading] + block + original[heading:start]
+               + questions[:question.start()] + questions[question.end():] + original[end:])
+    parse(updated)
+    write(path, updated, hashlib.sha256(original).hexdigest(), repos)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    save_command = commands.add_parser("save", help="publish plan Markdown supplied on stdin")
+    save_command.add_argument("slug")
+    save_command.add_argument("path", type=Path, nargs="?")
+    save_command.add_argument("digest", nargs="?")
+    check_command = commands.add_parser("check", help="validate the saved format-1 plan")
+    check_command.add_argument("path", type=Path)
+    record_command = commands.add_parser("record", help="record an answer supplied on stdin")
+    record_command.add_argument("path", type=Path)
+    record_command.add_argument("question")
+    args = parser.parse_args()
+    try:
+        if args.command == "save":
+            save(args)
+        elif args.command == "check":
+            parse(plan_path(args.path).read_bytes())
+        else:
+            record(args)
+    except (OSError, RuntimeError, ValueError) as error:
+        sys.exit(str(error))
+
+
+if __name__ == "__main__":
+    main()

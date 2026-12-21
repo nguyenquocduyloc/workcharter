@@ -14,7 +14,8 @@ from _lib import SKILLS_DIR, file_lock, repo_root
 COMPONENTS = Path("agents/components")
 MANIFEST = COMPONENTS / "manifest.json"
 COPY_DIR = Path("references/components")
-COMPONENT_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\.md")
+KEBAB = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+COMPONENT_NAME = re.compile(rf"(?:{KEBAB}\.md|assets/{KEBAB}\.md|scripts/{KEBAB}\.py)")
 SKILL_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
@@ -51,7 +52,7 @@ def pending_copies(root: Path) -> list[tuple[Path, bytes, str]]:
     pending = []
     for name, consumers in sorted(manifest.items()):
         if not COMPONENT_NAME.fullmatch(name):
-            raise ValueError(f"invalid component filename {name!r}; use a kebab-case .md filename")
+            raise ValueError(f"invalid component filename {name!r}; expected <name>.md, assets/<name>.md or scripts/<name>.py")
         if not isinstance(consumers, list) or not consumers:
             raise ValueError(f"{name}: expected a non-empty list of skill names")
         source = COMPONENTS / name
@@ -69,7 +70,8 @@ def pending_copies(root: Path) -> list[tuple[Path, bytes, str]]:
             folder = Path(SKILLS_DIR) / skill
             if not plain_path(root, folder / "SKILL.md").is_file():
                 raise ValueError(f"{name}: {folder.as_posix()}/SKILL.md is missing")
-            destination = folder / COPY_DIR / name
+            local_path = Path(name) if "/" in name else COPY_DIR / name
+            destination = folder / local_path
             target = plain_path(root, destination)
             try:
                 existing = target.read_bytes() if target.is_file() else None

@@ -20,7 +20,7 @@ You advise the user (in a workcharter project, the owner). Reply in the user's l
 2. State the mode and intensity, or ask with the menu if unclear. Modes are **Advise**, **Explain**, **Brief** and **Implement**. Default intensity is **normal**. At normal, settle must-haves with concise questions. For **long**, follow the [shared intensity](references/components/advisor-long.md).
 3. Use [rounds](references/components/advisor-rounds.md) for the two outcome questions, clarification and decisions. Use each answer before asking the next consequential question. Decide reversible details and list them for veto. Agree and record unclear terms (optional integration: model-domain).
 4. Check version-matched sources, using current primary sources for outside facts. Compare the existing way with the [Evaluation Lens](references/components/advisor-evaluation.md). Follow the [reminder, domain checklists and confidence rubric](references/components/advisor-recommendations.md).
-5. Keep the [plan](assets/plan.md) and print its location per [plan storage](references/components/advisor-plan.md). Show the completed checklist and wait for acceptance. Advise gives advice and a next step. Explain confirms the objective, then explains, checks understanding and critiques.
+5. Keep the [plan](assets/plan.md) per [plan storage](references/components/advisor-plan.md) and print its path. Show the completed checklist and wait for acceptance. Advise gives advice and a next step. Explain confirms the objective, then explains, checks understanding and critiques.
 
 ## Confirm checklist
 
