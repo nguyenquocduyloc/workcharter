@@ -21,7 +21,7 @@ Keep a cumulative review record and root-cause threads across reviewers and batc
 
 The generated root rules declare the security setting beside the project-wide rules so reviewers and mergers can read the same value from the trusted base. The template ships with `block`. The user alone can set `allow` in their own words in session.
 
-[ADR 0062](0062-asking-and-authority.md) aligns unattended grants with this decision. [ADR 0060](0060-roles.md) and [ADR 0061](0061-review-method.md) align the role and review methods with this decision.
+[ADR 0062](superseded/0062-asking-and-authority.md) aligns unattended grants with this decision. [ADR 0060](0060-roles.md) and [ADR 0061](0061-review-method.md) align the role and review methods with this decision.
 
 ## Considered and rejected
 

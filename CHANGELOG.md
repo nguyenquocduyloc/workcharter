@@ -16,3 +16,7 @@
 ### Fixed
 
 - Standalone skill installs refuse source symlinks before replacing a skill.
+
+### Changed
+
+- The escalation protocol focuses on routing, stops, the queue, recording answers, and pushback. The advisor skill carries the questioning method and marks single-choice, multi-select, permission, and advisor-decided entries in mixed rounds.

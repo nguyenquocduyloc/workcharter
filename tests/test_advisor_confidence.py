@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ADR_0044 = "docs/decisions/superseded/0044-asking-and-authority.md"
-ADR_0055 = "docs/decisions/0062-asking-and-authority.md"
+ADR_0063 = "docs/decisions/0063-asking-and-authority.md"
 ADR_0042_SUPERSEDED = "docs/decisions/superseded/0042-asking-and-authority.md"
 MODES = "template/agents/skills/advisor-partner/references/modes.md"
 PROTOCOL = "template/agents/protocols/escalation.md"
@@ -38,37 +38,25 @@ def test_a1_01_confidence_scoped_to_recommended_decision_options_only():
         r"State confidence only on recommended decision options.*never on clarifying readings or grant questions",
         decision_bullet,
     )
-    clarify_block = modes.split("❓ A1. Clarify: Which config", 1)[1].split("B1. Decide: Where should", 1)[0]
+    clarify_block = modes.split("❓ A1. Clarify: Which config", 1)[1].split("🔘 B1. Decide: Where should", 1)[0]
     for forbidden in ("Recommended", "high", "medium", "low", "settles if", "✅"):
         assert forbidden not in clarify_block, (forbidden, clarify_block)
 
-    adr44 = flat(read(ADR_0055))
+    adr44 = flat(read(ADR_0063))
     assert re.search(
-        r"only on recommended decision options \(never on clarifying readings or grant questions",
+        r"adds confidence only to recommended options",
         adr44,
     )
 
 
-def test_a1_02_all_four_sources_agree_on_plain_marker_vs_advisor_confidence():
-    adr44 = flat(read(ADR_0055))
+def test_confidence_format_lives_with_the_advisor():
     modes = flat(read(MODES))
-    protocol = flat(read(PROTOCOL))
-    jinja = flat(read(ROOT_TEMPLATE))
-
-    assert re.search(
-        r"recommended option reads `✅ a\) \(Recommended\) \.\.\.`, while the advisor puts its confidence inside "
-        r"the marker \(`✅ a\) \(Recommended, high\)`\)",
-        adr44,
-    )
     assert re.search(r"Mark each recommended option `✅ a\) \(Recommended, high\)`", modes)
-    assert re.search(
-        r"Mark each recommended option `✅ a\) \(Recommended\) <option>`.*the advisor adds its confidence inside it",
-        protocol,
-    )
-    assert re.search(
-        r"marks each recommended option `✅ a\) \(Recommended\)` \(the advisor adds confidence inside\)",
-        jinja,
-    )
+    for path in (ROOT_TEMPLATE, PROTOCOL):
+        text = flat(read(path))
+        assert "(Recommended, high)" not in text
+        assert "adds confidence inside" not in text
+    assert "[the asking rules and marker set](questions.md)" in modes
 
 
 def test_a1_03_adr_0044_is_byte_identical_to_0042_outside_front_matter_change_section_and_marker_sentence():
@@ -146,12 +134,12 @@ def test_a1_07_no_live_link_points_to_0042_and_index_points_to_0055():
     index = read(DECISIONS_INDEX)
     current = index.split("## Current", 1)[1].split("## Superseded", 1)[0]
     superseded = index.split("## Superseded", 1)[1]
-    assert "[0062](0062-asking-and-authority.md)" in current
+    assert "[0063](0063-asking-and-authority.md)" in current
     assert "0042-asking-and-authority.md" not in current
     assert "0049-asking-and-authority.md" not in current
     for num in ("0016", "0023", "0028", "0029", "0036", "0041", "0042", "0044", "0049"):
         row = next(line for line in superseded.splitlines() if line.startswith(f"| [{num}]"))
-        assert "[0062](0062-asking-and-authority.md)" in row, row
+        assert "[0063](0063-asking-and-authority.md)" in row, row
 
     for folder in ("docs", "template"):
         for path in sorted((ROOT / folder).rglob("*.md")):
@@ -171,9 +159,9 @@ def test_a1_10_no_vendor_or_model_names_in_touched_template_files():
 
 def test_a1_11_marker_stays_one_line_at_line_start_in_users_language():
     modes = read(MODES)
-    protocol = flat(read(PROTOCOL))
+    questions = flat(read("template/agents/skills/advisor-partner/references/questions.md"))
     assert 'keeping the marker on one line at line start and "Recommended" in the user\'s language' in modes
-    assert re.search(r"at the start of the line only.*word in the user's language \(`\(Đề xuất\)`\)", protocol)
+    assert "at the start of their lines" in questions and "Đề xuất" in questions
     for line in modes.splitlines():
         if "✅" in line and not line.strip().startswith("- **Decision**") and "`✅" not in line:
             assert line.startswith("✅ "), line

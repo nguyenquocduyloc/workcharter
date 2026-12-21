@@ -190,7 +190,7 @@ def check_ceiling_and_filter(modes: str) -> None:
     has(bullet, r"Rounds still keep the frontier rule and hold at most 18 questions, and Confirm runs as below")
     has(
         bullet,
-        r"the owner-decision filter \(`agents/protocols/escalation\.md`\) stays on, and every technical-design choice — technique, flow and architecture, "
+        r"the \[owner-decision filter\]\(questions\.md#which-choices-to-ask-about\) stays on, and every technical-design choice — technique, flow and architecture, "
         r"meaning how the result is built or arranged \(in software its structure, data, interfaces and tooling; elsewhere its structure, "
         r"method, materials or format; what the result is for, what it says and who it serves are not technical design\) — passes it through criterion 3 \(facts only the human has\), because "
         r"by picking `hardcore` the user says they want to decide those choices and that preference is a fact only they have",
@@ -202,7 +202,7 @@ def check_ceiling_and_filter(modes: str) -> None:
     has(
         bullet,
         r"Picking it is the user speaking about technical design: they ask to decide those choices themselves, "
-        r"so asking them does not break the protocol's \"Other decisions\", which covers choices nobody spoke about",
+        r"so the filter leaves those choices to them",
     )
     has(modes, r"3 topics x 6 questions = 18")
 
@@ -406,6 +406,8 @@ def test_the_validators_reject_mutations():
         read("assets/plan.md"),
     )
 
+    check_ceiling_and_filter(modes)
+
     dropped = reference.replace("9. **Proof of done.**", "9. **Done.**", 1)
     assert dropped != reference
     with pytest.raises(AssertionError):
@@ -473,7 +475,7 @@ def test_the_validators_reject_mutations():
     with pytest.raises(AssertionError):
         check_ceiling_and_filter(modes.replace("Only the user picks `hardcore`; you never choose it.", "", 1))
     with pytest.raises(AssertionError):
-        check_ceiling_and_filter(modes.replace("which covers choices nobody spoke about", "which covers other choices", 1))
+        check_ceiling_and_filter(modes.replace("so the filter leaves those choices to them", "so the advisor still decides", 1))
     with pytest.raises(AssertionError):
         check_domain_dialogue_and_model_mapping(modes.replace("practitioner-level domain dialogue", "general dialogue", 1), skill)
     with pytest.raises(AssertionError):

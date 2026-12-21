@@ -86,7 +86,7 @@ def test_the_checklists_name_no_vendor_or_product_and_link_only_inside_the_skill
 def test_the_checklists_keep_the_decision_with_the_owner(name):
     text = " ".join(read(name).split())
     assert re.search(r"never replaces them|feeds your research and your questions; it never replaces them", text, re.I)
-    assert "agents/protocols/escalation.md" in text
+    assert "[owner-decision filter](../questions.md#which-choices-to-ask-about)" in text
 
 
 def test_modes_routes_to_the_matching_checklist_at_most_two_at_a_time():
@@ -148,7 +148,7 @@ def has_tiebreak(line):
 
 def has_clarifying_carve_out(text):
     text = " ".join(text.split())
-    return ("decision questions reach the user only through the owner-decision filter" in text
+    return ("Only [owner-decision filter](../questions.md#which-choices-to-ask-about) choices reach the user as decision questions" in text
             and "clarifying questions about intent are asked as usual" in text)
 
 
@@ -199,7 +199,7 @@ def vet_first_user_decides(text):
     section = builder_section(text)
     return ("before you recommend it" in section
             and "Installing a third-party skill runs someone else's code (and possibly hooks) in the user's environment" in section
-            and "a risky choice under escalation \"Other decisions\" (\"Costly or risky\"): the user decides it, after the vetting" in section
+            and "[costly-to-reverse choice](../questions.md#which-choices-to-ask-about). The user decides after vetting" in section
             and "record the source, revision, author and license you checked" in section
             and "adopt" not in section
             and "as for any new tool" not in section
@@ -222,10 +222,11 @@ def test_vetting_comes_first_and_the_user_decides_installing():
 
 def test_a_vet_that_lets_the_advisor_install_a_skill_fails_the_check():
     design = read("design")
+    assert vet_first_user_decides(design)
     assert not vet_first_user_decides(design.replace("before you recommend it", "before you recommend, install or use it"))
-    assert not vet_first_user_decides(design.replace("the user decides it, after the vetting", "install it once vetted"))
-    assert not vet_first_user_decides(design.replace("a risky choice under escalation", "a choice under escalation"))
-    assert not vet_first_user_decides(design.replace("the user decides it, after the vetting", "the user decides whether to install or adopt it, as for any new tool"))
+    assert not vet_first_user_decides(design.replace("The user decides after vetting", "install it once vetted"))
+    assert not vet_first_user_decides(design.replace("[costly-to-reverse choice]", "[routine choice]"))
+    assert not vet_first_user_decides(design.replace("The user decides after vetting", "the user decides whether to install or adopt it, as for any new tool"))
     assert not vet_first_user_decides(design.replace("record the source, revision, author and license you checked", "note what you checked"))
     for name in ("product", "marketing"):
         text = read(name)

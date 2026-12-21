@@ -112,9 +112,9 @@ def test_every_recommendation_message_ends_with_the_plain_reminder():
 
 def test_open_outcome_questions_use_the_star_form_without_a_topic_letter():
     rounds = section(MODES, "Questions and rounds")
-    has(rounds, r"the advisor's two open outcome questions use the protocol's `⭐` open-question form")
-    has(rounds, r"\*\*Open\*\* \(the advisor only, not a third kind for every role\).*"
-                r"two fixed questions about the outcome.*no readings and no recommendation, in the protocol's `⭐` form:.*"
+    has(rounds, r"Use \[the asking rules and marker set\]\(questions\.md\) in each round")
+    has(rounds, r"\*\*Open\*\* \(advisor only\).*"
+                r"two fixed questions about the outcome.*no readings and no recommendation, using the \[`⭐` form\]\(questions\.md#question-markers\):.*"
                 r"reserved ids `O1` \(purpose\) and `O2` \(picture\), a short label in the user's language after the id, "
                 r"not bold, and a `---` line before them; record the user's answers verbatim, and the user answers `O1: <text>`")
     has(rounds, r"in Explain, `O1` then `O2`, before the Explain phase")

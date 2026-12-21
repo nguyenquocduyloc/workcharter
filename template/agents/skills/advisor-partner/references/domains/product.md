@@ -1,6 +1,6 @@
 # Domain checklist: product
 
-Load when the objective is what to build, for whom, or in what order. It feeds your research and your questions; it never replaces them. Who decides stays as `agents/protocols/escalation.md` sets it: decision questions reach the user only through the owner-decision filter, and clarifying questions about intent are asked as usual.
+Load when the objective is what to build, for whom, or in what order. It feeds your research and your questions; it never replaces them. Only [owner-decision filter](../questions.md#which-choices-to-ask-about) choices reach the user as decision questions, and clarifying questions about intent are asked as usual.
 
 ## Key questions to settle
 
