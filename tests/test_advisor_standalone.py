@@ -140,6 +140,54 @@ def test_cb09_unignored_repository_falls_back_and_keeps_input_off_argv(plan_repo
     assert not (plan_repo / "work").exists()
 
 
+@pytest.mark.parametrize("pattern", [f"/work/plans/{SLUG}/", "*.md"], ids=["slug-only", "extension-only"])
+def test_cb09_tracker_root_must_be_ignored(plan_repo, tmp_path, pattern):
+    (plan_repo / ".gitignore").write_text(pattern + "\n", encoding="utf-8")
+    target = plan_repo / "work" / "plans" / SLUG / "plan.md"
+    saved = Path(save_plan(plan_repo, tmp_path / "home"))
+    assert saved.is_relative_to(tmp_path / "home")
+    assert saved.read_bytes() == PAYLOAD
+    assert not target.exists()
+
+
+def test_cb09_tracker_root_must_have_no_indexed_files(plan_repo, tmp_path):
+    tracker = plan_repo / "work/plans"
+    tracker.mkdir(parents=True)
+    (plan_repo / ".gitignore").write_text("/work/plans/\n", encoding="utf-8")
+    tracked = tracker / "tracked.txt"
+    tracked.write_text("synthetic tracked file", encoding="utf-8")
+    run("git", "add", "-f", str(tracked), cwd=plan_repo)
+    saved = Path(save_plan(plan_repo, tmp_path / "home"))
+    assert saved.is_relative_to(tmp_path / "home")
+    assert not (tracker / SLUG).exists()
+
+
+@pytest.mark.parametrize("update", [False, True], ids=["create", "stale-update"])
+def test_cb09_explicit_rejection_reports_reason_and_fallback(plan_repo, tmp_path, update):
+    target = plan_repo / "explicit/plan.md"
+    args = [str(target.parent)]
+    reason = b"plan path is not ignored and untracked"
+    if update:
+        target.parent.mkdir()
+        target.write_bytes(b"original")
+        (plan_repo / ".gitignore").write_text("/explicit/\n", encoding="utf-8")
+        args = [str(target), "0" * 64]
+        reason = b"plan changed since it was read"
+    home = tmp_path / "home"
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", plan_program(), "save", SLUG, *args], cwd=plan_repo,
+        env={**os.environ, "HOME": str(home)}, input=PAYLOAD, capture_output=True, check=True,
+    )
+    assert b"Explicit plan path rejected" in result.stderr and reason in result.stderr
+    saved = Path(os.fsdecode(result.stdout.removesuffix(b"\n")))
+    assert saved.is_relative_to(home)
+    assert saved.read_bytes() == PAYLOAD
+    if update:
+        assert target.read_bytes() == b"original"
+    else:
+        assert not target.exists()
+
+
 def test_cb09_ignored_tracker_path_and_safe_explicit_path(plan_repo, tmp_path):
     ignore = plan_repo / ".gitignore"
     ignore.write_text("/work/plans/\n", encoding="utf-8")
@@ -504,7 +552,7 @@ def test_cb09_private_path_check_rejects_an_unsafe_mutation(plan_repo, tmp_path)
     program = plan_program()
     target = plan_repo / "unignored/plan.md"
     home = tmp_path / "home"
-    old = 'if index.returncode != 1 or not ignored(root, path):'
+    old = 'if index.returncode != 1 or not ignored(root, ignore_path):'
     mutation = program.replace(old, 'if index.returncode != 1:', 1)
     assert mutation != program
     assert Path(save_plan(plan_repo, home, target)).is_relative_to(home)

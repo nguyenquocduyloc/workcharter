@@ -44,14 +44,29 @@ def enclosing_checkouts(path):
 def ignored(root, path):
     return git(root, "check-ignore", "-q", "--", str(path)).returncode == 0
 
-def untracked_and_ignored(root, path):
+def untracked_and_ignored(root, path, *, directory=False):
     index = git(root, "--literal-pathspecs", "ls-files", "-z", "--error-unmatch", "--", str(path))
-    if index.returncode != 1 or not ignored(root, path):
+    ignore_path = str(path) + "/" if directory else path
+    if index.returncode != 1 or not ignored(root, ignore_path):
         return False
     # An indexed spelling can differ from the directory entry, or be absent on disk.
     entries = git(root, "ls-files", "--cached", "-z")
     key = folded(os.fsencode(path.relative_to(root).as_posix()))
-    return entries.returncode == 0 and all(key != folded(name) for name in entries.stdout.split(b"\0"))
+    if entries.returncode != 0:
+        return False
+    indexed = {folded(name) for name in entries.stdout.split(b"\0")}
+    return key not in indexed and (not directory or not any(
+        name.startswith(key + b"/") for name in indexed
+    ))
+
+
+def check_tracker_directories(root, directory, repos):
+    tracker = root / "work" / "plans"
+    for parent in (directory, *directory.parents):
+        if not parent.is_relative_to(tracker):
+            break
+        if any(not untracked_and_ignored(repo, parent, directory=True) for repo in repos):
+            raise OSError("tracker root and plan directories must be ignored and untracked")
 
 def folded(name):
     return os.fsencode(unicodedata.normalize("NFD", os.fsdecode(name)).casefold())
@@ -149,42 +164,42 @@ def save(args):
             repos = enclosing_checkouts(path.parent)
             if kind == "private" and (repos or not path.is_relative_to(home)):
                 continue
-            if kind == "tracker" and (
-                not repos or repos[0] != root or path.parent != root / "work" / "plans" / slug
-                or not ignored(root, str(path.parent) + "/")
-            ):
-                continue
+            if kind == "tracker":
+                if not repos or repos[0] != root or path.parent != root / "work" / "plans" / slug:
+                    continue
+                check_tracker_directories(root, path.parent, repos)
             if any(not untracked_and_ignored(repo, path) for repo in repos):
-                continue
+                raise OSError("plan path is not ignored and untracked")
             write(path, payload, digest if kind == "explicit" else None, repos)
         except PlanBusy:
             raise
-        except (OSError, RuntimeError, ValueError):
+        except (OSError, RuntimeError, ValueError) as error:
+            if kind == "explicit":
+                print(f"Explicit plan path rejected: {error}. Trying fallback locations.", file=sys.stderr)
             continue
         sys.stdout.buffer.write(os.fsencode(path) + b"\n")
         return
     print("in-session only")
 
 SECTIONS = (
-    b"Resume", b"Objective and outcome", b"Terms", b"Decisions", b"Advisor-decided", b"Answers",
-    b"Open questions", b"Todo", b"In flight", b"Cases and evidence",
-    b"Implementation", b"Accepted defects",
+    "Resume", "Objective and outcome", "Terms", "Decisions", "Advisor-decided", "Answers",
+    "Open questions", "Todo", "In flight", "Cases and evidence",
+    "Implementation", "Accepted defects",
 )
 FRONT = re.compile(
-    rb"---\nformat: 1\ntitle: [^\n]+\nstatus: (?:draft|confirmed|done)\n"
-    rb"mode: (?:advise|explain|brief|implement)\nskill: advisor-(associate|partner)\n"
-    rb"intensity: (normal|long|hardcore|extreme)\n---\n\n"
+    r"---\nformat: 1\ntitle: \S[^\n]*\nstatus: (?:draft|confirmed|done)\n"
+    r"mode: (?:advise|explain|brief|implement)\nskill: advisor-(associate|partner)\n"
+    r"intensity: (normal|long|hardcore|extreme)\n---\n\n"
 )
 ANSWER = re.compile(
     rb"^(### (Q[1-9][0-9]*) [^\s\n][^\n]*)\n(~{4,})text\n(.*?)\n\3\n", re.M | re.S
 )
 ENTRY = {
-    b"Decisions": rb"- (D[1-9][0-9]*) \S.*",
-    b"Advisor-decided": rb"- (D[1-9][0-9]*) \S.*",
-    b"Open questions": rb"- (Q[1-9][0-9]*) \S.*",
-    b"In flight": rb"- (PR[1-9][0-9]*) \S.*",
-    b"Todo": (rb"- \[([ x])\] ([1-9][0-9]?|100)% (T[1-9][0-9]*) (\S.*?) "
-              + "—".encode() + rb" evidence: (.*)"),
+    "Decisions": r"- (D[1-9][0-9]*) \S.*",
+    "Advisor-decided": r"- (D[1-9][0-9]*) \S.*",
+    "Open questions": r"- (Q[1-9][0-9]*) \S.*",
+    "In flight": r"- (PR[1-9][0-9]*) \S.*",
+    "Todo": r"- \[([ x])\] ([1-9][0-9]?|100)% (T[1-9][0-9]*) (\S.*?) — evidence: (.*)",
 }
 
 
@@ -194,53 +209,57 @@ def require(condition, message):
 
 
 def entries(section):
-    return [line for line in section.split(b"\n")
-            if line.strip() and not re.fullmatch(rb"<!-- .* -->", line)]
+    return [line for line in section.split("\n")
+            if line.strip() and not re.fullmatch(r"<!-- .* -->", line)]
 
 
 def parse(data):
-    data.decode("utf-8")
-    require(b"\x00" not in data, "NUL in plan")
+    text = data.decode("utf-8")
+    require("\x00" not in text, "NUL in plan")
     blocks = list(ANSWER.finditer(data))
     for block in blocks:
         require(bool(block[4]) and block[3] not in block[4], "Answer fence also occurs in its payload or payload is empty")
-    outline = ANSWER.sub(lambda block: b"\x00" + block[1] + b"\n", data)
-    require(b"\r" not in outline, "Use LF for plan structure")
-    require(not re.search(rb"^ {0,3}(?:`{3,}|~{3,})", outline, re.M),
+    # Decode the structure separately. The recorder keeps the original byte offsets.
+    outline = ANSWER.sub(lambda block: b"\x00" + block[1] + b"\n", data).decode("utf-8")
+    require("\r" not in outline, "Use LF for plan structure")
+    require(not re.search(r"^ {0,3}(?:`{3,}|~{3,})", outline, re.M),
             "Answers require intact fenced blocks; other fenced content belongs in attachments")
     front = FRONT.match(outline)
     require(front is not None, "Invalid format-1 front matter")
-    intensities = {b"associate": (b"normal", b"long"), b"partner": (b"long", b"hardcore", b"extreme")}
+    intensities = {"associate": ("normal", "long"), "partner": ("long", "hardcore", "extreme")}
     require(front[2] in intensities[front[1]], "Intensity does not belong to the selected advisor")
-    headings = list(re.finditer(rb"^ {0,3}## ([^\n]+)(?:\n|\Z)", outline, re.M))
+    headings = list(re.finditer(r"^ {0,3}## ([^\n]+)(?:\n|\Z)", outline, re.M))
     require(tuple(heading[1] for heading in headings) == SECTIONS
-            and headings[0].start() == front.end() and all(h[0].startswith(b"## ") for h in headings), "Expected fixed sections with Resume first")
+            and headings[0].start() == front.end() and all(h[0].startswith("## ") for h in headings), "Expected fixed sections with Resume first")
     sections = {}
     for index, heading in enumerate(headings):
         end = headings[index + 1].start() if index + 1 < len(headings) else len(outline)
         sections[heading[1]] = outline[heading.end():end]
-    resume = entries(sections[b"Resume"])
-    labels = (b"Phase and round", b"Topic letters used", b"Next question or step", b"Blocker", b"If/then")
+    resume = entries(sections["Resume"])
+    labels = ("Phase and round", "Topic letters used", "Next question or step", "Blocker", "If/then")
     require(len(resume) == len(labels) and all(
-        re.fullmatch(rb"- " + re.escape(label) + rb": \S.*", line)
+        re.fullmatch(r"- " + re.escape(label) + r": \S.*", line)
         for label, line in zip(labels, resume)
     ), "Resume must contain its five labeled lines")
 
-    require(entries(sections[b"Answers"]) == [b"\x00" + block[1] for block in blocks],
+    require(entries(sections["Answers"]) == ["\x00" + block[1].decode("utf-8") for block in blocks],
             "Answers require intact fenced blocks under Answers")
-    seen = {block[2] for block in blocks}
+    require(all(block[1].decode("utf-8").split(" ", 2)[2].strip() for block in blocks),
+            "Answer question must contain text")
+    seen = {block[2].decode("ascii") for block in blocks}
     require(len(seen) == len(blocks), "Duplicate record id")
     total = 0
     for section, pattern in ENTRY.items():
         for line in entries(sections[section]):
             match = re.fullmatch(pattern, line)
-            require(match is not None, f"Invalid record in {section.decode()}")
+            require(match is not None, f"Invalid record in {section}")
             key = match[1]
-            if section == b"Todo":
+            if section == "Todo":
                 done, weight, key, _, evidence = match.groups()
-                require(done != b"x" or (evidence.strip().lower() not in
-                        (b"", b"pending", b"none", b"-", "—".encode(), "–".encode())
-                        and not evidence.strip().startswith(b"<")), "Completed Todo needs evidence")
+                evidence = evidence.strip()
+                require(done != "x" or (evidence.casefold() not in
+                        ("", "pending", "none", "-", "—", "–")
+                        and not evidence.startswith("<")), "Completed Todo needs evidence")
                 total += int(weight)
             require(key not in seen, "Duplicate record id")
             seen.add(key)

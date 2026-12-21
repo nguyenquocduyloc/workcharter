@@ -176,7 +176,7 @@ def test_progress_report_pins_in_progress_apart_read_only_decisions_and_standalo
 def test_plan_template_todo_has_weight_and_evidence_format():
     plan = read(PLAN_TEMPLATE)
     todo = section(plan, "Todo")
-    has(todo, r"Weights sum to 100, set at Confirm")
+    has(todo, r"Weights sum to 100 in every status.*provisional weights in draft.*set them at Confirm")
     has(todo, r"counts toward completion only with evidence")
     has(todo, r"`progress-report`")
     has(todo, r"- \[ \] 100% T1 .* — evidence: pending")

@@ -2,6 +2,8 @@
 
 import hashlib
 from pathlib import Path
+import re
+import runpy
 import subprocess
 import sys
 
@@ -44,6 +46,8 @@ def test_template_checks_as_shipped():
     (b"## Terms\n", b"## Glossary\n", b"fixed sections"),
     (DECISIONS, DECISIONS + b"- D1 Start\n- D1 Stop\n", b"Duplicate record id"),
     (DECISIONS, DECISIONS + b"- No id\n", b"Invalid record in Decisions"),
+    (DECISIONS, DECISIONS + "- D1 \u3000\n".encode(), b"Invalid record in Decisions"),
+    (DECISIONS, DECISIONS + "- D１ Publish\n".encode(), b"Invalid record in Decisions"),
     (b"## Advisor-decided\n", b"## Advisor-decided\n- No id\n", b"Invalid record in Advisor-decided"),
     (b"## Advisor-decided\n", b"- D1 Start\n\n## Advisor-decided\n- D1 Stop\n", b"Duplicate record id"),
     (OPEN, OPEN + b"- Who verifies?\n", b"Invalid record in Open questions"),
@@ -51,10 +55,14 @@ def test_template_checks_as_shipped():
     (TODO, b"", b"weights must total 100"),
     (b"100% T1", b"99% T1", b"weights must total 100"),
     (b"100% T1", b"100.0% T1", b"Invalid record in Todo"),
+    (b"100% T1", "１００% T1".encode(), b"Invalid record in Todo"),
     (b"100% T1", b"0% T1", b"Invalid record in Todo"),
     (b"100% T1", b"T1", b"Invalid record in Todo"),
     (b"- [ ] 100%", b"- [x] 100%", b"needs evidence"),
     (TODO, "- [x] 100% T1 Deliver — evidence: —".encode(), b"needs evidence"),
+    (TODO, "- [x] 100% T1 Deliver — evidence: \u00a0".encode(), b"needs evidence"),
+    (TODO, "- [x] 100% T1 Deliver — evidence: \u3000None\u00a0".encode(), b"needs evidence"),
+    (TODO, "- [ ] 100% T1 \u3000 — evidence: pending".encode(), b"Invalid record in Todo"),
     (TODO, "- [x] 100% T1 Deliver — evidence: <file>".encode(), b"needs evidence"),
     (b"## Terms\n", b"```text\n## Terms\n", b"intact fenced blocks"),
     (ANSWERS, ANSWERS + b"### Q2 Sample\n~~~~text\nunfinished\n", b"intact fenced blocks"),
@@ -63,6 +71,7 @@ def test_template_checks_as_shipped():
     (ANSWERS, ANSWERS + b"### Q2 Sample\n~~~~text\nfirst\n~~~~\n"
      b"### Q2 Again\n~~~~text\nsecond\n~~~~\n", b"Duplicate record id"),
     (ANSWERS, ANSWERS + b"### Q2 Sample\n~~~~text\n\n~~~~\n", b"payload is empty"),
+    (ANSWERS, ANSWERS + "### Q2 \u3000\n~~~~text\nAnswer\n~~~~\n".encode(), b"Answer question must contain text"),
     (ANSWERS, ANSWERS + b"### Q2 Sample\n~~~~text\ncontains ~~~~\n~~~~\n", b"fence also occurs"),
     (DECISIONS, DECISIONS + b"### Q2 Sample\n~~~~text\nmisplaced\n~~~~\n", b"intact fenced blocks"),
     (b"## Todo\n", b"## Todo\r\n", b"Use LF"),
@@ -146,6 +155,65 @@ def test_concurrent_writer_guard_preserves_plan(plan):
     result = run("record", plan, "Q1", input=b"answer")
     assert result.returncode == 1 and b"active write guard" in result.stderr
     assert plan.read_bytes() == original
+
+
+def test_save_stops_on_active_guard_before_using_fallback(plan, monkeypatch):
+    original = plan.read_bytes()
+    monkeypatch.chdir(plan.parent)
+    monkeypatch.setenv("HOME", str(plan.parent / "home"))
+    (plan.parent / ".advisor-plan-write").mkdir()
+    result = run("save", "catalog", plan, hashlib.sha256(original).hexdigest(), input=b"updated")
+    assert result.returncode == 1 and b"active write guard" in result.stderr
+    assert not result.stdout and not (plan.parent / "home").exists()
+    assert plan.read_bytes() == original
+
+
+def test_check_rejects_non_plan_basename(plan):
+    renamed = plan.rename(plan.with_name("other.md"))
+    result = run("check", renamed)
+    assert result.returncode == 1 and b"containing plan.md" in result.stderr
+
+
+def test_check_rejects_hardlinked_plan(plan):
+    plan.with_name("alias.md").hardlink_to(plan)
+    result = run("check", plan)
+    assert result.returncode == 1 and b"without aliases" in result.stderr
+
+
+@pytest.mark.parametrize("name", ["advisor-associate", "advisor-partner"])
+def test_advisor_section_references_match_the_template_and_checker(name):
+    skill = COMPONENTS.parent / "skills" / name
+    checker = runpy.run_path(str(skill / "scripts/advisor-plan-tool.py"))
+    template = (skill / "assets/plan.md").read_text(encoding="utf-8")
+    sections = tuple(re.findall(r"^## (.+)$", template, re.M))
+    assert sections == checker["SECTIONS"]
+    referenced = set()
+    for path in skill.rglob("*.md"):
+        for section in re.findall(r"(?:advisor )?plan's [`“\"]?([^`“”\".\n]+?)[`”\"]?(?: section|, and)",
+                                  path.read_text(encoding="utf-8")):
+            assert section in sections, (path, section)
+            referenced.add(section)
+    required = {"Answers", "Resume"}
+    if name == "advisor-partner":
+        required |= {"Terms", "In flight", "Todo", "Implementation", "Advisor-decided", "Cases and evidence"}
+    assert required <= referenced
+
+
+def test_partner_model_risk_records_the_answer_and_cites_it(plan):
+    question = b"Q1 Continue with a model below the quality floor?"
+    contents = plan.read_bytes().replace(QUESTION, b"- " + question + b"\n")
+    contents = contents.replace(b"advisor-associate", b"advisor-partner").replace(
+        b"intensity: normal", b"intensity: long")
+    plan.write_bytes(contents)
+    answer = "Yes. I accept the quality risk.\r\n".encode()
+    result = run("record", plan, "Q1", input=answer)
+    assert result.returncode == 0, result.stderr.decode()
+    updated = plan.read_bytes()
+    assert b"### " + question + b"\n~~~~text\n" + answer + b"\n~~~~\n" in updated
+    assert b"- " + question not in updated
+    plan.write_bytes(updated.replace(b"## Cases and evidence\n", b"## Cases and evidence\n"
+                                     b"- Model below quality floor. The user's decision is Q1.\n"))
+    assert run("check", plan).returncode == 0
 
 
 def test_partner_extreme_is_valid(plan):

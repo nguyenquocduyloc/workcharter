@@ -11,4 +11,4 @@ At `long`, ask a decision question when a criterion applies. At `hardcore` or `e
 3. It needs facts only the human has (taste, budget, a deadline).
 4. It contradicts an accepted ADR.
 
-At `long`, decide remaining reversible choices inside your role. Record these choices under “Advisor-decided” in the plan and show them at Confirm, where the user may veto them.
+At `long`, decide remaining reversible choices inside your role. Record these choices in the plan's `Advisor-decided` section and show them at Confirm, where the user may veto them.

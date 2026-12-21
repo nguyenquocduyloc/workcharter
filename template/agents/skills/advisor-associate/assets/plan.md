@@ -15,7 +15,7 @@ intensity: normal
 - If/then: <next branch>
 
 ## Objective and outcome
-Purpose and finished-result picture. Record both outcome answers under Answers. Include scope, non-goals, success criteria and UNCONFIRMED points.
+Purpose and finished-result picture. Record both outcome answers in the plan's `Answers` section. Include scope, non-goals, success criteria and UNCONFIRMED points.
 
 ## Terms
 Settled terms to carry to the orchestrator, who owns the glossary. One row per term; meanings only, no implementation detail.
@@ -36,7 +36,7 @@ Settled terms to carry to the orchestrator, who owns the glossary. One row per t
 <!-- One line each: - Q1 <question>. -->
 
 ## Todo
-<!-- Weights sum to 100, set at Confirm. A line counts toward completion only with evidence (optional integration: `progress-report`). -->
+<!-- Weights sum to 100 in every status. Use provisional weights in draft, then set them at Confirm. A line counts toward completion only with evidence (optional integration: `progress-report`). -->
 - [ ] 100% T1 <deliver or verify the outcome> — evidence: pending
 
 ## In flight
