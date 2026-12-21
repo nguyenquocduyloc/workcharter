@@ -30,12 +30,17 @@ URL = re.compile(r"\b(?:https?://|mailto:)[^\s<>\[\]`]+")
 LINK = re.compile(r"\[[^\]\n]*\]\(\s*(?:<([^>]+)>|([^\s)]+))(?:\s+\"[^\"]*\")?\s*\)")
 LINK_DEFINITION = re.compile(r"^\s*\[[^\]\n]+\]:\s*(?:<([^>]+)>|(\S+))")
 INTEGRATION_NAME = re.compile(r"optional integration: ([a-z0-9-]+)")
+DECISION_BAR = (
+    "2. Check the bar: hard to reverse, costly, security-relevant, affects several parts, or likely to be "
+    "questioned later. Continue to a numbered record if the choice meets the bar or requires human approval "
+    "under step 5. Otherwise put the choice in the work notes or pull request and stop."
+)
 DECISION_APPROVAL = (
     "A significant, costly, irreversible or security-relevant decision, one that reverses an accepted record, "
     "or one reserved by project policy requires human approval even if it is small and reversible. Record it "
     "as `proposed` until an authorized human has explicitly approved it. Only an authorized human may accept "
-    "it. A small reversible decision may start as `accepted` only if it is within your remit and requires "
-    "no human approval."
+    "it. You may record that human's explicit acceptance and its source. A small reversible decision may "
+    "start as `accepted` only if it is within your remit and requires no human approval."
 )
 DECISION_STOP = (
     "Before acting on any decision that requires human approval, stop and route the proposal as in step 5. "
@@ -198,6 +203,9 @@ def required_policy(skill: str, folder: Path) -> list[str]:
             "- The record would include a secret or a personal path."
         )
         problems = []
+        bar = re.search(r"(?m)^2\. .*$", text)
+        if bar is None or bar[0] != DECISION_BAR:
+            problems.append("record-decision threshold or approval precedence changed")
         step = re.search(r"(?ms)^5\. .*?(?=^6\. )", text)
         if step is None or step[0] != expected_step:
             problems.append("record-decision status and approval routing changed")
