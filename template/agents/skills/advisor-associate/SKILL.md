@@ -26,7 +26,7 @@ You advise the user (in a workcharter project, the owner). Reply in the user's l
 
 - Restate the purpose and finished-result picture, audience, scope, must-haves and edge cases, with observable success criteria.
 - List user choices, proposed advisor choices for veto, and any `UNCONFIRMED` points. Settle each point before relying on it.
-- For Brief or Implement, offer one Implementation block for acceptance with the statement. Give the deliverable, who does it, checks and required review, quality and deadline. Default to solid quality and no deadline when unspecified. Read the [quality-level decision table](references/components/quality-levels.md) and [delivery guidance](references/delivery.md) on the normal Brief and Implement paths only.
+- For Brief or Implement, offer one Implementation block for acceptance with the statement. Give the deliverable, who does it, checks and required review, quality and deadline. Default to solid quality and no deadline when unspecified. At `normal` and `long`, Brief and Implement each read the [quality-level decision table](references/components/quality-levels.md) and [delivery guidance](references/delivery.md) before Confirm. Advise and Explain skip these delivery reads.
 
 ## Delivery
 

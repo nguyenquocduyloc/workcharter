@@ -253,140 +253,142 @@
 040 | def git(directory, *args):
 041 |     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
 042 |     return subprocess.run(
-043 |         ["git", "-C", str(directory), *args], env=env, capture_output=True, text=True
+043 |         ["git", "-C", str(directory), *args], env=env, capture_output=True
 044 |     )
 045 |
 046 | def checkout(path):
 047 |     directory = next(directory for directory in (path, *path.parents) if directory.is_dir())
 048 |     result = git(directory, "rev-parse", "--show-toplevel")
 049 |     if result.returncode == 0:
-050 |         return Path(result.stdout.rstrip("\n")).resolve()
-051 |     if git(directory, "rev-parse", "--is-inside-git-dir").stdout.strip() == "true":
-052 |         raise OSError("Git administration directory")
-053 |     if any((parent / ".git").exists() for parent in (directory, *directory.parents)):
-054 |         raise OSError("cannot verify repository")
-055 |     return None
-056 |
-057 | def enclosing_checkouts(path):
-058 |     roots = []
-059 |     while (root := checkout(path)) is not None:
-060 |         if root in roots:
-061 |             raise OSError("cannot verify enclosing repository")
-062 |         roots.append(root)
-063 |         if root == root.parent:
-064 |             break
-065 |         path = root.parent
-066 |     return roots
-067 |
-068 | def ignored(root, path):
-069 |     return git(root, "check-ignore", "-q", "--", str(path)).returncode == 0
-070 |
-071 | def untracked_and_ignored(root, path):
-072 |     index = git(root, "--literal-pathspecs", "ls-files", "--error-unmatch", "--", str(path))
-073 |     if index.returncode != 1 or not ignored(root, path):
-074 |         return False
-075 |     # An indexed spelling can differ from the directory entry, or be absent on disk.
-076 |     entries = git(root, "ls-files", "--cached", "-z")
-077 |     key = folded(path.relative_to(root).as_posix())
-078 |     return entries.returncode == 0 and all(key != folded(name) for name in entries.stdout.split("\0"))
-079 |
-080 | def folded(name):
-081 |     return unicodedata.normalize("NFD", name).casefold()
-082 |
-083 | def exact_path(candidate):
-084 |     expanded = candidate.expanduser()
-085 |     if ".." in expanded.parts:
-086 |         raise OSError("parent traversal")
-087 |     path = expanded.absolute()
-088 |     for entry in (*reversed(path.parents), path):
-089 |         if entry == entry.parent:
-090 |             continue
-091 |         try:
-092 |             mode = entry.lstat().st_mode
-093 |         except FileNotFoundError:
-094 |             break
-095 |         if stat.S_ISLNK(mode) or entry.name not in os.listdir(entry.parent):
-096 |             raise OSError("filesystem alias")
-097 |     return path.resolve()
-098 |
-099 | def verify_prior(path, digest):
-100 |     try:
-101 |         info = path.lstat()
-102 |     except FileNotFoundError:
-103 |         if digest is None:
-104 |             return
-105 |         raise
-106 |     if digest is None or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
-107 |         raise OSError("destination collision or alias")
-108 |     if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
-109 |         raise OSError("plan changed since it was read")
-110 |
-111 | def write(path, payload, digest):
-112 |     verify_prior(path, digest)
-113 |     temporary = None
-114 |     try:
-115 |         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-116 |         with NamedTemporaryFile(dir=path.parent, delete=False) as file:
-117 |             temporary = Path(file.name)
-118 |             file.write(payload)
-119 |         if digest is None:
-120 |             path.hardlink_to(temporary)
-121 |         else:
-122 |             verify_prior(path, digest)
-123 |             temporary.replace(path)
-124 |     finally:
-125 |         if temporary is not None:
-126 |             temporary.unlink(missing_ok=True)
-127 |
-128 | def main():
-129 |     slug = sys.argv[1] if len(sys.argv) > 1 else ""
-130 |     digest = sys.argv[3] if len(sys.argv) > 3 else None
-131 |     if (not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", slug) or len(sys.argv) > 4
-132 |             or (digest is not None and not re.fullmatch(r"[a-f0-9]{64}", digest))):
-133 |         print("in-session only")
-134 |         return
-135 |     location = Path.cwd().resolve()
-136 |     try:
-137 |         root = checkout(location)
-138 |     except OSError:
-139 |         root = None
-140 |     payload = sys.stdin.buffer.read()
-141 |     name = slug + ".md"
-142 |     candidates = []
-143 |     if len(sys.argv) > 2:
-144 |         candidates.append((Path(sys.argv[2]), "explicit"))
-145 |     if root is not None:
-146 |         candidates.append((root / "work" / "plans" / name, "tracker"))
-147 |     workspace = root or location
-148 |     key = hashlib.sha256(os.fsencode(workspace)).hexdigest()[:12]
-149 |     label = re.sub(r"[^a-z0-9-]+", "-", workspace.name.lower()).strip("-")[:60] or "workspace"
-150 |     try:
-151 |         home = Path.home().resolve()
-152 |         candidates.append((home / ".agents" / "plans" / f"{label}-{key}" / name, "private"))
-153 |     except (OSError, RuntimeError):
-154 |         pass
-155 |     for candidate, kind in candidates:
-156 |         try:
-157 |             path = exact_path(candidate)
-158 |             repos = enclosing_checkouts(path.parent)
-159 |             if kind == "private" and (repos or not path.is_relative_to(home)):
-160 |                 continue
-161 |             if kind == "tracker" and (
-162 |                 not repos or repos[0] != root or path.parent != root / "work" / "plans"
-163 |                 or not ignored(root, str(path.parent) + "/")
-164 |             ):
-165 |                 continue
-166 |             if any(not untracked_and_ignored(repo, path) for repo in repos):
+050 |         if not result.stdout.endswith(b"\n") or len(result.stdout) == 1:
+051 |             raise OSError("cannot read checkout path")
+052 |         return Path(os.fsdecode(result.stdout[:-1])).resolve(strict=True)
+053 |     if git(directory, "rev-parse", "--is-inside-git-dir").stdout == b"true\n":
+054 |         raise OSError("Git administration directory")
+055 |     if any((parent / ".git").exists() for parent in (directory, *directory.parents)):
+056 |         raise OSError("cannot verify repository")
+057 |     return None
+058 |
+059 | def enclosing_checkouts(path):
+060 |     roots = []
+061 |     while (root := checkout(path)) is not None:
+062 |         if root in roots:
+063 |             raise OSError("cannot verify enclosing repository")
+064 |         roots.append(root)
+065 |         if root == root.parent:
+066 |             break
+067 |         path = root.parent
+068 |     return roots
+069 |
+070 | def ignored(root, path):
+071 |     return git(root, "check-ignore", "-q", "--", str(path)).returncode == 0
+072 |
+073 | def untracked_and_ignored(root, path):
+074 |     index = git(root, "--literal-pathspecs", "ls-files", "-z", "--error-unmatch", "--", str(path))
+075 |     if index.returncode != 1 or not ignored(root, path):
+076 |         return False
+077 |     # An indexed spelling can differ from the directory entry, or be absent on disk.
+078 |     entries = git(root, "ls-files", "--cached", "-z")
+079 |     key = folded(os.fsencode(path.relative_to(root).as_posix()))
+080 |     return entries.returncode == 0 and all(key != folded(name) for name in entries.stdout.split(b"\0"))
+081 |
+082 | def folded(name):
+083 |     return os.fsencode(unicodedata.normalize("NFD", os.fsdecode(name)).casefold())
+084 |
+085 | def exact_path(candidate):
+086 |     expanded = candidate.expanduser()
+087 |     if ".." in expanded.parts:
+088 |         raise OSError("parent traversal")
+089 |     path = expanded.absolute()
+090 |     for entry in (*reversed(path.parents), path):
+091 |         if entry == entry.parent:
+092 |             continue
+093 |         try:
+094 |             mode = entry.lstat().st_mode
+095 |         except FileNotFoundError:
+096 |             break
+097 |         if stat.S_ISLNK(mode) or os.fsencode(entry.name) not in os.listdir(os.fsencode(entry.parent)):
+098 |             raise OSError("filesystem alias")
+099 |     return path.resolve()
+100 |
+101 | def verify_prior(path, digest):
+102 |     try:
+103 |         info = path.lstat()
+104 |     except FileNotFoundError:
+105 |         if digest is None:
+106 |             return
+107 |         raise
+108 |     if digest is None or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+109 |         raise OSError("destination collision or alias")
+110 |     if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+111 |         raise OSError("plan changed since it was read")
+112 |
+113 | def write(path, payload, digest):
+114 |     verify_prior(path, digest)
+115 |     temporary = None
+116 |     try:
+117 |         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+118 |         with NamedTemporaryFile(dir=path.parent, delete=False) as file:
+119 |             temporary = Path(file.name)
+120 |             file.write(payload)
+121 |         if digest is None:
+122 |             path.hardlink_to(temporary)
+123 |         else:
+124 |             verify_prior(path, digest)
+125 |             temporary.replace(path)
+126 |     finally:
+127 |         if temporary is not None:
+128 |             temporary.unlink(missing_ok=True)
+129 |
+130 | def main():
+131 |     slug = sys.argv[1] if len(sys.argv) > 1 else ""
+132 |     digest = sys.argv[3] if len(sys.argv) > 3 else None
+133 |     if (not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", slug) or len(sys.argv) > 4
+134 |             or (digest is not None and not re.fullmatch(r"[a-f0-9]{64}", digest))):
+135 |         print("in-session only")
+136 |         return
+137 |     location = Path.cwd().resolve()
+138 |     try:
+139 |         root = checkout(location)
+140 |     except OSError:
+141 |         root = None
+142 |     payload = sys.stdin.buffer.read()
+143 |     name = slug + ".md"
+144 |     candidates = []
+145 |     if len(sys.argv) > 2:
+146 |         candidates.append((Path(sys.argv[2]), "explicit"))
+147 |     if root is not None:
+148 |         candidates.append((root / "work" / "plans" / name, "tracker"))
+149 |     workspace = root or location
+150 |     key = hashlib.sha256(os.fsencode(workspace)).hexdigest()[:12]
+151 |     label = re.sub(r"[^a-z0-9-]+", "-", workspace.name.lower()).strip("-")[:60] or "workspace"
+152 |     try:
+153 |         home = Path.home().resolve()
+154 |         candidates.append((home / ".agents" / "plans" / f"{label}-{key}" / name, "private"))
+155 |     except (OSError, RuntimeError):
+156 |         pass
+157 |     for candidate, kind in candidates:
+158 |         try:
+159 |             path = exact_path(candidate)
+160 |             repos = enclosing_checkouts(path.parent)
+161 |             if kind == "private" and (repos or not path.is_relative_to(home)):
+162 |                 continue
+163 |             if kind == "tracker" and (
+164 |                 not repos or repos[0] != root or path.parent != root / "work" / "plans"
+165 |                 or not ignored(root, str(path.parent) + "/")
+166 |             ):
 167 |                 continue
-168 |             write(path, payload, digest if kind == "explicit" else None)
-169 |         except (OSError, RuntimeError, ValueError):
-170 |             continue
-171 |         print(path)
-172 |         return
-173 |     print("in-session only")
-174 |
-175 | main()
-176 | ```
+168 |             if any(not untracked_and_ignored(repo, path) for repo in repos):
+169 |                 continue
+170 |             write(path, payload, digest if kind == "explicit" else None)
+171 |         except (OSError, RuntimeError, ValueError):
+172 |             continue
+173 |         sys.stdout.buffer.write(os.fsencode(path) + b"\n")
+174 |         return
+175 |     print("in-session only")
+176 |
+177 | main()
+178 | ```
 
 ## template/agents/components/advisor-domain-design.md / Opening
 001 | # Domain checklist: design and UX
@@ -840,15 +842,18 @@
 
 ## template/agents/skills/advisor-partner/references/hardcore.md / Method Confirm
 001 | After the user accepts the shared understanding, present each method choice in the decision format, with its alternatives explained before the choice and with the settle-check results where applicable.
-002 | Include the option to use the current way for any build decision.
-003 | If more than two build candidates remain, compare them and agree a provisional shortlist of at most two before the final single-choice question.
-004 | The user must explicitly pick each method or supply their own design.
-005 | The advisor may recommend an option.
-006 | Silence, a recommendation, a delegation to the advisor, and acceptance of the understanding are insufficient.
-007 | Wait for the user's explicit pick at Method Confirm.
-008 | Record the pick and answer ID before setting the plan to confirmed, writing a brief or starting work.
-009 | If the pick changes the confirmed understanding, kill criterion, fallback or implementation defaults, obtain acceptance of the affected Confirm content before delivery.
-010 | If the user supplies a new design or changes a method later, rerun affected comparative checks, reopen affected understanding decisions and obtain the new explicit pick.
+002 | Give each offered method a concrete explanation.
+003 | Include the option to use the current way for any build decision.
+004 | If more than two build candidates remain, compare them and agree a provisional shortlist of at most two before the final single-choice question.
+005 | The user must explicitly pick each method or supply their own design.
+006 | Validate a pick against the offered options or the user's stated design.
+007 | The advisor may recommend an option.
+008 | Silence, a recommendation, a delegation to the advisor, and acceptance of the understanding are insufficient.
+009 | Wait for the user's explicit pick at Method Confirm.
+010 | Record the pick and answer ID before setting the plan to confirmed, writing a brief or starting work.
+011 | Use the recorded method for delivery.
+012 | If the pick changes the confirmed understanding, kill criterion, fallback or implementation defaults, obtain acceptance of the affected Confirm content before delivery.
+013 | If the user supplies a new design or changes a method later, rerun affected comparative checks, reopen affected understanding decisions and obtain the new explicit pick.
 
 ## template/agents/skills/advisor-partner/references/extreme.md / Opening
 001 | # Extreme intensity
@@ -887,55 +892,56 @@
 005 | Ask at least one question in every family unless the user already answered that family in their own words.
 006 | Cite the earlier answer by question ID or message in the plan when you reuse it.
 007 | Research informs the question and never satisfies a family on its own.
-008 | Keep a coverage row for each family until it has a user answer.
-009 | The two open outcome questions still apply.
-010 | 1.
-011 | **Framing.** Purpose: name the problem, who has it and what the work is for, before any solution.
-012 | - What happens today, and why is that not good enough?
-013 | - Who is affected, and who decides whether it worked?
-014 | - What would you do if this work were never started?
-015 | 2.
-016 | **Appetite and non-goals.** Purpose: fix how much effort and time the result is worth, and what stays out.
-017 | - How much time or money is this worth, at most?
-018 | - What is explicitly not part of it, even if it would be nice?
-019 | - Which part may be cut first if the budget runs short?
-020 | 3.
-021 | **Quality scenarios and red lines.** Purpose: turn "good" into concrete situations and limits that must never be crossed.
-022 | - In which situation must the result hold up, and what does "holds up" look like there?
-023 | - What must never happen, whatever else is gained?
-024 | - Which quality (speed, safety, cost, simplicity) wins when two conflict?
-025 | 4.
-026 | **Core flows.** Purpose: follow the main journeys and their failure paths from start to end.
-027 | - What are the two or three most important things someone does with it, step by step?
-028 | - What happens when a step fails or an input is wrong?
-029 | - What is the smallest version that still serves the main flow?
-030 | 5.
-031 | **Options and trade-offs.** Purpose: research the real alternatives, including the existing way or do-nothing baseline, then ask the user about provisional preferences for the later Method Confirm.
-032 | - Which of these researched alternatives should we compare further, given what each gives up?
-033 | (provisional decision question, with a recommendation) - Should an existing solution that covers most of it be accepted, or must the result fit exactly?
-034 | (clarifying) - Is the cheapest option to change later worth a higher cost now?
-035 | (decision question)
-036 | 6.
-037 | **Devil's advocate and rabbit holes.** Purpose: attack the leading option yourself and find the parts likely to swallow time, then ask the user what the findings change.
-038 | - Research found these ways the plan could fail: which should it guard against first?
-039 | (decision question, the failure modes as options) - Which failure would you not forgive, whatever else is gained?
-040 | (clarifying) - If the least understood part overran, would you cut it, extend the budget or stop?
-041 | (decision question)
-042 | 7.
-043 | **Cross-cutting concerns and operations.** Purpose: cover what every part touches and what happens after delivery.
-044 | - Who looks after it afterwards, and what does that cost each month?
-045 | - What must be protected or recorded (safety, privacy, audit, compliance)?
-046 | - How will you notice that it has stopped working?
-047 | 8.
-048 | **Consequences and reversibility.** Purpose: work out what the choices commit the project to and how to undo them, then ask the user whether to accept the commitments.
-049 | - Research shows this choice commits you for 6 to 12 months and is one-way: accept it, or take the reversible option?
-050 | (decision question) - Does anything change that these findings do not name: people, other work, dependencies?
-051 | (clarifying)
-052 | 9.
-053 | **Proof of done.** Purpose: agree on the evidence that ends the work.
-054 | - What can be checked, and by whom, to say it is done?
-055 | - What result would count as a failure even if everything was delivered?
-056 | - What will you look at after a month to judge whether it was worth it?
+008 | Keep each family's coverage row open until it records a user answer and its source.
+009 | Treat blank questions and answers as missing.
+010 | The two open outcome questions still apply.
+011 | 1.
+012 | **Framing.** Purpose: name the problem, who has it and what the work is for, before any solution.
+013 | - What happens today, and why is that not good enough?
+014 | - Who is affected, and who decides whether it worked?
+015 | - What would you do if this work were never started?
+016 | 2.
+017 | **Appetite and non-goals.** Purpose: fix how much effort and time the result is worth, and what stays out.
+018 | - How much time or money is this worth, at most?
+019 | - What is explicitly not part of it, even if it would be nice?
+020 | - Which part may be cut first if the budget runs short?
+021 | 3.
+022 | **Quality scenarios and red lines.** Purpose: turn "good" into concrete situations and limits that must never be crossed.
+023 | - In which situation must the result hold up, and what does "holds up" look like there?
+024 | - What must never happen, whatever else is gained?
+025 | - Which quality (speed, safety, cost, simplicity) wins when two conflict?
+026 | 4.
+027 | **Core flows.** Purpose: follow the main journeys and their failure paths from start to end.
+028 | - What are the two or three most important things someone does with it, step by step?
+029 | - What happens when a step fails or an input is wrong?
+030 | - What is the smallest version that still serves the main flow?
+031 | 5.
+032 | **Options and trade-offs.** Purpose: research the real alternatives, including the existing way or do-nothing baseline, then ask the user about provisional preferences for the later Method Confirm.
+033 | - Which of these researched alternatives should we compare further, given what each gives up?
+034 | (provisional decision question, with a recommendation) - Should an existing solution that covers most of it be accepted, or must the result fit exactly?
+035 | (clarifying) - Is the cheapest option to change later worth a higher cost now?
+036 | (decision question)
+037 | 6.
+038 | **Devil's advocate and rabbit holes.** Purpose: attack the leading option yourself and find the parts likely to swallow time, then ask the user what the findings change.
+039 | - Research found these ways the plan could fail: which should it guard against first?
+040 | (decision question, the failure modes as options) - Which failure would you not forgive, whatever else is gained?
+041 | (clarifying) - If the least understood part overran, would you cut it, extend the budget or stop?
+042 | (decision question)
+043 | 7.
+044 | **Cross-cutting concerns and operations.** Purpose: cover what every part touches and what happens after delivery.
+045 | - Who looks after it afterwards, and what does that cost each month?
+046 | - What must be protected or recorded (safety, privacy, audit, compliance)?
+047 | - How will you notice that it has stopped working?
+048 | 8.
+049 | **Consequences and reversibility.** Purpose: work out what the choices commit the project to and how to undo them, then ask the user whether to accept the commitments.
+050 | - Research shows this choice commits you for 6 to 12 months and is one-way: accept it, or take the reversible option?
+051 | (decision question) - Does anything change that these findings do not name: people, other work, dependencies?
+052 | (clarifying)
+053 | 9.
+054 | **Proof of done.** Purpose: agree on the evidence that ends the work.
+055 | - What can be checked, and by whom, to say it is done?
+056 | - What result would count as a failure even if everything was delivered?
+057 | - What will you look at after a month to judge whether it was worth it?
 
 ## template/agents/skills/advisor-partner/references/delivery.md / Opening
 001 | # Cases and delivery preparation
@@ -1147,7 +1153,8 @@
 004 | - For Brief or Implement, offer one Implementation block for acceptance with the statement.
 005 | Give the deliverable, who does it, checks and required review, quality and deadline.
 006 | Default to solid quality and no deadline when unspecified.
-007 | Read the [quality-level decision table](references/components/quality-levels.md) and [delivery guidance](references/delivery.md) on the normal Brief and Implement paths only.
+007 | At `normal` and `long`, Brief and Implement each read the [quality-level decision table](references/components/quality-levels.md) and [delivery guidance](references/delivery.md) before Confirm.
+008 | Advise and Explain skip these delivery reads.
 
 ## template/agents/skills/advisor-associate/SKILL.md / Delivery
 001 | Brief writes a self-contained handoff for the agreed recipient.

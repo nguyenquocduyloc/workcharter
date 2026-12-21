@@ -1,4 +1,5 @@
 """Standalone advisor contracts and the executable CB-09 storage procedure."""
+import errno
 import hashlib
 import json
 import os
@@ -112,8 +113,9 @@ def plan_program(source=None):
 
 
 def save_plan(repo, home, *args, program=None, payload=PAYLOAD):
-    return run(sys.executable, "-B", "-c", program or plan_program(), SLUG, *map(str, args),
-               cwd=repo, env={**os.environ, "HOME": str(home)}, input=payload).decode().rstrip("\n")
+    output = run(sys.executable, "-B", "-c", program or plan_program(), SLUG, *map(str, args),
+                 cwd=repo, env={**os.environ, "HOME": str(home)}, input=payload)
+    return os.fsdecode(output.removesuffix(b"\n"))
 
 
 def assert_private_fallback(repo, home, program=None):
@@ -201,6 +203,58 @@ def test_cb09_index_spelling_is_checked_even_if_only_alias_exists(plan_repo, tmp
     home = tmp_path / "home"
     saved = Path(save_plan(plan_repo, home, alias))
     assert saved != alias and not alias.exists()
+
+
+@pytest.mark.parametrize("name", [
+    pytest.param(b"Tra\rcked.md", id="cr"),
+    pytest.param(b"Tra\r\ncked.md", id="crlf"),
+    pytest.param(b"Tra\ncked.md", id="lf"),
+    pytest.param(b"\rTracked.md", id="after-nul"),
+    pytest.param(b"Tra\xffcked.md", id="non-utf8"),
+])
+def test_cb09_raw_index_paths_protect_missing_tracked_files(plan_repo, tmp_path, name):
+    # A trailing LF is legal in a checkout root too. Git appends one more LF.
+    repo = tmp_path / "checkout\n" if name == b"Tra\ncked.md" else plan_repo
+    tracked = repo / os.fsdecode(name)
+    try:
+        repo.mkdir(exist_ok=True)
+        tracked.write_bytes(b"tracked sample")
+    except OSError as error:
+        if error.errno in (errno.EILSEQ, errno.EINVAL, errno.ENOTSUP):
+            pytest.skip(f"filesystem forbids the required name: {name!r} ({error.strerror})")
+        raise
+    if repo != plan_repo:
+        run("git", "init", "-q", cwd=repo)
+    assert name in os.listdir(os.fsencode(repo))
+    (repo / ".gitignore").write_text("*.md\n", encoding="utf-8")
+    # The entry beginning with CR must survive immediately after a NUL.
+    neighbor = "\x01neighbor.md"
+    (repo / neighbor).touch()
+    run("git", "config", "core.ignorecase", "true", cwd=repo)
+    run("git", "add", "-f", "--", ".gitignore", neighbor, str(tracked), cwd=repo)
+    run("git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+        "commit", "-qm", "Track the sample", cwd=repo)
+    index = run("git", "ls-files", "--cached", "-z", cwd=repo)
+    assert b"\0" + name + b"\0" in index
+    if name.startswith(b"\r"):
+        assert os.fsencode(neighbor) + b"\0" + name + b"\0" in index
+
+    tracked.unlink()
+    original_status = run("git", "status", "--porcelain", "-z", cwd=repo)
+    alias = tracked.with_name(os.fsdecode(name.lower()))
+    run("git", "check-ignore", "-q", "--", str(alias), cwd=repo)
+    home = tmp_path / "home"
+    saved = Path(save_plan(repo, home, alias))
+    assert saved.is_relative_to(home)
+    assert saved.read_bytes() == PAYLOAD
+    assert not alias.exists() and not tracked.exists()
+    assert run("git", "status", "--porcelain", "-z", cwd=repo) == original_status
+
+    # Allow an unrelated ignored destination even with these index names present.
+    safe = repo / os.fsdecode(b"plan-" + name)
+    assert save_plan(repo, home, safe) == str(safe)
+    assert safe.read_bytes() == PAYLOAD
+    assert run("git", "status", "--porcelain", "-z", cwd=repo) == original_status
 
 
 @pytest.mark.parametrize("kind", ["tracker", "private"])
@@ -347,14 +401,27 @@ def test_partner_standalone_split_boundary(cases, must_split, mutated_limit):
     assert requires_split(text.replace(rule, rule.replace("30", str(mutated_limit)))) is not must_split
 
 
-def test_associate_standalone_routing_model_floor_and_delivery_reads():
+def test_associate_standalone_routing_and_model_floor():
     skill = read(advisor(ASSOCIATE) / "SKILL.md")
     capability = advisor(ASSOCIATE) / "references/components/advisor-model-capability.md"
     assert "**medium-high**: strong models that plan multi-step work and judge other agents' output reliably." in read(capability)
     assert "Otherwise use the [local capability definitions](references/components/advisor-model-capability.md)." in skill
     assert "Escalate when the work cannot fit one bounded, independently verifiable outcome" in skill
     assert "requires coordinating several contributors or dependent delivery stages" in skill
-    assert "[quality-level decision table](references/components/quality-levels.md) and [delivery guidance](references/delivery.md) on the normal Brief and Implement paths only." in skill
+
+
+@pytest.mark.parametrize("intensity", ["normal", "long"])
+@pytest.mark.parametrize("mode", ["Brief", "Implement"])
+def test_associate_routes_both_delivery_reads(intensity, mode):
+    skill = read(advisor(ASSOCIATE) / "SKILL.md")
+    route = re.search(r"At (?P<intensities>[^,.]+), (?P<modes>[^,.]+) each read (?P<links>.+?) before Confirm\.", skill)
+    assert route, "missing delivery read route"
+    assert f"`{intensity}`" in route["intensities"].split(" and ")
+    assert mode in route["modes"].split(" and ")
+    assert re.findall(r"\]\(([^)]+)\)", route["links"]) == [
+        "references/components/quality-levels.md", "references/delivery.md",
+    ]
+    assert "Advise and Explain skip these delivery reads." in skill
 
 
 # Canonical, closed clause fixtures cover the complete changed skill rules,

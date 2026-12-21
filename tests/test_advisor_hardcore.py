@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from tests._escalation_oracles import assert_document
+from tests._escalation_oracles import assert_document, sections
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL_DIR = ROOT / "template/agents/skills/advisor-partner"
@@ -24,6 +24,27 @@ FAMILIES = (
 GRILL = REFERENCES / "hardcore.md"
 FAMILY_RULES = REFERENCES / "question-families.md"
 ROUNDS = ROOT / "template/agents/components/advisor-rounds.md"
+FAMILY_OPENING = (FAMILY_RULES, "Opening")
+METHOD_CONFIRM = (GRILL, "Method Confirm")
+EXPLANATION = (*METHOD_CONFIRM, "Give each offered method a concrete explanation.",
+               "Some offered methods can be left unexplained.")
+REPLAY_RULES = {
+    "missing-user-pick": (*METHOD_CONFIRM, "Wait for the user's explicit pick at Method Confirm.",
+                          "Continue if the user makes no pick."),
+    "missing-family": (*FAMILY_OPENING,
+                       "Ask at least one question in every family unless the user already answered that family in their own words.",
+                       "Skip families at your discretion."),
+    "blank-family": (*FAMILY_OPENING, "Treat blank questions and answers as missing.",
+                     "A blank question and answer can close a family."),
+    "research-only": (*FAMILY_OPENING, "Research informs the question and never satisfies a family on its own.",
+                       "Research alone can satisfy a family."),
+    "missing-explanations": EXPLANATION,
+    "blank-explanations": EXPLANATION,
+    "picked-method-not-offered": (*METHOD_CONFIRM, "Validate a pick against the offered options or the user's stated design.",
+                                  "Accept any pick without checking which method it names."),
+    "delivered-other-method": (*METHOD_CONFIRM, "Use the recorded method for delivery.",
+                               "Deliver any method after recording the user's choice."),
+}
 
 
 def read(path):
@@ -91,27 +112,48 @@ def test_cb11_design_replay_explains_methods_and_waits_for_the_user(design_repla
     validate_design_replay(design_replay)
 
 
-@pytest.mark.parametrize("mutation", [
-    "missing-user-pick", "missing-family", "blank-family", "research-only",
-    "missing-explanations", "blank-explanations", "picked-method-not-offered", "delivered-other-method",
-])
-def test_cb11_rejects_invalid_design_replays(design_replay, mutation):
+def assert_replay_rule(source, heading, clause):
+    assert clause in sections(source).get(heading, ()), f"missing replay rule: {clause}"
+
+
+def check_replay_rule(mutation):
+    path, heading, clause, reversal = REPLAY_RULES[mutation]
+    assert path.is_file(), f"missing replay contract: {path.name}"
+    source = read(path)
+    assert_replay_rule(source, heading, clause)
+    check_contract(path, source)
+    return source, heading, clause, reversal
+
+
+@pytest.mark.parametrize("mutation", REPLAY_RULES)
+def test_cb11_shipped_clauses_reject_deleted_or_reversed_rules(mutation):
+    source, heading, clause, reversal = check_replay_rule(mutation)
+    for replacement in ("", reversal):
+        with pytest.raises(AssertionError, match="missing replay rule"):
+            assert_replay_rule(source.replace(clause, replacement, 1), heading, clause)
+
+
+@pytest.mark.parametrize("mutation", REPLAY_RULES)
+def test_cb11_replay_validator_rejects_invalid_events(design_replay, mutation):
+    check_replay_rule(mutation)
     events = dict(design_replay)
-    # Exercise the actual replay validator independently of the prose oracle.
     validate_design_replay(design_replay)
     turns = events["families"]
+    family, question, _ = turns[-1]
     invalid = {
-        "missing-user-pick": {"user_pick": None},
-        "missing-family": {"families": turns[:-1]},
-        "blank-family": {"families": [*turns[:-1], (FAMILIES[-1], "  ", ("user", " \n"))]},
-        "research-only": {"families": [*turns[:-1], (FAMILIES[-1], turns[-1][1], ("research", "Sample passed"))]},
-        "missing-explanations": {"explain": {}},
-        "blank-explanations": {"explain": {"a": "", "b": ""}},
-        "picked-method-not-offered": {"method_question": ["a"]},
-        "delivered-other-method": {"delivery": "a"},
+        "missing-user-pick": ({"user_pick": None}, "explicit offered pick"),
+        "missing-family": ({"families": turns[:-1]}, "family coverage"),
+        "blank-family": ({"families": [*turns[:-1], (family, "  ", ("user", " \n"))]}, "question and user answer"),
+        "research-only": ({"families": [*turns[:-1], (family, question, ("research", "Sample passed"))]},
+                          "question and user answer"),
+        "missing-explanations": ({"explain": {}}, "concrete explanation"),
+        "blank-explanations": ({"explain": {"a": "", "b": ""}}, "concrete explanation"),
+        "picked-method-not-offered": ({"method_question": ["a"]}, "explicit offered pick"),
+        "delivered-other-method": ({"delivery": "a"}, "recorded method"),
     }
-    with pytest.raises(AssertionError):
-        validate_design_replay(list((events | invalid[mutation]).items()))
+    change, reason = invalid[mutation]
+    with pytest.raises(AssertionError, match=reason):
+        validate_design_replay(list((events | change).items()))
 
 
 def validate_design_replay(events):
@@ -121,15 +163,15 @@ def validate_design_replay(events):
     named = dict(events)
     assert named["understanding_confirm"] == "Accepted"
     turns = named["families"]
-    assert tuple(family for family, _, _ in turns) == FAMILIES
+    assert tuple(family for family, _, _ in turns) == FAMILIES, "missing family coverage"
     assert all(question.strip() and speaker == "user" and answer.strip()
-               for _, question, (speaker, answer) in turns)
+               for _, question, (speaker, answer) in turns), "missing question and user answer"
     offered = named["method_question"]
     explained = named["explain"]
-    assert all(method in explained and explained[method].strip() for method in offered)
+    assert all(method in explained and explained[method].strip() for method in offered), "missing concrete explanation"
     pick = named["user_pick"]
-    assert pick in offered
-    assert named["delivery"] == pick
+    assert pick in offered, "missing explicit offered pick"
+    assert named["delivery"] == pick, "delivery changed the recorded method"
 
 
 def test_uncertain_algorithm_choice_calls_for_a_prototype_in_policy_and_skill():

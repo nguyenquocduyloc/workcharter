@@ -22,15 +22,17 @@ import unicodedata
 def git(directory, *args):
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     return subprocess.run(
-        ["git", "-C", str(directory), *args], env=env, capture_output=True, text=True
+        ["git", "-C", str(directory), *args], env=env, capture_output=True
     )
 
 def checkout(path):
     directory = next(directory for directory in (path, *path.parents) if directory.is_dir())
     result = git(directory, "rev-parse", "--show-toplevel")
     if result.returncode == 0:
-        return Path(result.stdout.rstrip("\n")).resolve()
-    if git(directory, "rev-parse", "--is-inside-git-dir").stdout.strip() == "true":
+        if not result.stdout.endswith(b"\n") or len(result.stdout) == 1:
+            raise OSError("cannot read checkout path")
+        return Path(os.fsdecode(result.stdout[:-1])).resolve(strict=True)
+    if git(directory, "rev-parse", "--is-inside-git-dir").stdout == b"true\n":
         raise OSError("Git administration directory")
     if any((parent / ".git").exists() for parent in (directory, *directory.parents)):
         raise OSError("cannot verify repository")
@@ -51,16 +53,16 @@ def ignored(root, path):
     return git(root, "check-ignore", "-q", "--", str(path)).returncode == 0
 
 def untracked_and_ignored(root, path):
-    index = git(root, "--literal-pathspecs", "ls-files", "--error-unmatch", "--", str(path))
+    index = git(root, "--literal-pathspecs", "ls-files", "-z", "--error-unmatch", "--", str(path))
     if index.returncode != 1 or not ignored(root, path):
         return False
     # An indexed spelling can differ from the directory entry, or be absent on disk.
     entries = git(root, "ls-files", "--cached", "-z")
-    key = folded(path.relative_to(root).as_posix())
-    return entries.returncode == 0 and all(key != folded(name) for name in entries.stdout.split("\0"))
+    key = folded(os.fsencode(path.relative_to(root).as_posix()))
+    return entries.returncode == 0 and all(key != folded(name) for name in entries.stdout.split(b"\0"))
 
 def folded(name):
-    return unicodedata.normalize("NFD", name).casefold()
+    return os.fsencode(unicodedata.normalize("NFD", os.fsdecode(name)).casefold())
 
 def exact_path(candidate):
     expanded = candidate.expanduser()
@@ -74,7 +76,7 @@ def exact_path(candidate):
             mode = entry.lstat().st_mode
         except FileNotFoundError:
             break
-        if stat.S_ISLNK(mode) or entry.name not in os.listdir(entry.parent):
+        if stat.S_ISLNK(mode) or os.fsencode(entry.name) not in os.listdir(os.fsencode(entry.parent)):
             raise OSError("filesystem alias")
     return path.resolve()
 
@@ -150,7 +152,7 @@ def main():
             write(path, payload, digest if kind == "explicit" else None)
         except (OSError, RuntimeError, ValueError):
             continue
-        print(path)
+        sys.stdout.buffer.write(os.fsencode(path) + b"\n")
         return
     print("in-session only")
 
