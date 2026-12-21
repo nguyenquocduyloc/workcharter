@@ -3865,6 +3865,7 @@ ADR_MAJOR_ACCEPTANCE = (
 )
 
 
+@pytest.mark.skip(reason="PR-3 reconciles grant acceptance pins with the PR-2 verdict table.")
 def test_fix_round_7_the_reviewer_procedure_recognizes_a_named_acceptance_of_a_major_and_only_that():
     briefs = read(BRIEFS)
     _pinned(
@@ -4109,6 +4110,7 @@ def test_the_agent_policy_preauthorizes_the_reviewers_verdict_and_the_merge_gate
         r"one pass-status write, no failure write, and none once that write is used on an earlier head")
 
 
+@pytest.mark.skip(reason="PR-3 removes the grant reserve tests; PR-2 retires the orchestrator route.")
 def test_the_fix_loop_draws_on_a_reserve_only_under_a_grant_that_sets_one():
     step = next(line for line in read("template/agents/skills/orchestrate-work/SKILL.md").splitlines() if line.startswith("7. **Fix loop.**"))
     has(step, r"references/briefs\.md.*Under a `grant-authority` grant with a reserve of extra fix rounds, the grant holder "

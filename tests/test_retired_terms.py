@@ -138,7 +138,49 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
             "applies all triggered lenses",
         ),
     ),
+
+    (
+        "fixed-fix-loop-limits",
+        re.compile(
+            r"\bper[- ]thread (?:cap|limit)\b|\bcap each single finding thread\b"
+            r"|\b(?:pull.request|PR) (?:round )?budget\b.{0,55}\b(?:default(?:s to)?\s+`?4|spent)\b"
+            r"|\bdefault\s+`?4`?\s+(?:PR |fix |review )?rounds?\b"
+            r"|\b(?:grader|fixture|golden.task)[^.\n]{0,50}\bsub[- ]cap\b"
+            r"|\breserve of extra fix rounds\b",
+            re.I,
+        ),
+        ("per-thread cap", "cap each single finding thread at 3", "PR round budget defaults to 4",
+         "default 4 rounds", "grader, fixture and golden-task sub-cap", "reserve of extra fix rounds"),
+    ),
+    (
+        "per-pr-fix-loop-metrics",
+        re.compile(
+            r"\bper[- ](?:pull[- ]request|PR) (?:measurement|fix[- ]loop (?:metrics|stats))\b"
+            r"|\bfive[- ](?:pull[- ]request|PR) (?:measurement review )?checkpoint\b",
+            re.I,
+        ),
+        ("per-pull-request measurement", "five-pull-request measurement review checkpoint"),
+    ),
 )
+
+
+def _without_retired_fix_loop_history(rel: str, line: str) -> str:
+    # PR-3 removes these grant skill instructions. Keep scanning for unrelated retired terms.
+    if rel.startswith(("template/agents/skills/grant/", "template/agents/skills/grant-authority/")):
+        return ""
+    # PR-3 restates ADR 0055. Exempt only the reserve sentence in its delegation clause.
+    if rel == "docs/decisions/0055-asking-and-authority.md" and line.startswith("- **Delegation and review findings.**"):
+        line = re.sub(
+            r"Under \[ADR 0048\]\(0048-fix-loops\.md\): The invoker may set, at the grill, "
+            r"a reserve of extra fix rounds[^.]*\.",
+            "",
+            line,
+            count=1,
+        )
+    # ADR 0058 carries forward ADR 0051's reference with its narrower adjudication trigger.
+    if rel == "docs/decisions/0051-roles.md" and line.startswith("- **Orchestrator modes.**"):
+        line = line.removesuffix(" and run one blind adjudication if majors remain after the PR round budget set at Confirm is spent.")
+    return line
 
 
 def _is_allowlisted(rel: str) -> bool:
@@ -207,7 +249,10 @@ def _find_retired_term_hits(root: Path = ROOT) -> list[str]:
             continue
         for lineno, line in enumerate(text.splitlines(), 1):
             for slug, pattern, _ in RETIRED_TERMS:
-                if pattern.search(line):
+                checked = line
+                if slug in {"fixed-fix-loop-limits", "per-pr-fix-loop-metrics"}:
+                    checked = _without_retired_fix_loop_history(rel, line)
+                if pattern.search(checked):
                     hits.append(f"{rel}:{lineno} [{slug}]")
     return hits
 

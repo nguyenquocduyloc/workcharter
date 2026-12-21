@@ -195,7 +195,7 @@ DEPENDENCY_RULE = (
 MAJOR_AUTHORITY = "only the owner does, in their own words or through a grant that explicitly covers it"
 DISPATCH_LIMITS = "never classify findings and never split."
 ESCALATION = "when a request hits any of these restrictions or when you encounter a surprise or disputed severity."
-ADJUDICATION = "and run one blind adjudication if majors remain after the PR round budget set at Confirm is spent."
+ADJUDICATION = "and may request blind adjudication only for a genuinely disputed finding."
 
 PARALLEL = AGENTS + "protocols/parallel-work.md"
 DONE = AGENTS + "protocols/definition-of-done.md"
@@ -394,7 +394,7 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
     ),
     (
         REVIEW_WORK,
-        "- Security pass, cold reader (when triggered), and `Docs to update:` were verified against the brief and "
+        "- Security pass, tester and cold reader (when triggered), and `Docs to update:` were verified against the brief and "
         "diff, with docs and `CHANGELOG.md` on the pinned review head.",
     ),
     (
@@ -402,7 +402,7 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
         "2. **Item.** Under both policies, with an item: status `done`, `review_tier` recorded and not below the "
         "floor (a lower one means nobody reviewed it at the tier its diff needs: stop, step 7), `built_by` and "
         "`reviewed_by` differ (and when both `built_session` and `reviewed_session` are set, they differ) unless the "
-        "tier is 0, and a full item's `review.md` (required at Tier 1 and 2) has no open blocker or major finding. At "
+        "tier is 0, and a full item's `review.md` exists at Tier 1 and 2. At "
         "Tier 2 the review uses a fresh session (a new session with no memory of the build) in the reviewer role, "
         "applies the security lens (`security-review.md` for a full item), and carries mechanical evidence. With no item (a pull "
         "request nobody tracked), say so in the pull request description and skip the record checks: the acceptance "
@@ -554,7 +554,7 @@ def test_reversed_rules_fail_their_policy_checks(monkeypatch, probe, path, befor
 @pytest.mark.parametrize(("paths", "required", "mutation"), [
     pytest.param((ORCHESTRATOR, ROLES_ADR), DISPATCH_LIMITS, "never classify findings.", id="dispatch-split"),
     pytest.param((ORCHESTRATOR, ROLES_ADR), ESCALATION, "when you encounter a surprise.", id="dispatch-escalation"),
-    pytest.param((ORCHESTRATOR, ROLES_ADR), ADJUDICATION, ".", id="orchestrate-adjudication"),
+    pytest.param((ORCHESTRATOR,), ADJUDICATION, ".", id="orchestrate-adjudication"),
     pytest.param((ROLES_ADR,),
                  "never downgrades a reviewer's finding, never accepts a major "
                  f"({MAJOR_AUTHORITY}) and never clears a merge on a disputed severity.",

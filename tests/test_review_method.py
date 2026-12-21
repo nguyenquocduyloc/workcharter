@@ -280,9 +280,8 @@ def test_review_work_ordered_passes_security_focus_cold_reader_and_evidence_bar(
     raw = read(REVIEW_WORK)
     steps = _numbered_steps(raw)
     assert re.search(
-        r"\*\*Pre-step and setup:\*\*.*`cold-reader` method \(`agents/skills/case-breakdown/references/method-cold-reader\.md`, which also covers Tier 0\) "
-        r"runs once per pull request, before the first review \(reusing its recorded comparison on fixes; never repeated\).*"
-        r"sweep `agents/skills/case-breakdown/references/selection\.md` once before your passes",
+        r"\*\*Pre-step and setup:\*\*.*sweep `agents/skills/case-breakdown/references/selection\.md` once before your passes.*"
+        r"run the tester and cold-reader methods selected there and in the selection reference",
         steps["1"],
         re.I,
     )
@@ -305,7 +304,7 @@ def test_review_work_ordered_passes_security_focus_cold_reader_and_evidence_bar(
     assert re.search(
         r"Evidence bar \(`refute-or-promote`\):.*verify exact head lines.*confirm no other guard already closes it.*"
         r"concrete reproduction.*static proof when execution is unsafe.*"
-        r"unresolved credible safety or data-loss concern is never retracted or downgraded and still holds approval",
+        r"unresolved credible safety or data-loss concern is never retracted or downgraded and is routed by the quality-level decision table",
         steps["6"],
         re.I,
     )
@@ -339,9 +338,7 @@ def test_mutation_gating_cold_reader_cadence_safety_hold_and_security_single_hom
     # Finding 4 & round 2b Finding 1: cold-reader cadence across Tiers 0, 1, and 2 in one home
     cr = flat(read(REFS / "method-cold-reader.md"))
     assert re.search(
-        r"once per pull request at every tier \(never repeated on fix rounds\).*"
-        r"at Tier 0 \(no independent reviewer\) the builder or orchestrator runs it before finishing; "
-        r"at Tiers 1 and 2 it runs once before the first review and reuses its recorded comparison on fixes",
+        r"Run once per pull request, before the first review or Tier 0 finish, and reuse the comparison on fixes",
         cr,
         re.I,
     )
@@ -357,22 +354,11 @@ def test_mutation_gating_cold_reader_cadence_safety_hold_and_security_single_hom
     use_mech = flat(use_raw.split("## Mechanical checks", 1)[1])
     use_builder = flat(use_raw.split("## Builder self-check", 1)[1].split("## Reviewer verification", 1)[0])
     use_reviewer = flat(use_raw.split("## Reviewer verification", 1)[1].split("## Mechanical checks", 1)[0])
-    assert re.search(
-        r"\[cold-reader\]\(method-cold-reader\.md\) once per pull request at every tier.*"
-        r"Tier 0: builder or orchestrator before finishing; Tiers 1–2: reviewer before the first review, reusing the comparison on fixes",
-        use_mech,
-        re.I,
-    )
-    assert re.search(r"at Tier 0 fix real mismatches from `cold-reader` before finishing", use_builder, re.I)
-    assert re.search(r"At Tiers 1 and 2, verify or reuse the once-per-PR `cold-reader` comparison from Mechanical checks before passing", use_reviewer, re.I)
-
-    assert re.search(
-        r"at Tier 0, ensure `cold-reader` \(`agents/skills/case-breakdown/references/method-cold-reader\.md`\) runs once per pull request "
-        r"\(before finishing, never repeated on fix rounds\) and fix real mismatches before handing over or landing",
-        flat(read(BUILDER_BRIEF)),
-        re.I,
-    )
-    assert re.search(r"once per pull request, before the first review.*reusing its recorded comparison on fixes", flat(read(REVIEWER_BRIEF)), re.I)
+    assert "Run the comparison methods triggered by [selection](selection.md#review-methods)." in use_mech
+    assert "at Tier 0 fix real mismatches from `cold-reader` before finishing" in use_builder
+    assert "At Tiers 1 and 2, verify or reuse the triggered comparisons from Mechanical checks before passing" in use_reviewer
+    assert "run the review methods selected by `case-breakdown/references/selection.md` before finishing" in flat(read(BUILDER_BRIEF))
+    assert "with the tester and cold-reader triggers in that selection reference" in flat(read(REVIEWER_BRIEF))
 
     adr_flat = flat(read(ADR_0053))
     assert re.search(
@@ -473,12 +459,11 @@ def test_review_security_and_reviewer_brief_wire_lenses_and_evidence_bar():
         r"Check what the criteria leave out: files the brief did not mention, unintended deletions, secrets, leftover placeholders, and the `Docs to update:` line against the diff",
         r"Check that the new or changed tests fail when run against the base commit",
         r"Sweep `agents/skills/case-breakdown/references/selection\.md` once before review passes \(before reading any case table or its lens dispositions\), "
-        r"load triggered and added lenses and their methods \(applying and recording any added lens per `selection\.md`\), and run `review-work`'s three ordered passes \(including a `cold-reader` teach-back once per pull request, "
-        r"before the first review, on rule, doc, or skill text changes, reusing its recorded comparison on fixes\)",
+        r"load triggered and added lenses and their methods \(applying and recording any added lens per `selection\.md`\), and run `review-work`'s three ordered passes with the tester and cold-reader triggers in that selection reference",
         r"Run `refute-or-promote` before reporting: every blocker or major carries a concrete reproduction \(input, failing mutation, or scenario\) "
         r"or static proof when execution is unsafe, after checking no other guard closes it; "
-        r"an unresolved credible safety or data-loss concern is never retracted or downgraded and still holds approval",
-        r"Report gaps that affect correctness, a rule or security; skip style\. Rank each finding and give the verdict by \"Severity and verdict\" in `agents/skills/orchestrate-work/references/briefs\.md`",
+        r"an unresolved credible safety or data-loss concern is never retracted or downgraded and is routed by the quality-level decision table",
+        r"Report material gaps and minor findings\. Rank each finding and give the verdict by \"Severity and verdict\" in `agents/skills/orchestrate-work/references/briefs\.md`",
     ):
         assert_affirmative_match(what_to_check_raw, pat)
 
@@ -503,7 +488,7 @@ def test_standalone_case_breakdown_install_resolves_every_link(tmp_path):
     """CB-16 & Success Criterion 4: copying only case-breakdown to an isolated dir resolves every link inside it."""
     dest = tmp_path / "standalone-skills" / "case-breakdown"
     shutil.copytree(CASE_BREAKDOWN, dest)
-    assert not any(p.is_dir() for p in (dest / "references").iterdir())
+    assert [p.name for p in (dest / "references").iterdir() if p.is_dir()] == ["components"]
     for md in sorted(dest.rglob("*.md")):
         content = md.read_text(encoding="utf-8")
         for target in re.findall(r"\[[^\]]*\]\(([^)]+)\)", content):
@@ -598,10 +583,10 @@ def test_owner_lens_removal_rules_and_brief_wiring():
 
     rw_raw = read(REVIEW_WORK)
     for exact_clause in (
-        "1. **Pre-step and setup:** For rule, doc, or skill text changes at Tiers 1 and 2, ensure the `cold-reader` method (`agents/skills/case-breakdown/references/method-cold-reader.md`, which also covers Tier 0) runs once per pull request, before the first review (reusing its recorded comparison on fixes; never repeated). Read the brief first, then the pull request description, then the diff (light item: its single file), deferring reading any case table and its lens disposition lines until step 5 (a builder's self-review does not read them for this purpose). Read governing instructions from the default branch (`trusted-branch-reading`), settle the tier and apply reviewer strength and its cold-reader requirement in `agents/skills/orchestrate-work/references/review-tiers.md`, then sweep `agents/skills/case-breakdown/references/selection.md` once before your passes to load only triggered and owner-added `lens-*.md` and triggered `method-*.md` files (skipping any lens removed by owner risk acceptance where `selection.md` allows).",
+        "1. **Pre-step and setup:** Read the brief first, then the pull request description, then the diff (light item: its single file), deferring reading any case table and its lens disposition lines until step 5 (a builder's self-review does not read them for this purpose). Read governing instructions from the default branch (`trusted-branch-reading`), settle the tier and apply reviewer strength and its cold-reader requirement in `agents/skills/orchestrate-work/references/review-tiers.md`, then sweep `agents/skills/case-breakdown/references/selection.md` once before your passes to load only triggered and owner-added `lens-*.md` and triggered `method-*.md` files (skipping any lens removed by owner risk acceptance where `selection.md` allows). Apply the [quality-level decision table](references/components/quality-levels.md) and run the tester and cold-reader methods selected there and in the selection reference.",
         '4. **Pass 2 — PR logic and triggered lenses:** Verify each acceptance criterion with concrete runnable evidence ("looks right" is not evidence), apply triggered and owner-added lenses and their triggered methods (recording any owner-added lens and skipping and recording any lens removed by owner risk acceptance per `agents/skills/case-breakdown/references/selection.md` using `selection.md`\'s `added by owner (<plan reference>)` and `removed by owner risk acceptance (<plan reference>)` dispositions, not `not applicable`; for docs-only changes and projects without a test suite, mutation and property tests are not loaded, so they can never block one), and check what criteria omit (unmentioned files, half-finished sections, placeholders, secrets, unintended deletions).',
         "5. **Pass 3 — Claim tracing and case-table audit:** Trace every factual claim, citation, path, symbol, and output back to primary source. When the advisor plan or brief carries a case-breakdown table, compare the lenses you decided apply from the change in step 1 with the recorded lens dispositions (`agents/skills/case-breakdown/references/selection.md`), check every row marked covered against the source, and verify each `high` row has both an enforcing rule and an independent check (`agents/skills/case-breakdown/references/cases.md`); a missed lens or wrongly covered `high` row is a finding ranked by `agents/protocols/review.md`. Verify any added-lens or removed-lens disposition uses `selection.md`'s exact `added by owner (<plan reference>)` or `removed by owner risk acceptance (<plan reference>)` string (not `not applicable`) and matches the plan (including a recorded risk acceptance for any removal).",
-        "- The review names the exact commit or diff, applies triggered and owner-added lenses (recording any owner-added or removed per `selection.md`) and passes, and matches the verdict to evidence-backed findings.",
+        "- The review names the exact commit or diff, applies triggered and owner-added lenses (recording any owner-added or removed per `selection.md`) and passes, and matches the verdict to the table and evidence-backed findings.",
     ):
         assert_affirmative_clause(rw_raw, re.escape(exact_clause))
 
@@ -618,7 +603,7 @@ def test_owner_lens_removal_rules_and_brief_wiring():
     for exact_clause in (
         "- Added lenses: <lens slug(s) and plan reference, per agents/skills/case-breakdown/references/selection.md; or none>",
         "- Removed lenses (risk acceptance): <lens slug(s) and plan reference, per agents/skills/case-breakdown/references/selection.md; or none>",
-        "- Sweep `agents/skills/case-breakdown/references/selection.md` once before review passes (before reading any case table or its lens dispositions), load triggered and added lenses and their methods (applying and recording any added lens per `selection.md`), and run `review-work`'s three ordered passes (including a `cold-reader` teach-back once per pull request, before the first review, on rule, doc, or skill text changes, reusing its recorded comparison on fixes).",
+        "- Sweep `agents/skills/case-breakdown/references/selection.md` once before review passes (before reading any case table or its lens dispositions), load triggered and added lenses and their methods (applying and recording any added lens per `selection.md`), and run `review-work`'s three ordered passes with the tester and cold-reader triggers in that selection reference.",
         "- Skip and record only a removal that the plan's recorded risk acceptance permits per `agents/skills/case-breakdown/references/selection.md` (covering only the change the acceptance describes); reject any listed removal that lacks a recorded acceptance, names a core lens, or names `trust` or `review-security` at Tier 2 or when Security review is `required`, and apply that lens.",
     ):
         assert_affirmative_clause(rb_raw, re.escape(exact_clause))

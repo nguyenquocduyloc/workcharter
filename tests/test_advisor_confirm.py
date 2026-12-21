@@ -1,4 +1,4 @@
-"""Pin the advisor's Confirm controls and the ADR 0056 restatement."""
+"""Pin the advisor's Confirm controls and the ADR 0059 restatement."""
 
 import re
 
@@ -7,8 +7,8 @@ import pytest
 from _text_oracles import assert_affirmative_clause
 from test_advisor_method import ADR_INDEX, MODES, PLAN, ROOT, confirm_section, read
 
-ADR = ROOT / "docs/decisions/0056-advisor-method.md"
-SUPERSEDED = ROOT / "docs/decisions/superseded/0052-advisor-method.md"
+ADR = ROOT / "docs/decisions/0059-advisor-method.md"
+SUPERSEDED = ROOT / "docs/decisions/superseded/0056-advisor-method.md"
 
 
 def test_q_e5_confirm_uses_the_catalog_and_records_lens_choices():
@@ -69,10 +69,10 @@ def test_confirm_implementation_rule(source, rule):
 def test_confirm_resolves_authoritative_references_before_dispatch():
     before_confirm = read(MODES).split("## Phases\n", 1)[1].split("\n**Confirm.**", 1)[0]
     assert (
-        "Before Confirm, resolve the Fix loop rules and the lens catalog from the project's trusted default branch or "
+        "Before Confirm, resolve the lens catalog from the project's trusted default branch or "
         "from the sibling skill directories in a trusted installation. For an installed sibling, resolve the path inside "
-        "that skill, such as `orchestrate-work/references/briefs.md` or `case-breakdown/references/selection.md` next to "
-        "`advisor-partner`. If either source is missing, ask the user for the authoritative reference and wait before Confirm. "
+        "that skill, such as `case-breakdown/references/selection.md` next to "
+        "`advisor-partner`. If the lens catalog is missing, ask the user for the authoritative reference and wait before Confirm. "
         "Use the orchestrator charter from the trusted default branch or a trusted project installation. If the charter is missing, "
         "ask the user for it before confirming an orchestrated handoff. Withhold dispatch until a trusted charter is available "
         "and defines the applicable mode."
@@ -84,7 +84,7 @@ def test_confirmed_implementation_reaches_each_brief():
     orchestrate = advisor.parent / "orchestrate-work"
     spawning = read(advisor / "references/spawning.md").split("## Briefs\n", 1)[1].split("\n## ", 1)[0]
     assert_affirmative_clause(spawning, re.escape(
-        "Copy the confirmed PR round budget, per-thread cap, concurrency ceiling and per-lens review choice "
+        "Copy the quality level, its review-round backstop, the item's fallback, concurrency ceiling and per-lens review choice "
         "from Implementation into each brief, including the orchestrator's. "
         "Record serial execution or the maximum number of concurrent agents."
     ))
@@ -92,8 +92,10 @@ def test_confirmed_implementation_reaches_each_brief():
         brief = read(orchestrate / f"assets/{role}-brief.md").split("## Confirmed implementation\n", 1)[1].split("\n## ", 1)[0]
         assert brief.strip().splitlines() == [
             "When the confirmed plan or parent brief carries these settings, copy them here before briefing the agent.",
-            "- PR round budget: <confirmed budget in force>",
-            "- Per-thread cap: <confirmed cap in force>",
+            "- Quality level: <confirmed level or solid by default>",
+            "- Review-round backstop: <from the quality-level decision table>",
+            "- Fallback: <confirmed item fallback or none>",
+            "- Verdict and evidence: use the [quality-level decision table](../references/components/quality-levels.md).",
             "- Parallelism: <confirmed concurrency ceiling and whether per-lens review runs in parallel>",
         ]
 
@@ -124,14 +126,11 @@ def test_review_method_keeps_the_original_0046_followup():
         "restated in a follow-up pull request to point to this record."
     ) in review_method.splitlines()
 
-def test_0056_points_to_current_answer_format():
+def test_0059_points_to_current_answer_format():
     adr = read(ADR)
-    summary = adr.split("## What changed and why\n", 1)[1].split("\n## ", 1)[0]
     rounds = next(line for line in adr.splitlines() if line.startswith("- **Rounds.**"))
     current_record = "[ADR 0055](0055-asking-and-authority.md)"
     assert f"The answer format follows {current_record}." in rounds
-    assert (f"The answer-format reference now points to {current_record}, which superseded 0049 and, "
-            f"through it, 0036.") in summary
 
 
 def test_orchestrator_charter_defines_dispatch_mode():
@@ -143,15 +142,15 @@ def test_orchestrator_charter_defines_dispatch_mode():
     assert "dispatch from a confirmed plan, read results, and run the gates" in definition
 
 
-def test_0056_restates_and_indexes_0052():
+def test_0059_restates_and_indexes_0056():
     index = read(ADR_INDEX)
-    assert "| Working with the owner | [0056](0056-advisor-method.md) |" in index
-    assert "| [0052](superseded/0052-advisor-method.md) | Advisor method | [0056](0056-advisor-method.md) |" in index
-    assert not (ROOT / "docs/decisions/0052-advisor-method.md").exists()
+    assert "| Working with the owner | [0059](0059-advisor-method.md) |" in index
+    assert "| [0052](superseded/0052-advisor-method.md) | Advisor method | [0059](0059-advisor-method.md) |" in index
+    assert not (ROOT / "docs/decisions/0056-advisor-method.md").exists()
     _, old_metadata, old_body = read(SUPERSEDED).split("---\n", 2)
     _, metadata, body = read(ADR).split("---\n", 2)
-    assert 'status: superseded\nsuperseded_by: ["0056"]' in old_metadata
-    assert 'supersedes: ["0028", "0029", "0030", "0037", "0045", "0046", "0052"]' in metadata
+    assert 'status: superseded\nsuperseded_by: ["0059"]' in old_metadata
+    assert 'supersedes: ["0028", "0029", "0030", "0037", "0045", "0046", "0052", "0056"]' in metadata
     assert "## What changed and why\n" in body
     assert "type: decision" in metadata.splitlines()
     assert "status: accepted" in metadata.splitlines()
@@ -164,35 +163,20 @@ def test_0056_restates_and_indexes_0052():
     assert "- Capping lenses or skipping applicable lenses for budget: an unexamined applicable lens misses material cases that cause review rounds." in body.splitlines()
     assert "- Time budgets in the skill text instead of row targets: row targets serve as signals for the work." in body.splitlines()
     assert "the orchestrator slot follows the model floors in the [orchestrator charter](../../template/agents/roles/orchestrator/ROLE.md.jinja)." in body
-    assert "This record restates ADR 0052 whole under ADR 0031." in body
-    assert "no tier or release-date lookup" in body
+    assert "This record restates ADR 0056 whole." in body
     assert "The orchestrator charter's dispatch mode uses a minimum of `medium`. Orchestrate mode uses `medium-high` or above." in body
     assert "Ask the parallelism level at Confirm, including whether to run parallel per-lens reviews." in body
-    old_linked = (old_body
-                  .replace("](../0055-asking-and-authority.md)", "](0055-asking-and-authority.md)")
-                  .replace("](../0053-review-method.md)", "](0053-review-method.md)"))
+    old_linked = old_body.replace("](../", "](")
     for unchanged in ("Rounds", "The advisor plan", "Version rule", "Evaluation Lens", "Vendor rule", "No delegated mode", "The Lens copy"):
         pattern = rf"^- \*\*{unchanged}\.\*\* .*"
         assert re.search(pattern, body, re.M).group(0) == re.search(pattern, old_linked, re.M).group(0)
 
 
-def test_q_i1_confirm_asks_budget_and_shows_fixed_thread_cap():
+def test_confirm_derives_the_backstop_and_records_a_fallback():
     confirm = confirm_section(read(MODES))
-    assert (
-        "In Implementation, present the fix-loop limits beside quality and deadline. "
-        "Ask the user to set the PR round budget. When the user leaves the budget unchanged, use the default from "
-        "the Fix loop section of `agents/skills/orchestrate-work/references/briefs.md`. "
-        "Show the per-thread cap from the same rule as fixed."
-    ) in confirm.splitlines()
+    assert "derive the review-round backstop from the [quality-level decision table]" in confirm
+    assert "Confirm a fallback for each pull request with the user." in confirm
     implementation = read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
-    assert "- PR round budget: <confirmed value or fix-loop default>" in implementation.splitlines()
-    assert "- Per-thread cap: <fixed value from the fix-loop rule>" in implementation.splitlines()
-    adr = read(ADR)
-    assert "only the PR round budget can change at Confirm" in adr
-    assert (
-        "- **Fix-loop limits at Confirm.** In Implementation, ask the owner to set the PR round budget beside quality and deadline. "
-        "Take both values from the [fix-loop rule](../../template/agents/skills/orchestrate-work/references/briefs.md#fix-loop), "
-        "using its budget default when the owner leaves the budget unchanged. "
-        "Of the fix-loop limits, only the PR round budget can change at Confirm. "
-        "Show the per-thread cap as fixed. Record both in the advisor plan."
-    ) in adr.splitlines()
+    assert "- Review-round backstop: <from the quality-level decision table>" in implementation.splitlines()
+    assert "- Fallback by pull request: <confirmed action or none>" in implementation.splitlines()
+    assert "derive the review-round backstop from the confirmed quality level" in read(ADR).lower()
