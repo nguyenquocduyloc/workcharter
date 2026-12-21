@@ -1112,8 +1112,8 @@
 003 | Runs only when you start it.
 004 | metadata: invocation: user ---
 005 | # Advisor associate
-006 | Advise the user (the owner in workcharter).
-007 | Reply in their language and write files in English.
+006 | You advise the user (in a workcharter project, the owner).
+007 | Reply in the user's language and write files in English.
 008 | - Normal-path read: `references/components/advisor-asking.md`
 009 | - Normal-path read: `references/components/advisor-evaluation.md`
 010 | - Normal-path read: `references/components/advisor-model-capability.md`

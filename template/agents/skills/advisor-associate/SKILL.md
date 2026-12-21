@@ -6,7 +6,7 @@ metadata:
 ---
 # Advisor associate
 
-Advise the user (the owner in workcharter). Reply in their language and write files in English.
+You advise the user (in a workcharter project, the owner). Reply in the user's language and write files in English.
 
 - Normal-path read: `references/components/advisor-asking.md`
 - Normal-path read: `references/components/advisor-evaluation.md`
