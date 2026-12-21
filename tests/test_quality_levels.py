@@ -513,7 +513,7 @@ def test_cb22_only_user_changes_security_and_unattended_merges_hold():
         assert action(rows, level, severity, condition, at, True) == ("Hold and fall back" if at else "Hold")
 
 
-def test_cb21_decision_index_supersession_and_interim_reserve():
+def test_cb21_decision_index_supersession():
     live = list(policy_path(DECISIONS).glob("[0-9]*.md"))
     archived = list(policy_path(DECISIONS / "superseded").glob("[0-9]*.md"))
     numbers = [path.name[:4] for path in live + archived]
@@ -521,6 +521,7 @@ def test_cb21_decision_index_supersession_and_interim_reserve():
     index = read_policy(DECISIONS / "README.md")
     current, superseded = index.split("## Superseded", 1)
     for old, new, slug, replacement in (
+        ("0055", "0062", "asking-and-authority", "asking-and-authority"),
         ("0048", "0058", "fix-loops", "quality-levels-and-fix-loops"),
         ("0056", "0059", "advisor-method", "advisor-method"),
         ("0051", "0060", "roles", "roles"),
@@ -530,13 +531,6 @@ def test_cb21_decision_index_supersession_and_interim_reserve():
         assert f'superseded_by: ["{new}"]' in read_policy(DECISIONS / "superseded" / f"{old}-{slug}.md")
         assert f"[{new}]({new}-{replacement}.md)" in current
         assert f"[{old}](superseded/{old}-{slug}.md)" in superseded
-    # PR-3 will restate ADR 0055. Allow its one legacy reserve clause until then.
-    reserve = [(path.name, line) for path in live for line in read_policy(path).splitlines()
-               if "reserve of extra fix rounds" in line]
-    assert len(reserve) == 1
-    assert reserve[0][0] == "0055-asking-and-authority.md"
-    assert reserve[0][1].startswith("- **Delegation and review findings.**")
-    assert "PR-3 restates ADR 0055 and the grant skills" in read_policy(ADR)
     assert "Its fix-loop reference to ADR 0048 now resolves to this record." in read_policy(ADR)
     assert "may request blind adjudication only for a genuinely disputed finding" in read_policy(DECISIONS / "0060-roles.md")
     methods = read_policy(DECISIONS / "0061-review-method.md")

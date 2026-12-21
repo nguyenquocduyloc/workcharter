@@ -83,7 +83,7 @@ When the human wants an advisor session to execute a confirmed plan across sever
 ## Where it runs
 
 - [Escalation protocol](../../../template/agents/protocols/escalation.md): "Who asks the human", "Two kinds of question", "Worth and pushback", "The queue", "Grants and delegation".
-- [grant skill](../../../template/agents/skills/grant/SKILL.md) and its [rules reference](../../../template/agents/skills/grant/references/rules.md); [grant-authority skill](../../../template/agents/skills/grant-authority/SKILL.md) and its [rules reference](../../../template/agents/skills/grant-authority/references/rules.md).
+- [grant skill](https://github.com/nguyenquocduyloc/workcharter/blob/df202f2/template/agents/skills/grant/SKILL.md) and its [rules reference](https://github.com/nguyenquocduyloc/workcharter/blob/df202f2/template/agents/skills/grant/references/rules.md); [grant-authority skill](../../../template/agents/skills/grant-authority/SKILL.md) and its [rules reference](../../../template/agents/skills/grant-authority/references/rules.md).
 - [Advisor charter](../../../template/agents/roles/advisor/ROLE.md), [advisor skill](../../../template/agents/skills/advisor-partner/SKILL.md) and [modes](../../../template/agents/skills/advisor-partner/references/modes.md) (the session-start queue reading, the Evaluation Lens, the format as the advisor uses it); [work rules](../../../template/work/AGENTS.md) for the queue as storage.
 - [merge-work](../../../template/agents/skills/merge-work/SKILL.md) for the examples of qualifying grants.
 - [Review protocol](../../../template/agents/protocols/review.md#independence).

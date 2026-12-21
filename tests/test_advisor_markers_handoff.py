@@ -93,8 +93,8 @@ def test_the_harm_rule_refuses_deceiving_people_and_allows_labelled_fiction_sati
         assert "deceiving people" not in read(path).lower(), path
 
 
-def test_0055_restates_0049_and_no_current_file_points_to_the_old_path():
-    current = "docs/decisions/0055-asking-and-authority.md"
+def test_0062_indexes_the_asking_protocol_and_archives_its_predecessors():
+    current = "docs/decisions/0062-asking-and-authority.md"
     old = "docs/decisions/0049-asking-and-authority.md"
     moved = "docs/decisions/superseded/0049-asking-and-authority.md"
     assert (ROOT / current).is_file()
@@ -103,13 +103,13 @@ def test_0055_restates_0049_and_no_current_file_points_to_the_old_path():
     assert 'status: superseded' in read(moved).split("---", 2)[1]
     assert 'superseded_by: ["0055"]' in read(moved).split("---", 2)[1]
     assert 'status: accepted' in read(current).split("---", 2)[1]
-    assert '"0049"' in read(current).split("---", 2)[1]
+    assert '"0055"' in read(current).split("---", 2)[1]
     index = read("docs/decisions/README.md")
     current_rows = index.split("## Current", 1)[1].split("## Superseded", 1)[0]
-    assert "[0055](0055-asking-and-authority.md)" in current_rows
+    assert "[0062](0062-asking-and-authority.md)" in current_rows
     assert "0049-asking-and-authority.md" not in current_rows
     assert "| [0049](superseded/0049-asking-and-authority.md) | Asking the human and authority | " \
-           "[0055](0055-asking-and-authority.md) |" in index
+           "[0062](0062-asking-and-authority.md) |" in index
     for folder in ("docs", "template"):
         for path in sorted((ROOT / folder).rglob("*.md")):
             rel = path.relative_to(ROOT).as_posix()

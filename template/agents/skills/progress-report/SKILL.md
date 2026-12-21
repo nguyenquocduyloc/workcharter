@@ -6,7 +6,7 @@ metadata:
 ---
 # Progress report
 
-Use this skill when the user wants a read-only progress report on an advisor plan (in `work/plans/` or any written plan file the user points to), or when writing the morning report at the end of a `grant` or `grant-authority` run. It reads and reports only: it never edits the plan file, never changes the plan's `status`, never checks or unchecks checkboxes, never merges, never pushes, and never writes anything outside its report. Full rules and edge cases live in [rules](references/rules.md).
+Use this skill when the user wants a read-only progress report on an advisor plan (in `work/plans/` or any written plan file the user points to). It reads and reports only: it never edits the plan file, never changes the plan's `status`, never checks or unchecks checkboxes, never merges, never pushes, and never writes anything outside its report. Full rules and edge cases live in [rules](references/rules.md).
 
 ## Steps
 

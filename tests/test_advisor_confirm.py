@@ -126,10 +126,10 @@ def test_review_method_keeps_the_original_0046_followup():
         "restated in a follow-up pull request to point to this record."
     ) in review_method.splitlines()
 
-def test_0059_points_to_current_answer_format():
+def test_0059_keeps_its_answer_format_reference():
     adr = read(ADR)
     rounds = next(line for line in adr.splitlines() if line.startswith("- **Rounds.**"))
-    current_record = "[ADR 0055](0055-asking-and-authority.md)"
+    current_record = "[ADR 0055](superseded/0055-asking-and-authority.md)"
     assert f"The answer format follows {current_record}." in rounds
 
 

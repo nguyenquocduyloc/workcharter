@@ -428,7 +428,7 @@ def test_advisor_only_wiring_and_no_light_mode():
         assert "case-breakdown" not in charter_skills(other), other
 
     how_to = flat(read("template/docs/dev/how-to/use-with-other-agents.md"))
-    has(how_to, r"`--all` selects `advisor-partner`, `case-breakdown`, `grant`, `grant-authority`")
+    has(how_to, r"`--all` selects `advisor-partner`, `case-breakdown`, `grant-authority`")
 
     for path in sorted(SKILL_DIR.rglob("*.md")):
         text = path.read_text(encoding="utf-8")

@@ -1,6 +1,6 @@
 # Progress report rules
 
-This reference makes `progress-report` standalone. In a workcharter project, it reads an advisor plan in `work/plans/` (created from `advisor-partner`), the run's decision log when used inside a `grant` or `grant-authority` run, and forge or file state. Installed alone, without the advisor or a workcharter project, it works from any written plan file the user points to; there is no question queue and no merge guard.
+This reference makes `progress-report` standalone. In a workcharter project, it reads an advisor plan in `work/plans/` (created from `advisor-partner`), the run's decision log when used inside a `grant-authority` run, and forge or file state. Installed alone, without the advisor or a workcharter project, it works from any written plan file the user points to; there is no question queue and no merge guard.
 
 ## Read-only boundary
 
@@ -44,4 +44,3 @@ Each Todo row takes one of three statuses: `done`, `in progress`, or `open`.
 ## Standalone and grant-run use
 
 - **Installed alone:** when installed without `advisor-partner` or a workcharter project, the skill needs no question queue and no merge guard. Read whichever written plan file the user points to, verify forge or local file evidence directly, and output the report.
-- **Inside a grant run:** both `grant` and `grant-authority` include this `progress-report` table (and overall percentage) in their morning report at the end of a run, and their Done section follows this evidence rule for plan Todo lines (a merged pull request with green CI, or a delivered file; a commit or a check result alone leaves the line `in progress`). Populate `decided for the user` from the plan's `Advisor-decided` section and the run's decision log.

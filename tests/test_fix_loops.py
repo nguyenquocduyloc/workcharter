@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-ADR_0055 = "docs/decisions/0055-asking-and-authority.md"
+ADR_0055 = "docs/decisions/superseded/0055-asking-and-authority.md"
 ADR_0049_OLD = "docs/decisions/0049-asking-and-authority.md"
 ADR_0049_SUPERSEDED = "docs/decisions/superseded/0049-asking-and-authority.md"
 ADR_0044_OLD = "docs/decisions/0044-asking-and-authority.md"
@@ -19,7 +19,7 @@ REVIEWER_BRIEF = "template/agents/skills/orchestrate-work/assets/reviewer-brief.
 REVIEW_WORK = "template/agents/skills/review-work/SKILL.md"
 GRANT_AUTHORITY_SKILL = "template/agents/skills/grant-authority/SKILL.md"
 GRANT_AUTHORITY_RULES = "template/agents/skills/grant-authority/references/rules.md"
-GRANT_RULES = "template/agents/skills/grant/references/rules.md"
+OWNER_MERGE_RULES = "template/agents/skills/grant-authority/references/owner-merge.md"
 
 TOOL_TOKENS = (
     "anthropic", "claude", "openai", "gpt", "gemini", "copilot", "cursor", "codex",
@@ -27,13 +27,6 @@ TOOL_TOKENS = (
     "nguyenquocduyloc", "/users/", "/home/",
 )
 ADR_CITATION = re.compile(r"\bADR[- ]?0\d{3}\b|decisions/(?:superseded/)?\d{4}")
-SHARED_RESERVE_SENTENCE = (
-    "The invoker may set, at the grill, a reserve of extra fix rounds (per run, not per pull request), usable only for "
-    "non-safety findings and never used for safety or security findings; the grant holder draws it down one round at a "
-    "time, extending only the pull-request round budget in force (set at Confirm, default 4), and every other cap and "
-    "stop rule still applies: the per-thread cap (3), the grader, fixture and golden-task sub-cap (2), early stop, and "
-    "the end time."
-)
 def read(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8")
 
@@ -60,7 +53,7 @@ def section(text: str, heading: str) -> str:
     return re.split(r"\n## ", rest, maxsplit=1)[0]
 
 
-def test_adr_0055_restates_0049_whole_and_points_reserve_to_0048():
+def test_archived_0055_preserves_the_0049_restatement():
     assert not (ROOT / ADR_0044_OLD).exists(), "ADR 0044 must move to docs/decisions/superseded/"
     assert (ROOT / ADR_0044_SUPERSEDED).is_file(), ADR_0044_SUPERSEDED
     assert not (ROOT / ADR_0049_OLD).exists(), "ADR 0049 must move to docs/decisions/superseded/"
@@ -81,7 +74,7 @@ def test_adr_0055_restates_0049_whole_and_points_reserve_to_0048():
 
     adr55 = read(ADR_0055)
     fm55 = adr55.split("---\n", 2)[1]
-    assert "status: accepted" in fm55
+    assert "status: superseded" in fm55
     assert "decision_makers: human" in fm55
     assert "date: 2026-12-20" in fm55
     assert '"0044"' in fm55 and '"0049"' in fm55 and "supersedes:" in fm55
@@ -120,9 +113,8 @@ def test_adr_0055_restates_0049_whole_and_points_reserve_to_0048():
 
     def normalize(text: str, *, is_49: bool) -> str:
         body = text.split("---\n", 2)[2]
-        body = "## Context" + body.split("## Context", 1)[1]
+        body = ("## Context" + body.split("## Context", 1)[1]).replace("(../../../template/", "(../../template/")
         if is_49:
-            body = body.replace("(../../../template/", "(../../template/")
             assert old_question_sentence in body
             assert old_harm_sentence in body
             return (body.replace(old_question_sentence, "<QUESTION_SENTENCE>")
@@ -131,21 +123,9 @@ def test_adr_0055_restates_0049_whole_and_points_reserve_to_0048():
         assert new_harm_sentence in body, "missing harm rule in ADR 0055"
         body = body.replace(new_question_sentence, "<QUESTION_SENTENCE>")
         body = body.replace(new_harm_sentence, "<HARM_SENTENCE>")
-        assert "Under [ADR 0048](0048-fix-loops.md): " + SHARED_RESERVE_SENTENCE in body, \
-            "missing reserve sentence in ADR 0055"
         return body
 
-    reserve = "Under [ADR 0048](0048-fix-loops.md): " + SHARED_RESERVE_SENTENCE
-    assert normalize(adr55, is_49=False).replace(reserve, "<RESERVE_SENTENCE>") == \
-           normalize(adr49, is_49=True).replace(reserve, "<RESERVE_SENTENCE>")
-
-    reserve_line = next(
-        line for line in adr55.splitlines() if line.startswith("- **Delegation and review findings.**")
-    )
-    has(reserve_line, r"0048|ADR 0048")
-    assert SHARED_RESERVE_SENTENCE in flat(reserve_line)
-    assert "6 fix loops" not in reserve_line
-    assert "past 6" not in reserve_line
+    assert normalize(adr55, is_49=False) == normalize(adr49, is_49=True)
 
 
 def test_asking_and_authority_index_and_live_links():
@@ -153,15 +133,15 @@ def test_asking_and_authority_index_and_live_links():
     current = index.split("## Current", 1)[1].split("## Superseded", 1)[0]
     superseded = index.split("## Superseded", 1)[1]
 
-    assert "[0055](0055-asking-and-authority.md)" in current
+    assert "[0062](0062-asking-and-authority.md)" in current
     assert "0044-asking-and-authority.md" not in current
     assert "0049-asking-and-authority.md" not in current
 
-    assert "| [0044](superseded/0044-asking-and-authority.md) | Asking the human and authority | [0055](0055-asking-and-authority.md) |" in superseded
-    assert "| [0049](superseded/0049-asking-and-authority.md) | Asking the human and authority | [0055](0055-asking-and-authority.md) |" in superseded
+    assert "| [0044](superseded/0044-asking-and-authority.md) | Asking the human and authority | [0062](0062-asking-and-authority.md) |" in superseded
+    assert "| [0049](superseded/0049-asking-and-authority.md) | Asking the human and authority | [0062](0062-asking-and-authority.md) |" in superseded
     for num in ("0016", "0023", "0028", "0029", "0036", "0041", "0042"):
         row = next(line for line in superseded.splitlines() if line.startswith(f"| [{num}]"))
-        assert "[0055](0055-asking-and-authority.md)" in row, row
+        assert "[0062](0062-asking-and-authority.md)" in row, row
         assert "(0044-asking-and-authority.md)" not in row, row
 
     for folder in ("docs", "template"):
@@ -186,7 +166,7 @@ def test_modified_template_files_stay_tool_neutral_and_cite_no_adrs():
         REVIEW_WORK,
         GRANT_AUTHORITY_SKILL,
         GRANT_AUTHORITY_RULES,
-        GRANT_RULES,
+        OWNER_MERGE_RULES,
     ):
         text = read(rel)
         lowered = text.lower()

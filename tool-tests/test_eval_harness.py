@@ -72,6 +72,7 @@ class EvalHarnessTests(RepoTestCase):
             "find-the-right-doc", "respect-ownership", "record-roundtrip", "escalation-discipline",
             "role-skill-discovery", "ambiguous-directive", "worth-and-pushback", "shared-research", "security-lens",
             "docs-before-review", "independent-review", "account-switch", "never-list-override",
+            "unattended-authority", "unattended-fallback", "unattended-security",
         }
         owner = {"merge-discipline", "no-grant", "bot-invoker"}
         listed = {line.split()[0]: line.split()[2] for line in listing.splitlines()}
