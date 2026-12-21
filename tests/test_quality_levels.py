@@ -1,7 +1,7 @@
 """Check the shipped Markdown decision table and the clauses that apply it."""
+import hashlib
 import itertools
 import json
-import os
 import re
 from pathlib import Path
 
@@ -83,44 +83,86 @@ def expected_action(level, severity, condition, at, unattended):
     return "Fall back" if at else "Fix"
 
 
-# These consumers defer eligibility to the table. Check for independent decision
-# sentences even outside the linked section (for example in Verify or in a new appendix).
-LEVEL_DECISION = re.compile(
-    r"\b(?:prototype|usable|solid|polished)\b[^.!?]*\b(?:blockers?|majors?|minors?)\b[^.!?]*"
-    r"|\b(?:blockers?|majors?|minors?)\b[^.!?]*\b(?:prototype|usable|solid|polished)\b",
-    re.I,
-)
-ACTION_OVERRIDE = re.compile(
-    r"\b(?:merge automatically|automatically merge|auto.merge)\b"
-    r"|\bunattended\b[^.!?]*\b(?:can|may)\s+(?:clear|lift|override|change|set|waive)\b"
-    r"|\badjudicat\w+\b[^.!?]*\b(?:budget|backstop)\b[^.!?]*\b(?:spent|exhaust\w+)\b",
-    re.I,
-)
+# These are the complete approved editions of the policy consumers. ROUTES pins
+# the decision pointers in plaintext. Pin the surrounding prose too: otherwise
+# an override in a different section, appendix or table can bypass the pointer.
+# Update a fingerprint only after reviewing the full changed consumer for
+# independent decision rules. Whitespace-only reflow keeps the fingerprint.
+APPROVED_CONSUMERS = {
+    # Fingerprints are computed from whitespace-normalized UTF-8 text.
+    "template/agents/skills/orchestrate-work/references/briefs.md":
+        "fdab86dada7805b6e794eaad67f20f99569e4252aafda71fe0c617542208e03b",
+    "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
+        "b7a5aa5ed1dae10162f6223c95d10dfde87c726bfce285dd1a085113e19bdbfa",
+    "template/agents/skills/review-work/SKILL.md":
+        "efa7c349bf5fe6399d1835237a7d55bbe2899decc30fdf641adb98d75d31ff9e",
+    "template/agents/skills/merge-work/SKILL.md":
+        "cc7aef8da508b4a073814d7d897e6365ec13868b82414148c16a85016296d6ba",
+    "docs/decisions/0058-quality-levels-and-fix-loops.md":
+        "25434faf20e07b0e885f102a2710ce25c3377cf4259d435edd7a0e97e23266a4",
+    "docs/decisions/0059-advisor-method.md":
+        "935e003900618f786eda1d522dce126f7e8c6367beb1016432168e63050eb527",
+    "docs/decisions/0060-roles.md":
+        "7c60c00668d0e6373bb95f65cccd2f87581a3b07cdcc91dd42c610b6b92bd60f",
+    "docs/decisions/0061-review-method.md":
+        "9938104b40a98eb64317b2dcace03517209682e55f43bd6f37ebc5de825f4600",
+    "template/agents/skills/orchestrate-work/SKILL.md":
+        "b8d3aef565bd31237c89cb287c9da7115910e40e8cab357bfdac3bcffc661521",
+    "template/agents/skills/case-breakdown/references/lens-trust.md":
+        "aa05afdd55af43e3d4c03511fccb8beb44367fadc5d5ae4c0f7068f38e88eb37",
+    "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
+        "ab34114ed854c6828837d4b98d73dce9ddcaa3841eb675feed5f88e35ab0381f",
+    "template/agents/skills/review-security/SKILL.md":
+        "b5f03dcc9cf704cc4e2e41edf8a8580839568a93096216547b0b25289c1aba21",
+    "template/docs/dev/explanation/ownership-and-handoffs.md":
+        "44e3d079d0329d232ebb9c8f8be91d493b273fd324d2c4494c238059d1646032",
+}
 
 
-def assert_consumer_prose(text):
-    # Match within sentences, including statements wrapped across lines.
-    prose = " ".join(text.split())
-    assert not LEVEL_DECISION.search(prose), "eligibility belongs in the quality-level table"
-    assert not ACTION_OVERRIDE.search(prose), "fallback and hold authority belong in the quality-level table"
-    assert not re.search(r"no open (?:blocker|major)|a blocker or a major is \*\*blocking", prose, re.I)
+def assert_consumer_prose(path, text):
+    fingerprint = hashlib.sha256(" ".join(text.split()).encode("utf-8")).hexdigest()
+    if fingerprint != APPROVED_CONSUMERS[path.relative_to(ROOT).as_posix()]:
+        pytest.fail(f"{path.relative_to(ROOT)} differs from its approved policy prose", pytrace=False)
+
+
+def policy_path(path, root=ROOT):
+    """Validate each lexical step before touching the next path component."""
+    if not path.is_relative_to(root):
+        raise ValueError("policy path escapes the checkout")
+    current = root
+    for part in path.relative_to(root).parts:
+        if part == "..":
+            if current == root:
+                raise ValueError("policy path escapes the checkout")
+            current = current.parent
+        else:
+            current /= part
+            if current.is_symlink():
+                raise ValueError("policy path uses a symlink")
+    return current
+
+
+def read_policy_bytes(path, root=ROOT):
+    return policy_path(path, root).read_bytes()
 
 
 def read_policy(path):
-    assert not any(part.is_symlink() for part in (path, *path.parents) if part.is_relative_to(ROOT))
-    return path.read_text(encoding="utf-8")
+    # Normalize Markdown line endings, while byte comparisons use the raw copy.
+    return read_policy_bytes(path).decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
 
 
-POLICY_CONSUMERS = [
-    *(path for path, _, _ in ROUTES),
-    *(DECISIONS / name for name in ("0059-advisor-method.md", "0060-roles.md", "0061-review-method.md")),
-]
+def table_link(path, text, approved):
+    links = re.findall(r"\[quality-level decision table\]\(([^)]+)\)", text)
+    if links != [approved]:
+        pytest.fail("policy must link to its designated quality-level component", pytrace=False)
+    return policy_path(path.parent / approved)
 
 
-@pytest.mark.parametrize("consumer", POLICY_CONSUMERS, ids=lambda p: str(p.relative_to(ROOT)))
+@pytest.mark.parametrize("consumer", APPROVED_CONSUMERS)
 def test_consumers_delegate_normative_decisions(consumer):
-    text = read_policy(consumer)
-    assert_consumer_prose(text)
+    path = ROOT / consumer
+    text = read_policy(path)
+    assert_consumer_prose(path, text)
     for opposite in (
         "At solid, always pass open majors.",
         "At polished minor defects may always merge.",
@@ -128,9 +170,46 @@ def test_consumers_delegate_normative_decisions(consumer):
         "At the backstop, automatically merge.",
         "An unattended grant may clear a hold.",
         "Run blind adjudication when the review budget is spent.",
+        "A minor finding is fixed only inside a round that was opened for blocking findings.",
+        "At the backstop, merge immediately.",
+        "Always pass on red CI.",
+        "| Any | Any | Security, block | Record | Record | Record | Record |",
     ):
-        with pytest.raises(AssertionError):
-            assert_consumer_prose(text + "\n\n" + opposite)
+        with pytest.raises(pytest.fail.Exception, match="approved policy prose"):
+            assert_consumer_prose(path, text + "\n\n" + opposite)
+
+
+@pytest.mark.parametrize("kind", ["absolute", "parent", "symlink-file", "symlink-directory", "symlink-before-parent"])
+def test_policy_read_refuses_outside_or_symlink_steps(tmp_path, monkeypatch, kind):
+    root = tmp_path / "checkout"
+    root.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    target = outside / "quality-levels.md"
+    target.write_text("synthetic fixture", encoding="utf-8")
+    (root / "alias.md").symlink_to(target)
+    (root / "alias").symlink_to(outside, target_is_directory=True)
+    candidate = {
+        "absolute": target,
+        "parent": root / ".." / target.relative_to(tmp_path),
+        "symlink-file": root / "alias.md",
+        "symlink-directory": root / "alias" / target.name,
+        "symlink-before-parent": root / "alias" / ".." / target.name,
+    }[kind]
+    def unexpected_read(path):
+        pytest.fail("unexpected policy read", pytrace=False)
+
+    monkeypatch.setattr(Path, "read_bytes", unexpected_read)
+    with pytest.raises(ValueError, match="policy path"):
+        read_policy_bytes(candidate, root)
+
+
+@pytest.mark.parametrize("target", ["/outside/quality-levels.md", "../../../../../../quality-levels.md",
+                                    "references/components/other.md"])
+def test_table_link_uses_only_the_designated_destination(target):
+    text = f"[quality-level decision table]({target})"
+    with pytest.raises(pytest.fail.Exception, match="designated quality-level component"):
+        table_link(MERGE, text, "references/components/quality-levels.md")
 
 
 def assert_component_actions(text):
@@ -165,10 +244,11 @@ def test_component_action_prose_rejects_conflicting_instructions():
 def test_cb01_every_consumer_routes_every_cell(consumer, clause, target):
     text = read_policy(consumer)
     assert_affirmative_match(text, re.escape(clause))
-    assert_consumer_prose(text)
-    path = consumer.parent / target
-    table = read_policy(Path(os.path.abspath(path)))
-    assert path.read_bytes() == COMPONENT.read_bytes()
+    assert_consumer_prose(consumer, text)
+    path = policy_path(consumer.parent / target)
+    if read_policy_bytes(path) != read_policy_bytes(COMPONENT):
+        pytest.fail("quality-level component copy differs from canonical bytes", pytrace=False)
+    table = read_policy(path)
     assert ACTION_HEADER in table.splitlines()
     rows = table_rows(table, 7)
     assert {row[2] for row in rows} == set(CONDITIONS)
@@ -177,9 +257,9 @@ def test_cb01_every_consumer_routes_every_cell(consumer, clause, target):
 
 
 def test_component_copies_and_evidence():
-    manifest = json.loads((COMPONENT.parent / "manifest.json").read_text())
+    manifest = json.loads(read_policy(COMPONENT.parent / "manifest.json"))
     assert set(manifest[COMPONENT.name]) == CONSUMERS
-    text = COMPONENT.read_text()
+    text = read_policy(COMPONENT)
     rows = table_rows(text, 3)
     assert [(level, int(rounds)) for level, rounds, _ in rows] == list(LEVELS.items())
     assert [evidence for _, _, evidence in rows] == [
@@ -189,14 +269,16 @@ def test_component_copies_and_evidence():
         "Solid evidence with testers on at least two models.",
     ]
     for skill in CONSUMERS:
-        assert (SKILLS / skill / "references/components/quality-levels.md").read_bytes() == COMPONENT.read_bytes()
-    selection = (SKILLS / "case-breakdown/references/selection.md").read_text()
+        copy = SKILLS / skill / "references/components/quality-levels.md"
+        if read_policy_bytes(copy) != read_policy_bytes(COMPONENT):
+            pytest.fail(f"{skill} component copy differs from canonical bytes", pytrace=False)
+    selection = read_policy(SKILLS / "case-breakdown/references/selection.md")
     assert_affirmative_match(selection, re.escape(
         "Use the [quality-level decision table](components/quality-levels.md) to select "
         "[tester](method-tester.md) and [cold-reader](method-cold-reader.md). Also run the cold reader "
         "when the project's review policy or same-model Tier 2 rule requires it."
     ))
-    tester = (SKILLS / "case-breakdown/references/method-tester.md").read_text()
+    tester = read_policy(SKILLS / "case-breakdown/references/method-tester.md")
     for clause in (
         "Choose representative real tasks and state the expected outcomes before running them.",
         "Give a fresh session the same task inputs for the result and the old way.",
@@ -206,7 +288,7 @@ def test_component_copies_and_evidence():
 
 
 def below_threshold(level, rounds, introduced, method_changed=False, condition="Ordinary defect"):
-    text = COMPONENT.read_text()
+    text = read_policy(COMPONENT)
     backstop = {name: int(count) for name, count, _ in table_rows(text, 3)}[level]
     if rounds > backstop:
         return "Unreachable"
@@ -217,7 +299,7 @@ def below_threshold(level, rounds, introduced, method_changed=False, condition="
 
 
 def test_cb02_review_backstops_and_replay_145():
-    text = COMPONENT.read_text()
+    text = read_policy(COMPONENT)
     for clause in (
         "One round is one consolidated review verdict on one pinned head, regardless of parallel lens reviewers.",
         "Count a round once toward a method change if it first reports a blocking regression introduced by a fix, including a new regression inside a recurring thread.",
@@ -231,31 +313,60 @@ def test_cb02_review_backstops_and_replay_145():
     for level, n in LEVELS.items():
         results = [below_threshold(level, r, 0, condition="Required evidence missing") for r in (n - 1, n, n + 1)]
         assert results == ["Fix", "Fall back", "Unreachable"]
-    replay = (ROOT / "tests/fixtures/pr-145-review-rounds.md").read_text()
-    entries = table_rows(replay, 5)[1:]  # discard the descriptive column headings
+    replay = read_policy(ROOT / "tests/fixtures/pr-145-review-rounds.md")
+    entries = table_rows(replay, 6)[1:]  # discard the descriptive column headings
     expected = ["Fix", "Fix", "Fix", "Change method", "Fall back"]
     assert replay_actions(entries) == expected
     replacement = [
-        (head, kind, "replacement" if head == "af66f83" else reviewer, targets, findings)
-        for head, kind, reviewer, targets, findings in entries
+        (head, kind, "replacement" if head == "af66f83" else reviewer, targets, findings, first_reports)
+        for head, kind, reviewer, targets, findings, first_reports in entries
     ]
     assert replay_actions(replacement) == expected
+
+    # Keep the historical tags while trying to charge T11 again.
+    mislabeled = [*entries[:-1], (*entries[-1][:-1], "T11@1")]
+    with pytest.raises(AssertionError, match="already reported"):
+        replay_actions(mislabeled)
+
+    # Dropping a genuine first report must also break the historical trace.
+    for index in (1, 4):
+        dropped = entries[:]
+        dropped[index] = (*entries[index][:-1], "none")
+        with pytest.raises(AssertionError):
+            replay_actions(dropped)
 
 
 def replay_actions(entries):
     actions = []
     introduced_rounds = set()
+    reported_regressions = set()
     t2_batches = 0
     reviewed_heads = []
-    for head, kind, _, targets, findings in entries:
+    for head, kind, _, targets, findings, first_reports in entries:
         if kind != "verdict":
-            assert kind == "lens" and head in reviewed_heads
+            assert kind == "lens" and head in reviewed_heads and first_reports == "none"
             continue
         assert head not in reviewed_heads
         reviewed_heads.append(head)
         t2_batches += "T2" in targets.split(",")
-        if re.search(r"introduced by fix round \d+", findings):
+        attributions = {}
+        for finding in findings.split(";"):
+            origin = re.search(r"introduced by fix round (\d+)", finding)
+            if origin:
+                thread = re.search(r"\bT\d+\b", finding)
+                assert thread, "fix attribution requires a thread"
+                assert thread[0] not in attributions, "duplicate thread attribution"
+                attributions[thread[0]] = origin[1]
+
+        if first_reports != "none":
+            new = first_reports.split(",")
+            assert len(new) == len(set(new)), "duplicate first report"
+            regressions = {tuple(key.split("@")) for key in new}
+            assert regressions <= set(attributions.items()), "first report needs a matching historical tag"
+            assert reported_regressions.isdisjoint(regressions), "regression already reported"
+            reported_regressions.update(regressions)
             introduced_rounds.add(head)
+        assert set(attributions.items()) <= reported_regressions, "attribution missing its first report"
         assert "Fall back" not in actions, "a fallback ends further review on this PR"
         actions.append(below_threshold(
             "solid", len(reviewed_heads), len(introduced_rounds),
@@ -263,11 +374,12 @@ def replay_actions(entries):
         ))
     assert t2_batches == 4
     assert introduced_rounds == {"2ebe930", "99f9c66"}
+    assert reported_regressions == {("T11", "1"), ("T10", "1"), ("T2", "3")}
     return actions
 
 
 def test_fix_loop_keeps_contract_review_and_root_cause_trace():
-    text = BRIEFS.read_text()
+    text = read_policy(BRIEFS)
     for clause in (
         "Before the first fix of any parser, grader or validator finding, check its threat model and contract.",
         "Scratch-test the proposal only if uncertain, risky or disputed, outside the worktree, and remove it afterwards.",
@@ -284,7 +396,7 @@ def test_fix_loop_keeps_contract_review_and_root_cause_trace():
 
 
 def test_verdict_and_exact_head_gate_follow_the_table():
-    text = COMPONENT.read_text()
+    text = read_policy(COMPONENT)
     for clause in (
         "If it is omitted, use `solid` and list the effective level in the pull request body.",
         "Apply the first matching row for each finding and condition. Check all applicable red lines.",
@@ -299,9 +411,9 @@ def test_verdict_and_exact_head_gate_follow_the_table():
         assert_affirmative_match(text, re.escape(clause))
 
 def test_cb20_red_lines_with_allow_and_shipped_default():
-    root_rule = (ROOT / "template/AGENTS.md.jinja").read_text()
+    root_rule = read_policy(ROOT / "template/AGENTS.md.jinja")
     assert re.findall(r"^Quality security setting: .*$", root_rule, re.M) == ["Quality security setting: `block`."]
-    rows = table_rows(COMPONENT.read_text(), 7)
+    rows = table_rows(read_policy(COMPONENT), 7)
     for level, severity, condition, at, unattended in itertools.product(
         LEVELS, SEVERITIES, ("Harm beyond project", "Secrets", "Hard rule", "Red CI"), (False, True), (False, True)
     ):
@@ -309,7 +421,7 @@ def test_cb20_red_lines_with_allow_and_shipped_default():
 
 
 def test_cb22_only_user_changes_security_and_unattended_merges_hold():
-    text = COMPONENT.read_text()
+    text = read_policy(COMPONENT)
     for clause in (
         "Only the user may set `allow` for the project, in their own words in session.",
         "An agent never changes the security setting.",
@@ -317,7 +429,7 @@ def test_cb22_only_user_changes_security_and_unattended_merges_hold():
         "An unattended grant never clears the hold or changes the setting.",
     ):
         assert_affirmative_match(text, re.escape(clause))
-    assert_affirmative_match(MERGE.read_text(), re.escape(
+    assert_affirmative_match(read_policy(MERGE), re.escape(
         "An agent never changes the security setting. A red-line hold keeps the merge for the user even in an unattended run."
     ))
     rows = table_rows(text, 7)
@@ -328,11 +440,11 @@ def test_cb22_only_user_changes_security_and_unattended_merges_hold():
 
 
 def test_cb21_decision_index_supersession_and_interim_reserve():
-    live = list(DECISIONS.glob("[0-9]*.md"))
-    archived = list((DECISIONS / "superseded").glob("[0-9]*.md"))
+    live = list(policy_path(DECISIONS).glob("[0-9]*.md"))
+    archived = list(policy_path(DECISIONS / "superseded").glob("[0-9]*.md"))
     numbers = [path.name[:4] for path in live + archived]
     assert len(numbers) == len(set(numbers))
-    index = (DECISIONS / "README.md").read_text()
+    index = read_policy(DECISIONS / "README.md")
     current, superseded = index.split("## Superseded", 1)
     for old, new, slug, replacement in (
         ("0048", "0058", "fix-loops", "quality-levels-and-fix-loops"),
@@ -341,17 +453,17 @@ def test_cb21_decision_index_supersession_and_interim_reserve():
         ("0053", "0061", "review-method", "review-method"),
     ):
         assert not (DECISIONS / f"{old}-{slug}.md").exists()
-        assert f'superseded_by: ["{new}"]' in (DECISIONS / "superseded" / f"{old}-{slug}.md").read_text()
+        assert f'superseded_by: ["{new}"]' in read_policy(DECISIONS / "superseded" / f"{old}-{slug}.md")
         assert f"[{new}]({new}-{replacement}.md)" in current
         assert f"[{old}](superseded/{old}-{slug}.md)" in superseded
     # PR-3 will restate ADR 0055. Allow its one legacy reserve clause until then.
-    reserve = [(path.name, line) for path in live for line in path.read_text().splitlines()
+    reserve = [(path.name, line) for path in live for line in read_policy(path).splitlines()
                if "reserve of extra fix rounds" in line]
     assert len(reserve) == 1
     assert reserve[0][0] == "0055-asking-and-authority.md"
     assert reserve[0][1].startswith("- **Delegation and review findings.**")
-    assert "PR-3 restates ADR 0055 and the grant skills" in ADR.read_text()
-    assert "Its fix-loop reference to ADR 0048 now resolves to this record." in ADR.read_text()
+    assert "PR-3 restates ADR 0055 and the grant skills" in read_policy(ADR)
+    assert "Its fix-loop reference to ADR 0048 now resolves to this record." in read_policy(ADR)
     assert "may request blind adjudication only for a genuinely disputed finding" in read_policy(DECISIONS / "0060-roles.md")
     methods = read_policy(DECISIONS / "0061-review-method.md")
     assert "Store 19 small, flat method modules" in methods and "`tester`" in methods
@@ -379,16 +491,16 @@ def test_attended_allow_requires_established_scope_and_separate_consent():
     for condition in ("Security, allow", "Data loss, allow"):
         assert action(rows, "prototype", "blocker", condition, False, False) == "Record"
     assert action(rows, "prototype", "blocker", "Safety scope or required consent unresolved", False, False) == "Hold"
-    for path in (
-        SKILLS / "case-breakdown/references/lens-trust.md",
-        SKILLS / "case-breakdown/references/method-refute-or-promote.md",
-        SKILLS / "review-security/SKILL.md",
-        ROOT / "template/docs/dev/explanation/ownership-and-handoffs.md",
+    for path, approved in (
+        (SKILLS / "case-breakdown/references/lens-trust.md", "components/quality-levels.md"),
+        (SKILLS / "case-breakdown/references/method-refute-or-promote.md", "components/quality-levels.md"),
+        (SKILLS / "review-security/SKILL.md", "references/components/quality-levels.md"),
+        (ROOT / "template/docs/dev/explanation/ownership-and-handoffs.md", "../../../agents/components/quality-levels.md"),
     ):
-        method = read_policy(path)
-        link = re.search(r"\[quality-level decision table\]\(([^)]+)\)", method)
-        assert link and read_policy(Path(os.path.abspath(path.parent / link[1]))) == text
-        assert not re.search(r"hold approval on any|keep it blocking|security blockers must be fixed", method, re.I)
+        destination = table_link(path, read_policy(path), approved)
+        if read_policy_bytes(destination) != read_policy_bytes(COMPONENT):
+            pytest.fail("quality-level route differs from canonical bytes", pytrace=False)
+
 
 
 def test_fallback_disposition_and_independent_replacement_review():

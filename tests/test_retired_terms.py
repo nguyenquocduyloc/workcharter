@@ -9,9 +9,9 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+from pathlib import Path
 
 import pytest
-from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -239,12 +239,43 @@ def _scan_files(root: Path = ROOT) -> list[tuple[str, str]]:
     return files
 
 
+
+# Scan soft wraps within a Markdown block and report its first source line.
+# A bullet, heading, table row or fence starts a new block even with no blank line.
+BLOCK_START = re.compile(r"^\s*(?:[-+*]\s|\d+[.)]\s|#{1,6}\s|\||```|~~~)")
+INLINE_LINK = re.compile(r"\[([^\]]+)\]\([^)]*\)")
+INLINE_EMPHASIS = re.compile(r"(\*{1,3}|\b_{1,3})(?=\S)(.*?\S)\1(?!\w)")
+
+
+def _markdown_blocks(text):
+    lines = []
+    start = 1
+    for number, line in enumerate(text.splitlines(), 1):
+        if lines and (not line.strip() or BLOCK_START.match(line)):
+            yield start, " ".join(lines)
+            lines = []
+        if line.strip():
+            if not lines:
+                start = number
+            lines.append(line)
+    if lines:
+        yield start, " ".join(lines)
+
+
+def _normalize_markdown(text):
+    text = INLINE_LINK.sub(r"\1", text).replace("`", "")
+    text = INLINE_EMPHASIS.sub(r"\2", text)
+    return " ".join(text.split()).casefold()
+
+
 def _find_retired_term_hits(root: Path = ROOT) -> list[str]:
     hits: list[str] = []
     for rel, text in _scan_files(root):
         if _is_allowlisted(rel):
             continue
-        for lineno, line in enumerate(text.splitlines(), 1):
+        markdown = rel.endswith((".md", ".md.jinja"))
+        blocks = _markdown_blocks(text) if markdown else enumerate(text.splitlines(), 1)
+        for lineno, line in blocks:
             for slug, pattern, _ in RETIRED_TERMS:
                 # ADR 0061 preserves the study's own terminology from ADR 0047.
                 if slug == "fresh-context-second-term" and rel == "docs/decisions/0061-review-method.md" and line.startswith("- **Research grounding and local evidence.**"):
@@ -259,7 +290,8 @@ def _find_retired_term_hits(root: Path = ROOT) -> list[str]:
                         "in the reviewer role,",
                         1,
                     )
-                if pattern.search(checked):
+                normalized = _normalize_markdown(checked) if markdown else checked.casefold()
+                if pattern.search(normalized):
                     hits.append(f"{rel}:{lineno} [{slug}]")
     return hits
 
@@ -316,7 +348,11 @@ def test_no_retired_terms_outside_allowlist():
     assert not hits, "retired terms found outside allowlist:\n" + "\n".join(hits)
 
 
+@pytest.mark.parametrize("formatting", ["plain", "wrapped", "emphasized", "inline"])
 @pytest.mark.parametrize(("policy", "retired"), [
+    ("fixed-fix-loop-limits", "Per-thread cap"),
+    ("fixed-fix-loop-limits", "reserve of extra fix rounds"),
+    ("fixed-fix-loop-limits", "grader, fixture and golden-task sub-cap"),
     ("fixed-fix-loop-limits", "Default pull-request round budget is 4 (the owner may change it at Confirm)."),
     ("fixed-fix-loop-limits", "The PR round budget defaults to 4 rounds."),
     ("fixed-fix-loop-limits", "cap the rounds spent on fixtures, graders and golden tasks at two rounds on one fixture, grader or golden task"),
@@ -324,7 +360,7 @@ def test_no_retired_terms_outside_allowlist():
     ("per-pr-fix-loop-metrics", "per-pull-request measurement recounted from the review records"),
     ("per-pr-fix-loop-metrics", "the series closeout five-pull-request measurement review checkpoint"),
 ])
-def test_original_fix_loop_wordings_are_rejected_in_shipped_files(tmp_path, policy, retired):
+def test_original_fix_loop_wordings_are_rejected_in_shipped_files(tmp_path, policy, retired, formatting):
     path = Path("template/agents/skills/orchestrate-work/references/briefs.md")
     doc = tmp_path / path
     doc.parent.mkdir(parents=True)
@@ -332,5 +368,15 @@ def test_original_fix_loop_wordings_are_rejected_in_shipped_files(tmp_path, poli
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
     subprocess.run(["git", "add", str(path)], cwd=tmp_path, check=True)
     assert not _find_retired_term_hits(tmp_path)
+    words = retired.split()
+    split = len(words) // 2
+    if formatting == "wrapped":
+        retired = " ".join(words[:split]) + "\n    " + " ".join(words[split:])
+    elif formatting == "emphasized":
+        words[split] = f"**{words[split]}**"
+        retired = " ".join(words)
+    elif formatting == "inline":
+        words[split] = f"[`{words[split]}`](guide.md)"
+        retired = " ".join(words).upper()
     doc.write_text(f"# Briefs\n\n{retired}\n", encoding="utf-8")
     assert f"{path}:3 [{policy}]" in _find_retired_term_hits(tmp_path)
