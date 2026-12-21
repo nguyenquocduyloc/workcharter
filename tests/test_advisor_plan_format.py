@@ -122,7 +122,7 @@ def test_recorder_preserves_earlier_answer_and_rejects_unignored_plan(plan):
     plan.write_bytes(initial)
     subprocess.run(["git", "init", "-q", str(plan.parent)], check=True)
     result = run("record", plan, "Q2", input=b"second")
-    assert result.returncode == 1 and b"not private" in result.stderr
+    assert result.returncode == 1 and b"plan path is not ignored and untracked" in result.stderr
     assert plan.read_bytes() == initial
     (plan.parent / ".gitignore").write_text("*.md\n")
     assert run("record", plan, "Q2", input=b"second").returncode == 0
@@ -135,7 +135,7 @@ def test_recorder_rejects_indexed_plan_even_when_temporary_path_is_ignored(plan)
     (plan.parent / ".gitignore").write_text("*.md\n")
     subprocess.run(["git", "-C", str(plan.parent), "add", "-f", "plan.md"], check=True)
     result = run("record", plan, "Q1", input=b"private answer")
-    assert result.returncode == 1 and b"Plan path is not private" in result.stderr
+    assert result.returncode == 1 and b"plan path is not ignored and untracked" in result.stderr
     assert plan.read_bytes() == original
 
 

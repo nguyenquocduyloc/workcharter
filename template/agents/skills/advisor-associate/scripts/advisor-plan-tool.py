@@ -46,8 +46,10 @@ def ignored(root, path):
 
 def untracked_and_ignored(root, path, *, directory=False):
     index = git(root, "--literal-pathspecs", "ls-files", "-z", "--error-unmatch", "--", str(path))
-    ignore_path = str(path) + "/" if directory else path
-    if index.returncode != 1 or not ignored(root, ignore_path):
+    # Missing directories can have indexed descendants, but directory-only ignore rules
+    # can be confirmed only after mkdir. The writer rechecks before supplying any bytes.
+    check_ignore = not directory or path.is_dir()
+    if index.returncode != 1 or (check_ignore and not ignored(root, path)):
         return False
     # An indexed spelling can differ from the directory entry, or be absent on disk.
     entries = git(root, "ls-files", "--cached", "-z")
@@ -65,7 +67,10 @@ def check_tracker_directories(root, directory, repos):
     for parent in (directory, *directory.parents):
         if not parent.is_relative_to(tracker):
             break
-        if any(not untracked_and_ignored(repo, parent, directory=True) for repo in repos):
+        if any(
+            not untracked_and_ignored(repo, parent, directory=True)
+            for repo in repos if parent.is_relative_to(repo)
+        ):
             raise OSError("tracker root and plan directories must be ignored and untracked")
 
 def folded(name):
@@ -103,7 +108,26 @@ class PlanBusy(RuntimeError):
     pass
 
 
-def write(path, payload, digest, repos):
+def verify_private_paths(path, temporary=None, *, tracker_root=None, outside_git=False):
+    if exact_path(path) != path:
+        raise OSError("plan location changed")
+    repos = enclosing_checkouts(path.parent)
+    if outside_git and repos:
+        raise OSError("private fallback must be outside Git")
+    if tracker_root is not None and (not repos or repos[0] != tracker_root):
+        raise OSError("tracker plan must be in the project's checkout")
+    for root in repos:
+        check_tracker_directories(root, path.parent, repos)
+    if any(not untracked_and_ignored(repo, path) for repo in repos):
+        raise OSError("plan path is not ignored and untracked")
+    if temporary is not None and any(
+        not untracked_and_ignored(repo, temporary) for repo in repos
+    ):
+        raise OSError("temporary plan path is not private")
+
+
+def write(path, payload, digest, *, tracker_root=None, outside_git=False):
+    verify_private_paths(path, tracker_root=tracker_root, outside_git=outside_git)
     verify_prior(path, digest)
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     lock = path.parent / ".advisor-plan-write" if digest is not None else None
@@ -116,13 +140,14 @@ def write(path, payload, digest, repos):
     try:
         with NamedTemporaryFile(dir=path.parent, suffix=path.suffix, delete=False) as file:
             temporary = Path(file.name)
-            if any(not untracked_and_ignored(repo, temporary) for repo in repos):
-                raise OSError("temporary plan path is not private")
+            verify_private_paths(path, temporary, tracker_root=tracker_root, outside_git=outside_git)
             file.write(payload)
+        if digest is not None:
+            verify_prior(path, digest)
+        verify_private_paths(path, temporary, tracker_root=tracker_root, outside_git=outside_git)
         if digest is None:
             path.hardlink_to(temporary)
         else:
-            verify_prior(path, digest)
             temporary.replace(path)
     finally:
         if temporary is not None:
@@ -161,16 +186,10 @@ def save(args):
     for candidate, kind in candidates:
         try:
             path = exact_path(candidate)
-            repos = enclosing_checkouts(path.parent)
-            if kind == "private" and (repos or not path.is_relative_to(home)):
+            if kind == "private" and not path.is_relative_to(home):
                 continue
-            if kind == "tracker":
-                if not repos or repos[0] != root or path.parent != root / "work" / "plans" / slug:
-                    continue
-                check_tracker_directories(root, path.parent, repos)
-            if any(not untracked_and_ignored(repo, path) for repo in repos):
-                raise OSError("plan path is not ignored and untracked")
-            write(path, payload, digest if kind == "explicit" else None, repos)
+            write(path, payload, digest if kind == "explicit" else None,
+                  tracker_root=root if kind == "tracker" else None, outside_git=kind == "private")
         except PlanBusy:
             raise
         except (OSError, RuntimeError, ValueError) as error:
@@ -276,8 +295,7 @@ def plan_path(candidate):
 
 def record(args):
     path = plan_path(args.path)
-    repos = enclosing_checkouts(path.parent)
-    require(all(untracked_and_ignored(repo, path) for repo in repos), "Plan path is not private")
+    verify_private_paths(path)
     original = path.read_bytes()
     parse(original)
     question_id = args.question.encode("ascii")
@@ -299,7 +317,7 @@ def record(args):
     updated = (original[:heading] + block + original[heading:start]
                + questions[:question.start()] + questions[question.end():] + original[end:])
     parse(updated)
-    write(path, updated, hashlib.sha256(original).hexdigest(), repos)
+    write(path, updated, hashlib.sha256(original).hexdigest())
 
 
 def main():

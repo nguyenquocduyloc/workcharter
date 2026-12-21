@@ -119,10 +119,16 @@ def plan_repo(tmp_path):
 def plan_program():
     return read(COMPONENTS / "scripts/advisor-plan-tool.py")
 
+def run_plan_command(repo, home, *args, program=None, payload=PAYLOAD):
+    return subprocess.run(
+        [sys.executable, "-B", "-c", program or plan_program(), *map(str, args)],
+        cwd=repo, env={**os.environ, "HOME": str(home)}, input=payload, capture_output=True,
+    )
+
 def save_plan(repo, home, *args, program=None, payload=PAYLOAD):
-    output = run(sys.executable, "-B", "-c", program or plan_program(), "save", SLUG, *map(str, args),
-                 cwd=repo, env={**os.environ, "HOME": str(home)}, input=payload)
-    return os.fsdecode(output.removesuffix(b"\n"))
+    result = run_plan_command(repo, home, "save", SLUG, *args, program=program, payload=payload)
+    assert result.returncode == 0, result.stderr
+    return os.fsdecode(result.stdout.removesuffix(b"\n"))
 
 
 def assert_private_fallback(repo, home, program=None):
@@ -148,6 +154,103 @@ def test_cb09_tracker_root_must_be_ignored(plan_repo, tmp_path, pattern):
     assert saved.is_relative_to(tmp_path / "home")
     assert saved.read_bytes() == PAYLOAD
     assert not target.exists()
+
+
+@pytest.mark.parametrize("existing_root", [True, False], ids=["existing-root", "new-root"])
+def test_cb09_visible_tracker_root_with_wildcard_falls_back(plan_repo, tmp_path, existing_root):
+    tracker = plan_repo / "work/plans"
+    if existing_root:
+        tracker.mkdir(parents=True)
+        (tracker / "readme.md").write_text("synthetic visible file", encoding="utf-8")
+    pattern = "/work/plans/*/" if existing_root else "/work/plans/*"
+    (plan_repo / ".gitignore").write_text(pattern + "\n", encoding="utf-8")
+    target = tracker / SLUG / "plan.md"
+    run("git", "check-ignore", "-q", "--", str(target), cwd=plan_repo)
+    saved = Path(save_plan(plan_repo, tmp_path / "home"))
+    assert saved.is_relative_to(tmp_path / "home")
+    assert saved.read_bytes() == PAYLOAD
+    assert not target.exists()
+    assert subprocess.run(["git", "check-ignore", "-q", "--", str(tracker)],
+                          cwd=plan_repo).returncode == 1
+
+
+@pytest.fixture
+def tracker_plan(plan_repo):
+    (plan_repo / ".gitignore").write_text("/work/plans/\n", encoding="utf-8")
+    template = (COMPONENTS / "assets/plan.md").read_bytes()
+    original = template.replace(b"## Open questions\n", b"## Open questions\n- Q1 Continue?\n")
+    return plan_repo / "work/plans" / SLUG / "plan.md", original
+
+
+@pytest.mark.parametrize("action", ["record", "update"])
+@pytest.mark.parametrize("policy", ["slug-only", "indexed-sibling"])
+def test_cb09_existing_tracker_plan_rechecks_directory_policy(plan_repo, tmp_path, tracker_plan, action, policy):
+    target, original = tracker_plan
+    home = tmp_path / "home"
+    assert save_plan(plan_repo, home, payload=original) == str(target)
+    if policy == "slug-only":
+        (plan_repo / ".gitignore").write_text(f"/work/plans/{SLUG}/\n", encoding="utf-8")
+    else:
+        tracked = target.parent.parent / "tracked.txt"
+        tracked.write_text("synthetic tracked sibling", encoding="utf-8")
+        run("git", "add", "-f", str(tracked), cwd=plan_repo)
+    run("git", "check-ignore", "-q", "--", str(target), cwd=plan_repo)
+
+    if action == "record":
+        result = run_plan_command(plan_repo, home, "record", target, "Q1")
+        assert result.returncode == 1 and not result.stdout
+        assert b"tracker root and plan directories must be ignored and untracked" in result.stderr
+    else:
+        digest = hashlib.sha256(original).hexdigest()
+        result = run_plan_command(plan_repo, home, "save", SLUG, target, digest, payload=original + b"\nUpdate.\n")
+        assert result.returncode == 0, result.stderr
+        assert b"tracker root and plan directories must be ignored and untracked" in result.stderr
+        assert Path(os.fsdecode(result.stdout.removesuffix(b"\n"))).is_relative_to(home)
+    assert target.read_bytes() == original
+    assert list(target.parent.iterdir()) == [target]
+
+
+@pytest.mark.parametrize("action", ["create", "record", "update"])
+@pytest.mark.parametrize("moment", ["before-payload", "before-publication"])
+def test_cb09_shared_tracker_validation_at_write_boundaries(plan_repo, tmp_path, tracker_plan, action, moment):
+    target, original = tracker_plan
+    home = tmp_path / "home"
+    if action != "create":
+        assert save_plan(plan_repo, home, payload=original) == str(target)
+    slug_only = f"/work/plans/{SLUG}/\n"
+    # Change the ignore rule from the shared validator at the selected write boundary.
+    # A caller that skips it can neither report the check nor reject the changed policy.
+    hook = f"""
+verify = verify_private_paths
+def observe(path, temporary=None, **guards):
+    if path == Path({str(target)!r}) and temporary is not None:
+        before_payload = temporary.stat().st_size == 0
+        if before_payload == {moment == "before-payload"}:
+            print("checked {moment}", file=sys.stderr)
+            Path(".gitignore").write_text({slug_only!r}, encoding="utf-8")
+    return verify(path, temporary, **guards)
+verify_private_paths = observe
+"""
+    program = plan_program().replace('if __name__ == "__main__":', hook + '\nif __name__ == "__main__":')
+    args = ("save", SLUG)
+    payload = original + b"\nUpdate.\n"
+    if action == "record":
+        args = ("record", target, "Q1")
+        payload = PAYLOAD
+    elif action == "update":
+        args += (target, hashlib.sha256(original).hexdigest())
+    result = run_plan_command(plan_repo, home, *args, program=program, payload=payload)
+    assert f"checked {moment}".encode() in result.stderr
+    if action == "record":
+        assert result.returncode == 1 and not result.stdout
+    else:
+        assert result.returncode == 0, result.stderr
+        assert Path(os.fsdecode(result.stdout.removesuffix(b"\n"))).is_relative_to(home)
+    if action == "create":
+        assert not list(target.parent.iterdir())
+    else:
+        assert target.read_bytes() == original
+        assert list(target.parent.iterdir()) == [target]
 
 
 @pytest.mark.parametrize("name", ["plans", "PLANS"], ids=["exact", "case-alias"])
@@ -204,6 +307,18 @@ def test_cb09_ignored_tracker_path_and_safe_explicit_path(plan_repo, tmp_path):
     explicit = tmp_path / "requested/plan.md"
     assert save_plan(plan_repo, tmp_path / "home", explicit) == str(explicit)
     assert explicit.read_bytes() == PAYLOAD
+
+
+def test_cb09_legacy_loose_tracker_plan_can_still_be_updated(plan_repo, tmp_path):
+    (plan_repo / ".gitignore").write_text("/work/plans/\n", encoding="utf-8")
+    path = plan_repo / "work/plans" / f"{SLUG}.md"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(PAYLOAD)
+    digest = hashlib.sha256(PAYLOAD).hexdigest()
+    updated = PAYLOAD + b"Legacy update.\r\n"
+    assert save_plan(plan_repo, tmp_path / "home", path, digest, payload=updated) == str(path)
+    assert path.read_bytes() == updated
+    assert list(path.parent.iterdir()) == [path]
 
 
 def assert_tracked_path_is_safe(plan_repo, tmp_path, program=None):
@@ -557,7 +672,7 @@ def test_cb09_private_path_check_rejects_an_unsafe_mutation(plan_repo, tmp_path)
     program = plan_program()
     target = plan_repo / "unignored/plan.md"
     home = tmp_path / "home"
-    old = 'if index.returncode != 1 or not ignored(root, ignore_path):'
+    old = 'if index.returncode != 1 or (check_ignore and not ignored(root, path)):'
     mutation = program.replace(old, 'if index.returncode != 1:', 1)
     assert mutation != program
     assert Path(save_plan(plan_repo, home, target)).is_relative_to(home)
