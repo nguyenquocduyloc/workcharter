@@ -39,6 +39,7 @@ def test_template_checks_as_shipped():
     (b"format: 1", b"format: 2", b"front matter"),
     (b"intensity: normal", b"intensity: extreme", b"selected advisor"),
     (b"## Resume", b"## Preface\n\n## Resume", b"Resume first"),
+    (b"## Resume", b"Preface\n\n## Resume", b"Resume first"),
     (b"- Blocker:", b"- State:", b"five labeled lines"),
     (b"## Terms\n", b"## Glossary\n", b"fixed sections"),
     (DECISIONS, DECISIONS + b"- D1 Start\n- D1 Stop\n", b"Duplicate record id"),
@@ -50,6 +51,7 @@ def test_template_checks_as_shipped():
     (TODO, b"", b"weights must total 100"),
     (b"100% T1", b"99% T1", b"weights must total 100"),
     (b"100% T1", b"100.0% T1", b"Invalid record in Todo"),
+    (b"100% T1", b"0% T1", b"Invalid record in Todo"),
     (b"100% T1", b"T1", b"Invalid record in Todo"),
     (b"- [ ] 100%", b"- [x] 100%", b"needs evidence"),
     (TODO, "- [x] 100% T1 Deliver — evidence: —".encode(), b"needs evidence"),
@@ -58,6 +60,9 @@ def test_template_checks_as_shipped():
     (ANSWERS, ANSWERS + b"### Q2 Sample\n~~~~text\nunfinished\n", b"intact fenced blocks"),
     (ANSWERS, ANSWERS + b"| Q2 | answer |\n", b"intact fenced blocks"),
     (ANSWERS, ANSWERS + b"### Q1 Sample\n~~~~text\nexact\n~~~~\n", b"Duplicate record id"),
+    (ANSWERS, ANSWERS + b"### Q2 Sample\n~~~~text\nfirst\n~~~~\n"
+     b"### Q2 Again\n~~~~text\nsecond\n~~~~\n", b"Duplicate record id"),
+    (ANSWERS, ANSWERS + b"### Q2 Sample\n~~~~text\n\n~~~~\n", b"payload is empty"),
     (ANSWERS, ANSWERS + b"### Q2 Sample\n~~~~text\ncontains ~~~~\n~~~~\n", b"fence also occurs"),
     (DECISIONS, DECISIONS + b"### Q2 Sample\n~~~~text\nmisplaced\n~~~~\n", b"intact fenced blocks"),
     (b"## Todo\n", b"## Todo\r\n", b"Use LF"),
@@ -113,6 +118,16 @@ def test_recorder_preserves_earlier_answer_and_rejects_unignored_plan(plan):
     (plan.parent / ".gitignore").write_text("*.md\n")
     assert run("record", plan, "Q2", input=b"second").returncode == 0
     assert b"~~~~text\nprior\r\n\n~~~~\n" in plan.read_bytes()
+
+
+def test_recorder_rejects_indexed_plan_even_when_temporary_path_is_ignored(plan):
+    original = plan.read_bytes()
+    subprocess.run(["git", "init", "-q", str(plan.parent)], check=True)
+    (plan.parent / ".gitignore").write_text("*.md\n")
+    subprocess.run(["git", "-C", str(plan.parent), "add", "-f", "plan.md"], check=True)
+    result = run("record", plan, "Q1", input=b"private answer")
+    assert result.returncode == 1 and b"Plan path is not private" in result.stderr
+    assert plan.read_bytes() == original
 
 
 def test_existing_loose_plan_can_still_be_updated(tmp_path):
