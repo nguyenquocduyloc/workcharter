@@ -20,12 +20,16 @@ SKILLS = (
 FILE_TOKEN = re.compile(
     r"(?<![\w/@./-])(?:(?:[A-Za-z]:)?(?:~?/|\.\.?/)?(?:[\w.*-]+/)*"
     r"[\w*-][\w.*-]*\.[A-Za-z0-9*_-]+|(?:[\w.-]+/)+(?=[\s`>*]|$)"
+    r"|\.[A-Za-z][\w.-]*"
+    r"|(?:[A-Za-z]:/|~?/|\.\.?/|(?:references|assets|agents|docs|tools|work)/)"
+    r"(?:[\w.-]+/)*[\w-]+(?=\.(?!\w)|[!?,:#\s`*]|$)"
     r"|(?:README|LICENSE|Makefile|Dockerfile))(?![\w/-])"
 )
 BARE_OPERAND = re.compile(
-    r"\b(?:read|open|load|consult|follow|include)\s+[`*]*"
+    r"\b(?:read|open|load|consult|follow|include)\s+(?:the file\s+)?[`*]*"
     r"((?:[\w.-]+/)+[\w-]+)(?=\.(?!\w)|[!?,:\s`*]|$)", re.I
 )
+MARKED_PATH = re.compile(r"`((?:[\w.-]+/)+[\w-]+)`|\*\*((?:[\w.-]+/)+[\w-]+)\*\*")
 URL = re.compile(r"\b(?:https?://|mailto:)[^\s<>\[\]`]+")
 LINK = re.compile(r"\[[^\]\n]*\]\(\s*(?:<([^>]+)>|([^\s)]+))(?:\s+\"[^\"]*\")?\s*\)")
 LINK_DEFINITION = re.compile(r"^\s*\[[^\]\n]+\]:\s*(?:<([^>]+)>|(\S+))")
@@ -149,6 +153,11 @@ APPROVED_NONLOCAL = {
         '2. Read every governing file from the trusted default branch (for example via `git show '
         'origin/<default>:<path>`) rather than the reviewed branch head.'
     )): ('origin/',),
+    ('case-breakdown/references/method-hazop-deviation.md', (
+        '2. Apply software HAZOP guide words to each step/handoff: `NO` (missing/skipped), '
+        '`MORE/LESS` (truncation/scale), `PART OF` (partial write), `REVERSE/OTHER THAN` '
+        '(wrong branch/format/exit), `BEFORE/AFTER/LATE` (stale status after push, race).'
+    )): ('MORE/LESS', 'BEFORE/AFTER/LATE'),
 }
 
 
@@ -169,11 +178,14 @@ def file_references(line: str):
     definition = LINK_DEFINITION.match(line)
     if definition:
         yield (definition[1] or definition[2]).split("#", 1)[0]
-    prose = URL.sub("", LINK_DEFINITION.sub("", LINK.sub("", line))).replace("**", "")
+    prose = URL.sub("", LINK_DEFINITION.sub("", LINK.sub("", line)))
+    marked = [code or bold for code, bold in MARKED_PATH.findall(prose)]
+    prose = prose.replace("**", "")
     # Lens labels are declared identifiers, for example `trust.authority`.
     prose = re.sub(r"`(?:rules|tests|trust|evidence|use|engineering|operations)\.[a-z_]+`:", "", prose)
-    tokens = FILE_TOKEN.findall(prose)
+    tokens = FILE_TOKEN.findall(prose.replace("\\", "/"))
     tokens.extend(path for path in BARE_OPERAND.findall(prose) if path not in tokens)
+    tokens.extend(path for path in marked if path not in tokens)
     yield from (token.rstrip(".") for token in tokens)
 
 
@@ -233,6 +245,10 @@ def required_policy(skill: str, folder: Path) -> list[str]:
     ("[handbook]: references/handbook.pdf", "references/handbook.pdf"),
     ("Read `missing.md` (optional integration: docs-tooling) before drafting.", "missing.md"),
     ("Read **references/handbook** before drafting.", "references/handbook"),
+    ("Read the file **.projectrules** before drafting.", ".projectrules"),
+    ("The handbook is at references/handbook.", "references/handbook"),
+    ("The handbook is at **round-notes.pdf**.", "round-notes.pdf"),
+    ("The handbook is at `training/handbook`.", "training/handbook"),
 ])
 def test_missing_reference_forms_and_colocated_fallbacks(tmp_path, markup, name):
     folder = tmp_path / "write-doc"
