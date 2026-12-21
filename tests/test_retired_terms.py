@@ -291,7 +291,8 @@ def _find_retired_term_hits(root: Path = ROOT) -> list[str]:
                         1,
                     )
                 normalized = _normalize_markdown(checked) if markdown else checked.casefold()
-                if pattern.search(normalized):
+                # Keep the source check for retired link destinations as well.
+                if pattern.search(normalized) or pattern.search(checked):
                     hits.append(f"{rel}:{lineno} [{slug}]")
     return hits
 
@@ -351,6 +352,8 @@ def test_no_retired_terms_outside_allowlist():
 @pytest.mark.parametrize("formatting", ["plain", "wrapped", "emphasized", "inline"])
 @pytest.mark.parametrize(("policy", "retired"), [
     ("fixed-fix-loop-limits", "Per-thread cap"),
+    ("fixed-fix-loop-limits", "Cap each single finding thread at 3"),
+    ("fixed-fix-loop-limits", "default 4 rounds"),
     ("fixed-fix-loop-limits", "reserve of extra fix rounds"),
     ("fixed-fix-loop-limits", "grader, fixture and golden-task sub-cap"),
     ("fixed-fix-loop-limits", "Default pull-request round budget is 4 (the owner may change it at Confirm)."),
@@ -371,6 +374,13 @@ def test_original_fix_loop_wordings_are_rejected_in_shipped_files(tmp_path, poli
     words = retired.split()
     split = len(words) // 2
     if formatting == "wrapped":
+        # Use the reviewer's exact wrap points for the reproduced misses.
+        if "Default pull-request round budget" in retired:
+            split = words.index("budget") + 1
+        elif "cap the rounds spent on fixtures" in retired:
+            split = words.index("graders") + 2
+        elif "reserve of extra fix rounds" in retired:
+            split = words.index("extra") + 1
         retired = " ".join(words[:split]) + "\n    " + " ".join(words[split:])
     elif formatting == "emphasized":
         words[split] = f"**{words[split]}**"
@@ -380,3 +390,11 @@ def test_original_fix_loop_wordings_are_rejected_in_shipped_files(tmp_path, poli
         retired = " ".join(words).upper()
     doc.write_text(f"# Briefs\n\n{retired}\n", encoding="utf-8")
     assert f"{path}:3 [{policy}]" in _find_retired_term_hits(tmp_path)
+
+
+def test_retired_markdown_link_destination_remains_visible(tmp_path):
+    doc = tmp_path / "README.md"
+    doc.write_text("See [the rules](references/pack-rules.md).\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", "README.md"], cwd=tmp_path, check=True)
+    assert "README.md:1 [pack-vocabulary]" in _find_retired_term_hits(tmp_path)
