@@ -86,7 +86,6 @@ FALLBACKS = {
     ),
     "write-doc": (
         r"\(optional integration: docs-tooling\).*Otherwise create a plain Markdown page",
-        r"Otherwise update a hand-maintained index if present and check the page by reading it and following its links",
     ),
     "case-breakdown": (
         r"\(optional integration: project-review-policy\).*Otherwise use the local lenses, methods and quality levels",
@@ -105,20 +104,30 @@ FALLBACKS = {
     ),
     "model-domain": (
         r"\(optional integration: workcharter-glossary\).*Without one, create or use a root-level \*\*GLOSSARY\.md\*\*",
-        r"\(optional integration: glossary-owner\).*Without an assigned owner, edit the glossary directly",
         r"\(optional integration: record-decision\).*Otherwise offer the context, options, choice, reason and consequences",
     ),
     "research-question": (
         r"\(optional integration: model-domain\), or give the outside term, project term and meaning directly",
-        r"\(optional integration: work-tracker\).*Otherwise use a requested path or an existing project research folder",
-        r"If a file is requested with no specified path or research folder, write a new Markdown note in the working directory",
-        r"If no file is needed, give the same sections in the reply",
     ),
 }
 
 
-# Pin the five reviewed project-path clauses at their actual locations.
+# Pin reviewed project paths and conditional actions at their actual locations.
 INTEGRATION_CLAUSES = (
+    ('write-doc/SKILL.md', (
+        '7. If docs tooling is available, regenerate any generated index and run the project check. '
+        'Otherwise update a hand-maintained index if present and check the page by reading it and following '
+        'its links. Name unavailable docs tooling when reporting which checks you ran.'
+    )),
+    ('case-breakdown/SKILL.md', (
+        'Outside a repository, use the last approved copy and its governing rules as the trusted baseline. '
+        'Compare them with a dated copy of the proposed revision for branch and diff checks. Give that exact '
+        'revision to a named independent reviewer and record the effective quality level, findings and '
+        'disposition in the review report. Run applicable checks on that revision and give the user their '
+        'results as gate evidence. Name missing evidence and apply the decision table. Keep held work '
+        'unapproved and fallback work draft for separate review. Honor every applicable project trust, '
+        'security and approval gate.'
+    )),
     ('case-breakdown/references/cases.md', (
         '- Only blocker or major cases enter the table. Use "Severity and verdict" in '
         '`agents/skills/orchestrate-work/references/briefs.md` (optional integration: orchestrate-work) '
@@ -139,6 +148,12 @@ INTEGRATION_CLAUSES = (
         'workcharter-glossary). Without one, create or use a root-level **GLOSSARY.md** when the first '
         'term settles.'
     )),
+    ('model-domain/SKILL.md', (
+        '   - If the project assigns a glossary owner (optional integration: glossary-owner), route settled terms '
+        'to that owner. In workcharter, when an advisor plan is in use, its `## Terms` section and the brief '
+        'carry them to the orchestrator. Research agents propose mappings in their output. Without an assigned '
+        'owner, edit the glossary directly.'
+    )),
     ('progress-report/SKILL.md', (
         '1. Read the plan the user supplies. If needed, look for the advisor plan in `work/plans/` '
         '(optional integration: advisor-partner). If no plan can be identified, ask the user for the '
@@ -148,6 +163,14 @@ INTEGRATION_CLAUSES = (
         '   - For a pending decision, follow "Who asks the human" in `agents/protocols/escalation.md` '
         '(optional integration: escalation-protocol) if available. Otherwise return the proposal to your '
         'caller if delegated. In a direct session, ask the authorized human in chat.'
+    )),
+    ('research-question/SKILL.md', (
+        '5. If a full work item and its tracker are available (optional integration: work-tracker), use the '
+        "tracker to create or update the item's research note under the project role rules. Otherwise use a "
+        'requested path or an existing project research folder. If a file is requested with no specified path '
+        'or research folder, write a new Markdown note in the working directory. If no file is needed, give '
+        'the same sections in the reply. Say when the tracker or terminology skill was unavailable and report '
+        'the path of any note you write.'
     )),
 )
 
@@ -193,14 +216,16 @@ def bundle_problems(skill: str, folder: Path) -> list[str]:
     ]
     if problems:
         return problems
+    documented = set(INTEGRATION_NAME.findall(" ".join(FALLBACKS[skill])))
     for name, clause in INTEGRATION_CLAUSES:
         owner, relative = name.split("/", 1)
-        if owner == skill and clause not in (folder / relative).read_text(encoding="utf-8").splitlines():
-            problems.append(f"{relative}: reviewed optional integration clause changed")
+        if owner == skill:
+            documented.update(INTEGRATION_NAME.findall(clause))
+            if clause not in (folder / relative).read_text(encoding="utf-8").splitlines():
+                problems.append(f"{relative}: reviewed clause changed: {clause}")
     problems.extend(required_policy(skill, folder))
     body = "\n".join(p.read_text(encoding="utf-8") for p in sorted(folder.rglob("*.md"))
                      if p.name != "CREDITS.md")
-    documented = set(INTEGRATION_NAME.findall(" ".join(FALLBACKS[skill])))
     for name in sorted(set(INTEGRATION_NAME.findall(body)) - documented):
         problems.append(f"no fallback check for optional integration: {name}")
     for fallback in FALLBACKS[skill]:

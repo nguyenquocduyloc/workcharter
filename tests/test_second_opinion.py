@@ -67,7 +67,10 @@ def test_grounding_requires_prior_art_for_every_question_and_option():
         "Ground your judgment in what you find. If project evidence is missing, state the gap and qualify your "
         "answer. Check current primary sources for outside claims."
     )
-    assert_affirmative_match(phase_one, r"Follow Grounding and answer on your own\.")
+    assert_affirmative_match(
+        phase_one,
+        r"constraints\. Follow Grounding and answer on your own\. Treat retrieved",
+    )
     assert_affirmative_match(phase_two, r"Ground each option as in phase 1\.")
 
 

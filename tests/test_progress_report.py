@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from _text_oracles import assert_affirmative_clause
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL_DIR = ROOT / "template" / "agents" / "skills" / "progress-report"
@@ -135,9 +136,13 @@ def test_progress_report_pins_evidence_rule_and_checkbox_mismatches():
 def test_progress_report_pins_weights_sum_and_no_todo_cases():
     skill_text = read(SKILL_MD)
     rules_text = read(RULES_MD)
-    validation_step = next(line for line in skill_text.splitlines() if line.startswith("3. "))
     stop_rule = skill_text.split("## Stop and ask", 1)[1]
-    for validation in (validation_step, stop_rule, rules_text):
+    assert_affirmative_clause(skill_text, re.escape(
+        "3. Check the weight on every Todo line. If any Todo line has an invalid or missing weight or the "
+        "weights do not sum to 100, report the error at the top, compute nothing as a percent, and recommend "
+        "confirming corrected weights with the plan owner."
+    ))
+    for validation in (stop_rule, rules_text):
         has(validation, r"do not sum to 100")
         has(validation, r"report.*at the top.*compute nothing as a? ?percent.*recommend confirming corrected weights with the plan owner")
     for text in (skill_text, rules_text):
