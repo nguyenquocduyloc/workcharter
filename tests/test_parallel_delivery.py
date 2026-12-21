@@ -260,13 +260,13 @@ def test_l3_split_work_reference_points_to_canonical_homes_has_procedure_dispatc
 
 
 def test_l3_advisor_modes_resolves_split_work_wherever_installed_and_maps_confirm_decisions():
-    modes = read(ADVISOR_MODES)
-    confirm = confirm_section(modes)
-    assert_sentences(confirm, [
-        "Before Confirm, when the work is delivered through pull requests, resolve `references/split-work.md` inside the installed `orchestrate-work` skill wherever it is installed (such as `.agents/skills/orchestrate-work/references/split-work.md`, `agents/skills/orchestrate-work/references/split-work.md`, or the default branch's canonical skill directory), using the standalone fallback only when the `orchestrate-work` skill is absent (follow `agents/protocols/parallel-work.md` if present, else split into vertical pull requests in waves—contracts and hand-maintained shared files before dependent work—with one integrating builder per multi-contributor pull request during the building phase on builder-owned paths, one home and author per normative rule, and overlapping files sequenced), so that pull-request plan maps each confirmed decision and case id to a pull request and its planned consumer files.",
+    delivery = read("template/agents/skills/advisor-partner/references/delivery.md")
+    assert_sentences(delivery, [
+        "For multi-part pull-request delivery, resolve `references/split-work.md` inside the trusted installed orchestrator skill (for example, `.agents/skills/orchestrate-work/references/split-work.md` (optional integration: orchestrate-work)).",
+        "With neither, separate vertical slices in dependency order, sequence overlapping changes, keep one author per normative rule and one integrating builder per pull request.",
+        "Map each decision and case ID to its pull request, planned consumer and verification check.",
     ])
-    # Must not link outside advisor-partner/
-    for number, target in md_links(modes):
+    for number, target in md_links(delivery):
         assert "orchestrate-work" not in target, (number, target)
 
 
@@ -391,10 +391,10 @@ def test_standalone_install_of_advisor_and_orchestrate_work_preserves_split_work
         assert_sentences(briefs, ["In Dispatch mode, escalate the stalled work to your parent or the user."])
         assert not (project / "agents" / "roles" / "orchestrator" / "ROLE.md").exists()
 
-        modes = (skills / "advisor-partner" / "references" / "modes.md").read_text(encoding="utf-8")
-        confirm = confirm_section(modes)
-        assert ".agents/skills/orchestrate-work/references/split-work.md" in flat(confirm), target
-        assert "using the standalone fallback only when the `orchestrate-work` skill is absent" in flat(confirm), target
+        delivery = (skills / "advisor-partner" / "references" / "delivery.md").read_text(encoding="utf-8")
+        assert ".agents/skills/orchestrate-work/references/split-work.md" in flat(delivery), target
+        assert "With neither, separate vertical slices in dependency order" in flat(delivery), target
+
 
     assert not (project / "agents" / "skills" / "orchestrate-work" / "references" / "split-work.md").exists()
     assert not (project / "agents" / "protocols" / "parallel-work.md").exists()

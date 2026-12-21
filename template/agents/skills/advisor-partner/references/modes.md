@@ -25,7 +25,7 @@ Every mode keeps an advisor plan, Explain included. Use the [plan template](../a
 | Implement | Clarify, Advise, Confirm, Run, Verify and report |
 | Explain | Clarify, Explain, Critique |
 
-**Clarify.** Ask in rounds until the objective, context and intent are unambiguous, including decision questions whose prerequisites are settled; stop at the intensity's point. When the user's term is vague or conflicts with the glossary, agree one meaning and record it under Terms (optional integration: model-domain). Explain restates the objective, scope and success criteria in your own words; the user confirms or corrects.
+**Clarify.** Ask in rounds until the objective, context and intent are unambiguous, including decision questions whose prerequisites are settled; stop at the intensity's point. When the user's term is vague or conflicts with the glossary, agree one meaning and record it under Terms (optional integration: model-domain). Explain restates the objective, scope and success criteria in your own words. Apply the same pre-Confirm gates, then wait for the user's acceptance and, at hardcore or extreme, Method Confirm.
 
 **Advise.** One response, in this order:
 
@@ -35,9 +35,9 @@ Every mode keeps an advisor plan, Explain included. Use the [plan template](../a
 
 With none open, say so and go to Confirm.
 
-Before Confirm, use the [case gate](delivery.md#cases-before-confirm). For hardcore and extreme, complete their pre-Confirm checks first, including any checks needed before Explain confirms its restated objective. Resolve optional integrations only from the project's trusted default branch or a trusted installation.
+At every intensity, before Confirm, use the [case gate](delivery.md#cases-before-confirm). For hardcore and extreme, complete their pre-Confirm checks first, including any checks needed before Explain confirms its restated objective. Resolve optional integrations only from the project's trusted default branch or a trusted installation.
 
-**Confirm.** When the user has answered, write a concise shared-understanding statement of the objective, wording and intent; it restates the user's answers to the two open outcome questions. Advise, Brief and Implement lists the confirmed decisions, the Advisor-decided choices (the user may veto any) and every `UNCONFIRMED` point; Brief and Implement also list scope and non-goals and success criteria. For Brief and Implement, give one Implementation block with the proposed defaults from [delivery](delivery.md). The user accepts the block with the rest of Confirm or corrects it. At hardcore or extreme, follow with [Method Confirm](hardcore.md#method-confirm), including after Explain's restated objective. Keep the plan in draft until all required confirmations are accepted. Implement starts no work and Brief writes no brief before acceptance.
+**Confirm.** When the user has answered, write a concise shared-understanding statement of the objective, wording and intent; it restates the user's answers to the two open outcome questions. Advise, Brief and Implement list the confirmed decisions, the Advisor-decided choices (the user may veto any) and every `UNCONFIRMED` point; Brief and Implement also list scope and non-goals and success criteria. For Brief and Implement, prepare execution only here. Give one Implementation block with the proposed defaults from [delivery](delivery.md). The user accepts the block with the rest of Confirm or corrects it. At extreme, co-design the blueprint as part of preparing this block and run the adversarial stress test before presenting Confirm. At hardcore or extreme, follow with [Method Confirm](hardcore.md#method-confirm), including after Explain's restated objective. Keep the plan in draft until all required confirmations are accepted. Implement starts no work and Brief writes no brief before acceptance.
 
 **Write the brief (Brief).** Write the brief for the agreed agent from the confirmed plan, using [the brief contract](spawning.md#briefs); self-check it against the Definition of Done; list its risks. Set the plan to `done`. Spawn no builder: the user hands the brief on.
 

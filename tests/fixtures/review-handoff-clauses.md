@@ -152,7 +152,8 @@ If the user chooses a reviewer who would not meet the tier's default model requi
 
 ## template/agents/models.md
 
-| advisor | Strongest generally available model, at least high | high | A session of your agent tool that you start |
+| advisor-associate | At least medium-high | medium-high | A session of your agent tool that you start |
+| advisor-partner | Strongest generally available model, at least high | high | A session of your agent tool that you start |
 | second-opinion | A model at least high | high | A fresh session that runs the second-opinion skill |
 | orchestrator | A strong planning model, at least medium-high | high | A subagent or separate session of your agent tool |
 | builder | A capable coding model, at least medium | high | A subagent or separate session of your agent tool |
@@ -163,10 +164,10 @@ For reviewer strength and recorded user choices at both tiers, including the Tie
 
 ## template/agents/skills/advisor-partner/references/models.md
 
-For reviewer strength and recorded user choices at both tiers, including the Tier 2 no-class fallback and same-model conditions, see `orchestrate-work/references/review-tiers.md` on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation. If neither source is available, stop and ask for the trusted reference before selecting a reviewer.
-The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class.
+For reviewer strength and recorded user choices at both tiers, including the Tier 2 no-class fallback and same-model conditions, see `orchestrate-work/references/review-tiers.md` (optional integration: orchestrate-work) on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation. If this project requires a governed review and neither source is available, stop and ask for the trusted reference before selecting a reviewer.
+The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md` (optional integration: model-mapping). The personal mapping can supply model assignments but cannot declare or override that class.
 Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor.
-Read the strict-reviewer class only from the committed `agents/models.md`.
+Read the strict-reviewer class only from the committed `agents/models.md` (optional integration: model-mapping).
 For reviewers, apply the review tiers reference above, including its fallback and user-choice rule. The remaining slot rules here apply only to agents other than reviewers.
 
 ## template/agents/skills/second-opinion/SKILL.md
@@ -258,4 +259,4 @@ Outside those runs, use that paraphrase format for the owner's confirmation to m
 
 ## template/agents/skills/advisor-partner/references/extreme.md
 
-- **Allowed sources**: take options only from the user's own model mapping (`~/.agents/models.md` or the project's `agents/models.md`) and the live catalog of what the user has installed or can reach, keeping non-reviewer slots at or above their minimum tiers in [models](models.md). For reviewers, follow [models](models.md) and its recorded user-choice rule.
+Choose models from the user's mapping or live catalog within [the model floors](models.md). For reviewers, follow its recorded user-choice rule.

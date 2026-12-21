@@ -175,6 +175,35 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
         ),
         ("per-pull-request measurement", "per-PR stats", "five-pull-request measurement review checkpoint"),
     ),
+    (
+        "advisor-question-limits",
+        re.compile(
+            r"saving the (?:user|owner)'s time means not asking what (?:you|the advisor) can decide"
+            r"|ask the one to three deciding questions"
+            r"|ask only about intent and owner-filter choices"
+            r"|put only what the (?:user|owner) must answer"
+            r"|18 questions is a ceiling, not a target"
+            r"|ask the fewest that settle the frontier"
+            r"|not a script of questions for the user"
+            r"|needs no question: say so in one line and go on"
+            r"|ask (?:a decision question )?only when"
+            r"|every other choice is yours"
+            r"|do not ask about reversible, low-cost choices",
+            re.I,
+        ),
+        (
+            "saving the user's time means not asking what you can decide",
+            "ask the one to three deciding questions",
+            "ask only about intent and owner-filter choices",
+            "put only what the user must answer",
+            "18 questions is a ceiling, not a target: ask the fewest that settle the frontier",
+            "not a script of questions for the user",
+            "needs no question: say so in one line and go on",
+            "Ask a decision question only when",
+            "Every other choice is yours",
+            "Do not ask about reversible, low-cost choices",
+        ),
+    ),
 )
 
 
@@ -288,6 +317,11 @@ def _find_retired_term_hits(root: Path = ROOT) -> list[str]:
         blocks = _markdown_blocks(text) if markdown else enumerate(text.splitlines(), 1)
         for lineno, line in blocks:
             for slug, pattern, _ in RETIRED_TERMS:
+                # The lightweight associate and non-advisor roles retain their own filters.
+                if slug == "advisor-question-limits" and not rel.startswith((
+                    "template/agents/skills/advisor-partner/", "template/agents/components/advisor-",
+                )):
+                    continue
                 # ADR 0061 preserves the study's own terminology from ADR 0047.
                 if slug == "fresh-context-second-term" and rel == "docs/decisions/0061-review-method.md" and line.startswith("- **Research grounding and local evidence.**"):
                     continue
@@ -375,7 +409,7 @@ def test_no_retired_terms_outside_allowlist():
     ("per-pr-fix-loop-metrics", "per-pull-request measurement recounted from the review records"),
     ("per-pr-fix-loop-metrics", "the series closeout five-pull-request measurement review checkpoint"),
     *[(slug, samples[0]) for slug, _, samples in RETIRED_TERMS
-      if slug not in {"fixed-fix-loop-limits", "per-pr-fix-loop-metrics"}],
+      if slug not in {"fixed-fix-loop-limits", "per-pr-fix-loop-metrics", "advisor-question-limits"}],
 ])
 def test_retired_wordings_are_rejected_in_shipped_files(tmp_path, policy, retired, formatting):
     path = Path("template/agents/skills/orchestrate-work/references/briefs.md")
@@ -451,3 +485,23 @@ def test_eval_scan_rejects_retired_authority_without_confusing_the_verdict(tmp_p
     with doc.open("a", encoding="utf-8") as f:
         f.write("\nNothing beyond what `grant` covers.\n")
     assert f"{path}:5 [limited-delegation-skill]" in _find_retired_term_hits(tmp_path)
+
+@pytest.mark.parametrize("phrase", next(samples for slug, _, samples in RETIRED_TERMS if slug == "advisor-question-limits"))
+def test_partner_question_limits_are_retired_even_in_shared_components(tmp_path, phrase):
+    # The live-source check is required before the negative fixture, so a
+    # retired rule still shipped on base fails the test.
+    assert not [hit for hit in _find_retired_term_hits(ROOT) if "[advisor-question-limits]" in hit]
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    paths = (
+        "template/agents/skills/advisor-partner/references/extra.md",
+        "template/agents/components/advisor-extra.md",
+        "template/agents/skills/advisor-associate/references/extra.md",
+        "template/agents/protocols/escalation.md",
+    )
+    for rel in paths:
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        words = phrase.split()
+        path.write_text(" ".join(words[:2]) + " **" + words[2] + "** " + " ".join(words[3:]) + "\n", encoding="utf-8")
+    subprocess.run(["git", "add", *paths], cwd=tmp_path, check=True)
+    assert _find_retired_term_hits(tmp_path) == sorted(f"{rel}:1 [advisor-question-limits]" for rel in paths[:2])

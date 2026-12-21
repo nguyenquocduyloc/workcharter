@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ADR_0044 = "docs/decisions/superseded/0044-asking-and-authority.md"
 ADR_0063 = "docs/decisions/0063-asking-and-authority.md"
 ADR_0042_SUPERSEDED = "docs/decisions/superseded/0042-asking-and-authority.md"
-MODES = "template/agents/skills/advisor-partner/references/modes.md"
+MODES = "template/agents/components/advisor-rounds.md"
+RECOMMENDATIONS = "template/agents/components/advisor-recommendations.md"
 PROTOCOL = "template/agents/protocols/escalation.md"
 ROOT_TEMPLATE = "template/AGENTS.md.jinja"
 DECISIONS_INDEX = "docs/decisions/README.md"
@@ -38,7 +39,7 @@ def test_a1_01_confidence_scoped_to_recommended_decision_options_only():
         r"State confidence only on recommended decision options.*never on clarifying readings or grant questions",
         decision_bullet,
     )
-    clarify_block = modes.split("❓ A1. Clarify: Which config", 1)[1].split("🔘 B1. Decide: Where should", 1)[0]
+    clarify_block = modes.split("❓ A1. Clarify: Which draft", 1)[1].split("🔘 B1. Decide: Where should", 1)[0]
     for forbidden in ("Recommended", "high", "medium", "low", "settles if", "✅"):
         assert forbidden not in clarify_block, (forbidden, clarify_block)
 
@@ -56,7 +57,7 @@ def test_confidence_format_lives_with_the_advisor():
         text = flat(read(path))
         assert "(Recommended, high)" not in text
         assert "adds confidence inside" not in text
-    assert "[the asking rules and marker set](questions.md)" in modes
+    assert "[asking rules and marker set](advisor-asking.md)" in modes
 
 
 def test_a1_03_adr_0044_is_byte_identical_to_0042_outside_front_matter_change_section_and_marker_sentence():
@@ -98,7 +99,7 @@ def test_a1_04_settles_if_required_for_medium_and_low_and_shown_in_example():
         r"`medium` or `low` recommendation also states what would settle it \(\"settles if …\"\) on the same option",
         flat_modes,
     )
-    assert re.search(r"what would settle it \(\"settles if …\" for `medium` or `low`\)", flat_modes)
+    assert re.search(r"what would settle it \(\"settles if …\" for `medium` or `low`\)", flat(read(RECOMMENDATIONS)))
     medium_lines = [line for line in modes.splitlines() if "(Recommended, medium)" in line]
     assert medium_lines, "expected a medium recommendation example in modes.md"
     for line in medium_lines:
@@ -107,7 +108,7 @@ def test_a1_04_settles_if_required_for_medium_and_low_and_shown_in_example():
 
 def test_a1_05_evidence_rubric_and_hard_ceiling():
     modes = read(MODES)
-    confidence_section = modes.split("- **Confidence.**", 1)[1].split("- **Docs.**", 1)[0]
+    confidence_section = read(RECOMMENDATIONS).split("- **Confidence.**", 1)[1]
     flat_conf = flat(confidence_section)
     assert "from the evidence behind it—not how sure you feel" in flat_conf
     assert "`high`: grounded in sources checked directly in this session" in flat_conf
@@ -159,9 +160,9 @@ def test_a1_10_no_vendor_or_model_names_in_touched_template_files():
 
 def test_a1_11_marker_stays_one_line_at_line_start_in_users_language():
     modes = read(MODES)
-    questions = flat(read("template/agents/skills/advisor-partner/references/questions.md"))
+    questions = flat(read("template/agents/components/advisor-asking.md"))
     assert 'keeping the marker on one line at line start and "Recommended" in the user\'s language' in modes
-    assert "at the start of their lines" in questions and "Đề xuất" in questions
+    assert "at the start of their lines" in questions and "Localize every label" in questions
     for line in modes.splitlines():
         if "✅" in line and not line.strip().startswith("- **Decision**") and "`✅" not in line:
             assert line.startswith("✅ "), line

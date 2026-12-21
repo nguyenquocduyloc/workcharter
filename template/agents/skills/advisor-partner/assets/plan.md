@@ -37,7 +37,7 @@ Settled terms to carry to the orchestrator, who owns the glossary. One row per t
 | <B1> | <question> | <the user's choice> | <the options not chosen, and why> | <why> | <Evaluation Lens in one line> | <high, medium or low, and what would settle it> | <what it commits the project to> |
 
 ## Advisor-decided
-Choices the advisor made because they failed the owner-decision filter, or points the user declined to co-decide and delegated at `extreme` (naming the user's delegation); the user may veto any at Confirm.
+Record discretionary choices and any explicitly delegated blueprint detail, naming the delegation. The user may veto them at Confirm. Method picks at hardcore and extreme belong in Decisions.
 - <choice and reason>
 
 ## Sources

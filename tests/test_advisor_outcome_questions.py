@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = "template/agents/skills/advisor-partner/"
 ROLE = "template/agents/roles/advisor/ROLE.md"
-MODES = SKILL + "references/modes.md"
+MODES = "template/agents/components/advisor-rounds.md"
 SPAWNING = SKILL + "references/spawning.md"
 
 
@@ -31,19 +31,18 @@ def test_modes_defines_the_two_fixed_open_outcome_questions():
 
 def test_the_advisor_charter_names_the_same_two_questions_and_points_to_modes():
     role = flat(ROLE)
-    has(role, r"clarifying or decision, each in its format, or one of the two fixed open outcome questions "
-              r"\(the purpose, the picture of the finished result\)")
-    assert "A question for the owner follows `agents/skills/advisor-partner/references/questions.md`" in role
-    pointer = re.search(r"`(agents/skills/advisor-partner/references/modes\.md)` places in the rounds", role)
-    assert pointer, "the charter points to modes.md by its path from the project root"
-    assert (ROOT / "template" / pointer.group(1)).is_file(), "the charter's pointer resolves under template/"
+    assert "The owner starts `advisor-associate`" in role
+    assert "Follow the selected skill for the rounds, Confirm, delivery and private plan location." in role
+    for name in ("advisor-associate", "advisor-partner"):
+        entry = ROOT / f"template/agents/skills/{name}/SKILL.md"
+        assert (entry.parent / "references/components/advisor-rounds.md").read_bytes() == (ROOT / MODES).read_bytes()
+        assert "references/components/advisor-rounds.md" in entry.read_text()
 
 
 def test_the_brief_cut_from_the_plan_carries_the_outcome_picture_to_both_briefs():
-    text = (ROOT / SPAWNING).read_text(encoding="utf-8")
-    briefs = " ".join(re.search(r"^## Briefs\n(.*?)(?=^## )", text, re.M | re.S).group(1).split())
-    has(briefs, r"put the `Outcome picture` \(the user's two answers to the open outcome questions\) "
-                r"under `Objective` in a builder brief and under `What to review` in a reviewer brief, and cite")
+    text = flat(SPAWNING)
+    assert "In the project templates, put the outcome picture under Objective in a builder brief and under What to review in a reviewer brief." in text
+    assert "Cite the plan and give decision-bearing excerpts only when safe and necessary for the recipient." in text
 
 
 def test_the_named_destinations_exist_in_the_brief_templates():

@@ -18,7 +18,7 @@ Skills name a slot and its minimum model tier, never a model. Judge a tier by ca
 
 Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor. Tier 1 and Tier 2 reviewers use a fresh session (a new session with no memory of the build).
 
-The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md` (optional integration: model-mapping). The personal mapping can supply model assignments but cannot declare or override that class. For reviewer strength and recorded user choices at both tiers, including the Tier 2 no-class fallback and same-model conditions, see `orchestrate-work/references/review-tiers.md` (optional integration: orchestrate-work) on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation. If this project requires a governed review, get the applicable trusted reviewer rules before dispatch. Outside such a workflow, choose a fresh independent reviewer at least as strong as the builder for substantive or risky work.
+The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md` (optional integration: model-mapping). The personal mapping can supply model assignments but cannot declare or override that class. For reviewer strength and recorded user choices at both tiers, including the Tier 2 no-class fallback and same-model conditions, see `orchestrate-work/references/review-tiers.md` (optional integration: orchestrate-work) on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation. If this project requires a governed review and neither source is available, stop and ask for the trusted reference before selecting a reviewer. Outside such a workflow, choose a fresh independent reviewer at least as strong as the builder for substantive or risky work.
 
 ## Where the mapping lives
 
@@ -33,6 +33,6 @@ The mapping is one Markdown table (Slot, Model, Effort, How to start). Read the 
 - At session start, open your first message with the plain banner, translated into the user's language, with no glyph or decoration: "This is advisor-partner, built for high-tier models. Please check your model before continuing." Name your model from your context and compare it with the model mapping; if it is not in the mapping, add one short warning to the banner. Below the advisor's minimum tier, say so plainly: quality may drop; name the tier to use. Ask whether to continue, record the answer verbatim in the advisor plan's "Risks accepted and disagreements", and never stop on your own.
 - For reviewers, apply the review tiers reference above, including its fallback and user-choice rule. The remaining slot rules here apply only to agents other than reviewers.
 - When you start an agent, if its model is below the slot's minimum tier, use a stronger one and say so in your report.
-- If a slot has no row, judge by tier.
+- If a slot has no row, judge by tier. An older advisor row can supply a model for the partner if it meets the floor.
 - If your tool cannot start the model, use the closest that meets the minimum; if none does, stop and ask.
 - Never choose an agent's model below its slot's minimum to save cost.

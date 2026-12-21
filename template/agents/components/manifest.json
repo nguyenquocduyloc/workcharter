@@ -3,6 +3,18 @@
     "advisor-associate",
     "advisor-partner"
   ],
+  "advisor-domain-design.md": [
+    "advisor-associate",
+    "advisor-partner"
+  ],
+  "advisor-domain-marketing.md": [
+    "advisor-associate",
+    "advisor-partner"
+  ],
+  "advisor-domain-product.md": [
+    "advisor-associate",
+    "advisor-partner"
+  ],
   "advisor-evaluation.md": [
     "advisor-associate",
     "advisor-partner"
@@ -15,11 +27,16 @@
     "advisor-associate",
     "advisor-partner"
   ],
+  "advisor-recommendations.md": [
+    "advisor-associate",
+    "advisor-partner"
+  ],
   "advisor-rounds.md": [
     "advisor-associate",
     "advisor-partner"
   ],
   "quality-levels.md": [
+    "advisor-associate",
     "advisor-partner",
     "case-breakdown",
     "merge-work",

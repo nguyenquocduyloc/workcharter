@@ -4,7 +4,7 @@ Use at `hardcore` and `extreme`. Research the methods and ask at practitioner de
 
 ## Before understanding Confirm
 
-For every decision to build something, include the option **Do not build, use what exists**. Name the actual current way or the do-nothing outcome and explain how it serves the objective. Explain the candidate methods before each choice. For each candidate, show how it works on a representative example, what it costs, where it fails and what it makes hard to reverse. When relevant, compare alternatives on material trade-offs such as time and space, licence, upkeep and trust.
+For every decision to build something, include the option **Do not build, use what exists**. Name the actual current way or the do-nothing outcome and explain how it serves the objective. Explain the candidate methods before each choice. For each candidate, show how it works on a representative example, what it costs, where it fails and what it makes hard to reverse. When relevant, compare alternatives on material trade-offs such as time and space, licence, upkeep and trust. For library choices, research 2 to 4 candidates and give each one's source, version, licence, maintenance and security risk. State the time and space complexity and work through a representative input for algorithm and data-structure choices.
 
 Run a cheap settle check against the baseline before understanding Confirm. Use the same realistic examples and success measure for both sides. Try a sample, dry run, walkthrough or disposable probe, within authority, and record the observed result for each side. Use the smallest check that can change the choice. A future test of the built result cannot satisfy this gate. If the comparison cannot be run, report what blocks it and leave that build decision open.
 
@@ -12,6 +12,6 @@ At Confirm, give each item a measurable kill criterion and a fallback. Use the f
 
 ## Method Confirm
 
-After the user accepts the shared understanding, present each material method choice in the decision format, with its alternatives explained before the choice and with the settle-check results where applicable. Include the option to use the current way for any build decision. The user must explicitly pick each method or supply their own design. The advisor may recommend an option. Silence, a recommendation, a delegation to the advisor, and acceptance of the understanding are insufficient.
+After the user accepts the shared understanding, present each method choice in the decision format, with its alternatives explained before the choice and with the settle-check results where applicable. Include the option to use the current way for any build decision. The user must explicitly pick each method or supply their own design. The advisor may recommend an option. Silence, a recommendation, a delegation to the advisor, and acceptance of the understanding are insufficient.
 
-Wait for the user's explicit pick at Method Confirm. Record the pick and answer ID before setting the plan to confirmed, writing a brief or starting work. If the user changes a method later, rerun affected checks, reopen affected decisions and obtain the new explicit pick.
+Wait for the user's explicit pick at Method Confirm. Record the pick and answer ID before setting the plan to confirmed, writing a brief or starting work. If the user supplies a new design or changes a method later, rerun affected comparative checks, reopen affected understanding decisions and obtain the new explicit pick.

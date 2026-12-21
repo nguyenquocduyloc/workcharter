@@ -2,7 +2,7 @@
 
 Every mode creates a plan at the user's first answer and updates it before the next round. Reread it after compaction or on resuming. A plan starts `draft`, becomes `confirmed` after the required confirmations, and becomes `done` when the advice, critique, brief or work is delivered. A draft confers no grant. The advisor plan is separate from any tracked delivery plan.
 
-Keep only decision-bearing user words verbatim. Omit secrets and private personal data as `[omitted: <kind>]`. Keep approvals and named-risk acceptances verbatim only in the private plan or original conversation. Hand off a path and a short kickoff with the next step and any pending questions. Share a sanitized summary with recipients who cannot read the plan. Never carry words verbatim into tracked artifacts.
+Keep only decision-bearing user words verbatim. Omit secrets and private personal data as `[omitted: <kind>]`. Keep approvals and named-risk acceptances verbatim only in the private plan or original conversation. On resume, reconcile the plan with available records and restate progress before the next question. On request, refresh Resume and hand off a path and a short kickoff naming the skills, next step and any pending questions. Share a sanitized summary with recipients who cannot read the plan. Never carry words verbatim into tracked artifacts.
 
 Use the user's explicit plan path first if it is safe to write. Otherwise use `work/plans/` (optional integration: work-tracker) only when Git confirms the directory and destination are ignored. Otherwise use ~/.agents/plans/<name>-<hash>/ outside Git. If there is no safe writable location, keep the plan in the session. Always print the chosen path or “in-session only”, and reuse the same path on updates, checking it again each time.
 
@@ -28,6 +28,8 @@ def checkout(path):
     result = git(directory, "rev-parse", "--show-toplevel")
     if result.returncode == 0:
         return Path(result.stdout.rstrip("\n")).resolve()
+    if git(directory, "rev-parse", "--is-inside-git-dir").stdout.strip() == "true":
+        raise OSError("Git administration directory")
     if any((parent / ".git").exists() for parent in (directory, *directory.parents)):
         raise OSError("cannot verify repository")
     return None
@@ -64,8 +66,10 @@ def main():
         candidates.append((Path(sys.argv[2]), "explicit"))
     if root is not None:
         candidates.append((root / "work" / "plans" / name, "tracker"))
-    key = hashlib.sha256(os.fsencode(root or location)).hexdigest()[:12]
-    candidates.append((Path.home() / ".agents" / "plans" / f"{slug}-{key}" / name, "private"))
+    workspace = root or location
+    key = hashlib.sha256(os.fsencode(workspace)).hexdigest()[:12]
+    label = re.sub(r"[^a-z0-9-]+", "-", workspace.name.lower()).strip("-")[:60] or "workspace"
+    candidates.append((Path.home() / ".agents" / "plans" / f"{label}-{key}" / name, "private"))
     for candidate, kind in candidates:
         try:
             path = candidate.expanduser().resolve()
@@ -73,7 +77,7 @@ def main():
             if kind == "private" and repo is not None:
                 continue
             if kind == "tracker" and (
-                repo != root or path.parent != root / "work" / "plans" or not ignored(root, path.parent)
+                repo != root or path.parent != root / "work" / "plans" or not ignored(root, str(path.parent) + "/")
             ):
                 continue
             if repo is not None and not ignored(repo, path):

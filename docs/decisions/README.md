@@ -20,7 +20,7 @@ A generated project has its own [decision directory](../../template/docs/decisio
 | Governance and releases | [0054](0054-merge-gate-and-governance.md) | This repository's merge gate (`ci-gate` and `agent-review`, content-risk tiers and reviewer strength, the head-pinned guard), protected main, the owner's single account, and paraphrased owner approvals in pull requests. |
 | Governance and releases | [0039](0039-generated-merge-policy.md) | A generated project's merge policy question (owner by default), its Python merge guard and the routing under `agent`. |
 | Governance and releases | [0040](0040-releases-and-versions.md) | Python 3.13 and Copier 9.6 floors, breaking releases with manual steps instead of a promised migration, and the v0.x release line. |
-| Working with the owner | [0064](0064-advisor-method.md) | Standalone associate and partner, private plans, frontier rounds, delivery Confirm, and explicit method selection after a baseline check at deeper intensities. |
+| Working with the owner | [0063](0063-asking-and-authority.md) | Asking, question format and escalation, worth and pushback, and time-bound authority for confirmed plans. |
 
 ## Superseded
 
