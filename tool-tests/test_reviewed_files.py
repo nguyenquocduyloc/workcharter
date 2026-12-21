@@ -59,7 +59,7 @@ class ReviewedFilesTests(unittest.TestCase):
         fork = self.commit()
         branch = self.git("branch", "--show-current").decode().strip()
         self.git("checkout", "-qb", "base")
-        (self.repo / "base-only.txt").touch()
+        (self.repo / "base-only.txt").write_text("content exclusive to the base branch")
         base = self.commit()
         self.git("checkout", "-q", branch)
         name = 'é"quote\\backslash\ttab.txt'
