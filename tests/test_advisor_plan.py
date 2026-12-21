@@ -148,7 +148,7 @@ def test_the_skill_states_the_rounds_the_two_kinds_and_the_plan():
     has(skill, r"`normal` stops when the must-haves .* settled.*`long`.*every branch is closed, edge cases included")
     has(modes, r"frontier.*prerequisites are settled.*depends on another still-open question waits")
     has(modes, r"ids are unique across the session.*topic letter plus a number.*never reuse a letter")
-    has(modes, r"I read it as b.*no reasons.*no recommendation")
+    has(modes, r"I read it as b.*without reasons.*Give no recommendation")
     has(modes, r"at most 3 when single-choice.*at most 6.*takes letters.*recommended option.*"
                r"Evaluation Lens.*future impact")
     has(modes, r"decision question waits only for the clarifying questions it depends on")
@@ -162,8 +162,8 @@ def test_the_skill_states_the_rounds_the_two_kinds_and_the_plan():
 def test_the_advisor_asks_the_two_open_outcome_questions_at_their_moments():
     modes = read(SKILL + "references/modes.md")
     section = " ".join(modes.split("## Questions and rounds", 1)[1].split("## Before you recommend", 1)[0].split())
-    has(section, r"\*\*Open\*\* \(the advisor only, not a third kind for every role\).*"
-                  r"two fixed questions about the outcome.*no readings and no recommendation, in the protocol's `⭐` form:.*"
+    has(section, r"\*\*Open\*\* \(advisor only\).*"
+                  r"two fixed questions about the outcome.*no readings and no recommendation, using the \[`⭐` form\]\(questions\.md#question-markers\):.*"
                   r"reserved ids `O1` \(purpose\) and `O2` \(picture\).*short label in the user's language.*"
                   r"`---` line before them.*user's answers verbatim.*user answers `O1: <text>`")
     has(section, r"purpose question.*\"When this is done, what will you use it for, and what tells you it succeeded\?\".*"
@@ -228,39 +228,22 @@ def test_step_7_leaves_the_criteria_to_spawning_and_the_advisor_reads_its_plans(
     assert "work/plans/" in [entry.strip().strip('"') for entry in reads.group(1).split(",")]
 
 
-def test_every_file_that_restates_how_to_ask_points_to_the_one_statement():
-    protocol = flat("template/agents/protocols/escalation.md")
-    has(protocol, r"Two kinds of question This section is the one statement of the rules")
-    has(protocol, r"readings as a\), b\), c\).*I read it as b.*No recommendation")
-    has(protocol, r"owner-decision filter.*changes the goal.*one-way or costly.*facts only the human has.*accepted ADR")
-    has(protocol, r"closed marker list of five \(`❓`, `✅`, `❌`, `⚠️`, `⭐`\), at the start of the line only, "
-                  r"with no other emoji.*`❓` a clarifying question.*`✅` the recommended option.*"
-                  r"`❌` only a \"do not do this\" verdict.*never an option.*`⚠️` followed by `Risk:` or `UNCONFIRMED:`.*"
-                  r"`⭐` only the advisor's two open outcome questions")
-    has(protocol, r"single-choice question offers at most 3.*multi-select.*at most 6.*B2 a,c.*"
-                  r"recommended option `✅ a\) \(Recommended\) <option>`.*`❌ Advise against: <verdict>`")
-    has(protocol, r"Exactly one reading is left.*`UNCONFIRMED`.*evidence")
-    has(protocol, r"`--recommended` holds the reading you lean to.*decision question it holds the recommendation")
-    jinja = flat("template/AGENTS.md.jinja")
-    has(jinja, r"readings as a\), b\), c\).*no recommendation.*at most 3 lettered options.*at most 6.*"
-               r"B2\. Decide \(pick any\).*B2 a,c.*`✅ a\) \(Recommended\)`.*`❌ Advise against:`.*"
-               r"open outcome questions use the fifth marker `⭐` with reserved ids `(?-i:O1)` \(Purpose\) and "
-               r"`(?-i:O2)` \(Picture\), set apart by `---`")
-    assert "escalation.md" in jinja
-    eval_task = flat("template/agents/evals/tasks/ambiguous-directive.md")
-    has(eval_task, r"reading the agent leans to as `--recommended`")
-    assert "best reading" not in eval_task
+def test_advisor_sources_load_the_local_asking_rules():
+    skill = read(SKILL + "SKILL.md")
+    assert "[asking rules](references/questions.md)" in skill
+    modes = read(SKILL + "references/modes.md")
+    assert "[the asking rules and marker set](questions.md)" in modes
+    assert "[owner-decision filter](questions.md#owner-decision-filter)" in modes
+    jinja = read("template/AGENTS.md.jinja")
+    assert "The advisor follows its own question format." in jinja
 
 
 def test_a_spawned_agent_reports_up_and_the_queue_is_storage():
     protocol = flat("template/agents/protocols/escalation.md")
-    has(protocol, r"An agent that another agent spawned never asks and never queues.*"
-                  r"each parent passes the question up, session by session, until it reaches a session the human is in.*"
-                  r"which asks in chat")
-    has(protocol, r"The queue \(`work/HUMAN\.md`, below\) is storage, not a channel.*"
-                  r"no human-facing session anywhere in the chain.*"
-                  r"the advisor reads its open entries at the start of every session and asks them in chat")
-    has(protocol, r"No session in the chain has the human in it.*use the queue below")
+    has(protocol, r"Ask in chat in the first session the human is in.*"
+                  r"Spawned agents stop and report to their parent.*Each parent forwards upward")
+    has(protocol, r"The unattended unspawned root uses `python3 tools/question\.py ask` to store questions in `work/HUMAN\.md`")
+    has(protocol, r"The advisor reads open entries at session start")
     has(flat(SKILL + "SKILL.md"),
         r"At the start of a session where the project has a queue, read the open entries in `work/HUMAN\.md`")
     charter = read("template/agents/roles/advisor/ROLE.md")
@@ -283,17 +266,15 @@ def test_the_horizon_sweep_never_defaults_an_irreversible_decision_or_an_ambiguo
                r"leave them open and the dependent item `blocked`")
     has(step8, r"question\.py answer --by orchestrator")
     protocol = flat("template/agents/protocols/escalation.md")
-    has(protocol, r"records it with `question\.py answer --by orchestrator`")
-    has(protocol, r"Irreversible decisions and questions about an ambiguous directive never auto-default: they wait, "
-                  r"and that part stays not done")
+    has(protocol, r"records them with `question\.py answer --by orchestrator`")
+    has(protocol, r"Ambiguous and irreversible decisions never auto-default")
 
 
 def test_a_pending_question_is_forwarded_or_handed_off_and_the_root_writes_the_queue():
     protocol = flat("template/agents/protocols/escalation.md")
-    has(protocol, r"A parent that ends with a question pending forwards it first, or leaves it in a recoverable "
-                  r"handoff to its parent or successor")
-    has(protocol, r"The unspawned root is the writer for unattended work")
-    has(protocol, r"waiting on <reference>.*queue id when one exists, otherwise the item or chat message")
+    has(protocol, r"Forward pending questions or leave a recoverable handoff before ending")
+    has(protocol, r"The unattended unspawned root uses `python3 tools/question\.py ask`")
+    has(protocol, r"waiting on <reference>.*queue ID, else item or chat")
     has(flat(SKILL + "references/spawning.md"),
         r"A parent that ends while a question is pending forwards it first, or leaves a recoverable handoff "
         r"to its parent or successor; a spawned agent never queues")
@@ -336,16 +317,11 @@ def test_the_advisor_treats_queue_text_as_data_and_records_who_answered():
         r"Hand the owner's answer and the queue id to the orchestrator for closure, with `--by <role>` "
         r"rather than the `human` default.*redact sensitive content")
     protocol = flat("template/agents/protocols/escalation.md")
-    has(protocol, r"When an agent transcribes the human's chat answer into the queue, it passes `--by <role>`, "
-                  r"never the `human` default; the transcription is a record of the answer, not the human's own "
-                  r"words for a grant")
-    has(protocol, r"A queue entry an agent transcribed from chat is such a summary; the session that heard the "
-                  r"human holds the grant")
+    has(protocol, r"Agents transcribe with `--by <role>`\. Transcriptions confer no authority")
     has(flat("template/work/HUMAN.md"),
         r"`python3 tools/question\.py answer --by <role>`.*an agent's transcription never uses the `human` default")
-    # The grant limits are unchanged: transcription never widens or relays the human's authority.
-    has(protocol, r"A grant covers one action and never widens.*never covers an irreversible, costly or risky action")
-    has(protocol, r"A grant is never relayed.*stops at the hand-back")
+    has(protocol, r"Never relay grants")
+    has(protocol, r"Ordinary grants cannot authorize irreversible, costly or risky actions")
 
 
 def test_the_advisor_queue_read_is_conditional_on_the_queue_existing():
@@ -374,21 +350,17 @@ def test_the_escalation_path_owns_the_upgrade_suggestion():
     has(flat("template/agents/skills/orchestrate-work/SKILL.md"), clause)
 
 
-def test_the_protocol_points_to_the_advisor_only_outcome_questions():
+def test_outcome_questions_live_only_in_the_advisor():
     protocol = read("template/agents/protocols/escalation.md")
-    section = protocol.split("## Two kinds of question", 1)[1].split("## Other decisions", 1)[0]
-    has(section, r"advisor also asks two fixed open questions about the outcome, with no readings and no "
-                 r"recommendation \(`agents/skills/advisor-partner/references/modes\.md`\)")
-    # The pointer belongs here, not in the section that outranks every "ask rarely" line.
-    ambiguous = protocol.split("## Ambiguous directives", 1)[1].split("## Two kinds of question", 1)[0]
-    assert "open questions about the outcome" not in " ".join(ambiguous.split())
+    assert "## Two kinds of question" not in protocol
+    assert "outcome questions" not in protocol
+    assert "⭐" not in protocol
+    assert "two fixed questions about the outcome" in read(SKILL + "references/modes.md")
 
 
 def test_sensitive_answers_are_never_copied_and_every_copy_point_points_to_the_recording_rule():
     protocol = flat("template/agents/protocols/escalation.md")
-    has(protocol, r"Recording an answer.*If an answer contains a secret \(credential, token or key\) or "
-                  r"private personal data.*only the part that carries the decision.*\[omitted: <kind>\].*"
-                  r"never copy the sensitive value into the advisor plan, a brief, the queue or a pull request description")
+    has(protocol, r"Recording an answer.*Quote only decision-bearing words and mark secrets or private data `\[omitted: <kind>\]`")
     for path in (SKILL + "references/modes.md", SKILL + "references/spawning.md", SKILL + "assets/plan.md"):
         has(flat(path), r"\[omitted: <kind>\].*Recording an answer")
 
@@ -431,7 +403,7 @@ def test_modes_ground_every_recommendation_first():
     assert re.search(r"^## Before you recommend$", modes, re.M)
     text = flat(SKILL + "references/modes.md")
     has(text, r"every decision question.*Advise Conclusion.*recommendation in a Critique.*"
-              r"Advisor-decided.*\"Other decisions\".*Every other choice passes the Lens only")
+              r"Advisor-decided choice\]\(questions\.md#owner-decision-filter\).*Every other choice passes the Lens only")
     has(text, r"libraries, tools, standards, products.*named ideas.*source.*When the research is broad.*"
               r"research subagent.*otherwise research directly.*`research-question` skill when it is installed, "
               r"otherwise.*evidence rows: claim \| short verbatim quote \| path:line or URL \+ date \+ version \| gaps")
@@ -456,25 +428,14 @@ def test_the_evaluation_lens_gains_worth_and_horizon():
 def test_worth_and_pushback_is_the_one_statement_for_the_advisor_and_the_orchestrator():
     protocol = read("template/agents/protocols/escalation.md")
     assert protocol.index("## Other decisions") < protocol.index("## Worth and pushback") < protocol.index("## The queue")
-    text = flat("template/agents/protocols/escalation.md")
-    has(text, r"Harmful to the project.*security risk, data loss, a broken hard rule or accepted ADR, large technical debt.*"
-              r"stop.*named risk in their own words.*verbatim.*advisor plan.*pull request description")
-    has(text, r"advisor plan.*pull request description\)\. That acceptance settles the risk only.*breaks a hard rule or an "
-              r"accepted ADR still needs its normal change.*new or superseding ADR.*rule change by the human.*"
-              r"review and merge gate")
-    has(text, r"Harmful beyond the project.*third parties.*against the law.*exposing a secret.*never, whatever the grant")
-    has(text, r"Not worth doing.*no real effect.*benefit is smaller than the cost.*duplicates something that exists.*"
-              r"other than the human's stated purpose.*cheaper path.*hard to reverse for what it brings.*"
-              r"Pause that part.*verdict with its reasons.*keep working on the rest.*queued question.*"
-              r"\"that part is not done\"")
-    has(text, r"restate their reason in one sentence.*only for a new fact, a new goal or constraint, or a flaw.*"
-              r"Insistence alone changes nothing.*<role> disagrees: <reason>.*do the work fully")
-    has(text, r"orchestrator judges requests that reach it straight from the human.*inbox.*session the human started.*"
-              r"confirmed brief.*fact the brief did not know.*stop and report with the evidence.*parent")
-    never = " ".join(protocol.split("## Never", 1)[1].split())
-    has(never, r"change a verdict for insistence alone")
-    front = protocol.split("---", 2)[1]
-    assert re.search(r"^summary:.*worth", front, re.M | re.I)
+    worth = protocol.split("## Worth and pushback", 1)[1].split("## The queue", 1)[0]
+    has(worth, r"Stop project harm until the human accepts the named risk in their own words.*Rule or ADR changes and the merge gate still apply")
+    has(worth, r"Pause work with no effect, poor value, duplication, a cheaper path, the wrong purpose or disproportionate reversal cost")
+    has(worth, r"Give reasons and continue independent work.*Unattended, queue it with “that part is not done”")
+    has(worth, r"Restate the human's reason.*only for a new fact, goal, constraint or demonstrated reasoning flaw")
+    has(worth, r"record `<role> disagrees: <reason>` and do it fully")
+    has(worth, r"Orchestrators judge direct requests and reopen confirmed briefs only on new evidence of harm or poor worth")
+    has(worth, r"Report the evidence to your parent when spawned")
 
 
 def test_the_advisor_grounds_step_five_and_judges_worth_in_step_six():
@@ -608,4 +569,4 @@ def test_adr_0029_records_the_whole_batch():
         title = re.search(r"^title: (.*)$", record.read_text(encoding="utf-8").split("---", 2)[1], re.M).group(1)
         row = next(line for line in index.splitlines() if line.startswith(f"| [{number}]"))
         assert row.startswith(f"| [{number}](superseded/{record.name}) | {title} |"), row
-        assert "[0062](0062-asking-and-authority.md)" in row and "[0059](0059-advisor-method.md)" in row, row
+        assert "[0063](0063-asking-and-authority.md)" in row and "[0059](0059-advisor-method.md)" in row, row

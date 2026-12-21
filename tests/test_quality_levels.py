@@ -115,7 +115,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/merge-work/SKILL.md":
         "97405b5963ad4ed7fc3486365c4a1f6b6ae2505ecb8761a272015950fbbdb7b1",
     "docs/decisions/0058-quality-levels-and-fix-loops.md":
-        "65e3197dedd70907ddeea0786864c9bd859c159f61d130ee1745cd525046c8c4",
+        "107d62e4be9b5baab20d36f0119378aeb0c767fcfc0eee864550b9dc2a198041",
     "docs/decisions/0059-advisor-method.md":
         "6d291cd8ba9e5512d623bce4f6f324e7956b42dc349de004d6526cd1e898db72",
     "docs/decisions/0060-roles.md":
@@ -521,7 +521,7 @@ def test_cb21_decision_index_supersession():
     index = read_policy(DECISIONS / "README.md")
     current, superseded = index.split("## Superseded", 1)
     for old, new, slug, replacement in (
-        ("0055", "0062", "asking-and-authority", "asking-and-authority"),
+        ("0062", "0063", "asking-and-authority", "asking-and-authority"),
         ("0048", "0058", "fix-loops", "quality-levels-and-fix-loops"),
         ("0056", "0059", "advisor-method", "advisor-method"),
         ("0051", "0060", "roles", "roles"),

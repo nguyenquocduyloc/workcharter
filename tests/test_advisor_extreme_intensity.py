@@ -98,7 +98,7 @@ def check_d02_hardcore_continuity(modes: str, extreme: str, families: str) -> No
     has_exact(
         extreme,
         "- **Hardcore base**: `extreme` keeps every rule of `hardcore` unchanged — "
-        "the owner-decision filter through criterion 3 (`agents/protocols/escalation.md`), "
+        "the [owner-decision filter](questions.md#owner-decision-filter) through criterion 3, "
         "the nine [question-families](question-families.md), the frontier rule, the 18-question ceiling, "
         "the two open outcome questions, and Confirm with mandatory `case-breakdown` ([modes](modes.md)).",
     )
@@ -242,7 +242,7 @@ def check_d15_declining_to_co_decide(extreme: str, plan: str) -> None:
         "- **Declining a point**: if the user declines to co-decide a point, decide it yourself and record it under "
         "`## Advisor-decided` in the advisor plan, naming the user's delegation; the intensity stays `extreme` and "
         "later points are still offered. A grant question is never delegated this way: it stays the user's decision "
-        "with no recommendation (`agents/protocols/escalation.md`).",
+        "with no recommendation ([permission questions](questions.md#question-markers)).",
     )
     advisor_decided = plan.split("## Advisor-decided\n", 1)[1].split("\n## ", 1)[0]
     has_exact(
@@ -453,7 +453,7 @@ def test_extreme_validators_reject_mutations():
     with pytest.raises(AssertionError):
         check_d15_declining_to_co_decide(
             extreme.replace(
-                "A grant question is never delegated this way: it stays the user's decision with no recommendation (`agents/protocols/escalation.md`).",
+                "A grant question is never delegated this way: it stays the user's decision with no recommendation ([permission questions](questions.md#question-markers)).",
                 "A grant question may be delegated too.",
                 1,
             ),

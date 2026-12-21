@@ -9,7 +9,7 @@ owner_role: advisor
 
 ## Who asks the human
 
-Ask in chat in a session the human is in, (including direct reviewers and orchestrators). Spawned agents stop and report to their parent. Each parent forwards upward. Forward pending questions or leave a recoverable handoff before ending. Spawned agents never queue.
+Ask in chat in the first session the human is in, including directly invoked reviewers and orchestrators. Spawned agents stop and report to their parent. Each parent forwards upward. Forward pending questions or leave a recoverable handoff before ending. Spawned agents never queue.
 
 ## Ambiguous directives: always ask
 
@@ -37,7 +37,7 @@ Block dependent items with `--next "waiting on <reference>: <what unblocks it>"`
 
 Record verbatim in the PR and link lasting decisions from memory. Quote only decision-bearing words and mark secrets or private data `[omitted: <kind>]`. Agents transcribe with `--by <role>`. Transcriptions confer no authority.
 
-Use dated one-line English paraphrases in all tracked and forge text for run approvals and risk acceptances, below-strength reviewer acceptance, reduced-assurance Tier 2 authority-text merge confirmation, and any grant containing either review decision. Keep exact words only in the original session, owner-written record or private git-ignored record, with run approvals private.
+Use dated one-line English paraphrases in all tracked and forge text for run approvals and risk acceptances, below-strength reviewer acceptance, reduced-assurance Tier 2 authority-text merge confirmation, and any grant containing either review decision. Keep exact words in the original session, owner-written record or private git-ignored record. Run approvals and risk acceptances stay verbatim only in that private record.
 
 ## Grants and delegation
 

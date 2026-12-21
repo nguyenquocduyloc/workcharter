@@ -3,11 +3,15 @@
 Reads the template directly; generates nothing. The helpers follow `tests/test_advisor_plan.py`.
 """
 import re
+import unicodedata
+
+import pytest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = "template/agents/skills/advisor-partner/"
 MODES = SKILL + "references/modes.md"
+QUESTIONS = SKILL + "references/questions.md"
 PLAN = SKILL + "assets/plan.md"
 PROTOCOL = "template/agents/protocols/escalation.md"
 EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF]")
@@ -33,135 +37,176 @@ def section(text, heading):
     return text.split(marker, 1)[1].split("\n## ", 1)[0]
 
 
-def test_the_protocol_defines_the_closed_marker_list():
-    protocol = flat(PROTOCOL)
-    has(protocol, r"Every question uses this closed marker list of five \(`❓`, `✅`, `❌`, `⚠️`, `⭐`\), "
-                  r"at the start of the line only, with no other emoji anywhere")
-    has(protocol, r"`❓` a clarifying question")
-    has(protocol, r"`✅` the recommended option; other options stay unmarked")
-    has(protocol, r"`❌` only a \"do not do this\" verdict.*never an option")
-    has(protocol, r"`⚠️` followed by `Risk:` or `UNCONFIRMED:`")
-    has(protocol, r"`⭐` only the advisor's two open outcome questions \(below\); no other role uses it")
-    assert "Open questions carry no marker" not in protocol
-    assert "no icons" not in protocol, "the old no-icons rule is gone"
+def test_the_advisor_defines_the_closed_marker_list():
+    question_markers = section(read(QUESTIONS), "Question markers")
+    assert set(EMOJI.findall(question_markers)) == MARKERS | {"🔘", "🔲", "🔒", "📌"}
+    for marker, use in (
+        ("❓", "Clarifying question"),
+        ("🔘", "Single-choice decision"),
+        ("🔲", "Multi-select decision"),
+        ("🔒", "Permission question"),
+        ("✅", "Each recommended option. Leave other options unmarked."),
+        ("❌", "“Do not do this” verdict only. Never an option."),
+        ("⚠️", "Risk or unconfirmed statement"),
+        ("⭐", "Only the two open outcome questions"),
+        ("📌", "One heading for the trailing advisor-decided block"),
+    ):
+        assert f"| `{marker}` | {use}" in question_markers
+    has(question_markers, r"at the start of their lines.*Topic headings have no icons")
+    has(question_markers, r"space, an id and a plain type label in the user's language.*id and label carry the meaning")
+    has(question_markers, r"Localize every label.*pick-any cue.*Purpose and Picture.*advisor-decided heading")
+    has(question_markers, r"Use `🔒` whenever asking permission to act, even if the reply is a single choice")
+    has(question_markers, r"defaults to deny and carries no recommendation, confidence or reasons for an option")
 
 
-def test_the_advisor_open_outcome_questions_have_reserved_ids_labels_and_a_separator():
-    protocol = flat(PROTOCOL)
-    has(protocol, r"Every other role uses the four markers above unchanged")
-    has(protocol, r"advisor's open outcome questions carry reserved ids `(?-i:O1)` \(purpose\) and `(?-i:O2)` \(picture\)")
-    has(protocol, r"short label in the user's language after the id, not bold "
-                  r"\(`Purpose:`, `Picture:`; `Mục đích:`, `Hình dung:`\)")
-    has(protocol, r"marker at line start with the id right after it, for example `⭐ (?-i:O1)\. Purpose: <question>`")
-    has(protocol, r"the user answers `(?-i:O1): <text>`")
-    has(protocol, r"`---` line before them sets the open questions apart from the closed questions")
-    has(protocol, r"id and the label carry the meaning, never the glyph alone")
-    has(protocol, r"topic letters never use `(?-i:O)`")
-
-
-def test_only_the_advisor_uses_the_star_marker_and_other_roles_use_the_clarifying_marker():
-    protocol = flat(PROTOCOL)
-    has(protocol, r"`⭐` only the advisor's two open outcome questions \(below\); no other role uses it")
-    has(protocol, r"Every other role uses the four markers above unchanged")
-    has(protocol, r"one-word type label right after its id.*`❓ A1\. Clarify: <question>`, `B1\. Decide: <question>`")
-    modes = flat(MODES)
-    has(modes, r"the advisor's two open outcome questions use the protocol's `⭐` open-question form")
-    assert "open questions carry none" not in modes
-    assert "no marker" not in modes
-
-
-def test_the_orchestrator_clarifies_with_the_question_marker_and_never_the_advisor_star():
-    protocol = flat(PROTOCOL)
-    has(protocol, r"`❓` a clarifying question")
-    has(protocol, r"`⭐` only the advisor's two open outcome questions \(below\); no other role uses it")
-    orchestrator = read("template/agents/roles/orchestrator/ROLE.md.jinja")
-    assert "Use the question format in `agents/protocols/escalation.md`" in orchestrator
-    assert "⭐" not in orchestrator
+def test_other_roles_keep_their_existing_four_markers():
+    root_rules = section(read("template/AGENTS.md.jinja"), "Ask, don't assume")
+    assert set(EMOJI.findall(root_rules)) == {"❓", "✅", "❌", "⚠"}
+    assert "The advisor follows its own question format." in root_rules
 
 
 def test_the_harm_rule_refuses_deceiving_people_and_allows_labelled_fiction_satire_and_opinion():
     worth = section(read(PROTOCOL), "Worth and pushback")
-    expected_bullet = (
-        "- **Harmful beyond the project** (to third parties, against the law, exposing a secret, deceiving people): "
-        "never, whatever the grant. Deceiving people is content meant to make readers believe something false "
-        "(fabricated news, misleading claims presented as fact), refused whatever the grant; clearly labelled "
-        "fiction, satire and opinion stay allowed, and sensational but true content is outside this rule."
-    )
-    bullets = [line for line in worth.splitlines() if line.startswith("- **Harmful beyond the project**")]
-    assert bullets == [expected_bullet]
+    has(worth, r"Never harm third parties, break the law, expose secrets or present falsehoods as fact, whatever the grant")
+    has(worth, r"Labelled fiction, satire and opinion are allowed")
     for path in (SKILL + "SKILL.md", MODES, "template/AGENTS.md.jinja"):
-        assert "deceiving people" not in read(path).lower(), path
-
-
-def test_0062_indexes_the_asking_protocol_and_archives_its_predecessors():
-    current = "docs/decisions/0062-asking-and-authority.md"
-    old = "docs/decisions/0049-asking-and-authority.md"
-    moved = "docs/decisions/superseded/0049-asking-and-authority.md"
-    assert (ROOT / current).is_file()
-    assert not (ROOT / old).exists()
-    assert (ROOT / moved).is_file()
-    assert 'status: superseded' in read(moved).split("---", 2)[1]
-    assert 'superseded_by: ["0055"]' in read(moved).split("---", 2)[1]
-    assert 'status: accepted' in read(current).split("---", 2)[1]
-    assert '"0055"' in read(current).split("---", 2)[1]
-    index = read("docs/decisions/README.md")
-    current_rows = index.split("## Current", 1)[1].split("## Superseded", 1)[0]
-    assert "[0062](0062-asking-and-authority.md)" in current_rows
-    assert "0049-asking-and-authority.md" not in current_rows
-    assert "| [0049](superseded/0049-asking-and-authority.md) | Asking the human and authority | " \
-           "[0062](0062-asking-and-authority.md) |" in index
-    for folder in ("docs", "template"):
-        for path in sorted((ROOT / folder).rglob("*.md")):
-            rel = path.relative_to(ROOT).as_posix()
-            if rel.startswith(("docs/decisions/superseded/", "docs/maintainers/release-notes/")):
-                continue
-            text = path.read_text(encoding="utf-8")
-            for match in re.finditer(r"\]\(([^)]*0049-asking-and-authority\.md)\)", text):
-                target = match.group(1)
-                assert "superseded/0049-asking-and-authority.md" in target, (rel, target)
-
-
-def test_no_emoji_outside_the_closed_list_appears_in_the_protocol_or_the_modes():
-    protocol = set(EMOJI.findall(read(PROTOCOL)))
-    assert protocol == MARKERS, sorted(protocol ^ MARKERS)
-    modes = set(EMOJI.findall(read(MODES)))
-    assert modes <= MARKERS, sorted(modes - MARKERS)
+        assert "present falsehoods as fact" not in read(path).lower(), path
 
 
 def test_the_modes_examples_show_the_type_labels_and_the_recommended_text():
     modes = read(MODES)
-    assert re.search(r"^❓ A1\. Clarify: Which config", modes, re.M), \
-        "the clarifying question starts with ❓ and carries its label"
-    assert re.search(r"^B1\. Decide: Where should settings live\?", modes, re.M), \
-        "the decision question carries its label"
-    assert re.search(r"^B2\. Decide \(pick any\): ", modes, re.M), "the multi-select question says so"
-    assert re.search(r"^✅ a\) \(Recommended, high\) One file at the repo root", modes, re.M), \
-        "the recommended option starts with ✅ and says (Recommended, high)"
-    assert re.search(r"^❌ Advise against: ", modes, re.M), "the verdict carries its label"
-    assert re.search(r'^The user answers "B2 a,c"\.$', modes, re.M), "the multi-select answer uses letters"
-    assert re.search(r"^✅ c\) \(Recommended, medium\) .*settles if ", modes, re.M), \
-        "a multi-select may recommend more than one option with its own confidence"
-    assert not re.search(r"^✅ b\)", modes, re.M), "the other option stays unmarked"
-    assert "(recommended)" not in modes, "the old inline label is gone"
+    for line_start in (
+        "❓ A1. Clarify: Which config",
+        "🔘 B1. Decide: Where should settings live?",
+        "🔲 B2. Decide (pick any): ",
+        "🔒 B3. Permission: ",
+        "✅ a) (Recommended, high) One file at the repo root",
+        "❌ Advise against: ",
+        "📌 Advisor-decided",
+    ):
+        assert any(line.startswith(line_start) for line in modes.splitlines()), line_start
+    assert 'The user answers "B2 a,c".' in modes
+    assert re.search(r"^✅ c\) \(Recommended, medium\) .*settles if ", modes, re.M)
+    assert not re.search(r"^✅ b\)", modes)
 
 
-def test_the_protocol_states_the_type_labels_the_caps_and_the_verdict():
-    protocol = flat(PROTOCOL)
-    has(protocol, r"one-word type label right after its id, in the user's language, not bold: "
-                  r"`❓ A1\. Clarify: <question>`, `B1\. Decide: <question>`")
-    has(protocol, r"plain list of lettered options, never numbered")
-    has(protocol, r"single-choice question offers at most 3; a multi-select says "
-                  r"`B2\. Decide \(pick any\):`, offers at most 6 and takes letters \(\"B2 a,c\"\), "
-                  r"splitting beyond 6")
-    has(protocol, r"`✅ a\) \(Recommended\) <option>`")
-    has(protocol, r"`❌ Advise against: <verdict>`")
+def test_the_mixed_round_fixture_is_localized_and_aligned():
+    guidance = section(read(QUESTIONS), "Question markers")
+    assert "fenced plain text with bare topic headings" in guidance
+    fixture = read("tests/fixtures/advisor-mixed-round.md")
+    assert fixture.startswith("```text\n") and fixture.endswith("```\n")
+    assert "\t" not in fixture
+    body, decided = fixture.split("\n📌 Cố vấn đã quyết định\n")
+    assert decided.startswith("- ") and not EMOJI.search(decided)
+    question = re.compile(r"^(❓|🔘|🔲|🔒) ([ABC][1-6])\. ([^:]+): .+$", re.M)
+    rows = question.findall(body)
+    assert [qid for _, qid, _ in rows] == [f"{topic}{n}" for topic in "ABC" for n in range(1, 7)]
+    labels = {"❓": "Làm rõ", "🔘": "Quyết định", "🔲": "Quyết định (chọn nhiều)", "🔒": "Xin phép"}
+    assert {marker for marker, _, _ in rows} == labels.keys()
+    for marker, _, label in rows:
+        assert label == labels[marker]
+        assert unicodedata.east_asian_width(marker) == "W"
+    leads = {line for line in body.splitlines() if line and not line.startswith(("```", "a)", "b)", "✅ "))}
+    assert leads - {match[0] for match in question.finditer(body)} == {
+        "Độc giả", "Nội dung", "Phát hành",
+    }
+    for block in re.split(r"\n\n", body):
+        if block.startswith("🔒 "):
+            assert "✅" not in block
+            assert "b) Giữ lại (mặc định)" in block
 
 
-def test_the_modes_restate_the_caps_and_the_multi_select_form():
-    modes = flat(MODES)
-    has(modes, r"at most 3 when single-choice.*`Decide \(pick any\)`, offers at most 6 and takes "
-               r"letters \(\"B2 a,c\"\); split beyond 6")
-    has(modes, r"recommended option `✅ a\) \(Recommended, high\)`.*verdict reads `❌ Advise against:`")
+@pytest.mark.parametrize(("heading", "clauses"), [
+    ("Who asks the human", (
+        "Ask in chat in the first session the human is in", "directly invoked reviewers and orchestrators",
+        "Spawned agents stop and report to their parent", "Each parent forwards upward",
+        "leave a recoverable handoff", "Spawned agents never queue",
+    )),
+    ("Other decisions", (
+        "Stop before irreversible actions", "spending, production, credentials, personal data, access changes",
+        "scope or goal changes, ADR conflicts", "risk acceptance",
+        "Decide reversible, low-cost choices inside your role",
+    )),
+    ("The queue", (
+        "The unattended unspawned root", "`python3 tools/question.py ask`", "`work/HUMAN.md`",
+        "Human-facing askers record risky decisions there too",
+        "a recommendation, default and cost of guessing wrong",
+        '`--if-no-answer "that part is not done"`', '`--recommended "none: grant question, default deny"`',
+        '`--if-no-answer "not granted"`', "Ambiguous and irreversible decisions never auto-default",
+    )),
+    ("Recording an answer", (
+        "Record verbatim", "Quote only decision-bearing words", "secrets or private data `[omitted: <kind>]`",
+        "Agents transcribe with `--by <role>`", "Transcriptions confer no authority",
+        "dated one-line English paraphrases in all tracked and forge text", "below-strength reviewer acceptance",
+        "reduced-assurance Tier 2 authority-text merge confirmation", "any grant containing either review decision",
+        "Run approvals and risk acceptances stay verbatim only in that private record",
+    )),
+], ids=["route", "stop", "queue", "record"])
+def test_cb17_direct_and_unattended_roles_keep_their_escalation_rules(heading, clauses):
+    text = section(read(PROTOCOL), heading)
+    for clause in clauses:
+        assert clause in text
+
+
+@pytest.mark.parametrize(("path", "heading", "rules"), [
+    (QUESTIONS, "Ambiguity", (
+        r"two plausible meanings or targets.*scope is unbounded.*success is missing or contradictory",
+        r"conflicts with the brief, an accepted ADR or an earlier directive.*invent a requirement",
+        r"they did not state signals a stop in any language",
+        r"Make one lookup for facts only.*brief.*advisor plan.*memory.*docs index.*accepted decisions",
+        r"Do not ask what they already answer or what the human cannot know",
+        r"Memory can answer a factual question.*cannot grant authority or settle the user's intent",
+        r"two or more readings remain, ask immediately.*one remains, record it as `UNCONFIRMED`.*show it at Confirm",
+        r"A single clarifying question is fine",
+        r"covered `grant-authority` run may decide and log a reversible detail, never a change of goal, scope or action",
+    )),
+    (QUESTIONS, "Owner-decision filter", (
+        r"Ask a decision question only when any one criterion applies", r"changes the goal, scope or priority",
+        r"one-way or costly to reverse", r"facts only the human has \(taste, budget, a deadline\)",
+        r"contradicts an accepted ADR", r"Every other choice is yours",
+        r"Advisor-decided.*plan.*Confirm.*may veto",
+    )),
+    (MODES, "Questions and rounds", (
+        r"list possible readings as a\), b\), c\), never numbered.*I read it as b.*without reasons.*Give no recommendation",
+        r"Ask as soon as ambiguity shows", r"lettered options, never numbered, at most 3 when single-choice",
+        r"Decide \(pick any\).*at most 6.*takes letters.*split beyond 6",
+        r"recommended option.*its reasons, the Evaluation Lens and future impact",
+        r"medium.*low.*what would settle it.*on the same option",
+        r"State confidence only on recommended decision options",
+        r"two fixed questions about the outcome.*no readings and no recommendation.*`O1`.*`O2`",
+        r"short label in the user's language.*not bold.*`---` line.*user answers `O1: <text>`",
+        r"first Clarify round.*once the decision questions are closed and before Confirm",
+        r"Topic letters never use `O`", r"A decision question waits only for the clarifying questions it depends on",
+        r"Independent questions may share a round", r"ask every question whose prerequisites are settled",
+        r"at most 3 topics x 6 questions = 18 per round", r"Ids are unique across the session.*never reuse a letter",
+    )),
+], ids=["ambiguity", "owner-filter", "rounds"])
+def test_advisor_rule_map(path, heading, rules):
+    mapped = section(read(path), heading)
+    for rule in rules:
+        has(mapped, rule)
+    protocol = read(PROTOCOL)
+    assert len(protocol.split()) <= 700
+    assert "## Two kinds of question" not in protocol
+
+
+def test_escalation_references_resolve():
+    path = ROOT / PROTOCOL
+    text = path.read_text(encoding="utf-8")
+    headings = re.findall(r"^## (.+)$", text, re.M)
+    anchors = {re.sub(r"[^a-z0-9 -]", "", heading.lower()).replace(" ", "-") for heading in headings}
+    for folder in ("template", "docs"):
+        for source in (ROOT / folder).rglob("*.md*"):
+            if "release-notes" in source.parts:
+                continue
+            content = source.read_text(encoding="utf-8")
+            for target, anchor in re.findall(r"\]\(([^):]*escalation\.md)(?:#([^)]*))?\)", content):
+                assert (source.parent / target).resolve() == path, (source, target)
+                assert not anchor or anchor in anchors, (source, anchor)
+            if "superseded" not in source.parts:
+                for heading in re.findall(r'escalation\.md`[ ,]*\(?"([^"]+)"', content):
+                    assert any(h.startswith(heading) for h in headings), (source, heading)
+    assert "## Recording an answer" in text
 
 
 def test_the_plan_has_the_rejected_column_and_all_six_resume_fields():

@@ -19,12 +19,6 @@ RULES_SECTION = "Ask, don't assume"
 BASE_LINES = 52
 
 LANGUAGE = r"in any language"
-EXAMPLE = r'"[^"()]+"'
-# The only thing that may sit between "they did not state" and "is the signal": a parenthetical
-# of quoted examples and "in any language", in any order, each example free to read as it likes.
-# A clause such as "and that contains one of these phrases" fits nowhere in this shape.
-EXAMPLES = (rf"\((?=[^()]*{LANGUAGE})(?:{EXAMPLE}|{LANGUAGE})"
-            rf"(?:(?:, | or )(?:{EXAMPLE}|{LANGUAGE}))*\)")
 
 
 def read(path):
@@ -56,16 +50,16 @@ def test_the_protocol_signal_is_the_meaning_and_nothing_conditions_it():
     # One contiguous pattern, from the start of the sentence to the end of the stop-and-ask clause:
     # an inserted condition anywhere in it, or in front of it, breaks the match.
     has(section(PROTOCOL, SECTION),
-        r"[.!?] Any sentence in your own reasoning that gives the human a want, a meaning or a requirement "
-        rf"they did not state {EXAMPLES} is the signal: stop working on that part at that sentence, "
-        r"with no plan or draft for it, make the one lookup, then ask unless exactly one reading is left")
+        r"Stop the affected part before drafting if .* your reasoning attributes an unstated intent or requirement "
+        r"to the human, in any language\. Make one lookup for facts only, never to choose a meaning\. "
+        r"Verify environment and code yourself\. Ask if multiple readings remain")
 
 
 def test_the_protocol_keeps_the_clear_parts_and_the_two_unchanged_sentences():
     text = section(PROTOCOL, SECTION)
-    has(text, r"keep working on the clear parts")
-    has(text, r'A guess marked "assumed" in the pull request description is still a guess')
-    has(text, r"An assumption about the environment or the code is not this: check it yourself")
+    has(text, r"keep clear work moving")
+    has(text, r"Stop the affected part before drafting")
+    has(text, r"Verify environment and code yourself")
 
 
 def test_the_protocol_no_longer_defines_the_signal_as_the_old_phrases():

@@ -337,7 +337,7 @@ def test_merge_holds_use_the_grant_rule_and_preserve_default_deny():
            r"(?:^|[.!?] )fail closed on a bot, shared, unreadable or switched account, missing grant or never-list request",
            r"(?:^|[.!?] )default to deny, give no recommendation")
     clause(read(ESCALATION), "the escalation protocol points to the same live-run question rule",
-           r"during `grant-authority`, follow that skill.s held-question rule instead")
+           r"during `grant-authority`, follow its \[held-question rule\]\(\.\./skills/grant-authority/skill\.md\) instead")
 
 
 def test_six_fixed_boundaries_and_precise_cleanup():
@@ -364,7 +364,7 @@ def test_six_fixed_boundaries_and_precise_cleanup():
            r"hard rules", r"mechanically", r"harness denies", r"least-privilege", r"branch protection", r"guard")
 
 
-@pytest.mark.parametrize("path", [RULES, DECISIONS / "0062-asking-and-authority.md"], ids=["skill", "ADR"])
+@pytest.mark.parametrize("path", [RULES, DECISIONS / "0063-asking-and-authority.md"], ids=["skill", "ADR"])
 def test_attended_first_request_cannot_trigger_an_exception(path):
     # The invoker initially requests a forbidden deletion and accepts
     # responsibility in the same message. Neither that message nor a report
@@ -478,24 +478,19 @@ def test_unattended_quality_and_close_are_lean():
                 "progress-report must not restore the grant's report file", r"morning report")
 
 
-def test_current_adr_preserves_asking_and_archives_prior_authority():
-    current = DECISIONS / "0062-asking-and-authority.md"
-    assert current.is_file(), "expected a whole new decision record"
-    previous = DECISIONS / "superseded" / "0055-asking-and-authority.md"
+def test_current_adr_archives_the_previous_asking_record():
+    current = DECISIONS / "0063-asking-and-authority.md"
+    previous = DECISIONS / "superseded" / "0062-asking-and-authority.md"
     assert not (DECISIONS / previous.name).exists()
-    assert yaml.safe_load(read(previous).split("---", 2)[1])["superseded_by"] == ["0062"]
-    assert yaml.safe_load(read(current).split("---", 2)[1])["supersedes"] == ["0055"]
-    start = "- **Who asks.**"
-    previously = read(previous).split(start, 1)[1].split("- **Grants.**", 1)[0].strip()
-    asking = read(current).split(start, 1)[1].split("### Authority", 1)[0].strip()
-    assert asking == previously.replace("`grant` or `grant-authority`", "`grant-authority`")
+    assert yaml.safe_load(read(previous).split("---", 2)[1])["superseded_by"] == ["0063"]
+    assert yaml.safe_load(read(current).split("---", 2)[1])["supersedes"] == ["0062"]
     index = read(DECISIONS / "README.md")
-    assert f"[0062]({current.name})" in index.split("## Superseded")[0]
-    assert f"[0055](superseded/{previous.name})" in index.split("## Superseded")[1]
+    assert f"[0063]({current.name})" in index.split("## Superseded")[0]
+    assert f"[0062](superseded/{previous.name})" in index.split("## Superseded")[1]
 
 
 def test_current_adr_preserves_the_reviewed_authority_section():
-    current = DECISIONS / "0062-asking-and-authority.md"
+    current = DECISIONS / "0063-asking-and-authority.md"
     assert current.is_file(), "expected a whole new decision record"
     _, heading, rest = read(current).partition("\n### Authority and unattended runs\n")
     assert heading, "expected the authority and unattended runs section"
