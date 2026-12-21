@@ -5,6 +5,9 @@ Reads the template directly; generates nothing. The helpers follow `tests/test_a
 import re
 from pathlib import Path
 
+from _text_oracles import assert_ordered_clauses
+from _wave_one_clauses import BUNDLE_CLAUSES
+
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = "template/agents/skills/model-domain/"
 SKILL_DIR = ROOT / SKILL
@@ -100,22 +103,9 @@ def test_the_skill_holds_all_six_disciplines_in_order():
     assert positions == sorted(positions), "the six disciplines keep their order"
 
 
-def test_the_skill_routes_every_settled_term_through_k1():
-    text = flat(SKILL + "SKILL.md")
-    has(text, r"`docs/dev/reference/glossary\.md` \(optional integration: workcharter-glossary\).*Without one, "
-               r"create or use a root-level \*\*GLOSSARY\.md\*\* when the first term settles")
-    has(text, r"project assigns a glossary owner \(optional integration: glossary-owner\), route settled terms to "
-               r"that owner.*In workcharter, when an advisor plan is in use, its `## Terms` section and the brief "
-               r"carry them to the orchestrator\. Research agents propose mappings in their output")
-    has(text, r"Without an assigned owner, edit the glossary directly")
-    has(text, r"Glossary rows hold meanings only: no implementation detail, specs or scratch notes")
-
-
-def test_a_decision_record_needs_all_three_tests_and_uses_the_project_method():
-    text = flat(SKILL + "SKILL.md")
-    has(text, r"decision record sparingly.*hard to reverse.*surprising without context.*result of a real trade-off")
-    has(text, r"Use `record-decision` if available \(optional integration: record-decision\)\. Otherwise offer "
-               r"the context, options, choice, reason and consequences in your handoff")
+def test_the_skill_routes_settled_terms_and_decisions():
+    clauses = BUNDLE_CLAUSES["model-domain/SKILL.md"]
+    assert_ordered_clauses(read(SKILL + "SKILL.md"), clauses)
 
 
 def test_the_skill_keeps_the_untrusted_data_and_secret_boundary():
@@ -180,11 +170,10 @@ def test_the_brief_carries_the_plans_terms():
 
 
 def test_research_maps_outside_vocabulary_onto_project_terms():
-    text = flat("template/agents/skills/research-question/SKILL.md")
-    has(text, r"outside term differs from the project's, propose a glossary mapping.*"
-               r"`model-domain` if available \(optional integration: model-domain\), or give the outside term, "
-               r"project term and meaning directly")
-    body = read("template/agents/skills/research-question/SKILL.md").split("---", 2)[2]
+    text = read("template/agents/skills/research-question/SKILL.md")
+    terminology, _ = BUNDLE_CLAUSES["research-question/SKILL.md"]
+    assert_ordered_clauses(text, (terminology,))
+    body = text.split("---", 2)[2]
     assert len(body.strip().splitlines()) <= 40, "the research skill body stays at or under 40 lines"
 
 
