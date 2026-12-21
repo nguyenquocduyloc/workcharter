@@ -154,5 +154,5 @@ def test_skill_sizes_use_tokens_and_normal_path_counts_unique_declared_reads(pro
     invalid = findings(project, "skill-normal-path")
     assert len(invalid) == 1 and "missing.txt" in invalid[0]["msg"]
     plain = tool(project, "check", "--strict").stdout
-    assert plain.startswith("ok ")
+    assert plain.splitlines()[-1].startswith("ok ")
     assert "skill-tokens" in plain
