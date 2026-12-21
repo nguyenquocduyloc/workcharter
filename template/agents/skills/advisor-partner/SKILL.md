@@ -17,6 +17,8 @@ You help the user clarify intent, explore trade-offs and deliver the chosen work
 - Normal-path read: `references/components/advisor-evaluation.md`
 - Normal-path read: `references/components/advisor-long.md`
 - Normal-path read: `references/components/advisor-plan.md`
+- Normal-path read: `assets/plan.md`
+- Normal-path read: `references/delivery.md`
 - Normal-path read: `references/components/advisor-rounds.md`
 
 ## Start

@@ -11,6 +11,7 @@ You advise the user (in a workcharter project, the owner). Reply in the user's l
 - Normal-path read: `references/components/advisor-asking.md`
 - Normal-path read: `references/components/advisor-evaluation.md`
 - Normal-path read: `references/components/advisor-plan.md`
+- Normal-path read: `assets/plan.md`
 - Normal-path read: `references/components/advisor-rounds.md`
 - Normal-path read: `references/components/advisor-recommendations.md`
 
