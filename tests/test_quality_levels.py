@@ -107,23 +107,23 @@ def expected_action(level, severity, condition, at, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "c545f73a59c008410c546466380707fa89fc7057edd293e21b28742cef5ba18d",
+        "300452a6961ecc6c762957f9e5f4fc3e9854fcfb44161ebd3a54ceb152edfd09",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
         "07492cf142b533fc327db7edd95a19ae872c2016b34609650abfe9ee73515d2d",
     "template/agents/skills/review-work/SKILL.md":
         "aec41af003531f4888e5e5c67808820ef70947e1525662bf3b7e13689ee37e3e",
     "template/agents/skills/merge-work/SKILL.md":
-        "67d50cfe9ab7cb2ac4a29274f90c301bf8e953cbaa23be0adb83729c2dcf4897",
+        "37d606dd6c190616ab6a058d8c7c7c0b9c83266b63b7be4ca32f0b0b2953c69c",
     "docs/decisions/0058-quality-levels-and-fix-loops.md":
-        "40e3ae36182efc9186498eab349ab6eda8cf19dcb8d269fc3fb488d3a6f6afc1",
+        "65e3197dedd70907ddeea0786864c9bd859c159f61d130ee1745cd525046c8c4",
     "docs/decisions/0059-advisor-method.md":
-        "49e0955dc2d9da843fc6b9c87244b494ca12d2f9d72fc567f6bd357d30144558",
+        "6d291cd8ba9e5512d623bce4f6f324e7956b42dc349de004d6526cd1e898db72",
     "docs/decisions/0060-roles.md":
         "573a30be9b0a39392aae61f3e1215a53c0d3dbf58a8bc0231199ccce6da2138c",
     "docs/decisions/0061-review-method.md":
         "4c5929298b3e46662ae854c041cd9323c0d940ecbd4d29bacf91994ffa8a1bb2",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "163504771111322f841dce0e2a323f4f9fa1792863bff035213cb382e2cd850a",
+        "c58c9867058faa7409b8c645b9f4a4e1df59868f5a9ef4c5d92e02cfa3b698b6",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "4568584303955afed77b324977353f45ac80dca4ed3862039a66cef64bedc6e4",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":

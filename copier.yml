@@ -41,6 +41,13 @@ _tasks:
   - command: "{{ _copier_python }} tools/sync_indexes.py"
   - command: "{{ _copier_python }} tools/sync_agents.py"
 
+# Copier applies the project's patch after the generation tasks. Refresh the
+# adapter manifest after it removes the retired skill and reapplies local edits.
+_migrations:
+  - version: "0.13.0.post0"
+    after:
+      - "{{ _copier_python }} tools/sync_agents.py"
+
 _message_after_copy: |
   Created {{ project_name }} (profile: {{ profile }}, layout: {{ layout }}).
 

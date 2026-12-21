@@ -114,8 +114,8 @@ def test_four_questions_confirm_specific_risks_and_fallbacks():
     assert match and "only" in match[0].splitlines()[0], "the grant must ask only the four topics"
     questions = [line.strip() for line in match[1].splitlines() if line.strip().startswith("- ")]
     assert len(questions) == 4
-    for subject in ("end time", "irreversible", "fallback", "quota"):
-        assert sum(subject in q for q in questions) == 1, subject
+    for question, subject in zip(questions, ("end time", "irreversible", "fallback for each stuck item", "quota"), strict=True):
+        assert subject in question, subject
     clause(match[0], "the user confirms the block in their own words",
            r"confirmed plan", r"one grant", r"their own words")
     clause(match[0], "the user accepts the enumerated list in one answer",
