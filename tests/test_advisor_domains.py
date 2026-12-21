@@ -148,7 +148,7 @@ def has_tiebreak(line):
 
 def has_clarifying_carve_out(text):
     text = " ".join(text.split())
-    return ("decision questions reach the user only through the owner-decision filter" in text
+    return ("Only [owner-decision filter](../questions.md#owner-decision-filter) choices reach the user as decision questions" in text
             and "clarifying questions about intent are asked as usual" in text)
 
 
