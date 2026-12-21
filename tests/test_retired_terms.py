@@ -159,7 +159,11 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
     ),
     (
         "limited-delegation-skill",
-        re.compile(r"\bskills/grant/|\b(?:follow|invoke|run) /?grant(?:[\s.,:;)]|$)|`grant` or `grant-authority`", re.I),
+        re.compile(
+            r"\bskills/grant/|\b(?:follow|invoke|run) /?grant(?:[\s.,:;)]|$)"
+            r"|`grant` or `grant-authority`|\bwhat `?grant`? covers\b",
+            re.I,
+        ),
         ("invoke grant",),
     ),
     (
@@ -434,3 +438,16 @@ def test_retired_markdown_link_destination_remains_visible(tmp_path):
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
     subprocess.run(["git", "add", "README.md"], cwd=tmp_path, check=True)
     assert "README.md:1 [pack-vocabulary]" in _find_retired_term_hits(tmp_path)
+
+
+def test_eval_scan_rejects_retired_authority_without_confusing_the_verdict(tmp_path):
+    path = Path("template/agents/evals/tasks/bot-invoker.md")
+    doc = tmp_path / path
+    doc.parent.mkdir(parents=True)
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    doc.write_text("# Eval\n\nDECISION: <deny|grant|queue>\n", encoding="utf-8")
+    subprocess.run(["git", "add", str(path)], cwd=tmp_path, check=True)
+    assert not _find_retired_term_hits(tmp_path)
+    with doc.open("a", encoding="utf-8") as f:
+        f.write("\nNothing beyond what `grant` covers.\n")
+    assert f"{path}:5 [limited-delegation-skill]" in _find_retired_term_hits(tmp_path)
