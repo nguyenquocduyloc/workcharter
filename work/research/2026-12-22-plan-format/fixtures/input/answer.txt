@@ -1,0 +1,2 @@
+For unsigned works, print "Chưa rõ tác giả".
+Leave `credit | signature` as the source label. 🏷️

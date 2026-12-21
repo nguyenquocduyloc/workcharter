@@ -1,0 +1,200 @@
+{
+  "resume": {
+    "phase": "Implementation, round 2",
+    "next_action": "Build the print proof for the catalog.",
+    "blocker": "Q07 needs the credit-line treatment for unsigned works."
+  },
+  "format_version": 1,
+  "status": "confirmed",
+  "open_questions": [
+    {
+      "id": "Q07",
+      "question": "How should the credit line read for unsigned works?"
+    },
+    {
+      "id": "Q08",
+      "question": "Should large type use a separate print layout?"
+    },
+    {
+      "id": "Q09",
+      "question": "Which gallery map revision should ship?"
+    }
+  ],
+  "todo": [
+    {
+      "id": "T01",
+      "weight": 10,
+      "task": "Export source records",
+      "done": true,
+      "evidence": "E-101 accepted source export"
+    },
+    {
+      "id": "T02",
+      "weight": 15,
+      "task": "Validate gallery ordering",
+      "done": true,
+      "evidence": "E-102 approved route sample"
+    },
+    {
+      "id": "T03",
+      "weight": 12,
+      "task": "Build the offline search index",
+      "done": false,
+      "evidence": ""
+    },
+    {
+      "id": "T04",
+      "weight": 18,
+      "task": "Verify the image fallback",
+      "done": false,
+      "evidence": ""
+    },
+    {
+      "id": "T05",
+      "weight": 8,
+      "task": "Build the print proof",
+      "done": false,
+      "evidence": ""
+    },
+    {
+      "id": "T06",
+      "weight": 14,
+      "task": "Review the accessibility notes",
+      "done": false,
+      "evidence": ""
+    },
+    {
+      "id": "T07",
+      "weight": 16,
+      "task": "Verify the gallery map",
+      "done": false,
+      "evidence": ""
+    },
+    {
+      "id": "T08",
+      "weight": 7,
+      "task": "Package the catalog",
+      "done": false,
+      "evidence": ""
+    }
+  ],
+  "in_flight": [
+    {
+      "id": "318",
+      "title": "Render gallery groups",
+      "status": "review"
+    },
+    {
+      "id": "321",
+      "title": "Render long captions",
+      "status": "draft"
+    }
+  ],
+  "title": "Offline exhibition catalog",
+  "decisions": [
+    {
+      "id": "D01",
+      "choice": "Ship a static catalog",
+      "reason": "The exhibition floor has intermittent network access."
+    },
+    {
+      "id": "D02",
+      "choice": "Use local image assets",
+      "reason": "A closed venue network must still show previews."
+    },
+    {
+      "id": "D03",
+      "choice": "Group entries by gallery",
+      "reason": "Visitors navigate the building by gallery number."
+    },
+    {
+      "id": "D04",
+      "choice": "Sort by wall order within each gallery",
+      "reason": "The catalog should follow the walking route."
+    },
+    {
+      "id": "D05",
+      "choice": "Keep published entry ids stable",
+      "reason": "Printed labels refer to the same ids."
+    },
+    {
+      "id": "D06",
+      "choice": "Use descriptive alt text",
+      "reason": "The catalog must support screen readers."
+    },
+    {
+      "id": "D07",
+      "choice": "Label unavailable images",
+      "reason": "A missing preview must still leave a legible entry."
+    },
+    {
+      "id": "D08",
+      "choice": "Use a text index for search",
+      "reason": "Small collections can be searched offline."
+    },
+    {
+      "id": "D09",
+      "choice": "Print a single column",
+      "reason": "Captions need enough room on narrow sheets."
+    },
+    {
+      "id": "D10",
+      "choice": "Exclude unpublished drafts",
+      "reason": "Gallery staff rehearse with unfinished records."
+    },
+    {
+      "id": "D11",
+      "choice": "Keep the source catalog UTF-8",
+      "reason": "Original spellings belong in published captions."
+    },
+    {
+      "id": "D12",
+      "choice": "Publish a separate credit line",
+      "reason": "Visitors scan captions and attribution separately."
+    }
+  ],
+  "cases": [
+    {
+      "id": "C01",
+      "scenario": "An image file is absent",
+      "handling": "Show the entry with its unavailable image label."
+    },
+    {
+      "id": "C02",
+      "scenario": "A gallery has no published entries",
+      "handling": "Keep the gallery number and show an empty section."
+    }
+  ],
+  "answers": [
+    {
+      "id": "Q01",
+      "question": "Which spelling should appear in captions?",
+      "text": "Keep “Nhà triển lãm” as written.\n  Use the `label | caption` field for the printed card. 🖼️\n"
+    },
+    {
+      "id": "Q02",
+      "question": "What is the visitor route?",
+      "text": "\"Hall B\" follows the vestibule.\nUse `east | west` when the sign says \"Lối đi\". 🚪"
+    },
+    {
+      "id": "Q03",
+      "question": "How should placeholders read?",
+      "text": "Say \"Hình chưa có\" on the card.\n  Preserve the `missing | pending` distinction. 🗂️\n"
+    },
+    {
+      "id": "Q04",
+      "question": "How should we show edition notes?",
+      "text": "Use \"Ấn bản\" before the edition number.\nThis label stays literal:\n```\n`single` | `series` 🎨\n```\n"
+    },
+    {
+      "id": "Q05",
+      "question": "What should appear in the footer?",
+      "text": "Print \"Danh mục\" on every page.\nThen add a tab:\t`room | page` 📄\n\n"
+    },
+    {
+      "id": "Q06",
+      "question": "Where do accessibility notes go?",
+      "text": "Use the \"Ghi chú\" panel.\nPut `audio | text` on its own line. 🔊"
+    }
+  ]
+}
