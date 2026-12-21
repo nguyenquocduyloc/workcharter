@@ -6,7 +6,7 @@ Targets:
   opencode  .opencode/skills/<name>/
   agents    .agents/skills/<name>/
 
-The whole skill folder is copied, never symlinked. A user-only skill (metadata.invocation: user) gets the
+The whole skill folder is copied. Source symlinks are refused. A user-only skill (metadata.invocation: user) gets the
 target's flag: `disable-model-invocation` in the claude copy, `agents/openai.yaml` in the agents copy (an existing file keeps its other keys). By default --all skips skills
 whose front matter declares metadata.requires; naming a skill installs it anyway.
 """
@@ -36,8 +36,19 @@ def available_skills(root: Path) -> list[str]:
 
 
 def declares_requires(skill: Path) -> bool:
+    # Let the source validation report either link without reading its target.
+    if skill.is_symlink() or (skill / "SKILL.md").is_symlink():
+        return False
     metadata = _lib.read_skill_fm(skill / "SKILL.md").get("metadata")
     return isinstance(metadata, dict) and "requires" in metadata
+
+
+def refuse_source_links(skill: Path) -> None:
+    if skill.is_symlink():
+        raise OSError("source skill folder is a symlink")
+    for path in sorted(skill.rglob("*")):
+        if path.is_symlink():
+            raise OSError(f"source path is a symlink: {path.relative_to(skill).as_posix()}")
 
 
 def remove_path(path: Path) -> None:
@@ -60,10 +71,13 @@ def _prepare_agents_adapter(skill_dir: Path) -> bytes | None:
 
 def install_skill(src: Path, dest: Path, target: str) -> None:
     """Copy to a temporary sibling, then replace dest without losing it on a copy failure."""
+    refuse_source_links(src)
     tmp = Path(tempfile.mkdtemp(prefix=f".{dest.name}.new-", dir=dest.parent))
     backup: Path | None = None
     try:
-        shutil.copytree(src, tmp, dirs_exist_ok=True, ignore=IGNORE)
+        # Keep any link introduced during staging as a link for validation.
+        shutil.copytree(src, tmp, dirs_exist_ok=True, ignore=IGNORE, symlinks=True)
+        refuse_source_links(tmp)
         try:
             tmp.chmod(src.stat().st_mode & 0o777)
         except OSError:
@@ -120,6 +134,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: project directory does not exist: {project}", file=sys.stderr)
         return 2
 
+    for directory in (root / "agents", root / _lib.SKILLS_DIR):
+        if directory.is_symlink():
+            print(f"error: source directory is a symlink: {directory.relative_to(root).as_posix()}", file=sys.stderr)
+            return 1
     skills = available_skills(root)
     if args.all and args.skill:
         print("error: use either --all or --skill, not both", file=sys.stderr)
@@ -175,6 +193,7 @@ def main(argv: list[str] | None = None) -> int:
             continue
         if args.dry_run:
             try:
+                refuse_source_links(src)
                 if args.target == "agents":
                     _prepare_agents_adapter(src)
                 elif args.target == "claude":

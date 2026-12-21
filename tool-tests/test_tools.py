@@ -27,6 +27,7 @@ ROOT = HERE.parents[1] if HERE.parent.name == "tools" else HERE.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import _lib  # noqa: E402
+import install_skills  # noqa: E402
 import new_item  # noqa: E402
 import review_tier  # noqa: E402
 import transition  # noqa: E402
@@ -538,23 +539,16 @@ class HealthTests(RepoTestCase):
                 self.assertNotIn("Traceback", lines[0])
         p.write_text(original, encoding="utf-8")
 
-    def test_skill_body_over_40_lines_warns_and_40_does_not(self) -> None:
+    def test_short_skill_body_can_span_more_than_40_lines(self) -> None:
         folder = self.repo / "agents" / "skills" / "line-test"
         folder.mkdir()
-        head = ("---\nname: line-test\n"
-                "description: A body-size fixture. Use when testing the 40-line warning.\n---\n")
-        (folder / "SKILL.md").write_text(head + "\n".join(f"line {i}" for i in range(41)) + "\n", encoding="utf-8")
+        head = "---\nname: line-test\ndescription: Exercise the body size budget.\n---\n"
+        (folder / "SKILL.md").write_text(head + "Small step.\n" * 41, encoding="utf-8")
         self.set_skills("builder", [*self.charter_skills("builder"), "line-test"])
         self.ok("sync_indexes")
         self.ok("sync_agents")
-        out = self.ok("check")
-        self.assertIn("skill-size", out)
-        self.assertIn("41 body lines", out)
-        self.fails("check", "--strict")  # a warning fails --strict
-        (folder / "SKILL.md").write_text(head + "\n".join(f"line {i}" for i in range(40)) + "\n", encoding="utf-8")
-        self.ok("sync_agents")
-        self.assertNotIn("skill-size", self.ok("check"))
-        self.ok("check", "--strict")
+        findings = json.loads(self.ok("check", "--strict", "--json"))
+        self.assertFalse([f for f in findings if f["code"] == "skill-size" and "line-test" in f["where"]])
 
     def test_skill_stubs_warn_in_bodies_and_references_and_strict_fails(self) -> None:
         folder = self.repo / "agents" / "skills" / "stub-test"
@@ -3281,6 +3275,31 @@ class InstallSkillsTests(unittest.TestCase):
             "install_skills", self.root, "--target", target, "--project", str(self.project), *args,
         )
 
+    def prior_install(self) -> Path:
+        dest = self.project / ".claude" / "skills" / "example-skill"
+        write(dest / "SKILL.md", "Previous install.\n")
+        return dest
+
+    def assert_prior_install_preserved(self, dest: Path) -> None:
+        self.assertEqual(list(dest.iterdir()), [dest / "SKILL.md"])
+        self.assertEqual((dest / "SKILL.md").read_bytes(), b"Previous install.\n")
+        self.assertEqual(list(dest.parent.iterdir()), [dest])
+
+    def link_fixture(self, path: Path, target: Path) -> None:
+        try:
+            path.symlink_to(target, target_is_directory=target.is_dir())
+        except OSError:
+            self.skipTest("symlinks are not available")
+
+    def invoke_forced_install(self, *flags: str) -> tuple[int, str]:
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            status = install_skills.main([
+                "--root", str(self.root), "--project", str(self.project), "--target", "claude",
+                "--skill", "example-skill", "--force", *flags,
+            ])
+        return status, output.getvalue()
+
     def test_copies_the_whole_skill_folder(self) -> None:
         source = self.skill("example-skill")
         write(source / "references" / "notes.md", "note\n")
@@ -3598,6 +3617,68 @@ class InstallSkillsTests(unittest.TestCase):
         self.assertEqual((dest / "SKILL.md").read_text(encoding="utf-8"), "old\n")
         self.assertEqual(list(dest.parent.glob(".example-skill.*")), [])
 
+    def test_linked_skill_entry_is_refused_before_reading_metadata(self) -> None:
+        entry = self.skill("example-skill") / "SKILL.md"
+        target = Path(self._tmp.name) / "entry.md"
+        entry.rename(target)
+        self.link_fixture(entry, target)
+        dest = self.prior_install()
+
+        for flags in (("--dry-run",), ()):
+            with self.subTest(flags=flags):
+                with mock.patch.object(_lib, "read_skill_fm", side_effect=AssertionError("linked entry metadata was read")):
+                    status, output = self.invoke_forced_install(*flags)
+                self.assertEqual(status, 1, output)
+                self.assertIn("source path is a symlink: SKILL.md", output)
+                self.assert_prior_install_preserved(dest)
+
+    def test_linked_source_skill_folder_is_refused(self) -> None:
+        source = self.skill("example-skill")
+        target = Path(self._tmp.name) / "skill"
+        source.rename(target)
+        self.link_fixture(source, target)
+        dest = self.prior_install()
+
+        for flags in (("--dry-run",), ()):
+            with self.subTest(flags=flags):
+                result = self.install("claude", "--skill", "example-skill", "--force", *flags)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("source skill folder is a symlink", result.stdout)
+                self.assert_prior_install_preserved(dest)
+
+    def test_linked_source_parent_is_refused(self) -> None:
+        parent = self.skill("example-skill").parent
+        target = Path(self._tmp.name) / "skills"
+        parent.rename(target)
+        self.link_fixture(parent, target)
+        dest = self.prior_install()
+
+        for flags in (("--dry-run",), ()):
+            with self.subTest(flags=flags):
+                result = self.install("claude", "--skill", "example-skill", "--force", *flags)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("source directory is a symlink: agents/skills", result.stderr)
+                self.assert_prior_install_preserved(dest)
+
+    def test_link_added_during_staging_cannot_replace_prior_install(self) -> None:
+        skill = self.skill("example-skill")
+        target = Path(self._tmp.name) / "note.txt"
+        write(target, "Harmless fixture outside the skill.\n")
+        dest = self.prior_install()
+        original_copytree = shutil.copytree
+
+        def add_link_then_copy(src, dst, **kwargs):
+            # The original source has no links when preflight runs.
+            self.link_fixture(skill / "note.txt", target)
+            return original_copytree(src, dst, **kwargs)
+
+        with mock.patch.object(shutil, "copytree", side_effect=add_link_then_copy) as copy:
+            status, output = self.invoke_forced_install()
+        copy.assert_called_once()
+        self.assertEqual(status, 1, output)
+        self.assertIn("source path is a symlink: note.txt", output)
+        self.assert_prior_install_preserved(dest)
+
     def test_all_continues_after_a_copy_failure(self) -> None:
         broken = self.skill("a-broken")
         self.skill("b-good")
@@ -3760,9 +3841,12 @@ class NewSkillTests(unittest.TestCase):
         fm, _ = self.parse("example-skill")
         self.assertEqual(fm["name"], "example-skill")
         self.assertEqual(fm["description"], "<fill: what this skill does and when to use it>")
-        for tool in ("check.py", "sync_agents.py", "sync_indexes.py", "_lib.py"):
-            (self.root / "tools").mkdir(exist_ok=True)
-            shutil.copy(ROOT / "tools" / tool, self.root / "tools" / tool)
+        tools = ROOT / "tools"
+        (self.root / "tools").mkdir(exist_ok=True)
+        for tool in (tools / "check.py", tools / "_lib.py", *sorted(tools.glob("sync_*.py"))):
+            shutil.copy(tool, self.root / "tools" / tool.name)
+        (self.root / "agents" / "components").mkdir()
+        write(self.root / "agents" / "components" / "manifest.json", "{}\n")
         (self.root / "agents" / "roles" / "example").mkdir(parents=True, exist_ok=True)
         write(self.root / "agents" / "roles" / "example" / "ROLE.md",
               "---\nrole: example\nmission: Test scaffolding.\nreads: []\nnever: []\ndone_when: []\n"
@@ -3775,6 +3859,7 @@ class NewSkillTests(unittest.TestCase):
         self.assertEqual(check.returncode, 1, check.stdout + check.stderr)
         self.assertIn("skill-stub", check.stdout + check.stderr)
         self.assertIn("agents/skills/example-skill/SKILL.md", check.stdout + check.stderr)
+        self.assertIn("skill-tokens", check.stdout)
         self.assertNotIn("skill-unlisted", check.stdout + check.stderr)
 
     def test_unreadable_front_matter_in_another_skill_refuses_scaffolding(self) -> None:

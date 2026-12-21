@@ -558,7 +558,9 @@ def test_tutorial_runs_end_to_end(full, tmp_path):
     def refuses(*args: str) -> None:
         assert py(project, *args).returncode != 0, f"expected refusal: {args}"
 
-    assert run("tools/check.py").startswith("ok")
+    findings = run("tools/check.py").splitlines()
+    assert findings[-1].startswith("ok")
+    assert any(line.startswith("NOTE   skill-tokens ") for line in findings)
     path = run("tools/new_item.py", "hello-world", "--title", "Say hello")
     item = Path(path).parent.name
     assert "todo" in (project / "work/ACTIVE.md").read_text()
@@ -575,7 +577,7 @@ def test_tutorial_runs_end_to_end(full, tmp_path):
     record = (project / "work/items" / item / "brief.md").read_text()
     assert "reviewed_by: reviewer" in record and "review_tier: 1" in record
     run("tools/archive_item.py", item)
-    assert run("tools/check.py").startswith("ok")
+    assert run("tools/check.py").splitlines()[-1].startswith("ok")
 
 
 _REMOVED_LIFECYCLE_WORDS = re.compile(
