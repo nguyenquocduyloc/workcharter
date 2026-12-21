@@ -127,7 +127,10 @@ MERGE = ROOT / "template/agents/skills/merge-work"
         [("references/owner-merge.md", "Use the project's trusted owner-policy guard procedure."),
          ("references/owner-merge.md", "An ordinary grant's direct merge route is unavailable.")],
     ),
-], ids=lambda value: value if isinstance(value, str) and "[" not in value and len(value) < 75 else None)
+], ids=[
+    "holder", "recording", "sensitive-changes", "accepted-risk", "exact-head-confirmation",
+    "pr-eligibility", "merge-gate", "comments", "owner-merge-route",
+])
 def test_removed_grant_rules_have_a_canonical_source(topic, route, equivalents):
     merge = MERGE / ("references/github.md" if "../../grant-authority/" in route else "SKILL.md")
     assert route in merge.read_text(encoding="utf-8"), topic

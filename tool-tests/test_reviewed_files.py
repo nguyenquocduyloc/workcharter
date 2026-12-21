@@ -214,10 +214,11 @@ with patch.object(Path, "write_bytes", partial_write):
                     self.assert_refused(self.compare(json.dumps([file]), b"file\n"), "with a line break")
 
     def test_reconcile_enforces_raw_limit_distinct_count_and_literal_match(self):
-        records = [{"filename": f"file-{index:04}"} for index in range(2999)]
+        records = [{"filename": f"file-{index:04}"} for index in reversed(range(2999))]
         expected = b"".join(f"file-{index:04}\n".encode() for index in range(2999))
         self.assertEqual(self.compare(json.dumps(records), expected, count=2999).returncode, 0)
-        self.assert_refused(self.compare(json.dumps(records + records[:1]), expected, count=2999), "3000 or more")
+        for extra in (1, 2):
+            self.assert_refused(self.compare(json.dumps(records + records[:extra]), expected, count=2999), "3000 or more")
         duplicate = '[{"filename":"file"},{"filename":"file"}]'
         self.assert_refused(self.compare(duplicate, b"file\nfile\n", count=2), "1 distinct files")
         # The original recipe counts distinct paths but also preserves duplicates for the byte comparison.
