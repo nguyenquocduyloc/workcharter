@@ -538,23 +538,16 @@ class HealthTests(RepoTestCase):
                 self.assertNotIn("Traceback", lines[0])
         p.write_text(original, encoding="utf-8")
 
-    def test_skill_body_over_40_lines_warns_and_40_does_not(self) -> None:
+    def test_short_skill_body_can_span_more_than_40_lines(self) -> None:
         folder = self.repo / "agents" / "skills" / "line-test"
         folder.mkdir()
-        head = ("---\nname: line-test\n"
-                "description: A body-size fixture. Use when testing the 40-line warning.\n---\n")
-        (folder / "SKILL.md").write_text(head + "\n".join(f"line {i}" for i in range(41)) + "\n", encoding="utf-8")
+        head = "---\nname: line-test\ndescription: Exercise the body size budget.\n---\n"
+        (folder / "SKILL.md").write_text(head + "Small step.\n" * 41, encoding="utf-8")
         self.set_skills("builder", [*self.charter_skills("builder"), "line-test"])
         self.ok("sync_indexes")
         self.ok("sync_agents")
-        out = self.ok("check")
-        self.assertIn("skill-size", out)
-        self.assertIn("41 body lines", out)
-        self.fails("check", "--strict")  # a warning fails --strict
-        (folder / "SKILL.md").write_text(head + "\n".join(f"line {i}" for i in range(40)) + "\n", encoding="utf-8")
-        self.ok("sync_agents")
-        self.assertNotIn("skill-size", self.ok("check"))
-        self.ok("check", "--strict")
+        findings = json.loads(self.ok("check", "--strict", "--json"))
+        self.assertFalse([f for f in findings if f["code"] == "skill-size" and "line-test" in f["where"]])
 
     def test_skill_stubs_warn_in_bodies_and_references_and_strict_fails(self) -> None:
         folder = self.repo / "agents" / "skills" / "stub-test"

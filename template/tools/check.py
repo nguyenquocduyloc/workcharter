@@ -24,6 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sync_agents  # noqa: E402
+import sync_components  # noqa: E402
 import sync_indexes  # noqa: E402
 from _lib import (  # noqa: E402
     ACCESS_LEVELS, ACTIVE_STATUSES, ADR_STATUSES, AGENT_RE, AUDIENCES, DEFAULT_OWNER, DIATAXIS_DIRS, DOC_STATUSES,
@@ -39,7 +40,11 @@ from _lib import (  # noqa: E402
 ROOT_AGENTS_MAX_LINES = 100
 NESTED_AGENTS_MAX_LINES = 60
 DOC_MAX_LINES = 400
-SKILL_BODY_MAX_LINES = 40  # Block A: about 40 lines; the Agent Skills spec recommends < 500 lines / 5,000 tokens
+SKILL_BODY_MAX_TOKENS = 1000
+SKILL_REFERENCE_MAX_TOKENS = 2000
+SKILL_CODE_SPAN = re.compile(r"(?<!`)(`+)([^`\n]+)\1(?!`)")
+SKILL_OPTIONAL_INTEGRATION = re.compile(r" \(optional integration: [a-z0-9]+(?:-[a-z0-9]+)*\)")
+SKILL_NORMAL_READ = re.compile(r"^(?:- )?Normal-path read: `([^`]+)`[ \t]*$", re.M)
 SKILL_COMPATIBILITY_MAX_CHARS = 500
 SKILL_STUB_RE = re.compile(r"^\s*(?:(?:[-+*]|\d+[.)])\s+)?TODO:")
 # Top-level SKILL.md fields: the Agent Skills specification set. A tool-specific field belongs in a generated adapter.
@@ -465,6 +470,93 @@ def check_workspace_packages(root: Path, rep: Report) -> None:
             dfs(pkg_name, [pkg_name])
 
 
+def skill_sources(root: Path, folder: Path) -> dict[Path, str]:
+    """Read UTF-8 text anywhere in the bundle, without following files out of it."""
+    resolved = folder.resolve()
+    if not resolved.is_relative_to(root.resolve()):
+        return {}
+    sources = {}
+    for path in sorted(folder.rglob("*")):
+        if not path.is_file() or not path.resolve().is_relative_to(resolved):
+            continue
+        try:
+            text = read_text(path)
+        except UnicodeDecodeError:
+            continue
+        if "\x00" not in text:
+            sources[path] = text
+    return sources
+
+
+def outside_skill_path(root: Path, folder: Path, source: Path, value: str) -> bool:
+    path = re.split(r"[#?]", value.strip(), maxsplit=1)[0].replace("\\", "/")
+    if path.startswith("file://"):
+        return True
+    if path.startswith(("/", "~/", "$HOME/", "${HOME}/")) or re.match(r"^[A-Za-z]:/", path):
+        return True
+    if not path or re.search(r"[\s<>{}|*]", path) or re.match(r"^[\w+.-]+://", path):
+        return False
+    if "/" not in path and not (root / path).is_file():
+        return False
+    boundary = folder.resolve()
+    relative = (source.parent / path).resolve()
+    if path.startswith(("./", "../")):
+        return not relative.is_relative_to(boundary)
+    # Bare paths can be file-relative or skill-relative. A known repo prefix
+    # also makes a bare path repo-relative, even if its final target is missing.
+    for base in (source.parent, folder):
+        candidate = base / path
+        if candidate.exists() or candidate.is_symlink():
+            return not candidate.resolve().is_relative_to(boundary)
+    if (root / path.split("/", 1)[0]).exists():
+        return not (root / path).resolve().is_relative_to(boundary)
+    return not relative.is_relative_to(boundary)
+
+
+def check_skill_paths(root: Path, folder: Path, sources: dict[Path, str], rep: Report) -> None:
+    for path, text in sources.items():
+        for number, line in enumerate(text.splitlines(), 1):
+            for span in SKILL_CODE_SPAN.finditer(line):
+                if SKILL_OPTIONAL_INTEGRATION.match(line, span.end()):
+                    continue
+                value = span[2].strip()
+                if outside_skill_path(root, folder, path, value):
+                    rep.note("skill-outside-path", f"{rel(root, path)}:{number}",
+                             f"backticked path leaves the skill: {value}; use a local file or name the optional integration")
+
+
+def estimate_tokens(text: str) -> int:
+    return max((4 * len(text.split()) + 2) // 3, (len(text.strip()) + 3) // 4)
+
+
+def check_skill_size(root: Path, folder: Path, body: str, sources: dict[Path, str], rep: Report) -> None:
+    entry = folder / "SKILL.md"
+    body_tokens = estimate_tokens(body)
+    if body_tokens > SKILL_BODY_MAX_TOKENS:
+        rep.note("skill-size", rel(root, entry),
+                 f"body ~{body_tokens} tokens > {SKILL_BODY_MAX_TOKENS}; move detail into references/")
+    for path, text in sources.items():
+        if path.is_relative_to(folder / "references"):
+            tokens = estimate_tokens(text)
+            if tokens > SKILL_REFERENCE_MAX_TOKENS:
+                rep.note("skill-size", rel(root, path), f"reference ~{tokens} tokens > {SKILL_REFERENCE_MAX_TOKENS}; split it")
+
+    local_text = {path.resolve(): text for path, text in sources.items()}
+    loaded = {entry.resolve()}
+    total = body_tokens
+    for name in SKILL_NORMAL_READ.findall(body):
+        relative = Path(name)
+        path = (folder / relative).resolve()
+        if relative.is_absolute() or ".." in relative.parts or path not in local_text:
+            rep.note("skill-normal-path", rel(root, entry), f"normal-path read must name a local text file: {name}")
+            continue
+        if path in loaded:
+            continue
+        loaded.add(path)
+        total += estimate_tokens(local_text[path])
+    rep.note("skill-tokens", rel(root, entry), f"normal path ~{total} tokens (body ~{body_tokens}, {len(loaded) - 1} declared reads)")
+
+
 def check_skills(root: Path, rep: Report) -> None:
     # One flat lane: agents/skills/<name>/. `.claude/skills/` is generated from it.
     roles = load_roles(root)
@@ -531,9 +623,10 @@ def check_skills(root: Path, rep: Report) -> None:
                         rep.error("skill-portable", f"{rel(root, p)}:{line}",
                                   f"links outside its own folder: {target}; a skill that does not declare "
                                   "requires: work-tracker must work when installed alone")
-        n = len(body.strip().splitlines())
-        if n > SKILL_BODY_MAX_LINES:
-            rep.warn("skill-size", r, f"{n} body lines; keep it to about {SKILL_BODY_MAX_LINES} and move detail into references/")
+        all_sources = skill_sources(root, d)
+        if not isinstance(meta, dict) or "requires" not in meta:
+            check_skill_paths(root, d, all_sources, rep)
+        check_skill_size(root, d, body, all_sources, rep)
 
 
 # ------------------------------------------------------------------ work state
@@ -705,6 +798,17 @@ def check_generated(root: Path, rep: Report, adapters_ok: bool = True) -> None:
             rep.error("adapter-drift", "agents/adapters/", f"{problem}: run `python3 tools/sync_agents.py`")
 
 
+def check_components(root: Path, rep: Report) -> None:
+    try:
+        copies = sync_components.pending_copies(root)
+    except (OSError, ValueError, RecursionError) as exc:
+        rep.error("component-manifest", sync_components.MANIFEST.as_posix(), str(exc))
+        return
+    for path, _, source in copies:
+        rep.error("component-drift", path.as_posix(),
+                  f"missing or differs from {source}; run `python3 tools/sync_components.py`")
+
+
 def check_modules(root: Path, rep: Report) -> None:
     for name, m in load_catalog(root).items():
         if not module_present(root, m):
@@ -794,6 +898,7 @@ def run_all(root: Path) -> Report:
     check_top_level_readmes(root, rep)
     check_workspace_packages(root, rep)
     check_skills(root, rep)
+    check_components(root, rep)
     check_items(root, rep)
     check_memory(root, rep)
     check_queue(root, rep)
