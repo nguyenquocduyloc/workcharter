@@ -2,14 +2,15 @@
 title: <short title of the objective>
 status: draft
 mode: <advise|brief|implement|explain>
-intensity: <normal|long|hardcore|extreme>
+skill: advisor-partner
+intensity: <long|hardcore|extreme>
 created: <YYYY-MM-DD>
 updated: <YYYY-MM-DD>
 items: []
 ---
 # Advisor plan: <short title>
 
-This plan is not an item's `plan.md`. Status `draft` is not a grant: nobody builds from it; set `confirmed` when the user accepts the Confirm statement and `done` when the work is delivered (in Explain, the confirmed objective and the delivered Critique). User answers are word for word: a summary is not their words. Never copy a secret or private personal data: keep the decision-bearing part and mark `[omitted: <kind>]` (`agents/protocols/escalation.md`, "Recording an answer").
+Use [plan storage](../references/components/advisor-plan.md) for privacy, updates and status.
 
 ## Objective
 <The user's words, quoted.>
@@ -36,7 +37,7 @@ Settled terms to carry to the orchestrator, who owns the glossary. One row per t
 | <B1> | <question> | <the user's choice> | <the options not chosen, and why> | <why> | <Evaluation Lens in one line> | <high, medium or low, and what would settle it> | <what it commits the project to> |
 
 ## Advisor-decided
-Choices the advisor made because they failed the owner-decision filter, or points the user declined to co-decide and delegated at `extreme` (naming the user's delegation); the user may veto any at Confirm.
+Record discretionary choices and any explicitly delegated blueprint detail, naming the delegation. The user may veto them at Confirm. Method picks at hardcore and extreme belong in Decisions.
 - <choice and reason>
 
 ## Sources
@@ -54,25 +55,21 @@ Choices the advisor made because they failed the owner-decision filter, or point
 1. <criterion>. Check: `<command>`. Expected: <result>.
 
 ## Cases
-Not required at `normal`; at `long`, offer `case-breakdown` when the change has a `high`-risk trigger in `agents/skills/case-breakdown/references/cases.md` (the user may decline; record a declined `long` offer here); mandatory at every intensity above `long` before Confirm; whenever it runs and the skill is not installed, list material cases here by hand; follow `agents/skills/case-breakdown/references/selection.md` and record the table defined in `agents/skills/case-breakdown/references/cases.md`.
+<Material cases or declined offer at long. Follow [cases and delivery](../references/delivery.md).>
+
+## Grill evidence
+<At hardcore or extreme: family or question ID → user answer; candidate methods and explanations; baseline, comparative check and results; each item's kill criterion and fallback; explicit Method Confirm picks. At extreme add the blueprint and adversarial stress-test result.>
 
 ## Implementation
+<Brief or Implement only.>
 - <choice>
 - Agent or model per role: <slot>: <agent or model (tier); or UNCONFIRMED>
 - Review-round backstop: <from the quality-level decision table>
-- Fallback by pull request: <confirmed action or none>
+- By delivery item: <kill criterion, fallback and evidence that triggers it>
 - Quality: <prototype | usable | solid (or "default, not chosen") | polished>; deadline: <YYYY-MM-DD or "no deadline">
 - Parallelism level: <confirmed level and whether per-lens reviews run in parallel>
 - Lenses: <confirmed lens slugs>
 - Added lenses: <lens slugs explicitly added at Confirm, or none>
-
-## Lens removals
-
-Record each removal under the rule in `agents/skills/case-breakdown/references/selection.md`. Write `none` when there are no removals.
-
-| Lens | Risk accepted | Date |
-|---|---|---|
-| <lens slug> | <accepted risk> | <YYYY-MM-DD> |
 
 ## Resume
 Point to files, never copy; no secrets; mark any omission `[omitted: <kind>]`.
