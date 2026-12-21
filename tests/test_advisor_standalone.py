@@ -35,7 +35,7 @@ def advisor(name):
 
 @pytest.mark.parametrize("name", ADVISORS)
 def test_cb08_installs_with_local_references_and_no_outside_paths(tmp_path, name):
-    run(sys.executable, str(TEMPLATE / "tools/install_skills.py"), "--root", str(TEMPLATE),
+    run(sys.executable, "-B", str(TEMPLATE / "tools/install_skills.py"), "--root", str(TEMPLATE),
         "--target", "agents", "--skill", name, "--project", str(tmp_path))
     skills = tmp_path / ".agents/skills"
     installed = skills / name
@@ -71,7 +71,7 @@ source = Path(sys.argv[1]) / "agents" / "skills" / folder.name
 check.check_skill_paths(Path(sys.argv[1]), source, check.skill_sources(Path(sys.argv[1]), source), report)
 assert not report.items, report.items
 """
-    run(sys.executable, "-c", check, str(TEMPLATE), str(tmp_path), str(installed))
+    run(sys.executable, "-B", "-c", check, str(TEMPLATE), str(tmp_path), str(installed))
 
 
 def test_normal_path_read_budgets():
@@ -90,7 +90,7 @@ for name in sys.argv[2:]:
     for issue in report.items:
         print(issue.code, issue.msg)
 """
-    output = run(sys.executable, "-c", check, str(TEMPLATE), *ADVISORS, text=True)
+    output = run(sys.executable, "-B", "-c", check, str(TEMPLATE), *ADVISORS, text=True)
     sizes = [int(count) for count in re.findall(r"skill-tokens normal path ~(\d+)", output)]
     assert len(sizes) == 2 and sizes[0] * 4 <= sizes[1] * 3, output
     assert "skill-normal-path" not in output and "skill-size" not in output
@@ -111,7 +111,7 @@ def plan_program(source=None):
 
 
 def save_plan(repo, home, *args, program=None):
-    return run(sys.executable, "-c", program or plan_program(), SLUG, *map(str, args),
+    return run(sys.executable, "-B", "-c", program or plan_program(), SLUG, *map(str, args),
                cwd=repo, env={**os.environ, "HOME": str(home)}, input=PAYLOAD).decode().rstrip("\n")
 
 
@@ -197,7 +197,7 @@ def test_cb09_missing_git_or_invalid_slug_uses_session_only(plan_repo, tmp_path)
         (SLUG, {**os.environ, "PATH": str(tmp_path / "no-tools")}),
         ("../../escaped", dict(os.environ)),
     ):
-        result = run(sys.executable, "-c", plan_program(), slug, cwd=plan_repo,
+        result = run(sys.executable, "-B", "-c", plan_program(), slug, cwd=plan_repo,
                      env={**environment, "HOME": str(tmp_path / "home")}, input=PAYLOAD)
         assert result == b"in-session only\n"
     assert run("git", "status", "--porcelain", cwd=plan_repo) == b""
