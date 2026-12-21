@@ -44,4 +44,4 @@ Each Todo row takes one of three statuses: `done`, `in progress`, or `open`.
 ## Optional integrations
 
 - If the plan has an `Advisor-decided` section, read it. Inside a grant run, include decisions from its log when available (optional integration: grant-authority). If the log is unavailable, use the plan and say the grant log was unavailable when it was expected.
-- If forge access is unavailable (optional integration: forge), verify local delivered files directly. For any line that relies on forge evidence, report that the forge is unavailable and leave that evidence unverified. The report and percentage still use the verified lines.
+- If forge access is unavailable (optional integration: forge), verify local delivered files directly. For any line that relies on forge evidence, report that the forge is unavailable and leave that evidence unverified. Keep those lines in the report. Count only verified lines toward completion and keep the original weights.

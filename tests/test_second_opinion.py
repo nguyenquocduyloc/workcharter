@@ -6,6 +6,8 @@ Reads the template and the root decision records directly; generates nothing. Th
 import re
 from pathlib import Path
 
+from _text_oracles import assert_affirmative_clause
+
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = "template/agents/skills/second-opinion/"
 ADVISOR = "template/agents/skills/advisor-partner/"
@@ -58,7 +60,18 @@ def test_the_skill_answers_the_question_blind_before_it_sees_the_options():
     has(text, r"Without a plan, use the requester's question, facts and constraints.*"
               r"Check available project material.*current primary sources.*outside facts.*"
               r"If evidence is missing, state the gap and qualify the answer")
-    has(text, r"judge them through the \[lens\]\(references/lens\.md\)")
+    has(text, r"judge the evidence through the \[lens\]\(references/lens\.md\)")
+
+
+def test_early_disclosure_restarts_delegated_opinions_but_allows_direct_informed_advice():
+    phase_one = read(SKILL + "SKILL.md").split("## Phase 1", 1)[1].split("## Phase 2", 1)[0]
+    decision = (
+        "If options were disclosed before your blind answer in a delegated session, stop and ask the advisor "
+        "to start a fresh session with only the open question and neutral facts. Reveal options only after "
+        "the fresh session gives a blind answer. For a direct request that already disclosed options, label "
+        "the advice as informed and proceed to phase 2."
+    )
+    assert_affirmative_clause(phase_one, re.escape(decision))
 
 
 def test_phase_two_judges_each_option_in_the_same_session():
@@ -67,7 +80,7 @@ def test_phase_two_judges_each_option_in_the_same_session():
     has(section, r"resumes this same session.*reveals the options for your group.*any candidates the user named")
     has(section, r"Ground each option as in phase 1.*verdict per option.*do nothing.*baseline.*"
                  r"through the Evaluation Lens.*6 to 12 months.*reversing it costs")
-    has(section, r"Compare the options with your phase-1 answer.*"
+    has(section, r"Compare the options with your blind answer when there is one.*"
                  r"whether seeing them changed your view and why")
     has(text, r"Whether seeing the options changed your view, and why")
 
@@ -93,7 +106,7 @@ def test_diverge_generates_widely_and_never_pads():
 def test_the_skill_keeps_the_independence_lens_and_return_safeguards():
     text = read(SKILL + "SKILL.md")
     has(text, r"second opinion for the main advisor.*independent expert")
-    has(text, r"judge them through the \[lens\]\(references/lens\.md\)")
+    has(text, r"judge the evidence through the \[lens\]\(references/lens\.md\)")
     has(text, r"do nothing.*baseline.*through the Evaluation Lens.*6 to 12 months.*reversing it costs")
     has(text, r"reasons, through the Evaluation Lens.*confidence \(`high`, `medium` or `low`\).*what would settle it.*"
               r"Anything the requester missed.*risk.*cheaper option.*fact.*conflict with an accepted decision")

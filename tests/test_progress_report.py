@@ -174,8 +174,12 @@ def test_progress_report_pins_in_progress_apart_read_only_decisions_and_standalo
     )
     has(rules_text, r"`Advisor-decided`.*log when available.*If the log is unavailable, use the plan")
     has(skill_text, r"Read the plan the user supplies.*If no plan can be identified, ask the user for the plan")
-    has(rules_text, r"If forge access is unavailable.*verify local delivered files directly.*"
-                    r"leave that evidence unverified")
+    optional = section(rules_text, "Optional integrations").strip()
+    assert optional.splitlines()[-1] == (
+        "- If forge access is unavailable (optional integration: forge), verify local delivered files directly. "
+        "For any line that relies on forge evidence, report that the forge is unavailable and leave that "
+        "evidence unverified. Keep those lines in the report. Count only verified lines toward completion and keep the original weights."
+    )
 
 
 def test_plan_template_todo_has_weight_and_evidence_format():

@@ -16,8 +16,10 @@ Use this when a choice has real alternatives and a future reader will need the r
    - **Outcome:** the chosen option and the reason.
    - **Consequences:** what gets better, what gets worse, what stays neutral.
    - **Confirmation:** how the decision will be checked.
-5. Set the status. A significant, costly or irreversible decision starts as `proposed` unless the human already made it. Only the human may accept a pending decision of that kind. Follow "Who asks the human" in `agents/protocols/escalation.md` (optional integration: escalation-protocol) if available. Otherwise, for a pending decision, return the proposal to your caller if delegated, or ask the human in your chat. A small reversible decision inside your remit may start as `accepted`.
-6. Include a one-sentence summary, the date and status, using front matter if the project requires it. Link affected material.
+5. Set the status.
+   - A significant, costly, irreversible or security-relevant decision, one that reverses an accepted record, or one reserved by project policy requires human approval even if it is small and reversible. Record it as `proposed` until an authorized human has explicitly approved it. Only an authorized human may accept it. A small reversible decision may start as `accepted` only if it is within your remit and requires no human approval.
+   - For a pending decision, follow "Who asks the human" in `agents/protocols/escalation.md` (optional integration: escalation-protocol) if available. Otherwise return the proposal to your caller if delegated. In a direct session, ask the authorized human in chat.
+6. Include a one-sentence summary, the date and status in the project's front matter when required. Otherwise place them directly below the title. Link affected material.
 7. Run the project check if available. Otherwise read back the file and check the links, number, date and status manually.
 
 ## Verify
@@ -29,6 +31,6 @@ Use this when a choice has real alternatives and a future reader will need the r
 
 ## Stop and ask
 
-- Before accepting or acting on a proposed irreversible, costly or security-relevant decision, or one that reverses an accepted record, stop and route the proposal for human approval as in step 5.
+- Before acting on any decision that requires human approval, stop and route the proposal as in step 5. Wait for explicit approval from an authorized human.
 - Two accepted records conflict.
 - The record would include a secret or a personal path.

@@ -3600,7 +3600,7 @@ class InstallSkillsTests(unittest.TestCase):
         self.assertTrue(dest.is_dir())
         self.assertTrue((dest / "SKILL.md").is_file())
 
-    def test_force_replaces_a_symlink_destination_without_touching_its_target(self) -> None:
+    def test_force_refuses_a_symlink_destination_without_touching_its_target(self) -> None:
         self.skill("example-skill")
         target = Path(self._tmp.name) / "target"
         target.mkdir()
@@ -3612,9 +3612,11 @@ class InstallSkillsTests(unittest.TestCase):
         except OSError:
             self.skipTest("symlinks are not available")
         result = self.install("claude", "--skill", "example-skill", "--force")
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertFalse(dest.is_symlink())
-        self.assertTrue((dest / "SKILL.md").is_file())
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("destination path is a symlink", result.stdout)
+        self.assertTrue(dest.is_symlink())
+        self.assertEqual(list(dest.parent.iterdir()), [dest])
+        self.assertEqual(list(target.iterdir()), [target / "keep.txt"])
         self.assertEqual((target / "keep.txt").read_text(encoding="utf-8"), "keep\n")
 
     def test_copy_failure_preserves_the_existing_install(self) -> None:
