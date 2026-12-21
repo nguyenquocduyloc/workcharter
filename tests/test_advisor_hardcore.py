@@ -190,7 +190,7 @@ def check_ceiling_and_filter(modes: str) -> None:
     has(bullet, r"Rounds still keep the frontier rule and hold at most 18 questions, and Confirm runs as below")
     has(
         bullet,
-        r"the \[owner-decision filter\]\(questions\.md#owner-decision-filter\) stays on, and every technical-design choice — technique, flow and architecture, "
+        r"the \[owner-decision filter\]\(questions\.md#which-choices-to-ask-about\) stays on, and every technical-design choice — technique, flow and architecture, "
         r"meaning how the result is built or arranged \(in software its structure, data, interfaces and tooling; elsewhere its structure, "
         r"method, materials or format; what the result is for, what it says and who it serves are not technical design\) — passes it through criterion 3 \(facts only the human has\), because "
         r"by picking `hardcore` the user says they want to decide those choices and that preference is a fact only they have",

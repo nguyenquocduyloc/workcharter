@@ -86,7 +86,7 @@ def test_the_checklists_name_no_vendor_or_product_and_link_only_inside_the_skill
 def test_the_checklists_keep_the_decision_with_the_owner(name):
     text = " ".join(read(name).split())
     assert re.search(r"never replaces them|feeds your research and your questions; it never replaces them", text, re.I)
-    assert "[owner-decision filter](../questions.md#owner-decision-filter)" in text
+    assert "[owner-decision filter](../questions.md#which-choices-to-ask-about)" in text
 
 
 def test_modes_routes_to_the_matching_checklist_at_most_two_at_a_time():
@@ -148,7 +148,7 @@ def has_tiebreak(line):
 
 def has_clarifying_carve_out(text):
     text = " ".join(text.split())
-    return ("Only [owner-decision filter](../questions.md#owner-decision-filter) choices reach the user as decision questions" in text
+    return ("Only [owner-decision filter](../questions.md#which-choices-to-ask-about) choices reach the user as decision questions" in text
             and "clarifying questions about intent are asked as usual" in text)
 
 
@@ -199,7 +199,7 @@ def vet_first_user_decides(text):
     section = builder_section(text)
     return ("before you recommend it" in section
             and "Installing a third-party skill runs someone else's code (and possibly hooks) in the user's environment" in section
-            and "[costly-to-reverse choice](../questions.md#owner-decision-filter). The user decides after vetting" in section
+            and "[costly-to-reverse choice](../questions.md#which-choices-to-ask-about). The user decides after vetting" in section
             and "record the source, revision, author and license you checked" in section
             and "adopt" not in section
             and "as for any new tool" not in section

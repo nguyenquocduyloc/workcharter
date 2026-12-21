@@ -233,7 +233,7 @@ def test_advisor_sources_load_the_local_asking_rules():
     assert "[asking rules](references/questions.md)" in skill
     modes = read(SKILL + "references/modes.md")
     assert "[the asking rules and marker set](questions.md)" in modes
-    assert "[owner-decision filter](questions.md#owner-decision-filter)" in modes
+    assert "[owner-decision filter](questions.md#which-choices-to-ask-about)" in modes
     jinja = read("template/AGENTS.md.jinja")
     assert "The advisor follows its own question format." in jinja
 
@@ -266,13 +266,13 @@ def test_the_horizon_sweep_never_defaults_an_irreversible_decision_or_an_ambiguo
                r"leave them open and the dependent item `blocked`")
     has(step8, r"question\.py answer --by orchestrator")
     protocol = flat("template/agents/protocols/escalation.md")
-    has(protocol, r"records them with `question\.py answer --by orchestrator`")
+    has(protocol, r"apply eligible defaults with `question\.py answer --by orchestrator`")
     has(protocol, r"Ambiguous and irreversible decisions never auto-default")
 
 
 def test_a_pending_question_is_forwarded_or_handed_off_and_the_root_writes_the_queue():
     protocol = flat("template/agents/protocols/escalation.md")
-    has(protocol, r"Forward pending questions or leave a recoverable handoff before ending")
+    has(protocol, r"Forward pending questions or leave a recoverable handoff")
     has(protocol, r"The unattended unspawned root uses `python3 tools/question\.py ask`")
     has(protocol, r"waiting on <reference>.*queue ID, else item or chat")
     has(flat(SKILL + "references/spawning.md"),
@@ -403,7 +403,7 @@ def test_modes_ground_every_recommendation_first():
     assert re.search(r"^## Before you recommend$", modes, re.M)
     text = flat(SKILL + "references/modes.md")
     has(text, r"every decision question.*Advise Conclusion.*recommendation in a Critique.*"
-              r"Advisor-decided choice\]\(questions\.md#owner-decision-filter\).*Every other choice passes the Lens only")
+              r"Advisor-decided choice\]\(questions\.md#which-choices-to-ask-about\).*Every other choice passes the Lens only")
     has(text, r"libraries, tools, standards, products.*named ideas.*source.*When the research is broad.*"
               r"research subagent.*otherwise research directly.*`research-question` skill when it is installed, "
               r"otherwise.*evidence rows: claim \| short verbatim quote \| path:line or URL \+ date \+ version \| gaps")
@@ -435,7 +435,7 @@ def test_worth_and_pushback_is_the_one_statement_for_the_advisor_and_the_orchest
     has(worth, r"Restate the human's reason.*only for a new fact, goal, constraint or demonstrated reasoning flaw")
     has(worth, r"record `<role> disagrees: <reason>` and do it fully")
     has(worth, r"Orchestrators judge direct requests and reopen confirmed briefs only on new evidence of harm or poor worth")
-    has(worth, r"Report the evidence to your parent when spawned")
+    has(worth, r"Spawned orchestrators report evidence to their parent")
 
 
 def test_the_advisor_grounds_step_five_and_judges_worth_in_step_six():

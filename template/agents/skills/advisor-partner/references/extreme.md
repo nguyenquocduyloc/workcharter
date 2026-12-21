@@ -4,7 +4,7 @@ Load this file only when the intensity is `extreme`; in `normal`, `long` and `ha
 
 ## Scope and rules kept
 
-- **Hardcore base**: `extreme` keeps every rule of `hardcore` unchanged — the [owner-decision filter](questions.md#owner-decision-filter) through criterion 3, the nine [question-families](question-families.md), the frontier rule, the 18-question ceiling, the two open outcome questions, and Confirm with mandatory `case-breakdown` ([modes](modes.md)).
+- **Hardcore base**: `extreme` keeps every rule of `hardcore` unchanged — the [owner-decision filter](questions.md#which-choices-to-ask-about) through criterion 3, the nine [question-families](question-families.md), the frontier rule, the 18-question ceiling, the two open outcome questions, and Confirm with mandatory `case-breakdown` ([modes](modes.md)).
 - **Design questions, not grant questions**: every co-decided point uses the decision-question format of [modes](modes.md) with a marked recommendation and confidence (follow the marker and evidence rubric in [modes](modes.md)).
 - **Declining a point**: if the user declines to co-decide a point, decide it yourself and record it under `## Advisor-decided` in the advisor plan, naming the user's delegation; the intensity stays `extreme` and later points are still offered. A grant question is never delegated this way: it stays the user's decision with no recommendation ([permission questions](questions.md#question-markers)).
 - **No new authority**: `extreme` grants no new authority across any co-decided area — agent or model choices come from the user's existing mapping and catalog, and spending, account changes or other grants stay the user's (`agents/protocols/escalation.md`).

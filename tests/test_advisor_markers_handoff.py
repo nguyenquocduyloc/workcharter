@@ -135,9 +135,9 @@ def test_the_mixed_round_fixture_is_localized_and_aligned():
         '`--if-no-answer "not granted"`', "Ambiguous and irreversible decisions never auto-default",
     )),
     ("Recording an answer", (
-        "Record verbatim", "Quote only decision-bearing words", "secrets or private data `[omitted: <kind>]`",
+        "Record answers verbatim", "Quote only decision-bearing words", "secrets or private data `[omitted: <kind>]`",
         "Agents transcribe with `--by <role>`", "Transcriptions confer no authority",
-        "dated one-line English paraphrases in all tracked and forge text", "below-strength reviewer acceptance",
+        "dated one-line English paraphrases in tracked and forge text, including queue entries", "below-strength reviewer acceptance",
         "reduced-assurance Tier 2 authority-text merge confirmation", "any grant containing either review decision",
         "Run approvals and risk acceptances stay verbatim only in that private record",
     )),
@@ -160,7 +160,7 @@ def test_cb17_direct_and_unattended_roles_keep_their_escalation_rules(heading, c
         r"A single clarifying question is fine",
         r"covered `grant-authority` run may decide and log a reversible detail, never a change of goal, scope or action",
     )),
-    (QUESTIONS, "Owner-decision filter", (
+    (QUESTIONS, "Which choices to ask about", (
         r"Ask a decision question only when any one criterion applies", r"changes the goal, scope or priority",
         r"one-way or costly to reverse", r"facts only the human has \(taste, budget, a deadline\)",
         r"contradicts an accepted ADR", r"Every other choice is yours",

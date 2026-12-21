@@ -8,9 +8,9 @@ Stop the unclear part before planning or drafting when wording has two plausible
 
 Make one lookup for facts only: check the candidates, the brief, the advisor plan, memory, the docs index and accepted decisions where available. Do not ask what they already answer or what the human cannot know (how the code works, say). Memory can answer a factual question. It cannot grant authority or settle the user's intent. If two or more readings remain, ask immediately. If one remains, record it as `UNCONFIRMED` with evidence and show it at Confirm. A single clarifying question is fine. A covered `grant-authority` run may decide and log a reversible detail, never a change of goal, scope or action.
 
-## Owner-decision filter
+## Which choices to ask about
 
-Ask a decision question only when any one criterion applies.
+Apply the owner-decision filter. Ask a decision question only when any one criterion applies.
 
 1. It changes the goal, scope or priority.
 2. It is one-way or costly to reverse, including deleting data or history, publishing or sending to real people, spending, touching production, credentials or personal data, or changing access.

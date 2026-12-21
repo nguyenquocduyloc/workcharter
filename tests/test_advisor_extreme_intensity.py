@@ -98,7 +98,7 @@ def check_d02_hardcore_continuity(modes: str, extreme: str, families: str) -> No
     has_exact(
         extreme,
         "- **Hardcore base**: `extreme` keeps every rule of `hardcore` unchanged — "
-        "the [owner-decision filter](questions.md#owner-decision-filter) through criterion 3, "
+        "the [owner-decision filter](questions.md#which-choices-to-ask-about) through criterion 3, "
         "the nine [question-families](question-families.md), the frontier rule, the 18-question ceiling, "
         "the two open outcome questions, and Confirm with mandatory `case-breakdown` ([modes](modes.md)).",
     )

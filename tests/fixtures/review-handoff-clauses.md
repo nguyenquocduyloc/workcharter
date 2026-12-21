@@ -247,10 +247,10 @@ User's reviewer choice: _if below the tier's required strength, name the model a
 
 ## template/agents/protocols/escalation.md
 
-Recording an answer: the human's words go in unchanged wherever recorded, subject to the exceptions below.
-the pull request description quotes an ordinary grant with its date, subject to "Recording an answer". Grant runs and grants containing either decision under the paraphrase-only rule use that rule instead.
-Record the owner's confirmation to merge changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance and the user's acceptance of a below-strength reviewer as one-line dated English paraphrases in the queue, committed files, pull request text and issue text. For a grant containing either decision, paraphrase the whole grant. Keep verbatim words in the original session, the owner's own record, or a private, git-ignored record.
-The two decisions under the paraphrase-only rule in "Recording an answer", and grants containing either, follow that rule in the queue even outside a grant run.
+Record answers verbatim in the PR. Link lasting decisions from memory.
+Quote ordinary grants with dates in the PR, subject to recording exceptions.
+Use dated one-line English paraphrases in tracked and forge text, including queue entries, for run approvals and risk acceptances, below-strength reviewer acceptance, reduced-assurance Tier 2 authority-text merge confirmation, and any grant containing either review decision.
+Keep exact words in the original session, owner-written record or private git-ignored record. Run approvals and risk acceptances stay verbatim only in that private record.
 
 ## template/work/HUMAN.md
 
