@@ -557,7 +557,7 @@ def test_lens_slugs_step_obligations_and_method_authority_rules():
                 r"Verify elevated or destructive actions enforce trusted checks and fail closed",
             ),
             "## Reviewer verification": (
-                r"At Tier 2 or when the brief marks Security review `required`, use `agents/skills/review-security/SKILL\.md` \(optional integration: review-security\) if available\. Otherwise map new inputs, trust boundaries, secrets, authorization, and dependencies; inspect error paths for leaks\. Follow any project approval gates\. At other tiers when not required, run Mechanical checks below without the formal security pass",
+                r"At Tier 2 or when the brief marks Security review `required`, use `agents/skills/review-security/SKILL\.md` \(optional integration: review-security\) if available\. Otherwise map new inputs, trust boundaries, secrets, authorization and dependencies\. Inspect error paths for leaks\. Follow any project approval gates\. At other tiers when not required, run Mechanical checks below without the formal security pass",
                 r"Route safety and data-loss findings through the \[quality-level decision table\]\(components/quality-levels\.md\). Name secrets by location only",
             ),
             "## Mechanical checks": (

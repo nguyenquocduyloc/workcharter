@@ -35,7 +35,7 @@ FALLBACKS = {
     "case-breakdown": (
         r"\(optional integration: project-review-policy\).*Otherwise use the local lenses, methods and quality levels",
         r"\(optional integration: orchestrate-work\) if available\. Otherwise use these ranks",
-        r"\(optional integration: review-security\) if available\. Otherwise map new inputs, trust boundaries, secrets, authorization, and dependencies",
+        r"\(optional integration: review-security\) if available\. Otherwise map new inputs, trust boundaries, secrets, authorization and dependencies",
     ),
     "progress-report": (
         r"Read the plan the user supplies.*\(optional integration: advisor-partner\).*ask the user for the plan",
