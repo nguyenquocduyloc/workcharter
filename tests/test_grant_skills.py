@@ -194,12 +194,16 @@ def check_grant_word_limit(documents):
 
 @pytest.mark.parametrize("words", [2_150, 2_151])
 def test_grant_word_limit_boundary(words):
-    body = "rule " * (words - 1)
+    documents = [read(path) for path in [SKILL, *sorted((GRANT / "references").glob("*.md"))]]
+    check_grant_word_limit(documents)
+    padding = words - sum(len(text.split()) for text in documents)
+    assert padding >= 0
+    documents[-1] += "\n" + "rule " * padding
     if words == 2_150:
-        check_grant_word_limit([body, "reference"])
+        check_grant_word_limit(documents)
     else:
         with pytest.raises(AssertionError, match="2151 words exceeds"):
-            check_grant_word_limit([body, "reference"])
+            check_grant_word_limit(documents)
 
 
 def test_one_user_invoked_portable_skill():
@@ -488,6 +492,16 @@ def test_current_adr_preserves_asking_and_archives_prior_authority():
     index = read(DECISIONS / "README.md")
     assert f"[0062]({current.name})" in index.split("## Superseded")[0]
     assert f"[0055](superseded/{previous.name})" in index.split("## Superseded")[1]
+
+
+def test_current_adr_preserves_the_reviewed_authority_section():
+    current = DECISIONS / "0062-asking-and-authority.md"
+    assert current.is_file(), "expected a whole new decision record"
+    _, heading, rest = read(current).partition("\n### Authority and unattended runs\n")
+    assert heading, "expected the authority and unattended runs section"
+    section = re.split(r"(?m)^#{1,3} ", rest, maxsplit=1)[0]
+    expected = read(TEMPLATE / "tests/fixtures/adr-0062-authority.md")
+    assert " ".join(section.split()) == " ".join(expected.split())
 
 
 @pytest.fixture
