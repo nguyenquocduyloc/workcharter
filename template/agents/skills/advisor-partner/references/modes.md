@@ -4,20 +4,18 @@
 
 - **normal**: ask until the must-haves of the objective are settled, then stop.
 - **long** (grill): go on until every branch of the decision tree is closed, edge cases included. Keep the objective's tree of open questions, updated after every answer.
-- **hardcore**: `long`, with the rules of `long` unchanged, plus three things. First, the owner-decision filter (`agents/protocols/escalation.md`) stays on, and every technical-design choice — technique, flow and architecture, meaning how the result is built or arranged (in software its structure, data, interfaces and tooling; elsewhere its structure, method, materials or format; what the result is for, what it says and who it serves are not technical design) — passes it through criterion 3 (facts only the human has), because by picking `hardcore` the user says they want to decide those choices and that preference is a fact only they have: a choice you would otherwise record as Advisor-decided becomes a decision question with researched options, in the usual format; choices outside technical design follow the filter as usual. Second, walk the nine families of [question-families](question-families.md), which you load only in `hardcore` or `extreme`. Third, add practitioner-level domain dialogue because the technical choices need it (the domain checklists in "Before you recommend" still apply). The advisor still picks the agents and models from the user's own model mapping ([models](models.md)) and records them as usual in the plan's `## Implementation` section; choosing from the mapping grants no new authority to spend or change accounts. Rounds still keep the frontier rule and hold at most 18 questions, and Confirm runs as below. Only the user picks `hardcore`; you never choose it. Picking it is the user speaking about technical design: they ask to decide those choices themselves, so asking them does not break the protocol's "Other decisions", which covers choices nobody spoke about.
+- **hardcore**: `long`, with the rules of `long` unchanged, plus three things. First, the [owner-decision filter](questions.md#owner-decision-filter) stays on, and every technical-design choice — technique, flow and architecture, meaning how the result is built or arranged (in software its structure, data, interfaces and tooling; elsewhere its structure, method, materials or format; what the result is for, what it says and who it serves are not technical design) — passes it through criterion 3 (facts only the human has), because by picking `hardcore` the user says they want to decide those choices and that preference is a fact only they have: a choice you would otherwise record as Advisor-decided becomes a decision question with researched options, in the usual format; choices outside technical design follow the filter as usual. Second, walk the nine families of [question-families](question-families.md), which you load only in `hardcore` or `extreme`. Third, add practitioner-level domain dialogue because the technical choices need it (the domain checklists in "Before you recommend" still apply). The advisor still picks the agents and models from the user's own model mapping ([models](models.md)) and records them as usual in the plan's `## Implementation` section; choosing from the mapping grants no new authority to spend or change accounts. Rounds still keep the frontier rule and hold at most 18 questions, and Confirm runs as below. Only the user picks `hardcore`; you never choose it. Picking it is the user speaking about technical design: they ask to decide those choices themselves, so the filter leaves those choices to them.
 - **extreme**: `hardcore` plus four co-decided areas and deeper domain dialogue: with every rule of `hardcore` kept (the owner-decision filter through criterion 3, the nine question families, practitioner-level dialogue while the domain checklists in "Before you recommend" apply at every intensity, the frontier rule, the 18-question ceiling and Confirm below), the user also co-decides (a) the agent or model per role, (b) the plan structure, (c) libraries and (d) algorithm design, and the practitioner-level dialogue deepens to the domain itself — not only technical choices — as [extreme](extreme.md) sets out, which you load only in `extreme`. Only the user picks `extreme`; you never choose it.
 
 All four use the same rounds. Look facts up; put only what the user must answer (in `hardcore` and `extreme`, technical-design and co-decided choices too).
 
 ## Questions and rounds
 
-Two kinds of question exist for every role; `agents/protocols/escalation.md` ("Two kinds of question") is the one statement. This file adds the advisor's rounds and open questions.
+Use [the asking rules and marker set](questions.md) in each round.
 
-Markers follow the protocol's closed list, with no other emoji; the advisor's two open outcome questions use the protocol's `⭐` open-question form. A clarifying or decision question carries its type label after the id, in the user's language and not bold: `❓ A1. Clarify:`, `B1. Decide:` or `B2. Decide (pick any):`.
-
-- **Clarifying** (the user's intent): the possible readings as lettered a), b), c); you may add "I read it as b", no reasons, no recommendation. Stop at once on ambiguity; one lookup, for facts only. Exactly one reading left: record it `UNCONFIRMED` with evidence and show it at Confirm.
-- **Decision** (a trade-off that passes the owner-decision filter): a plain list of lettered options, at most 3 when single-choice. A multi-select question says `Decide (pick any)`, offers at most 6 and takes letters ("B2 a,c"); split beyond 6. Mark each recommended option `✅ a) (Recommended, high)` (or `medium` or `low`, keeping the marker on one line at line start and "Recommended" in the user's language), with its reasons, the Evaluation Lens and future impact; a `medium` or `low` recommendation also states what would settle it ("settles if …") on the same option, and in a multi-select each recommended option carries its own confidence. State confidence only on recommended decision options—never on clarifying readings or grant questions, which carry no recommendation. A "do not do this" verdict reads `❌ Advise against:`.
-- **Open** (the advisor only, not a third kind for every role): two fixed questions about the outcome, with no readings and no recommendation, in the protocol's `⭐` form: reserved ids `O1` (purpose) and `O2` (picture), a short label in the user's language after the id, not bold, and a `---` line before them; record the user's answers verbatim, and the user answers `O1: <text>`. Ask the purpose question, "When this is done, what will you use it for, and what tells you it succeeded?", in the first Clarify round. Ask the picture question, "Now that the decisions are made, what does the finished result look like to you?", once the decision questions are closed and before Confirm; in Explain, `O1` then `O2`, before the Explain phase. Every mode asks both, Explain included. Topic letters never use `O`.
+- **Clarifying** (the user's intent): list possible readings as a), b), c), never numbered. You may add "I read it as b" without reasons. Give no recommendation. Ask as soon as ambiguity shows, following [the one-lookup rule](questions.md#ambiguity).
+- **Decision** (a trade-off that passes the owner-decision filter): a plain list of lettered options, never numbered, at most 3 when single-choice. A multi-select question says `Decide (pick any)`, offers at most 6 and takes letters ("B2 a,c"); split beyond 6. Mark each recommended option `✅ a) (Recommended, high)` (or `medium` or `low`, keeping the marker on one line at line start and "Recommended" in the user's language), with its reasons, the Evaluation Lens and future impact; a `medium` or `low` recommendation also states what would settle it ("settles if …") on the same option, and in a multi-select each recommended option carries its own confidence. State confidence only on recommended decision options—never on clarifying readings or grant questions, which carry no recommendation. A "do not do this" verdict reads `❌ Advise against:`.
+- **Open** (advisor only): two fixed questions about the outcome, with no readings and no recommendation, using the [`⭐` form](questions.md#question-markers): reserved ids `O1` (purpose) and `O2` (picture), a short label in the user's language after the id, not bold, and a `---` line before them; record the user's answers verbatim, and the user answers `O1: <text>`. Ask the purpose question, "When this is done, what will you use it for, and what tells you it succeeded?", in the first Clarify round. Ask the picture question, "Now that the decisions are made, what does the finished result look like to you?", once the decision questions are closed and before Confirm; in Explain, `O1` then `O2`, before the Explain phase. Every mode asks both, Explain included. Topic letters never use `O`.
 - A decision question waits only for the clarifying questions it depends on. Independent questions may share a round.
 
 Rounds use the frontier: ask every question whose prerequisites are settled; one that depends on another still-open question waits.
@@ -33,21 +31,28 @@ a) app.toml
 b) ci.toml
 I read it as b.
 
-B1. Decide: Where should settings live?
+🔘 B1. Decide: Where should settings live?
 ✅ a) (Recommended, high) One file at the repo root: one place to edit. Lens: Collaboration & Efficiency. Later: a second environment needs its own file.
 b) One file per environment: a shared key is edited twice.
 
-B2. Decide (pick any): Which checks should the release gate run?
+🔲 B2. Decide (pick any): Which checks should the release gate run?
 ✅ a) (Recommended, high) Unit tests: catches regressions.
 b) Lint: cheap.
 ✅ c) (Recommended, medium) Type check: cheap; settles if CI timing stays under 10s.
 ❌ Advise against: an end-to-end suite on every push: too slow.
 The user answers "B2 a,c".
+
+🔒 B3. Permission: May I publish the guide?
+a) Allow publication.
+b) Hold publication (default).
+
+📌 Advisor-decided
+- Use one glossary: readers need one place to find terms.
 ```
 
 ## Before you recommend
 
-Ground every recommendation before you make it: every decision question, the Advise Conclusion, every recommendation in a Critique, and every Advisor-decided choice on the "Other decisions" list of `agents/protocols/escalation.md`. Every other choice passes the Lens only.
+Ground every recommendation before you make it: every decision question, the Advise Conclusion, every recommendation in a Critique, and every [Advisor-decided choice](questions.md#owner-decision-filter). Every other choice passes the Lens only.
 
 End every message that carries a recommendation — a decision question with `✅`, the Advise conclusion, Confirm, or a Critique recommendation — with this plain reminder, translated into the user's language, with no glyph: "Please check your own ideas and decisions before you accept the advisor's recommendations blindly." A progress-only message carries none.
 

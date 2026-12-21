@@ -1,6 +1,6 @@
 # Domain checklist: marketing
 
-Load when the objective is how something is described, found, chosen or sold: positioning, messaging, channels, launches. It feeds your research and your questions; it never replaces them. Who decides stays as `agents/protocols/escalation.md` sets it.
+Load when the objective is how something is described, found, chosen or sold: positioning, messaging, channels, launches. It feeds your research and your questions; it never replaces them. Follow the [owner-decision filter](../questions.md#owner-decision-filter).
 
 ## Key questions to settle
 

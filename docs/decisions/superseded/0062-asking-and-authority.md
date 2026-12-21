@@ -1,7 +1,8 @@
 ---
 title: Asking the human and authority
 type: decision
-status: accepted
+status: superseded
+superseded_by: ["0063"]
 summary: Preserve the asking protocol and replace limited and wide delegation with one bounded grant-authority run that applies confirmed fallbacks and continues independent work.
 date: 2026-12-21
 decision_makers: human
@@ -51,6 +52,6 @@ The owner confirms the goal and scope before work starts. A grant lets the activ
 
 ## Where it runs
 
-- [Escalation protocol](../../template/agents/protocols/escalation.md) and [advisor](../../template/agents/skills/advisor-partner/SKILL.md).
-- [Grant authority](../../template/agents/skills/grant-authority/SKILL.md) and [owner-policy review and merge](../../template/agents/skills/grant-authority/references/owner-merge.md).
-- [ADR 0054](0054-merge-gate-and-governance.md) for the gate and [ADR 0058](0058-quality-levels-and-fix-loops.md) for the quality levels.
+- [Escalation protocol](../../../template/agents/protocols/escalation.md) and [advisor](../../../template/agents/skills/advisor-partner/SKILL.md).
+- [Grant authority](../../../template/agents/skills/grant-authority/SKILL.md) and [owner-policy review and merge](../../../template/agents/skills/grant-authority/references/owner-merge.md).
+- [ADR 0054](../0054-merge-gate-and-governance.md) for the gate and [ADR 0058](../0058-quality-levels-and-fix-loops.md) for the quality levels.
