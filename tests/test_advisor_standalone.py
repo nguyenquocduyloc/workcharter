@@ -150,16 +150,21 @@ def test_cb09_tracker_root_must_be_ignored(plan_repo, tmp_path, pattern):
     assert not target.exists()
 
 
-def test_cb09_tracker_root_must_have_no_indexed_files(plan_repo, tmp_path):
-    tracker = plan_repo / "work/plans"
+@pytest.mark.parametrize("name", ["plans", "PLANS"], ids=["exact", "case-alias"])
+def test_cb09_tracker_root_must_have_no_indexed_files(plan_repo, tmp_path, name):
+    tracker = plan_repo / "work" / name
     tracker.mkdir(parents=True)
     (plan_repo / ".gitignore").write_text("/work/plans/\n", encoding="utf-8")
     tracked = tracker / "tracked.txt"
     tracked.write_text("synthetic tracked file", encoding="utf-8")
+    run("git", "config", "core.ignorecase", "false", cwd=plan_repo)
     run("git", "add", "-f", str(tracked), cwd=plan_repo)
+    # Keep the alias in the index only, so the filesystem spelling cannot reject it first.
+    tracked.unlink()
+    tracker.rmdir()
     saved = Path(save_plan(plan_repo, tmp_path / "home"))
     assert saved.is_relative_to(tmp_path / "home")
-    assert not (tracker / SLUG).exists()
+    assert not (plan_repo / "work" / "plans" / SLUG).exists()
 
 
 @pytest.mark.parametrize("update", [False, True], ids=["create", "stale-update"])
