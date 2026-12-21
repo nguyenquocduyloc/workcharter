@@ -252,6 +252,13 @@ def _find_retired_term_hits(root: Path = ROOT) -> list[str]:
                 checked = line
                 if slug in {"fixed-fix-loop-limits", "per-pr-fix-loop-metrics"}:
                     checked = _without_retired_fix_loop_history(rel, line)
+                # ADR 0060 preserves the earlier advisor-way description. ADR 0054 governs reviewer selection.
+                if slug == "superseded-reviewer-strength" and rel == "docs/decisions/0060-roles.md":
+                    checked = checked.replace(
+                        "in the reviewer role using the strongest review model available and at least the builder's,",
+                        "in the reviewer role,",
+                        1,
+                    )
                 if pattern.search(checked):
                     hits.append(f"{rel}:{lineno} [{slug}]")
     return hits
