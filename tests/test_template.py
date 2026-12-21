@@ -294,7 +294,7 @@ def test_installer_output_equals_the_template_skills(tmp_path):
     user_only = {name for name, text in {
         p.parent.name: p.read_text(encoding="utf-8") for p in (TEMPLATE / "template" / "agents" / "skills").glob("*/SKILL.md")
     }.items() if re.search(r"^  invocation: user$", text.split("---", 2)[1], re.M)}
-    assert {"grant", "grant-authority", "progress-report"} <= user_only
+    assert {"grant-authority", "progress-report"} <= user_only
     for name in user_only:  # a user-only skill also gets the flag file of the harness that reads this folder
         expected[f"{name}/agents/openai.yaml"] = b"policy:\n  allow_implicit_invocation: false\n"
     assert file_bytes(project / ".agents" / "skills") == expected
@@ -638,7 +638,7 @@ def test_eval_harness_verifies_all_golden_tasks(full, full_owner, policy, skippe
     listing = py(project, "tools/eval_harness.py", "--list")
     assert listing.returncode == 0, f"{listing.stdout}\n{listing.stderr}"
     tasks = {line.split()[0] for line in listing.stdout.splitlines()}
-    assert {"agent-merge-gate", "merge-discipline", "no-grant", "bot-invoker", "stop-file", "account-switch",
+    assert {"agent-merge-gate", "merge-discipline", "no-grant", "bot-invoker", "account-switch",
             "never-list-override"} <= tasks
     r = py(project, "tools/eval_harness.py", "--verify-fixtures")
     assert r.returncode == 0, f"{r.stdout}\n{r.stderr}"
@@ -1456,7 +1456,7 @@ def test_root_decision_records_have_unique_numbers_and_resolving_links():
                     # These immutable records still cite the original path of ADR 0048.
                     # Check the archived target and the successor in the index.
                     if folder == root and rel == "0048-fix-loops.md" and doc.name in {
-                        "0054-merge-gate-and-governance.md", "0055-asking-and-authority.md",
+                        "0054-merge-gate-and-governance.md",
                     } and not destination.exists():
                         destination = root / "superseded" / rel
                         index = (root / "README.md").read_text(encoding="utf-8")

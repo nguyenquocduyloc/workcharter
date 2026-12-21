@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Breaking
+
+- Limited delegation via the `grant` skill is retired. Use `grant-authority` for a confirmed, time-bound plan. An empty irreversible-action list still permits eligible reversible merges under owner policy. Standalone users must manually remove the old `grant` folder from each skill install directory.
+
 ### Added
 
 - The confirmed quality level sets the review verdict, review-round backstop and fallback. From usable up, a fresh tester compares the result with the old workflow on real tasks.

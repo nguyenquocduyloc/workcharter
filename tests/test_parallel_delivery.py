@@ -109,7 +109,7 @@ def test_l1_h1_parallel_work_protocol_sections_pin_complete_rules():
     merging = section(text, "Merging")
     assert_sentences(merging, [
         "Remove the sibling worktree when the item is `done` or `canceled`: `python3 tools/worktree.py remove <item-id>`.",
-        "Under a `grant` or `grant-authority` run, keep it and list it in the run's report instead.",
+        "Under a `grant-authority` run, keep it and mention it in the run's closing chat summary.",
     ])
 
     # Canonical home for inter-role delivery rules

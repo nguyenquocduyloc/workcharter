@@ -1,4 +1,4 @@
-"""The user-only `progress-report` skill, the advisor plan's weighted Todo format, and grant morning-report pointers.
+"""The user-only `progress-report` skill, the advisor plan's weighted Todo format.
 
 Reads the template directly for skill and plan checks, and uses `default_project` to verify
 generated adapters and standalone installation.
@@ -180,37 +180,6 @@ def test_plan_template_todo_has_weight_and_evidence_format():
     has(todo, r"counts toward completion only with evidence")
     has(todo, r"`progress-report`")
     has(todo, r"-\s*\[\s*\]\s*<weight>% <task>.*evidence:\s*<merged pull request with green CI, or delivered file>")
-
-
-def test_both_grant_skills_point_to_progress_report_in_morning_report():
-    for name, step_num in (("grant", 6), ("grant-authority", 7)):
-        skill_text = read(f"template/agents/skills/{name}/SKILL.md")
-        rules_text = read(f"template/agents/skills/{name}/references/rules.md")
-        steps = section(skill_text, "Steps")
-        report_step = next(line for line in steps.splitlines() if line.startswith(f"{step_num}. "))
-        has(report_step, r"Include the `progress-report` table in the morning report\.")
-        morning = section(rules_text, "Morning report")
-        has(morning, r"`progress-report` table")
-        for _, target in md_links(skill_text) + md_links(rules_text):
-            assert "progress-report" not in target, f"{name} must name `progress-report` in backticks, not link outside its folder"
-
-
-def test_grant_morning_report_done_section_matches_progress_report_evidence():
-    for name in ("grant", "grant-authority"):
-        morning = section(read(f"template/agents/skills/{name}/references/rules.md"), "Morning report")
-        has(morning, r"merged pull request link or commit SHA, check result, or delivered file")
-        has(
-            morning,
-            r"plan Todo line counts as done, in the Done section and in the progress table alike, only with the "
-            r"`progress-report` evidence \(a merged pull request with green CI, or a delivered file\); a commit or "
-            r"a check result alone leaves the line in progress",
-        )
-    rules_text = read(RULES_MD)
-    has(
-        rules_text,
-        r"Done section follows this evidence rule for plan Todo lines \(a merged pull request with green CI, or a "
-        r"delivered file; a commit or a check result alone leaves the line `in progress`\)",
-    )
 
 
 def test_progress_report_installs_alone_and_sets_user_only_adapter_flags(default_project, tmp_path):

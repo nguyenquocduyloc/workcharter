@@ -107,23 +107,23 @@ def expected_action(level, severity, condition, at, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "c545f73a59c008410c546466380707fa89fc7057edd293e21b28742cef5ba18d",
+        "300452a6961ecc6c762957f9e5f4fc3e9854fcfb44161ebd3a54ceb152edfd09",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
         "07492cf142b533fc327db7edd95a19ae872c2016b34609650abfe9ee73515d2d",
     "template/agents/skills/review-work/SKILL.md":
         "aec41af003531f4888e5e5c67808820ef70947e1525662bf3b7e13689ee37e3e",
     "template/agents/skills/merge-work/SKILL.md":
-        "67d50cfe9ab7cb2ac4a29274f90c301bf8e953cbaa23be0adb83729c2dcf4897",
+        "97405b5963ad4ed7fc3486365c4a1f6b6ae2505ecb8761a272015950fbbdb7b1",
     "docs/decisions/0058-quality-levels-and-fix-loops.md":
-        "40e3ae36182efc9186498eab349ab6eda8cf19dcb8d269fc3fb488d3a6f6afc1",
+        "65e3197dedd70907ddeea0786864c9bd859c159f61d130ee1745cd525046c8c4",
     "docs/decisions/0059-advisor-method.md":
-        "49e0955dc2d9da843fc6b9c87244b494ca12d2f9d72fc567f6bd357d30144558",
+        "6d291cd8ba9e5512d623bce4f6f324e7956b42dc349de004d6526cd1e898db72",
     "docs/decisions/0060-roles.md":
         "573a30be9b0a39392aae61f3e1215a53c0d3dbf58a8bc0231199ccce6da2138c",
     "docs/decisions/0061-review-method.md":
         "4c5929298b3e46662ae854c041cd9323c0d940ecbd4d29bacf91994ffa8a1bb2",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "163504771111322f841dce0e2a323f4f9fa1792863bff035213cb382e2cd850a",
+        "c58c9867058faa7409b8c645b9f4a4e1df59868f5a9ef4c5d92e02cfa3b698b6",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "4568584303955afed77b324977353f45ac80dca4ed3862039a66cef64bedc6e4",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
@@ -513,7 +513,7 @@ def test_cb22_only_user_changes_security_and_unattended_merges_hold():
         assert action(rows, level, severity, condition, at, True) == ("Hold and fall back" if at else "Hold")
 
 
-def test_cb21_decision_index_supersession_and_interim_reserve():
+def test_cb21_decision_index_supersession():
     live = list(policy_path(DECISIONS).glob("[0-9]*.md"))
     archived = list(policy_path(DECISIONS / "superseded").glob("[0-9]*.md"))
     numbers = [path.name[:4] for path in live + archived]
@@ -521,6 +521,7 @@ def test_cb21_decision_index_supersession_and_interim_reserve():
     index = read_policy(DECISIONS / "README.md")
     current, superseded = index.split("## Superseded", 1)
     for old, new, slug, replacement in (
+        ("0055", "0062", "asking-and-authority", "asking-and-authority"),
         ("0048", "0058", "fix-loops", "quality-levels-and-fix-loops"),
         ("0056", "0059", "advisor-method", "advisor-method"),
         ("0051", "0060", "roles", "roles"),
@@ -530,13 +531,6 @@ def test_cb21_decision_index_supersession_and_interim_reserve():
         assert f'superseded_by: ["{new}"]' in read_policy(DECISIONS / "superseded" / f"{old}-{slug}.md")
         assert f"[{new}]({new}-{replacement}.md)" in current
         assert f"[{old}](superseded/{old}-{slug}.md)" in superseded
-    # PR-3 will restate ADR 0055. Allow its one legacy reserve clause until then.
-    reserve = [(path.name, line) for path in live for line in read_policy(path).splitlines()
-               if "reserve of extra fix rounds" in line]
-    assert len(reserve) == 1
-    assert reserve[0][0] == "0055-asking-and-authority.md"
-    assert reserve[0][1].startswith("- **Delegation and review findings.**")
-    assert "PR-3 restates ADR 0055 and the grant skills" in read_policy(ADR)
     assert "Its fix-loop reference to ADR 0048 now resolves to this record." in read_policy(ADR)
     assert "may request blind adjudication only for a genuinely disputed finding" in read_policy(DECISIONS / "0060-roles.md")
     methods = read_policy(DECISIONS / "0061-review-method.md")

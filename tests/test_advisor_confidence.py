@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ADR_0044 = "docs/decisions/superseded/0044-asking-and-authority.md"
-ADR_0055 = "docs/decisions/0055-asking-and-authority.md"
+ADR_0055 = "docs/decisions/0062-asking-and-authority.md"
 ADR_0042_SUPERSEDED = "docs/decisions/superseded/0042-asking-and-authority.md"
 MODES = "template/agents/skills/advisor-partner/references/modes.md"
 PROTOCOL = "template/agents/protocols/escalation.md"
@@ -146,12 +146,12 @@ def test_a1_07_no_live_link_points_to_0042_and_index_points_to_0055():
     index = read(DECISIONS_INDEX)
     current = index.split("## Current", 1)[1].split("## Superseded", 1)[0]
     superseded = index.split("## Superseded", 1)[1]
-    assert "[0055](0055-asking-and-authority.md)" in current
+    assert "[0062](0062-asking-and-authority.md)" in current
     assert "0042-asking-and-authority.md" not in current
     assert "0049-asking-and-authority.md" not in current
     for num in ("0016", "0023", "0028", "0029", "0036", "0041", "0042", "0044", "0049"):
         row = next(line for line in superseded.splitlines() if line.startswith(f"| [{num}]"))
-        assert "[0055](0055-asking-and-authority.md)" in row, row
+        assert "[0062](0062-asking-and-authority.md)" in row, row
 
     for folder in ("docs", "template"):
         for path in sorted((ROOT / folder).rglob("*.md")):

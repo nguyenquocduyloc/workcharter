@@ -126,10 +126,10 @@ def test_review_method_keeps_the_original_0046_followup():
         "restated in a follow-up pull request to point to this record."
     ) in review_method.splitlines()
 
-def test_0059_points_to_current_answer_format():
+def test_0059_keeps_its_answer_format_reference():
     adr = read(ADR)
     rounds = next(line for line in adr.splitlines() if line.startswith("- **Rounds.**"))
-    current_record = "[ADR 0055](0055-asking-and-authority.md)"
+    current_record = "[ADR 0055](superseded/0055-asking-and-authority.md)"
     assert f"The answer format follows {current_record}." in rounds
 
 
@@ -166,7 +166,9 @@ def test_0059_restates_and_indexes_0056():
     assert "This record restates ADR 0056 whole." in body
     assert "The orchestrator charter's dispatch mode uses a minimum of `medium`. Orchestrate mode uses `medium-high` or above." in body
     assert "Ask the parallelism level at Confirm, including whether to run parallel per-lens reviews." in body
-    old_linked = old_body.replace("](../", "](")
+    old_linked = old_body.replace("](../", "](").replace(
+        "](0055-asking-and-authority.md)", "](superseded/0055-asking-and-authority.md)",
+    )
     for unchanged in ("Rounds", "The advisor plan", "Version rule", "Evaluation Lens", "Vendor rule", "No delegated mode", "The Lens copy"):
         pattern = rf"^- \*\*{unchanged}\.\*\* .*"
         assert re.search(pattern, body, re.M).group(0) == re.search(pattern, old_linked, re.M).group(0)

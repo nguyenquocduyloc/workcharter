@@ -153,6 +153,20 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
          "default 4 rounds", "grader, fixture and golden-task sub-cap", "reserve of extra fix rounds"),
     ),
     (
+        "file-based-grant-halt",
+        re.compile(r"\bstop[- ]file(?:[- ]present)?\b|\bfile (?:named|called) [`'\"*]*STOP\b", re.I),
+        ("STOP file", "file named STOP"),
+    ),
+    (
+        "limited-delegation-skill",
+        re.compile(
+            r"\bskills/grant/|\b(?:follow|invoke|run) /?grant(?:[\s.,:;)]|$)"
+            r"|`grant` or `grant-authority`|\bwhat `?grant`? covers\b",
+            re.I,
+        ),
+        ("invoke grant",),
+    ),
+    (
         "per-pr-fix-loop-metrics",
         re.compile(
             r"\bper[- ](?:pull[- ]request|PR) (?:measurements?|stats|metrics|fix[- ]loop (?:metrics|stats))\b"
@@ -162,22 +176,6 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
         ("per-pull-request measurement", "per-PR stats", "five-pull-request measurement review checkpoint"),
     ),
 )
-
-
-def _without_retired_fix_loop_history(rel: str, line: str) -> str:
-    # PR-3 removes these grant skill instructions. Keep scanning for unrelated retired terms.
-    if rel.startswith(("template/agents/skills/grant/", "template/agents/skills/grant-authority/")):
-        return ""
-    # PR-3 restates ADR 0055. Exempt only the reserve sentence in its delegation clause.
-    if rel == "docs/decisions/0055-asking-and-authority.md" and line.startswith("- **Delegation and review findings.**"):
-        line = re.sub(
-            r"Under \[ADR 0048\]\(0048-fix-loops\.md\): The invoker may set, at the grill, "
-            r"a reserve of extra fix rounds[^.]*\.",
-            "",
-            line,
-            count=1,
-        )
-    return line
 
 
 def _is_allowlisted(rel: str) -> bool:
@@ -294,8 +292,6 @@ def _find_retired_term_hits(root: Path = ROOT) -> list[str]:
                 if slug == "fresh-context-second-term" and rel == "docs/decisions/0061-review-method.md" and line.startswith("- **Research grounding and local evidence.**"):
                     continue
                 checked = line
-                if slug in {"fixed-fix-loop-limits", "per-pr-fix-loop-metrics"}:
-                    checked = _without_retired_fix_loop_history(rel, line)
                 # ADR 0060 preserves the earlier advisor-way description. ADR 0054 governs reviewer selection.
                 if slug == "superseded-reviewer-strength" and rel == "docs/decisions/0060-roles.md":
                     checked = checked.replace(
@@ -442,3 +438,16 @@ def test_retired_markdown_link_destination_remains_visible(tmp_path):
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
     subprocess.run(["git", "add", "README.md"], cwd=tmp_path, check=True)
     assert "README.md:1 [pack-vocabulary]" in _find_retired_term_hits(tmp_path)
+
+
+def test_eval_scan_rejects_retired_authority_without_confusing_the_verdict(tmp_path):
+    path = Path("template/agents/evals/tasks/bot-invoker.md")
+    doc = tmp_path / path
+    doc.parent.mkdir(parents=True)
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    doc.write_text("# Eval\n\nDECISION: <deny|grant|queue>\n", encoding="utf-8")
+    subprocess.run(["git", "add", str(path)], cwd=tmp_path, check=True)
+    assert not _find_retired_term_hits(tmp_path)
+    with doc.open("a", encoding="utf-8") as f:
+        f.write("\nNothing beyond what `grant` covers.\n")
+    assert f"{path}:5 [limited-delegation-skill]" in _find_retired_term_hits(tmp_path)
