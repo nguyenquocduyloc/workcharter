@@ -796,8 +796,10 @@ def test_lean_project_carries_no_eval_harness_tests(tmp_path):
     tools_text = (lean / "tools/tests/test_tools.py").read_text(encoding="utf-8")
     assert "class EvalHarnessTests" not in tools_text, "the eval-harness tests leaked into test_tools.py"
     tools = suite_size(lean, "test_tools.py")
-    assert tools > 0
-    assert suite_size(lean) == tools, "a lean project must discover exactly the tools tests"
+    reviewed_files = suite_size(lean, "test_reviewed_files.py")
+    assert tools > 0 and reviewed_files > 0
+    assert (lean / "tools/reviewed_files.py").is_file()
+    assert suite_size(lean) == tools + reviewed_files, "a lean project must discover exactly the tools tests"
 
 
 def test_full_project_keeps_the_same_eval_harness_tests(full, tmp_path):
@@ -808,9 +810,11 @@ def test_full_project_keeps_the_same_eval_harness_tests(full, tmp_path):
     assert (project / "tools/eval_harness.py").is_file(), "a full project keeps the harness itself"
     assert "eval_harness.py" in (project / "justfile").read_text(encoding="utf-8"), "the full project keeps the recipe"
     tools = suite_size(project, "test_tools.py")
+    reviewed_files = suite_size(project, "test_reviewed_files.py")
     evals = suite_size(project, "test_eval_harness.py")
-    assert tools > 0 and evals > 0
-    assert suite_size(project) == tools + evals, "discovery must find the tools tests and the evals tests, and nothing else"
+    assert tools > 0 and reviewed_files > 0 and evals > 0
+    assert (project / "tools/reviewed_files.py").is_file()
+    assert suite_size(project) == tools + reviewed_files + evals, "discovery must find the tools tests and the evals tests, and nothing else"
 
 
 def test_just_interpolations_survive_jinja_rendering(full, tmp_path):
@@ -855,8 +859,10 @@ def test_cutting_evals_removes_the_eval_harness_tests(full, tmp_path):
     tools_text = (p / "tools/tests/test_tools.py").read_text(encoding="utf-8")
     assert "class EvalHarnessTests" not in tools_text, "cutting evals must not leave its tests in test_tools.py"
     tools = suite_size(p, "test_tools.py")
-    assert tools > 0
-    assert suite_size(p) == tools, "after cutting evals, discovery must find only the tools tests"
+    reviewed_files = suite_size(p, "test_reviewed_files.py")
+    assert tools > 0 and reviewed_files > 0
+    assert (p / "tools/reviewed_files.py").is_file()
+    assert suite_size(p) == tools + reviewed_files, "after cutting evals, discovery must find only the tools tests"
 
 
 def test_cut_records_choice_in_an_evals_only_project(tmp_path):

@@ -15,6 +15,10 @@ import sys
 import tempfile
 from pathlib import Path
 
+# Under -I, import the shared version check from this tool's trusted directory.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _lib  # noqa: E402,F401
+
 
 class ReviewedFilesError(Exception):
     """The reviewed files could not be recorded or reconciled."""
