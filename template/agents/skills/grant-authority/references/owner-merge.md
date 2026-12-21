@@ -1,6 +1,6 @@
 # Owner-policy merge
 
-Apply the [merge gate and eligibility rules](rules.md) first. Use the project's trusted owner-policy guard procedure. An ordinary grant's direct merge route is unavailable. Changes to or deletions of existing tests or their config, tools, repository automation, agent rules or the root agent instructions require the invoker's explicit approval of those changes in this session. New tests alone do not trigger that approval. Even with approval, hand any CI, workflow or merge-guard change back to the owner. Record a dated one-line English approval paraphrase in the eligible PR description, including for a named PR the run did not open.
+Apply the [merge gate and eligibility rules](rules.md) first. Use the project's trusted owner-policy guard procedure. An ordinary grant's direct merge route is unavailable. Changes to or deletions of existing tests or their config, tools, repository forge configuration including the .github directory, agent rules or the root agent instructions require the invoker's explicit approval of those changes in this session. New tests alone do not trigger that approval. Even with approval, hand any CI, workflow or merge-guard change back to the owner. Record a dated one-line English approval paraphrase in the eligible PR description, including for a named PR the run did not open.
 
 ## Review actors
 
