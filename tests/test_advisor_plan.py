@@ -23,7 +23,7 @@ GROUNDING = SKILL + "references/grounding.md"
 RECOMMENDATIONS = COMPONENTS + "advisor-recommendations.md"
 EVALUATION = COMPONENTS + "advisor-evaluation.md"
 ASSOCIATE = "template/agents/skills/advisor-associate/"
-SECTIONS = ["Resume", "Objective and outcome", "Terms", "Decisions", "Answers", "Open questions", "Todo",
+SECTIONS = ["Resume", "Objective and outcome", "Terms", "Decisions", "Advisor-decided", "Answers", "Open questions", "Todo",
             "In flight", "Cases and evidence", "Implementation", "Accepted defects"]
 FRONT_MATTER = ["format", "title", "status", "mode", "skill", "intensity"]
 

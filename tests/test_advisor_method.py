@@ -211,7 +211,7 @@ def test_a2_07_accepted_defects_fields_and_verbatim_risks_preserved():
     for field in ("what it is", "its severity", "why it is accepted", "the workaround", "the paydown"):
         assert field in read(MODES.parent / "components/quality-levels.md")
     assert "Use the table's fields for any accepted defect." in read(DELIVERY)
-    assert "accepted risks. Cite answer ids for the user's words." in read(PLAN)
+    assert "accepted risks and dates. Cite answer ids for the user's words." in read(PLAN)
 
 
 def test_a2_08_reviewer_decides_lenses_from_change_first():

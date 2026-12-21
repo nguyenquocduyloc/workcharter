@@ -246,18 +246,22 @@
 016 | Use a dedicated empty directory for an explicit location.
 017 | - To record an answer, run `python3 -B advisor-plan-tool.py record PLAN Q-ID` and send the answer bytes through stdin.
 018 | The helper moves that open question into Answers.
-019 | Open a question with an id before recording its answer.
-020 | Use an open question for each recorded user excerpt, including outcome answers and named-risk acceptances.
-021 | Refresh Resume after recording.
-022 | - For other edits, reread the verified private file and preserve every answer block byte for byte.
-023 | Send the updated Markdown through stdin to `python3 -B advisor-plan-tool.py save DATE-SLUG PLAN DIGEST`, with the exact printed path and SHA-256 of the bytes you read.
-024 | Do not continue at a different path after a rejected update without confirming which plan to use.
-025 | - After each edit run `python3 -B advisor-plan-tool.py check PLAN`.
-026 | Fix structural errors before continuing.
-027 | For an existing loose plan, use its exact path and digest to continue in its original format.
-028 | The format-1 checker and recorder apply after migration.
-029 | To migrate, verify a private destination, move the old file into its own directory as plan.md, then convert its sections while preserving every stored answer byte.
-030 | If an interrupted update leaves an empty .advisor-plan-write directory, verify the writer has stopped before removing the guard and retrying.
+019 | Give each recorded excerpt a Q-number, including outcome answers and named-risk acceptances.
+020 | Include any topic question id in its question text.
+021 | The helper chooses a tilde fence longer than any tilde run in the answer.
+022 | The LF immediately before the closing fence is framing.
+023 | Preserve blocks byte for byte, including CR, CRLF and leading or trailing whitespace.
+024 | Use attachments for other multi-line fenced content.
+025 | Refresh Resume after recording.
+026 | - For other edits, reread the verified private file and preserve every answer block byte for byte.
+027 | Send the updated Markdown through stdin to `python3 -B advisor-plan-tool.py save DATE-SLUG PLAN DIGEST`, with the exact printed path and SHA-256 of the bytes you read.
+028 | Do not continue at a different path after a rejected update without confirming which plan to use.
+029 | - After each edit run `python3 -B advisor-plan-tool.py check PLAN`.
+030 | Fix structural errors before continuing.
+031 | For an existing loose plan, use its exact path and digest to continue in its original format.
+032 | The format-1 checker and recorder apply after migration.
+033 | To migrate, verify a private destination, move the old file into its own directory as plan.md, then convert its sections while preserving every stored answer byte.
+034 | If an interrupted update leaves an empty .advisor-plan-write directory, verify the writer has stopped before removing the guard and retrying.
 
 ## template/agents/components/advisor-domain-design.md / Opening
 001 | # Domain checklist: design and UX
@@ -470,8 +474,13 @@
 
 ## template/agents/skills/advisor-partner/assets/plan.md / Decisions
 001 | <!-- One line each: - D1 <question and choice> — Rejected (why), Reasons, Lens, Confidence, Consequence.
-002 | Include advisor choices for veto.
-003 | -->
+002 | -->
+
+## template/agents/skills/advisor-partner/assets/plan.md / Advisor-decided
+001 | <!-- One line each: - D2 <choice and reason, including any delegation>.
+002 | Use the same decision id sequence.
+003 | List these for veto at Confirm.
+004 | -->
 
 ## template/agents/skills/advisor-partner/assets/plan.md / Answers
 001 | <!-- Use the stdin recorder.
@@ -493,9 +502,10 @@
 002 | -->
 
 ## template/agents/skills/advisor-partner/assets/plan.md / Cases and evidence
-001 | Material cases, sources with dates and versions, grill evidence and accepted risks.
+001 | Material cases or declined offer, sources with dates and versions, accepted risks and dates.
 002 | Cite answer ids for the user's words.
-003 | At extreme add the blueprint and adversarial stress-test result.
+003 | At hardcore and extreme record candidate methods, baseline and comparative checks, results and Method Confirm picks.
+004 | At extreme add the blueprint and adversarial stress-test result.
 
 ## template/agents/skills/advisor-partner/assets/plan.md / Implementation
 001 | Brief or Implement only.
@@ -1027,8 +1037,13 @@
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Decisions
 001 | <!-- One line each: - D1 <question and choice> — Rejected (why), Reasons, Lens, Confidence, Consequence.
-002 | Include advisor choices for veto.
-003 | -->
+002 | -->
+
+## template/agents/skills/advisor-associate/assets/plan.md / Advisor-decided
+001 | <!-- One line each: - D2 <choice and reason, including any delegation>.
+002 | Use the same decision id sequence.
+003 | List these for veto at Confirm.
+004 | -->
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Answers
 001 | <!-- Use the stdin recorder.
@@ -1050,9 +1065,10 @@
 002 | -->
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Cases and evidence
-001 | Material cases, sources with dates and versions, grill evidence and accepted risks.
+001 | Material cases or declined offer, sources with dates and versions, accepted risks and dates.
 002 | Cite answer ids for the user's words.
-003 | At extreme add the blueprint and adversarial stress-test result.
+003 | At hardcore and extreme record candidate methods, baseline and comparative checks, results and Method Confirm picks.
+004 | At extreme add the blueprint and adversarial stress-test result.
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Implementation
 001 | Brief or Implement only.

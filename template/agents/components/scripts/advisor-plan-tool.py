@@ -166,7 +166,7 @@ def save(args):
     print("in-session only")
 
 SECTIONS = (
-    b"Resume", b"Objective and outcome", b"Terms", b"Decisions", b"Answers",
+    b"Resume", b"Objective and outcome", b"Terms", b"Decisions", b"Advisor-decided", b"Answers",
     b"Open questions", b"Todo", b"In flight", b"Cases and evidence",
     b"Implementation", b"Accepted defects",
 )
@@ -176,10 +176,11 @@ FRONT = re.compile(
     rb"intensity: (normal|long|hardcore|extreme)\n---\n\n"
 )
 ANSWER = re.compile(
-    rb"^(### (Q[1-9][0-9]*) [^\n]+)\n(~{4,})text\n(.*?)\n\3\n", re.M | re.S
+    rb"^(### (Q[1-9][0-9]*) [^\s\n][^\n]*)\n(~{4,})text\n(.*?)\n\3\n", re.M | re.S
 )
 ENTRY = {
     b"Decisions": rb"- (D[1-9][0-9]*) \S.*",
+    b"Advisor-decided": rb"- (D[1-9][0-9]*) \S.*",
     b"Open questions": rb"- (Q[1-9][0-9]*) \S.*",
     b"In flight": rb"- (PR[1-9][0-9]*) \S.*",
     b"Todo": (rb"- \[([ x])\] ([1-9][0-9]?|100)% (T[1-9][0-9]*) (\S.*?) "
@@ -205,6 +206,8 @@ def parse(data):
         require(bool(block[4]) and block[3] not in block[4], "Answer fence also occurs in its payload or payload is empty")
     outline = ANSWER.sub(lambda block: b"\x00" + block[1] + b"\n", data)
     require(b"\r" not in outline, "Use LF for plan structure")
+    require(not re.search(rb"^ {0,3}(?:`{3,}|~{3,})", outline, re.M),
+            "Answers require intact fenced blocks; other fenced content belongs in attachments")
     front = FRONT.match(outline)
     require(front is not None, "Invalid format-1 front matter")
     intensities = {b"associate": (b"normal", b"long"), b"partner": (b"long", b"hardcore", b"extreme")}
@@ -236,7 +239,8 @@ def parse(data):
             if section == b"Todo":
                 done, weight, key, _, evidence = match.groups()
                 require(done != b"x" or (evidence.strip().lower() not in
-                        (b"", b"pending", b"none", b"-") and not evidence.strip().startswith(b"<")), "Completed Todo needs evidence")
+                        (b"", b"pending", b"none", b"-", "—".encode(), "–".encode())
+                        and not evidence.strip().startswith(b"<")), "Completed Todo needs evidence")
                 total += int(weight)
             require(key not in seen, "Duplicate record id")
             seen.add(key)
@@ -266,7 +270,7 @@ def record(args):
     # Skip existing blocks when locating a section. Their payload may contain headings.
     outline = ANSWER.sub(lambda match: b" " * (match.end() - match.start() - 1) + b"\n", original)
     start = outline.index(b"\n## Open questions\n") + len(b"\n## Open questions\n")
-    end = outline.index(b"\n## Todo\n", start)
+    end = outline.index(b"\n## Todo\n", start) + 1
     questions = original[start:end]
     question = re.search(rb"^- (" + question_id + rb" [^\n]+)\n", questions, re.M)
     require(question is not None, "Question is not open")

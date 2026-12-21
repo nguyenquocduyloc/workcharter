@@ -43,6 +43,8 @@ def test_template_checks_as_shipped():
     (b"## Terms\n", b"## Glossary\n", b"fixed sections"),
     (DECISIONS, DECISIONS + b"- D1 Start\n- D1 Stop\n", b"Duplicate record id"),
     (DECISIONS, DECISIONS + b"- No id\n", b"Invalid record in Decisions"),
+    (b"## Advisor-decided\n", b"## Advisor-decided\n- No id\n", b"Invalid record in Advisor-decided"),
+    (b"## Advisor-decided\n", b"- D1 Start\n\n## Advisor-decided\n- D1 Stop\n", b"Duplicate record id"),
     (OPEN, OPEN + b"- Who verifies?\n", b"Invalid record in Open questions"),
     (b"## In flight\n", b"## In flight\n- No PR id\n", b"Invalid record in In flight"),
     (TODO, b"", b"weights must total 100"),
@@ -50,6 +52,9 @@ def test_template_checks_as_shipped():
     (b"100% T1", b"100.0% T1", b"Invalid record in Todo"),
     (b"100% T1", b"T1", b"Invalid record in Todo"),
     (b"- [ ] 100%", b"- [x] 100%", b"needs evidence"),
+    (TODO, "- [x] 100% T1 Deliver — evidence: —".encode(), b"needs evidence"),
+    (TODO, "- [x] 100% T1 Deliver — evidence: <file>".encode(), b"needs evidence"),
+    (b"## Terms\n", b"```text\n## Terms\n", b"intact fenced blocks"),
     (ANSWERS, ANSWERS + b"### Q2 Sample\n~~~~text\nunfinished\n", b"intact fenced blocks"),
     (ANSWERS, ANSWERS + b"| Q2 | answer |\n", b"intact fenced blocks"),
     (ANSWERS, ANSWERS + b"### Q1 Sample\n~~~~text\nexact\n~~~~\n", b"Duplicate record id"),
@@ -132,3 +137,24 @@ def test_partner_extreme_is_valid(plan):
     plan.write_bytes(plan.read_bytes().replace(b"advisor-associate", b"advisor-partner")
                      .replace(b"intensity: normal", b"intensity: extreme"))
     assert run("check", plan).returncode == 0
+
+
+def test_completed_todo_and_distinct_decision_ids_are_valid(plan):
+    updated = plan.read_bytes().replace(
+        TODO, "- [x] 100% T1 Deliver — evidence: result.md".encode())
+    updated = updated.replace(DECISIONS, DECISIONS + b"- D1 Publish\n")
+    updated = updated.replace(b"## Advisor-decided\n", b"## Advisor-decided\n- D2 Use plain text\n")
+    plan.write_bytes(updated)
+    assert run("check", plan).returncode == 0
+
+
+def test_recorder_handles_question_immediately_before_next_heading(plan):
+    contents = plan.read_bytes()
+    heading = b"## Todo\n"
+    start = contents.index(QUESTION) + len(QUESTION)
+    end = contents.index(heading)
+    plan.write_bytes(contents[:start] + contents[end:])
+    result = run("record", plan, "Q1", input=b"Answer\r\n")
+    assert result.returncode == 0, result.stderr.decode()
+    assert QUESTION not in plan.read_bytes()
+    assert b"~~~~text\nAnswer\r\n\n~~~~\n" in plan.read_bytes()
