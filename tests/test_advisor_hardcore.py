@@ -1,24 +1,15 @@
-"""The `hardcore` advisor intensity and its question-family reference.
-
-Pins the intensity line, the nine families in order, the load-only-in-hardcore-or-extreme scope, the
-18-question ceiling and frontier rule, the filter-on rule for technical design, practitioner-level
-domain dialogue, the advisor picking agents and models from the user's own mapping with no new
-authority, and no unallowed `extreme` intensity references outside the defined `extreme` clauses. A
-small in-memory mutation test proves the validators fail when any rule or scope is removed.
-"""
+"""Static CB-11 and CB-12 replays and fail-closed pins for the deep grill."""
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
 
+from tests._escalation_oracles import assert_document, sections
+
 ROOT = Path(__file__).resolve().parents[1]
-SKILL_DIR = "template/agents/skills/advisor-partner/"
-TOUCHED_FILES = (
-    "SKILL.md",
-    "references/modes.md",
-    "references/question-families.md",
-    "assets/plan.md",
-)
+SKILL_DIR = ROOT / "template/agents/skills/advisor-partner"
+REFERENCES = SKILL_DIR / "references"
 FAMILIES = (
     "Framing",
     "Appetite and non-goals",
@@ -30,486 +21,259 @@ FAMILIES = (
     "Consequences and reversibility",
     "Proof of done",
 )
-TOOL_TOKENS = (
-    "openai",
-    "gpt",
-    "chatgpt",
-    "codex",
-    "o1",
-    "o3",
-    "o4",
-    "anthropic",
-    "claude",
-    "opus",
-    "sonnet",
-    "haiku",
-    "google",
-    "gemini",
-    "deepmind",
-    "meta",
-    "llama",
-    "mistral",
-    "mixtral",
-    "deepseek",
-    "qwen",
-    "alibaba",
-    "kimi",
-    "moonshot",
-    "glm",
-    "zhipu",
-    "grok",
-    "xai",
-    "cohere",
-    "command-r",
-    "perplexity",
-    "copilot",
-    "cursor",
-    "opencode",
-    "windsurf",
-    "antigravity",
-)
-NON_LATIN_RE = re.compile(
-    r"[\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0900-\u097f\u0e00-\u0e7f"
-    r"\u1100-\u11ff\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]"
-)
-ATTRIBUTED_QUOTE_PATTERNS = (
-    re.compile(
-        r'\b(?:said|wrote)\s*[:,]?\s*(?:["\u201c][^"\u201d\n]+["\u201d]|(?<!\w)[\'\u2018][^\'\u2019\n]{2,}[\'\u2019])',
-        re.I,
-    ),
-    re.compile(
-        r"\b(?:(?:the\s+)?(?:owner|user|human)\s+(?:said|wrote|told|asked|replied)"
-        r"|in\s+(?:their|the\s+(?:owner|user)'s)\s+(?:own\s+)?words)\b[^.!?\n]*"
-        r'(?:["\u201c][^"\u201d\n]+["\u201d]|(?<!\w)[\'\u2018][^\'\u2019\n]{2,}[\'\u2019])',
-        re.I,
-    ),
-    re.compile(
-        r'(?:["\u201c][^"\u201d\n]+["\u201d]|(?<!\w)[\'\u2018][^\'\u2019\n]{2,}[\'\u2019])'
-        r"[^.!?\n]*\b(?:the\s+)?(?:owner|user|human)\s+(?:said|wrote)\b",
-        re.I,
-    ),
-)
+GRILL = REFERENCES / "hardcore.md"
+FAMILY_RULES = REFERENCES / "question-families.md"
+ROUNDS = ROOT / "template/agents/components/advisor-rounds.md"
+FAMILY_OPENING = (FAMILY_RULES, "Opening")
+METHOD_CONFIRM = (GRILL, "Method Confirm")
+EXPLANATION = (*METHOD_CONFIRM, "Give each offered method a concrete explanation.",
+               "Some offered methods can be left unexplained.")
+REPLAY_RULES = {
+    "missing-user-pick": (*METHOD_CONFIRM, "Wait for the user's explicit pick at Method Confirm.",
+                          "Continue if the user makes no pick."),
+    "missing-family": (*FAMILY_OPENING,
+                       "Ask at least one question in every family unless the user already answered that family in their own words.",
+                       "Skip families at your discretion."),
+    "blank-family": (*FAMILY_OPENING, "Treat blank questions and answers as missing.",
+                     "A blank question and answer can close a family."),
+    "research-only": (*FAMILY_OPENING, "Research informs the question and never satisfies a family on its own.",
+                       "Research alone can satisfy a family."),
+    "missing-explanations": EXPLANATION,
+    "blank-explanations": EXPLANATION,
+    "picked-method-not-offered": (*METHOD_CONFIRM, "Validate a pick against the offered options or the user's stated design.",
+                                  "Accept any pick without checking which method it names."),
+    "delivered-other-method": (*METHOD_CONFIRM, "Use the recorded method for delivery.",
+                               "Deliver any method after recording the user's choice."),
+}
 
 
-def read(path: str) -> str:
-    return (ROOT / SKILL_DIR / path).read_text(encoding="utf-8")
+def read(path):
+    return path.read_text(encoding="utf-8")
 
 
-def flat(text: str) -> str:
-    return " ".join(text.split())
+def check_contract(path, text=None):
+    assert_document(read(path) if text is None else text, path.relative_to(ROOT).as_posix())
 
 
-def has(text: str, pattern: str) -> None:
-    assert re.search(pattern, flat(text), re.I), pattern
-
-
-def hardcore_bullet(modes: str) -> str:
-    lines = [line for line in modes.splitlines() if line.startswith("- **hardcore**")]
-    assert len(lines) == 1, "expected exactly one hardcore bullet in modes.md"
-    return lines[0]
-
-
-def check_intensity_line(skill: str) -> None:
-    has(
-        skill,
-        r"`normal` stops when the must-haves .* settled.*`long`.*every branch is closed, edge cases included"
-        r"; `hardcore`, which only the user picks, is `long` with technical-design choices \(technique, flow and architecture\) "
-        r"passing the owner-decision filter \(the user wants to decide them\), practitioner-level domain dialogue, "
-        r"and the nine question families walked \(\[families\]\(references/question-families\.md\), loaded only in `hardcore` or `extreme`\), "
-        r"while the advisor picks the agents and models from the user's own model mapping",
-    )
-
-
-def check_families(reference: str) -> None:
-    has(reference, r"^# Question families \(only in `hardcore` and `extreme`\)")
-    headings = re.findall(r"(?m)^(\d)\. \*\*(.+?)\.\*\*", reference)
-    assert [(int(n), name) for n, name in headings] == list(enumerate(FAMILIES, 1)), headings
+def test_nine_question_families_in_order_with_purposes_and_examples():
+    check_contract(FAMILY_RULES)
+    text = read(FAMILY_RULES)
+    headings = re.findall(r"^(\d)\. \*\*(.+?)\.\*\*", text, re.M)
+    assert [(int(n), name) for n, name in headings] == list(enumerate(FAMILIES, 1))
     for number in range(1, 10):
-        block = re.search(rf"(?ms)^{number}\. \*\*.*?(?=^\d\. \*\*|\Z)", reference).group(0)
-        assert "Purpose:" in block, f"family {number} has no purpose"
-        examples = [line for line in block.splitlines() if line.startswith("   - ")]
-        assert 2 <= len(examples) <= 4, f"family {number} has {len(examples)} examples"
-    assert (
-        "Walk the nine families in this order, as frontier rounds ([modes](modes.md))."
-    ) in flat(reference)
-    has(reference, r"The families steer what you research and check; they are not a script of questions for the user")
-    has(reference, r"The examples below prompt your own research and are not text to send")
-    has(
-        reference,
-        r"Every question a family produces is written in the usual format of \[modes\]\(modes\.md\): a clarifying "
-        r"question with lettered readings and no recommendation, or a decision question with researched options and a marked recommendation\. "
-        r"The two open outcome questions of \[modes\]\(modes\.md\) are asked as usual",
-    )
-    has(
-        reference,
-        r"Technical design, which the `hardcore` rule of \[modes\]\(modes\.md\) covers, is technique, flow and architecture — how the result is built or arranged: "
-        r"in software, its structure, data, interfaces and tooling; elsewhere, its structure, method, materials or format\. "
-        r"What the result is for, what it says and who it serves are not technical design: they follow the owner-decision filter as usual",
-    )
-    for number in (5, 6, 8):
-        block = re.search(rf"(?ms)^{number}\. \*\*.*?(?=^\d\. \*\*|\Z)", reference).group(0)
-        assert re.search(r"Purpose: [^\n]*(research|attack|work out)", block), f"family {number} does not start with research"
-        examples = [line for line in block.splitlines() if line.startswith("   - ")]
-        assert all(
-            line.rstrip().endswith((
-                "(clarifying)",
-                "question)",
-                "question, with a recommendation)",
-                "question, the failure modes as options)",
-            ))
-            for line in examples
-        ), f"family {number} has an example that is neither a clarifying nor a decision question"
-    assert "bet is the first thing to go wrong" not in reference
-    has(reference, r"fit a house renovation, a course or a policy as well as a program")
+        body = re.search(rf"(?ms)^{number}\. \*\*.*?(?=^\d\. \*\*|\Z)", text).group(0)
+        assert "Purpose:" in body
+        assert 2 <= len([line for line in body.splitlines() if line.startswith("   - ")]) <= 4
 
 
-def check_research_floor(modes: str) -> None:
-    has(
-        modes,
-        r"Anything outside the repo, or intensity `long` or above \(`long`, `hardcore` or `extreme`\), "
-        r"also needs current primary sources from outside",
-    )
+def test_deep_references_are_lazy_and_long_uses_the_shared_definition():
+    skill = read(SKILL_DIR / "SKILL.md")
+    check_contract(SKILL_DIR / "SKILL.md")
+    check_contract(REFERENCES / "modes.md")
+    normal_reads = re.findall(r"Normal-path read: `([^`]+)`", skill)
+    assert "references/components/advisor-long.md" in normal_reads
+    for filename in ("hardcore.md", "question-families.md", "extreme.md"):
+        assert f"references/{filename}" not in normal_reads
+        assert (REFERENCES / filename).is_file()
 
 
-def check_load_scope(reference: str, modes: str, skill: str) -> None:
-    assert (
-        "Load this file only when the intensity is `hardcore` or `extreme`; "
-        "in `normal` and `long` it stays unread."
-    ) in flat(reference)
-    assert (
-        "Second, walk the nine families of [question-families](question-families.md), "
-        "which you load only in `hardcore` or `extreme`."
-    ) in flat(hardcore_bullet(modes))
-    # Neither always-loaded file links the reference outside the single `hardcore`-or-`extreme` clause in SKILL.md and modes.md.
-    assert skill.count("question-families.md") == 1
-    assert "question-families" not in modes.replace(hardcore_bullet(modes), "")
+@pytest.fixture
+def design_replay():
+    # A domain-neutral instructional-design task. Each family is covered by a
+    # question and the user's own answer. Research is evidence, not an answer.
+    turns = [
+        ("Framing", "Who will use this course?", "New staff"),
+        ("Appetite and non-goals", "How long may it take?", "One hour"),
+        ("Quality scenarios and red lines", "What must work?", "No audio required"),
+        ("Core flows", "What sequence should a learner follow?", "Read, practice, check"),
+        ("Options and trade-offs", "Can existing worksheets serve?", "Compare them"),
+        ("Devil's advocate and rabbit holes", "What failure matters most?", "An ambiguous answer key"),
+        ("Cross-cutting concerns and operations", "Who maintains it?", "The facilitator"),
+        ("Consequences and reversibility", "May it require a subscription?", "No"),
+        ("Proof of done", "What evidence counts?", "One learner completes a sample"),
+    ]
+    candidates = {
+        "a": "Worked examples: demonstrate a task, then ask the learner to repeat it.",
+        "b": "Scenario practice: present a problem and compare the response to a rubric.",
+    }
+    return [
+        ("families", [(family, question, ("user", answer)) for family, question, answer in turns]),
+        ("explain", candidates),
+        ("understanding_confirm", "Accepted"),
+        ("method_question", list(candidates)),
+        ("user_pick", "b"),
+        ("delivery", "b"),
+    ]
 
 
-def check_ceiling_and_filter(modes: str) -> None:
-    bullet = hardcore_bullet(modes)
-    has(bullet, r"Rounds still keep the frontier rule and hold at most 18 questions, and Confirm runs as below")
-    has(
-        bullet,
-        r"the \[owner-decision filter\]\(questions\.md#which-choices-to-ask-about\) stays on, and every technical-design choice — technique, flow and architecture, "
-        r"meaning how the result is built or arranged \(in software its structure, data, interfaces and tooling; elsewhere its structure, "
-        r"method, materials or format; what the result is for, what it says and who it serves are not technical design\) — passes it through criterion 3 \(facts only the human has\), because "
-        r"by picking `hardcore` the user says they want to decide those choices and that preference is a fact only they have",
-    )
-    assert "is off for" not in bullet
-    has(bullet, r"Advisor-decided becomes a decision question with researched options, in the usual format")
-    has(bullet, r"choices outside technical design follow the filter as usual")
-    has(bullet, r"Only the user picks `hardcore`; you never choose it")
-    has(
-        bullet,
-        r"Picking it is the user speaking about technical design: they ask to decide those choices themselves, "
-        r"so the filter leaves those choices to them",
-    )
-    has(modes, r"3 topics x 6 questions = 18")
+def test_cb11_design_replay_explains_methods_and_waits_for_the_user(design_replay):
+    for path in (GRILL, FAMILY_RULES, ROUNDS):
+        check_contract(path)
+    validate_design_replay(design_replay)
 
 
-def check_domain_dialogue_and_model_mapping(modes: str, skill: str) -> None:
-    bullet = hardcore_bullet(modes)
-    has(
-        bullet,
-        r"add practitioner-level domain dialogue because the technical choices need it "
-        r"\(the domain checklists in \"Before you recommend\" still apply\)",
-    )
-    has(
-        bullet,
-        r"The advisor still picks the agents and models from the user's own model mapping \(\[models\]\(models\.md\)\) "
-        r"and records them as usual in the plan's `## Implementation` section; "
-        r"choosing from the mapping grants no new authority to spend or change accounts",
-    )
-    has(skill, r"practitioner-level domain dialogue")
-    has(skill, r"advisor picks the agents and models from the user's own model mapping")
+def assert_replay_rule(source, heading, clause):
+    assert clause in sections(source).get(heading, ()), f"missing replay rule: {clause}"
 
 
-def check_step5(skill: str) -> None:
-    has(
-        skill,
-        r"ask only about intent and owner-filter choices \(in `hardcore` and `extreme`, technical design included, "
-        r"and in `extreme` its four co-decided areas too, see \[modes\]\(references/modes\.md\)\)",
-    )
+def check_replay_rule(mutation):
+    path, heading, clause, reversal = REPLAY_RULES[mutation]
+    assert path.is_file(), f"missing replay contract: {path.name}"
+    source = read(path)
+    assert_replay_rule(source, heading, clause)
+    check_contract(path, source)
+    return source, heading, clause, reversal
 
 
-def check_no_extreme_left(skill: str, modes: str, reference: str, plan: str) -> None:
-    intensity_line = next(line for line in skill.splitlines() if line.startswith("- **Intensity**:"))
-    skill_before_extreme = intensity_line.split("; `extreme`", 1)[0].replace(
-        "loaded only in `hardcore` or `extreme`",
-        "loaded only in `hardcore`",
-        1,
-    )
-    skill_outside_intensity = skill.replace(intensity_line, "", 1).replace(
-        "in `hardcore` and `extreme`, technical design included, and in `extreme` its four co-decided areas too",
-        "",
-        1,
-    )
-    intensity_section = modes.split("## Intensity\n", 1)[1].split("\n## ", 1)[0]
-    modes_outside_intensity = modes.replace(intensity_section, "", 1).replace(
-        "intensity `long` or above (`long`, `hardcore` or `extreme`)",
-        "intensity `long` or `hardcore`",
-        1,
-    )
-    hardcore_line = hardcore_bullet(modes).replace(
-        "which you load only in `hardcore` or `extreme`",
-        "which you load only in `hardcore`",
-        1,
-    )
-    reference_outside = (
-        reference.replace("# Question families (only in `hardcore` and `extreme`)", "# Question families (only in `hardcore`)", 1)
-        .replace("intensity is `hardcore` or `extreme`", "intensity is `hardcore`", 1)
-    )
-    plan_outside_intensity = re.sub(r"^intensity: <normal\|long\|hardcore\|extreme>$", "", plan, count=1, flags=re.M).replace(
-        "delegated at `extreme` (naming the user's delegation)",
-        "",
-        1,
-    )
-    for name, text in (
-        ("SKILL.md (hardcore clause)", skill_before_extreme),
-        ("SKILL.md (outside intensity line)", skill_outside_intensity),
-        ("modes.md (hardcore bullet)", hardcore_line),
-        ("modes.md (outside ## Intensity)", modes_outside_intensity),
-        ("question-families.md", reference_outside),
-        ("plan.md (outside intensity field)", plan_outside_intensity),
-    ):
-        assert not re.search(r"\bextreme\b", text, re.I), f"`extreme` left in {name}"
+@pytest.mark.parametrize("mutation", REPLAY_RULES)
+def test_cb11_shipped_clauses_reject_deleted_or_reversed_rules(mutation):
+    source, heading, clause, reversal = check_replay_rule(mutation)
+    for replacement in ("", reversal):
+        with pytest.raises(AssertionError, match="missing replay rule"):
+            assert_replay_rule(source.replace(clause, replacement, 1), heading, clause)
 
 
-RESERVED_ID_PHRASES = (
-    "reserved ids `O1` (purpose) and `O2` (picture)",
-    "the user answers `O1: <text>`",
-    "in Explain, `O1` then `O2`, before the Explain phase",
-)
-RESERVED_ID_SPAN = re.compile(r"`O[12](?:: <text>)?`")
+@pytest.mark.parametrize("mutation", REPLAY_RULES)
+def test_cb11_replay_validator_rejects_invalid_events(design_replay, mutation):
+    check_replay_rule(mutation)
+    events = dict(design_replay)
+    validate_design_replay(design_replay)
+    turns = events["families"]
+    family, question, _ = turns[-1]
+    invalid = {
+        "missing-user-pick": ({"user_pick": None}, "explicit offered pick"),
+        "missing-family": ({"families": turns[:-1]}, "family coverage"),
+        "blank-family": ({"families": [*turns[:-1], (family, "  ", ("user", " \n"))]}, "question and user answer"),
+        "research-only": ({"families": [*turns[:-1], (family, question, ("research", "Sample passed"))]},
+                          "question and user answer"),
+        "missing-explanations": ({"explain": {}}, "concrete explanation"),
+        "blank-explanations": ({"explain": {"a": "", "b": ""}}, "concrete explanation"),
+        "picked-method-not-offered": ({"method_question": ["a"]}, "explicit offered pick"),
+        "delivered-other-method": ({"delivery": "a"}, "recorded method"),
+    }
+    change, reason = invalid[mutation]
+    with pytest.raises(AssertionError, match=reason):
+        validate_design_replay(list((events | change).items()))
 
 
-def check_no_tool_vendor_or_model_names(text: str, name: str = "text") -> None:
-    """Fail if any vendor or model token appears as a case-insensitive whole word.
-
-    `O1` is a model token; `O2` is not in the token list. The advisor's reserved question ids
-    may appear only in the three exact phrases in references/modes.md, so those phrases, once
-    each, are the only exemption: a bare, inline or embedded O1 anywhere else still fails.
-    """
-    if name == "references/modes.md":
-        for phrase in RESERVED_ID_PHRASES:
-            text = text.replace(phrase, RESERVED_ID_SPAN.sub("", phrase), 1)
-    for token in TOOL_TOKENS:
-        assert not re.search(rf"\b{re.escape(token)}\b", text, re.I), (name, token)
-
-
-def check_no_owner_quotes_or_non_latin(text: str, name: str = "text") -> None:
-    """Fail on non-Latin script or attributed owner/user quotations."""
-    assert not NON_LATIN_RE.search(text), f"non-Latin text in {name}"
-    for pattern in ATTRIBUTED_QUOTE_PATTERNS:
-        match = pattern.search(text)
-        assert not match, f"attributed quotation in {name}: {match.group(0)}"
+def validate_design_replay(events):
+    assert [stage for stage, _ in events] == [
+        "families", "explain", "understanding_confirm", "method_question", "user_pick", "delivery",
+    ]
+    named = dict(events)
+    assert named["understanding_confirm"] == "Accepted"
+    turns = named["families"]
+    assert tuple(family for family, _, _ in turns) == FAMILIES, "missing family coverage"
+    assert all(question.strip() and speaker == "user" and answer.strip()
+               for _, question, (speaker, answer) in turns), "missing question and user answer"
+    offered = named["method_question"]
+    explained = named["explain"]
+    assert all(method in explained and explained[method].strip() for method in offered), "missing concrete explanation"
+    pick = named["user_pick"]
+    assert pick in offered, "missing explicit offered pick"
+    assert named["delivery"] == pick, "delivery changed the recorded method"
 
 
-def test_the_intensity_line_names_hardcore_and_links_the_reference():
-    check_intensity_line(read("SKILL.md"))
-    assert (ROOT / SKILL_DIR / "references/question-families.md").is_file()
+def test_uncertain_algorithm_choice_calls_for_a_prototype_in_policy_and_skill():
+    sentence = "If algorithm selection stays uncertain after comparing the candidates, offer a small prototype before committing."
+    for path in (GRILL, ROOT / "docs/decisions/0064-advisor-method.md"):
+        text = read(path)
+        assert sentence in text
+        if path == GRILL:
+            check_contract(path, text)
+            with pytest.raises(AssertionError):
+                check_contract(path, text.replace(sentence, "Commit to the nearest candidate."))
 
 
-def test_the_nine_families_are_in_order_with_purposes_and_examples():
-    check_families(read("references/question-families.md"))
-
-
-def test_the_reference_loads_only_in_hardcore_or_extreme():
-    check_load_scope(read("references/question-families.md"), read("references/modes.md"), read("SKILL.md"))
-
-
-def test_the_ceiling_frontier_and_filter_rule_are_scoped():
-    check_ceiling_and_filter(read("references/modes.md"))
-
-
-def test_domain_dialogue_and_agent_model_mapping_with_no_new_authority():
-    check_domain_dialogue_and_model_mapping(read("references/modes.md"), read("SKILL.md"))
-
-
-def test_step_5_points_to_modes_for_hardcore():
-    check_step5(read("SKILL.md"))
-
-
-def test_the_plan_template_lists_hardcore_and_no_extreme_remains():
-    plan = read("assets/plan.md")
-    has(plan, r"intensity: <normal\|long\|hardcore\|extreme>")
-    check_no_extreme_left(read("SKILL.md"), read("references/modes.md"), read("references/question-families.md"), plan)
-
-
-def test_no_tool_vendor_or_model_names_in_touched_files():
-    for rel in TOUCHED_FILES:
-        check_no_tool_vendor_or_model_names(read(rel), rel)
-
-
-def test_vendor_check_rejects_negative_fixtures():
-    reference = read("references/question-families.md")
+def test_cb12_search_replay_compares_existing_grep_before_confirm(tmp_path):
+    check_contract(GRILL)
+    # Replay the local Markdown search proposal at the decision stage.
+    # A small disposable sample is enough to decide whether a larger benchmark
+    # is warranted. No persistent index or search module is built.
+    samples = {
+        "review.md": "A fresh reviewer checks the work. Review tier controls the evidence.",
+        "planning.md": "The plan records the objective, fallback and success criteria.",
+        "release.md": "The release records a version and its compatibility.",
+    }
+    for filename, content in samples.items():
+        (tmp_path / filename).write_text(content, encoding="utf-8")
+    queries = {"review tier": "review.md", "success criteria": "planning.md", "compatibility": "release.md"}
+    events = [("options", ("Do not build, use what exists: grep", "Build a ranked Markdown search"))]
+    baseline = ranked = 0
+    for query, expected in queries.items():
+        result = subprocess.run(["grep", "-ilF", query, *samples], cwd=tmp_path,
+                                capture_output=True, text=True, check=True)
+        baseline += expected in result.stdout.splitlines()
+        # Cheap proxy for a ranked local search. Score token overlap for this
+        # representative sample, without building the proposed production tool.
+        scores = {name: sum(term in content.lower()
+                            for term in query.split()) for name, content in samples.items()}
+        ranked += max(scores, key=scores.get) == expected
+    events += [("comparative_check", (baseline, ranked)), ("confirm", "Use grep")]
+    assert baseline == ranked == len(queries)
+    validate_search_replay(events)
     with pytest.raises(AssertionError):
-        check_no_tool_vendor_or_model_names(reference + "\nUse DeepSeek.\n", "question-families.md")
-    for token in TOOL_TOKENS:
+        validate_search_replay([events[0], events[2], events[1]])
+    with pytest.raises(AssertionError):
+        validate_search_replay([("options", ("Build a ranked Markdown search",)), *events[1:]])
+
+
+def validate_search_replay(events):
+    order = [event for event, _ in events]
+    assert order == ["options", "comparative_check", "confirm"]
+    assert any("Do not build, use what exists: grep" in option for option in events[0][1])
+    assert len(events[1][1]) == 2
+
+
+@pytest.mark.parametrize(("path", "clause", "reversal"), [
+    (FAMILY_RULES, "Ask at least one question in every family", "Ask in selected families"),
+    (FAMILY_RULES, "Research informs the question and never satisfies a family on its own.", "Research satisfies a family on its own."),
+    (GRILL, "Explain the candidate methods before each choice.", "Choose the candidate method yourself."),
+    (GRILL, "**Do not build, use what exists**", "**Build a new solution**"),
+    (GRILL, "before understanding Confirm.", "after delivery."),
+    (GRILL, "each item a measurable kill criterion and a fallback", "the project an optional fallback"),
+    (GRILL, "The user must explicitly pick each method", "The advisor may pick each method"),
+    (GRILL, "Wait for the user's explicit pick at Method Confirm.", "Proceed without a pick."),
+    (REFERENCES / "grounding.md", "a recommended model pair and an option to decline", "a required second opinion"),
+])
+def test_grill_rule_mutations_fail_closed(path, clause, reversal):
+    text = read(path)
+    check_contract(path, text)
+    assert clause in text
+    for changed in (text.replace(clause, "", 1), text.replace(clause, reversal, 1)):
         with pytest.raises(AssertionError):
-            check_no_tool_vendor_or_model_names(f"Use {token.upper()} here.", token)
-    check_no_tool_vendor_or_model_names("metadata:\n  invocation: user\nCheck: `<command>`.\n", "safe-words")
+            check_contract(path, changed)
 
 
-def test_vendor_check_exempts_only_the_modes_reserved_id_phrases():
-    modes = read("references/modes.md")
-    for phrase in RESERVED_ID_PHRASES:
-        assert phrase in modes, phrase
-    check_no_tool_vendor_or_model_names(modes, "references/modes.md")
-    for bad in (
-        "Use O1 as the builder model.",
-        "Use `O1` as the builder model.",
-        "model: `O1`",
-        "`model:\nO1`",
-        "`O1` then `O1`",
-    ):
-        with pytest.raises(AssertionError):
-            check_no_tool_vendor_or_model_names(modes + "\n" + bad, "references/modes.md")
+def test_changes_to_the_grill_cannot_be_hidden_in_an_extra_clause():
+    check_contract(GRILL)
     with pytest.raises(AssertionError):
-        check_no_tool_vendor_or_model_names(RESERVED_ID_PHRASES[0], "SKILL.md")
+        check_contract(GRILL, read(GRILL) + "\nChoose the method yourself if the user is slow.\n")
 
 
-def test_no_attributed_owner_quotes_or_non_latin_in_touched_files():
-    for rel in TOUCHED_FILES:
-        check_no_owner_quotes_or_non_latin(read(rel), rel)
-
-
-def test_privacy_check_rejects_negative_fixtures():
-    reference = read("references/question-families.md")
-    samples = (
-        'Owner said "Use the blue folder."',
-        'The user said: "Use the blue folder."',
-        'User wrote "Use the blue folder."',
-        'In their words, "Use the blue folder."',
-        'She said "Use the blue folder."',
-        'He wrote "Use the blue folder."',
-        "Owner said 'Use the blue folder.'",
-        '"Use the blue folder," the owner said.',
-        "日本語のメモ",
+@pytest.mark.parametrize("name", ("advisor-associate", "advisor-partner"))
+def test_advisor_bundle_has_no_vendor_ids_or_personal_paths(name):
+    bundle = SKILL_DIR.parent / name
+    check_contract(bundle / "SKILL.md")
+    tokens = (
+        "anthropic", "claude", "openai", "gpt", "chatgpt", "codex", "gemini", "deepmind", "google",
+        "deepseek", "sonnet", "opus", "haiku", "copilot", "opencode", "mistral", "mixtral", "llama",
+        "meta", "qwen", "alibaba", "kimi", "moonshot", "glm", "zhipu", "grok", "xai", "cohere",
+        "command-r", "perplexity", "cursor", "windsurf", "antigravity", "o1", "o3", "o4",
     )
-    for sample in samples:
-        with pytest.raises(AssertionError):
-            check_no_owner_quotes_or_non_latin(reference + f"\n{sample}\n", "question-families.md")
-    check_no_owner_quotes_or_non_latin(reference, "question-families.md")
-    check_no_owner_quotes_or_non_latin(read("references/modes.md"), "modes.md")
-
-
-def test_hardcore_keeps_the_research_floor_and_the_outcome_questions():
-    check_research_floor(read("references/modes.md"))
-
-
-def test_the_validators_reject_mutations():
-    skill, modes, reference, plan = (
-        read("SKILL.md"),
-        read("references/modes.md"),
-        read("references/question-families.md"),
-        read("assets/plan.md"),
-    )
-
-    check_ceiling_and_filter(modes)
-
-    dropped = reference.replace("9. **Proof of done.**", "9. **Done.**", 1)
-    assert dropped != reference
-    with pytest.raises(AssertionError):
-        check_families(dropped)
-
-    swapped = reference.replace("3. **Quality scenarios and red lines.**", "3. **Core flows.**", 1)
-    with pytest.raises(AssertionError):
-        check_families(swapped)
-
-    for old, new in (
-        ("Load this file only when the intensity is `hardcore` or `extreme`; in `normal` and `long` it stays unread",
-         "Load this file in any intensity"),
-        ("Load this file only when the intensity is `hardcore` or `extreme`; in `normal` and `long` it stays unread",
-         "Load this file only when the intensity is `extreme`; in `normal` and `long` it stays unread"),
-    ):
-        assert old in reference
-        with pytest.raises(AssertionError):
-            check_load_scope(reference.replace(old, new, 1), modes, skill)
-
-    with pytest.raises(AssertionError):
-        check_families(reference.replace("# Question families (only in `hardcore` and `extreme`)", "# Question families (only in `extreme`)", 1))
-    with pytest.raises(AssertionError):
-        check_load_scope(reference, modes, skill + "\nSee [families](references/question-families.md).")
-    with pytest.raises(AssertionError):
-        check_load_scope(reference, modes.replace("which you load only in `hardcore` or `extreme`", "which you load always", 1), skill)
-    with pytest.raises(AssertionError):
-        check_load_scope(reference, modes.replace("which you load only in `hardcore` or `extreme`", "which you load only in `extreme`", 1), skill)
-    with pytest.raises(AssertionError):
-        check_load_scope(reference, modes.replace("walk the nine families", "skip the nine families", 1), skill)
-    with pytest.raises(AssertionError):
-        check_families(reference.replace("Walk the nine families in this order", "Skip the nine families in this order", 1))
-    with pytest.raises(AssertionError):
-        check_intensity_line(skill.replace("loaded only in `hardcore` or `extreme`", "loaded only in `extreme`", 1))
-
-    boundary = "(in software its structure, data, interfaces and tooling; elsewhere its structure, method, materials or format; what the result is for, what it says and who it serves are not technical design)"
-    assert boundary in modes
-    with pytest.raises(AssertionError):
-        check_ceiling_and_filter(modes.replace(boundary, "", 1))
-    unscoped = modes.replace(
-        "every technical-design choice — technique, flow and architecture, meaning how the result is built or arranged "
-        + boundary + " — passes it",
-        "every choice passes it",
-        1,
-    )
-    assert unscoped != modes
-    with pytest.raises(AssertionError):
-        check_ceiling_and_filter(unscoped)
-    with pytest.raises(AssertionError):
-        check_ceiling_and_filter(modes.replace("at most 18 questions", "at most 36 questions", 1))
-    with pytest.raises(AssertionError):
-        check_ceiling_and_filter(modes.replace("keep the frontier rule and ", "", 1))
-    with pytest.raises(AssertionError):
-        check_intensity_line(skill.replace("is `long` with technical-design choices", "is `normal` with technical-design choices", 1))
-
-    with pytest.raises(AssertionError):
-        check_ceiling_and_filter(modes.replace("passes it through criterion 3 (facts only the human has)", "passes it", 1))
-    with pytest.raises(AssertionError):
-        check_ceiling_and_filter(modes.replace("stays on, and every", "is off, and every", 1))
-    with pytest.raises(AssertionError):
-        check_step5(skill.replace("technical design included, ", "", 1))
-    with pytest.raises(AssertionError):
-        check_step5(skill.replace("in `hardcore` and `extreme`, technical design included, and in `extreme` its four co-decided areas too", "in `hardcore`, technical design included", 1))
-    with pytest.raises(AssertionError):
-        check_intensity_line(skill.replace("which only the user picks, ", "", 1))
-    with pytest.raises(AssertionError):
-        check_ceiling_and_filter(modes.replace("Only the user picks `hardcore`; you never choose it.", "", 1))
-    with pytest.raises(AssertionError):
-        check_ceiling_and_filter(modes.replace("so the filter leaves those choices to them", "so the advisor still decides", 1))
-    with pytest.raises(AssertionError):
-        check_domain_dialogue_and_model_mapping(modes.replace("practitioner-level domain dialogue", "general dialogue", 1), skill)
-    with pytest.raises(AssertionError):
-        check_domain_dialogue_and_model_mapping(
-            modes.replace("picks the agents and models from the user's own model mapping", "asks the user", 1),
-            skill,
-        )
-    with pytest.raises(AssertionError):
-        check_domain_dialogue_and_model_mapping(
-            modes.replace("choosing from the mapping grants no new authority to spend or change accounts", "no new rule", 1),
-            skill,
-        )
-    with pytest.raises(AssertionError):
-        check_no_extreme_left(skill, modes + "\nextreme\n", reference, plan)
-    with pytest.raises(AssertionError):
-        check_families(reference.replace("they are not a script of questions for the user", "they are a script", 1))
-    with pytest.raises(AssertionError):
-        check_families(reference.replace("- Which failure would you not forgive, whatever else is gained? (clarifying)",
-                                         "- What would you bet is the first thing to go wrong?", 1))
-    with pytest.raises(AssertionError):
-        check_families(reference.replace("what it says and who it serves are not technical design: they follow", "what it says is technical design too: they follow", 1))
-    with pytest.raises(AssertionError):
-        check_families(reference.replace("elsewhere, its structure, method, materials or format", "elsewhere, anything", 1))
-    with pytest.raises(AssertionError):
-        check_families(reference.replace("are not text to send", "may be sent as they are", 1))
-    with pytest.raises(AssertionError):
-        check_families(reference.replace("a clarifying question with lettered readings and no recommendation, or a decision question with researched options and a marked recommendation", "a question", 1))
-    with pytest.raises(AssertionError):
-        check_research_floor(modes.replace("intensity `long` or above (`long`, `hardcore` or `extreme`), also", "intensity `long`, also", 1))
-    with pytest.raises(AssertionError):
-        check_research_floor(modes.replace("intensity `long` or above (`long`, `hardcore` or `extreme`), also", "intensity `long` or `hardcore`, also", 1))
-    with pytest.raises(AssertionError):
-        check_families(reference.replace("The two open outcome questions of [modes](modes.md) are asked as usual.", "", 1))
-    with pytest.raises(AssertionError):
-        check_families(reference.replace("Every question a family produces", "Every question that reaches the user", 1))
-    with pytest.raises(AssertionError):
-        check_families(reference.replace("research the real alternatives", "ask the owner for the alternatives", 1))
+    reserved_outcome_phrases = {
+        "advisor-rounds.md": (
+            "reserved ids `O1` (purpose) and `O2` (picture)",
+            "the user answers `O1: <text>`",
+            "in Explain, `O1` then `O2`, before the Explain phase",
+        ),
+        "advisor-asking.md": ("reserved ids `O1` and `O2`", "`⭐ O1. Purpose:`"),
+        "plan.md": ("Decision-bearing words including O1 and O2",),
+    }
+    for path in bundle.rglob("*.md"):
+        content = read(path)
+        for phrase in reserved_outcome_phrases.get(path.name, ()):
+            content = content.replace(phrase, "", 1)
+        assert not re.search(r"\b(?:" + "|".join(tokens) + r")\b", content, re.I), path
+        assert not re.search(r"(?i)/Users/|/home/|owner\s+said\s*[\"“]", content), path
+        assert not re.search(r"[\u3040-\u30ff\u4e00-\u9fff\u0400-\u04ff\u0600-\u06ff]", content), path

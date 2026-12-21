@@ -164,7 +164,7 @@ def test_the_import_record_keeps_every_adr_0010_field_and_the_exact_license():
 def test_the_advisor_clarify_phase_and_plan_carry_terms():
     modes = read("template/agents/skills/advisor-partner/references/modes.md")
     clarify = modes.split("**Clarify.**", 1)[1].split("**Advise.**", 1)[0]
-    has(clarify, r"user's term is vague or conflicts with the glossary, run `model-domain`")
+    has(clarify, r"user's term is vague or conflicts with the glossary, agree one meaning and record it under Terms \(optional integration: model-domain\)")
     plan = read("template/agents/skills/advisor-partner/assets/plan.md")
     assert "## Terms" in plan
     assert "| Term | Meaning | Source answer id |" in plan
@@ -174,16 +174,11 @@ def test_the_advisor_clarify_phase_and_plan_carry_terms():
 
 def test_the_brief_carries_the_plans_terms():
     spawning = read("template/agents/skills/advisor-partner/references/spawning.md")
-    briefs = spawning.split("## Briefs", 1)[1].split("## Escalation", 1)[0]
-    has(briefs, r"cut it from the confirmed advisor plan.*confirmed Decisions and Clarifications.*"
-                r"the `## Terms` section")
-    has(briefs, r"cite the plan as the source")
-    briefs_flat = " ".join(briefs.split())
-    clarifications = briefs_flat.index("confirmed Decisions and Clarifications")
-    omitted = briefs_flat.index("minus any `[omitted: <kind>]` content")
-    terms = briefs_flat.index("the `## Terms` section")
-    assert clarifications < omitted < terms, \
-        "the Terms item follows the verbatim-words parenthetical; it is not a quote"
+    briefs = spawning.split("## Briefs", 1)[1].split("## Second opinion", 1)[0]
+    has(briefs, r"Cut each role's brief from the confirmed plan")
+    has(briefs, r"settled terms from the plan's Terms section")
+    has(briefs, r"Cite the plan and give decision-bearing excerpts only when safe and necessary")
+    assert "[plan privacy](components/advisor-plan.md)" in briefs
 
 
 def test_research_maps_outside_vocabulary_onto_project_terms():
@@ -207,4 +202,4 @@ def test_both_charters_list_the_skill_and_the_glossary_defines_user():
     assert lines.index(row) > next(i for i, line in enumerate(lines) if line.startswith("| Tracker-bound skill |"))
     assert lines.index(row) < next(i for i, line in enumerate(lines) if line.startswith("| Work item |"))
     how_to = flat("template/docs/dev/how-to/use-with-other-agents.md")
-    has(how_to, r"`--all` selects `advisor-partner`, `case-breakdown`, `grant-authority`, `model-domain`, `orchestrate-work`, `progress-report`")
+    has(how_to, r"`--all` selects `advisor-associate`, `advisor-partner`, `case-breakdown`, `grant-authority`, `model-domain`, `orchestrate-work`, `progress-report`")

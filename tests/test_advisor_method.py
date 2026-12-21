@@ -6,12 +6,16 @@ Reads template, decision, and repo files directly; generates nothing. See ADR 00
 import re
 from pathlib import Path
 
+from tests._escalation_oracles import assert_document
+
 ROOT = Path(__file__).resolve().parent.parent
 
 MODES = ROOT / "template/agents/skills/advisor-partner/references/modes.md"
 PLAN = ROOT / "template/agents/skills/advisor-partner/assets/plan.md"
 REVIEW_WORK = ROOT / "template/agents/skills/review-work/SKILL.md"
-ADR_0056 = ROOT / "docs/decisions/0059-advisor-method.md"
+DELIVERY = MODES.with_name("delivery.md")
+ASSOCIATE = ROOT / "template/agents/skills/advisor-associate/SKILL.md"
+ADR_0056 = ROOT / "docs/decisions/0064-advisor-method.md"
 ADR_0046 = ROOT / "docs/decisions/superseded/0046-advisor-method.md"
 ADR_0045 = ROOT / "docs/decisions/superseded/0045-advisor-method.md"
 ADR_0037_SUPERSEDED = ROOT / "docs/decisions/superseded/0037-advisor-method.md"
@@ -80,34 +84,13 @@ def test_a2_01_no_builder_wiring_for_case_breakdown():
 
 
 def test_a2_02_a2_03_intensity_ladder_and_case_breakdown_gate():
-    """A2-02 & A2-03: not required at normal, offered on high-risk trigger at long, mandatory above long; modes.md defines all four intensities."""
-    modes_text = read(MODES)
-    confirm = confirm_section(modes_text)
-    adr_text = read(ADR_0056)
-
-    assert "not required at `normal`" in confirm
-    assert "mandatory at every intensity above `long`" in confirm
-    assert not re.search(r"\boptional\b", modes_text, re.I)
-    assert not re.search(r"\bmandatory\b[^.,;\n]*at\s+`?(?:normal|long)`?", confirm, re.I)
-
-    # A2-03: modes.md defines normal, long, hardcore, and extreme in ## Intensity (and nowhere outside ## Intensity).
-    intensity_section = modes_text.split("## Intensity\n", 1)[1].split("\n## ", 1)[0]
-    for intensity in ("normal", "long", "hardcore", "extreme"):
-        assert re.search(rf"^- \*\*{intensity}\*\*(?: \(grill\))?:", intensity_section, re.M), intensity
-    assert (MODES.parent / "extreme.md").is_file()
-    modes_outside_intensity = modes_text.replace(intensity_section, "", 1).replace(
-        "intensity `long` or above (`long`, `hardcore` or `extreme`), also needs current primary sources from outside",
-        "",
-        1,
-    )
-    assert not re.search(r"\bextreme\b", modes_outside_intensity, re.I)
-
-    # ADR 0056 records all four intensities and the same rule.
-    for intensity in ("`normal`", "`long`", "`hardcore`", "`extreme`"):
-        assert intensity in adr_text, intensity
-    assert "not required at `normal`" in adr_text
-    assert "mandatory at `hardcore` and `extreme`" in adr_text
-    assert not re.search(r"\boptional\b", adr_text, re.I)
+    for path in (MODES, DELIVERY, ASSOCIATE):
+        assert_document(read(path), path.relative_to(ROOT).as_posix())
+    assert "At `hardcore` and `extreme`, run the analysis before Confirm." in read(DELIVERY)
+    levels = read(MODES).split("## Intensity\n", 1)[1].split("\n## ", 1)[0]
+    assert re.findall(r"^- \*\*(\w+)\*\*:", levels, re.M) == ["long", "hardcore", "extreme"]
+    assert "case-breakdown" not in read(ASSOCIATE)
+    assert "The associate runs its Confirm checklist and does not invoke case-breakdown." in read(ADR_0056)
 
 
 def extract_rounds_intensity(adr_text: str) -> str:
@@ -213,40 +196,22 @@ def test_a2_04_adr_0045_preserves_0037_word_for_word():
 
 
 def test_a2_05_a2_06_quality_levels_deadline_and_red_lines():
-    """A2-05 & A2-06: four quality levels, never waive red lines or gates, asked at every Confirm."""
-    modes_text = read(MODES)
-    confirm = confirm_section(modes_text)
-    quality = quality_section(modes_text)
-    plan_text = read(PLAN)
-    adr_text = read(ADR_0056)
-
-    assert "[quality-level decision table](components/quality-levels.md)" in quality
-    assert "[quality-level decision table](../references/components/quality-levels.md)" in plan_text
-    assert "[ADR 0058](0058-quality-levels-and-fix-loops.md)" in adr_text
-
-    # A2-06: quality level and deadline asked at every Confirm and placed in Implementation
-    assert "the quality level and the deadline" in confirm
-    assert "ask the quality level and the deadline at every Confirm" in confirm
-    assert "asks the quality level and the deadline at every Confirm" in adr_text
-    assert re.search(r"## Implementation\n.*Quality:.*deadline:", plan_text, re.S)
+    assert_document(read(DELIVERY), DELIVERY.relative_to(ROOT).as_posix())
+    assert "[quality-level decision table](components/quality-levels.md)" in read(DELIVERY)
+    assert "[quality-level decision table](../references/components/quality-levels.md)" in read(PLAN)
+    assert "[ADR 0058](0058-quality-levels-and-fix-loops.md)" in read(ADR_0056)
+    assert "Only Brief and Implement prepare execution." in read(DELIVERY)
+    assert "State the quality level and deadline." in read(DELIVERY)
+    assert re.search(r"## Implementation\n.*Quality:.*deadline:", read(PLAN), re.S)
 
 
 def test_a2_07_accepted_defects_fields_and_verbatim_risks_preserved():
-    """A2-07: Accepted defects table has all 5 fields; Risks accepted keeps verbatim-words rule."""
-    plan_text = read(PLAN)
-    modes_text = read(MODES)
-
-    m = re.search(r"^## Accepted defects\n(.*)", plan_text, re.M | re.S)
-    assert m, "## Accepted defects missing in plan.md"
-    section = m.group(1)
-    assert "| What | Severity | Why accepted | Workaround | Paydown |" in section
+    assert_document(read(PLAN), PLAN.relative_to(ROOT).as_posix())
+    assert "| What | Severity | Why accepted | Workaround | Paydown |" in read(PLAN)
     for field in ("what it is", "its severity", "why it is accepted", "the workaround", "the paydown"):
         assert field in read(MODES.parent / "components/quality-levels.md")
-    assert "using the table's five fields" in modes_text
-
-    risks = re.search(r"^## Risks accepted and disagreements\n(.*?)(?=\n## )", plan_text, re.M | re.S)
-    assert risks and "Each risk the user accepted, or verdict they overrode, in their words." in risks.group(1)
-    assert "| Id | Risk or disagreement | The user's words (verbatim) |" in risks.group(1)
+    assert "Use the table's fields for any accepted defect." in read(DELIVERY)
+    assert "| Id | Risk or disagreement | The user's words (verbatim) |" in read(PLAN)
 
 
 def test_a2_08_reviewer_decides_lenses_from_change_first():
@@ -285,13 +250,12 @@ def test_a2_08_reviewer_decides_lenses_from_change_first():
 
 
 def test_a2_09_no_status_tokens_or_restated_contract_outside_case_breakdown():
-    """A2-09: no backticked status tokens or 'blocks Confirm' restatement outside case-breakdown."""
-    for path in (MODES, PLAN, REVIEW_WORK):
-        text = read(path)
+    assert_document(read(DELIVERY), DELIVERY.relative_to(ROOT).as_posix())
+    for path in (MODES, DELIVERY, PLAN, REVIEW_WORK):
         for token in STATUS_TOKENS:
-            assert f"`{token}`" not in text, (path.name, token)
-        assert "blocks Confirm" not in text, path.name
-        assert "agents/skills/case-breakdown/references/cases.md" in text, path.name
+            assert f"`{token}`" not in read(path), (path.name, token)
+    assert "Use the installed case and lens catalog, row statuses and split gate when available" in read(DELIVERY)
+    assert "agents/skills/case-breakdown/references/cases.md" in read(REVIEW_WORK)
 
 
 def test_a2_10_no_live_links_to_0037():
@@ -301,10 +265,10 @@ def test_a2_10_no_live_links_to_0037():
     assert "status: superseded" in adr37 and 'superseded_by: ["0045"]' in adr37
 
     index = read(ADR_INDEX)
-    assert "| Working with the owner | [0059](0059-advisor-method.md) |" in index
-    assert "| [0037](superseded/0037-advisor-method.md) | Advisor method | [0059](0059-advisor-method.md) |" in index
-    assert "| [0045](superseded/0045-advisor-method.md) | Advisor method | [0059](0059-advisor-method.md) |" in index
-    assert "| [0052](superseded/0052-advisor-method.md) | Advisor method | [0059](0059-advisor-method.md) |" in index
+    assert "| Working with the owner | [0064](0064-advisor-method.md) |" in index
+    assert "| [0037](superseded/0037-advisor-method.md) | Advisor method | [0064](0064-advisor-method.md) |" in index
+    assert "| [0045](superseded/0045-advisor-method.md) | Advisor method | [0064](0064-advisor-method.md) |" in index
+    assert "| [0052](superseded/0052-advisor-method.md) | Advisor method | [0064](0064-advisor-method.md) |" in index
 
     for folder in (ROOT / "docs", ROOT / "template", ROOT / "tests", ROOT / "work/research"):
         for path in sorted(folder.rglob("*")):
@@ -328,143 +292,54 @@ def test_a2_11_a2_12_no_non_english_quotes_or_vendor_names():
 
 
 def test_a2_13_standalone_fallback_when_case_breakdown_absent():
-    """A2-13: modes.md and plan.md state the fallback when case-breakdown is not installed."""
-    confirm = confirm_section(read(MODES))
-    plan_text = read(PLAN)
-    adr_text = read(ADR_0056)
-    assert "whenever it runs and the skill is not installed, list the material cases in the plan's `## Cases` section by hand" in confirm
-    assert "whenever it runs and the skill is not installed, list material cases here by hand" in plan_text
-    assert "whenever it runs and the skill is not installed, the advisor lists material cases in the plan's `Cases` section by hand" in adr_text
+    assert_document(read(DELIVERY), DELIVERY.relative_to(ROOT).as_posix())
+    text = read(DELIVERY)
+    assert "Without it, walk fidelity, outcome, people, assumptions and consistency." in text
+    assert "For each material case record the trigger, expected behavior, enforcing rule and independent check." in text
+    assert "A blocking case or unresolved split gate stops Confirm." in text
+    assert "built-in case and lens sweep" in read(ADR_0056)
 
 
 def test_a2_15_quality_level_skipped_defaults_to_solid():
-    """A2-15 (ON9): unanswered quality level at Confirm asks once more, then defaults to solid ('default, not chosen')."""
-    modes_text = read(MODES)
-    confirm = confirm_section(modes_text)
-    adr_text = read(ADR_0056)
-    plan_text = read(PLAN)
-
-    assert (
-        'If the user does not answer the quality level at Confirm, ask once more; if it is still unanswered, '
-        'the level defaults to `solid`, recorded in the plan as "default, not chosen".'
-    ) in confirm
-    assert not re.search(r"defaults?\s+to\s+`?(prototype|usable|polished)`?", modes_text, re.I)
-    assert modes_text.count('"default, not chosen"') == 1
-
-    assert (
-        'if the owner does not answer the quality level, the advisor asks once more and, if still unanswered, '
-        'the level defaults to `solid`, recorded in the plan as "default, not chosen"'
-    ) in adr_text
-    assert adr_text.count('"default, not chosen"') == 1
-    assert 'solid (or "default, not chosen")' in plan_text
+    assert_document(read(DELIVERY), DELIVERY.relative_to(ROOT).as_posix())
+    assert 'If unspecified, propose `solid` (default) and “no deadline”.' in read(DELIVERY)
+    assert "Default to solid quality and no deadline when unspecified." in read(ASSOCIATE)
+    assert 'solid (or "default, not chosen")' in read(PLAN)
 
 
 def test_a2_16_no_deadline_recorded_explicitly_without_blocking():
-    """A2-16 (ON10): with no deadline, record 'no deadline' explicitly; Confirm is not blocked."""
-    modes_text = read(MODES)
-    confirm = confirm_section(modes_text)
-    adr_text = read(ADR_0056)
-    plan_text = read(PLAN)
-
-    assert 'With no deadline, record "no deadline" explicitly in the plan; Confirm is not blocked.' in confirm
-    assert not re.search(r"no deadline[^.\n]*\bblocks?\s+Confirm\b", modes_text, re.I)
-    assert modes_text.count('"no deadline"') == 1
-
-    assert 'with no deadline, the advisor records "no deadline" explicitly and Confirm is not blocked' in adr_text
-    assert adr_text.count('"no deadline"') == 1
-    assert 'deadline: <YYYY-MM-DD or "no deadline">' in plan_text
-    assert "deadline: <YYYY-MM-DD or none>" not in plan_text
+    assert "Default to solid and no deadline if the user gives neither." in read(ADR_0056)
+    assert 'deadline: <YYYY-MM-DD or "no deadline">' in read(PLAN)
+    assert_document(read(DELIVERY), DELIVERY.relative_to(ROOT).as_posix())
 
 
 def test_a2_17_case_breakdown_at_long_offered_on_high_risk_trigger():
-    """A2-17 (ON11): at long, offer case-breakdown on a high-risk trigger; user may decline and record it."""
-    modes_text = read(MODES)
-    confirm = confirm_section(modes_text)
-    adr_text = read(ADR_0056)
-    plan_text = read(PLAN)
-    cases_text = read(ROOT / "template/agents/skills/case-breakdown/references/cases.md")
-
-    assert (
-        "at `long`, offer it when the change has a `high`-risk trigger in "
-        "`agents/skills/case-breakdown/references/cases.md` — the user may decline, and the decline is "
-        "recorded in the plan's `## Cases` section; it is mandatory at every intensity above `long` before Confirm"
-    ) in confirm
-    assert len(re.findall(r"`high`-risk trigger", modes_text)) == 1
-
-    assert (
-        "at `long`, the advisor offers `case-breakdown` when the change has a `high`-risk trigger in "
-        "`case-breakdown`'s `references/cases.md`, where the owner may decline and the decline is recorded "
-        "in the plan; it is mandatory at `hardcore` and `extreme` before Confirm"
-    ) in adr_text
-    assert len(re.findall(r"`high`-risk trigger", adr_text)) == 1
-
-    assert (
-        "high`: irreversible, security, privacy or secrets, authority, money, legal, safety, "
-        "or material third-party harm."
-    ) in cases_text
-    assert "record a declined `long` offer" in plan_text
+    assert_document(read(DELIVERY), DELIVERY.relative_to(ROOT).as_posix())
+    assert "At `long`, offer case analysis for a high-risk trigger in the trusted case catalog" in read(DELIVERY)
+    assert "Record a decline in the plan." in read(DELIVERY)
+    cases = read(ROOT / "template/agents/skills/case-breakdown/references/cases.md")
+    assert "high`: irreversible, security, privacy or secrets, authority, money, legal, safety," in cases
 
 
 def test_a2_18_case_breakdown_not_required_at_normal():
-    """A2-18: case-breakdown ladder in modes.md, plan.md, and ADR 0056 states it is not required at normal."""
-    confirm = confirm_section(read(MODES))
-    plan_cases = read(PLAN).split("## Cases\n", 1)[1].split("\n## ", 1)[0]
-    adr_cb = re.search(r"^- \*\*Case-breakdown before Confirm\.\*\* ([^\n]+)$", read(ADR_0056), re.M).group(1)
-
-    assert "Before Confirm, `case-breakdown` is not required at `normal`; at `long`, offer it" in confirm
-    assert "Not required at `normal`; at `long`, offer `case-breakdown`" in plan_cases
-    assert "Case-breakdown is not required at `normal`; at `long`, the advisor offers `case-breakdown`" in adr_cb
-
-    for text in (confirm, plan_cases, adr_cb):
-        assert not re.search(r"run\s+`?case-breakdown`?\s+before Confirm\s+when", text, re.I)
-        assert not re.search(r"(?<!not\s)(?:required|mandatory)[^.;\n]*at\s+`?normal`?", text, re.I)
+    assert_document(read(ASSOCIATE), ASSOCIATE.relative_to(ROOT).as_posix())
+    assert "Default intensity is **normal**." in read(ASSOCIATE)
+    assert "case-breakdown" not in read(ASSOCIATE)
+    assert "The associate runs its Confirm checklist and does not invoke case-breakdown." in read(ADR_0056)
 
 
 def test_a2_19_quality_level_and_deadline_not_in_decision_format():
-    """A2-19: quality level and deadline are stated/asked in plain words at Confirm, not as lettered decision questions."""
-    confirm = confirm_section(read(MODES))
-    adr_quality = re.search(r"^- \*\*Quality levels and deadline\.\*\* ([^\n]+)$", read(ADR_0056), re.M).group(1)
-
-    # modes.md: Implementation decision-format list keeps quality and deadline separate from lettered decisions.
-    impl_sentence = re.search(r'Its last section, "Implementation",[^\n]+?with the rest of the Confirm statement\.', confirm)
-    assert impl_sentence
-    sentence = impl_sentence.group(0)
-    decision_part, quality_part = sentence.split("and states the proposed quality level", 1)
-    assert "quality level" not in decision_part and "deadline" not in decision_part
-    assert "not as decision questions with lettered options" in quality_part
-    assert "states the proposed quality level and the deadline (or asks for them in plain words" in sentence
-    assert "accepts or corrects with the rest of the Confirm statement" in sentence
-
-    # ADR 0056 mirrors this beside the Implementation questions.
-    assert "placed in the Confirm statement's Implementation section beside the Implementation questions" in adr_quality
-    assert "by stating the proposed quality level and the deadline (or asking for them in plain words, not as decision questions with lettered options)" in adr_quality
-    assert "for the owner to accept or correct with the rest of the Confirm statement" in adr_quality
+    assert_document(read(DELIVERY), DELIVERY.relative_to(ROOT).as_posix())
+    assert "Present one proposed Implementation block for acceptance with the rest of Confirm." in read(DELIVERY)
+    assert "State the quality level and deadline." in read(DELIVERY)
+    assert "For Brief and Implement only, Confirm includes one proposed Implementation block" in read(ADR_0056)
 
 
 def test_a2_20_adr_0056_intensity_ladder_points():
-    """A2-20: pin every substance clause of the ADR 0056 intensity ladder."""
-    rounds_intensity = extract_rounds_intensity(read(ADR_0056))
-    expected_clauses = (
-        "Four intensities set how far rounds go: ",
-        "`normal` stops when the must-haves of the objective are settled; ",
-        "`long` goes on until every branch is closed, edge cases included; ",
-        "`hardcore` is `long` plus co-deciding technique, flow and architecture with the user "
-        "through nine question families, plus practitioner-level domain dialogue, with the advisor "
-        "picking the agents and models from the user's own model mapping (only the user picks `hardcore`); ",
-        "`extreme` is `hardcore` plus the user co-deciding the agent or model per role, the plan structure, "
-        "libraries (2-4 researched candidates, each with source, version, licence, maintenance and security risk; "
-        "the user picks and the advisor recommends with a confidence) and algorithm design "
-        "(options with complexity, trade-offs and worked examples, and a prototype offer when uncertain), "
-        "with deep domain dialogue (domain checklists apply at every intensity, and `extreme` adds practitioner dialogue; "
-        "agent and model choices come from the user's own model mapping and the live catalog and are recorded in the plan's "
-        "Implementation section, with no model or vendor names under `template/`; recommendations with confidence stay because "
-        "these are design questions, not grant questions). ",
-        "The skill text for all four intensities is in the advisor skill: `SKILL.md`, `references/modes.md`, "
-        "`references/question-families.md` (`hardcore` and `extreme`) and `references/extreme.md` (`extreme` only).",
-    )
-    for clause in expected_clauses:
-        assert clause in rounds_intensity, f"Missing ladder clause: {clause}"
-    assert rounds_intensity == "".join(expected_clauses)
+    text = read(ADR_0056)
+    assert "The associate offers `normal` (default), which settles must-haves, and `long`." in text
+    assert "The partner offers `long` (default), `hardcore` and `extreme`." in text
+    assert "At `hardcore` and `extreme` the user chooses the methods." in text
 
 
 def test_a2_22_adr_0046_restates_0045_with_one_sentence_changed():
