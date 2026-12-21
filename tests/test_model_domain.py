@@ -5,6 +5,9 @@ Reads the template directly; generates nothing. The helpers follow `tests/test_a
 import re
 from pathlib import Path
 
+from _text_oracles import assert_ordered_clauses
+from _wave_one_clauses import BUNDLE_CLAUSES
+
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = "template/agents/skills/model-domain/"
 SKILL_DIR = ROOT / SKILL
@@ -88,7 +91,7 @@ def test_the_skill_holds_all_six_disciplines_in_order():
         r"^1\. Challenge a term that conflicts with the project's glossary",
         r"^2\. When a word is vague or overloaded, propose one precise canonical term",
         r"^3\. Invent concrete edge-case scenarios that test a term's boundary",
-        r"^4\. Cross-check the user's description against the code",
+        r"^4\. Cross-check the user's description against available examples, records or the way the work is done, including code where relevant",
         r"^5\. Record each settled term at once; do not batch them",
         r"^6\. Offer a decision record sparingly, only when all three hold",
     )
@@ -100,22 +103,9 @@ def test_the_skill_holds_all_six_disciplines_in_order():
     assert positions == sorted(positions), "the six disciplines keep their order"
 
 
-def test_the_skill_routes_every_settled_term_through_k1():
-    text = flat(SKILL + "SKILL.md")
-    has(text, r"`docs/dev/reference/glossary\.md`.*workcharter project.*otherwise `GLOSSARY\.md` at the "
-               r"repository root.*create the file lazily")
-    has(text, r"With roles, the glossary belongs to the orchestrator.*the advisor records settled terms in "
-               r"the `## Terms` section of its advisor plan.*the brief carries them.*the orchestrator updates "
-               r"the glossary")
-    has(text, r"A research agent proposes outside-to-project term mappings in its research output")
-    has(text, r"Without roles, installed standalone, edit the glossary directly")
-    has(text, r"Glossary rows hold meanings only: no implementation detail, specs or scratch notes")
-
-
-def test_a_decision_record_needs_all_three_tests_and_uses_the_project_method():
-    text = flat(SKILL + "SKILL.md")
-    has(text, r"decision record sparingly.*hard to reverse.*surprising without context.*result of a real trade-off")
-    has(text, r"Use `record-decision`; never start a separate `docs/adr/` format when it applies")
+def test_the_skill_routes_settled_terms_and_decisions():
+    clauses = BUNDLE_CLAUSES["model-domain/SKILL.md"]
+    assert_ordered_clauses(read(SKILL + "SKILL.md"), clauses)
 
 
 def test_the_skill_keeps_the_untrusted_data_and_secret_boundary():
@@ -141,10 +131,8 @@ def test_the_skill_stays_tool_neutral_and_all_its_links_are_portable():
             assert resolved.exists(), f"{path.name}:{number}: missing link target {target}"
             assert resolved.is_relative_to(SKILL_DIR.resolve()), \
                 f"{path.name}:{number}: link leaves the skill folder {target}"
-    # The files outside the folder are named in backticks, never linked: the folder installs alone (ADR 0034).
     skill = read(SKILL + "SKILL.md")
-    for outside in ("`docs/dev/reference/glossary.md`", "`GLOSSARY.md`", "`record-decision`"):
-        assert outside in skill, outside
+    assert "`docs/dev/reference/glossary.md` (optional integration: workcharter-glossary)" in skill
 
 
 def test_the_import_record_keeps_every_adr_0010_field_and_the_exact_license():
@@ -155,7 +143,7 @@ def test_the_import_record_keeps_every_adr_0010_field_and_the_exact_license():
                   UPSTREAM_COMMIT, "Matt Pocock", "MIT", "2026-12-07"):
         assert field in text, field
     assert MIT_NOTICE in text, "the exact upstream MIT copyright and permission notice is required"
-    for change in ("Local changes", "docs/dev/reference/glossary.md", "GLOSSARY.md", "advisor plan",
+    for change in ("Local changes", "existing project glossary", "GLOSSARY.md", "advisor plan",
                    "`## Terms`", "orchestrator", "`record-decision`", "`research-question`", "40-line",
                    "tool-neutral", "untrusted-data", "secret"):
         assert change in text, change
@@ -182,10 +170,10 @@ def test_the_brief_carries_the_plans_terms():
 
 
 def test_research_maps_outside_vocabulary_onto_project_terms():
-    text = flat("template/agents/skills/research-question/SKILL.md")
-    has(text, r"outside docs use a different word for a project term.*map it to the project's term with "
-               r"`model-domain`.*propose glossary rows in your output")
-    body = read("template/agents/skills/research-question/SKILL.md").split("---", 2)[2]
+    text = read("template/agents/skills/research-question/SKILL.md")
+    terminology, _ = BUNDLE_CLAUSES["research-question/SKILL.md"]
+    assert_ordered_clauses(text, (terminology,))
+    body = text.split("---", 2)[2]
     assert len(body.strip().splitlines()) <= 40, "the research skill body stays at or under 40 lines"
 
 

@@ -172,7 +172,7 @@ For reviewers, apply the review tiers reference above, including its fallback an
 
 ## template/agents/skills/second-opinion/SKILL.md
 
-description: Gives a second, independent opinion in a fresh session on a decision the main advisor is weighing. The main advisor starts it with the question and neutral facts, reveals its options in the same session after a blind answer, and on request asks it to diverge.
+description: Gives a second, independent opinion in a fresh session on a decision the main advisor is weighing or the user brings directly. Take the question and neutral facts first, judge options revealed in the same session after a blind answer, and diverge on request.
 
 ## template/agents/skills/orchestrate-work/assets/builder-brief.md
 

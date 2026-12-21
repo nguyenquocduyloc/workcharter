@@ -49,3 +49,25 @@ def assert_affirmative_match(raw_text: str, pattern: str) -> None:
     m = re.search(pattern, flattened, re.I)
     assert m is not None, pattern
     assert_not_negated(raw_text, pattern)
+
+
+def markdown_clauses(text: str) -> tuple[str, ...]:
+    """Normalize whitespace within paragraphs and list items, retaining list indentation."""
+    parts = re.split(r"\n[ \t]*\n|\n(?=[ \t]*(?:[-*+]|\d+\.)[ \t])", text)
+    return tuple(
+        part[:len(part) - len(part.lstrip(" \t"))] + flat(part)
+        for part in parts if part.strip()
+    )
+
+
+def assert_ordered_clauses(text: str, expected: tuple[str, ...]) -> None:
+    """Require each complete clause once, in order."""
+    matches = tuple(clause for clause in markdown_clauses(text) if clause in expected)
+    assert matches == expected, f"expected clauses {expected!r} in order, found {matches!r}"
+
+
+def markdown_section(text: str, heading: str) -> str:
+    """Read the body under an exact level-two heading."""
+    _, found, body = ("\n" + text).partition(f"\n## {heading}\n")
+    assert found, f"missing section: {heading}"
+    return body.split("\n## ", 1)[0]
