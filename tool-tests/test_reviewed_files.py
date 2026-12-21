@@ -48,6 +48,11 @@ class ValidatorBoundaryTests(unittest.TestCase):
             (valid if char in owner_chars else invalid).append(f"{char}/b")
             (valid if char in repo_chars else invalid).append(f"a/b{char}")
         invalid += ["é/b", "a/bé", "a/b١"]
+        # A wrong separator between two valid components is not a slash, so it must be a usage error,
+        # never an IndexError from splitting on "/".
+        invalid += ["a\\b", "a\\\\b", "a/\\b", "a\\/b", "abc", "a b", "///", "a//", "//b", "/a/b", "a/b/",
+                    "a/b/c/d"]
+        invalid += [f"a{char}b" for char in map(chr, range(128)) if char != "/"]
         self.check_arguments("repository", [(name, name) for name in valid], invalid)
 
     def test_sha_boundaries(self):
@@ -278,17 +283,38 @@ with patch.object(Path, "write_bytes", partial_write):
         self.assertEqual(self.compare("[]", b"", count=0).returncode, 0)
 
     def test_reconcile_checks_both_heads_and_counts(self):
+        # Both reads must name exactly the reviewed head: a lower, higher, shorter or longer
+        # value must be refused, not only a lexicographically greater one.
+        wrong_heads = ["0" * 40, "9" * 40, "b" * 40, "f" * 40, "a" * 39 + "0", "a" * 39 + "b",
+                       "0" + "a" * 39, "b" + "a" * 39, "a" * 39, "a" * 41, "", None, 1]
         for phase in ("before", "after"):
             paths = '[{"filename":"file"}]'
-            for pr in ([], {}, {"head": []}, {"head": {"sha": "b" * 40}, "changed_files": 1}):
+            for pr in ([], {}, {"head": []}, {"head": {}}):
                 with self.subTest(phase=phase, pr=pr):
+                    self.assert_refused(self.compare(paths, b"file\n", **{phase: pr}), "not the reviewed head")
+            for sha in wrong_heads:
+                with self.subTest(phase=phase, sha=sha):
+                    pr = {"head": {"sha": sha}, "changed_files": 1}
                     self.assert_refused(self.compare(paths, b"file\n", **{phase: pr}), "not the reviewed head")
             for invalid in (None, True, -1, "1", 1.0):
                 with self.subTest(phase=phase, count=invalid):
                     pr = {"head": {"sha": HEAD}, "changed_files": invalid}
                     self.assert_refused(self.compare(paths, b"file\n", **{phase: pr}), "not a count")
-        changed = {"head": {"sha": HEAD}, "changed_files": 2}
-        self.assert_refused(self.compare(paths, b"file\n", after=changed), "count changed while it was read")
+
+    def test_reconcile_refuses_a_count_that_moves_in_either_direction(self):
+        # The page and manifest agree with the first read, so only the second read can refuse.
+        # Each case needs both an increase and a decrease: one unequal comparison passes one of them.
+        cases = ((1, 0, '[{"filename":"a"}]', b"a\n"), (1, 2, '[{"filename":"a"}]', b"a\n"),
+                 (0, 1, "[]", b""), (2, 1, '[{"filename":"a"},{"filename":"b"}]', b"a\nb\n"),
+                 (1, 1000, '[{"filename":"a"}]', b"a\n"), (1000, 1, '[{"filename":"a"}]', b"a\n"))
+        for before, after, pages, manifest in cases:
+            with self.subTest(before=before, after=after):
+                moved = {"head": {"sha": HEAD}, "changed_files": after}
+                result = self.compare(pages, manifest, count=before, after=moved)
+                self.assert_refused(result, "count changed while it was read")
+        # The same page and manifest do match when the second read agrees.
+        self.assertEqual(self.compare('[{"filename":"a"}]', b"a\n", count=1).returncode, 0)
+        self.assertEqual(self.compare("[]", b"", count=0).returncode, 0)
 
     def test_reconcile_refuses_bad_pages_records_and_partial_reads(self):
         for pages, diagnostic in (
@@ -368,7 +394,9 @@ with patch.object(Path, "write_bytes", partial_write):
             (record, "--pr", ("", "0", "01"), "positive pull request number"),
             (compare, "--head", ("", "HEAD", HEAD[:39]), "full commit SHA"),
             (compare, "--repo", ("", "example/.", "example/..", "example/bad/repo",
-                                  "example/repo?ref=main"), "owner/repo"),
+                                  "example/repo?ref=main", "example\\repo", "example//repo", "/example/repo",
+                                  "example/repo/", "example", "example/repo/extra", "a\\b", "abc", "///"),
+             "owner/repo"),
             (compare, "--pr", ("", "0", "../12"), "positive pull request number"),
             (compare, "--manifest", (), ""),
         ):
@@ -386,6 +414,23 @@ with patch.object(Path, "write_bytes", partial_write):
                     self.assertEqual(result.stdout, "")
                     self.assertIn("required: " + flag if value is None else diagnostic, result.stderr)
         self.assertEqual(list(self.output.iterdir()), [])
+
+    def test_repo_root_wins_over_the_working_directory_and_cwd_is_the_fallback(self):
+        self.git("init", "-q")
+        head = self.commit()
+        elsewhere = self.scratch / "elsewhere"
+        elsewhere.mkdir()
+        for label, root, cwd in (("REPO_ROOT", str(self.repo), elsewhere), ("cwd", None, self.repo)):
+            with self.subTest(source=label):
+                env = {key: value for key, value in self.env.items() if key != "REPO_ROOT"}
+                if root:
+                    env["REPO_ROOT"] = root
+                result = subprocess.run(
+                    [sys.executable, "-I", "-B", str(TOOL), "manifest", "--pr", "12", "--base", head,
+                     "--head", head, "--directory", str(self.output)],
+                    cwd=cwd, env=env, capture_output=True, text=True, timeout=10,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_manifest_accepts_full_sha_widths_and_three_digit_pr(self):
         # A Git shim isolates parsing and checks exactly what gets passed to diff.
