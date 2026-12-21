@@ -194,8 +194,9 @@
 001 | # Long intensity
 002 | At `long`, close every branch of the objective's decision tree, including edge cases.
 003 | Update the tree after every answer.
-004 | The advisor decides the method and shows it at Confirm for the user to veto.
-005 | Use current primary sources outside the available project or supplied material only when the work rests on outside facts.
+004 | At `long` the advisor decides the method and shows it at Confirm for the user to veto.
+005 | At partner `hardcore` and `extreme`, this depth still applies and the user's explicit choice at Method Confirm governs the method.
+006 | Use current primary sources outside the available project or supplied material only when the work rests on outside facts.
 
 ## template/agents/components/advisor-recommendations.md / Opening
 001 | # Advisor recommendation evidence
@@ -231,110 +232,161 @@
 019 | Otherwise use ~/.agents/plans/<name>-<hash>/ outside Git, resolving it inside your home directory.
 020 | If there is no safe writable location, keep the plan in the session.
 021 | Always print the chosen path or “in-session only”, and reuse the same path on updates, checking it again each time.
-022 | Run the procedure below from the project directory if you have Python and Git.
-023 | Pass only a date-prefixed slug you chose and the optional explicit **path** as arguments.
-024 | Supply the redacted Markdown through stdin, never as a shell interpolation, command argument or environment variable.
-025 | For example, pass the Python block as the source argument to `python3 -c`, and send the plan separately as stdin.
-026 | If your tools cannot do that, keep it in-session.
-027 | ```python
-028 | import hashlib
-029 | import os
-030 | from pathlib import Path
-031 | import re
-032 | import subprocess
-033 | import sys
-034 | from tempfile import NamedTemporaryFile
-035 |
-036 | def git(directory, *args):
-037 |     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
-038 |     return subprocess.run(
-039 |         ["git", "-C", str(directory), *args], env=env, capture_output=True, text=True
-040 |     )
-041 |
-042 | def checkout(path):
-043 |     directory = next(directory for directory in (path, *path.parents) if directory.is_dir())
-044 |     result = git(directory, "rev-parse", "--show-toplevel")
-045 |     if result.returncode == 0:
-046 |         return Path(result.stdout.rstrip("\n")).resolve()
-047 |     if git(directory, "rev-parse", "--is-inside-git-dir").stdout.strip() == "true":
-048 |         raise OSError("Git administration directory")
-049 |     if any((parent / ".git").exists() for parent in (directory, *directory.parents)):
-050 |         raise OSError("cannot verify repository")
-051 |     return None
-052 |
-053 | def enclosing_checkouts(path):
-054 |     roots = []
-055 |     while (root := checkout(path)) is not None:
-056 |         if root in roots:
-057 |             raise OSError("cannot verify enclosing repository")
-058 |         roots.append(root)
-059 |         if root == root.parent:
-060 |             break
-061 |         path = root.parent
-062 |     return roots
-063 |
-064 | def ignored(root, path):
-065 |     return git(root, "check-ignore", "-q", "--", str(path)).returncode == 0
-066 |
-067 | def write(path, payload):
-068 |     temporary = None
-069 |     try:
-070 |         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-071 |         with NamedTemporaryFile(dir=path.parent, delete=False) as file:
-072 |             temporary = Path(file.name)
-073 |             file.write(payload)
-074 |         temporary.replace(path)
-075 |     finally:
-076 |         if temporary is not None:
-077 |             temporary.unlink(missing_ok=True)
-078 |
-079 | def main():
-080 |     slug = sys.argv[1] if len(sys.argv) > 1 else ""
-081 |     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", slug):
-082 |         print("in-session only")
-083 |         return
-084 |     location = Path.cwd().resolve()
-085 |     try:
-086 |         root = checkout(location)
-087 |     except OSError:
-088 |         root = None
-089 |     payload = sys.stdin.buffer.read()
-090 |     name = slug + ".md"
-091 |     candidates = []
-092 |     if len(sys.argv) > 2:
-093 |         candidates.append((Path(sys.argv[2]), "explicit"))
-094 |     if root is not None:
-095 |         candidates.append((root / "work" / "plans" / name, "tracker"))
-096 |     workspace = root or location
-097 |     key = hashlib.sha256(os.fsencode(workspace)).hexdigest()[:12]
-098 |     label = re.sub(r"[^a-z0-9-]+", "-", workspace.name.lower()).strip("-")[:60] or "workspace"
-099 |     try:
-100 |         home = Path.home().resolve()
-101 |         candidates.append((home / ".agents" / "plans" / f"{label}-{key}" / name, "private"))
-102 |     except (OSError, RuntimeError):
-103 |         pass
-104 |     for candidate, kind in candidates:
-105 |         try:
-106 |             path = candidate.expanduser().resolve()
-107 |             repos = enclosing_checkouts(path.parent)
-108 |             if kind == "private" and (repos or not path.is_relative_to(home)):
-109 |                 continue
-110 |             if kind == "tracker" and (
-111 |                 not repos or repos[0] != root or path.parent != root / "work" / "plans"
-112 |                 or not ignored(root, str(path.parent) + "/")
-113 |             ):
-114 |                 continue
-115 |             if any(not ignored(repo, path) for repo in repos):
-116 |                 continue
-117 |             write(path, payload)
-118 |         except (OSError, RuntimeError, ValueError):
-119 |             continue
-120 |         print(path)
-121 |         return
-122 |     print("in-session only")
-123 |
-124 | main()
-125 | ```
+022 | Pass the Python block as the source to `python3 -c` from the project directory, then a date-prefixed slug and optional explicit path.
+023 | Send the redacted Markdown separately through stdin.
+024 | Keep it in-session if your tools cannot separate stdin from arguments.
+025 | On update, reread and identify the same private plan first.
+026 | Pass its exact previously printed path and the SHA-256 of its verified current bytes as the third argument.
+027 | The digest guards updates to the verified plan.
+028 | Existing files without a matching digest are collisions.
+029 | ```python
+030 | import hashlib
+031 | import os
+032 | from pathlib import Path
+033 | import re
+034 | import stat
+035 | import subprocess
+036 | import sys
+037 | from tempfile import NamedTemporaryFile
+038 | import unicodedata
+039 |
+040 | def git(directory, *args):
+041 |     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+042 |     return subprocess.run(
+043 |         ["git", "-C", str(directory), *args], env=env, capture_output=True, text=True
+044 |     )
+045 |
+046 | def checkout(path):
+047 |     directory = next(directory for directory in (path, *path.parents) if directory.is_dir())
+048 |     result = git(directory, "rev-parse", "--show-toplevel")
+049 |     if result.returncode == 0:
+050 |         return Path(result.stdout.rstrip("\n")).resolve()
+051 |     if git(directory, "rev-parse", "--is-inside-git-dir").stdout.strip() == "true":
+052 |         raise OSError("Git administration directory")
+053 |     if any((parent / ".git").exists() for parent in (directory, *directory.parents)):
+054 |         raise OSError("cannot verify repository")
+055 |     return None
+056 |
+057 | def enclosing_checkouts(path):
+058 |     roots = []
+059 |     while (root := checkout(path)) is not None:
+060 |         if root in roots:
+061 |             raise OSError("cannot verify enclosing repository")
+062 |         roots.append(root)
+063 |         if root == root.parent:
+064 |             break
+065 |         path = root.parent
+066 |     return roots
+067 |
+068 | def ignored(root, path):
+069 |     return git(root, "check-ignore", "-q", "--", str(path)).returncode == 0
+070 |
+071 | def untracked_and_ignored(root, path):
+072 |     index = git(root, "--literal-pathspecs", "ls-files", "--error-unmatch", "--", str(path))
+073 |     if index.returncode != 1 or not ignored(root, path):
+074 |         return False
+075 |     # An indexed spelling can differ from the directory entry, or be absent on disk.
+076 |     entries = git(root, "ls-files", "--cached", "-z")
+077 |     key = folded(path.relative_to(root).as_posix())
+078 |     return entries.returncode == 0 and all(key != folded(name) for name in entries.stdout.split("\0"))
+079 |
+080 | def folded(name):
+081 |     return unicodedata.normalize("NFD", name).casefold()
+082 |
+083 | def exact_path(candidate):
+084 |     expanded = candidate.expanduser()
+085 |     if ".." in expanded.parts:
+086 |         raise OSError("parent traversal")
+087 |     path = expanded.absolute()
+088 |     for entry in (*reversed(path.parents), path):
+089 |         if entry == entry.parent:
+090 |             continue
+091 |         try:
+092 |             mode = entry.lstat().st_mode
+093 |         except FileNotFoundError:
+094 |             break
+095 |         if stat.S_ISLNK(mode) or entry.name not in os.listdir(entry.parent):
+096 |             raise OSError("filesystem alias")
+097 |     return path.resolve()
+098 |
+099 | def verify_prior(path, digest):
+100 |     try:
+101 |         info = path.lstat()
+102 |     except FileNotFoundError:
+103 |         if digest is None:
+104 |             return
+105 |         raise
+106 |     if digest is None or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+107 |         raise OSError("destination collision or alias")
+108 |     if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+109 |         raise OSError("plan changed since it was read")
+110 |
+111 | def write(path, payload, digest):
+112 |     verify_prior(path, digest)
+113 |     temporary = None
+114 |     try:
+115 |         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+116 |         with NamedTemporaryFile(dir=path.parent, delete=False) as file:
+117 |             temporary = Path(file.name)
+118 |             file.write(payload)
+119 |         if digest is None:
+120 |             path.hardlink_to(temporary)
+121 |         else:
+122 |             verify_prior(path, digest)
+123 |             temporary.replace(path)
+124 |     finally:
+125 |         if temporary is not None:
+126 |             temporary.unlink(missing_ok=True)
+127 |
+128 | def main():
+129 |     slug = sys.argv[1] if len(sys.argv) > 1 else ""
+130 |     digest = sys.argv[3] if len(sys.argv) > 3 else None
+131 |     if (not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", slug) or len(sys.argv) > 4
+132 |             or (digest is not None and not re.fullmatch(r"[a-f0-9]{64}", digest))):
+133 |         print("in-session only")
+134 |         return
+135 |     location = Path.cwd().resolve()
+136 |     try:
+137 |         root = checkout(location)
+138 |     except OSError:
+139 |         root = None
+140 |     payload = sys.stdin.buffer.read()
+141 |     name = slug + ".md"
+142 |     candidates = []
+143 |     if len(sys.argv) > 2:
+144 |         candidates.append((Path(sys.argv[2]), "explicit"))
+145 |     if root is not None:
+146 |         candidates.append((root / "work" / "plans" / name, "tracker"))
+147 |     workspace = root or location
+148 |     key = hashlib.sha256(os.fsencode(workspace)).hexdigest()[:12]
+149 |     label = re.sub(r"[^a-z0-9-]+", "-", workspace.name.lower()).strip("-")[:60] or "workspace"
+150 |     try:
+151 |         home = Path.home().resolve()
+152 |         candidates.append((home / ".agents" / "plans" / f"{label}-{key}" / name, "private"))
+153 |     except (OSError, RuntimeError):
+154 |         pass
+155 |     for candidate, kind in candidates:
+156 |         try:
+157 |             path = exact_path(candidate)
+158 |             repos = enclosing_checkouts(path.parent)
+159 |             if kind == "private" and (repos or not path.is_relative_to(home)):
+160 |                 continue
+161 |             if kind == "tracker" and (
+162 |                 not repos or repos[0] != root or path.parent != root / "work" / "plans"
+163 |                 or not ignored(root, str(path.parent) + "/")
+164 |             ):
+165 |                 continue
+166 |             if any(not untracked_and_ignored(repo, path) for repo in repos):
+167 |                 continue
+168 |             write(path, payload, digest if kind == "explicit" else None)
+169 |         except (OSError, RuntimeError, ValueError):
+170 |             continue
+171 |         print(path)
+172 |         return
+173 |     print("in-session only")
+174 |
+175 | main()
+176 | ```
 
 ## template/agents/components/advisor-domain-design.md / Opening
 001 | # Domain checklist: design and UX
@@ -462,6 +514,14 @@
 005 | - **Quality & Standards**: is it modern, logical, intuitive and professional, and is it excellent and sustainable in the long term?
 006 | - **Worth & Horizon**: is the benefit larger than the cost (the work, the review tier, the upkeep, and the tokens of every session that loads it), and what follows from it in 6 to 12 months?
 
+## template/agents/components/advisor-model-capability.md / Opening
+001 | # Model capabilities
+002 | Judge capability separately from the effort setting.
+003 | Use the model mapping when available and these definitions otherwise.
+004 | - **high**: the strongest reasoning models available.
+005 | - **medium-high**: strong models that plan multi-step work and judge other agents' output reliably.
+006 | - **medium**: capable models that follow a precise brief.
+
 ## template/agents/skills/advisor-partner/SKILL.md / Opening
 001 | --- name: advisor-partner description: Senior advisor for substantial decisions and complex work in any field.
 002 | Clarifies in rounds, then advises, explains and critiques, writes a handoff brief, or delivers and verifies the work.
@@ -475,17 +535,18 @@
 010 | Reply in the user's language and write files in English.
 011 | Recommendations end with the reminder in [recommendation evidence](references/grounding.md).
 012 | - Normal-path read: `references/models.md`
-013 | - Normal-path read: `references/modes.md`
-014 | - Normal-path read: `references/grounding.md`
-015 | - Normal-path read: `references/components/advisor-recommendations.md`
-016 | - Normal-path read: `references/questions.md`
-017 | - Normal-path read: `references/components/advisor-asking.md`
-018 | - Normal-path read: `references/components/advisor-evaluation.md`
-019 | - Normal-path read: `references/components/advisor-long.md`
-020 | - Normal-path read: `references/components/advisor-plan.md`
-021 | - Normal-path read: `assets/plan.md`
-022 | - Normal-path read: `references/delivery.md`
-023 | - Normal-path read: `references/components/advisor-rounds.md`
+013 | - Normal-path read: `references/components/advisor-model-capability.md`
+014 | - Normal-path read: `references/modes.md`
+015 | - Normal-path read: `references/grounding.md`
+016 | - Normal-path read: `references/components/advisor-recommendations.md`
+017 | - Normal-path read: `references/questions.md`
+018 | - Normal-path read: `references/components/advisor-asking.md`
+019 | - Normal-path read: `references/components/advisor-evaluation.md`
+020 | - Normal-path read: `references/components/advisor-long.md`
+021 | - Normal-path read: `references/components/advisor-plan.md`
+022 | - Normal-path read: `assets/plan.md`
+023 | - Normal-path read: `references/delivery.md`
+024 | - Normal-path read: `references/components/advisor-rounds.md`
 
 ## template/agents/skills/advisor-partner/SKILL.md / Start
 001 | 1.
@@ -767,24 +828,27 @@
 009 | Use the same realistic examples and success measure for both sides.
 010 | Try a sample, dry run, walkthrough or disposable probe, within authority, and record the observed result for each side.
 011 | Use the smallest check that can change the choice.
-012 | A future test of the built result cannot satisfy this gate.
-013 | If the comparison cannot be run, report what blocks it and leave that build decision open.
-014 | At Confirm, give each item a measurable kill criterion and a fallback.
-015 | Use the fallback again in the delivery block so the [quality-level backstop](components/quality-levels.md) can apply it.
-016 | Keep apparent method preferences provisional through the understanding check.
-017 | Record the user's choice about the [second opinion](grounding.md#before-you-recommend).
-018 | If it has yet to be offered, offer it now.
+012 | If algorithm selection stays uncertain after comparing the candidates, offer a small prototype before committing.
+013 | For each open build decision, wait to ask for understanding Confirm until the baseline and candidate results are recorded.
+014 | If the comparison cannot be run, report what blocks it and keep working on unaffected decisions.
+015 | At Confirm, give each item a measurable kill criterion and a fallback and record both in the plan.
+016 | In Brief and Implement, include both in the Implementation block so the [quality-level backstop](components/quality-levels.md) can apply them.
+017 | Advise records them in the plan and has no Implementation block.
+018 | Keep apparent method preferences provisional through the understanding check.
+019 | Record the user's choice about the [second opinion](grounding.md#before-you-recommend).
+020 | If it has yet to be offered, offer it now.
 
 ## template/agents/skills/advisor-partner/references/hardcore.md / Method Confirm
 001 | After the user accepts the shared understanding, present each method choice in the decision format, with its alternatives explained before the choice and with the settle-check results where applicable.
 002 | Include the option to use the current way for any build decision.
-003 | The user must explicitly pick each method or supply their own design.
-004 | The advisor may recommend an option.
-005 | Silence, a recommendation, a delegation to the advisor, and acceptance of the understanding are insufficient.
-006 | Wait for the user's explicit pick at Method Confirm.
-007 | Record the pick and answer ID before setting the plan to confirmed, writing a brief or starting work.
-008 | If the pick changes the confirmed understanding, kill criterion, fallback or implementation defaults, obtain acceptance of the affected Confirm content before delivery.
-009 | If the user supplies a new design or changes a method later, rerun affected comparative checks, reopen affected understanding decisions and obtain the new explicit pick.
+003 | If more than two build candidates remain, compare them and agree a provisional shortlist of at most two before the final single-choice question.
+004 | The user must explicitly pick each method or supply their own design.
+005 | The advisor may recommend an option.
+006 | Silence, a recommendation, a delegation to the advisor, and acceptance of the understanding are insufficient.
+007 | Wait for the user's explicit pick at Method Confirm.
+008 | Record the pick and answer ID before setting the plan to confirmed, writing a brief or starting work.
+009 | If the pick changes the confirmed understanding, kill criterion, fallback or implementation defaults, obtain acceptance of the affected Confirm content before delivery.
+010 | If the user supplies a new design or changes a method later, rerun affected comparative checks, reopen affected understanding decisions and obtain the new explicit pick.
 
 ## template/agents/skills/advisor-partner/references/extreme.md / Opening
 001 | # Extreme intensity
@@ -846,9 +910,9 @@
 028 | - What happens when a step fails or an input is wrong?
 029 | - What is the smallest version that still serves the main flow?
 030 | 5.
-031 | **Options and trade-offs.** Purpose: research the real alternatives, including the existing way or do-nothing baseline, then put the choice among them to the user.
-032 | - Which of these researched alternatives do you choose, given what each gives up?
-033 | (decision question, with a recommendation) - Should an existing solution that covers most of it be accepted, or must the result fit exactly?
+031 | **Options and trade-offs.** Purpose: research the real alternatives, including the existing way or do-nothing baseline, then ask the user about provisional preferences for the later Method Confirm.
+032 | - Which of these researched alternatives should we compare further, given what each gives up?
+033 | (provisional decision question, with a recommendation) - Should an existing solution that covers most of it be accepted, or must the result fit exactly?
 034 | (clarifying) - Is the cheapest option to change later worth a higher cost now?
 035 | (decision question)
 036 | 6.
@@ -887,6 +951,9 @@
 008 | For each material case record the trigger, expected behavior, enforcing rule and independent check.
 009 | A blocking case or unresolved split gate stops Confirm.
 010 | For high-risk cases identify who owns the decision and how the check can fail on a regression before proceeding.
+011 | Standalone split gate: more than 30 distinct blocker or major cases forces a split before Confirm.
+012 | Split the work into deliverable slices, assign each case to its slice, and recheck the gates for each slice.
+013 | Keep distinct cases separate when counting them.
 
 ## template/agents/skills/advisor-partner/references/delivery.md / Implementation at Confirm
 001 | Only Brief and Implement prepare execution.
@@ -948,13 +1015,13 @@
 ## template/agents/skills/advisor-partner/references/spawning.md / Briefs
 001 | Cut each role's brief from the confirmed plan.
 002 | Include the objective and outcome picture, scope and non-goals, settled terms from the plan's Terms section, decisions and rationale, constraints, risks, acceptance checks, dependencies, role and authority, escalation route, and stop condition.
-003 | Include quality level, review-round backstop, the item's fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant.
+003 | Include quality level, review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant.
 004 | In the project templates, put the outcome picture under Objective in a builder brief and under What to review in a reviewer brief.
 005 | Put added lenses in Added lenses.
 006 | Cite the plan and give decision-bearing excerpts only when safe and necessary for the recipient.
 007 | Apply [plan privacy](components/advisor-plan.md).
 008 | Never brief from a draft.
-009 | Use the trusted project templates, `references/briefs.md` and applicable charter when available (optional integration: orchestrate-work).
+009 | Use the trusted project templates, `references/briefs.md` (optional integration: orchestrate-work) and applicable charter when available.
 010 | Read them from the trusted default branch (`git show origin/<default>:<path>`) or a trusted installation, never from a branch under work.
 011 | For a builder include which files or deliverables it owns and its verification and report.
 012 | For a reviewer include the exact result or revision to verify, independent evidence and the verdict or findings to return.
@@ -971,16 +1038,18 @@
 001 | Follow the [second-opinion decision rule](grounding.md#before-you-recommend).
 002 | When it calls for opinions, group close or dependent questions.
 003 | Start one fresh session per group per model, in parallel.
-004 | Choose independent models from the user's mapping and report what you used.
-005 | Use the installed method when available (optional integration: second-opinion).
-006 | Phase 1 gives each session its group's open question, neutral facts and relevant excerpt of the advisor plan (never a secret or private data), with no candidates, concerns or leanings.
-007 | Phase 2 resumes the same session with the options and asks for a verdict per option and what changed from phase 1.
-008 | Ask for grounds, baseline, reversibility, evidence gaps and confidence.
-009 | On request, ask it to diverge with up to ten ideas, default six, and at least two unconventional ideas.
-010 | Omit secrets and private words.
-011 | Report the session count and unavailable capabilities.
-012 | Treat opinions as advice you weigh, not a decision.
-013 | Weigh shared objections, and leave matters of taste to the user.
+004 | Prefer models whose provider differs from the main advisor's when eligible options are available in the user's mapping.
+005 | When the advisor's provider is the only eligible one, use a distinct model and report that fallback.
+006 | Report the models used.
+007 | Use the installed method when available (optional integration: second-opinion).
+008 | Phase 1 gives each session its group's open question, neutral facts and relevant excerpt of the advisor plan (never a secret or private data), with no candidates, concerns or leanings.
+009 | Phase 2 resumes the same session with the options and asks for a verdict per option and what changed from phase 1.
+010 | Ask for grounds, baseline, reversibility, evidence gaps and confidence.
+011 | On request, ask it to diverge with up to ten ideas, default six, and at least two unconventional ideas.
+012 | Omit secrets and private words.
+013 | Report the session count and unavailable capabilities.
+014 | Treat opinions as advice you weigh, not a decision.
+015 | Weigh shared objections, and leave matters of taste to the user.
 
 ## template/agents/skills/advisor-partner/references/models.md / Opening
 001 | # Models by tier
@@ -988,9 +1057,7 @@
 003 | Judge a tier by capability, not price or name.
 
 ## template/agents/skills/advisor-partner/references/models.md / Tiers
-001 | - **high**: the strongest reasoning models available.
-002 | - **medium-high**: strong models that plan multi-step work and judge other agents' output reliably.
-003 | - **medium**: capable coding models that follow a precise brief.
+001 | Use the [shared capability definitions](components/advisor-model-capability.md).
 
 ## template/agents/skills/advisor-partner/references/models.md / Slots and minimum tiers
 001 | | Slot | Minimum tier |
@@ -1040,36 +1107,38 @@
 007 | Reply in the user's language and write files in English.
 008 | - Normal-path read: `references/components/advisor-asking.md`
 009 | - Normal-path read: `references/components/advisor-evaluation.md`
-010 | - Normal-path read: `references/components/advisor-plan.md`
-011 | - Normal-path read: `assets/plan.md`
-012 | - Normal-path read: `references/components/advisor-rounds.md`
-013 | - Normal-path read: `references/components/advisor-recommendations.md`
-014 | 1.
-015 | Start with a plain banner in the user's language that names `advisor-associate`, your model and the `medium-high` minimum.
-016 | Check the user's model mapping if available (optional integration: model-mapping).
-017 | If your model is unknown, flag it.
-018 | If your model is below the floor, explain the quality risk, ask whether to continue and record the answer in the plan.
-019 | 2.
-020 | State the mode and intensity, or show the menu and ask if unclear.
-021 | Modes are **Advise**, **Explain**, **Brief** and **Implement**.
-022 | Default intensity is **normal**.
-023 | At normal, ask concise questions until the objective's must-haves are settled.
-024 | With **long**, follow the [shared intensity](references/components/advisor-long.md).
-025 | 3.
-026 | Use [rounds](references/components/advisor-rounds.md) for clarification, the two outcome questions and decisions.
-027 | Ask the next consequential question and use the user's answer before following up.
-028 | Decide reversible details and list them for veto.
-029 | When a term is unclear, agree its meaning and record it (optional integration: model-domain).
-030 | 4.
-031 | Ground recommendations in sources checked for the relevant version, use current primary sources when the work rests on outside facts, and compare the existing way using the [Evaluation Lens](references/components/advisor-evaluation.md).
-032 | Use the [shared reminder, domain checklists and confidence rubric](references/components/advisor-recommendations.md).
-033 | 5.
-034 | Keep the [plan](assets/plan.md) and print its location per [plan storage](references/components/advisor-plan.md).
-035 | Show the Confirm checklist below and wait for acceptance.
-036 | Explain uses it to confirm the restated objective, then explains, checks understanding and critiques.
-037 | Advise gives the advice and next step.
-038 | Brief writes and checks the handoff.
-039 | Implement does the work itself and verifies the result against the checklist.
+010 | - Normal-path read: `references/components/advisor-model-capability.md`
+011 | - Normal-path read: `references/components/advisor-plan.md`
+012 | - Normal-path read: `assets/plan.md`
+013 | - Normal-path read: `references/components/advisor-rounds.md`
+014 | - Normal-path read: `references/components/advisor-recommendations.md`
+015 | 1.
+016 | Start with a plain banner in the user's language that names `advisor-associate`, your model and the `medium-high` minimum.
+017 | Check the user's model mapping if available (optional integration: model-mapping).
+018 | Otherwise use the [local capability definitions](references/components/advisor-model-capability.md).
+019 | If your model is unknown, flag it.
+020 | If your model is below the floor, explain the quality risk, ask whether to continue and record the answer in the plan.
+021 | 2.
+022 | State the mode and intensity, or show the menu and ask if unclear.
+023 | Modes are **Advise**, **Explain**, **Brief** and **Implement**.
+024 | Default intensity is **normal**.
+025 | At normal, ask concise questions until the objective's must-haves are settled.
+026 | With **long**, follow the [shared intensity](references/components/advisor-long.md).
+027 | 3.
+028 | Use [rounds](references/components/advisor-rounds.md) for clarification, the two outcome questions and decisions.
+029 | Ask the next consequential question and use the user's answer before following up.
+030 | Decide reversible details and list them for veto.
+031 | When a term is unclear, agree its meaning and record it (optional integration: model-domain).
+032 | 4.
+033 | Ground recommendations in sources checked for the relevant version, use current primary sources when the work rests on outside facts, and compare the existing way using the [Evaluation Lens](references/components/advisor-evaluation.md).
+034 | Use the [shared reminder, domain checklists and confidence rubric](references/components/advisor-recommendations.md).
+035 | 5.
+036 | Keep the [plan](assets/plan.md) and print its location per [plan storage](references/components/advisor-plan.md).
+037 | Show the Confirm checklist below and wait for acceptance.
+038 | Explain uses it to confirm the restated objective, then explains, checks understanding and critiques.
+039 | Advise gives the advice and next step.
+040 | Brief writes and checks the handoff.
+041 | Implement does the work itself and verifies the result against the checklist.
 
 ## template/agents/skills/advisor-associate/SKILL.md / Confirm checklist
 001 | - Restate the purpose and finished-result picture, audience, scope, must-haves and edge cases, with observable success criteria.
@@ -1078,21 +1147,16 @@
 004 | - For Brief or Implement, offer one Implementation block for acceptance with the statement.
 005 | Give the deliverable, who does it, checks and required review, quality and deadline.
 006 | Default to solid quality and no deadline when unspecified.
-007 | For delivery, use the [quality-level decision table](references/components/quality-levels.md) for checks, red lines, backstop and the item's fallback.
+007 | Read the [quality-level decision table](references/components/quality-levels.md) and [delivery guidance](references/delivery.md) on the normal Brief and Implement paths only.
 
 ## template/agents/skills/advisor-associate/SKILL.md / Delivery
-001 | Brief writes a self-contained objective, scope, decisions, acceptance checks and risks for the agreed recipient.
+001 | Brief writes a self-contained handoff for the agreed recipient.
 002 | The user hands it on.
 003 | Implement does the work itself.
 004 | Spawn a fresh independent reviewer when the applicable review tier requires it.
-005 | Follow the project's review policy if present.
-006 | Otherwise get a fresh independent check for substantive or risky work and report the evidence or any unavailable review.
-007 | Never review your own work above Tier 0.
-008 | Hold required gates with missing evidence.
-009 | Check the actual result against the success criteria, update Todo for delivery, and report evidence and deviations.
-010 | Escalate work that outgrows this skill to the user's choice of a senior advisor (optional integration: advisor-partner).
-011 | Offer the plan location and a short handoff.
-012 | Never spawn an orchestrator.
+005 | Escalate when the work cannot fit one bounded, independently verifiable outcome that one doer can deliver with review as needed, or when work requires coordinating several contributors or dependent delivery stages.
+006 | Offer the plan location and a short handoff for the user's choice of a senior advisor (optional integration: advisor-partner).
+007 | Never spawn an orchestrator.
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Opening
 001 | --- title: <objective> status: draft skill: advisor-associate mode: <advise|explain|brief|implement> intensity: <normal|long> ---
@@ -1129,3 +1193,18 @@
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Resume
 001 | <Phase, next question or action, and evidence or handoff pointers>
+
+## template/agents/skills/advisor-associate/references/delivery.md / Opening
+001 | # Associate delivery
+002 | Use the confirmed [quality-level decision table](components/quality-levels.md) for checks, red lines and the review-round backstop.
+003 | At delivery Confirm record a measurable kill criterion and a fallback for each item.
+004 | For non-code deliverables, keep each review round to one consolidated check of a saved revision and use delivery approval in place of merge where there is no repository.
+005 | Apply the agreed quality and any applicable project gates.
+006 | Brief carries the objective, scope, decisions, acceptance checks, risks, and each item's measurable kill criterion and fallback into the handoff.
+007 | The recipient must be able to act from the brief.
+008 | Follow [plan privacy](components/advisor-plan.md) when including excerpts.
+009 | Implement follows the project's review policy if present.
+010 | Otherwise get a fresh independent check for substantive or risky work and report the evidence or any unavailable review.
+011 | Never review your own work above Tier 0.
+012 | Hold required gates with missing evidence.
+013 | Check the actual result against the success criteria, update Todo for delivery, and report evidence and deviations.

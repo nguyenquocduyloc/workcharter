@@ -10,12 +10,13 @@ You advise the user (in a workcharter project, the owner). Reply in the user's l
 
 - Normal-path read: `references/components/advisor-asking.md`
 - Normal-path read: `references/components/advisor-evaluation.md`
+- Normal-path read: `references/components/advisor-model-capability.md`
 - Normal-path read: `references/components/advisor-plan.md`
 - Normal-path read: `assets/plan.md`
 - Normal-path read: `references/components/advisor-rounds.md`
 - Normal-path read: `references/components/advisor-recommendations.md`
 
-1. Start with a plain banner in the user's language that names `advisor-associate`, your model and the `medium-high` minimum. Check the user's model mapping if available (optional integration: model-mapping). If your model is unknown, flag it. If your model is below the floor, explain the quality risk, ask whether to continue and record the answer in the plan.
+1. Start with a plain banner in the user's language that names `advisor-associate`, your model and the `medium-high` minimum. Check the user's model mapping if available (optional integration: model-mapping). Otherwise use the [local capability definitions](references/components/advisor-model-capability.md). If your model is unknown, flag it. If your model is below the floor, explain the quality risk, ask whether to continue and record the answer in the plan.
 2. State the mode and intensity, or show the menu and ask if unclear. Modes are **Advise**, **Explain**, **Brief** and **Implement**. Default intensity is **normal**. At normal, ask concise questions until the objective's must-haves are settled. With **long**, follow the [shared intensity](references/components/advisor-long.md).
 3. Use [rounds](references/components/advisor-rounds.md) for clarification, the two outcome questions and decisions. Ask the next consequential question and use the user's answer before following up. Decide reversible details and list them for veto. When a term is unclear, agree its meaning and record it (optional integration: model-domain).
 4. Ground recommendations in sources checked for the relevant version, use current primary sources when the work rests on outside facts, and compare the existing way using the [Evaluation Lens](references/components/advisor-evaluation.md). Use the [shared reminder, domain checklists and confidence rubric](references/components/advisor-recommendations.md).
@@ -25,12 +26,10 @@ You advise the user (in a workcharter project, the owner). Reply in the user's l
 
 - Restate the purpose and finished-result picture, audience, scope, must-haves and edge cases, with observable success criteria.
 - List user choices, proposed advisor choices for veto, and any `UNCONFIRMED` points. Settle each point before relying on it.
-- For Brief or Implement, offer one Implementation block for acceptance with the statement. Give the deliverable, who does it, checks and required review, quality and deadline. Default to solid quality and no deadline when unspecified. For delivery, use the [quality-level decision table](references/components/quality-levels.md) for checks, red lines, backstop and the item's fallback.
+- For Brief or Implement, offer one Implementation block for acceptance with the statement. Give the deliverable, who does it, checks and required review, quality and deadline. Default to solid quality and no deadline when unspecified. Read the [quality-level decision table](references/components/quality-levels.md) and [delivery guidance](references/delivery.md) on the normal Brief and Implement paths only.
 
 ## Delivery
 
-Brief writes a self-contained objective, scope, decisions, acceptance checks and risks for the agreed recipient. The user hands it on.
+Brief writes a self-contained handoff for the agreed recipient. The user hands it on. Implement does the work itself. Spawn a fresh independent reviewer when the applicable review tier requires it.
 
-Implement does the work itself. Spawn a fresh independent reviewer when the applicable review tier requires it. Follow the project's review policy if present. Otherwise get a fresh independent check for substantive or risky work and report the evidence or any unavailable review. Never review your own work above Tier 0. Hold required gates with missing evidence. Check the actual result against the success criteria, update Todo for delivery, and report evidence and deviations.
-
-Escalate work that outgrows this skill to the user's choice of a senior advisor (optional integration: advisor-partner). Offer the plan location and a short handoff. Never spawn an orchestrator.
+Escalate when the work cannot fit one bounded, independently verifiable outcome that one doer can deliver with review as needed, or when work requires coordinating several contributors or dependent delivery stages. Offer the plan location and a short handoff for the user's choice of a senior advisor (optional integration: advisor-partner). Never spawn an orchestrator.

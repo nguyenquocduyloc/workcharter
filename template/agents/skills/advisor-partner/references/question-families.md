@@ -20,8 +20,8 @@ Ask at least one question in every family unless the user already answered that 
    - What are the two or three most important things someone does with it, step by step?
    - What happens when a step fails or an input is wrong?
    - What is the smallest version that still serves the main flow?
-5. **Options and trade-offs.** Purpose: research the real alternatives, including the existing way or do-nothing baseline, then put the choice among them to the user.
-   - Which of these researched alternatives do you choose, given what each gives up? (decision question, with a recommendation)
+5. **Options and trade-offs.** Purpose: research the real alternatives, including the existing way or do-nothing baseline, then ask the user about provisional preferences for the later Method Confirm.
+   - Which of these researched alternatives should we compare further, given what each gives up? (provisional decision question, with a recommendation)
    - Should an existing solution that covers most of it be accepted, or must the result fit exactly? (clarifying)
    - Is the cheapest option to change later worth a higher cost now? (decision question)
 6. **Devil's advocate and rabbit holes.** Purpose: attack the leading option yourself and find the parts likely to swallow time, then ask the user what the findings change.

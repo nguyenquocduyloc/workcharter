@@ -6,16 +6,18 @@ Keep only decision-bearing user words verbatim. Omit secrets and private persona
 
 Use the user's explicit plan path first if it is safe to write. Otherwise use `work/plans/` (optional integration: work-tracker) only when Git confirms the directory and destination are ignored. Check every enclosing Git repository so a nested checkout cannot hide an outer tracked file. Otherwise use ~/.agents/plans/<name>-<hash>/ outside Git, resolving it inside your home directory. If there is no safe writable location, keep the plan in the session. Always print the chosen path or “in-session only”, and reuse the same path on updates, checking it again each time.
 
-Run the procedure below from the project directory if you have Python and Git. Pass only a date-prefixed slug you chose and the optional explicit **path** as arguments. Supply the redacted Markdown through stdin, never as a shell interpolation, command argument or environment variable. For example, pass the Python block as the source argument to `python3 -c`, and send the plan separately as stdin. If your tools cannot do that, keep it in-session.
+Pass the Python block as the source to `python3 -c` from the project directory, then a date-prefixed slug and optional explicit path. Send the redacted Markdown separately through stdin. Keep it in-session if your tools cannot separate stdin from arguments. On update, reread and identify the same private plan first. Pass its exact previously printed path and the SHA-256 of its verified current bytes as the third argument. The digest guards updates to the verified plan. Existing files without a matching digest are collisions.
 
 ```python
 import hashlib
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import sys
 from tempfile import NamedTemporaryFile
+import unicodedata
 
 def git(directory, *args):
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
@@ -48,21 +50,68 @@ def enclosing_checkouts(path):
 def ignored(root, path):
     return git(root, "check-ignore", "-q", "--", str(path)).returncode == 0
 
-def write(path, payload):
+def untracked_and_ignored(root, path):
+    index = git(root, "--literal-pathspecs", "ls-files", "--error-unmatch", "--", str(path))
+    if index.returncode != 1 or not ignored(root, path):
+        return False
+    # An indexed spelling can differ from the directory entry, or be absent on disk.
+    entries = git(root, "ls-files", "--cached", "-z")
+    key = folded(path.relative_to(root).as_posix())
+    return entries.returncode == 0 and all(key != folded(name) for name in entries.stdout.split("\0"))
+
+def folded(name):
+    return unicodedata.normalize("NFD", name).casefold()
+
+def exact_path(candidate):
+    expanded = candidate.expanduser()
+    if ".." in expanded.parts:
+        raise OSError("parent traversal")
+    path = expanded.absolute()
+    for entry in (*reversed(path.parents), path):
+        if entry == entry.parent:
+            continue
+        try:
+            mode = entry.lstat().st_mode
+        except FileNotFoundError:
+            break
+        if stat.S_ISLNK(mode) or entry.name not in os.listdir(entry.parent):
+            raise OSError("filesystem alias")
+    return path.resolve()
+
+def verify_prior(path, digest):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        if digest is None:
+            return
+        raise
+    if digest is None or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise OSError("destination collision or alias")
+    if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        raise OSError("plan changed since it was read")
+
+def write(path, payload, digest):
+    verify_prior(path, digest)
     temporary = None
     try:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         with NamedTemporaryFile(dir=path.parent, delete=False) as file:
             temporary = Path(file.name)
             file.write(payload)
-        temporary.replace(path)
+        if digest is None:
+            path.hardlink_to(temporary)
+        else:
+            verify_prior(path, digest)
+            temporary.replace(path)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
 
 def main():
     slug = sys.argv[1] if len(sys.argv) > 1 else ""
-    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", slug):
+    digest = sys.argv[3] if len(sys.argv) > 3 else None
+    if (not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", slug) or len(sys.argv) > 4
+            or (digest is not None and not re.fullmatch(r"[a-f0-9]{64}", digest))):
         print("in-session only")
         return
     location = Path.cwd().resolve()
@@ -87,7 +136,7 @@ def main():
         pass
     for candidate, kind in candidates:
         try:
-            path = candidate.expanduser().resolve()
+            path = exact_path(candidate)
             repos = enclosing_checkouts(path.parent)
             if kind == "private" and (repos or not path.is_relative_to(home)):
                 continue
@@ -96,9 +145,9 @@ def main():
                 or not ignored(root, str(path.parent) + "/")
             ):
                 continue
-            if any(not ignored(repo, path) for repo in repos):
+            if any(not untracked_and_ignored(repo, path) for repo in repos):
                 continue
-            write(path, payload)
+            write(path, payload, digest if kind == "explicit" else None)
         except (OSError, RuntimeError, ValueError):
             continue
         print(path)

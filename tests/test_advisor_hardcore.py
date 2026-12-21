@@ -56,10 +56,8 @@ def test_deep_references_are_lazy_and_long_uses_the_shared_definition():
         assert (REFERENCES / filename).is_file()
 
 
-def test_cb11_design_replay_explains_methods_and_waits_for_the_user():
-    check_contract(GRILL)
-    check_contract(FAMILY_RULES)
-    check_contract(ROUNDS)
+@pytest.fixture
+def design_replay():
     # A domain-neutral instructional-design task. Each family is covered by a
     # question and the user's own answer. Research is evidence, not an answer.
     turns = [
@@ -77,34 +75,72 @@ def test_cb11_design_replay_explains_methods_and_waits_for_the_user():
         "a": "Worked examples: demonstrate a task, then ask the learner to repeat it.",
         "b": "Scenario practice: present a problem and compare the response to a rubric.",
     }
-    events = [
-        ("families", turns),
+    return [
+        ("families", [(family, question, ("user", answer)) for family, question, answer in turns]),
         ("explain", candidates),
         ("understanding_confirm", "Accepted"),
         ("method_question", list(candidates)),
         ("user_pick", "b"),
-        ("delivery", "prepare the selected scenario"),
+        ("delivery", "b"),
     ]
-    validate_design_replay(events)
+
+
+def test_cb11_design_replay_explains_methods_and_waits_for_the_user(design_replay):
+    for path in (GRILL, FAMILY_RULES, ROUNDS):
+        check_contract(path)
+    validate_design_replay(design_replay)
+
+
+@pytest.mark.parametrize("mutation", [
+    "missing-user-pick", "missing-family", "blank-family", "research-only",
+    "missing-explanations", "blank-explanations", "picked-method-not-offered", "delivered-other-method",
+])
+def test_cb11_rejects_invalid_design_replays(design_replay, mutation):
+    events = dict(design_replay)
+    # Exercise the actual replay validator independently of the prose oracle.
+    validate_design_replay(design_replay)
+    turns = events["families"]
+    invalid = {
+        "missing-user-pick": {"user_pick": None},
+        "missing-family": {"families": turns[:-1]},
+        "blank-family": {"families": [*turns[:-1], (FAMILIES[-1], "  ", ("user", " \n"))]},
+        "research-only": {"families": [*turns[:-1], (FAMILIES[-1], turns[-1][1], ("research", "Sample passed"))]},
+        "missing-explanations": {"explain": {}},
+        "blank-explanations": {"explain": {"a": "", "b": ""}},
+        "picked-method-not-offered": {"method_question": ["a"]},
+        "delivered-other-method": {"delivery": "a"},
+    }
     with pytest.raises(AssertionError):
-        validate_design_replay([event for event in events if event[0] != "user_pick"])
-    with pytest.raises(AssertionError):
-        validate_design_replay([("families", turns[:-1]), *events[1:]])
-    with pytest.raises(AssertionError):
-        validate_design_replay([("families", [*turns[:-1], (FAMILIES[-1], "", "")]), *events[1:]])
-    with pytest.raises(AssertionError):
-        validate_design_replay([event for event in events if event[0] != "explain"])
+        validate_design_replay(list((events | invalid[mutation]).items()))
 
 
 def validate_design_replay(events):
+    assert [stage for stage, _ in events] == [
+        "families", "explain", "understanding_confirm", "method_question", "user_pick", "delivery",
+    ]
     named = dict(events)
-    order = [event for event, _ in events]
-    assert tuple(family for family, _, _ in named["families"]) == FAMILIES
-    assert all(question and answer for _, question, answer in named["families"])
-    assert named.get("explain") and named.get("user_pick") in named["explain"]
-    assert order.index("explain") < order.index("method_question")
-    assert order.index("understanding_confirm") < order.index("method_question")
-    assert order.index("method_question") < order.index("user_pick") < order.index("delivery")
+    assert named["understanding_confirm"] == "Accepted"
+    turns = named["families"]
+    assert tuple(family for family, _, _ in turns) == FAMILIES
+    assert all(question.strip() and speaker == "user" and answer.strip()
+               for _, question, (speaker, answer) in turns)
+    offered = named["method_question"]
+    explained = named["explain"]
+    assert all(method in explained and explained[method].strip() for method in offered)
+    pick = named["user_pick"]
+    assert pick in offered
+    assert named["delivery"] == pick
+
+
+def test_uncertain_algorithm_choice_calls_for_a_prototype_in_policy_and_skill():
+    sentence = "If algorithm selection stays uncertain after comparing the candidates, offer a small prototype before committing."
+    for path in (GRILL, ROOT / "docs/decisions/0064-advisor-method.md"):
+        text = read(path)
+        assert sentence in text
+        if path == GRILL:
+            check_contract(path, text)
+            with pytest.raises(AssertionError):
+                check_contract(path, text.replace(sentence, "Commit to the nearest candidate."))
 
 
 def test_cb12_search_replay_compares_existing_grep_before_confirm(tmp_path):

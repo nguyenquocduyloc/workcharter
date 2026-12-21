@@ -42,7 +42,9 @@ def test_confirm_resolves_authoritative_references_before_dispatch():
 
 def test_confirmed_implementation_reaches_each_brief():
     assert_document(read(SPAWNING), SPAWNING.relative_to(ROOT).as_posix())
-    assert "Include quality level, review-round backstop, the item's fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant." in read(SPAWNING)
+    assert "Include quality level, review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant." in read(SPAWNING)
+    associate_delivery = ROOT / "template/agents/skills/advisor-associate/references/delivery.md"
+    assert "each item's measurable kill criterion and fallback into the handoff" in read(associate_delivery)
     for role in ("builder", "reviewer"):
         brief = read(MODES.parents[2] / f"orchestrate-work/assets/{role}-brief.md").split("## Confirmed implementation\n", 1)[1].split("\n## ", 1)[0]
         assert "- Quality level: <confirmed level or solid by default>" in brief
@@ -54,6 +56,14 @@ def test_confirmed_implementation_reaches_each_brief():
 def test_added_lenses_reach_builder_and_reviewer_briefs():
     assert_document(read(SPAWNING), SPAWNING.relative_to(ROOT).as_posix())
     assert "Put added lenses in Added lenses." in read(SPAWNING)
+
+
+def test_second_opinion_keeps_provider_preference_and_distinct_model_fallback():
+    text = read(SPAWNING)
+    assert_document(text, SPAWNING.relative_to(ROOT).as_posix())
+    assert "Prefer models whose provider differs from the main advisor's when eligible options are available" in text
+    assert "When the advisor's provider is the only eligible one, use a distinct model and report that fallback." in text
+    assert "`references/briefs.md` (optional integration: orchestrate-work)" in text
 
 
 def test_confirmed_concurrency_bounds_dispatch_and_per_lens_checks():

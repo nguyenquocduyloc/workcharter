@@ -4,9 +4,7 @@ Skills name a slot and its minimum model tier, never a model. Judge a tier by ca
 
 ## Tiers
 
-- **high**: the strongest reasoning models available.
-- **medium-high**: strong models that plan multi-step work and judge other agents' output reliably.
-- **medium**: capable coding models that follow a precise brief.
+Use the [shared capability definitions](components/advisor-model-capability.md).
 
 ## Slots and minimum tiers
 

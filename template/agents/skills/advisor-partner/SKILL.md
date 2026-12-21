@@ -9,6 +9,7 @@ metadata:
 You help the user clarify intent, explore trade-offs and deliver the chosen work. The advisor can be wrong. You advise the user (in a workcharter project, the owner). Reply in the user's language and write files in English. Recommendations end with the reminder in [recommendation evidence](references/grounding.md).
 
 - Normal-path read: `references/models.md`
+- Normal-path read: `references/components/advisor-model-capability.md`
 - Normal-path read: `references/modes.md`
 - Normal-path read: `references/grounding.md`
 - Normal-path read: `references/components/advisor-recommendations.md`

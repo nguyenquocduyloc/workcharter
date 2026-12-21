@@ -1,4 +1,5 @@
 """Standalone advisor contracts and the executable CB-09 storage procedure."""
+import hashlib
 import json
 import os
 import re
@@ -110,9 +111,9 @@ def plan_program(source=None):
     return source.split("\n```python\n", 1)[1].split("\n```", 1)[0]
 
 
-def save_plan(repo, home, *args, program=None):
+def save_plan(repo, home, *args, program=None, payload=PAYLOAD):
     return run(sys.executable, "-B", "-c", program or plan_program(), SLUG, *map(str, args),
-               cwd=repo, env={**os.environ, "HOME": str(home)}, input=PAYLOAD).decode().rstrip("\n")
+               cwd=repo, env={**os.environ, "HOME": str(home)}, input=payload).decode().rstrip("\n")
 
 
 def assert_private_fallback(repo, home, program=None):
@@ -155,6 +156,90 @@ def assert_tracked_path_is_safe(plan_repo, tmp_path, program=None):
 
 def test_cb09_tracked_explicit_destination_is_never_overwritten(plan_repo, tmp_path):
     assert_tracked_path_is_safe(plan_repo, tmp_path)
+
+
+def test_cb09_case_alias_cannot_replace_tracked_plan(plan_repo, tmp_path):
+    (plan_repo / ".gitignore").write_text("/work/plans/\n", encoding="utf-8")
+    tracked = plan_repo / "work/plans" / f"{SLUG.upper()}.md"
+    tracked.parent.mkdir(parents=True)
+    tracked.write_bytes(b"tracked sample")
+    alias = tracked.with_name(f"{SLUG}.md")
+    if not alias.exists():
+        pytest.skip("requires a case-insensitive filesystem for the case-alias regression")
+    assert alias.samefile(tracked)
+    run("git", "config", "core.ignorecase", "true", cwd=plan_repo)
+    run("git", "add", "-f", ".gitignore", str(tracked), cwd=plan_repo)
+    run("git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+        "commit", "-qm", "Track the sample", cwd=plan_repo)
+
+    home = tmp_path / "home"
+    saved = Path(save_plan(plan_repo, home, alias))
+    assert tracked.read_bytes() == b"tracked sample"
+    assert saved.is_relative_to(home)
+    assert saved.read_bytes() == PAYLOAD
+    assert not run("git", "status", "--porcelain", cwd=plan_repo)
+
+    # Exact index checks cannot protect an ignored prior plan from a case alias.
+    prior = plan_repo / "work/plans/Prior.md"
+    prior.write_bytes(PAYLOAD)
+    prior_alias = prior.with_name("prior.md")
+    digest = hashlib.sha256(PAYLOAD).hexdigest()
+    assert prior_alias.samefile(prior)
+    assert save_plan(plan_repo, home, prior_alias, digest, payload=b"new answer") != str(prior_alias)
+    assert prior.read_bytes() == PAYLOAD
+
+
+def test_cb09_index_spelling_is_checked_even_if_only_alias_exists(plan_repo, tmp_path):
+    (plan_repo / ".gitignore").write_text("/work/plans/\n", encoding="utf-8")
+    tracked = plan_repo / "work/plans/Tracked.md"
+    tracked.parent.mkdir(parents=True)
+    tracked.write_bytes(b"indexed sample")
+    run("git", "add", "-f", str(tracked), cwd=plan_repo)
+    tracked.unlink()
+    alias = tracked.with_name("tracked.md")
+
+    home = tmp_path / "home"
+    saved = Path(save_plan(plan_repo, home, alias))
+    assert saved != alias and not alias.exists()
+
+
+@pytest.mark.parametrize("kind", ["tracker", "private"])
+def test_cb09_updates_only_the_verified_plan(plan_repo, tmp_path, kind):
+    if kind == "tracker":
+        (plan_repo / ".gitignore").write_text("/work/plans/\n", encoding="utf-8")
+        run("git", "add", ".gitignore", cwd=plan_repo)
+    home = tmp_path / "home"
+    path = Path(save_plan(plan_repo, home))
+    assert path.is_relative_to(plan_repo if kind == "tracker" else home)
+    digest = hashlib.sha256(PAYLOAD).hexdigest()
+    updated = b"New synthetic answer.\n"
+    assert save_plan(plan_repo, home, path, digest, payload=updated) == str(path)
+    assert path.read_bytes() == updated
+    # A stale digest or a creation without a receipt must preserve this plan.
+    for args in ((path, digest), (path,)):
+        assert save_plan(plan_repo, home, *args) != str(path)
+        assert path.read_bytes() == updated
+
+
+@pytest.mark.parametrize("kind", ["symlink", "hard-link", "parent-traversal"])
+def test_cb09_refuses_alias_even_with_verified_bytes(plan_repo, tmp_path, kind):
+    target = tmp_path / "prior.md"
+    target.write_bytes(PAYLOAD)
+    alias = tmp_path / "alias.md"
+    if kind == "symlink":
+        alias.symlink_to(target)
+    elif kind == "hard-link":
+        alias.hardlink_to(target)
+    else:
+        alias = tmp_path / "missing" / ".." / target.name
+
+    home = tmp_path / "home"
+    digest = hashlib.sha256(PAYLOAD).hexdigest()
+    saved = Path(save_plan(plan_repo, home, alias, digest, payload=b"new bytes"))
+    assert saved.is_relative_to(home)
+    assert target.read_bytes() == PAYLOAD
+    if kind != "parent-traversal":
+        assert alias.read_bytes() == PAYLOAD
 
 
 def test_cb09_nested_checkout_cannot_hide_outer_tracked_content(plan_repo, tmp_path):
@@ -212,13 +297,14 @@ def test_cb09_uses_session_when_private_root_is_unwritable(plan_repo, tmp_path):
 
 def test_cb09_private_path_check_rejects_an_unsafe_mutation(plan_repo, tmp_path):
     program = plan_program()
-    old = "if any(not ignored(repo, path) for repo in repos):"
-    new = "if False:"
-    mutation = program.replace(old, new, 1)
+    target = plan_repo / "unignored.md"
+    home = tmp_path / "home"
+    old = 'if index.returncode != 1 or not ignored(root, path):'
+    mutation = program.replace(old, 'if index.returncode != 1:', 1)
     assert mutation != program
-    assert_tracked_path_is_safe(plan_repo, tmp_path)
-    with pytest.raises(AssertionError):
-        assert_tracked_path_is_safe(plan_repo, tmp_path, program=mutation)
+    assert Path(save_plan(plan_repo, home, target)).is_relative_to(home)
+    assert not target.exists()
+    assert save_plan(plan_repo, home, target, program=mutation) == str(target)
 
 
 def test_intensity_lineups_and_confirm_checklist():
@@ -243,12 +329,40 @@ def test_intensity_lineups_and_confirm_checklist():
     assert "**long**" in associate_skill
     assert "case-breakdown" not in associate_skill
 
+
+@pytest.mark.parametrize(("cases", "must_split", "mutated_limit"), [(30, False, 29), (31, True, 31)])
+def test_partner_standalone_split_boundary(cases, must_split, mutated_limit):
+    delivery = advisor(PARTNER) / "references/delivery.md"
+    text = read(delivery)
+    assert_document(text, delivery.relative_to(ROOT).as_posix())
+    rule = "Standalone split gate: more than 30 distinct blocker or major cases forces a split before Confirm."
+
+    def requires_split(source):
+        limit = re.search(r"Standalone split gate: more than (\d+) distinct blocker or major cases forces a split before Confirm\.", source)
+        assert limit
+        return cases > int(limit.group(1))
+
+    assert rule in text
+    assert requires_split(text) is must_split
+    assert requires_split(text.replace(rule, rule.replace("30", str(mutated_limit)))) is not must_split
+
+
+def test_associate_standalone_routing_model_floor_and_delivery_reads():
+    skill = read(advisor(ASSOCIATE) / "SKILL.md")
+    capability = advisor(ASSOCIATE) / "references/components/advisor-model-capability.md"
+    assert "**medium-high**: strong models that plan multi-step work and judge other agents' output reliably." in read(capability)
+    assert "Otherwise use the [local capability definitions](references/components/advisor-model-capability.md)." in skill
+    assert "Escalate when the work cannot fit one bounded, independently verifiable outcome" in skill
+    assert "requires coordinating several contributors or dependent delivery stages" in skill
+    assert "[quality-level decision table](references/components/quality-levels.md) and [delivery guidance](references/delivery.md) on the normal Brief and Implement paths only." in skill
+
+
 # Canonical, closed clause fixtures cover the complete changed skill rules,
 # including every new guard and any conflicting clause appended later.
 ADVISOR_CONTRACTS = (
     *(COMPONENTS / f"advisor-{name}.md" for name in (
         "asking", "rounds", "long", "recommendations", "plan", "evaluation",
-        "domain-design", "domain-marketing", "domain-product",
+        "domain-design", "domain-marketing", "domain-product", "model-capability",
     )),
     *(advisor(PARTNER) / path for path in (
         "SKILL.md", "assets/plan.md", "references/questions.md", "references/modes.md",
@@ -258,6 +372,7 @@ ADVISOR_CONTRACTS = (
     )),
     advisor(ASSOCIATE) / "SKILL.md",
     advisor(ASSOCIATE) / "assets/plan.md",
+    advisor(ASSOCIATE) / "references/delivery.md",
 )
 
 
