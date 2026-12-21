@@ -95,6 +95,20 @@ def run(repo: Path, tool: str, *args: str) -> subprocess.CompletedProcess:
     )
 
 
+def remove_skill_fixture(repo: Path, skill: str) -> None:
+    """Remove a skill while keeping its component manifest valid."""
+    manifest = repo / "agents" / "components" / "manifest.json"
+    components = json.loads(manifest.read_text(encoding="utf-8"))
+    for name, consumers in list(components.items()):
+        remaining = [consumer for consumer in consumers if consumer != skill]
+        if remaining:
+            components[name] = remaining
+        else:
+            del components[name]
+    manifest.write_text(json.dumps(components) + "\n", encoding="utf-8")
+    shutil.rmtree(repo / "agents" / "skills" / skill)
+
+
 class RepoTestCase(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -2295,7 +2309,7 @@ class AdapterTests(RepoTestCase):
         self.assertTrue((self.repo / ".claude" / "skills" / "review-work" / "SKILL.md").is_file())
         self.set_skills("reviewer", ["review-security"])
         self.ok("sync_indexes")
-        shutil.rmtree(self.repo / "agents" / "skills" / "review-work")
+        remove_skill_fixture(self.repo, "review-work")
         self.ok("sync_agents")
         self.assertFalse((self.repo / ".claude" / "skills" / "review-work").exists())
         self.ok("sync_indexes")

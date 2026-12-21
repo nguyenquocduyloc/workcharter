@@ -402,7 +402,7 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
         "2. **Item.** Under both policies, with an item: status `done`, `review_tier` recorded and not below the "
         "floor (a lower one means nobody reviewed it at the tier its diff needs: stop, step 7), `built_by` and "
         "`reviewed_by` differ (and when both `built_session` and `reviewed_session` are set, they differ) unless the "
-        "tier is 0, and a full item's `review.md` exists at Tier 1 and 2. At "
+        "tier is 0, and a full item's `review.md` (required at Tier 1 and 2) exists. At "
         "Tier 2 the review uses a fresh session (a new session with no memory of the build) in the reviewer role, "
         "applies the security lens (`security-review.md` for a full item), and carries mechanical evidence. With no item (a pull "
         "request nobody tracked), say so in the pull request description and skip the record checks: the acceptance "

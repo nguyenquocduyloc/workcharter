@@ -1452,7 +1452,16 @@ def test_root_decision_records_have_unique_numbers_and_resolving_links():
                     continue
                 rel = target.split("#", 1)[0]
                 if rel:
-                    assert (folder / rel).resolve().is_file(), f"{doc.name}: broken relative link {target}"
+                    destination = (folder / rel).resolve()
+                    # These immutable records still cite the original path of ADR 0048.
+                    # Check the archived target and the successor in the index.
+                    if folder == root and rel == "0048-fix-loops.md" and doc.name in {
+                        "0051-roles.md", "0054-merge-gate-and-governance.md", "0055-asking-and-authority.md",
+                    } and not destination.exists():
+                        destination = root / "superseded" / rel
+                        index = (root / "README.md").read_text(encoding="utf-8")
+                        assert "[0048](superseded/0048-fix-loops.md) | Fix loops | [0058](0058-quality-levels-and-fix-loops.md)" in index
+                    assert destination.is_file(), f"{doc.name}: broken relative link {target}"
 
 
 def test_governance_adr_is_restated_and_indexed():

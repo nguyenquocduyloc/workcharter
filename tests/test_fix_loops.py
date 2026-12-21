@@ -123,7 +123,6 @@ def test_adr_0055_restates_0049_whole_and_points_reserve_to_0048():
         body = "## Context" + body.split("## Context", 1)[1]
         if is_49:
             body = body.replace("(../../../template/", "(../../template/")
-            body = body.replace("(../0048-fix-loops.md)", "(0048-fix-loops.md)")
             assert old_question_sentence in body
             assert old_harm_sentence in body
             return (body.replace(old_question_sentence, "<QUESTION_SENTENCE>")

@@ -54,24 +54,17 @@ def md_links(text):
 
 # --- the fix loop -------------------------------------------------------------------------------
 
-def test_each_blocking_finding_carries_an_exact_fix_checked_in_a_scratch_copy():
+def test_risky_uncertain_or_disputed_fixes_use_an_isolated_scratch_copy():
     loop = section(read(BRIEFS), "Fix loop")
-    has(loop, r"exact fix")
-    has(loop, r"scratch copy outside the pull request worktree")
-    has(loop, r"against the same rules")
-    has(loop, r"adds no new finding")
-    has(loop, r"remove the copy afterwards")
-    has(loop, r"reviewer never edits tracked files")
+    has(loop, r"Scratch-test the proposal only if uncertain, risky or disputed")
+    has(loop, r"outside the worktree, and remove it afterwards")
+    has(loop, r"reviewer never edits the worktree except its review notes and record landing")
 
 
-def test_fixtures_graders_and_golden_tasks_have_a_round_cap_and_a_follow_up():
+def test_parser_grader_and_validator_contract_checked_before_first_fix():
     loop = section(read(BRIEFS), "Fix loop")
-    has(loop, r"cap the rounds spent on fixtures, graders and golden tasks")
-    has(loop, r"at two rounds on one fixture, grader or golden task")
-    has(loop, r"when one stalls")
-    has(loop, r"triage it by state as step 8 says")
-    assert "split that part into a follow-up" not in flat(loop)
-    has(loop, r"whole loop limit")
+    has(loop, r"Before the first fix of any parser, grader or validator finding, check its threat model and contract")
+    has(loop, r"when the table calls for a method change or fallback")
 
 
 def test_the_briefs_stay_tool_neutral_and_link_only_inside_the_skill_folder():
