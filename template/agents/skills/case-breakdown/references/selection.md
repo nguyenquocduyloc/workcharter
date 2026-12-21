@@ -54,6 +54,10 @@ Each indented route triggers the lens it is listed under and supplements the rou
 - `engineering` ([lens-engineering](lens-engineering.md)): triggers when the change adds or restructures code, templates, configuration, scripts or developer workflows, affecting modularity, duplication, ease of future change, or developer experience (running, debugging, setup).
 - `operations` ([lens-operations](lens-operations.md)): triggers when the change depends on external services, tools, people or quotas, involves timing, ordering, concurrency or staleness, affects performance, cost, latency or resource use, changes compatibility with existing consumers, includes irreversible steps, or needs detection, audit trails or recovery.
 
+## Review methods
+
+Use the [quality-level decision table](components/quality-levels.md) to select [tester](method-tester.md) and [cold-reader](method-cold-reader.md). Also run the cold reader when the project's review policy or same-model Tier 2 rule requires it. Before the first review, the reviewer coordinates the methods. At Tier 0 the builder or orchestrator coordinates them before finishing.
+
 ## Disposition record and interaction check
 
 Record one line per lens above the case table using one of five dispositions:

@@ -59,8 +59,8 @@ Not required at `normal`; at `long`, offer `case-breakdown` when the change has 
 ## Implementation
 - <choice>
 - Agent or model per role: <slot>: <agent or model (tier); or UNCONFIRMED>
-- PR round budget: <confirmed value or fix-loop default>
-- Per-thread cap: <fixed value from the fix-loop rule>
+- Review-round backstop: <from the quality-level decision table>
+- Fallback by pull request: <confirmed action or none>
 - Quality: <prototype | usable | solid (or "default, not chosen") | polished>; deadline: <YYYY-MM-DD or "no deadline">
 - Parallelism level: <confirmed level and whether per-lens reviews run in parallel>
 - Lenses: <confirmed lens slugs>
@@ -97,7 +97,7 @@ Each risk the user accepted, or verdict they overrode, in their words.
 | <R1> | <the named risk or the disagreement> | <the user's words, or `[omitted: <kind>]`> |
 
 ## Accepted defects
-Red lines and the review and CI gates are never waived at any quality level.
+Use the [quality-level decision table](../references/components/quality-levels.md) to decide which findings to record.
 | What | Severity | Why accepted | Workaround | Paydown |
 |---|---|---|---|---|
 | <what the defect is> | <severity> | <why it is accepted> | <workaround or none> | <when or how it will be fixed> |

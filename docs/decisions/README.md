@@ -14,13 +14,13 @@ A generated project has its own [decision directory](../../template/docs/decisio
 | Harness | [0034](0034-skill-distribution.md) | Skills run alone or declare the work-tracker dependency, third-party imports keep provenance, and a generated mirror publishes the skills. |
 | Skill components | [0057](0057-shared-skill-components.md) | Ship checked copies of shared rule text with consuming skills and report portable paths and estimated context load. |
 | Harness | [0051](0051-roles.md) | Four roles chosen by an admission test, orchestrator dispatch and orchestrate modes, builder branch docs and multiple related pull requests, independence by role and fresh session (different vendor optional), and a role landing its own record on its item branch. |
-| Fix loops | [0048](0048-fix-loops.md) | Finding-thread tags and cumulative counting, tightest-cap-first precedence (PR budget default 4 settable at Confirm, per-thread cap 3, grader sub-cap 2, minors 1), early stop after two fix-introduced blocking rounds, pre-fix threat model for grader findings, one blind adjudication pass for open majors when the Confirm PR round budget is spent, split-or-stop triage at caps, and reserve reconciliation. |
+| Quality levels and fix loops | [0058](0058-quality-levels-and-fix-loops.md) | Shared decision table for verdicts, red lines, review-round backstops, fallback and tester evidence. |
 | Review method | [0053](0053-review-method.md) | Canonical lens catalog and trigger-gated method modules in `case-breakdown` (with owner-only lens removal by recorded risk acceptance), three ordered review passes in one session, evidence bar with `refute-or-promote`, explicit security pass, cold reader, and bounded builder self-review. |
-| Working with the owner | [0056](0056-advisor-method.md) | Frontier rounds across four intensities, the advisor plan, case-breakdown before Confirm and reviewer checks, implementation choices at Confirm, grounded and version-matched advice with delegated research, the Evaluation Lens, the model banner and recommendation reminder, and a blind second opinion fanned out by question group on high-tier models. |
+| Working with the owner | [0059](0059-advisor-method.md) | Frontier rounds across four intensities, the advisor plan, case-breakdown before Confirm and reviewer checks, implementation choices at Confirm, grounded and version-matched advice with delegated research, the Evaluation Lens, the model banner and recommendation reminder, and a blind second opinion fanned out by question group on high-tier models. |
 | Governance and releases | [0054](0054-merge-gate-and-governance.md) | This repository's merge gate (`ci-gate` and `agent-review`, content-risk tiers and reviewer strength, the head-pinned guard), protected main, the owner's single account, and paraphrased owner approvals in pull requests. |
 | Governance and releases | [0039](0039-generated-merge-policy.md) | A generated project's merge policy question (owner by default), its Python merge guard and the routing under `agent`. |
 | Governance and releases | [0040](0040-releases-and-versions.md) | Python 3.13 and Copier 9.6 floors, breaking releases with manual steps instead of a promised migration, and the v0.x release line. |
-| Working with the owner | [0055](0055-asking-and-authority.md) | Who asks the human and how a spawned agent's question travels up, two kinds of question and their format (with the advisor's confidence inside the recommendation marker and a fifth marker for its two open outcome questions, reserved ids O1 and O2), worth and pushback including deceiving people as harm beyond the project, grants including the two user-only grant skills and unattended runs, the fix-round reserve reconciled with ADR 0048, and the progress-report decision. |
+| Working with the owner | [0055](0055-asking-and-authority.md) | Who asks the human and how a spawned agent's question travels up, two kinds of question and their format (with the advisor's confidence inside the recommendation marker and a fifth marker for its two open outcome questions, reserved ids O1 and O2), worth and pushback including deceiving people as harm beyond the project, grants including the two user-only grant skills and unattended runs, and the progress-report decision. |
 
 ## Superseded
 
@@ -56,22 +56,24 @@ The old records keep their original text; only their front matter marks them sup
 | [0025](superseded/0025-move-the-repository-to-the-owners-personal-account.md) | Move the repository to the owner's personal account | [0054](0054-merge-gate-and-governance.md) |
 | [0026](superseded/0026-default-to-owner-merges-and-the-standard-profile-and-drop-unmaintained-adapters.md) | Default to owner merges and the standard profile, and drop unmaintained adapters | [0032](0032-repository-shape-and-modularity.md), [0033](0033-agent-harness.md), [0039](0039-generated-merge-policy.md) |
 | [0027](superseded/0027-publish-the-skills-through-a-generated-mirror-repository.md) | Publish the skills through a generated mirror repository | [0034](0034-skill-distribution.md) |
-| [0028](superseded/0028-ask-clarifying-and-decision-questions-and-keep-an-advisor-plan.md) | Ask clarifying and decision questions and keep an advisor plan | [0056](0056-advisor-method.md), [0055](0055-asking-and-authority.md) |
-| [0029](superseded/0029-ground-and-judge-the-advisors-recommendations.md) | Ground and judge the advisor's recommendations | [0056](0056-advisor-method.md), [0055](0055-asking-and-authority.md) |
-| [0030](superseded/0030-add-second-opinion-skill-and-drop-delegated-mode.md) | Add a second-opinion skill and drop delegated mode | [0056](0056-advisor-method.md) |
+| [0028](superseded/0028-ask-clarifying-and-decision-questions-and-keep-an-advisor-plan.md) | Ask clarifying and decision questions and keep an advisor plan | [0059](0059-advisor-method.md), [0055](0055-asking-and-authority.md) |
+| [0029](superseded/0029-ground-and-judge-the-advisors-recommendations.md) | Ground and judge the advisor's recommendations | [0059](0059-advisor-method.md), [0055](0055-asking-and-authority.md) |
+| [0030](superseded/0030-add-second-opinion-skill-and-drop-delegated-mode.md) | Add a second-opinion skill and drop delegated mode | [0059](0059-advisor-method.md) |
 | [0035](superseded/0035-roles.md) | Roles | [0051](0051-roles.md) |
 | [0036](superseded/0036-asking-and-authority.md) | Asking the owner and authority | [0055](0055-asking-and-authority.md) |
-| [0037](superseded/0037-advisor-method.md) | Advisor method | [0056](0056-advisor-method.md) |
+| [0037](superseded/0037-advisor-method.md) | Advisor method | [0059](0059-advisor-method.md) |
 | [0038](superseded/0038-merge-gate-and-governance.md) | This repository's merge gate and governance | [0054](0054-merge-gate-and-governance.md) |
 | [0041](superseded/0041-asking-and-authority.md) | Asking the human and authority | [0055](0055-asking-and-authority.md) |
 | [0042](superseded/0042-asking-and-authority.md) | Asking the human and authority | [0055](0055-asking-and-authority.md) |
 | [0043](superseded/0043-merge-gate-and-governance.md) | This repository's merge gate and governance | [0054](0054-merge-gate-and-governance.md) |
 | [0044](superseded/0044-asking-and-authority.md) | Asking the human and authority | [0055](0055-asking-and-authority.md) |
-| [0045](superseded/0045-advisor-method.md) | Advisor method | [0056](0056-advisor-method.md) |
-| [0046](superseded/0046-advisor-method.md) | Advisor method | [0056](0056-advisor-method.md) |
+| [0045](superseded/0045-advisor-method.md) | Advisor method | [0059](0059-advisor-method.md) |
+| [0046](superseded/0046-advisor-method.md) | Advisor method | [0059](0059-advisor-method.md) |
 | [0047](superseded/0047-review-method.md) | Review method | [0053](0053-review-method.md) |
 | [0049](superseded/0049-asking-and-authority.md) | Asking the human and authority | [0055](0055-asking-and-authority.md) |
 | [0050](superseded/0050-merge-gate-and-governance.md) | This repository's merge gate and governance | [0054](0054-merge-gate-and-governance.md) |
-| [0052](superseded/0052-advisor-method.md) | Advisor method | [0056](0056-advisor-method.md) |
+| [0048](superseded/0048-fix-loops.md) | Fix loops | [0058](0058-quality-levels-and-fix-loops.md) |
+| [0052](superseded/0052-advisor-method.md) | Advisor method | [0059](0059-advisor-method.md) |
+| [0056](superseded/0056-advisor-method.md) | Advisor method | [0059](0059-advisor-method.md) |
 
 Merges since pull request #97 carry `Merged-under: merge_policy=agent`; earlier merges carry `Delegated-under: ADR-0011`, `ADR-0015` or `ADR-0017`, read against the record named.
