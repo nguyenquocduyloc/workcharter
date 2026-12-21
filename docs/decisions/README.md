@@ -77,7 +77,7 @@ The old records keep their original text; only their front matter marks them sup
 | [0052](superseded/0052-advisor-method.md) | Advisor method | [0059](0059-advisor-method.md) |
 | [0053](superseded/0053-review-method.md) | Review method | [0061](0061-review-method.md) |
 | [0055](superseded/0055-asking-and-authority.md) | Asking the human and authority | [0063](0063-asking-and-authority.md) |
-| [0062](superseded/0062-asking-and-authority.md) | Asking the human and authority | [0063](0063-asking-and-authority.md) |
 | [0056](superseded/0056-advisor-method.md) | Advisor method | [0059](0059-advisor-method.md) |
+| [0062](superseded/0062-asking-and-authority.md) | Asking the human and authority | [0063](0063-asking-and-authority.md) |
 
 Merges since pull request #97 carry `Merged-under: merge_policy=agent`; earlier merges carry `Delegated-under: ADR-0011`, `ADR-0015` or `ADR-0017`, read against the record named.

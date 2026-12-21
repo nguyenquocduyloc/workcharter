@@ -222,6 +222,7 @@ def test_vetting_comes_first_and_the_user_decides_installing():
 
 def test_a_vet_that_lets_the_advisor_install_a_skill_fails_the_check():
     design = read("design")
+    assert vet_first_user_decides(design)
     assert not vet_first_user_decides(design.replace("before you recommend it", "before you recommend, install or use it"))
     assert not vet_first_user_decides(design.replace("The user decides after vetting", "install it once vetted"))
     assert not vet_first_user_decides(design.replace("[costly-to-reverse choice]", "[routine choice]"))

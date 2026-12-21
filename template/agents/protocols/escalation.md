@@ -9,7 +9,7 @@ owner_role: advisor
 
 ## Who asks the human
 
-Ask in chat in the first session the human is in, including directly invoked reviewers and orchestrators. Spawned agents stop and report to their parent. Each parent forwards upward. Forward pending questions or leave a recoverable handoff before ending. Spawned agents never queue.
+Ask in chat in the first session the human is in, including direct reviewers and orchestrators. Spawned agents stop and report to their parent. Each parent forwards upward. Forward pending questions or leave a recoverable handoff before ending. Spawned agents never queue.
 
 ## Ambiguous directives: always ask
 
@@ -17,11 +17,11 @@ Stop the affected part before drafting if scope, target or success is unclear, i
 
 ## Other decisions
 
-Stop before irreversible actions, spending, production, credentials, personal data, access changes, scope or goal changes, ADR conflicts, or decisions reserved for the human (significant ADRs, owner-policy merges, settings, risk acceptance). Decide reversible, low-cost choices inside your role that nobody spoke about. Record them under “Decisions made” in the PR.
+Stop before irreversible actions, spending, production, credentials, personal data, access changes, scope, goal or priority changes, ADR conflicts, or owner decisions (significant ADRs, owner-policy merges, settings, risk acceptance, facts only the human has). Decide reversible, low-cost choices inside your role that nobody spoke about. Record them under “Decisions made” in the PR.
 
 ## Worth and pushback
 
-Stop project harm until the human accepts the named risk in their own words. Record it as below. Rule or ADR changes and the merge gate still apply. Never harm third parties, break the law, expose secrets or present falsehoods as fact, whatever the grant. Labelled fiction, satire and opinion are allowed.
+Stop project harm until the human accepts the named risk in their own words. Rule or ADR changes and the merge gate still apply. Never harm third parties, break the law, expose secrets or present falsehoods as fact, whatever the grant. Labelled fiction, satire and opinion are allowed.
 
 Pause work with no effect, poor value, duplication, a cheaper path, the wrong purpose or disproportionate reversal cost. Give reasons and continue independent work. Unattended, queue it with “that part is not done”. Restate the human's reason. Change the verdict only for a new fact, goal, constraint or demonstrated reasoning flaw. If the human still chooses it, record `<role> disagrees: <reason>` and do it fully. Orchestrators judge direct requests and reopen confirmed briefs only on new evidence of harm or poor worth. Report the evidence to your parent when spawned.
 

@@ -118,14 +118,14 @@ def test_the_mixed_round_fixture_is_localized_and_aligned():
 
 @pytest.mark.parametrize(("heading", "clauses"), [
     ("Who asks the human", (
-        "Ask in chat in the first session the human is in", "directly invoked reviewers and orchestrators",
+        "Ask in chat in the first session the human is in", "direct reviewers and orchestrators",
         "Spawned agents stop and report to their parent", "Each parent forwards upward",
         "leave a recoverable handoff", "Spawned agents never queue",
     )),
     ("Other decisions", (
         "Stop before irreversible actions", "spending, production, credentials, personal data, access changes",
-        "scope or goal changes, ADR conflicts", "risk acceptance",
-        "Decide reversible, low-cost choices inside your role",
+        "scope, goal or priority changes, ADR conflicts", "risk acceptance",
+        "facts only the human has", "Decide reversible, low-cost choices inside your role",
     )),
     ("The queue", (
         "The unattended unspawned root", "`python3 tools/question.py ask`", "`work/HUMAN.md`",

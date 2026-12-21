@@ -406,6 +406,8 @@ def test_the_validators_reject_mutations():
         read("assets/plan.md"),
     )
 
+    check_ceiling_and_filter(modes)
+
     dropped = reference.replace("9. **Proof of done.**", "9. **Done.**", 1)
     assert dropped != reference
     with pytest.raises(AssertionError):

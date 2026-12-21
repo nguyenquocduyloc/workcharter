@@ -340,6 +340,9 @@ def test_extreme_validators_reject_mutations():
     families = read("references/question-families.md")
     plan = read("assets/plan.md")
 
+    check_d02_hardcore_continuity(modes, extreme, families)
+    check_d15_declining_to_co_decide(extreme, plan)
+
     # D-02 mutations (including gate mutations: skip nine families; nine families only at hardcore)
     with pytest.raises(AssertionError):
         check_d02_hardcore_continuity(modes.replace("`hardcore` plus", "`long` plus", 1), extreme, families)
