@@ -11,7 +11,7 @@ The Model column describes the capability required for each unassigned slot. Eff
 
 | Slot | Model | Effort | How to start |
 |---|---|---|---|
-| advisor-associate | At least medium-high | medium-high | A session of your agent tool that you start |
+| advisor-associate | At least medium-high | medium | A session of your agent tool that you start |
 | advisor-partner | Strongest generally available model, at least high | high | A session of your agent tool that you start |
 | second-opinion | A model at least high | high | A fresh session that runs the second-opinion skill |
 | orchestrator | A strong planning model, at least medium-high | high | A subagent or separate session of your agent tool |

@@ -8,7 +8,7 @@ For every decision to build something, include the option **Do not build, use wh
 
 Run a cheap settle check against the baseline before understanding Confirm. Use the same realistic examples and success measure for both sides. Try a sample, dry run, walkthrough or disposable probe, within authority, and record the observed result for each side. Use the smallest check that can change the choice. A future test of the built result cannot satisfy this gate. If the comparison cannot be run, report what blocks it and leave that build decision open.
 
-At Confirm, give each item a measurable kill criterion and a fallback. Use the fallback again in the delivery block so the [quality-level backstop](components/quality-levels.md) can apply it. Keep apparent method preferences provisional through the understanding check. Offer the [second opinion](grounding.md#before-you-recommend) and record the user's choice.
+At Confirm, give each item a measurable kill criterion and a fallback. Use the fallback again in the delivery block so the [quality-level backstop](components/quality-levels.md) can apply it. Keep apparent method preferences provisional through the understanding check. Record the user's choice about the [second opinion](grounding.md#before-you-recommend). If it has yet to be offered, offer it now.
 
 ## Method Confirm
 

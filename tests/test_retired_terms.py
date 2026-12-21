@@ -175,6 +175,11 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
         ),
         ("per-pull-request measurement", "per-PR stats", "five-pull-request measurement review checkpoint"),
     ),
+
+)
+
+
+ADVISOR_RETIRED_TERMS = (
     (
         "advisor-question-limits",
         re.compile(
@@ -316,7 +321,7 @@ def _find_retired_term_hits(root: Path = ROOT) -> list[str]:
         markdown = rel.endswith((".md", ".md.jinja"))
         blocks = _markdown_blocks(text) if markdown else enumerate(text.splitlines(), 1)
         for lineno, line in blocks:
-            for slug, pattern, _ in RETIRED_TERMS:
+            for slug, pattern, _ in (*RETIRED_TERMS, *ADVISOR_RETIRED_TERMS):
                 # The lightweight associate and non-advisor roles retain their own filters.
                 if slug == "advisor-question-limits" and not rel.startswith((
                     "template/agents/skills/advisor-partner/", "template/agents/components/advisor-",
@@ -409,7 +414,7 @@ def test_no_retired_terms_outside_allowlist():
     ("per-pr-fix-loop-metrics", "per-pull-request measurement recounted from the review records"),
     ("per-pr-fix-loop-metrics", "the series closeout five-pull-request measurement review checkpoint"),
     *[(slug, samples[0]) for slug, _, samples in RETIRED_TERMS
-      if slug not in {"fixed-fix-loop-limits", "per-pr-fix-loop-metrics", "advisor-question-limits"}],
+      if slug not in {"fixed-fix-loop-limits", "per-pr-fix-loop-metrics"}],
 ])
 def test_retired_wordings_are_rejected_in_shipped_files(tmp_path, policy, retired, formatting):
     path = Path("template/agents/skills/orchestrate-work/references/briefs.md")
@@ -486,8 +491,9 @@ def test_eval_scan_rejects_retired_authority_without_confusing_the_verdict(tmp_p
         f.write("\nNothing beyond what `grant` covers.\n")
     assert f"{path}:5 [limited-delegation-skill]" in _find_retired_term_hits(tmp_path)
 
-@pytest.mark.parametrize("phrase", next(samples for slug, _, samples in RETIRED_TERMS if slug == "advisor-question-limits"))
+@pytest.mark.parametrize("phrase", ADVISOR_RETIRED_TERMS[0][2])
 def test_partner_question_limits_are_retired_even_in_shared_components(tmp_path, phrase):
+    assert ADVISOR_RETIRED_TERMS[0][1].search(phrase)
     # The live-source check is required before the negative fixture, so a
     # retired rule still shipped on base fails the test.
     assert not [hit for hit in _find_retired_term_hits(ROOT) if "[advisor-question-limits]" in hit]

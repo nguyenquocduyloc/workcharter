@@ -128,7 +128,7 @@ def test_cb12_search_replay_compares_existing_grep_before_confirm(tmp_path):
         baseline += expected in result.stdout.splitlines()
         # Cheap proxy for a ranked local search. Score token overlap for this
         # representative sample, without building the proposed production tool.
-        scores = {name: sum(term in content.lower().split() or term in content.lower()
+        scores = {name: sum(term in content.lower()
                             for term in query.split()) for name, content in samples.items()}
         ranked += max(scores, key=scores.get) == expected
     events += [("comparative_check", (baseline, ranked)), ("confirm", "Use grep")]
@@ -177,10 +177,25 @@ def test_changes_to_the_grill_cannot_be_hidden_in_an_extra_clause():
 def test_advisor_bundle_has_no_vendor_ids_or_personal_paths(name):
     bundle = SKILL_DIR.parent / name
     check_contract(bundle / "SKILL.md")
-    tokens = ("anthropic", "claude", "openai", "gpt", "chatgpt", "codex", "gemini",
-              "deepseek", "sonnet", "opus", "haiku", "copilot", "opencode", "mistral")
+    tokens = (
+        "anthropic", "claude", "openai", "gpt", "chatgpt", "codex", "gemini", "deepmind", "google",
+        "deepseek", "sonnet", "opus", "haiku", "copilot", "opencode", "mistral", "mixtral", "llama",
+        "meta", "qwen", "alibaba", "kimi", "moonshot", "glm", "zhipu", "grok", "xai", "cohere",
+        "command-r", "perplexity", "cursor", "windsurf", "antigravity", "o1", "o3", "o4",
+    )
+    reserved_outcome_phrases = {
+        "advisor-rounds.md": (
+            "reserved ids `O1` (purpose) and `O2` (picture)",
+            "the user answers `O1: <text>`",
+            "in Explain, `O1` then `O2`, before the Explain phase",
+        ),
+        "advisor-asking.md": ("reserved ids `O1` and `O2`", "`⭐ O1. Purpose:`"),
+        "plan.md": ("Decision-bearing words including O1 and O2",),
+    }
     for path in bundle.rglob("*.md"):
         content = read(path)
+        for phrase in reserved_outcome_phrases.get(path.name, ()):
+            content = content.replace(phrase, "", 1)
         assert not re.search(r"\b(?:" + "|".join(tokens) + r")\b", content, re.I), path
         assert not re.search(r"(?i)/Users/|/home/|owner\s+said\s*[\"“]", content), path
         assert not re.search(r"[\u3040-\u30ff\u4e00-\u9fff\u0400-\u04ff\u0600-\u06ff]", content), path

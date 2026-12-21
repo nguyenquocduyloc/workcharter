@@ -157,6 +157,52 @@ def test_cb09_tracked_explicit_destination_is_never_overwritten(plan_repo, tmp_p
     assert_tracked_path_is_safe(plan_repo, tmp_path)
 
 
+def test_cb09_nested_checkout_cannot_hide_outer_tracked_content(plan_repo, tmp_path):
+    nested = plan_repo / "nested"
+    nested.mkdir()
+    tracked = nested / "shared.md"
+    tracked.write_bytes(b"outer tracked content")
+    run("git", "add", "nested/shared.md", cwd=plan_repo)
+    run("git", "init", "-q", str(nested))
+    (nested / ".gitignore").write_text("/shared.md\n", encoding="utf-8")
+    assert run("git", "check-ignore", "-q", "shared.md", cwd=nested) == b""
+    saved = Path(save_plan(nested, tmp_path / "home", tracked))
+    assert saved.is_relative_to(tmp_path / "home")
+    assert tracked.read_bytes() == b"outer tracked content"
+
+
+def test_cb09_symlink_alias_cannot_bypass_tracking(plan_repo, tmp_path):
+    tracked = plan_repo / "shared.md"
+    tracked.write_bytes(b"tracked")
+    run("git", "add", "shared.md", cwd=plan_repo)
+    alias = tmp_path / "alias.md"
+    alias.symlink_to(tracked)
+    saved = Path(save_plan(plan_repo, tmp_path / "home", alias))
+    assert saved.is_relative_to(tmp_path / "home")
+    assert tracked.read_bytes() == b"tracked"
+
+
+def test_cb09_private_directory_alias_outside_home_is_rejected(plan_repo, tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    shared = tmp_path / "shared"
+    shared.mkdir()
+    (home / ".agents").symlink_to(shared, target_is_directory=True)
+    assert save_plan(plan_repo, home) == "in-session only"
+    assert not list(shared.iterdir())
+
+
+def test_cb09_missing_git_or_invalid_slug_uses_session_only(plan_repo, tmp_path):
+    for slug, environment in (
+        (SLUG, {**os.environ, "PATH": str(tmp_path / "no-tools")}),
+        ("../../escaped", dict(os.environ)),
+    ):
+        result = run(sys.executable, "-c", plan_program(), slug, cwd=plan_repo,
+                     env={**environment, "HOME": str(tmp_path / "home")}, input=PAYLOAD)
+        assert result == b"in-session only\n"
+    assert run("git", "status", "--porcelain", cwd=plan_repo) == b""
+
+
 def test_cb09_uses_session_when_private_root_is_unwritable(plan_repo, tmp_path):
     home = tmp_path / "home"
     home.write_text("not a directory", encoding="utf-8")
@@ -166,8 +212,8 @@ def test_cb09_uses_session_when_private_root_is_unwritable(plan_repo, tmp_path):
 
 def test_cb09_private_path_check_rejects_an_unsafe_mutation(plan_repo, tmp_path):
     program = plan_program()
-    old = "if repo is not None and not ignored(repo, path):"
-    new = "if repo is not None and False:"
+    old = "if any(not ignored(repo, path) for repo in repos):"
+    new = "if False:"
     mutation = program.replace(old, new, 1)
     assert mutation != program
     assert_tracked_path_is_safe(plan_repo, tmp_path)

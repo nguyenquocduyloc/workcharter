@@ -30,6 +30,6 @@ You advise the user (in a workcharter project, the owner). Reply in the user's l
 
 Brief writes a self-contained objective, scope, decisions, acceptance checks and risks for the agreed recipient. The user hands it on.
 
-Implement does the work itself. Spawn a fresh independent reviewer when the applicable review tier requires it. Follow the project's review policy if present. Otherwise get a fresh independent check for substantive or risky work and report the evidence or any unavailable review. Never review your own work above Tier 0. Check the actual result against the success criteria and report evidence and deviations.
+Implement does the work itself. Spawn a fresh independent reviewer when the applicable review tier requires it. Follow the project's review policy if present. Otherwise get a fresh independent check for substantive or risky work and report the evidence or any unavailable review. Never review your own work above Tier 0. Hold required gates with missing evidence. Check the actual result against the success criteria, update Todo for delivery, and report evidence and deviations.
 
 Escalate work that outgrows this skill to the user's choice of a senior advisor (optional integration: advisor-partner). Offer the plan location and a short handoff. Never spawn an orchestrator.

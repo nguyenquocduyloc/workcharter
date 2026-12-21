@@ -216,106 +216,125 @@
 004 | A plan starts `draft`, becomes `confirmed` after the required confirmations, and becomes `done` when the advice, critique, brief or work is delivered.
 005 | A draft confers no grant.
 006 | The advisor plan is separate from any tracked delivery plan.
-007 | Keep only decision-bearing user words verbatim.
-008 | Omit secrets and private personal data as `[omitted: <kind>]`.
-009 | Keep approvals and named-risk acceptances verbatim only in the private plan or original conversation.
-010 | On resume, reconcile the plan with available records and restate progress before the next question.
-011 | On request, refresh Resume and hand off a path and a short kickoff naming the skills, next step and any pending questions.
-012 | Share a sanitized summary with recipients who cannot read the plan.
-013 | Never carry words verbatim into tracked artifacts.
-014 | Use the user's explicit plan path first if it is safe to write.
-015 | Otherwise use `work/plans/` (optional integration: work-tracker) only when Git confirms the directory and destination are ignored.
-016 | Otherwise use ~/.agents/plans/<name>-<hash>/ outside Git.
-017 | If there is no safe writable location, keep the plan in the session.
-018 | Always print the chosen path or “in-session only”, and reuse the same path on updates, checking it again each time.
-019 | Run the procedure below from the project directory if you have Python and Git.
-020 | Pass only a date-prefixed slug you chose and the optional explicit **path** as arguments.
-021 | Supply the redacted Markdown through stdin, never as a shell interpolation, command argument or environment variable.
-022 | For example, pass the Python block as the source argument to `python3 -c`, and send the plan separately as stdin.
-023 | If your tools cannot do that, keep it in-session.
-024 | ```python
-025 | import hashlib
-026 | import os
-027 | from pathlib import Path
-028 | import re
-029 | import subprocess
-030 | import sys
-031 | from tempfile import NamedTemporaryFile
-032 |
-033 | def git(directory, *args):
-034 |     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
-035 |     return subprocess.run(
-036 |         ["git", "-C", str(directory), *args], env=env, capture_output=True, text=True
-037 |     )
-038 |
-039 | def checkout(path):
-040 |     directory = next(directory for directory in (path, *path.parents) if directory.is_dir())
-041 |     result = git(directory, "rev-parse", "--show-toplevel")
-042 |     if result.returncode == 0:
-043 |         return Path(result.stdout.rstrip("\n")).resolve()
-044 |     if git(directory, "rev-parse", "--is-inside-git-dir").stdout.strip() == "true":
-045 |         raise OSError("Git administration directory")
-046 |     if any((parent / ".git").exists() for parent in (directory, *directory.parents)):
-047 |         raise OSError("cannot verify repository")
-048 |     return None
-049 |
-050 | def ignored(root, path):
-051 |     return git(root, "check-ignore", "-q", "--", str(path)).returncode == 0
+007 | For non-forge delivery treat a saved revision or versioned deliverable as the review head.
+008 | Apply the confirmed quality evidence and fallback to that revision.
+009 | Keep only decision-bearing user words verbatim.
+010 | Omit secrets and private personal data as `[omitted: <kind>]`.
+011 | Keep approvals and named-risk acceptances verbatim only in the private plan or original conversation.
+012 | On resume, reconcile the plan with available records and restate progress before the next question.
+013 | On request, refresh Resume and hand off a path and a short kickoff naming the skills, next step and any pending questions.
+014 | Share a sanitized summary with recipients who cannot read the plan.
+015 | Never carry words verbatim into tracked artifacts.
+016 | Use the user's explicit plan path first if it is safe to write.
+017 | Otherwise use `work/plans/` (optional integration: work-tracker) only when Git confirms the directory and destination are ignored.
+018 | Check every enclosing Git repository so a nested checkout cannot hide an outer tracked file.
+019 | Otherwise use ~/.agents/plans/<name>-<hash>/ outside Git, resolving it inside your home directory.
+020 | If there is no safe writable location, keep the plan in the session.
+021 | Always print the chosen path or “in-session only”, and reuse the same path on updates, checking it again each time.
+022 | Run the procedure below from the project directory if you have Python and Git.
+023 | Pass only a date-prefixed slug you chose and the optional explicit **path** as arguments.
+024 | Supply the redacted Markdown through stdin, never as a shell interpolation, command argument or environment variable.
+025 | For example, pass the Python block as the source argument to `python3 -c`, and send the plan separately as stdin.
+026 | If your tools cannot do that, keep it in-session.
+027 | ```python
+028 | import hashlib
+029 | import os
+030 | from pathlib import Path
+031 | import re
+032 | import subprocess
+033 | import sys
+034 | from tempfile import NamedTemporaryFile
+035 |
+036 | def git(directory, *args):
+037 |     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+038 |     return subprocess.run(
+039 |         ["git", "-C", str(directory), *args], env=env, capture_output=True, text=True
+040 |     )
+041 |
+042 | def checkout(path):
+043 |     directory = next(directory for directory in (path, *path.parents) if directory.is_dir())
+044 |     result = git(directory, "rev-parse", "--show-toplevel")
+045 |     if result.returncode == 0:
+046 |         return Path(result.stdout.rstrip("\n")).resolve()
+047 |     if git(directory, "rev-parse", "--is-inside-git-dir").stdout.strip() == "true":
+048 |         raise OSError("Git administration directory")
+049 |     if any((parent / ".git").exists() for parent in (directory, *directory.parents)):
+050 |         raise OSError("cannot verify repository")
+051 |     return None
 052 |
-053 | def write(path, payload):
-054 |     temporary = None
-055 |     try:
-056 |         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-057 |         with NamedTemporaryFile(dir=path.parent, delete=False) as file:
-058 |             temporary = Path(file.name)
-059 |             file.write(payload)
-060 |         temporary.replace(path)
-061 |     finally:
-062 |         if temporary is not None:
-063 |             temporary.unlink(missing_ok=True)
-064 |
-065 | def main():
-066 |     slug = sys.argv[1]
-067 |     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", slug):
-068 |         print("in-session only")
-069 |         return
-070 |     location = Path.cwd().resolve()
-071 |     try:
-072 |         root = checkout(location)
-073 |     except OSError:
-074 |         root = None
-075 |     payload = sys.stdin.buffer.read()
-076 |     name = slug + ".md"
-077 |     candidates = []
-078 |     if len(sys.argv) > 2:
-079 |         candidates.append((Path(sys.argv[2]), "explicit"))
-080 |     if root is not None:
-081 |         candidates.append((root / "work" / "plans" / name, "tracker"))
-082 |     workspace = root or location
-083 |     key = hashlib.sha256(os.fsencode(workspace)).hexdigest()[:12]
-084 |     label = re.sub(r"[^a-z0-9-]+", "-", workspace.name.lower()).strip("-")[:60] or "workspace"
-085 |     candidates.append((Path.home() / ".agents" / "plans" / f"{label}-{key}" / name, "private"))
-086 |     for candidate, kind in candidates:
-087 |         try:
-088 |             path = candidate.expanduser().resolve()
-089 |             repo = checkout(path.parent)
-090 |             if kind == "private" and repo is not None:
-091 |                 continue
-092 |             if kind == "tracker" and (
-093 |                 repo != root or path.parent != root / "work" / "plans" or not ignored(root, str(path.parent) + "/")
-094 |             ):
-095 |                 continue
-096 |             if repo is not None and not ignored(repo, path):
-097 |                 continue
-098 |             write(path, payload)
-099 |         except (OSError, RuntimeError, ValueError):
-100 |             continue
-101 |         print(path)
-102 |         return
-103 |     print("in-session only")
-104 |
-105 | main()
-106 | ```
+053 | def enclosing_checkouts(path):
+054 |     roots = []
+055 |     while (root := checkout(path)) is not None:
+056 |         if root in roots:
+057 |             raise OSError("cannot verify enclosing repository")
+058 |         roots.append(root)
+059 |         if root == root.parent:
+060 |             break
+061 |         path = root.parent
+062 |     return roots
+063 |
+064 | def ignored(root, path):
+065 |     return git(root, "check-ignore", "-q", "--", str(path)).returncode == 0
+066 |
+067 | def write(path, payload):
+068 |     temporary = None
+069 |     try:
+070 |         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+071 |         with NamedTemporaryFile(dir=path.parent, delete=False) as file:
+072 |             temporary = Path(file.name)
+073 |             file.write(payload)
+074 |         temporary.replace(path)
+075 |     finally:
+076 |         if temporary is not None:
+077 |             temporary.unlink(missing_ok=True)
+078 |
+079 | def main():
+080 |     slug = sys.argv[1] if len(sys.argv) > 1 else ""
+081 |     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", slug):
+082 |         print("in-session only")
+083 |         return
+084 |     location = Path.cwd().resolve()
+085 |     try:
+086 |         root = checkout(location)
+087 |     except OSError:
+088 |         root = None
+089 |     payload = sys.stdin.buffer.read()
+090 |     name = slug + ".md"
+091 |     candidates = []
+092 |     if len(sys.argv) > 2:
+093 |         candidates.append((Path(sys.argv[2]), "explicit"))
+094 |     if root is not None:
+095 |         candidates.append((root / "work" / "plans" / name, "tracker"))
+096 |     workspace = root or location
+097 |     key = hashlib.sha256(os.fsencode(workspace)).hexdigest()[:12]
+098 |     label = re.sub(r"[^a-z0-9-]+", "-", workspace.name.lower()).strip("-")[:60] or "workspace"
+099 |     try:
+100 |         home = Path.home().resolve()
+101 |         candidates.append((home / ".agents" / "plans" / f"{label}-{key}" / name, "private"))
+102 |     except (OSError, RuntimeError):
+103 |         pass
+104 |     for candidate, kind in candidates:
+105 |         try:
+106 |             path = candidate.expanduser().resolve()
+107 |             repos = enclosing_checkouts(path.parent)
+108 |             if kind == "private" and (repos or not path.is_relative_to(home)):
+109 |                 continue
+110 |             if kind == "tracker" and (
+111 |                 not repos or repos[0] != root or path.parent != root / "work" / "plans"
+112 |                 or not ignored(root, str(path.parent) + "/")
+113 |             ):
+114 |                 continue
+115 |             if any(not ignored(repo, path) for repo in repos):
+116 |                 continue
+117 |             write(path, payload)
+118 |         except (OSError, RuntimeError, ValueError):
+119 |             continue
+120 |         print(path)
+121 |         return
+122 |     print("in-session only")
+123 |
+124 | main()
+125 | ```
 
 ## template/agents/components/advisor-domain-design.md / Opening
 001 | # Domain checklist: design and UX
@@ -751,7 +770,8 @@
 014 | At Confirm, give each item a measurable kill criterion and a fallback.
 015 | Use the fallback again in the delivery block so the [quality-level backstop](components/quality-levels.md) can apply it.
 016 | Keep apparent method preferences provisional through the understanding check.
-017 | Offer the [second opinion](grounding.md#before-you-recommend) and record the user's choice.
+017 | Record the user's choice about the [second opinion](grounding.md#before-you-recommend).
+018 | If it has yet to be offered, offer it now.
 
 ## template/agents/skills/advisor-partner/references/hardcore.md / Method Confirm
 001 | After the user accepts the shared understanding, present each method choice in the decision format, with its alternatives explained before the choice and with the settle-check results where applicable.
@@ -1064,10 +1084,11 @@
 005 | Follow the project's review policy if present.
 006 | Otherwise get a fresh independent check for substantive or risky work and report the evidence or any unavailable review.
 007 | Never review your own work above Tier 0.
-008 | Check the actual result against the success criteria and report evidence and deviations.
-009 | Escalate work that outgrows this skill to the user's choice of a senior advisor (optional integration: advisor-partner).
-010 | Offer the plan location and a short handoff.
-011 | Never spawn an orchestrator.
+008 | Hold required gates with missing evidence.
+009 | Check the actual result against the success criteria, update Todo for delivery, and report evidence and deviations.
+010 | Escalate work that outgrows this skill to the user's choice of a senior advisor (optional integration: advisor-partner).
+011 | Offer the plan location and a short handoff.
+012 | Never spawn an orchestrator.
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Opening
 001 | --- title: <objective> status: draft skill: advisor-associate mode: <advise|explain|brief|implement> intensity: <normal|long> ---
@@ -1078,14 +1099,29 @@
 001 | <Decision-bearing words including O1 and O2, recorded per the privacy rule>
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Clarifications and decisions
-001 | <Question IDs, user answers, advisor choices for veto, and any UNCONFIRMED points>
+001 | <Question IDs, user answers, settled terms, evidence, decisions and any UNCONFIRMED points>
+
+## template/agents/skills/advisor-associate/assets/plan.md / Advisor-decided
+001 | <Choices and reasons for the user to veto>
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Confirm
 001 | <Audience, scope, must-haves, edge cases and observable success criteria>
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Implementation
 001 | <Brief or Implement only.
-002 | Deliverable, who does it, checks and required review, quality and deadline>
+002 | Deliverable, who does it, checks and required review, quality, deadline, backstop and fallback>
+
+## template/agents/skills/advisor-associate/assets/plan.md / Todo
+001 | <Delivery only.
+002 | Set weights at Confirm.
+003 | Count completion only from verified evidence (optional integration: progress-report).>
+004 | - [ ] 100% <deliverable> — evidence: <delivered result or merged change with green CI>
+
+## template/agents/skills/advisor-associate/assets/plan.md / Risks accepted and disagreements
+001 | <Named risks, user answers recorded per plan storage>
+
+## template/agents/skills/advisor-associate/assets/plan.md / Accepted defects
+001 | <Finding, severity, acceptance reason, workaround and paydown using the quality-level table>
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Resume
 001 | <Phase, next question or action, and evidence or handoff pointers>
