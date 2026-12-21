@@ -29,7 +29,7 @@ ACTION_HEADER = (
     "Unattended grant-authority, below | Unattended grant-authority, at |"
 )
 CONSUMERS = {
-    "advisor-partner", "case-breakdown", "merge-work", "orchestrate-work", "review-work",
+    "advisor-partner", "case-breakdown", "merge-work", "orchestrate-work", "review-security", "review-work",
 }
 ROUTES = [
     (BRIEFS, "Use the [quality-level decision table](components/quality-levels.md) to decide what blocks and what becomes an accepted defect.", "components/quality-levels.md"),
@@ -364,6 +364,7 @@ def test_builder_handoff_and_tier_zero_use_the_same_decision_table():
     brief = read_policy(SKILLS / "orchestrate-work/assets/builder-brief.md")
     assert "at most 2 self-passes. Report per lens and hand over all remaining findings as open" in builder
     assert "At Tier 1 and 2 the independent reviewer applies the quality-level decision table." in brief
+    assert "Require a pass on the prepared SHA." in brief
     for text in (builder, brief):
         assert re.search(r"apply the (?:same )?quality-level decision table and fix loop, including polished minors", text, re.I)
     rows = table_rows(read_policy(COMPONENT), 7)
