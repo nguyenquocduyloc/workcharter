@@ -13,6 +13,10 @@
 - Shared skill components can ship as byte-identical copies inside each consuming skill. The generated project's health check detects drift.
 - The health check reports backticked outside paths in portable skills and estimates skill size in tokens.
 
+### Changed
+
+- Reviewers use `reviewed_files.py` to record and reconcile the reviewed paths. The merge procedure points to `grant-authority` for grant-run rules.
+
 ### Fixed
 
 - Standalone skill installs refuse source symlinks before replacing a skill.

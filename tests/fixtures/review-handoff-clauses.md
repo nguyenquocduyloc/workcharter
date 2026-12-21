@@ -188,9 +188,8 @@ Read the review record and PR text for reduced assurance and recorded user choic
 Any head change invalidates this confirmation. Obtain a fresh review of the new head. Require fresh owner confirmation only if the new head changes authority-bearing rule text and its fresh review is Tier 2 with reduced assurance.
 Have the builder fix on the branch. After a fix push, obtain a fresh review and restart at step 1. Repeat step 2's owner-confirmation check for the new head.
 Merging main changes the head. Recompute the tier, obtain a fresh review and restart at step 1. Repeat step 2's owner-confirmation check for the new head. Under `agent`, the reviewer posts a new status on that head.
-Record the date and exact PR or branch in the pull request description. Quote an ordinary grant there, following the sensitive-content rule in `agents/protocols/escalation.md`. For a `grant-authority` run or a grant containing either decision in step 2's paraphrase-only rule, record a one-line dated English paraphrase of the whole grant and keep the verbatim words private.
-`owner`: the pull request description records the grant with its date and exact branch or PR, in the format from step 1.
-If it is missing, stop at step 7 and ask the owner before invoking the guard or merging by another route. A grant run follows the same confirmation rule.
+Quote an ordinary grant in the pull request description, following the sensitive-content rule in `agents/protocols/escalation.md`. For a grant containing either decision in step 2's paraphrase-only rule, record a one-line dated English paraphrase of the whole grant and keep the verbatim words private.
+`owner`: verify the pull request description records the grant's date and exact PR number or branch for either route, in the format from step 1.
 Before merging changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance, obtain the owner's confirmation for the exact reviewed head.
 Record the owner's confirmation and any below-strength reviewer acceptance as one-line dated English paraphrases, including when a merge grant contains either decision. Keep verbatim words private and apply the recording rule in `agents/protocols/escalation.md` to all tracked and forge text, including queue entries.
 

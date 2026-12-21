@@ -538,9 +538,9 @@ class TrustedSourceTests(GuardTestCase):
         self.assertEqual(sorted(shipped), sorted(names))
         self.assertEqual(grammar(ast.parse(block)), shipped)
 
-    def test_the_helps_manifest_command_is_the_one_the_reviewers_block_runs(self):
-        # The help describes the manifest on its own (see test_the_help_stands_alone); the reviewer's block in
-        # review-tiers.md must write the format the help describes, from the same git command.
+    def test_the_help_and_the_reviewers_tool_use_the_same_git_diff(self):
+        # The help describes the manifest on its own (see test_the_help_stands_alone); the reviewer's tool must write
+        # the format the help describes, from the same git command.
         tiers = ROOT / "agents" / "skills" / "orchestrate-work" / "references" / "review-tiers.md"
         if not tiers.is_file():
             self.skipTest("this project has no review-tiers reference")
@@ -550,10 +550,11 @@ class TrustedSourceTests(GuardTestCase):
         self.assertNotIn("pulls/", out)
         self.assertNotIn("| sort >", out)
         text = tiers.read_text(encoding="utf-8")
-        self.assertIn("# reviewed-files manifest:", text)
-        block = text.split("# reviewed-files manifest:", 1)[1].split("\n```\n", 1)[0]
-        self.assertIn('"git", "diff", "--name-only", "-z"', block)
-        self.assertNotIn("/files", block, "the manifest is never made from the pull request's live file list")
+        self.assertIn('"$tmp/tools/reviewed_files.py" manifest', text)
+        tool = (ROOT / "tools/reviewed_files.py").read_text(encoding="utf-8")
+        manifest = tool.split("def write_manifest(", 1)[1].split("\n\ndef ", 1)[0]
+        self.assertIn('"git", "diff", "--name-only", "-z"', manifest)
+        self.assertNotIn("/files", manifest, "the manifest is never made from the pull request's live file list")
 
     def test_the_help_stands_alone(self):
         # The help describes the manifest, the trusted checkout and the pinned write itself, claims no authority and

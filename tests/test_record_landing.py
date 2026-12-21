@@ -102,14 +102,19 @@ def test_the_manifest_and_status_use_the_landed_head_in_that_order():
     push = step(procedure, 6)
     landed = step(procedure, 7)
     rule(push, r"push only.*linear extension")
-    rule(landed, r"landed head.*reviewed-files manifest.*reconcile")
+    rule(landed, r"landed head.*`reviewed_files.py manifest`.*`reviewed_files.py reconcile`")
     rule(landed, r"post success.*same SHA")
     assert procedure.index(push) < procedure.index(landed)
-    assert landed.index("reviewed-files manifest") < landed.index("post success")
+    assert landed.index("reviewed_files.py manifest") < landed.index("reviewed_files.py reconcile") < landed.index("post success")
     tiers = read(ORCHESTRATE + "references/review-tiers.md")
     status = tiers.split("## The status", 1)[1]
     rule(status.split("\n```", 1)[0], r"`agent-review`.*exact landed head.*under `owner` only.*owner's own grant.*that write")
     rule(status, r"diff.*base.*landed head.*including.*record files")
+    commands = re.findall(r"```bash\n(.*?)\n```", status, re.S)
+    assert commands == [
+        'python3 -I -B "$tmp/tools/reviewed_files.py" manifest --base "$BASE" --head "$HEAD" --pr "$N"',
+        'python3 -I -B "$tmp/tools/reviewed_files.py" reconcile --repo "$REPO" --pr "$N" --head "$HEAD" --manifest "$MANIFEST"',
+    ]
     github = read("template/agents/skills/merge-work/references/github.md")
     gate = github.split("## The gate under policy `agent`", 1)[1].split("\n## ", 1)[0]
     rule(gate, r"`head`.*landed head.*reviewer cleared")

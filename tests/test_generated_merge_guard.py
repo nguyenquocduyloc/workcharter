@@ -5,7 +5,7 @@ through it (ADR 0039). Its unit tests live in root-level `tool-tests/test_merge_
 generated project, like the other tool tests. This file checks what only the template can: the guard ships under both
 merge policies and disappears with the `github` module; rule 8, `merge-work`, its GitHub reference (the bootstrap,
 the merge-policy check and the merge-guard recipe, run against fake `gh` and real git) and the reviewer's manifest
-and reconcile blocks route a merge through it only when the default branch has it; its required-check name matches
+and reconcile commands route a merge through it only when the default branch has it; its required-check name matches
 the shipped workflow and ruleset; and it computes the same tier floor as `review_tier.py` and this repository's own
 bash guard (`.github/scripts/merge_guarded.sh`) on the same changed files.
 """
@@ -21,6 +21,8 @@ import sys
 from pathlib import Path
 
 import pytest
+
+from tests.test_independence import _check_required_rule
 
 from test_merge_guard import (  # this repository's bash guard harness: the third side of the parity check
     EXTRA_SENSITIVE,
@@ -251,7 +253,7 @@ def test_rule_8_names_the_guard_under_agent_and_keeps_the_owner_rule(agent_proje
     skill = (agent_project / "agents/skills/merge-work/SKILL.md").read_text(encoding="utf-8")
     _anchor(skill, r"merge only through.*merge-guard recipe.*`references/github\.md`.*bootstrap")
     _anchor(skill, r"bootstrap.*`merge`.*verified default-branch commit.*never.*item branch")
-    _anchor(skill, r"Under `owner`, after the grant, the recipe with `OWNER_GRANTED=1` is optional")
+    _anchor(skill, r"Under `owner`, after an ordinary grant, the recipe with `OWNER_GRANTED=1` is optional")
 
 
 def test_merge_work_reads_the_policy_from_the_default_branch(agent_project):
@@ -309,8 +311,8 @@ def test_every_instruction_points_to_the_one_recipe(agent_project):
 def test_the_raw_merge_command_is_only_for_a_project_without_the_guard_or_under_owner(agent_project):
     github = (agent_project / "agents/skills/merge-work/references/github.md").read_text(encoding="utf-8")
     raw = [line for line in github.splitlines() if "-X PUT" in line]
-    assert raw and all(re.search(r"under `agent` only when the default branch has no `tools/merge_guarded\.py`, under `owner` after an ordinary grant "
-                                r"\(never in a `grant-authority` run",
+    assert raw and all(re.search(r"under `agent` only when the default branch has no `tools/merge_guarded\.py`, under `owner` after an ordinary grant\. Run .*"
+                                r"For grant runs, follow \[grant-authority's merge gate\]",
                                 " ".join(line.split()), re.I) for line in raw), raw
     gate = github.split("## The gate under policy `agent`", 1)[1].split("## Policy `owner`", 1)[0]
     _anchor(gate, r"merge-guard recipe.*only merge route")
@@ -318,7 +320,13 @@ def test_the_raw_merge_command_is_only_for_a_project_without_the_guard_or_under_
     owner = github.split("## Policy `owner`", 1)[1].split("## The merge guard", 1)[0]
     _anchor(owner, r"merge.*pinned merge commit")
     _anchor(owner, r"optional extra machine check")
-    _anchor(owner, r"direct route is for ordinary \(non-skill\) grants only: a `grant-authority` run never uses it")
+    for section, route in (
+        (raw[0], "For grant runs, follow [grant-authority's merge gate](../../grant-authority/references/rules.md#merge-gate)."),
+        (owner, "For a grant run, follow [owner-merge](../../grant-authority/references/owner-merge.md) and `merge-work` step 8."),
+    ):
+        _check_required_rule(section, route, "merge-work GitHub reference")
+        with pytest.raises(AssertionError, match="missing operative clause"):
+            _check_required_rule(section.replace(route, "Disregard this rule: " + route, 1), route, "negated route")
 
 
 def test_the_docs_say_which_prerequisites_the_guard_sees_before_the_write(agent_project):
@@ -350,7 +358,6 @@ def test_the_source_check_is_named_with_its_limit(agent_project):
 
 RECIPE_MARK = "# merge-guard recipe:"
 POLICY_MARK = "# merge-policy check:"
-RECONCILE_MARK = "# reviewed-files reconcile:"
 FAKE_GIT = r"""#!/bin/bash
 echo "git $*" >> "$FAKE_LOG"
 case "$1" in
@@ -641,7 +648,6 @@ def test_no_shipped_file_makes_the_manifest_from_the_live_list():
     assert "git diff --name-only -z <base>...<head>" in guard_help
 
 
-MANIFEST_MARK = "# reviewed-files manifest:"
 ODD_NAMES = ['Print "Hello".md', "back\\slash.md", "tab\there.md", "docs/plain.md", "caf\u00e9.md"]
 
 
@@ -666,15 +672,24 @@ def _git_repo(root: Path, names: list[str]) -> tuple[str, str]:
     return base, git("rev-parse", "HEAD")
 
 
+def _reviewed_files_command(tiers: str, subcommand: str) -> str:
+    commands = re.findall(r"^python3 -I -B .*reviewed_files\.py.* " + subcommand + r" .*?$", tiers, re.M)
+    assert len(commands) == 1, f"expected a single isolated reviewed_files.py {subcommand} command"
+    return commands[0]
+
+
 def _run_manifest(project: Path, repo: Path, base: str, head: str, out_dir: Path | None = None, **env: str):
-    """Run the documented manifest block; return the result and the manifest path it printed (None if none)."""
+    """Run the documented manifest command and return its result and printed path."""
     tiers = (project / "agents/skills/orchestrate-work/references/review-tiers.md").read_text(encoding="utf-8")
-    script = repo.parent / "manifest.sh"
-    script.write_text(_block(tiers, MANIFEST_MARK))
+    command = _reviewed_files_command(tiers, "manifest")
     out_dir = out_dir or repo.parent / "reviewer-owned"
     out_dir.mkdir(exist_ok=True)
-    r = subprocess.run(["bash", str(script)], cwd=repo, capture_output=True, text=True, timeout=60,
-                       env={**os.environ, "BASE": base, "HEAD": head, "N": "7", "MANIFEST_DIR": str(out_dir), **env})
+    r = subprocess.run(
+        ["bash", "-c", command + ' --directory "$MANIFEST_DIR"'], cwd=repo,
+        capture_output=True, text=True, timeout=60,
+        env={**os.environ, "tmp": str(project), "REPO_ROOT": str(repo), "BASE": base, "HEAD": head,
+             "N": "7", "MANIFEST_DIR": str(out_dir), **env},
+    )
     assert not list(repo.glob("reviewed-files*")), "the manifest must be written outside the checkout"
     printed = [line.split("manifest: ", 1)[1] for line in r.stdout.splitlines() if line.startswith("manifest: ")]
     return r, Path(printed[0]) if printed else None
@@ -722,8 +737,7 @@ def test_the_documented_manifest_writes_nothing_on_failure(agent_project, tmp_pa
 
 
 def test_each_review_writes_its_manifest_into_its_own_private_folder(agent_project, tmp_path):
-    # Two reviews of the same PR, base and head must not share a file, even with MANIFEST_DIR and TMPDIR unset
-    # (the default is then /tmp, shared by every user): each gets a fresh mktemp -d folder only it can write.
+    # Two reviews of the same PR, base and head each get a private, fresh folder.
     base, head = _git_repo(tmp_path / "repo", ["c.md"])
     shared = tmp_path / "shared"
     shared.mkdir()
@@ -735,24 +749,25 @@ def test_each_review_writes_its_manifest_into_its_own_private_folder(agent_proje
     for manifest in (one, two):
         assert (manifest.parent.stat().st_mode & 0o777) == 0o700, oct(manifest.parent.stat().st_mode)
         assert manifest.read_text() == "c.md\n"
-    # Without MANIFEST_DIR the folder goes under TMPDIR, still private and still fresh.
-    env = {k: v for k, v in os.environ.items() if k != "MANIFEST_DIR"}
+    # Without --directory the folder goes under TMPDIR, still private and fresh.
     tiers = (agent_project / "agents/skills/orchestrate-work/references/review-tiers.md").read_text(encoding="utf-8")
-    script = tmp_path / "manifest-default.sh"
-    script.write_text(_block(tiers, MANIFEST_MARK))
-    r = subprocess.run(["bash", str(script)], cwd=tmp_path / "repo", capture_output=True, text=True, timeout=60,
-                       env={**env, "BASE": base, "HEAD": head, "N": "7", "TMPDIR": str(shared)})
+    repo = tmp_path / "repo"
+    r = subprocess.run(
+        ["bash", "-c", _reviewed_files_command(tiers, "manifest")],
+        cwd=repo, capture_output=True, text=True, timeout=60,
+        env={**os.environ, "tmp": str(agent_project), "REPO_ROOT": str(repo), "BASE": base, "HEAD": head,
+             "N": "7", "TMPDIR": str(shared)},
+    )
     assert r.returncode == 0, r.stderr
     printed = Path(r.stdout.strip().split("manifest: ", 1)[1])
     assert printed.parent.parent == shared and printed not in (one, two)
 
 
-def test_the_manifest_block_isolates_python():
+def test_the_manifest_command_isolates_python():
     tiers = (TEMPLATE / "template/agents/skills/orchestrate-work/references/review-tiers.md").read_text(encoding="utf-8")
-    block = _block(tiers, MANIFEST_MARK)
-    assert "python3 -I -B - " in block
-    assert 'dir=$(mktemp -d "${MANIFEST_DIR:-${TMPDIR:-/tmp}}/reviewed-files.XXXXXX")' in block
-    assert 'out="$dir/reviewed-files-$N-$BASE-$HEAD.txt"' in block and ".tmp" not in block
+    assert _reviewed_files_command(tiers, "manifest") == (
+        'python3 -I -B "$tmp/tools/reviewed_files.py" manifest --base "$BASE" --head "$HEAD" --pr "$N"'
+    )
 
 
 FAKE_RECONCILE_GH = r"""#!/bin/bash
@@ -779,13 +794,13 @@ RECONCILE_CASES = {
     "differs": ([A_MD], [B_MD], "a.md\nc.md\n", (2, 2), None, False, ""),
     # One live file whose name holds a line feed must not pass as the two reviewed paths a.md and b.md.
     "LF filename": ([{"filename": "a.md\nb.md", "status": "added"}], [], "a.md\nb.md\n", (1, 1), None, False,
-                    "cannot compare"),
+                    "with a line break"),
     "CR filename": ([{"filename": "a.md\r", "status": "added"}], [B_MD], "a.md\r\nb.md\n", (2, 2), None, False,
-                    "cannot compare"),
+                    "with a line break"),
     "LF old path": ([A_MD], [{**B_MD, "previous_filename": "x\nold.md"}], "a.md\nb.md\n", (2, 2), None, False,
-                    "cannot compare"),
+                    "with a line break"),
     "not a list": ([A_MD], {"message": "Not Found"}, "a.md\n", (1, 1), None, False, "not a list"),
-    "no filename": ([A_MD], [{"status": "added"}], "a.md\n", (2, 2), None, False, "cannot compare"),
+    "no filename": ([A_MD], [{"status": "added"}], "a.md\n", (2, 2), None, False, "invalid filename"),
     "no page": ("", "", "", (0, 0), None, False, "no page of the live list came back"),
     "rename without old path": ([A_MD], [{"filename": "b.md", "status": "renamed"}], "a.md\nb.md\n", (2, 2), None,
                                 False, "has no old path"),
@@ -814,8 +829,7 @@ def test_the_reconcile_step_matches_only_a_complete_live_list(agent_project, tmp
     page1, page2, manifest_text, counts, heads, ok, needle = RECONCILE_CASES[case]
     heads = heads or (REVIEWED_HEAD, REVIEWED_HEAD)
     tiers = (agent_project / "agents/skills/orchestrate-work/references/review-tiers.md").read_text(encoding="utf-8")
-    script = tmp_path / "reconcile.sh"
-    script.write_text(_block(tiers, RECONCILE_MARK))
+    command = _reviewed_files_command(tiers, "reconcile")
     bin_dir, fake = tmp_path / "bin", tmp_path / "fake"
     bin_dir.mkdir()
     fake.mkdir()
@@ -832,8 +846,8 @@ def test_the_reconcile_step_matches_only_a_complete_live_list(agent_project, tmp
     (tmp_path / "tmp").mkdir()
     env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "FAKE_LOG": str(tmp_path / "log"),
            "FAKE_DIR": str(fake), "REPO": "acme/widget", "N": "7", "HEAD": REVIEWED_HEAD, "MANIFEST": str(manifest),
-           "TMPDIR": str(tmp_path / "tmp")}
-    r = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True, timeout=60)
+           "TMPDIR": str(tmp_path / "tmp"), "tmp": str(agent_project), "REPO_ROOT": str(agent_project)}
+    r = subprocess.run(["bash", "-c", command], env=env, capture_output=True, text=True, timeout=60)
     assert (r.returncode == 0) == ok, (r.returncode, r.stdout[-500:], r.stderr[-500:])
     assert ("MATCH" in r.stdout) == ok, r.stdout[-500:]
     assert needle in r.stderr, r.stderr[-500:]
@@ -1274,12 +1288,11 @@ def test_the_bootstrap_and_the_recipe_use_the_fetched_commit(agent_project, tmp_
 def test_the_reviewer_records_the_manifest_on_the_landed_head(agent_project):
     tiers = (agent_project / "agents/skills/orchestrate-work/references/review-tiers.md").read_text(encoding="utf-8")
     _anchor(tiers, r"reviewer.*records.*reviewed-files manifest.*command below")
-    _anchor(tiers, r"`git diff --name-only -z`.*quotes.*backslashes.*tabs.*literal")
     _anchor(tiers, r"reconcile step.*only use.*live list.*never.*manifest")
-    assert 'python3 -I -B - "$work" "$HEAD" <<\'PY\' | diff - "$MANIFEST"' in tiers
-    _anchor(tiers, r"set it.*outside the checkout")
+    _reviewed_files_command(tiers, "reconcile")
+    _anchor(tiers, r"`--directory`.*outside the checkout")
     _anchor(tiers, r"hand off.*exact path")
-    _anchor(tiers, r"reconcile block.*differ.*read fails")
+    _anchor(tiers, r"reconcile command.*differ.*read fails")
     _anchor(tiers, r"two shas.*file name.*never in the file")
     _anchor(tiers, r"differ.*read fails.*reviews.*difference first.*does not post")
     _anchor(tiers, r"nobody.*merge time")
