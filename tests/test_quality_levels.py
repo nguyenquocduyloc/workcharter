@@ -275,6 +275,7 @@ def test_fix_loop_keeps_contract_review_and_root_cause_trace():
         "Withhold prior verdicts and arguments.",
         "Adjudication cannot buy another fix round.",
         "For a fix, pin the new head, recompute the tier and re-review through the [landing procedure](review-tiers.md#land-the-record-then-post-the-status).",
+        "with a short reference to the earlier thread or change",
         "If a fix regresses within a recurring thread, keep its thread id and record both tags when first reported. Preserve its introduction round on later recurrences",
         "Append one consolidated verdict per round to the same review record, including the pinned head, targeted thread ids and finding tags. Per-lens results feed that verdict.",
     ):
