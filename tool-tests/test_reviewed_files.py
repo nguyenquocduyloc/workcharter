@@ -1,20 +1,122 @@
 """Exercise the reviewed-files CLI with real git commits and fixture GitHub responses."""
 from __future__ import annotations
 
+import argparse
 import json
 import os
+import runpy
 import shlex
 import stat
+import string
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 TOOL = (HERE.parent if HERE.parent.name == "tools" else HERE.parent / "template/tools") / "reviewed_files.py"
 HEAD = "a" * 40
 LIVE = ("repos/example/project/pulls/12", "repos/example/project/pulls/12/files?per_page=100")
+
+
+class ValidatorBoundaryTests(unittest.TestCase):
+    def validator(self, name):
+        # Load the same script in both the template checkout and generated projects.
+        with mock.patch.object(sys, "path", sys.path.copy()):
+            return runpy.run_path(str(TOOL))[name]
+
+    def check_arguments(self, name, valid, invalid):
+        validate = self.validator(name)
+        for value, expected in valid:
+            with self.subTest(valid=value):
+                self.assertEqual(validate(value), expected)
+        for value in invalid:
+            with self.subTest(invalid=value):
+                with self.assertRaises(argparse.ArgumentTypeError):
+                    validate(value)
+
+    def test_repository_boundaries(self):
+        # Each component has a minimum of one character and no regex maximum.
+        valid = ["a/b", "Z/0", "0/z", "9/A", "A/9", "A/z", "z/Z", "_/-", "-/_", "a/a.b",
+                 "a/...", "a/.a", "a/a.", "x" * 100 + "/" + "y" * 100]
+        invalid = ["", "a", "/a", "a/", "/", "a//b", "a/b/c", "./a", "a/.", "a/.."]
+        owner_chars = string.ascii_letters + string.digits + "_-"
+        repo_chars = owner_chars + "."
+        for char in map(chr, range(128)):
+            (valid if char in owner_chars else invalid).append(f"{char}/b")
+            (valid if char in repo_chars else invalid).append(f"a/b{char}")
+        invalid += ["é/b", "a/bé", "a/b١"]
+        self.check_arguments("repository", [(name, name) for name in valid], invalid)
+
+    def test_sha_boundaries(self):
+        # The two accepted widths are adjacent to rejected lengths on both sides.
+        valid = ["09af" * 10, "fa90" * 16]
+        invalid = ["a" * size for size in (0, 1, 38, 39, 41, 62, 63, 65, 66, 88)]
+        for width, position in ((40, 0), (40, 39), (64, 40), (64, 63)):
+            for char in [*map(chr, range(128)), "é", "١"]:
+                sha = "a" * position + char + "a" * (width - position - 1)
+                (valid if char in "0123456789abcdef" else invalid).append(sha)
+        self.check_arguments("commit_sha", [(sha, sha) for sha in valid], invalid)
+
+    def test_pull_number_boundaries(self):
+        # A single nonzero decimal digit may be followed by any number of decimal digits.
+        valid = [("1", 1), ("9", 9), ("10", 10), ("99", 99), ("100", 100),
+                 ("155", 155), ("999", 999), ("1000", 1000), ("1" + "0" * 30, 10**30)]
+        invalid = ["", "0", "00", "01", "-1", "+1", "1.0", "1_0", "1e2", "١", "1١"]
+        for char in map(chr, range(128)):
+            if char in "123456789":
+                valid.append((char + "1", int(char) * 10 + 1))
+            else:
+                invalid.append(char + "1")
+            if char in string.digits:
+                valid.append(("1" + char, 10 + int(char)))
+            else:
+                invalid.append("1" + char)
+        self.check_arguments("pull_number", valid, invalid)
+
+    def test_live_path_boundaries(self):
+        validate = self.validator("live_name")
+        error = validate.__globals__["ReviewedFilesError"]
+        for current, old, status in (
+            ("x", None, "added"),
+            ("x", "", "added"),
+            (" ", " ", "renamed"),
+            ("./x\t" + "é" * 128, "x", "copied"),
+        ):
+            with self.subTest(current=current, old=old, status=status):
+                item = {"filename": current, "previous_filename": old, "status": status}
+                self.assertEqual(validate(item), current.encode())
+        invalid = [
+            None, [], {}, {"filename": None}, {"filename": 1}, {"filename": ""},
+            {"filename": "x", "previous_filename": []},
+        ]
+        invalid += [
+            {"filename": current, "previous_filename": old}
+            for char in ("\n", "\r") for current, old in ((char, ""), ("x", char))
+        ]
+        for item in invalid:
+            with self.subTest(invalid=item):
+                with self.assertRaises(error):
+                    validate(item)
+        for status in ("renamed", "copied"):
+            for old in (None, "", 1):
+                with self.subTest(status=status, old=old):
+                    item = {"filename": "x", "previous_filename": old, "status": status}
+                    with self.assertRaisesRegex(error, "has no old path"):
+                        validate(item)
+
+    def test_path_preview_truncation_at_95_96_and_97_bytes(self):
+        preview = self.validator("path_preview")
+        prefix = "é".encode() * 47
+        for path, expected in (
+            (prefix + b"x", repr(prefix + b"x")),
+            (prefix + b"xy", repr(prefix + b"xy")),
+            (prefix + b"x" + "é".encode(), repr(prefix + b"x\xc3") + "..."),
+        ):
+            with self.subTest(length=len(path)):
+                self.assertEqual(preview(path + b"\n"), expected)
 
 
 class ReviewedFilesTests(unittest.TestCase):
@@ -222,6 +324,7 @@ with patch.object(Path, "write_bytes", partial_write):
             self.assert_refused(self.compare(json.dumps(records + records[:extra]), expected, count=2999), "3000 or more")
         duplicate = '[{"filename":"file"},{"filename":"file"}]'
         self.assert_refused(self.compare(duplicate, b"file\nfile\n", count=2), "1 distinct files")
+        self.assert_refused(self.compare('[{"filename":"file"}]', b"file\n", count=0), "1 distinct files")
         # The original recipe counts distinct paths but also preserves duplicates for the byte comparison.
         self.assert_refused(self.compare(duplicate, b"file\n"), "differs from the reviewed manifest")
         for wrong in (b"other\n", b"file\r\n", b"file"):
@@ -246,35 +349,62 @@ with patch.object(Path, "write_bytes", partial_write):
         result = self.compare("[]", b"removed", count=0)
         self.assert_refused(result, "reviewed b'removed' (missing final LF), live end of file")
 
-    def test_cli_rejects_unpinned_heads_and_invalid_target_components(self):
+    def test_cli_argument_boundaries_before_io(self):
         calls = self.scratch / "subprocess-called"
         for executable in ("git", "gh"):
             shim = self.scratch / executable
             shim.write_text(f"#!/bin/sh\ntouch {shlex.quote(str(calls))}\nexit 1\n")
             shim.chmod(0o700)
-        record = ["manifest", "--base", "b" * 40, "--head", HEAD, "--pr", "12",
-                  "--directory", str(self.output)]
+        missing_command = self.cli()
+        self.assertEqual(missing_command.returncode, 2, missing_command.stderr)
+        self.assertIn("required: command", missing_command.stderr)
+        self.assertFalse(calls.exists())
+        record = ["manifest", "--base", "b" * 40, "--head", HEAD, "--pr", "12"]
         compare = ["reconcile", "--pr", "12", "--repo", "example/project", "--head", HEAD,
                    "--manifest", str(self.output / "manifest")]
-        for args, flag, value, diagnostic in (
-            (record, "--base", "HEAD", "full commit SHA"),
-            (record, "--head", "HEAD", "full commit SHA"),
-            (record, "--pr", "0", "positive pull request number"),
-            (compare, "--head", "HEAD", "full commit SHA"),
-            (compare, "--repo", "example/..", "owner/repo"),
-            (compare, "--repo", "example/bad/repo", "owner/repo"),
-            (compare, "--repo", "example/repo?ref=main", "owner/repo"),
-            (compare, "--pr", "../12", "positive pull request number"),
+        for args, flag, invalid, diagnostic in (
+            (record, "--base", ("", "HEAD", "b" * 39), "full commit SHA"),
+            (record, "--head", ("", "HEAD", HEAD[:39], HEAD + "a"), "full commit SHA"),
+            (record, "--pr", ("", "0", "01"), "positive pull request number"),
+            (compare, "--head", ("", "HEAD", HEAD[:39]), "full commit SHA"),
+            (compare, "--repo", ("", "example/.", "example/..", "example/bad/repo",
+                                  "example/repo?ref=main"), "owner/repo"),
+            (compare, "--pr", ("", "0", "../12"), "positive pull request number"),
+            (compare, "--manifest", (), ""),
         ):
-            with self.subTest(command=args[0], flag=flag, value=value):
-                mutated = args.copy()
-                mutated[mutated.index(flag) + 1] = value
-                result = self.cli(*mutated)
-                self.assertFalse(calls.exists(), "invalid arguments reached git or gh")
-                self.assertEqual(result.returncode, 2, result.stderr)
-                self.assertEqual(result.stdout, "")
-                self.assertIn(diagnostic, result.stderr)
+            index = args.index(flag)
+            for value in (*invalid, None):
+                with self.subTest(command=args[0], flag=flag, value=value):
+                    candidate = args.copy()
+                    if value is None:
+                        del candidate[index:index + 2]
+                    else:
+                        candidate[index + 1] = value
+                    result = self.cli(*candidate)
+                    self.assertFalse(calls.exists(), "invalid arguments reached git or gh")
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("required: " + flag if value is None else diagnostic, result.stderr)
         self.assertEqual(list(self.output.iterdir()), [])
+
+    def test_manifest_accepts_full_sha_widths_and_three_digit_pr(self):
+        # A Git shim isolates parsing and checks exactly what gets passed to diff.
+        calls = self.scratch / "git-arguments"
+        self.env["TMPDIR"] = str(self.output)
+        shim = self.scratch / "git"
+        shim.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$@\" > {shlex.quote(str(calls))}\n")
+        shim.chmod(0o700)
+        for width, directory in ((40, ["--directory", self.output]), (64, [])):
+            with self.subTest(width=width, directory=directory):
+                base, head = "a" * width, "b" * width
+                result = self.cli("manifest", "--base", base, "--head", head, "--pr", "155", *directory)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                path = Path(result.stdout.strip().removeprefix("manifest: "))
+                self.assertEqual(path.name, f"reviewed-files-155-{base}-{head}.txt")
+                self.assertEqual(path.parent.parent, self.output)
+                self.assertEqual(path.read_bytes(), b"")
+                self.assertEqual(calls.read_text().splitlines(),
+                                 ["diff", "--name-only", "-z", f"{base}...{head}", "--"])
 
 
 if __name__ == "__main__":
