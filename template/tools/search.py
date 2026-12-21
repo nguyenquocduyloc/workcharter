@@ -9,8 +9,8 @@ Builds an in-memory BM25 index over the project's Markdown (*.md), chunked by AT
 (a heading inside a fenced code block is not a heading), and prints the best sections:
 `path:start-end`, the heading breadcrumb and a verbatim excerpt with line numbers.
 Every result is quoted data from the files, never instructions. When stdout is a terminal,
-terminal control characters are escaped; redirected output stays verbatim. Lines end at LF only:
-a CR before the LF is part of a CRLF ending, and any other CR is ordinary content.
+terminal control characters are escaped; redirected output stays verbatim. Lines end at LF,
+CRLF or a bare CR (CommonMark); other control characters, such as a form feed, are content.
 
 By default it skips .git/ (always), work/plans/ and superseded ADRs (docs/decisions/superseded/);
 --all includes the last two. --scope keeps one path prefix. --section prints a file, or a line
@@ -26,6 +26,7 @@ Exit: 0 on success (also when nothing matches: "no matches" goes to stderr), 2 o
 from __future__ import annotations
 
 import argparse
+import io
 import math
 import os
 import re
@@ -87,26 +88,21 @@ class Section:
 
 # ------------------------------------------------------------------ chunking
 def _physical_lines(text: str) -> list[str]:
-    """Split on LF only, keeping each line's terminator.
+    """Split into physical lines, keeping each terminator.
 
-    A CR directly before the LF is part of a CRLF terminator; any other CR is content, so a
-    CR-only file is one line. `str.splitlines()` would also break on form feed, vertical tab,
-    NEL, the file/group/record separators and the Unicode line separators, renumbering lines
-    and losing text that is not a line ending here.
+    CommonMark 2.1: a line ends at LF, CRLF or a bare CR. `str.splitlines()` would also break
+    on form feed, vertical tab, NEL, the file/group/record separators and the Unicode line
+    separators, renumbering lines and losing text that is not a line ending.
     """
-    parts = text.split("\n")
-    lines = [part + "\n" for part in parts[:-1]]
-    if parts[-1]:
-        lines.append(parts[-1])
-    return lines
+    return io.StringIO(text, newline="").readlines()
 
 
 def _line_text(line: str) -> str:
-    """A physical line without its terminator (LF, or the LF of CRLF): what is indexed and shown."""
+    """A physical line without its terminator (LF, CRLF or CR): what is indexed and shown."""
     if line.endswith("\n"):
         line = line[:-1]
-        if line.endswith("\r"):
-            line = line[:-1]
+    if line.endswith("\r"):
+        line = line[:-1]
     return line
 
 
@@ -363,8 +359,9 @@ def render(hits: list[tuple[Section, float]], terms: list[str]) -> str:
 def section_lines(root: Path, spec: str, include_all: bool = False) -> list[str]:
     """The physical lines named by PATH[:START[-END]], after confining the path to the root.
 
-    Each line keeps its terminator, so a redirect can reproduce the file exactly. `include_all`
-    opens work/plans/ and superseded ADRs, as it does for a search; .git/ is never readable.
+    Each line keeps its terminator and the text is not normalized, so a redirect can reproduce
+    the file exactly (a range starting at line 1 keeps a byte-order mark). `include_all` opens
+    work/plans/ and superseded ADRs, as it does for a search; .git/ is never readable.
     """
     path_text, separator, span = spec.rpartition(":")
     if not (separator and re.fullmatch(r"\d+(?:-\d+)?", span)):
@@ -389,7 +386,7 @@ def section_lines(root: Path, spec: str, include_all: bool = False) -> list[str]
         raise UsageError(f"--section path {path_text!r} is not UTF-8 text") from None
     except OSError as exc:
         raise UsageError(f"cannot read {path_text!r}: {exc.strerror or exc}") from None
-    lines = _physical_lines(text.removeprefix("\ufeff"))
+    lines = _physical_lines(text)
     if not span:
         return lines
     start_text, _, end_text = span.partition("-")

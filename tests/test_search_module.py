@@ -7,6 +7,7 @@ The full suite runs in CI (.github/workflows/check.yml); locally only named test
 from __future__ import annotations
 
 import importlib.util
+import itertools
 import json
 import os
 import re
@@ -219,8 +220,8 @@ def test_control_characters_are_escaped_on_a_terminal_and_verbatim_when_redirect
 
 
 # ---------------------------------------------------- physical lines and endings
-# Every character str.splitlines() treats as a line boundary. Only LF ends a line here; a CR
-# before it belongs to a CRLF ending and any other CR is content.
+# Every character str.splitlines() treats as a line boundary. CommonMark 2.1 line endings (LF,
+# CRLF and a bare CR) end a line; the other separators are content.
 LINE_BOUNDARIES = ["\n", "\r", "\r\n", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"]
 EMBEDDED_SEPARATORS = ["\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"]
 LINE_ENDINGS = ["\n", "\r\n", "\r"]
@@ -237,12 +238,12 @@ def run_search_bytes(root: Path, *args: str) -> subprocess.CompletedProcess:
 
 
 @pytest.mark.parametrize("separator", LINE_BOUNDARIES, ids=_id)
-def test_only_lf_ends_a_physical_line(separator):
+def test_only_line_endings_end_a_physical_line(separator):
     search = _load_search()
     sections = search.split_sections("notes.md", f"# A\nleft{separator}right\n## B\nneedle\n")
     assert [section.breadcrumb for section in sections] == ["A", "A > B"]
     first, needle = sections
-    if "\n" in separator:  # LF itself, and the LF of CRLF
+    if separator in ("\n", "\r", "\r\n"):  # CommonMark 2.1 line endings
         assert first.lines[1] == "left"
         assert (needle.start, needle.end) == (4, 5)
     else:
@@ -260,6 +261,51 @@ def test_a_redirected_section_round_trips_every_embedded_separator(tmp_path, sep
     result = run_search_bytes(root, "--section", "notes.md")
     assert result.returncode == 0, result.stderr
     assert result.stdout == content
+    # The separator is content, so the file is four lines for every ending and the range is exact.
+    assert run_search_bytes(root, "--section", "notes.md:3-4").stdout == f"## B{ending}needle{ending}".encode()
+
+
+def test_a_bare_cr_file_is_indexed_and_sectioned_by_line(tmp_path):
+    root = tmp_path / "root"
+    root.mkdir()
+    content = b"# A\rleft\r## B\rneedle\r"
+    (root / "notes.md").write_bytes(content)
+    found = run_search(root, "needle")
+    assert "A > B" in found.stdout, found.stdout
+    assert "notes.md:3-4" in found.stdout, found.stdout
+    assert run_search_bytes(root, "--section", "notes.md").stdout == content
+    opened = run_search_bytes(root, "--section", "notes.md:3-4")
+    assert opened.returncode == 0, opened.stderr
+    assert opened.stdout == b"## B\rneedle\r"
+
+
+def test_every_line_ending_combination_keeps_headings_and_ranges(tmp_path):
+    search = _load_search()
+    root = tmp_path / "root"
+    root.mkdir()
+    checked = 0
+    for first, second, third in itertools.product(LINE_ENDINGS, repeat=3):
+        for final in (*LINE_ENDINGS, ""):  # the last line may also lack an ending
+            content = f"# A{first}left{second}## B{third}needle{final}"
+            (root / "notes.md").write_bytes(content.encode())
+            sections = search.load_sections(root)
+            assert [section.breadcrumb for section in sections] == ["A", "A > B"], (content, sections)
+            assert (sections[1].start, sections[1].end) == (3, 4), content
+            assert "".join(search.section_lines(root, "notes.md:3-4")) == f"## B{third}needle{final}", content
+            checked += 1
+    assert checked == 108, "three internal endings plus a final one of LF, CRLF, CR or none"
+
+
+def test_a_redirected_section_keeps_a_byte_order_mark(tmp_path):
+    root = tmp_path / "root"
+    root.mkdir()
+    content = b"\xef\xbb\xbf# A\nfirst\n"
+    (root / "notes.md").write_bytes(content)
+    assert run_search_bytes(root, "--section", "notes.md").stdout == content
+    assert run_search_bytes(root, "--section", "notes.md:1").stdout == b"\xef\xbb\xbf# A\n"
+    assert run_search_bytes(root, "--section", "notes.md:2").stdout == b"first\n", "a later line gains no mark"
+    found = run_search(root, "first")  # the index still ignores the mark
+    assert "notes.md:1-2" in found.stdout, found.stdout
 
 
 def test_a_redirected_section_keeps_crlf_and_a_missing_final_newline(tmp_path):
@@ -378,7 +424,7 @@ def test_only_spaces_and_tabs_separate_a_heading_marker(space):
     titles = [section.breadcrumb for section in search.split_sections("x.md", f"#{space}Title\n")]
     if space in " \t":
         assert titles == ["Title"]
-    elif space == "\n":  # the line ends after '#': an empty heading
+    elif space in "\r\n":  # CR and LF both end the marker line: an empty heading
         assert titles == ["(untitled)"]
     else:
         assert titles == ["(intro)"], f"{space!r} must not count as heading-marker spacing"
