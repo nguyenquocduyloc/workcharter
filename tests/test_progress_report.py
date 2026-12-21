@@ -135,9 +135,12 @@ def test_progress_report_pins_evidence_rule_and_checkbox_mismatches():
 def test_progress_report_pins_weights_sum_and_no_todo_cases():
     skill_text = read(SKILL_MD)
     rules_text = read(RULES_MD)
+    validation_step = next(line for line in skill_text.splitlines() if line.startswith("3. "))
+    stop_rule = skill_text.split("## Stop and ask", 1)[1]
+    for validation in (validation_step, stop_rule, rules_text):
+        has(validation, r"do not sum to 100")
+        has(validation, r"report.*at the top.*compute nothing as a? ?percent.*recommend confirming corrected weights with the plan owner")
     for text in (skill_text, rules_text):
-        has(text, r"weights do not sum to 100")
-        has(text, r"report.*at the top.*compute nothing as a? ?percent.*recommend confirming corrected weights with the plan owner")
         has(text, r"(?:no|for a) `## Todo` section.*nothing to measure")
     has(rules_text, r"weights across all Todo lines sum to 100")
     has(rules_text, r"weight agreed when the plan is approved")
