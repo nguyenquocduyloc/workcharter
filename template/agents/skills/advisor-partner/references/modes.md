@@ -52,7 +52,7 @@ b) Hold publication (default).
 
 ## Before you recommend
 
-Ground every recommendation before you make it: every decision question, the Advise Conclusion, every recommendation in a Critique, and every [Advisor-decided choice](questions.md#which-choices-to-ask-about). Every other choice passes the Lens only.
+Ground every recommendation before you make it: every decision question, the Advise Conclusion, every recommendation in a Critique, and every Advisor-decided choice on the escalation protocol’s “Other decisions” list of irreversible, costly or risky actions, scope or goal changes, ADR conflicts and decisions reserved for the human. Every other choice passes the Lens only.
 
 End every message that carries a recommendation — a decision question with `✅`, the Advise conclusion, Confirm, or a Critique recommendation — with this plain reminder, translated into the user's language, with no glyph: "Please check your own ideas and decisions before you accept the advisor's recommendations blindly." A progress-only message carries none.
 

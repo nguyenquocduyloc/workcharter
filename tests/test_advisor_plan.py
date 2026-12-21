@@ -240,10 +240,10 @@ def test_advisor_sources_load_the_local_asking_rules():
 
 def test_a_spawned_agent_reports_up_and_the_queue_is_storage():
     protocol = flat("template/agents/protocols/escalation.md")
-    has(protocol, r"Ask in chat in the first session the human is in.*"
-                  r"Spawned agents stop and report to their parent.*Each parent forwards upward")
-    has(protocol, r"The unattended unspawned root uses `python3 tools/question\.py ask` to store questions in `work/HUMAN\.md`")
-    has(protocol, r"The advisor reads open entries at session start")
+    has(protocol, r"Ask in the first human-facing chat.*"
+                  r"Spawned agents stop and report to their parent.*Parents forward upward")
+    has(protocol, r"The unattended unspawned root queues in `work/HUMAN\.md` with `python3 tools/question\.py ask`")
+    has(protocol, r"Advisors read open entries at session start")
     has(flat(SKILL + "SKILL.md"),
         r"At the start of a session where the project has a queue, read the open entries in `work/HUMAN\.md`")
     charter = read("template/agents/roles/advisor/ROLE.md")
@@ -272,8 +272,8 @@ def test_the_horizon_sweep_never_defaults_an_irreversible_decision_or_an_ambiguo
 
 def test_a_pending_question_is_forwarded_or_handed_off_and_the_root_writes_the_queue():
     protocol = flat("template/agents/protocols/escalation.md")
-    has(protocol, r"Forward pending questions or leave a recoverable handoff")
-    has(protocol, r"The unattended unspawned root uses `python3 tools/question\.py ask`")
+    has(protocol, r"Parents forward upward or leave a recoverable handoff")
+    has(protocol, r"The unattended unspawned root queues in `work/HUMAN\.md` with `python3 tools/question\.py ask`")
     has(protocol, r"waiting on <reference>.*queue ID, else item or chat")
     has(flat(SKILL + "references/spawning.md"),
         r"A parent that ends while a question is pending forwards it first, or leaves a recoverable handoff "
@@ -403,7 +403,7 @@ def test_modes_ground_every_recommendation_first():
     assert re.search(r"^## Before you recommend$", modes, re.M)
     text = flat(SKILL + "references/modes.md")
     has(text, r"every decision question.*Advise Conclusion.*recommendation in a Critique.*"
-              r"Advisor-decided choice\]\(questions\.md#which-choices-to-ask-about\).*Every other choice passes the Lens only")
+              r"Advisor-decided choice on the escalation protocol’s “Other decisions” list of irreversible, costly or risky actions, scope or goal changes, ADR conflicts and decisions reserved for the human\. Every other choice passes the Lens only")
     has(text, r"libraries, tools, standards, products.*named ideas.*source.*When the research is broad.*"
               r"research subagent.*otherwise research directly.*`research-question` skill when it is installed, "
               r"otherwise.*evidence rows: claim \| short verbatim quote \| path:line or URL \+ date \+ version \| gaps")
@@ -430,7 +430,7 @@ def test_worth_and_pushback_is_the_one_statement_for_the_advisor_and_the_orchest
     assert protocol.index("## Other decisions") < protocol.index("## Worth and pushback") < protocol.index("## The queue")
     worth = protocol.split("## Worth and pushback", 1)[1].split("## The queue", 1)[0]
     has(worth, r"Stop project harm until the human accepts the named risk in their own words.*Rule or ADR changes and the merge gate still apply")
-    has(worth, r"Pause work with no effect, poor value, duplication, a cheaper path, the wrong purpose or disproportionate reversal cost")
+    has(worth, r"Pause work with no effect, poor value, duplication, cheaper alternatives, mismatched purpose or disproportionate reversal cost")
     has(worth, r"Give reasons and continue independent work.*Unattended, queue it with “that part is not done”")
     has(worth, r"Restate the human's reason.*only for a new fact, goal, constraint or demonstrated reasoning flaw")
     has(worth, r"record `<role> disagrees: <reason>` and do it fully")

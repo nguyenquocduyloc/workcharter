@@ -33,6 +33,7 @@ def test_the_advisor_charter_names_the_same_two_questions_and_points_to_modes():
     role = flat(ROLE)
     has(role, r"clarifying or decision, each in its format, or one of the two fixed open outcome questions "
               r"\(the purpose, the picture of the finished result\)")
+    assert "A question for the owner follows `agents/skills/advisor-partner/references/questions.md`" in role
     pointer = re.search(r"`(agents/skills/advisor-partner/references/modes\.md)` places in the rounds", role)
     assert pointer, "the charter points to modes.md by its path from the project root"
     assert (ROOT / "template" / pointer.group(1)).is_file(), "the charter's pointer resolves under template/"

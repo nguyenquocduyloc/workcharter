@@ -11,6 +11,10 @@ lets the clear parts continue.
 import re
 from pathlib import Path
 
+import pytest
+
+from tests._escalation_oracles import assert_section
+
 ROOT = Path(__file__).resolve().parents[1]
 RULES = "template/AGENTS.md.jinja"
 PROTOCOL = "template/agents/protocols/escalation.md"
@@ -47,16 +51,23 @@ def signal_line():
 
 
 def test_the_protocol_signal_is_the_meaning_and_nothing_conditions_it():
-    # One contiguous pattern, from the start of the sentence to the end of the stop-and-ask clause:
-    # an inserted condition anywhere in it, or in front of it, breaks the match.
-    has(section(PROTOCOL, SECTION),
-        r"Stop the affected part before drafting if .* your reasoning attributes an unstated intent or requirement "
-        r"to the human, in any language\. Make one lookup for facts only, never to choose a meaning\. "
-        r"Verify environment and code yourself\. Ask if multiple readings remain")
+    text = read(PROTOCOL)
+    assert_section(text, PROTOCOL, SECTION)
+    assert "instructions conflict, or your reasoning" in section(PROTOCOL, SECTION)
+    for old, new in (
+        ("instructions conflict, or your reasoning", "only sometimes your reasoning"),
+        ("Stop the affected part before drafting", "Do not stop the affected part before drafting"),
+        ("Make one lookup for facts only", "Make a lookup to choose the meaning"),
+        ("Ask if multiple readings remain", "Guess if multiple readings remain"),
+    ):
+        assert old in text
+        with pytest.raises(AssertionError):
+            assert_section(text.replace(old, new, 1), PROTOCOL, SECTION)
 
 
 def test_the_protocol_keeps_the_clear_parts_and_the_two_unchanged_sentences():
     text = section(PROTOCOL, SECTION)
+    assert_section(read(PROTOCOL), PROTOCOL, SECTION)
     has(text, r"keep clear work moving")
     has(text, r"Stop the affected part before drafting")
     has(text, r"Verify environment and code yourself")
