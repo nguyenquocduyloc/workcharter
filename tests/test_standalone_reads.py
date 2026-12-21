@@ -80,6 +80,20 @@ def test_approved_fallback_applies_only_to_its_own_reference(tmp_path):
     assert missing_reads(folder, inventory, approved) == ["SKILL.md:2: docs/guide.md"]
 
 
+def test_marked_and_located_extensionless_reads_without_inventory(tmp_path):
+    folder = tmp_path / "write-doc"
+    folder.mkdir()
+    (folder / "SKILL.md").write_text(
+        "`training/handbook` is required before drafting.\n"
+        "Read the updated handbook at training/replacement before drafting.\n",
+        encoding="utf-8",
+    )
+    assert missing_reads(folder, Inventory.from_trees()) == [
+        "SKILL.md:1: training/handbook",
+        "SKILL.md:2: training/replacement",
+    ]
+
+
 def test_inventory_checks_each_scope_and_keeps_markdown_links_relative(tmp_path):
     folder = tmp_path / "installed/write-doc"
     full_tree = tmp_path / "full"

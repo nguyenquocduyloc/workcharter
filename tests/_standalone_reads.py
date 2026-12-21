@@ -26,7 +26,7 @@ FILE_TOKEN = re.compile(
 )
 LOCATION_OPERAND = re.compile(
     r"\b(?:read|open|load|consult|follow|include)\s+(?:(?:the\s+)?(?:file|folder|directory)\s+)?"
-    r"(?:the\s+[\w-]+\s+at\s+|at\s+)?[`*'\"]*"
+    r"(?:(?:[\w-]+\s+)*at\s+)?[`*'\"]*"
     r"((?:[\w.*-]+/)+[\w.*-]+)(?=[!?,:#\s`'\"]|$)", re.I
 )
 NAMED_FILE_OPERAND = re.compile(
@@ -34,6 +34,7 @@ NAMED_FILE_OPERAND = re.compile(
     r"[`*'\"]*([\w.-]+)(?=[.!?,:#\s`*'\"]|$)", re.I
 )
 LENS_LABEL = re.compile(r"`(?:rules|tests|trust|evidence|use|engineering|operations)\.[a-z_]+`:")
+MARKED_PATH = re.compile(r"(?:[\w.*-]+/)+[\w.*-]+/?")
 
 
 @dataclass(frozen=True)
@@ -100,8 +101,9 @@ def references(line: str) -> Iterator[tuple[str, bool, bool]]:
             yield value, False, True
     for span in MARKED.finditer(prose):
         value = span[1] or span[2] or span[3]
-        if " " in value or "*" in value:
-            yield value, False, bool(FILE_TOKEN.fullmatch(value))
+        marked_path = bool(MARKED_PATH.fullmatch(value))
+        if " " in value or "*" in value or marked_path:
+            yield value, False, marked_path or bool(FILE_TOKEN.fullmatch(value))
     for token in TOKEN.finditer(prose):
         yield token[0], False, False
 
