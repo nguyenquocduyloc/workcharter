@@ -137,10 +137,10 @@ def test_progress_report_pins_weights_sum_and_no_todo_cases():
     rules_text = read(RULES_MD)
     for text in (skill_text, rules_text):
         has(text, r"weights do not sum to 100")
-        has(text, r"report.*at the top.*compute nothing as a? ?percent.*recommend fixing the weights at the next Confirm")
+        has(text, r"report.*at the top.*compute nothing as a? ?percent.*recommend confirming corrected weights with the plan owner")
         has(text, r"(?:no|for a) `## Todo` section.*nothing to measure")
     has(rules_text, r"weights across all Todo lines sum to 100")
-    has(rules_text, r"set at Confirm")
+    has(rules_text, r"weight agreed when the plan is approved")
 
 
 def test_progress_report_pins_in_progress_apart_read_only_decisions_and_standalone():
@@ -169,8 +169,10 @@ def test_progress_report_pins_in_progress_apart_read_only_decisions_and_standalo
         r"\*\*In progress apart:\*\*[^.\n!?]*\bseparate \*\*In progress \(not counted\)\*\*[^.\n!?]*"
         r"\bwithout inflating completion\b",
     )
-    has(rules_text, r"`Advisor-decided`.*decision log")
-    has(rules_text, r"Installed alone.*without `advisor-partner` or a workcharter project.*no question queue.*no merge guard.*written plan file the user points to")
+    has(rules_text, r"`Advisor-decided`.*log when available.*If the log is unavailable, use the plan")
+    has(skill_text, r"Read the plan the user supplies.*If no plan can be identified, ask the user for the plan")
+    has(rules_text, r"If forge access is unavailable.*verify local delivered files directly.*"
+                    r"leave that evidence unverified")
 
 
 def test_plan_template_todo_has_weight_and_evidence_format():

@@ -55,8 +55,9 @@ def test_the_skill_answers_the_question_blind_before_it_sees_the_options():
     has(text, r"Phase 1.*open question.*neutral facts.*relevant excerpt of the advisor plan.*"
               r"without its options, concerns or leanings")
     has(text, r"Phase 1.*Answer on your own")
-    has(text, r"Ground the question in the repository.*outside it.*current primary sources.*"
-              r"prior art.*ADRs.*work queue.*open pull requests.*advisor plans")
+    has(text, r"Without a plan, use the requester's question, facts and constraints.*"
+              r"Check available project material.*current primary sources.*outside facts.*"
+              r"If evidence is missing, state the gap and qualify the answer")
     has(text, r"judge them through the \[lens\]\(references/lens\.md\)")
 
 
@@ -82,7 +83,7 @@ def test_the_return_format_uses_the_closed_marker_list():
 
 def test_diverge_generates_widely_and_never_pads():
     section = " ".join(read(SKILL + "SKILL.md").split("## Diverge", 1)[1].split("## Return format", 1)[0].split())
-    has(section, r"main advisor asks for N ideas \(default 6, at most 10\)")
+    has(section, r"requester asks for N ideas \(default 6, at most 10\)")
     has(section, r"generate about 30 widely first.*do not return them all")
     has(section, r"Remove near-duplicates.*return at most N.*each judged through the Lens")
     has(section, r"Mark at least 2 as `unconventional`")
@@ -95,12 +96,12 @@ def test_the_skill_keeps_the_independence_lens_and_return_safeguards():
     has(text, r"judge them through the \[lens\]\(references/lens\.md\)")
     has(text, r"do nothing.*baseline.*through the Evaluation Lens.*6 to 12 months.*reversing it costs")
     has(text, r"reasons, through the Evaluation Lens.*confidence \(`high`, `medium` or `low`\).*what would settle it.*"
-              r"Anything the main advisor missed.*risk.*cheaper option.*fact.*conflict with an accepted decision")
-    has(text, r"fact only the user knows is missing.*return the question to the main advisor with advice for each "
-              r"branch.*advisor asks the user only when the branches lead to different recommendations")
-    has(text, r"Return your answer to the main advisor only, never to the user")
-    has(text, r"Never ask the user directly")
-    has(text, r"Never decide, build, merge or edit files.*advice the main advisor weighs")
+              r"Anything the requester missed.*risk.*cheaper option.*fact.*conflict with an accepted decision")
+    has(text, r"fact only the user knows is missing.*give advice for each branch.*"
+              r"main advisor started you, return the question to it.*it asks the user only when the branches lead to "
+              r"different recommendations.*In direct use, ask the user only when the branches lead to different recommendations")
+    has(text, r"In a delegated session, send questions and answers only to the main advisor")
+    has(text, r"Never decide, build, merge or edit files")
 
 
 def test_the_skill_links_only_inside_its_own_folder():

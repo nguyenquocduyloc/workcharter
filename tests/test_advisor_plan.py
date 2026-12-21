@@ -472,10 +472,9 @@ def test_the_advisors_stop_rules_include_a_request_not_worth_doing():
     assert "high risk. With none" not in stops and "or high risk; with none" not in step3[0], "the old rule is gone"
 
 
-def test_the_advisor_installed_alone_holds_the_grounding_steps_and_the_stop_rule(tmp_path):
-    # A default bulk install leaves out research-question (it declares metadata.requires) and never installs
-    # agents/protocols, so the advisor's own folder must carry what it needs to ground a recommendation and to stop a
-    # harmful request. The protocol stays the one full statement of "Worth and pushback".
+def test_the_bulk_installed_advisor_holds_the_grounding_steps_and_the_stop_rule(tmp_path):
+    # Bulk installation now includes research-question. The advisor's folder still
+    # carries its research fallback and how to stop a harmful request without the protocol.
     project = tmp_path / "project"
     project.mkdir()
     result = subprocess.run(
@@ -485,7 +484,7 @@ def test_the_advisor_installed_alone_holds_the_grounding_steps_and_the_stop_rule
     )
     assert result.returncode == 0, result.stdout + result.stderr
     skills = project / ".agents" / "skills"
-    assert not (skills / "research-question").exists(), "premise: a default install leaves research-question out"
+    assert (skills / "research-question/SKILL.md").is_file(), "research-question ships in a default bulk install"
     assert not (project / "agents").exists(), "premise: the protocols are not installed"
     advisor = skills / "advisor-partner"
     modes = " ".join((advisor / "references" / "modes.md").read_text(encoding="utf-8").split())

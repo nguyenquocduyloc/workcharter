@@ -6,7 +6,7 @@ metadata:
 ---
 # Progress report
 
-Use this skill when the user wants a read-only progress report on a written plan. It never edits the plan file, changes the plan's `status`, checks or unchecks checkboxes, merges, pushes, or writes anything outside its report. Full rules and edge cases live in [rules](references/rules.md).
+Use this skill when the user wants a read-only progress report on a written plan. It never edits the plan file, never changes the plan's `status`, never checks or unchecks checkboxes, never merges, never pushes, and never writes anything outside its report. Full rules and edge cases live in [rules](references/rules.md).
 
 ## Steps
 

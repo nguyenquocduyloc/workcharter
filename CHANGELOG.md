@@ -16,6 +16,7 @@
 ### Changed
 
 - Reviewers use `reviewed_files.py` to record and reconcile the reviewed paths. The merge procedure points to `grant-authority` for grant-run rules.
+- `second-opinion`, `write-doc`, `case-breakdown`, `progress-report`, `record-decision`, `model-domain` and `research-question` work when installed alone, with fallbacks for project integrations. The default bulk installer now includes `research-question`.
 
 ### Fixed
 

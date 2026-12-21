@@ -8,7 +8,7 @@ Use this when a choice has real alternatives and a future reader will need the r
 
 1. Read the existing records first. Accepted decisions are binding: if the new choice conflicts, propose a superseding record. Never edit an accepted outcome, and never work around one.
 2. Check the bar: hard to reverse, costly, security-relevant, affects several parts, or likely to be questioned later. If it falls below the bar, put the choice in the work notes or pull request and stop.
-3. Allocate the number and create the file with the project's decision-record tool if available (optional integration: decision-record-tooling). Otherwise use the existing records folder or create `decisions/` (optional integration: project-decision-records) in the working directory. Use one greater than the largest number across current, archived and superseded records (start at 0001). Create a numbered Markdown file and check the number is unused immediately before saving. Report manual allocation if tooling was unavailable.
+3. Allocate the number and create the file with the project's decision-record tool if available (optional integration: decision-record-tooling). Otherwise use the existing records folder or create a **decisions** folder in the working directory. Use one greater than the largest number across current, archived and superseded records (start at 0001). Create a numbered Markdown file and check the number is unused immediately before saving. Report manual allocation if tooling was unavailable.
 4. Write the record:
    - **Context and problem:** the forces and the question.
    - **Decision drivers:** what matters and why.
@@ -29,6 +29,6 @@ Use this when a choice has real alternatives and a future reader will need the r
 
 ## Stop and ask
 
-- The decision is irreversible, costly or security-relevant, or reverses an accepted record.
+- Before accepting or acting on a proposed irreversible, costly or security-relevant decision, or one that reverses an accepted record, stop and route the proposal for human approval as in step 5.
 - Two accepted records conflict.
 - The record would include a secret or a personal path.
