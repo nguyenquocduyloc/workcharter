@@ -15,6 +15,10 @@
     "advisor-associate",
     "advisor-partner"
   ],
+  "advisor-rounds.md": [
+    "advisor-associate",
+    "advisor-partner"
+  ],
   "quality-levels.md": [
     "advisor-partner",
     "case-breakdown",

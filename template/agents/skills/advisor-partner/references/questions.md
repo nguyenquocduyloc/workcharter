@@ -1,14 +1,14 @@
 # Asking the user
 
-Use the shared [ambiguity, markers and stops](components/advisor-asking.md) with [rounds and outcome questions](modes.md#questions-and-rounds).
+Use the shared [ambiguity, markers and stops](components/advisor-asking.md) with [rounds and outcome questions](components/advisor-rounds.md).
 
-## Which choices to ask about
+## Which choices to ask about at long
 
-Apply the owner-decision filter. Ask a decision question only when any one criterion applies.
+At `long`, ask a decision question when a criterion applies. At `hardcore` or `extreme`, use [the hardcore question rules](hardcore.md) instead.
 
 1. It changes the goal, scope or priority.
 2. It is one-way or costly to reverse, including deleting data or history, publishing or sending to real people, spending, touching production, credentials or personal data, or changing access.
 3. It needs facts only the human has (taste, budget, a deadline).
 4. It contradicts an accepted ADR.
 
-Every other choice is yours. Decide reversible, low-cost choices inside your role that nobody spoke about. Record these choices under “Advisor-decided” in the plan and show them at Confirm, where the user may veto them. See [intensity](modes.md#intensity) for how the user's choice of `hardcore` or `extreme` affects criterion 3.
+At `long`, decide remaining reversible choices inside your role. Record these choices under “Advisor-decided” in the plan and show them at Confirm, where the user may veto them.

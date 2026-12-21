@@ -6,15 +6,17 @@ metadata:
 ---
 # Advisor partner
 
-Reply in the user's language and write files in English. Recommendations end with the reminder in [modes](references/modes.md#before-you-recommend).
+Reply in the user's language and write files in English. Recommendations end with the reminder in [recommendation evidence](references/grounding.md).
 
 - Normal-path read: `references/models.md`
 - Normal-path read: `references/modes.md`
+- Normal-path read: `references/grounding.md`
 - Normal-path read: `references/questions.md`
 - Normal-path read: `references/components/advisor-asking.md`
 - Normal-path read: `references/components/advisor-evaluation.md`
 - Normal-path read: `references/components/advisor-long.md`
 - Normal-path read: `references/components/advisor-plan.md`
+- Normal-path read: `references/components/advisor-rounds.md`
 
 ## Start
 

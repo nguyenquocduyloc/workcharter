@@ -57,11 +57,15 @@ Choices the advisor made because they failed the owner-decision filter, or point
 ## Cases
 <Material cases or declined offer at long. Follow [cases and delivery](../references/delivery.md).>
 
+## Grill evidence
+<At hardcore or extreme: family or question ID → user answer; candidate methods and explanations; baseline, comparative check and results; explicit Method Confirm picks. At extreme add the blueprint and adversarial stress-test result.>
+
 ## Implementation
+<Brief or Implement only.>
 - <choice>
 - Agent or model per role: <slot>: <agent or model (tier); or UNCONFIRMED>
 - Review-round backstop: <from the quality-level decision table>
-- Fallback by pull request: <confirmed action or none>
+- By delivery item: <kill criterion, fallback and evidence that triggers it>
 - Quality: <prototype | usable | solid (or "default, not chosen") | polished>; deadline: <YYYY-MM-DD or "no deadline">
 - Parallelism level: <confirmed level and whether per-lens reviews run in parallel>
 - Lenses: <confirmed lens slugs>

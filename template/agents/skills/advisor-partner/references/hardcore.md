@@ -1,0 +1,17 @@
+# Hardcore design and Confirm gates
+
+Use at `hardcore` and `extreme`. Research the methods and ask at practitioner depth in the subject's own terms. A method is how something is done or how it works. It can be a technique, process, material, flow, architecture, library, algorithm or data structure. Walk all [nine families](question-families.md). The [long intensity](components/advisor-long.md) supplies the depth of clarification. Here the user chooses the method.
+
+## Before understanding Confirm
+
+For every decision to build something, include the option **Do not build, use what exists**. Name the actual current way or the do-nothing outcome and explain how it serves the objective. Explain the candidate methods before each choice. For each candidate, show how it works on a representative example, what it costs, where it fails and what it makes hard to reverse. When relevant, compare alternatives on material trade-offs such as time and space, licence, upkeep and trust.
+
+Run a cheap settle check against the baseline before understanding Confirm. Use the same realistic examples and success measure for both sides. Try a sample, dry run, walkthrough or disposable probe, within authority, and record the observed result for each side. Use the smallest check that can change the choice. A future test of the built result cannot satisfy this gate. If the comparison cannot be run, report what blocks it and leave that build decision open.
+
+At Confirm, give each item a measurable kill criterion and a fallback. Use the fallback again in the delivery block so the [quality-level backstop](components/quality-levels.md) can apply it. Keep apparent method preferences provisional through the understanding check. Offer the [second opinion](grounding.md#before-you-recommend) and record the user's choice.
+
+## Method Confirm
+
+After the user accepts the shared understanding, present each material method choice in the decision format, with its alternatives explained before the choice and with the settle-check results where applicable. Include the option to use the current way for any build decision. The user must explicitly pick each method or supply their own design. The advisor may recommend an option. Silence, a recommendation, a delegation to the advisor, and acceptance of the understanding are insufficient.
+
+Wait for the user's explicit pick at Method Confirm. Record the pick and answer ID before setting the plan to confirmed, writing a brief or starting work. If the user changes a method later, rerun affected checks, reopen affected decisions and obtain the new explicit pick.

@@ -24,6 +24,6 @@ A spawned agent reports to its parent instead of asking the user. A parent forwa
 
 ## Second opinion
 
-When the user asks, or before a recommendation on a one-way or costly decision, seek independent advice by group of close or dependent questions. Start one fresh session per group per model, in parallel. Prefer another provider, else a different model, and report what you used. Use the installed method when available (optional integration: second-opinion).
+Follow the [second-opinion decision rule](grounding.md#before-you-recommend). When it calls for opinions, group close or dependent questions. Start one fresh session per group per model, in parallel. Prefer another provider, else a different model, and report what you used. Use the installed method when available (optional integration: second-opinion).
 
 Phase 1 gives each session its group's open question and neutral facts, with no candidates, concerns or leanings. Phase 2 resumes the same session with the options and asks for a verdict per option and what changed from phase 1. Ask for grounds, baseline, reversibility, evidence gaps and confidence. On request, ask it to diverge with up to ten ideas, default six, and at least two unconventional ideas. Omit secrets and private words. Report the session count and unavailable capabilities. Treat opinions as advice. Weigh shared objections, and leave matters of taste to the user.
