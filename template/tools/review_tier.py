@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Compute the minimum review tier of a change from its diff.
 
-Usage:
-  python3 tools/review_tier.py [--base REF] [--head REF] [--sensitive FILE] [--json]
+Usage, from the folder that holds this file:
+
+    python3 review_tier.py [--base REF] [--head REF] [--sensitive FILE] [--json]
 
 Reads `git diff --numstat` and `git diff --name-status` of `<base>...<head>` (the changes on the head since it
 left the base) and prints the tier and the reasons. Defaults: `--base origin/main`, `--head HEAD`, and the list of
-sensitive paths in `.github/sensitive-paths.txt` when the repository has one, else `agents/sensitive-paths.txt`.
+sensitive paths in sensitive-paths.txt of the repository's .github folder when it has one, else of its agents folder.
 Exit code 0 prints a tier (the tier is not an error); 2 means a usage or git error.
 
-The tiers (agents/skills/orchestrate-work/references/review-tiers.md explains what each one needs):
+The tiers (the review-tiers reference of the orchestrate-work skill explains what each one needs):
   Tier 2  more than 300 changed lines, a binary file, a sensitive path, a deleted file or a renamed file
   Tier 1  more than 50 changed lines, or any file that is not Markdown (judged by its old path too, for a rename)
   Tier 0  everything else: at most 50 changed lines, Markdown only, nothing sensitive, nothing deleted
@@ -18,8 +19,8 @@ A rename counts as a deletion plus an addition, and both its old and its new pat
 sensitive list. The result is a floor: a person raises a tier for a short but risky change and never lowers it.
 
 The sensitive list has one pattern per line; blank lines and `#` comments (from the first `#` to the end of the
-line) are ignored. A pattern without `*` that ends in `/` is a prefix; one without `*` is an exact path. With `*`,
-`*` matches within one path segment and `**` crosses directories; a pattern with `*` that ends in `/` is a
+line) are ignored. A pattern without `*` that ends in a slash is a prefix; one without `*` is an exact path. With `*`,
+`*` matches within one path segment and `**` crosses directories; a pattern with `*` that ends in a slash is a
 prefix as well. Every other regex character is literal.
 """
 from __future__ import annotations
@@ -33,12 +34,20 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import _lib  # noqa: E402,F401  (stops an interpreter older than the minimum Python with one clear line)
+# The minimum Python of the project tools' _lib module, repeated so this file runs on its own. A test ties the two numbers.
+MIN_PYTHON = (3, 13)
+if sys.version_info < MIN_PYTHON:
+    sys.stderr.write(
+        f"error: these tools need Python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} or newer; this is Python "
+        f"{sys.version.split()[0]} ({sys.executable}). Run them with a newer Python, for example: "
+        f"uv run --python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} python {sys.argv[0] or __file__}. "
+        f"If this appeared during `copier copy`, start Copier with that Python: "
+        f"uvx --python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} copier copy <template> <folder>\n")
+    raise SystemExit(2)
 
 TIER_ONE_LINES = 50      # more than this many changed lines is at least Tier 1
 TIER_TWO_LINES = 300     # more than this many changed lines is Tier 2
-DEFAULT_SENSITIVE = (".github/sensitive-paths.txt", "agents/sensitive-paths.txt")
+DEFAULT_SENSITIVE = tuple(f"{folder}/sensitive-paths.txt" for folder in (".github", "agents"))
 GIT_TIMEOUT = 120
 
 
@@ -247,8 +256,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", default="origin/main", help="the branch the change is compared with (default origin/main)")
     ap.add_argument("--head", default="HEAD", help="the commit holding the change (default HEAD)")
-    ap.add_argument("--sensitive", help="file listing sensitive paths (default .github/sensitive-paths.txt, "
-                                        "else agents/sensitive-paths.txt)")
+    ap.add_argument("--sensitive", help="file listing sensitive paths (default: sensitive-paths.txt of the .github "
+                                        "folder, else of the agents folder)")
     ap.add_argument("--json", action="store_true", help="print the result as JSON")
     args = ap.parse_args(argv)
     try:

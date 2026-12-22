@@ -6,7 +6,7 @@ Usage, from a clean checkout of the default branch's head, never from the item b
 Run it from a clean, trusted checkout at the head of the default branch (a fresh clone or a worktree there,
 with nothing modified or untracked in tools/): the pull request's code must never be what runs. `-I` ignores
 PYTHONPATH, the user site and the current directory; the guard puts its own folder on sys.path itself, so it
-imports only its own `review_tier.py` and `_lib.py`. `-B` writes no bytecode into the checkout. The Python
+imports only its own `review_tier.py`. `-B` writes no bytecode into the checkout. The Python
 installation and its system site are trusted prerequisites.
 Running the guard grants no authority: it checks conditions and makes one merge call. Whether a merge is
 allowed, and who authorizes it, is decided by the project's merge procedure (`AGENTS.md`, the merge-work skill);
