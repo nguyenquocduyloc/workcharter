@@ -247,7 +247,7 @@ def test_bare_skill_paths_require_a_repository_location_and_prose(project):
     source.write_text(
         "Read from\n"
         "(agents/x.md), then work/research/: and ../local.md.\n"
-        "See https://example.org/agents/x.md and www.example.org/work/research/.\n"
+        "See https://example.org/agents/x.md, www.example.org/work/research/, and https://example.org/?file=agents/x.md.\n"
         "Use 3/4, a/b, and/or, or tools/report with the speed in km/h. Ignore unknown/file.md.\n"
         "Use [agents/x.md](../local.md), `../local.md`, and `` `references/local.md` ``.\n"
         "Use `some text\n"
