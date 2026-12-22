@@ -13,16 +13,16 @@ Use this when a procedure should become a skill. A skill is a procedure: not a f
 3. Create the folder `<name>/SKILL.md` in the project's skills folder. The name is lowercase letters, digits and single hyphens, and equals the folder name.
 4. Write the description first. It says what the skill does and when to use it; it is the only text an agent sees before it loads the body.
 5. Write ordered steps, explain how to verify the result, and say when to stop and ask. Say who uses it only if the steps differ by role; the role charters list the skills they use.
-6. Move long detail, templates and commands to `references/`, `scripts/` or `assets/` so the skill stays portable. Write each required file path as an inline Markdown link or in backticks. Declare the files read on the usual invocation as the checklist specifies.
-7. Write for any agent: no tool's invocation syntax and no secret or personal path in the skill. If the steps need this repo's work tracker, say so with `metadata.requires: work-tracker` and write them concretely; otherwise keep them neutral.
+6. Move long detail, templates and commands to `references/`, `scripts/` or `assets/`. Follow the [file path rules](references/checklist.md#file-paths) and declare the files read on the usual invocation.
+7. Write for any agent. If the steps need the work tracker, add `requires: work-tracker` under `metadata:` and write the tracker steps concretely. Keep portable steps tool-neutral. Keep secrets and personal paths out of every skill.
 8. A skill that changes shared state or spends money gets `metadata.invocation: user`, and the user approves it, unless an agent role must start it and its own steps hold the gate (`merge-work`).
-9. Run the repository's check and fix what it reports.
+9. In a workcharter project, run `python3 tools/check.py --strict` and resolve the findings.
 
 ## Verify
 
-- The check passes, and every item in `references/checklist.md` holds.
+- The strict check passes in a workcharter project, and every item in `references/checklist.md` holds.
 - Starting from the description alone, an agent can tell when to use the skill.
-- The body and references meet the token budgets in the checklist, and every link resolves from the skill folder.
+- The body and references meet the token budgets in the checklist, and each relative link resolves from the file containing it.
 
 ## Stop and ask
 

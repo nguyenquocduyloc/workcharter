@@ -22,7 +22,7 @@ Run `python3 tools/<name>.py` with Python 3.13 or newer, unless the command's ow
 | `worktree.py create <id> [--path DIR]` / `remove <id> [--force]` / `list` | sibling git worktrees | Creates or removes a worktree on branch `item/<item-id>`. `remove` finds custom paths by branch, and deletes the branch only when it is merged. `create` (and `new_item.py --worktree`) prints one warning, never an error, when the first worktree is created and the folder holding the clone also holds other git repos; an explicit `--path` skips it |
 | `new_adr.py "Title" [--status proposed\|accepted] [--supersedes NNNN] [--decider NAME]` | `docs/decisions/` | Number allocated under a lock; `--supersedes` accepts `3`, `0003`, or `ADR-0003` |
 | `new_doc.py <type> "Title" [--summary S] [--audience dev\|user]` | `docs/` | Types: `tutorial how-to reference explanation runbook postmortem` (last two need the `operations` module). The first four go to `docs/<audience>/<type folder>/`, default audience `dev`; `--audience` is refused for the last two |
-| `install_skills.py --target claude\|opencode\|agents (--all \| --skill NAME [--skill NAME ...]) [--include-tracker-bound] [--project DIR] [--root DIR] [--force] [--dry-run]` | `.claude/skills/`, `.opencode/skills/` or `.agents/skills/` | Copies skill folders with regular source files and directories. Source symlinks and destination symlinks below the project root cause refusal, including in a dry run and with `--force`. `--all` selects skills without `metadata.requires` unless `--include-tracker-bound` is passed. `--skill` names any available skill. Existing destinations require `--force` to replace. `--dry-run` writes nothing. A skipped destination exits 1, including in a dry run |
+| `install_skills.py --target claude\|opencode\|agents (--all \| --skill NAME [--skill NAME ...]) [--include-tracker-bound] [--project DIR] [--root DIR] [--force] [--dry-run]` | `.claude/skills/`, `.opencode/skills/` or `.agents/skills/` | Copies skill folders with regular source files and directories. Source symlinks and destination symlinks below the project root cause refusal, including in a dry run and with `--force`. `--all` skips tracker-bound skills unless paired with `--include-tracker-bound`. Alternatively, repeat `--skill NAME` to copy specific skills, including tracker-bound ones. Existing destinations require `--force` to replace. `--dry-run` writes nothing. A skipped destination exits 1, including in a dry run |
 | `new_skill.py NAME [--description TEXT] [--requires work-tracker] [--invocation user] [--force] [--root DIR]` | `agents/skills/NAME/SKILL.md` | Creates a fill-in stub. Fill it, list it in a charter and run both sync tools. Use `--force` to rewrite the stub at an existing name |
 | `question.py ask ...` / `answer Q-0001 "text"` / `list` | `work/HUMAN.md` | `ask` needs `--asked-by` (a known role) `--recommended --if-no-answer --cost`; optional `--options --item` |
 | `template_status.py [--check]` | nothing | Reads `.copier-answers.yml` and asks the template's git remote for its newest `vX.Y.Z` tag. Prints one line (`up to date`, `behind: ...`, or `unknown: ...`); exits 0 unless `--check` and behind. A local, private or unreachable source is `unknown`, never an error |
@@ -54,12 +54,13 @@ Tools that create or move things also regenerate the indexes, so `docs/INDEX.md`
 | `workspace-readme` `workspace-boundary` `workspace-cycle` | error | A subfolder in `apps/` or `packages/` is missing a README `summary`, or violates `depends_on` rules (packages depending on apps, apps depending on apps, missing targets, or cycles) |
 | `skill` | error | A skill is missing its file or breaks the [source skill schema](front-matter.md#skills) |
 | `skill-unlisted` | error | No charter lists the skill |
-| `skill-portable` | error | A skill without a tracker dependency links outside its folder |
+| `skill-portable` | error | An inline Markdown link in a portable skill points to a file or directory outside its folder |
 | `skill-stub` | warn | Unfinished text remains in the skill or a Markdown reference |
 | `skill-size` | note | The entry body or a reference exceeds its estimated token budget |
-| `skill-outside-path` | warn | A backticked path in a portable skill points outside its folder |
-| `skill-bare-path` | warn | A portable skill mentions a slash path in prose without a Markdown link or backticks |
-| `skill-tokens` `skill-normal-path` | note | Estimated normal-path load or an unreadable or invalid normal-path declaration |
+| `skill-outside-path` | warn | A backticked path in a portable skill points outside its folder without the [optional-integration annotation](../../../agents/skills/write-skill/references/checklist.md#optional-integrations) |
+| `skill-bare-path` | warn | An unmarked [repository path](#bare-paths) appears in a portable skill's prose, including paths inside the skill folder |
+| `skill-tokens` | note | One estimated normal-path load per skill |
+| `skill-normal-path` | note | A normal-path declaration is absolute, contains a `..` component or fails to name a readable UTF-8 file in the skill |
 | `component-manifest` `component-drift` | error | Invalid manifest, source or destination, or a missing or changed component copy |
 | `item` `item-id` `item-record` `self-review` | error | A work item's record breaks the lifecycle rules (statuses, evidence, `built_by`, `reviewed_by`, `review_tier`), or still has the earlier `handoff.md`; or at Tier 1 and 2 `reviewed_by` matches `built_by`, either role is missing, or `reviewed_session` matches `built_session` |
 | `memory` | error | A fact file in `memory/` is missing a key, has a `type` outside the list, a `name` that is not its file name, or a bad date |
@@ -76,10 +77,29 @@ Tools that create or move things also regenerate the indexes, so `docs/INDEX.md`
 
 ## Skill checks
 
-A skill without `metadata.requires` is portable. Write each required file path as an inline Markdown link or in backticks. The checker scans UTF-8 text recursively, including assets and domain files. For the bare-path warning it looks for slash paths with a file extension or a trailing slash. It recognizes paths under a directory beside the source, at the skill root or at the repository root, and explicit relative paths within the repository. It skips URLs, inline code, inline links and fenced code. Ratios such as 3/4 and prose such as and/or lack the file extension or trailing slash.
+Write file references as inline Markdown links or in backticks. The portability diagnostics apply to skills without `requires: work-tracker` under `metadata:`. See the [skill schema](front-matter.md#skills). The checker scans UTF-8 files throughout the skill, including assets and nested references.
 
-The backticked-path check recognizes slash paths and existing repository-root filenames. Paths beginning with `./` or `../` resolve from the current file. Other paths can refer to files beside the current file, files under the skill root or a known repository-root prefix. Use one literal path per code span. Explicit relative paths and paths under a known repository-root prefix may contain spaces. Ordinary web URLs are skipped.
+### Markdown links
 
-For a named optional integration, put `(optional integration: NAME)` immediately after the closing backtick, with one intervening space and a lowercase kebab-case name. For example, read `agents/protocols/escalation.md` (optional integration: work-tracker) if installed, and use the skill's local fallback otherwise. The annotation applies only to that path. Markdown links outside the bundle still fail the portability check.
+In a portable skill's Markdown files, a local inline link that resolves outside the skill folder is an error even without `--strict`. The link check resolves relative destinations from the Markdown file containing the link and destinations starting with `/` from the repository root.
 
-The size estimate is the greater of four-thirds the whitespace-delimited word count and one-fourth the trimmed character count, rounded up. The budgets are 1,000 estimated tokens for the entry body and 2,000 for each text file under `references/`, including nested ones. The normal-path load is the `SKILL.md` body, excluding front matter, plus each unique UTF-8 file explicitly declared in the body with `Normal-path read: ` followed by a backticked path relative to the skill root on the same line. Place one declaration per line, optionally as a bullet, for every file always read on the usual invocation, including any mandatory files reached through other references. Skills without declarations report the body estimate alone. Conditional reads and adapter preloads are outside this estimate. All token findings remain notes in strict mode.
+### Backticked paths
+
+The checker warns when a backticked path points outside a portable skill's folder. With `--strict`, the warning fails the check. Use the [optional-integration annotation](../../../agents/skills/write-skill/references/checklist.md#optional-integrations) for an optional outside reference.
+
+The check reads single-line code spans, including spans inside fenced code. It recognizes slash paths and existing repository-root filenames. It skips ordinary web URLs. Absolute paths, home-relative paths and `file://` URLs count as outside. Use one literal path per code span. Paths beginning with `./` or `../` resolve from the source file's directory. For remaining paths, the checker tries the following locations in order.
+
+1. The source file's directory, if the target exists or is a symlink there.
+2. The skill root, with the same existence rule.
+3. The repository root, if the first path component exists there. The full target may be missing.
+4. The source file's directory as a fallback for paths without whitespace.
+
+### Bare paths
+
+A bare path is an unmarked token with a forward slash and either a file extension or a trailing slash. Its path components use letters, digits, underscores, hyphens or dots. The checker recognizes it when the first component is an existing directory beside the source file, under the skill root or under the repository root. For a token starting with `/`, it only checks the repository root for that directory. For a token beginning with `./` or `../`, it checks that resolution from the source file's directory stays inside the repository. The final file or directory can be missing.
+
+The bare-path check skips web URLs, inline links, inline code and fenced code. Ratios such as 3/4 and prose such as and/or lack the required extension or trailing slash. A match inside or outside a portable skill's folder produces a warning that fails with `--strict`.
+
+### Token estimates
+
+Calculate four-thirds of the whitespace-delimited word count and one-fourth of the character count after removing leading and trailing whitespace. Take the larger value and round it up to a whole number. The budgets are 1,000 estimated tokens for the entry body and 2,000 for each text file under `references/`, including nested ones. The normal-path load is the `SKILL.md` body, excluding front matter, plus each unique UTF-8 file explicitly declared in the body with `Normal-path read: ` followed by a backticked path relative to the skill root on the same line. Place one declaration per line, optionally as a bullet, for every file always read on the usual invocation, including any mandatory files reached through other references. Skills without declarations report the body estimate alone. Conditional reads and adapter preloads are outside this estimate. All token findings remain notes in strict mode.

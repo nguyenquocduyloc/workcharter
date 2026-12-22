@@ -1,7 +1,7 @@
 ---
 title: Shared skill components and explicit paths
 type: decision
-status: proposed
+status: accepted
 summary: Ship checked local copies of shared rules, enforce explicit paths in portable skills and report estimated context load.
 date: 2026-12-22
 decision_makers: human
@@ -11,9 +11,11 @@ supersedes: ["0057"]
 
 ## What changed and why
 
-[ADR 0057](superseded/0057-shared-skill-components.md) made outside paths non-failing notes during the move toward standalone skills. The shipped skills that still need the tracker now declare it. Outside-path findings become warnings for portable skills, and bare paths in prose get a separate warning. Token and size findings stay notes.
+[ADR 0057](superseded/0057-shared-skill-components.md) made backticked outside paths non-failing notes during the move toward standalone skills. The shipped skills that still need the tracker now declare it. A portable skill's backticked outside paths now warn unless annotated for an optional integration. Recognizable bare paths in prose also warn, including within the skill folder. Local Markdown links outside the skill folder remain errors. Token and size findings stay notes.
 
 The owner approved raising outside-path findings to warnings on 2026-12-22, in session.
+
+Acceptance takes effect when the pull request merges through the gate. [ADR 0031](0031-decision-records.md)
 
 ## Context
 
@@ -22,7 +24,7 @@ A skill may be installed by itself. Shared rules need a canonical source and cop
 ## Decision
 
 - Keep canonical rules and a consumer manifest in `agents/components/`. Sync skill-local copies byte-for-byte and fail the health check when a declared copy drifts. The template and generated projects share the tool and manifest.
-- Write each required file path as an inline Markdown link or in backticks. Check the whole portable bundle for backticked outside paths and recognizable bare repository paths. A named optional integration uses an annotation next to its backticked path and a local fallback. Markdown links in a portable skill must stay within the skill. Mark tracker-bound skills such as `orchestrate-work` with `metadata.requires: work-tracker`.
+- Write file references as inline Markdown links or in backticks. Mark tracker-bound skills such as `orchestrate-work` with `requires: work-tracker` under `metadata:`. Check the whole portable bundle and fail on warnings with `--strict`. The [skill checks](../../template/docs/dev/reference/commands.md.jinja#skill-checks) define which paths the checker recognizes. The [optional-integration rule](../../template/agents/skills/write-skill/references/checklist.md#optional-integrations) defines the exemption for backticked outside paths.
 - Estimate tokens with the standard library. Report the body plus declared routine reads as the normal-path load. Report over-budget entry bodies and references as notes. Summarize each note code with its count and an example location by default. The verbose and JSON output retain individual findings.
 
 ## Considered and rejected

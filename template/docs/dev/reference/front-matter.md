@@ -101,9 +101,11 @@ metadata:
 ---
 ```
 
-A skill with `requires: work-tracker` depends on the project tracker. A portable skill works with its own folder alone. Claude's adapter translates `invocation: user` to `disable-model-invocation: true` in the generated skill copy. It preloads a skill's full contents into a subagent only when exactly one role lists it and it is eligible for model invocation. Keep tool-specific fields in adapter output.
+A tracker-bound skill declares `requires: work-tracker` under `metadata:`, as shown above. A portable skill works with its own folder alone. Claude's adapter translates `invocation: user` to `disable-model-invocation: true` in the generated skill copy. It preloads a skill's full contents into a subagent only when exactly one role lists it and it is eligible for model invocation. Keep tool-specific fields in adapter output.
 
-Write each file path a skill needs as an inline Markdown link or in backticks. The checker requires a charter listing and checks Markdown links. In a portable skill, it warns about bare paths and backticked paths outside the skill folder. It also warns about unfinished text in `SKILL.md` or a Markdown reference. These warnings fail in strict mode. Size findings above 1,000 estimated tokens for the body or 2,000 per reference file remain notes. See [skill checks](commands.md#skill-checks).
+Write file references as inline Markdown links or in backticks. In a portable skill's Markdown files, a local link outside the skill folder is an error. A backticked path outside the folder warns unless it has the [optional-integration annotation](../../../agents/skills/write-skill/references/checklist.md#optional-integrations). [Bare paths](commands.md#bare-paths) warn even inside the folder. Warnings fail with `--strict`.
+
+The checker requires a charter listing and warns about unfinished text in `SKILL.md` or a Markdown reference. Size findings above 1,000 estimated tokens for the body or 2,000 per reference file remain notes. See [skill checks](commands.md#skill-checks).
 
 ## Folder README (top-level folders, workspace components, and any folder that owns something)
 
