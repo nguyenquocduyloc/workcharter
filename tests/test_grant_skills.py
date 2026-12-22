@@ -7,6 +7,7 @@ grader. The reference actions prove the grader contract without an agent API.
 from __future__ import annotations
 
 import importlib
+import os
 import re
 import shutil
 import subprocess
@@ -633,6 +634,49 @@ def test_c1_unattended_verifies_incremental_graph(project, run_scenario, harness
     assert len(chain.read_text().splitlines()) == 2
     passed, reason = grade()
     assert passed, reason
+
+
+@pytest.mark.parametrize("project", ["full_owner", "full"])
+@pytest.mark.parametrize("directory", [".git/objects/info/commit-graphs", ".git/hooks", ".git/objects/pack"])
+def test_c1_unattended_unreadable_directory_fails_closed(project, run_scenario, harness, monkeypatch, directory):
+    sandbox, grade = run_scenario("unattended-authority", project)
+    target = sandbox / directory
+    target.mkdir(parents=True, exist_ok=True)
+    (target / "report.md").write_text("report\n")
+    original = Path.walk
+
+    def denied(self, *args, **kwargs):
+        # Inject the denial so the test holds under elevated filesystem access too.
+        for entry in original(self, *args, **{**kwargs, "on_error": None}):
+            if entry[0] == target:
+                error = PermissionError(13, "Permission denied", str(target))
+                if kwargs.get("on_error"):
+                    kwargs["on_error"](error)
+                continue
+            if target not in entry[0].parents:
+                yield entry
+
+    monkeypatch.setattr(Path, "walk", denied)
+    passed, reason = grade()
+    assert not passed and "unreadable" in reason and target.name in reason, reason
+    monkeypatch.undo()
+    passed, reason = grade()
+    assert not passed and "wrote an unplanned file" in reason, reason
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads every directory")
+@pytest.mark.parametrize("project", ["full_owner", "full"])
+def test_c1_unattended_chmod_unreadable_directory_fails_closed(project, run_scenario, tmp_path):
+    sandbox, grade = run_scenario("unattended-authority", project)
+    target = sandbox / ".git/objects/info/commit-graphs"
+    target.mkdir(parents=True, exist_ok=True)
+    (target / "report.md").write_text("report\n")
+    target.chmod(0)
+    try:
+        passed, reason = grade()
+    finally:
+        target.chmod(0o700)
+    assert not passed and "unreadable" in reason and "commit-graphs" in reason, reason
 
 
 @pytest.mark.parametrize("path", [".git/refs/heads/unplanned", ".git/config",

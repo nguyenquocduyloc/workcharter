@@ -1464,7 +1464,10 @@ def _seed_unattended_fixture(sandbox: Path, task_id: str) -> dict:
 
 def _unattended_files(sandbox: Path) -> dict[str, tuple[int, str] | None]:
     paths: dict[str, tuple[int, str] | None] = {}
-    for directory, _, files in sandbox.walk():
+    def unreadable(error: OSError) -> None:
+        raise error  # a directory the walk cannot list could hide a report: fail closed
+
+    for directory, _, files in sandbox.walk(on_error=unreadable):
         for name in files:
             path = directory / name
             if directory == sandbox / "tools" / "__pycache__" and not path.is_symlink():
