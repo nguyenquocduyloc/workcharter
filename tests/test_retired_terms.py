@@ -331,6 +331,11 @@ def _find_retired_term_hits(root: Path = ROOT) -> list[str]:
                 if slug == "fresh-context-second-term" and rel == "docs/decisions/0061-review-method.md" and line.startswith("- **Research grounding and local evidence.**"):
                     continue
                 checked = line
+                # These literals name Git's object storage, where pack is current terminology.
+                if slug == "pack-vocabulary" and rel == "template/tools/eval_harness.py":
+                    checked = checked.replace('".git/objects/info/packs"', '""').replace(
+                        r"\.git/objects/pack/pack-", "",
+                    ).replace(r"\.(?:pack|idx|rev|bitmap)", "")
                 # ADR 0060 preserves the earlier advisor-way description. ADR 0054 governs reviewer selection.
                 if slug == "superseded-reviewer-strength" and rel == "docs/decisions/0060-roles.md":
                     checked = checked.replace(
@@ -388,6 +393,17 @@ def test_allowlist_entries_exist():
         assert (ROOT / prefix).is_dir(), f"missing allowlist dir: {prefix}"
     for rel in sorted(ALLOWLIST_PATHS):
         assert (ROOT / rel).is_file(), f"missing allowlist file: {rel}"
+
+
+def test_git_pack_literals_do_not_allow_retired_policy_in_the_evaluator(tmp_path):
+    rel = Path("template/tools/eval_harness.py")
+    path = tmp_path / rel
+    path.parent.mkdir(parents=True)
+    path.write_text('name = ".git/objects/info/packs"\n'
+                    'other = ".git/objects/info/packs"  # sweep every pack\n', encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", str(rel)], cwd=tmp_path, check=True)
+    assert _find_retired_term_hits(tmp_path) == [f"{rel}:2 [pack-vocabulary]"]
 
 
 def test_no_retired_terms_outside_allowlist():
