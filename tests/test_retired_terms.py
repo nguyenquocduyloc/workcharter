@@ -333,9 +333,9 @@ def _find_retired_term_hits(root: Path = ROOT) -> list[str]:
                 checked = line
                 # These literals name Git's object storage, where pack is current terminology.
                 if slug == "pack-vocabulary" and rel == "template/tools/eval_harness.py":
-                    checked = checked.replace('".git/objects/info/packs"', '""').replace(
-                        r"\.git/objects/pack/pack-", "",
-                    ).replace(r"\.(?:pack|idx|rev|bitmap)", "")
+                    for literal in ('".git/objects/info/packs"', r"\.git/objects/pack/pack-",
+                                    r"\.(?:pack|idx|rev|bitmap)", '".pack"', '"verify-pack"', '"index-pack"'):
+                        checked = checked.replace(literal, "")
                 # ADR 0060 preserves the earlier advisor-way description. ADR 0054 governs reviewer selection.
                 if slug == "superseded-reviewer-strength" and rel == "docs/decisions/0060-roles.md":
                     checked = checked.replace(
