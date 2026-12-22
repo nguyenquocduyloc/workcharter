@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from _text_oracles import assert_affirmative_clause, assert_affirmative_match, flat
+from _text_oracles import assert_affirmative_clause, assert_affirmative_match, flat, without_integration_names
 
 ROOT = Path(__file__).resolve().parents[1]
 ADR_0053 = ROOT / "docs/decisions/superseded/0053-review-method.md"
@@ -41,7 +41,7 @@ FORBIDDEN_VENDOR_OR_MODEL_TOKENS = (
 
 
 def read(path: Path) -> str:
-    return path.read_text(encoding="utf-8")
+    return without_integration_names(path.read_text(encoding="utf-8"))
 
 
 def _has_symlink_component(root: Path, rel: str) -> bool:

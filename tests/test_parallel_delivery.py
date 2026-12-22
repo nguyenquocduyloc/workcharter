@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from _text_oracles import without_integration_names
+
 ROOT = Path(__file__).resolve().parents[1]
 
 PARALLEL_WORK = "template/agents/protocols/parallel-work.md"
@@ -39,7 +41,7 @@ FORBIDDEN_TOOL_TOKENS = (
 
 
 def read(rel: str) -> str:
-    return (ROOT / rel).read_text(encoding="utf-8")
+    return without_integration_names((ROOT / rel).read_text(encoding="utf-8"))
 
 
 def flat(text: str) -> str:

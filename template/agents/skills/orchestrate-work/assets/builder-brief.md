@@ -12,8 +12,8 @@ You are the builder: a fresh session that knows nothing of the conversation behi
 
 ## Confirmed decisions (do not reopen)
 - <decision> (source: <path or date>)
-- Added lenses: <lens slug(s) and plan reference, per the case-breakdown selection reference; or none>
-- Removed lenses (only the owner removes one, by a dated risk acceptance in the plan): <lens slug(s) and plan reference, per the case-breakdown selection reference; or none>
+- Added lenses: <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown); or none>
+- Removed lenses (risk acceptance): <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown); or none> Only the owner removes one, by a dated risk acceptance in the plan.
 
 ## Confirmed implementation
 

@@ -8,8 +8,8 @@ You are the reviewer in a fresh session (a new session with no memory of the bui
   2. <criterion>
 - Pull request <number or branch>, base <base>. Builder: <provider>/<model>.
 - Exact head to review: <full 40-character SHA>. If the head you find differs, stop and report that this brief is stale.
-- Added lenses: <lens slug(s) and plan reference, per the case-breakdown selection reference; or none>
-- Removed lenses (only the owner removes one, by a dated risk acceptance in the plan): <lens slug(s) and plan reference, per the case-breakdown selection reference; or none>
+- Added lenses: <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown); or none>
+- Removed lenses (risk acceptance): <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown); or none> Only the owner removes one, by a dated risk acceptance in the plan.
 
 ## Confirmed implementation
 
