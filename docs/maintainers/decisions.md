@@ -66,7 +66,7 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
 
 This repository's strict-reviewer class is `openai/gpt-6.3-astra`. The owner declared it on 2026-12-20 under [ADR 0054](../decisions/0054-merge-gate-and-governance.md).
 
-When a pull request that needs this class is reviewed outside it under ADR 0054's recorded user-choice rule, open one issue for it before the merge and link it in the description. Name the pull request, the reviewer model, the changed files to review first and what to look at ([example](https://github.com/nguyenquocduyloc/workcharter/issues/174)). Once a strict-class model is available, it reviews the merged change; fix blockers in a new pull request and close the issue with the result. The issue is a reminder, not a review: it replaces no gate and never makes a weaker reviewer acceptable. Without the user's recorded acceptance, still wait or ask.
+When a Tier 2 pull request is reviewed outside this class under ADR 0054's recorded user-choice rule, whoever merges it opens one issue for it before the merge and links it in the description. The issue names the pull request, the reviewer model, the changed files to review first and what to look at ([example](https://github.com/nguyenquocduyloc/workcharter/issues/174)). Once a strict-class model is available, it reviews the merged change. Fix blocking findings in a new pull request, then close the issue with the result. The issue is a reminder, not a review: it replaces no gate and never makes a weaker reviewer acceptable. Without the user's recorded acceptance, stop and ask as ADR 0054 says.
 
 ## Harness
 
