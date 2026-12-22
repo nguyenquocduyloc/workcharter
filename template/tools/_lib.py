@@ -522,7 +522,7 @@ def _fence_continuation(prefix: str) -> re.Pattern[str] | None:
         # A segment containing list markers needs their full indentation.
         # Whitespace alone can be the optional indentation of the fence.
         width = len(segment) if segment.strip() else 0
-        indents.append(rf" {{{width},}}")
+        indents.append(" {" + str(width) + ",}")
     return re.compile("^" + "> ?".join(indents))
 
 
