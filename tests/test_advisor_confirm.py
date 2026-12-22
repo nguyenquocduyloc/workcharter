@@ -1,4 +1,4 @@
-"""Pin the advisor's Confirm controls and the ADR 0059 restatement."""
+"""Pin the advisor's Confirm controls, the choices asked there and the ADR 0067 restatement."""
 
 import re
 
@@ -8,10 +8,10 @@ from _text_oracles import assert_affirmative_clause
 from test_advisor_method import ADR_INDEX, MODES, PLAN, ROOT, confirm_section, read
 from tests._escalation_oracles import assert_document, assert_section
 
-ADR = ROOT / "docs/decisions/0067-advisor-method.md"
+ADR = ROOT / "docs/decisions/0069-advisor-method.md"
 DELIVERY = MODES.with_name("delivery.md")
 SPAWNING = MODES.with_name("spawning.md")
-SUPERSEDED = ROOT / "docs/decisions/superseded/0064-advisor-method.md"
+SUPERSEDED = ROOT / "docs/decisions/superseded/0067-advisor-method.md"
 
 
 @pytest.mark.parametrize(("path", "heading"), [
@@ -36,8 +36,10 @@ def test_q_e5_confirm_uses_the_catalog_and_records_lens_choices():
 def test_confirm_implementation_rule():
     text = read(DELIVERY)
     assert_document(text, DELIVERY.relative_to(ROOT).as_posix())
-    assert "concurrency and any per-lens parallelism" in text
-    assert "The orchestrator model floor is medium in dispatch mode and medium-high in orchestrate mode." in text
+    assert "How many agents work at once, and whether lens reviews run side by side" in text
+    assert "any orchestrator with its model" in text
+    models = read(MODES.with_name("models.md"))
+    assert "| orchestrator | medium-high |" in models and "| orchestrator (dispatch), builder, Tier 1 reviewer | medium |" in models
     assert "- Parallelism level: <confirmed level and whether per-lens reviews run in parallel>" in read(PLAN)
 
 
@@ -50,7 +52,7 @@ def test_confirm_resolves_authoritative_references_before_dispatch():
 
 def test_confirmed_implementation_reaches_each_brief():
     assert_document(read(SPAWNING), SPAWNING.relative_to(ROOT).as_posix())
-    assert "Include quality level, review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant." in read(SPAWNING)
+    assert "Include workflow, quality level, number of independent reviews, review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant." in read(SPAWNING)
     associate_delivery = ROOT / "template/agents/skills/advisor-associate/references/delivery.md"
     assert "each item's measurable kill criterion and fallback into the handoff" in read(associate_delivery)
     for role in ("builder", "reviewer"):
@@ -104,15 +106,15 @@ def test_orchestrator_charter_defines_dispatch_mode():
     assert "dispatch from a confirmed plan, read results, and run the gates" in definition
 
 
-def test_0067_restates_and_indexes_0064():
+def test_0069_restates_and_indexes_0067():
     index = read(ADR_INDEX)
-    assert "| Working with the owner | [0067](0067-advisor-method.md) |" in index
-    assert "| [0064](superseded/0064-advisor-method.md) | Advisor method | [0067](0067-advisor-method.md) |" in index
-    assert not (ROOT / "docs/decisions/0064-advisor-method.md").exists()
+    assert "| Working with the owner | [0069](0069-advisor-method.md) |" in index
+    assert "| [0067](superseded/0067-advisor-method.md) | Advisor method | [0069](0069-advisor-method.md) |" in index
+    assert not (ROOT / "docs/decisions/0067-advisor-method.md").exists()
     _, old_metadata, old_body = read(SUPERSEDED).split("---\n", 2)
     _, metadata, body = read(ADR).split("---\n", 2)
-    assert 'status: superseded\nsuperseded_by: ["0067"]' in old_metadata
-    assert 'supersedes: ["0028", "0029", "0030", "0037", "0045", "0046", "0052", "0056", "0059", "0064"]' in metadata
+    assert 'status: superseded\nsuperseded_by: ["0069"]' in old_metadata
+    assert 'supersedes: ["0028", "0029", "0030", "0037", "0045", "0046", "0052", "0056", "0059", "0064", "0067"]' in metadata
     assert "status: accepted" in metadata.splitlines()
     assert "decision_makers: human" in metadata.splitlines()
     assert re.findall(r"^## (.*)$", body, re.M) == re.findall(r"^## (.*)$", old_body, re.M)
@@ -121,12 +123,108 @@ def test_0067_restates_and_indexes_0064():
         assert re.search(regex, body, re.M).group(0) == re.search(regex, old_body, re.M).group(0)
     assert "- Capping lenses or skipping applicable lenses for budget: an unexamined applicable lens misses material cases that cause review rounds." in body
     assert "The reviewer first decides" in body or "the reviewer first decides" in body
-    assert "This record restates [ADR 0064]" in body
+    assert "This record restates [ADR 0067]" in body
 
 
 def test_confirm_derives_the_backstop_and_records_a_fallback():
     assert_document(read(DELIVERY), DELIVERY.relative_to(ROOT).as_posix())
-    assert "Derive the review-round backstop from the [quality-level decision table]" in read(DELIVERY)
-    assert "Record the fallback for each delivery item." in read(DELIVERY)
+    assert "The review-round backstop from the [quality-level decision table]" in read(DELIVERY)
+    assert "each delivery item's kill criterion and fallback, in plain words" in read(DELIVERY)
     assert "- By delivery item: <kill criterion, fallback and evidence that triggers it>" in read(PLAN)
     assert "derive the review-round backstop from the confirmed quality level" in read(ADR).lower()
+
+
+HEADINGS = ["Quality", "Builder", "Reviewer", "Reviews", "At once", "Lenses", "Deadline"]
+# Each start-of-work rule beside the reversal it must not turn into.
+CHOICE_RULES = {
+    "one question per choice": ("Ask one question per choice, in this order.", "Ask one question for all choices."),
+    "workflow is text": ("- `Workflow`: `W1 Review loop`. One agent builds, another reviews, and the builder fixes what the review finds.", "- `Workflow`: ask which one."),
+    "first box": ("- First box: `Quality`, `Builder`, `Reviewer` and the closing question. The rest follow, each box with its closing question.", "- First box: `Quality`, `Lenses`, `Deadline` and the closing question."),
+    "only real choices": ("- Ask every choice at every intensity, even after a general “use your recommendation”; never move one to the `📌` list. One with a single possible option, such as `At once` for one item, becomes a line in the block.", "- Ask every choice, also one with a single possible option."),
+    "builder and reviewer always asked": ("Always ask `Builder` and `Reviewer`.", "Ask `Builder` and `Reviewer` when useful."),
+    "this session can build": ("| `Builder` | Who does the work | “This session” and mapped models.", "| `Builder` | Who does the work | Mapped models."),
+    "model floor and reason": ("- Offer models at or above the slot's [minimum tier](models.md), each with effort written out (“medium effort”) and one short reason.", "- Offer any model by its bare name."),
+    "no mapping": ("If the mapping names none, offer “Use this session's model” and “I will type it”.", "If the mapping names none, pick a model yourself."),
+    "review rules bound the reviewer": ("“No separate review” only if no rule needs one.", "“No separate review” is always offered."),
+    "defaults explained": ("“Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.", "“Recommended” needs no explanation."),
+    "block accepted in a box": ("- The last box holds only accepting, no choice from the table: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.", "- Take silence as acceptance of the statement and the block."),
+    "no permission on the screen": ("- Never put permission to merge, release or spend in the block or these boxes.", "- Put permission to merge, release or spend in the last box."),
+    "permission asked apart": ("Afterwards ask each one the work needs as its own `🔒` question.", "Afterwards assume each one."),
+    "defaults grant nothing": ("Accepting every default grants none of them; say so in the last box, with what accepting starts: the brief in Brief, the work in Implement, and at `hardcore` and `extreme` only the step to Method Confirm.", "Accepting every default starts the work and grants all of them."),
+    "answers recorded": ("Record every answer in the plan's `Implementation` section.", "Record answers when useful."),
+}
+
+
+def choice_rules_missing(text: str) -> list[str]:
+    """Name each start-of-work rule the delivery text lost."""
+    missing = [name for name, (rule, _) in CHOICE_RULES.items() if rule not in text]
+    if re.findall(r"^\| `([^`]+)` \|", text, re.M) != HEADINGS:
+        missing.append("order")
+    return missing
+
+
+def test_confirm_asks_each_start_of_work_choice():
+    assert_document(read(DELIVERY), DELIVERY.relative_to(ROOT).as_posix())
+    assert choice_rules_missing(read(DELIVERY)) == []
+    assert "Brief and Implement add the Implementation block and the choices from [delivery](delivery.md#implementation-at-confirm)." in read(MODES)
+
+
+@pytest.mark.parametrize("name", CHOICE_RULES)
+def test_reversing_a_start_of_work_rule_is_caught(name):
+    rule, reversal = CHOICE_RULES[name]
+    text = read(DELIVERY)
+    assert text.count(rule) == 1
+    changed = text.replace(rule, reversal)
+    assert name in choice_rules_missing(changed)
+    with pytest.raises(AssertionError):
+        assert_document(changed, DELIVERY.relative_to(ROOT).as_posix())
+
+
+def test_start_of_work_choices_keep_their_order():
+    text = read(DELIVERY)
+    builder = next(line for line in text.splitlines() if line.startswith("| `Builder` |"))
+    moved = text.replace(builder + "\n", "").replace("| `Deadline` |", builder + "\n| `Deadline` |")
+    assert choice_rules_missing(moved) == ["order"]
+
+
+def test_every_choice_has_its_own_plan_field():
+    implementation = read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
+    fields = re.findall(r"^- ([^:]+):", implementation, re.M)
+    for field in ("Workflow", "Delivery way", "Builder", "Reviewer", "Independent reviews", "Quality", "Parallelism level", "Lenses", "Added lenses"):
+        assert fields.count(field) == 1, field
+    assert "deadline: <YYYY-MM-DD" in implementation
+    assert "Agent or model per role" not in implementation
+
+
+def test_the_builder_and_reviewer_picks_decide_who_works():
+    spawning = read(SPAWNING)
+    assert "Do not spawn a builder for work you can do yourself, unless the user picks one at Confirm." in spawning
+    assert "Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current." in read(MODES)
+
+
+def test_the_partner_uses_the_case_gate_in_every_mode():
+    skill = read(MODES.parents[1] / "SKILL.md")
+    assert (
+        "Before Confirm, use the case gate in [delivery](references/delivery.md); "
+        "in Brief and Implement, read delivery and [spawning](references/spawning.md) in full."
+    ) in skill
+    assert "Before Confirm, use the [case gate](delivery.md#cases-before-confirm)." in read(MODES)
+
+
+def test_every_question_goes_in_the_box():
+    asking = read(ROOT / "template/agents/components/advisor-asking.md")
+    assert (
+        "Ask every question in the harness's native question box whenever it has one. "
+        "One left over after your advice goes there too."
+    ) in asking
+    assert (
+        "Too many options for one box question is not a failure, even if the user wanted one question: "
+        "split it into parts in the same box."
+    ) in asking
+
+
+def test_the_decision_record_keeps_permission_out_of_the_choices():
+    record = read(ADR)
+    assert "Permission to merge, release or spend never sits in the block or in these questions." in record
+    assert "Accepting every default grants none of them." in record
+    assert "Builder and reviewer are always separate questions." in record

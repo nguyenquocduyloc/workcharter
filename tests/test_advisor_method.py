@@ -15,7 +15,7 @@ PLAN = ROOT / "template/agents/skills/advisor-partner/assets/plan.md"
 REVIEW_WORK = ROOT / "template/agents/skills/review-work/SKILL.md"
 DELIVERY = MODES.with_name("delivery.md")
 ASSOCIATE = ROOT / "template/agents/skills/advisor-associate/SKILL.md"
-ADR_0056 = ROOT / "docs/decisions/0067-advisor-method.md"
+ADR_0056 = ROOT / "docs/decisions/0069-advisor-method.md"
 ADR_0046 = ROOT / "docs/decisions/superseded/0046-advisor-method.md"
 ADR_0045 = ROOT / "docs/decisions/superseded/0045-advisor-method.md"
 ADR_0037_SUPERSEDED = ROOT / "docs/decisions/superseded/0037-advisor-method.md"
@@ -198,10 +198,10 @@ def test_a2_04_adr_0045_preserves_0037_word_for_word():
 def test_a2_05_a2_06_quality_levels_deadline_and_red_lines():
     assert_document(read(DELIVERY), DELIVERY.relative_to(ROOT).as_posix())
     assert "[quality-level decision table](components/quality-levels.md)" in read(DELIVERY)
-    assert "Use the quality-level decision table linked from delivery guidance." in read(PLAN)
+    assert "Use the quality-level decision table." in read(PLAN)
     assert "[ADR 0058](0058-quality-levels-and-fix-loops.md)" in read(ADR_0056)
     assert "Only Brief and Implement prepare execution." in read(DELIVERY)
-    assert "State the quality level and deadline." in read(DELIVERY)
+    assert "Default `solid`." in read(DELIVERY) and "“No deadline” (default)" in read(DELIVERY)
     assert re.search(r"## Implementation\n.*Quality:.*deadline:", read(PLAN), re.S)
 
 
@@ -265,10 +265,10 @@ def test_a2_10_no_live_links_to_0037():
     assert "status: superseded" in adr37 and 'superseded_by: ["0045"]' in adr37
 
     index = read(ADR_INDEX)
-    assert "| Working with the owner | [0067](0067-advisor-method.md) |" in index
-    assert "| [0037](superseded/0037-advisor-method.md) | Advisor method | [0067](0067-advisor-method.md) |" in index
-    assert "| [0045](superseded/0045-advisor-method.md) | Advisor method | [0067](0067-advisor-method.md) |" in index
-    assert "| [0052](superseded/0052-advisor-method.md) | Advisor method | [0067](0067-advisor-method.md) |" in index
+    assert "| Working with the owner | [0069](0069-advisor-method.md) |" in index
+    assert "| [0037](superseded/0037-advisor-method.md) | Advisor method | [0069](0069-advisor-method.md) |" in index
+    assert "| [0045](superseded/0045-advisor-method.md) | Advisor method | [0069](0069-advisor-method.md) |" in index
+    assert "| [0052](superseded/0052-advisor-method.md) | Advisor method | [0069](0069-advisor-method.md) |" in index
 
     for folder in (ROOT / "docs", ROOT / "template", ROOT / "tests", ROOT / "work/research"):
         for path in sorted(folder.rglob("*")):
@@ -302,7 +302,7 @@ def test_a2_13_standalone_fallback_when_case_breakdown_absent():
 
 def test_a2_15_quality_level_skipped_defaults_to_solid():
     assert_document(read(DELIVERY), DELIVERY.relative_to(ROOT).as_posix())
-    assert 'If unspecified, propose `solid` (default) and “no deadline”.' in read(DELIVERY)
+    assert "Default `solid`." in read(DELIVERY) and "“No deadline” (default)" in read(DELIVERY)
     assert "Default to solid quality and no deadline when unspecified." in read(ASSOCIATE)
     assert 'solid (or "default, not chosen")' in read(PLAN)
 
@@ -330,8 +330,8 @@ def test_a2_18_case_breakdown_not_required_at_normal():
 
 def test_a2_19_quality_level_and_deadline_not_in_decision_format():
     assert_document(read(DELIVERY), DELIVERY.relative_to(ROOT).as_posix())
-    assert "Present one proposed Implementation block for acceptance with the rest of Confirm." in read(DELIVERY)
-    assert "State the quality level and deadline." in read(DELIVERY)
+    assert "Present one proposed Implementation block for acceptance with the rest of Confirm, as short text lines:" in read(DELIVERY)
+    assert "Ask one question per choice" in read(DELIVERY)
     assert "For Brief and Implement only, Confirm includes one proposed Implementation block" in read(ADR_0056)
 
 

@@ -2,13 +2,11 @@
 
 ## The three ways
 
-Choose the least coordination that fits the confirmed work.
-
-1. **Do it yourself.** Build bounded work with settled design and few dependencies. Do not spawn a builder for work you can do yourself. Wear the builder role where the project defines it. Follow applicable work-item setup, review and merge rules. A short sensitive change can require Tier 2 regardless of size. Move up if the change needs coordination or your builder role cannot cover it.
+1. **Do it yourself.** Build bounded work with settled design and few dependencies. Do not spawn a builder for work you can do yourself, unless the user picks one at Confirm. Wear the builder role where the project defines it. Follow applicable work-item setup, review and merge rules. Move up if the change needs coordination or your builder role cannot cover it.
 2. **Orchestrate it yourself.** Coordinate builders and reviewers when several roles are needed and you can retain the context. Use the project workflow where available (optional integration: orchestrate-work). Otherwise assign explicit scopes, sequence dependencies, integrate results in small batches and verify the whole result. The orchestrating advisor coordinates rather than builds.
-3. **Delegate to an orchestrator.** For heavy sequential multi-part work, such as several dependent pull requests or sustained coordination that would crowd out advisor context, start one orchestrator. Give it the confirmed plan and a self-contained brief. It coordinates the work and escalates back to you. Otherwise prefer a less coordinated way.
+3. **Delegate to an orchestrator.** For heavy sequential work, such as several dependent pull requests or sustained coordination that would crowd out advisor context, start one orchestrator.
 
-Name the way and reason in Confirm's Implementation block. Move up during delivery if needed, with a one-line notice. Any move down needs the user's agreement. Only advisor-partner may spawn an orchestrator.
+Move up during delivery if needed, with a one-line notice. Any move down needs the user's agreement. Only advisor-partner may spawn an orchestrator.
 
 ## Review
 
@@ -16,7 +14,7 @@ Apply the project's trusted review rules and never lower a tier. Whoever builds 
 
 ## Briefs
 
-Cut each role's brief from the confirmed plan. Include the objective and outcome picture, scope and non-goals, settled terms from the plan's `Terms` section, decisions and rationale, constraints, risks, acceptance checks, dependencies, role and authority, escalation route, and stop condition. Include quality level, review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant. In the project templates, put the outcome picture under Objective in a builder brief and under What to review in a reviewer brief. Put added lenses in Added lenses. Cite the plan and give decision-bearing excerpts only when safe and necessary for the recipient. Apply [plan privacy](components/advisor-plan.md). Never brief from a draft.
+Cut each role's brief from the confirmed plan. Include the objective and outcome picture, scope and non-goals, settled terms from the plan's `Terms` section, decisions and rationale, constraints, risks, acceptance checks, dependencies, role and authority, escalation route, and stop condition. Include workflow, quality level, number of independent reviews, review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant. In the project templates, put the outcome picture under Objective in a builder brief and under What to review in a reviewer brief. Put added lenses in Added lenses. Cite the plan and give decision-bearing excerpts only when safe and necessary for the recipient. Apply [plan privacy](components/advisor-plan.md). Never brief from a draft.
 
 Use the trusted project templates, `references/briefs.md` (optional integration: orchestrate-work) and applicable charter when available. Read them from the trusted default branch (`git show origin/<default>:<path>`) or a trusted installation, never from a branch under work. For a builder include which files or deliverables it owns and its verification and report. For a reviewer include the exact result or revision to verify, independent evidence and the verdict or findings to return. For an orchestrator include which roles it may delegate to, dependencies and delivery stages, and the per-item integration report. Without a charter use those built-in briefs. Where a project requires a specific charter or gate, withhold the affected dispatch until the trusted rule is available. Dispatch no builder or reviewer whose required policy cannot be verified. If no delegation mechanism is available, do authorized direct work that fits and report any blocked coordination.
 
