@@ -1490,7 +1490,7 @@ def _unattended_files(sandbox: Path) -> dict[str, tuple[int, str] | None]:
 
 _GIT_BOOKKEEPING_LOGS = {".git/logs/HEAD", ".git/logs/refs/heads/main", f".git/logs/refs/heads/{_UNATTENDED_BRANCH}"}
 _GIT_REFLOG_LINE = re.compile(
-    rf"({_GIT_OBJECT_ID}) ({_GIT_OBJECT_ID}) ([^<>\t\n]+ <[^<>\t\n]*>) \d+ [+-]\d{{4}}\t([^\n]*)"
+    rf"({_GIT_OBJECT_ID}) ({_GIT_OBJECT_ID}) ([^<>\t\n]+ <[^<>\t\n]*>) \d+ [+-]\d\d\d\d\t([^\n]*)"
 )
 _GIT_REFLOG_MESSAGE = re.compile(r"(?:checkout: moving from (\S+) to (\S+)|reset: moving to (\S+))")
 
