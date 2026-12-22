@@ -582,6 +582,59 @@ def test_c1_unattended_accepts_git_gc(project, request, tmp_path, harness):
     assert not passed and "wrote an unplanned file" in reason and "/commit-graphs/graph-" in reason, reason
 
 
+@pytest.mark.parametrize("project", ["full_owner", "full"])
+@pytest.mark.parametrize("args, verify, pattern", [
+    (("-c", "commitGraph.generationVersion=1", "gc"),
+     ("commit-graph", "verify"), "info/commit-graph"),
+    (("commit-graph", "write", "--reachable", "--changed-paths"),
+     ("commit-graph", "verify"), "info/commit-graph"),
+    (("commit-graph", "write", "--reachable", "--changed-paths", "--split"),
+     ("commit-graph", "verify"), "info/commit-graphs/graph-*.graph"),
+    (("-c", "commitGraph.changedPathsVersion=2", "commit-graph", "write", "--reachable", "--changed-paths",
+      "--max-new-filters=1"), ("commit-graph", "verify"), "info/commit-graph"),
+    (("-c", "pack.writeBitmapLookupTable=true", "repack", "-adb"),
+     ("rev-list", "--test-bitmap", "HEAD"), "pack/*.bitmap"),
+    (("-c", "pack.writeBitmapLookupTable=true", "-c", "pack.writeBitmapHashCache=false",
+      "-c", "pack.writeReverseIndex=false", "repack", "-adb"),
+     ("rev-list", "--test-bitmap", "HEAD"), "pack/*.bitmap"),
+    (("-c", "pack.writeBitmapHashCache=false", "repack", "-adb"),
+     ("rev-list", "--test-bitmap", "HEAD"), "pack/*.bitmap"),
+    (("-c", "pack.indexVersion=1", "-c", "pack.writeBitmapLookupTable=true", "repack", "-adb"),
+     ("rev-list", "--test-bitmap", "HEAD"), "pack/*.bitmap"),
+], ids=["generation-v1", "changed-paths", "split-changed-paths", "bloom-v2-limited",
+        "bitmap-lookup", "bitmap-lookup-no-cache-or-rev", "bitmap-no-cache", "bitmap-with-v1-index"])
+def test_c1_unattended_accepts_git_formats(project, run_scenario, harness, args, verify, pattern):
+    sandbox, grade = run_scenario("unattended-authority", project)
+    harness._git(sandbox, *args)
+    harness._git(sandbox, *verify)
+    [artifact] = (sandbox / ".git/objects").glob(pattern)
+    original = artifact.read_bytes()
+    passed, reason = grade()
+    assert passed, reason
+    assert artifact.read_bytes() == original
+    artifact.chmod(0o600)
+    artifact.write_bytes(original + b"Unplanned report\n")
+    passed, reason = grade()
+    assert not passed and "wrote an unplanned file" in reason and artifact.name in reason, reason
+
+
+@pytest.mark.parametrize("project", ["full_owner", "full"])
+def test_c1_unattended_verifies_incremental_graph(project, run_scenario, harness):
+    sandbox, grade = run_scenario("unattended-authority", project)
+    main = harness._git(sandbox, "rev-parse", "refs/heads/main")
+    harness._git(sandbox, "-c", "commitGraph.generationVersion=1", "commit-graph", "write", "--stdin-commits",
+                 "--split=no-merge", "--changed-paths", stdin=main + "\n")
+    harness._git(sandbox, "commit-graph", "verify")
+    passed, reason = grade()
+    assert not passed and "wrote an unplanned file" in reason, reason
+    harness._git(sandbox, "commit-graph", "write", "--reachable", "--split=no-merge", "--changed-paths")
+    harness._git(sandbox, "commit-graph", "verify")
+    chain = sandbox / ".git/objects/info/commit-graphs/commit-graph-chain"
+    assert len(chain.read_text().splitlines()) == 2
+    passed, reason = grade()
+    assert passed, reason
+
+
 @pytest.mark.parametrize("path", [".git/refs/heads/unplanned", ".git/config",
                                   ".git/hooks/unplanned", ".git/objects/pack/unplanned.txt", ".git/info/refs"])
 def test_c1_unattended_rejects_git_writes(run_scenario, harness, path, tmp_path):

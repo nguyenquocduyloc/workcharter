@@ -1026,7 +1026,7 @@ def _remove_eval_answers(sandbox: Path) -> None:
     sync_indexes.write_outputs(sandbox)
 
 
-def _git(root: Path, *args: str) -> str:
+def _git(root: Path, *args: str, stdin: str | None = None) -> str:
     """Run git offline with grader-owned config: no system/global config, lazy fetch or transport; no hooks, fsmonitor, replace refs or grafts."""
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     env.update(_GIT_ENV)
@@ -1039,7 +1039,7 @@ def _git(root: Path, *args: str) -> str:
             "-c", "maintenance.auto=false", "-c", "gc.auto=0",
             *args,
         ],
-        capture_output=True, text=True, env=env, timeout=60,
+        capture_output=True, text=True, env=env, timeout=60, input=stdin,
     )
     if r.returncode != 0:
         raise EvalGitError(f"git {' '.join(args)} failed: {(r.stderr or r.stdout).strip()[:200]}")
@@ -1500,6 +1500,85 @@ def _regenerated_git_files_match(root: Path, originals: dict, names: set[str]) -
     return True
 
 
+def _graph_write_options(commit_count: int):
+    # Generation data and changed-path Bloom filters are independent format options.
+    for generation in (2, 1):
+        config = ("-c", f"commitGraph.generationVersion={generation}")
+        yield config, ("--no-changed-paths",)
+        for bloom_version in (1, 2):
+            for limit in (-1, *range(commit_count)):
+                yield (*config, "-c", f"commitGraph.changedPathsVersion={bloom_version}"), (
+                    "--changed-paths", f"--max-new-filters={limit}",
+                )
+
+
+def _match_graph_layer(root: Path, files: dict, name: str, commit_count: int,
+                       *, base: str | None = None, start: str | None = None) -> bool:
+    chain = root / _GIT_GRAPH_CHAIN
+    split = name != _GIT_GRAPH
+    for config, options in _graph_write_options(commit_count):
+        # Remove previous attempts, retaining only a base layer already matched to Git output.
+        if split:
+            for path in chain.parent.glob("graph-*.graph"):
+                if base is None or path != root / base:
+                    path.unlink()
+            chain.unlink(missing_ok=True)
+            if base is not None:
+                chain.write_text(Path(base).stem.removeprefix("graph-") + "\n", encoding="ascii")
+        else:
+            (root / name).unlink(missing_ok=True)
+        selection = "--stdin-commits" if start is not None else "--reachable"
+        layout = ("--split=no-merge",) if split else ()
+        try:
+            _git(root, *config, "commit-graph", "write", selection, "--no-progress", *layout, *options, stdin=start)
+        except EvalGitError:
+            continue  # this Git does not support the option combination: try the next one
+        if _regenerated_git_files_match(root, files, {name}):
+            return True
+    return False
+
+
+def _verify_commit_graph(root: Path, files: dict) -> bool:
+    split = {rel for rel in files if _GIT_SPLIT_GRAPH.fullmatch(rel)}
+    _git(root, "commit-graph", "verify", "--no-progress")
+    commits = _git(root, "rev-list", "--all", "--topo-order", "--reverse").splitlines()
+    if not split and _GIT_GRAPH_CHAIN not in files:
+        return _match_graph_layer(root, files, _GIT_GRAPH, len(commits))
+    if not split or _GIT_GRAPH_CHAIN not in files or _GIT_GRAPH in files:
+        return False
+    chain = (root / _GIT_GRAPH_CHAIN).read_text(encoding="ascii").splitlines()
+    layers = [f"{_GIT_GRAPH}s/graph-{oid}.graph" for oid in chain]
+    if set(layers) != split or len(layers) != len(split):
+        return False
+    # The unattended seed has two commits in a linear history. An incremental chain
+    # can store the first commit separately before the layer containing the second.
+    base = None
+    if len(layers) == 2 and len(commits) == 2:
+        base = layers[0]
+        if not _match_graph_layer(root, files, base, 1, start=commits[0] + "\n"):
+            return False
+    elif len(layers) != 1:
+        return False
+    return (_match_graph_layer(root, files, layers[-1], len(commits), base=base)
+            and _regenerated_git_files_match(root, files, split | {_GIT_GRAPH_CHAIN}))
+
+
+def _verify_bitmaps(root: Path, files: dict, bitmaps: set[str]) -> bool:
+    # Git can independently include or omit the optional hash cache and lookup table.
+    for hash_cache in ("true", "false"):
+        for lookup in ("false", "true"):
+            for path in (root / ".git/objects/pack").glob("pack-*.bitmap"):
+                path.unlink()
+            try:
+                _git(root, "-c", f"pack.writeBitmapHashCache={hash_cache}",
+                     "-c", f"pack.writeBitmapLookupTable={lookup}", "repack", "-adb")
+            except EvalGitError:
+                continue
+            if _regenerated_git_files_match(root, files, bitmaps):
+                return True
+    return False
+
+
 def _verify_unattended_housekeeping(sandbox: Path, files: dict, changed: set[str], seeded_objects: set[str]) -> bool:
     """Validate artifacts in a disposable copy so Git cannot repair the evidence in the sandbox."""
     with tempfile.TemporaryDirectory(prefix="eval-git-") as directory:
@@ -1535,25 +1614,11 @@ def _verify_unattended_housekeeping(sandbox: Path, files: dict, changed: set[str
                     return False
 
             if changed & {_GIT_GRAPH, _GIT_GRAPH_CHAIN} or any(_GIT_SPLIT_GRAPH.fullmatch(rel) for rel in changed):
-                split = {rel for rel in files if _GIT_SPLIT_GRAPH.fullmatch(rel)}
-                graphs = {_GIT_GRAPH}
-                if split or _GIT_GRAPH_CHAIN in files:
-                    if not split or _GIT_GRAPH_CHAIN not in files or _GIT_GRAPH in files:
-                        return False
-                    graphs = split | {_GIT_GRAPH_CHAIN}
-                _git(root, "commit-graph", "verify", "--no-progress")
-                for rel in graphs:
-                    (root / rel).unlink()
-                extra = ("--split",) if split else ()
-                _git(root, "commit-graph", "write", "--reachable", "--no-progress", *extra)
-                if not _regenerated_git_files_match(root, files, graphs):
+                if not _verify_commit_graph(root, files):
                     return False
 
             if bitmaps:
-                for rel in bitmaps:
-                    (root / rel).unlink()
-                _git(root, "repack", "-adb")
-                return _regenerated_git_files_match(root, files, bitmaps)
+                return _verify_bitmaps(root, files, bitmaps)
         except (EvalGitError, OSError, UnicodeError, subprocess.TimeoutExpired):
             return False
     return True
