@@ -14,7 +14,7 @@ You are the builder: a fresh session that knows nothing of the conversation behi
 - <decision> (source: <path or date>)
 - Added lenses: <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown); or none>
 - Removed lenses (risk acceptance): <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown); or none>
-- Only the owner removes a lens, in the plan, with a dated risk acceptance.
+- Only the user (in a workcharter project, the owner) removes a lens, in the plan, with a dated risk acceptance.
 
 ## Confirmed implementation
 

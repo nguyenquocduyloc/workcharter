@@ -78,7 +78,7 @@ The old records keep their original text; only their front matter marks them sup
 | [0053](superseded/0053-review-method.md) | Review method | [0061](0061-review-method.md) |
 | [0055](superseded/0055-asking-and-authority.md) | Asking the human and authority | [0063](0063-asking-and-authority.md) |
 | [0056](superseded/0056-advisor-method.md) | Advisor method | [0064](0064-advisor-method.md) |
-| [0057](superseded/0057-shared-skill-components.md) | Shared skill components and skill load checks | [0065](0065-shared-skill-components-and-explicit-paths.md) |
+| [0057](superseded/0057-shared-skill-components.md) | Shared skill components and skill load checks | [0068](0068-shared-skill-components-and-explicit-paths.md) |
 | [0059](superseded/0059-advisor-method.md) | Advisor method | [0064](0064-advisor-method.md) |
 | [0062](superseded/0062-asking-and-authority.md) | Asking the human and authority | [0063](0063-asking-and-authority.md) |
 | [0065](superseded/0065-shared-skill-components-and-explicit-paths.md) | Shared skill components and explicit paths | [0068](0068-shared-skill-components-and-explicit-paths.md) |

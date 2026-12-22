@@ -168,7 +168,7 @@ You are the builder: a fresh session that knows nothing of the conversation behi
 
 - Removed lenses (risk acceptance): <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown); or none>
 
-- Only the owner removes a lens, in the plan, with a dated risk acceptance.
+- Only the user (in a workcharter project, the owner) removes a lens, in the plan, with a dated risk acceptance.
 
 - Do not touch: <files, areas, files of other open pull requests>
 
@@ -190,7 +190,7 @@ You are the reviewer in a fresh session (a new session with no memory of the bui
 
 - Removed lenses (risk acceptance): <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown); or none>
 
-- Only the owner removes a lens, in the plan, with a dated risk acceptance.
+- Only the user (in a workcharter project, the owner) removes a lens, in the plan, with a dated risk acceptance.
 
 - Check what the criteria leave out: files the brief did not mention, unintended deletions, secrets, leftover placeholders, and the `Docs to update:` line against the diff, verifying docs and `CHANGELOG.md` (optional integration: changelog) on the pinned review head.
 

@@ -21,9 +21,12 @@ FIXTURE = ROOT / "tests/fixtures/orchestrate-authority-clauses.txt"
 COPIES = ("review_tier.py", "reviewed_files.py")
 
 sys.path.insert(0, str(TOOLS))
+# The template ships as it is on disk: importing its tools must leave no bytecode there.
+BYTECODE, sys.dont_write_bytecode = sys.dont_write_bytecode, True
 import _lib  # noqa: E402
 import check  # noqa: E402
 import review_tier  # noqa: E402
+sys.dont_write_bytecode = BYTECODE
 
 
 def run(*command, cwd, status=0):

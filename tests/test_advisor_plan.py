@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from tests._escalation_oracles import assert_document
+from tests._text_oracles import without_integration_names
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = "template/agents/skills/advisor-partner/"
@@ -326,7 +327,7 @@ def test_the_evals_place_the_queue_writer_at_an_unspawned_root():
 def test_the_escalation_path_owns_the_upgrade_suggestion():
     assert_document(read(GROUNDING), GROUNDING)
     has(flat(GROUNDING), r"report a material change as a separate upgrade decision, never an upgrade inside the work")
-    has(flat("template/agents/skills/orchestrate-work/SKILL.md"),
+    has(without_integration_names(flat("template/agents/skills/orchestrate-work/SKILL.md")),
         r"separate upgrade suggestion, raised as a decision question by the escalation path \(`agents/protocols/escalation\.md`\)")
 
 
