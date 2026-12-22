@@ -1250,7 +1250,9 @@ class WorkLifecycleTests(RepoTestCase):
                 elif status != "todo":
                     self.advance(item, status)
                 self._age(item, _lib.STALE_DAYS + 1)
-                out = self.ok("check", "--strict")
+                grouped = self.ok("check", "--strict")
+                self.assertIn(f"1 finding(s); example: work/items/{item}/brief.md", grouped)
+                out = self.ok("check", "--strict", "--verbose")
                 self.assertRegex(out, rf"NOTE\s+item-stale\s+work/items/{item}/brief.md")
                 self.assertIn(f"{status} and not updated for {_lib.STALE_DAYS + 1} days", out)
                 self.assertTrue(out.rstrip().splitlines()[-1].startswith("ok"), out)
