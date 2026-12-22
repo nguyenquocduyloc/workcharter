@@ -494,8 +494,9 @@ def skill_sources(root: Path, folder: Path) -> dict[Path, str]:
             text = read_text(path)
         except UnicodeDecodeError:
             continue
-        if "\x00" not in text:
-            sources[path] = text
+        # A NUL marks a binary asset, which is skipped. Markdown is skill text: scan it with the NUL replaced.
+        if "\x00" not in text or path.suffix.lower() == ".md":
+            sources[path] = text.replace("\x00", "\ufffd")
     return sources
 
 
@@ -676,7 +677,7 @@ def check_skills(root: Path, rep: Report) -> None:
                 if p.suffix.lower() != ".md":
                     continue
                 for line, target in md_links(source_text):
-                    dest = resolve_link(p, target, root)
+                    dest = resolve_link(p, target, root, placeholders=False)
                     if dest is not None and not dest.is_relative_to(d.resolve()):
                         rep.error("skill-portable", f"{rel(root, p)}:{line}",
                                   f"links outside its own folder: {target}; a skill that does not declare "

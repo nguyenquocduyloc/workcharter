@@ -505,6 +505,9 @@ def doc_audience(parts: tuple[str, ...], fm: dict[str, Any]) -> str | None:
 # one block at a time: code spans first, then inline links by a bracket and parenthesis scan. Each pass is
 # linear in the input (plus binary searches), so no length cap is needed and none drops a valid link.
 _LIST_MARKER_RE = re.compile(r"[-+*]|\d{1,9}[.)]")
+# A thematic break (`***`, `- - -`, `___`) or a setext underline (`===`, `---`) ends a paragraph.
+_THEMATIC_BREAK_RE = re.compile(r"([-*_])(?:[ \t]*\1){2,}[ \t]*")
+_BLOCK_RULE_RE = re.compile(r"(?:([-*_])(?:[ \t]*\1){2,}|=+|-+)[ \t]*")
 _ESCAPE_RE = re.compile(r"\\[!-/:-@\[-`{-~]")
 _TICK_OR_ESCAPE_RE = re.compile(r"\\[!-/:-@\[-`{-~]|`+")
 _BRACKET_RE = re.compile(r"!?\[|\]")
@@ -554,7 +557,7 @@ def _markdown_blocks(text: str) -> list[list[tuple[int, str]]]:
         last = len(line.rstrip())  # the rest of the line is blank from `last` on
         pos = matched = 0
         if last == 0:
-            # A blank line continues every list item and ends the innermost block quote.
+            # A blank line continues every list item but ends every block quote: the outermost one and all it holds.
             matched = quotes[0] if quotes else len(stack)
         else:
             while matched < len(stack):
@@ -601,6 +604,8 @@ def _markdown_blocks(text: str) -> list[list[tuple[int, str]]]:
                 start = at + 1
                 start += line[start:start + 1] == " "
                 continue
+            if _THEMATIC_BREAK_RE.fullmatch(line, at, last):
+                break  # a thematic break wins over a list item
             marker = _LIST_MARKER_RE.match(line, at)
             if marker is None or marker.end() < len(line) and line[marker.end()] != " ":
                 break
@@ -611,7 +616,8 @@ def _markdown_blocks(text: str) -> list[list[tuple[int, str]]]:
             start = min(marker.end() + gap, len(line))
         indent = _spaces(line, start, 4)
         opens_block = indent < 4 and (_fence_opener(line, start + indent) is not None
-                                      or re.match(r"#{1,6}(?: |$)", line[start + indent:start + indent + 7]))
+                                      or re.match(r"#{1,6}(?: |$)", line[start + indent:start + indent + 7])
+                                      or _BLOCK_RULE_RE.fullmatch(line, start + indent, last))
         if matched < len(stack) and not new and para is not None and start < last and not opens_block:
             para.append((number, line[start:]))  # a lazy continuation line keeps its containers
             continue
@@ -824,8 +830,12 @@ def markdown_prose(text: str) -> list[tuple[int, str]]:
     return lines
 
 
-def resolve_link(src: Path, target: str, root: Path) -> Path | None:
-    """Return the filesystem path a link points to, or None if it is external/skippable."""
+def resolve_link(src: Path, target: str, root: Path, *, placeholders: bool = True) -> Path | None:
+    """Return the filesystem path a link points to, or None if it is external/skippable.
+
+    With `placeholders` (the default, for existence checks) a path holding `{ } < > $ *` is skipped as a
+    template placeholder. Without it the path is resolved as written, so a boundary check never skips it.
+    """
     t = target.strip()
     if t.startswith("<") and t.endswith(">"):
         t = t[1:-1]
@@ -835,7 +845,7 @@ def resolve_link(src: Path, target: str, root: Path) -> Path | None:
         return None
     if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", t):
         return None
-    if any(c in t for c in "{}<>$*"):
+    if placeholders and any(c in t for c in "{}<>$*"):
         return None
     t = _ESCAPE_RE.sub(lambda m: m[0][1], t)
     base = root if t.startswith("/") else src.parent

@@ -614,6 +614,49 @@ SCANNER_CORPUS = [
                   ("skill-outside-path", "warn", ENTRY, 1, "../../AGENTS.md")]),
     # Round 3, R3-2: a network-path URL is a web URL in a code span too.
     _case("r3-r32-network-path-code-span", {ENTRY: "See `//example.org/?file=agents/x.md`.\n"}),
+    # Round 4, F1: a thematic break or setext underline ends a paragraph, so a stray backtick cannot pair across it.
+    *[
+        _case(f"r4-f1-{kind}-{label}", {path: text.format(rule=rule)},
+              expect=[(code, "error" if code != "skill-bare-path" else "warn", path, 3, value)])
+        for label, rule in [("stars", "***"), ("underscores", "___"), ("dashes", "---"), ("equals", "==="),
+                            ("spaced-underscores", "_ _ _"), ("spaced-dashes", "- - -"), ("spaced-stars", "* * *")]
+        for kind, path, text, code, value in [
+            ("bare", ENTRY, "Type the ` key.\n{rule}\nRead agents/protocols/lifecycle.md first, then `x`.\n",
+             "skill-bare-path", "agents/protocols/lifecycle.md"),
+            ("skill-link", ENTRY, "Type the ` key.\n{rule}\nRead [rules](../../AGENTS.md) first, then `x`.\n",
+             "skill-portable", "../../AGENTS.md"),
+            ("readme-link", "README.md", "Press the ` key.\n{rule}\nSee [guide](missing.md) and `x`.\n",
+             "broken-link", "missing.md"),
+        ]
+    ],
+    *[
+        _case(f"r4-f1-{label}", {ENTRY: text}, expect=[_bare(3, "agents/protocols/lifecycle.md")])
+        for label, text in [
+            ("list-stars", "- Type the ` key.\n  ***\n  Read agents/protocols/lifecycle.md, then `x`.\n"),
+            ("list-dashes", "- Type the ` key.\n  ---\n  Read agents/protocols/lifecycle.md, then `x`.\n"),
+            ("list-spaced-dashes", "- Type the ` key.\n  - - -\n  Read agents/protocols/lifecycle.md, then `x`.\n"),
+            ("quote-dashes", "> Type the ` key.\n> ---\n> Read agents/protocols/lifecycle.md, then `x`.\n"),
+            ("quote-equals", "> Type the ` key.\n> ===\n> Read agents/protocols/lifecycle.md, then `x`.\n"),
+            ("quote-underscores", "> Type the ` key.\n> ___\n> Read agents/protocols/lifecycle.md, then `x`.\n"),
+        ]
+    ],
+    _case("r4-f1-thematic-break-is-no-list", {ENTRY: "* * *\n      agents/indented.md\n"}),
+    # Round 4, F2: placeholder characters never hide an outside link from the portability check.
+    *[
+        _case(f"r4-f2-{label}", {ENTRY: f"Read [rules]({target}).\n"}, expect=[_portable(1, target)])
+        for label, target in [("dollar", "../../$x/../AGENTS.md"), ("open-brace", "../../{x/../AGENTS.md"),
+                              ("close-brace", "../../x}/../AGENTS.md"), ("braces", "../../{x}/../AGENTS.md"),
+                              ("star", "../../AGENTS.md*"), ("less-than", "../../a<b/../AGENTS.md"),
+                              ("greater-than", "../../a>b/../AGENTS.md")]
+    ],
+    _case("r4-f2-placeholder-inside-folder", {ENTRY: "Read [page](${page}.md).\n"}),
+    _case("r4-f2-existence-skip-kept", {"README.md": "See [page](missing-$x.md).\n"}),
+    # Round 4, F3: a NUL character never drops a skill file from the scan.
+    _case("r4-f3-nul-in-skill", {ENTRY: "Read [rules](../../AGENTS.md).\n\x00\nRead agents/x.md.\n"},
+          expect=[_portable(1, "../../AGENTS.md"), _bare(3, "agents/x.md")]),
+    # Round 4, F5: a bare "../" path that leaves the repository is no repository path; one inside it is.
+    _case("r4-f5-parent-leaves-repository", {ENTRY: "Read ../../../../outside/file.md.\n"}),
+    _case("r4-f5-parent-stays-in-repository", {ENTRY: "Read ../../AGENTS.md.\n"}, expect=[_bare(1, "../../AGENTS.md")]),
     # Scanner rules: CommonMark fences, escapes, nesting and link shapes.
     _case("fence-longer-closer", {ENTRY: "~~~\nagents/x.md\n~~~~~\nRead agents/y.md.\n"},
           expect=[_bare(4, "agents/y.md")]),
