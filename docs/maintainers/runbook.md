@@ -164,6 +164,8 @@ Apply the content-risk raise from root rule 4 to the pinned diff. Read the revie
 
 With one scored review per head per round across six Tier 2 heads, the weaker single reviewer re-found 7–12 of 28 known blockers in full, well under half, while the strict reviewer re-found 21 of 28 in full, about three quarters. [K3 reviewer replay](https://github.com/nguyenquocduyloc/workcharter/blob/a0cac37bac8cb6ae0a3b62e649b9b1771a978ddd/work/research/2026-12-20-k3-reviewer-replay.md)
 
+Before merging after a user-chosen review outside the strict-reviewer class, open the [strict re-review issue](decisions.md#strict-reviewer-class).
+
 The orchestrator merges through the guard:
 ```
 gh api --paginate repos/nguyenquocduyloc/workcharter/pulls/<N>/files --jq '.[].filename' | sort > /tmp/reviewed-files.txt
