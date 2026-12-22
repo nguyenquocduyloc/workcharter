@@ -23,7 +23,7 @@ Then ask one question per choice, in this order. Use the heading as its label, s
 
 | Heading | Decides | Options |
 |---|---|---|
-| `Quality` | How strictly the work is checked | The four levels, each with its review-round limit and what gets fixed. Default `solid`. |
+| `Quality` | How strictly the work is checked | The four levels, each with its review-round limit and which faults get fixed. Default `solid`. |
 | `Builder` | Who does the work | “This session” and mapped models. Default: what the way needs. |
 | `Reviewer` | Who checks it in a fresh session | Mapped models the review rules allow. “No separate review” only if no rule needs one. |
 | `Reviews` | How many reviewers check each item | 1 (default) or 2, with one joint verdict per round |
@@ -32,8 +32,8 @@ Then ask one question per choice, in this order. Use the heading as its label, s
 | `Deadline` | When it must be done | “No deadline” (default) or “I will type a date” |
 
 - First box: `Quality`, `Builder`, `Reviewer` and the closing question. The rest go in the next boxes.
-- Always ask `Builder` and `Reviewer`. Any other choice with one real option becomes a line in the block.
-- Offer models at or above the slot's [minimum tier](models.md), each with its effort and one short reason. If the mapping names none, offer “Use this session's model” and “I will type it”. The builder pick sets the way.
+- Ask every choice. Only one with a single possible option, such as `At once` for one item, becomes a line in the block. Always ask `Builder` and `Reviewer`.
+- Offer models at or above the slot's [minimum tier](models.md), each with its effort written out (“medium effort”) and one short reason. If the mapping names none, offer “Use this session's model” and “I will type it”. The builder pick sets the way.
 - In the first question, say that “Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.
 - In the last box, ask the user to accept the statement and the block, naming each kill criterion and fallback: “Accept” (default) or “No, I will say what to change”.
 - Never put permission to merge, release or spend in the block or these boxes. Afterwards ask each one the work needs as its own `🔒` question. Accepting every default starts the work and grants none of them.
