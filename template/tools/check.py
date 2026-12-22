@@ -578,7 +578,8 @@ def estimate_tokens(text: str) -> int:
     return max((4 * len(text.split()) + 2) // 3, (len(text.strip()) + 3) // 4)
 
 
-def check_skill_size(root: Path, folder: Path, body: str, sources: dict[Path, str], rep: Report) -> None:
+def check_skill_size(root: Path, folder: Path, body: str, sources: dict[Path, str], rep: Report,
+                     portable: bool = False) -> None:
     entry = folder / "SKILL.md"
     body_tokens = estimate_tokens(body)
     if body_tokens > SKILL_BODY_MAX_TOKENS:
@@ -596,8 +597,14 @@ def check_skill_size(root: Path, folder: Path, body: str, sources: dict[Path, st
     for name in SKILL_NORMAL_READ.findall(body):
         relative = Path(name)
         path = (folder / relative).resolve()
-        if relative.is_absolute() or ".." in relative.parts or path not in local_text:
-            rep.note("skill-normal-path", rel(root, entry), f"normal-path read must name a local text file: {name}")
+        outside = relative.is_absolute() or ".." in relative.parts or not path.is_relative_to(folder.resolve())
+        if outside or path not in local_text:
+            message = f"normal-path read must name a local text file: {name}"
+            # In a portable skill a declaration outside the folder is as serious as the same path in prose.
+            if outside and portable:
+                rep.warn("skill-normal-path", rel(root, entry), message)
+            else:
+                rep.note("skill-normal-path", rel(root, entry), message)
             continue
         if path in loaded:
             continue
@@ -663,7 +670,8 @@ def check_skills(root: Path, rep: Report) -> None:
                     rep.warn("skill-stub", f"{rel(root, p)}:{number}",
                              "unfinished skill text; fill it in or delete the skill")
         all_sources = skill_sources(root, d)
-        if not isinstance(meta, dict) or meta.get("requires") != "work-tracker":
+        portable = not isinstance(meta, dict) or meta.get("requires") != "work-tracker"
+        if portable:
             for p, source_text in all_sources.items():
                 if p.suffix.lower() != ".md":
                     continue
@@ -674,7 +682,7 @@ def check_skills(root: Path, rep: Report) -> None:
                                   f"links outside its own folder: {target}; a skill that does not declare "
                                   "requires: work-tracker must work when installed alone")
             check_skill_paths(root, d, all_sources, rep)
-        check_skill_size(root, d, body, all_sources, rep)
+        check_skill_size(root, d, body, all_sources, rep, portable)
 
 
 # ------------------------------------------------------------------ work state

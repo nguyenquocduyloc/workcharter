@@ -10,17 +10,17 @@ Use this when a procedure should become a skill. A skill is a procedure: not a f
 
 1. Confirm the content is a skill. Facts every session needs go in the root agent rules. Who owns an item, its status moves and a role's limits go in the role's charter. A one-off change belongs in the pull request. If an existing skill already covers the job, improve it instead of adding a near-duplicate.
 2. Read `references/checklist.md` for the front matter and the quality rules.
-3. Create the folder `<name>/SKILL.md` in the project's skills folder. The name is lowercase letters, digits and single hyphens, and equals the folder name.
+3. Create `agents/skills/<name>/SKILL.md`. The name is lowercase letters, digits and single hyphens, and equals the folder name.
 4. Write the description first. It says what the skill does and when to use it; it is the only text an agent sees before it loads the body.
 5. Write ordered steps, explain how to verify the result, and say when to stop and ask. Say who uses it only if the steps differ by role; the role charters list the skills they use.
 6. Move long detail, templates and commands to `references/`, `scripts/` or `assets/`. Follow the [file path rules](references/checklist.md#file-paths) and declare the files read on the usual invocation.
 7. Write for any agent. If the steps need the work tracker, add `requires: work-tracker` under `metadata:` and write the tracker steps concretely. Keep portable steps tool-neutral. Keep secrets and personal paths out of every skill.
 8. A skill that changes shared state or spends money gets `metadata.invocation: user`, and the user approves it, unless an agent role must start it and its own steps hold the gate (`merge-work`).
-9. Run the project's strict validation, where available, and resolve its findings.
+9. Run `python3 tools/check.py --strict` and resolve its findings. If the project has no `tools/check.py`, skip this step and check the [checklist](references/checklist.md) by hand.
 
 ## Verify
 
-- The project's strict validation passes where available, and every item in `references/checklist.md` holds.
+- `python3 tools/check.py --strict` passes (when the project has it), and every item in `references/checklist.md` holds.
 - Starting from the description alone, an agent can tell when to use the skill.
 - The body and references meet the token budgets in the checklist, and each relative link resolves from the file containing it.
 

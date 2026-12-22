@@ -60,7 +60,7 @@ Tools that create or move things also regenerate the indexes, so `docs/INDEX.md`
 | `skill-outside-path` | warn | A backticked path in a portable skill points outside its folder without the [optional-integration annotation](../../../agents/skills/write-skill/references/checklist.md#optional-integrations) |
 | `skill-bare-path` | warn | An unmarked [repository path](#bare-paths) appears in a portable skill's prose, including paths inside the skill folder |
 | `skill-tokens` | note | One estimated normal-path load per skill |
-| `skill-normal-path` | note | A normal-path declaration is absolute, contains a `..` component or fails to name a readable UTF-8 file in the skill |
+| `skill-normal-path` | warn / note | A normal-path declaration is absolute, contains a `..` component or fails to name a readable UTF-8 file in the skill. It warns when it names a file outside the folder of a portable skill and is a note otherwise |
 | `component-manifest` `component-drift` | error | Invalid manifest, source or destination, or a missing or changed component copy |
 | `item` `item-id` `item-record` `self-review` | error | A work item's record breaks the lifecycle rules (statuses, evidence, `built_by`, `reviewed_by`, `review_tier`), or still has the earlier `handoff.md`; or at Tier 1 and 2 `reviewed_by` matches `built_by`, either role is missing, or `reviewed_session` matches `built_session` |
 | `memory` | error | A fact file in `memory/` is missing a key, has a `type` outside the list, a `name` that is not its file name, or a bad date |
@@ -87,7 +87,7 @@ In a portable skill's Markdown files, a local inline link that resolves outside 
 
 The checker warns when a backticked path points outside a portable skill's folder. With `--strict`, the warning fails the check. Use the [optional-integration annotation](../../../agents/skills/write-skill/references/checklist.md#optional-integrations) for an optional outside reference.
 
-The check reads single-line code spans, including spans inside fenced code. It recognizes slash paths and existing repository-root filenames. It skips ordinary web URLs. Absolute paths, home-relative paths and `file://` URLs count as outside. Use one literal path per code span. Paths beginning with `./` or `../` resolve from the source file's directory. For remaining paths, the checker tries the following locations in order.
+The check reads single-line code spans, including spans inside fenced code. It recognizes paths containing a slash and existing repository-root filenames. It skips ordinary web URLs. Absolute paths, home-relative paths and `file://` URLs count as outside. Use one literal path per code span. Paths beginning with `./` or `../` resolve from the source file's directory. For remaining paths, the checker tries the following locations in order.
 
 1. The source file's directory, if the target exists or is a symlink there.
 2. The skill root, with the same existence rule.

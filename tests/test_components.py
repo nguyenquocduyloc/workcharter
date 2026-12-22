@@ -576,3 +576,20 @@ def test_outside_link_with_single_quoted_title_fails_plain_check(project):
     tool(project, "sync_agents")
     problems = [f for f in json.loads(tool(project, "check", "--json", status=1).stdout) if f["level"] == "error"]
     assert [f["code"] for f in problems] == ["skill-portable"]
+
+
+@pytest.mark.parametrize("declared,tracker_bound", [
+    ("../../AGENTS.md", False),
+    ("/etc/hosts", False),
+    ("../../AGENTS.md", True),
+])
+def test_outside_normal_path_declaration_warns_only_in_portable_skills(project, declared, tracker_bound):
+    entry = project / SKILLS / "write-doc/SKILL.md"
+    text = entry.read_text()
+    if tracker_bound:
+        _, header, body = text.split("---", 2)
+        text = f"---{header}metadata:\n  requires: work-tracker\n---{body}"
+    entry.write_text(text + f"\nNormal-path read: `{declared}`\n")
+    tool(project, "sync_agents")
+    levels = [f["level"] for f in findings(project, "skill-normal-path", status=0 if tracker_bound else 1)]
+    assert levels == ["note" if tracker_bound else "warn"]
