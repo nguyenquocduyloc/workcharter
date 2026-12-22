@@ -40,7 +40,7 @@ summary: Terms for the template, generated projects, documentation, the agent ha
 | Review tier | How much independent review a change needs (0, 1 or 2), computed from its diff by `tools/review_tier.py`. |
 | Role | A named job an agent can perform, declared in `agents/roles/<role>/ROLE.md`. The four roles are advisor, orchestrator, builder and reviewer. |
 | Skill | A reusable method under `agents/skills/<name>/SKILL.md`, listed by a charter and loaded under the agent tool's discovery or preload rules. |
-| Stale | An active work item not updated for 14 days. Computed, never a status: the checker prints a note that never fails. |
+| Stale | An active work item not updated for 14 days. The checker records a non-failing `item-stale` note. Use `check.py --verbose` to see each item. |
 | Template | The upstream Copier product. Its source repository supplies the `template/` payload. |
 | Tracker-bound skill | A skill using the project tracker's commands or artifacts and declaring `requires: work-tracker` in `metadata`. |
 | User | The person who starts a session and works with the agents; in a workcharter project, the owner. |

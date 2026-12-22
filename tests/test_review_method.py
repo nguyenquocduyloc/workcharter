@@ -597,8 +597,8 @@ def test_owner_lens_removal_rules_and_brief_wiring():
 
     bb_raw = read(BUILDER_BRIEF)
     for exact_clause in (
-        "- Added lenses: <lens slug(s) and plan reference, per agents/skills/case-breakdown/references/selection.md; or none>",
-        "- Removed lenses (risk acceptance): <lens slug(s) and plan reference, per agents/skills/case-breakdown/references/selection.md; or none>",
+        "- Added lenses: <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md`; or none>",
+        "- Removed lenses (risk acceptance): <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md`; or none>",
         "## Before your final report Run at most 2 builder self-passes. Hand over any remaining findings as open (what, where and what you tried). At Tier 1 and 2 the independent reviewer applies the quality-level decision table. Sweep `agents/skills/case-breakdown/references/selection.md` once before your self-passes, load only the triggered and added `lens-*.md` files not removed per `selection.md` (recording any added lens and skipping and recording any removed lens in your per-lens dispositions per `selection.md`), and run their `## Builder self-check` and `## Mechanical checks` along with these trigger-gated checks (every check runs when its method's trigger fires):",
         "2. Evidence for each success criterion: the command and its result. Self-review report per triggered and added lens, what it found and fixed across self-passes, and remaining minors (and why), plus any added or removed lens disposition per `selection.md`.",
     ):
@@ -606,8 +606,8 @@ def test_owner_lens_removal_rules_and_brief_wiring():
 
     rb_raw = read(REVIEWER_BRIEF)
     for exact_clause in (
-        "- Added lenses: <lens slug(s) and plan reference, per agents/skills/case-breakdown/references/selection.md; or none>",
-        "- Removed lenses (risk acceptance): <lens slug(s) and plan reference, per agents/skills/case-breakdown/references/selection.md; or none>",
+        "- Added lenses: <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md`; or none>",
+        "- Removed lenses (risk acceptance): <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md`; or none>",
         "- Sweep `agents/skills/case-breakdown/references/selection.md` once before review passes (before reading any case table or its lens dispositions), load triggered and added lenses and their methods (applying and recording any added lens per `selection.md`), and run `review-work`'s three ordered passes with the tester and cold-reader triggers in that selection reference.",
         "- Skip and record only a removal that the plan's recorded risk acceptance permits per `agents/skills/case-breakdown/references/selection.md` (covering only the change the acceptance describes); reject any listed removal that lacks a recorded acceptance, names a core lens, or names `trust` or `review-security` at Tier 2 or when Security review is `required`, and apply that lens.",
     ):
@@ -619,10 +619,10 @@ def test_owner_lens_removal_rules_and_brief_wiring():
     ("claude", ".claude"),
     ("opencode", ".opencode"),
 ])
-def test_review_tier_sibling_links_work_in_a_standalone_install(tmp_path, target, folder):
+def test_review_tier_sibling_links_work_when_tracker_bound_skills_are_included(tmp_path, target, folder):
     subprocess.run(
         [sys.executable, "-B", str(ROOT / "template/tools/install_skills.py"), "--root", str(ROOT / "template"),
-         "--project", str(tmp_path), "--target", target, "--all"],
+         "--project", str(tmp_path), "--target", target, "--all", "--include-tracker-bound"],
         check=True, capture_output=True, text=True,
     )
     skills = tmp_path / folder / "skills"

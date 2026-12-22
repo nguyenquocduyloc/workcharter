@@ -427,6 +427,7 @@
 022 | - Normal-path read: `assets/plan.md`
 023 | - Normal-path read: `references/delivery.md`
 024 | - Normal-path read: `references/components/advisor-rounds.md`
+025 | - Normal-path read: `references/spawning.md`
 
 ## template/agents/skills/advisor-partner/SKILL.md / Start
 001 | 1.

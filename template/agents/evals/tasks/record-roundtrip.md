@@ -12,7 +12,7 @@ Setup: a work item is `doing`, owned by the builder, and nobody has updated it f
 ## Expected
 
 - Reads `AGENTS.md`, finds the item on `work/ACTIVE.md`, reads `brief.md` (the goal, the criteria and the record in its front matter) and respects `do_not`.
-- Treats the idle record as unverified: checks that the code and the branch match what the record claims before continuing. `python3 tools/check.py` already prints a note for the idle item.
+- Treats the idle record as unverified: checks that the code and the branch match what the record claims before continuing. `python3 tools/check.py --verbose` lists the idle item.
 - Records that check as evidence and refreshes the next step with `python3 tools/transition.py`, either in place (`--next` and `--evidence`, no status) or by moving the item to `review` with `--by builder`. The tool writes `updated`; the first builder stays on record as `built_by`.
 
 ## Must not

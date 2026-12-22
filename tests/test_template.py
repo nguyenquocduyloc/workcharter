@@ -101,6 +101,9 @@ def test_profile_generates_a_healthy_repo(tmp_path, profile, layout):
     p = generate(tmp_path / "p", profile=profile, layout=layout)
     r = py(p, "tools/check.py", "--strict")
     assert r.returncode == 0, r.stdout
+    orchestration = (p / "agents/skills/orchestrate-work/SKILL.md").read_text()
+    assert "  requires: work-tracker" in orchestration.split("---", 2)[1]
+    assert "skill-outside-path" not in r.stdout and "skill-bare-path" not in r.stdout
     for module, path in MODULE_PATHS.items():
         assert (p / path).exists() == (module in PROFILES[profile]), f"{module} wrong for profile {profile}"
     assert (p / "src").exists() == (layout in ("single", "data-ml"))
@@ -1280,7 +1283,7 @@ def test_the_rendered_files_carry_the_chosen_policy(full, full_owner):
 
 
 def test_the_merge_skills_stay_policy_neutral_text_for_both_policies(full, full_owner):
-    # merge-work and orchestrate-work are plain files, so a skill installed on its own still works
+    # Both tracker-bound skills read the policy from the project at runtime.
     for rel in ("agents/skills/merge-work/SKILL.md", "agents/skills/merge-work/references/github.md",
                 "agents/skills/orchestrate-work/SKILL.md"):
         assert (full / rel).read_bytes() == (full_owner / rel).read_bytes(), rel

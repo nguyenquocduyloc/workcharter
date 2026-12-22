@@ -2,8 +2,9 @@
 """Repo health check: the one command every agent runs before handing work off.
 
 Usage:
-  python3 tools/check.py            quiet on success; exit 1 on any error
+  python3 tools/check.py            summarize notes; exit 1 on any error
   python3 tools/check.py --strict   warnings also fail (use in CI once the repo is filled in)
+  python3 tools/check.py --verbose  print every note instead of one summary per note code
   python3 tools/check.py --json     machine-readable findings
   python3 tools/check.py --stubs    list unfilled placeholders (never fails)
 
@@ -20,7 +21,9 @@ import re
 import subprocess
 import sys
 from dataclasses import asdict, dataclass
+from itertools import groupby
 from pathlib import Path
+from typing import Iterator
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sync_agents  # noqa: E402
@@ -33,7 +36,7 @@ from _lib import (  # noqa: E402
     STATUSES, TOOL_NAME_RE, TYPE_FOLDERS, SKILL_MAP_KEYS, SKILL_METADATA, SKILLS_DIR, FrontMatterError, TargetsError,
     agent_independence_problem, doc_type_dir, folder_owners, git_last_change, iter_docs, iter_items,
     iter_markdown, legacy_handoff, legacy_handoff_fix, load_catalog, load_modules, load_roles, load_targets,
-    md_links, module_of, module_present, parse_date, parse_front_matter, parse_queue, read_fm, read_text,
+    markdown_prose, md_links, module_of, module_present, parse_date, parse_front_matter, parse_queue, read_fm, read_text,
     repo_root, resolve_link, skill_folders, check_task_role, has_control_chars, today, valid_session_alias,
 )
 
@@ -43,6 +46,14 @@ DOC_MAX_LINES = 400
 SKILL_BODY_MAX_TOKENS = 1000
 SKILL_REFERENCE_MAX_TOKENS = 2000
 SKILL_CODE_SPAN = re.compile(r"(?<!`)(`+)([^`\n]+)\1(?!`)")
+# Applied to prose lines that already have code and links masked. A web URL is consumed whole so that a
+# path in its query never counts. Each alternative starts only where its lookbehind allows a token to begin.
+SKILL_PROSE_TOKEN = re.compile(
+    r"(?<![\w+.-])(?:[a-zA-Z][\w+.-]*://|www\.|//)[^\s<>`\0]*"
+    r"|(?<![\w./~%-])(?P<path>/?(?:[\w.-]+/)+[\w.-]*)(?![\w/-])"
+)
+SKILL_PATH_SUFFIX = re.compile(r"(?:/|\.[\w-]+)$")
+SKILL_PATH_EMPHASIS = re.compile(r"^(_{1,3})(?!_)")
 SKILL_OPTIONAL_INTEGRATION = re.compile(r" \(optional integration: [a-z0-9]+(?:-[a-z0-9]+)*\)")
 SKILL_NORMAL_READ = re.compile(r"^(?:- )?Normal-path read: `([^`]+)`[ \t]*$", re.M)
 SKILL_COMPATIBILITY_MAX_CHARS = 500
@@ -483,8 +494,9 @@ def skill_sources(root: Path, folder: Path) -> dict[Path, str]:
             text = read_text(path)
         except UnicodeDecodeError:
             continue
-        if "\x00" not in text:
-            sources[path] = text
+        # A NUL marks a binary asset, which is skipped. Markdown is skill text: scan it with the NUL replaced.
+        if "\x00" not in text or path.suffix.lower() == ".md":
+            sources[path] = text.replace("\x00", "\ufffd")
     return sources
 
 
@@ -492,6 +504,8 @@ def outside_skill_path(root: Path, folder: Path, source: Path, value: str) -> bo
     path = re.split(r"[#?]", value.strip(), maxsplit=1)[0].replace("\\", "/")
     if path.startswith("file://"):
         return True
+    if path.startswith("//"):
+        return False  # a network-path web URL, as in prose and links
     if path.startswith(("/", "~/", "$HOME/", "${HOME}/")) or re.match(r"^[A-Za-z]:/", path):
         return True
     if not path or re.search(r"[<>{}|*]", path) or re.match(r"^[\w+.-]+://", path):
@@ -523,15 +537,49 @@ def check_skill_paths(root: Path, folder: Path, sources: dict[Path, str], rep: R
                     continue
                 value = span[2].strip()
                 if outside_skill_path(root, folder, path, value):
-                    rep.note("skill-outside-path", f"{rel(root, path)}:{number}",
+                    rep.warn("skill-outside-path", f"{rel(root, path)}:{number}",
                              f"backticked path leaves the skill: {value}; use a local file or name the optional integration")
+        for number, value in bare_skill_paths(root, folder, path, text):
+            rep.warn("skill-bare-path", f"{rel(root, path)}:{number}",
+                     f"write this path as a Markdown link or in backticks: {value}")
+
+
+def is_bare_repository_path(root: Path, folder: Path, source: Path, value: str) -> bool:
+    if "/" not in value or not SKILL_PATH_SUFFIX.search(value):
+        return False
+    prefix = value.lstrip("/").split("/", 1)[0]
+    if prefix in (".", ".."):
+        return (source.parent / value).resolve().is_relative_to(root.resolve())
+    bases = (root,) if value.startswith("/") else (source.parent, folder, root)
+    return any((base / prefix).is_dir() for base in bases)
+
+
+def bare_skill_paths(root: Path, folder: Path, source: Path, text: str) -> Iterator[tuple[int, str]]:
+    """Yield unmarked slash paths with an extension or trailing slash and a known base."""
+    for number, line in markdown_prose(text):
+        for match in SKILL_PROSE_TOKEN.finditer(line):
+            value = match["path"]
+            if value is None:
+                continue
+            value = value.rstrip(".")
+            if is_bare_repository_path(root, folder, source, value):
+                yield number, value
+                continue
+            # Prefer literal underscores in repository paths. When only the
+            # emphasized form names a known location, remove its paired markers.
+            emphasis = SKILL_PATH_EMPHASIS.match(value)
+            if emphasis and value.endswith(emphasis[1]):
+                path = value[len(emphasis[1]):-len(emphasis[1])]
+                if is_bare_repository_path(root, folder, source, path):
+                    yield number, path
 
 
 def estimate_tokens(text: str) -> int:
     return max((4 * len(text.split()) + 2) // 3, (len(text.strip()) + 3) // 4)
 
 
-def check_skill_size(root: Path, folder: Path, body: str, sources: dict[Path, str], rep: Report) -> None:
+def check_skill_size(root: Path, folder: Path, body: str, sources: dict[Path, str], rep: Report,
+                     portable: bool = False) -> None:
     entry = folder / "SKILL.md"
     body_tokens = estimate_tokens(body)
     if body_tokens > SKILL_BODY_MAX_TOKENS:
@@ -549,8 +597,15 @@ def check_skill_size(root: Path, folder: Path, body: str, sources: dict[Path, st
     for name in SKILL_NORMAL_READ.findall(body):
         relative = Path(name)
         path = (folder / relative).resolve()
-        if relative.is_absolute() or ".." in relative.parts or path not in local_text:
-            rep.note("skill-normal-path", rel(root, entry), f"normal-path read must name a local text file: {name}")
+        # A ".." component makes the declaration invalid. Only a path that resolves outside the folder leaves it.
+        outside = relative.is_absolute() or not path.is_relative_to(folder.resolve())
+        if outside or ".." in relative.parts or path not in local_text:
+            message = f"normal-path read must name a local text file: {name}"
+            # In a portable skill a declaration outside the folder is as serious as the same path in prose.
+            if outside and portable:
+                rep.warn("skill-normal-path", rel(root, entry), message)
+            else:
+                rep.note("skill-normal-path", rel(root, entry), message)
             continue
         if path in loaded:
             continue
@@ -615,20 +670,22 @@ def check_skills(root: Path, rep: Report) -> None:
                 if "<fill" in line or SKILL_STUB_RE.match(line):
                     rep.warn("skill-stub", f"{rel(root, p)}:{number}",
                              "unfinished skill text; fill it in or delete the skill")
-        if not isinstance(meta, dict) or "requires" not in meta:
-            for p in sources:
-                for line, target in md_links(read_text(p)):
-                    path = target.split("#", 1)[0]
-                    if not path or re.match(r"^(?:https?:|mailto:)", path, re.I):
-                        continue
-                    if not (p.parent / path).resolve().is_relative_to(d.resolve()):
-                        rep.error("skill-portable", f"{rel(root, p)}:{line}",
-                                  f"links outside its own folder: {target}; a skill that does not declare "
-                                  "requires: work-tracker must work when installed alone")
         all_sources = skill_sources(root, d)
-        if not isinstance(meta, dict) or "requires" not in meta:
+        portable = not isinstance(meta, dict) or meta.get("requires") != "work-tracker"
+        if portable:
+            for p, source_text in all_sources.items():
+                if p.suffix.lower() != ".md":
+                    continue
+                for line, target in md_links(source_text):
+                    dest = resolve_link(p, target, root, placeholders=False)
+                    # A link from the repository root breaks once the skill is installed alone, wherever it points.
+                    written = target.strip().removeprefix("<").lstrip()
+                    if dest is not None and (written.startswith("/") or not dest.is_relative_to(d.resolve())):
+                        rep.error("skill-portable", f"{rel(root, p)}:{line}",
+                                  f"links outside its own folder or from the repository root: {target}; a skill that does not declare "
+                                  "requires: work-tracker must work when installed alone")
             check_skill_paths(root, d, all_sources, rep)
-        check_skill_size(root, d, body, all_sources, rep)
+        check_skill_size(root, d, body, all_sources, rep, portable)
 
 
 # ------------------------------------------------------------------ work state
@@ -915,6 +972,7 @@ def run_all(root: Path) -> Report:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--strict", action="store_true", help="warnings fail too")
+    ap.add_argument("--verbose", action="store_true", help="show every note; by default notes are grouped by code")
     ap.add_argument("--json", action="store_true", help="print findings as JSON")
     ap.add_argument("--stubs", action="store_true", help="list placeholders and exit 0")
     args = ap.parse_args(argv)
@@ -930,10 +988,17 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps([asdict(f) for f in rep.items], indent=2))
     else:
         order = {"error": 0, "warn": 1, "note": 2, "info": 3}
-        for f in sorted(rep.items, key=lambda f: (order[f.level], f.code, f.where)):
-            if f.level == "info":
+        findings = sorted(rep.items, key=lambda f: (order[f.level], f.code, f.where))
+        for (level, code), group in groupby(findings, key=lambda f: (f.level, f.code)):
+            if level == "info":
                 continue
-            print(f"{f.level.upper():<5}  {f.code:<16} {f.where}  {f.msg}")
+            if level == "note" and not args.verbose:
+                example = next(group)
+                count = 1 + sum(1 for _ in group)
+                print(f"NOTE   {code:<16} {count} finding(s); example: {example.where} (use --verbose for detail)")
+                continue
+            for f in group:
+                print(f"{f.level.upper():<5}  {f.code:<16} {f.where}  {f.msg}")
         e, w, n, i = rep.count("error"), rep.count("warn"), rep.count("note"), rep.count("info")
         if e or w:
             print(f"-- {e} error(s), {w} warning(s), {n} note(s), {i} placeholder(s)")

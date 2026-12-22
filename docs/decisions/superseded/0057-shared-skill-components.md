@@ -1,10 +1,11 @@
 ---
 title: Shared skill components and skill load checks
 type: decision
-status: proposed
+status: superseded
 summary: Ship local byte-identical copies of shared skill components and check component parity, portable paths and estimated skill load in generated projects.
 date: 2026-12-21
 decision_makers: human
+superseded_by: ["0065"]
 ---
 # 0057: Shared skill components and skill load checks
 
@@ -32,5 +33,5 @@ A skill may be installed by itself. Rules reused by several skills need a shared
 
 ## Where it runs
 
-- [Component workflow](../../template/agents/components/README.md)
-- [Skill checks](../../template/docs/dev/reference/commands.md.jinja#skill-checks)
+- [Component workflow](../../../template/agents/components/README.md)
+- [Skill checks](../../../template/docs/dev/reference/commands.md.jinja#skill-checks)
