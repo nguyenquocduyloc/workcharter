@@ -10,9 +10,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ADR_0044 = "docs/decisions/superseded/0044-asking-and-authority.md"
-ADR_0063 = "docs/decisions/0063-asking-and-authority.md"
+ADR_0066 = "docs/decisions/0066-asking-and-authority.md"
 ADR_0042_SUPERSEDED = "docs/decisions/superseded/0042-asking-and-authority.md"
 MODES = "template/agents/components/advisor-rounds.md"
+CHAT = "template/agents/components/advisor-chat-questions.md"
 RECOMMENDATIONS = "template/agents/components/advisor-recommendations.md"
 PROTOCOL = "template/agents/protocols/escalation.md"
 ROOT_TEMPLATE = "template/AGENTS.md.jinja"
@@ -39,11 +40,11 @@ def test_a1_01_confidence_scoped_to_recommended_decision_options_only():
         r"State confidence only on recommended decision options.*never on clarifying readings or grant questions",
         decision_bullet,
     )
-    clarify_block = modes.split("❓ A1. Clarify: Which draft", 1)[1].split("🔘 B1. Decide: Where should", 1)[0]
+    clarify_block = read(CHAT).split("❓ A1. Clarify:** Which draft", 1)[1].split("**B1. Decide:** Where should", 1)[0]
     for forbidden in ("Recommended", "high", "medium", "low", "settles if", "✅"):
         assert forbidden not in clarify_block, (forbidden, clarify_block)
 
-    adr44 = flat(read(ADR_0063))
+    adr44 = flat(read(ADR_0066))
     assert re.search(
         r"adds confidence only to recommended options",
         adr44,
@@ -52,12 +53,12 @@ def test_a1_01_confidence_scoped_to_recommended_decision_options_only():
 
 def test_confidence_format_lives_with_the_advisor():
     modes = flat(read(MODES))
-    assert re.search(r"Mark each recommended option `✅ a\) \(Recommended, high\)`", modes)
+    assert re.search(r"Judge each recommended option through the Evaluation Lens and its future impact, and mark it \"\(Recommended, high\)\"", modes)
     for path in (ROOT_TEMPLATE, PROTOCOL):
         text = flat(read(path))
         assert "(Recommended, high)" not in text
         assert "adds confidence inside" not in text
-    assert "[asking rules and marker set](advisor-asking.md)" in modes
+    assert "[asking rules, markers and question box](advisor-asking.md)" in modes
 
 
 def test_a1_03_adr_0044_is_byte_identical_to_0042_outside_front_matter_change_section_and_marker_sentence():
@@ -100,10 +101,10 @@ def test_a1_04_settles_if_required_for_medium_and_low_and_shown_in_example():
         flat_modes,
     )
     assert re.search(r"what would settle it \(\"settles if …\" for `medium` or `low`\)", flat(read(RECOMMENDATIONS)))
-    medium_lines = [line for line in modes.splitlines() if "(Recommended, medium)" in line]
-    assert medium_lines, "expected a medium recommendation example in modes.md"
+    medium_lines = [line for line in read(CHAT).splitlines() if "(Recommended, medium)" in line]
+    assert medium_lines, "expected a medium recommendation example in the chat form"
     for line in medium_lines:
-        assert "settles if" in line, line
+        assert "settles if" in line.lower(), line
 
 
 def test_a1_05_evidence_rubric_and_hard_ceiling():
@@ -121,26 +122,25 @@ def test_a1_05_evidence_rubric_and_hard_ceiling():
 
 
 def test_a1_06_multi_select_example_carries_confidence_on_every_recommended_option():
-    modes = read(MODES)
-    b2_block = modes.split("B2. Decide (pick any): Which checks", 1)[1].split("```", 1)[0]
-    rec_lines = [line for line in b2_block.splitlines() if line.startswith("✅ ")]
+    b2_block = read(CHAT).split("B2. Decide (pick any):** Which checks", 1)[1].split("❌", 1)[0]
+    rec_lines = [line for line in b2_block.splitlines() if line.startswith("- ✅ ")]
     assert len(rec_lines) >= 2, rec_lines
     for line in rec_lines:
-        assert re.match(r"^✅ [a-z]\) \(Recommended, (?:high|medium|low)\) ", line), line
+        assert re.match(r"^- ✅ \*\*[a-z]\) \(Recommended, (?:high|medium|low)\) ", line), line
         if "(Recommended, medium)" in line or "(Recommended, low)" in line:
-            assert "settles if" in line, line
+            assert "settles if" in line.lower(), line
 
 
 def test_a1_07_no_live_link_points_to_0042_and_index_points_to_0055():
     index = read(DECISIONS_INDEX)
     current = index.split("## Current", 1)[1].split("## Superseded", 1)[0]
     superseded = index.split("## Superseded", 1)[1]
-    assert "[0063](0063-asking-and-authority.md)" in current
+    assert "[0066](0066-asking-and-authority.md)" in current
     assert "0042-asking-and-authority.md" not in current
     assert "0049-asking-and-authority.md" not in current
     for num in ("0016", "0023", "0028", "0029", "0036", "0041", "0042", "0044", "0049"):
         row = next(line for line in superseded.splitlines() if line.startswith(f"| [{num}]"))
-        assert "[0063](0063-asking-and-authority.md)" in row, row
+        assert "[0066](0066-asking-and-authority.md)" in row, row
 
     for folder in ("docs", "template"):
         for path in sorted((ROOT / folder).rglob("*.md")):
@@ -152,17 +152,17 @@ def test_a1_07_no_live_link_points_to_0042_and_index_points_to_0055():
 
 def test_a1_10_no_vendor_or_model_names_in_touched_template_files():
     ask_section = read(ROOT_TEMPLATE).split("## Ask, don't assume", 1)[1].split("## Hard rules", 1)[0]
-    for label, text in ((MODES, read(MODES)), (PROTOCOL, read(PROTOCOL)), (ROOT_TEMPLATE + " Ask", ask_section)):
+    for label, text in ((MODES, read(MODES)), (CHAT, read(CHAT)), (PROTOCOL, read(PROTOCOL)), (ROOT_TEMPLATE + " Ask", ask_section)):
         lower = text.lower()
         for token in TOOL_TOKENS:
             assert token not in lower, (label, token)
 
 
-def test_a1_11_marker_stays_one_line_at_line_start_in_users_language():
-    modes = read(MODES)
+def test_a1_11_marker_stays_one_line_at_option_start_in_users_language():
+    chat = read(CHAT)
     questions = flat(read("template/agents/components/advisor-asking.md"))
-    assert 'keeping the marker on one line at line start and "Recommended" in the user\'s language' in modes
-    assert "at the start of their lines" in questions and "Localize every label" in questions
-    for line in modes.splitlines():
-        if "✅" in line and not line.strip().startswith("- **Decision**") and "`✅" not in line:
-            assert line.startswith("✅ "), line
+    assert "Put `✅` and the confidence at the start of the recommended option, on one line." in chat
+    assert "in the user's language" in questions and "Localize every label" in questions
+    for line in chat.splitlines():
+        if "✅" in line and "`✅" not in line:
+            assert line.startswith("- ✅ **"), line

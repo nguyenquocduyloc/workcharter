@@ -155,7 +155,7 @@ def test_the_skill_states_the_rounds_the_two_kinds_and_the_plan():
     has(rounds, r"frontier.*prerequisites are settled.*depends on another still-open question waits")
     has(rounds, r"ids are unique across the session.*topic letter plus a number.*never reuse a letter")
     has(rounds, r"I read it as b.*without reasons.*Give no recommendation")
-    has(rounds, r"at most 3 when single-choice.*at most 6.*takes letters.*recommended option.*Evaluation Lens.*future impact")
+    has(rounds, r"at most 4 when single-choice.*at most 6.*takes letters.*recommended option.*Evaluation Lens.*future impact")
     has(rounds, r"decision question waits only for the clarifying questions it depends on")
     has(flat(SKILL + "references/modes.md"), r"b\. Questions with recommendations.*c\. Conclusion: your overall conclusion only")
 
@@ -507,4 +507,4 @@ def test_adr_0029_records_the_whole_batch():
         title = re.search(r"^title: (.*)$", record.read_text(encoding="utf-8").split("---", 2)[1], re.M).group(1)
         row = next(line for line in index.splitlines() if line.startswith(f"| [{number}]"))
         assert row.startswith(f"| [{number}](superseded/{record.name}) | {title} |"), row
-        assert "[0063](0063-asking-and-authority.md)" in row and "[0064](0064-advisor-method.md)" in row, row
+        assert "[0066](0066-asking-and-authority.md)" in row and "[0067](0067-advisor-method.md)" in row, row

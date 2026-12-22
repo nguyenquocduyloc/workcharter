@@ -744,7 +744,7 @@ def test_associate_routes_both_delivery_reads(intensity, mode):
 # including every new guard and any conflicting clause appended later.
 ADVISOR_CONTRACTS = (
     *(COMPONENTS / f"advisor-{name}.md" for name in (
-        "asking", "rounds", "long", "recommendations", "plan", "evaluation",
+        "asking", "chat-questions", "rounds", "long", "recommendations", "plan", "evaluation",
         "domain-design", "domain-marketing", "domain-product", "model-capability",
     )),
     *(advisor(PARTNER) / path for path in (

@@ -1,7 +1,8 @@
 ---
 title: Asking the human and authority
 type: decision
-status: accepted
+status: superseded
+superseded_by: ["0066"]
 summary: Slim cross-role escalation, put the questioning method in the advisor skill, and distinguish response types in mixed rounds.
 date: 2026-12-21
 decision_makers: human
@@ -51,6 +52,6 @@ The owner confirms the goal and scope before work starts. A grant lets the activ
 
 ## Where it runs
 
-- [Escalation protocol](../../template/agents/protocols/escalation.md) and the advisor’s [asking rules](../../template/agents/skills/advisor-partner/references/questions.md) and [rounds](../../template/agents/skills/advisor-partner/references/modes.md#questions-and-rounds).
-- [Grant authority](../../template/agents/skills/grant-authority/SKILL.md) and [owner-policy review and merge](../../template/agents/skills/grant-authority/references/owner-merge.md).
-- [ADR 0054](0054-merge-gate-and-governance.md) for the gate and [ADR 0058](0058-quality-levels-and-fix-loops.md) for the quality levels.
+- [Escalation protocol](../../../template/agents/protocols/escalation.md) and the advisor’s [asking rules](../../../template/agents/skills/advisor-partner/references/questions.md) and [rounds](../../../template/agents/skills/advisor-partner/references/modes.md#questions-and-rounds).
+- [Grant authority](../../../template/agents/skills/grant-authority/SKILL.md) and [owner-policy review and merge](../../../template/agents/skills/grant-authority/references/owner-merge.md).
+- [ADR 0054](../0054-merge-gate-and-governance.md) for the gate and [ADR 0058](../0058-quality-levels-and-fix-loops.md) for the quality levels.

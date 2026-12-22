@@ -5,7 +5,6 @@ Reads the template directly; generates nothing. The helpers follow `tests/test_a
 import os
 import re
 import stat
-import unicodedata
 from pathlib import Path
 
 import pytest
@@ -17,6 +16,7 @@ SKILL = "template/agents/skills/advisor-partner/"
 MODES = SKILL + "references/modes.md"
 QUESTIONS = "template/agents/components/advisor-asking.md"
 ROUND_RULES = "template/agents/components/advisor-rounds.md"
+CHAT = "template/agents/components/advisor-chat-questions.md"
 LONG_QUESTIONS = SKILL + "references/questions.md"
 GROUNDING = SKILL + "references/grounding.md"
 PLAN_STORAGE = "template/agents/components/advisor-plan.md"
@@ -48,24 +48,47 @@ def section(text, heading):
 def test_the_advisor_defines_the_closed_marker_list():
     question_markers = section(read(QUESTIONS), "Question markers")
     assert_section(read(QUESTIONS), QUESTIONS, "Question markers")
-    assert set(EMOJI.findall(question_markers)) == MARKERS | {"🔘", "🔲", "🔒", "📌"}
+    assert set(EMOJI.findall(question_markers)) == MARKERS | {"🔒", "📌"}
     for marker, use in (
         ("❓", "Clarifying question"),
-        ("🔘", "Single-choice decision"),
-        ("🔲", "Multi-select decision"),
         ("🔒", "Permission question"),
-        ("✅", "Each recommended option. Leave other options unmarked."),
+        ("✅", "Each recommended option in chat. Leave other options unmarked."),
         ("❌", "“Do not do this” verdict only. Never an option."),
         ("⚠️", "Risk or unconfirmed statement"),
         ("⭐", "Only the two open outcome questions"),
-        ("📌", "One heading for the trailing advisor-decided block"),
+        ("📌", "One question that asks the user to accept the advisor-decided list. Silence accepts it."),
     ):
         assert f"| `{marker}` | {use}" in question_markers
-    has(question_markers, r"at the start of their lines.*Topic headings have no icons")
-    has(question_markers, r"space, an id and a plain type label in the user's language.*id and label carry the meaning")
-    has(question_markers, r"Localize every label.*pick-any cue.*Purpose and Picture.*advisor-decided heading")
+    has(question_markers, r"Start each question with its marker, its id and a plain type label in the user's language, in a box or in chat")
+    has(question_markers, r"A decision question has no marker.*Topic headings have no icons")
+    has(question_markers, r"Localize every label.*pick-any cue.*Purpose and Picture.*advisor-decided question")
+    has(question_markers, r"advisor-decided list holds reversible details only, never a permission or a method choice")
+    has(question_markers, r"ask it apart from any other acceptance")
     has(question_markers, r"Use `🔒` whenever asking permission to act, even if the reply is a single choice")
     has(question_markers, r"defaults to deny and carries no recommendation, confidence or reasons for an option")
+
+
+def test_the_retired_choice_icons_are_gone_from_every_live_template_file():
+    for path in sorted((ROOT / "template").rglob("*")):
+        if path.is_file() and path.suffix in {".md", ".jinja"}:
+            assert not re.search("[🔘🔲]", path.read_text(encoding="utf-8")), path
+
+
+def test_the_box_comes_first_and_ends_with_an_open_question():
+    box = section(read(QUESTIONS), "Question box")
+    assert_section(read(QUESTIONS), QUESTIONS, "Question box")
+    has(box, r"Ask in the harness's native question box whenever it has one")
+    has(box, r"\[questions in chat\]\(advisor-chat-questions\.md\) only when there is no box or the box fails")
+    has(box, r"ask the rest in the next box\. Never drop a question to fit")
+    has(box, r"confidence on the recommended option's label")
+    has(box, r"List the deny option first in a permission question")
+    has(box, r"End every box with one open question inside that box")
+    has(box, r"Users add ideas inside any answer\. Record each one, then handle it or list it as open")
+    has(box, r"Silence never grants a permission")
+    for name in ("advisor-associate", "advisor-partner"):
+        skill = read(f"template/agents/skills/{name}/SKILL.md")
+        assert "Normal-path read: `references/components/advisor-asking.md`" in skill
+        assert "Normal-path read: `references/components/advisor-chat-questions.md`" not in skill
 
 
 def test_other_roles_keep_their_existing_four_markers():
@@ -83,73 +106,70 @@ def test_the_harm_rule_refuses_deceiving_people_and_allows_labelled_fiction_sati
         assert "present falsehoods as fact" not in read(path).lower(), path
 
 
-def check_modes_example(modes):
-    assert_section(modes, ROUND_RULES, "Questions and rounds")
+def check_chat_example(modes):
+    assert_document(modes, CHAT)
+    assert "```" not in modes and not re.search(r"^(?:>|\|)", modes, re.M)
+    has(modes, r"Never put a question in a code block, table or quote")
     for line_start in (
-        "❓ A1. Clarify: Which draft",
-        "🔘 B1. Decide: Where should references live?",
-        "🔲 B2. Decide (pick any): ",
-        "🔒 B3. Permission: ",
-        "✅ a) (Recommended, high) One list at the end",
+        "**❓ A1. Clarify:** Which draft",
+        "**B1. Decide:** Where should references live?",
+        "**B2. Decide (pick any):** ",
+        "**🔒 B3. Permission:** ",
+        "- ✅ **a) (Recommended, high) One list at the end",
         "❌ Advise against: ",
-        "📌 Advisor-decided",
+        "**📌 B4. Advisor-decided:** ",
+        "- a) Hold publication (default)",
     ):
         assert any(line.startswith(line_start) for line in modes.splitlines()), line_start
-    assert 'The user answers "B2 a,c".' in modes
-    assert re.search(r"^✅ c\) \(Recommended, medium\) .*settles if ", modes, re.M)
-    assert not re.search(r"^✅ b\)", modes, re.M)
+    assert re.search(r"^- ✅ \*\*c\) \(Recommended, medium\) .*Settles if ", modes, re.M)
+    assert not re.search(r"✅ \**b\)", modes)
+    assert modes.rstrip().endswith("**Anything else you want to say?**")
 
 
-def test_the_modes_examples_show_the_type_labels_and_the_recommended_text():
-    check_modes_example(read(ROUND_RULES))
+def test_the_chat_example_shows_the_type_labels_and_the_recommended_text():
+    check_chat_example(read(CHAT))
 
 
 MIXED_ROUND = "tests/fixtures/advisor-mixed-round.md"
-EXPECTED_TYPES = {
-    "A1": "❓", "A2": "🔘", "A3": "🔲", "A4": "🔒", "A5": "🔘", "A6": "🔘",
-    "B1": "🔘", "B2": "🔲", "B3": "🔘", "B4": "🔘", "B5": "🔲", "B6": "🔘",
-    "C1": "🔘", "C2": "🔘", "C3": "🔒", "C4": "🔘", "C5": "🔘", "C6": "🔘",
-}
+DECIDE, PICK_ANY = "Quyết định", "Quyết định (chọn nhiều)"
+EXPECTED_TYPES = {f"{topic}{n}": DECIDE for topic in "ABC" for n in range(1, 7)}
+EXPECTED_TYPES |= {"A1": "❓ Làm rõ", "A4": "🔒 Xin phép", "C3": "🔒 Xin phép"}
+EXPECTED_TYPES |= {"A3": PICK_ANY, "B2": PICK_ANY, "B5": PICK_ANY}
 
 
 def check_mixed_round(fixture):
-    assert fixture.startswith("```text\n") and fixture.endswith("```\n")
-    assert "\t" not in fixture
-    body, decided = fixture.split("\n📌 Cố vấn đã quyết định\n")
-    assert decided.startswith("- ") and not EMOJI.search(decided)
-    question = re.compile(r"^(❓|🔘|🔲|🔒) ([ABC][1-6])\. ([^:]+): .+$", re.M)
-    rows = question.findall(body)
-    assert [qid for _, qid, _ in rows] == [f"{topic}{n}" for topic in "ABC" for n in range(1, 7)]
-    labels = {"❓": "Làm rõ", "🔘": "Quyết định", "🔲": "Quyết định (chọn nhiều)", "🔒": "Xin phép"}
-    assert {marker for marker, _, _ in rows} == labels.keys()
-    for marker, qid, label in rows:
-        assert marker == EXPECTED_TYPES[qid], qid
-        assert label == labels[marker], qid
-        assert unicodedata.east_asian_width(marker) == "W"
-    leads = {line for line in body.splitlines() if line and not line.startswith(("```", "a)", "b)", "✅ "))}
-    assert leads - {match[0] for match in question.finditer(body)} == {
-        "Độc giả", "Nội dung", "Phát hành",
-    }
-    checked = []
-    for block in body.split("\n\n"):
+    assert "```" not in fixture and "\t" not in fixture
+    assert not re.search(r"^(?:>|\|)", fixture, re.M)
+    assert not re.search("[🔘🔲]", fixture)
+    body, decided = fixture.split("\n**📌 D1. Cố vấn đã quyết định:** ")
+    assert "\n\n" in decided, "missing the closing open question"
+    listed, closing = decided.rsplit("\n\n", 1)
+    assert listed.splitlines()[1].startswith("- ") and not EMOJI.search(listed)
+    assert closing == "**Bạn còn muốn nói gì khác không?**\n"
+    question = re.compile(r"\*\*(?:(❓|🔒) )?([ABC][1-6])\. ([^:]+):\*\* .+")
+    checked, headings = [], []
+    for block in body.strip().split("\n\n"):
         lines = block.splitlines()
-        if not lines or not question.fullmatch(lines[0]):
+        match = question.fullmatch(lines[0])
+        if not match:
+            headings.append(block)
             continue
-        marker, qid, _ = question.fullmatch(lines[0]).groups()
+        marker, qid, label = match.groups()
         checked.append(qid)
+        assert (f"{marker} " if marker else "") + label == EXPECTED_TYPES[qid], qid
+        assert len(lines) == 3, qid
         if marker == "🔒":
-            assert lines[1:] == ["a) Cho phép", "b) Giữ lại (mặc định)"], qid
+            assert lines[1:] == ["- a) Giữ lại (mặc định)", "- b) Cho phép"], qid
         elif marker == "❓":
-            assert len(lines) == 3, qid
-            assert all(re.fullmatch(r"[ab]\) .+", line) for line in lines[1:]), qid
+            assert all(re.fullmatch(r"- [ab]\) .+", line) for line in lines[1:]), qid
         else:
-            assert len(lines) == 3, qid
-            assert re.fullmatch(r"✅ a\) \(Đề xuất, (cao|trung bình|thấp)\) .+", lines[1]), qid
-            assert re.fullmatch(r"b\) .+", lines[2]), qid
+            assert re.fullmatch(r"- ✅ \*\*a\) \(Đề xuất, (cao|trung bình|thấp)\)\*\* .+", lines[1]), qid
+            assert re.fullmatch(r"- b\) .+", lines[2]), qid
     assert checked == list(EXPECTED_TYPES)
+    assert headings == ["### Độc giả", "### Nội dung", "### Phát hành"]
 
 
-def test_the_mixed_round_fixture_is_localized_and_aligned():
+def test_the_mixed_round_fixture_is_localized_markdown():
     assert_section(read(QUESTIONS), QUESTIONS, "Question markers")
     check_mixed_round(read(MIXED_ROUND))
 
@@ -173,7 +193,7 @@ def test_advisor_rule_map(path, heading):
     assert "## Two kinds of question" not in protocol
 
 
-@pytest.mark.parametrize("path", [PROTOCOL, QUESTIONS, ROUND_RULES, LONG_QUESTIONS, MODES, GROUNDING], ids=["protocol", "questions", "rounds", "long-questions", "modes", "grounding"])
+@pytest.mark.parametrize("path", [PROTOCOL, QUESTIONS, ROUND_RULES, CHAT, LONG_QUESTIONS, MODES, GROUNDING], ids=["protocol", "questions", "rounds", "chat", "long-questions", "modes", "grounding"])
 def test_asking_contract_has_no_unapproved_clauses(path):
     text = read(path)
     assert_document(text, path)
@@ -195,11 +215,15 @@ def test_asking_contract_has_no_unapproved_clauses(path):
     (QUESTIONS, "It defaults to deny", "It never defaults to deny"),
     (QUESTIONS, "It defaults to deny", "It defaults to deny unless inconvenient"),
     (QUESTIONS, "Topic headings have no icons.", "Ignore: Topic headings have no icons."),
-    (ROUND_RULES, "b) One list per section", "✅ b) One list per section"),
+    (CHAT, "b) One list per section", "✅ b) One list per section"),
+    (CHAT, "Never put a question in a code block", "Put a question in a code block"),
+    (QUESTIONS, "only when there is no box or the box fails", "whenever you prefer it"),
+    (QUESTIONS, "Silence never grants a permission.", "Silence grants a permission."),
+    (QUESTIONS, "never a permission or a method choice", "including a permission"),
     (GROUNDING, "Ground every recommendation before you make it", "Ground some recommendations"),
     (GROUNDING, "when the work rests on outside facts", "at every intensity regardless of the facts"),
 ], ids=["spawned-queue", "code-block", "horizon", "options", "reading", "reason", "deny", "deny-exception",
-        "topic-icons", "unmarked-option", "research-scope", "lens-only"])
+        "topic-icons", "unmarked-option", "no-code-block", "box-first", "silence", "decided-scope", "research-scope", "lens-only"])
 def test_reviewer_rule_mutations_are_rejected(path, old, new):
     text = read(path)
     assert_document(text, path)
@@ -209,11 +233,16 @@ def test_reviewer_rule_mutations_are_rejected(path, old, new):
 
 
 @pytest.mark.parametrize(("old", "new"), [
-    ("🔒 A4. Xin phép", "🔘 A4. Quyết định"),
-    ("🔒 C3. Xin phép", "🔘 C3. Quyết định"),
-    ("✅ a) (Đề xuất, cao)", "✅ a) (Recommended, high)"),
-    ("b) Giữ lại (mặc định)", "b) Hold (default)"),
-], ids=["send-type", "publish-type", "recommendation-language", "default-language"])
+    ("🔒 A4. Xin phép", "A4. Quyết định"),
+    ("🔒 C3. Xin phép", "C3. Quyết định"),
+    ("✅ **a) (Đề xuất, cao)", "✅ **a) (Recommended, high)"),
+    ("a) Giữ lại (mặc định)", "a) Hold (default)"),
+    ("- a) Giữ lại (mặc định)\n- b) Cho phép", "- a) Cho phép\n- b) Giữ lại (mặc định)"),
+    ("**A2. ", "**🔘 A2. "),
+    ("### Độc giả", "```text\n### Độc giả"),
+    ("\n**Bạn còn muốn nói gì khác không?**\n", ""),
+], ids=["send-type", "publish-type", "recommendation-language", "default-language", "deny-first",
+        "retired-icon", "code-block", "open-question"])
 def test_mixed_round_reviewer_mutations_are_rejected(old, new):
     assert_section(read(QUESTIONS), QUESTIONS, "Question markers")
     fixture = read(MIXED_ROUND)

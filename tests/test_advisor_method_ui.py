@@ -1,4 +1,4 @@
-"""The advisor method UI: the model banner, the closing reminder, the open-question form, delegated research, the second-opinion fan-out and the honest description.
+"""The advisor method UI: the model banner, the bold notice, the open-question form, delegated research, the second-opinion fan-out and the honest description.
 
 Reads the template and decision records directly; generates nothing. See ADR 0056.
 """
@@ -19,13 +19,13 @@ SPAWNING = ADVISOR / "references/spawning.md"
 SECOND = ROOT / "template/agents/skills/second-opinion/SKILL.md"
 RESEARCH = ROOT / "template/agents/skills/research-question/SKILL.md"
 EVAL = ROOT / "template/agents/evals/tasks/shared-research.md"
-ADR = ROOT / "docs/decisions/0064-advisor-method.md"
+ADR = ROOT / "docs/decisions/0067-advisor-method.md"
 OLD_ADR = ROOT / "docs/decisions/superseded/0052-advisor-method.md"
 INDEX = ROOT / "docs/decisions/README.md"
 README = ROOT / "README.md"
 EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF]")
 BANNER_START = "This is advisor-partner"
-REMINDER_START = "Please check your own ideas"
+REMINDER_START = "AI leans toward safe"
 # Origin/main word counts of the same two units, the CB-05 baseline.
 BASE_SKILL_LINE_WORDS = 26
 BASE_FIRST_BULLET_WORDS = 86
@@ -101,22 +101,23 @@ def test_the_banner_and_check_fit_the_token_budget():
     )
 
 
-def test_every_recommendation_message_ends_with_the_plain_reminder():
-    has(SKILL, r"Recommendations end with the reminder in \[recommendation evidence\]\(references/grounding\.md\)")
-    has(RECOMMENDATIONS, r"End every message that carries a recommendation — a decision question with `✅`, the Advise conclusion, "
-        r"Confirm, or a Critique recommendation — with this plain reminder, translated into the user's language, "
-        r"with no glyph: \"Please check your own ideas and decisions before you accept the advisor's "
-        r"recommendations blindly.\" A progress-only message carries none.")
+def test_the_bold_notice_stands_by_the_banner_and_every_recommendation():
+    has(SKILL, r"Show the notice in \[recommendation evidence\]\(references/grounding\.md\) with every recommendation\.")
+    has(RECOMMENDATIONS, r"Show this notice as one bold line, translated into the user's language: \"AI leans toward safe, common answers\. "
+        r"Say your own ideas, and check a recommendation before you accept it\.\" Put it beside the model banner in your first message\. "
+        r"Repeat it in every message that carries a recommendation \(a decision question, the Advise conclusion, Confirm or a "
+        r"Critique recommendation\), just before a question box or as the last line in chat\. Show it once per message\. "
+        r"A progress-only message carries none\.")
     assert not EMOJI.search(quoted(RECOMMENDATIONS, REMINDER_START))
 
 
 def test_open_outcome_questions_use_the_star_form_without_a_topic_letter():
     rounds = section(ROUND_RULES, "Questions and rounds")
-    has(rounds, r"Use the \[asking rules and marker set\]\(advisor-asking\.md\) in each round")
+    has(rounds, r"Use the \[asking rules, markers and question box\]\(advisor-asking\.md\) in each round")
     has(rounds, r"\*\*Open\*\* \(advisor only\).*"
-                r"two fixed questions about the outcome.*no readings and no recommendation, using the \[`⭐` form\]\(advisor-asking\.md#question-markers\):.*"
-                r"reserved ids `O1` \(purpose\) and `O2` \(picture\), a short label in the user's language after the id, "
-                r"not bold, and a `---` line before them; record the user's answers verbatim, and the user answers `O1: <text>`")
+                r"two fixed questions about the outcome.*no readings and no recommendation, using the \[`⭐` marker\]\(advisor-asking\.md#question-markers\):.*"
+                r"reserved ids `O1` \(purpose\) and `O2` \(picture\), with a short label in the user's language after the id; "
+                r"record the user's answers verbatim")
     has(rounds, r"in Explain, `O1` then `O2`, before the Explain phase")
     has(rounds, r"Every mode asks both, Explain included\. Topic letters never use `O`\.")
 
@@ -203,10 +204,10 @@ def test_adr_0056_restates_0052_and_links_follow_the_move():
     index = read(INDEX)
     current = index.split("## Current", 1)[1].split("## Superseded", 1)[0]
     assert "0052-advisor-method.md" not in current
-    assert "[0064](0064-advisor-method.md)" in current
-    assert "| [0052](superseded/0052-advisor-method.md) | Advisor method | [0064](0064-advisor-method.md) |" in index
+    assert "[0067](0067-advisor-method.md)" in current
+    assert "| [0052](superseded/0052-advisor-method.md) | Advisor method | [0067](0067-advisor-method.md) |" in index
     assert [path.name for path in sorted((ROOT / "docs/decisions").glob("*-advisor-method.md"))] == [
-        "0064-advisor-method.md"
+        "0067-advisor-method.md"
     ]
     for path in sorted((ROOT / "docs").rglob("*.md")):
         rel = path.relative_to(ROOT).as_posix()
