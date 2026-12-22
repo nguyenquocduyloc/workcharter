@@ -116,8 +116,8 @@ APPROVED_CONSUMERS = {
         "273fdc40a3f4650dc26244bc3b5fcc95d9511cd1fb49c498b7ce77d0b7c358f6",
     "docs/decisions/0058-quality-levels-and-fix-loops.md":
         "107d62e4be9b5baab20d36f0119378aeb0c767fcfc0eee864550b9dc2a198041",
-    "docs/decisions/0064-advisor-method.md":
-        "478cbbda6e7bd75119f7d5dfd70fff9d54df961ee2f70d141173048e94ec6ffc",
+    "docs/decisions/0067-advisor-method.md":
+        "45ca1700991e06c8b888e6b574671b87431528712abc2c333e49154efaa48ac1",
     "docs/decisions/0060-roles.md":
         "573a30be9b0a39392aae61f3e1215a53c0d3dbf58a8bc0231199ccce6da2138c",
     "docs/decisions/0061-review-method.md":
@@ -521,9 +521,9 @@ def test_cb21_decision_index_supersession():
     index = read_policy(DECISIONS / "README.md")
     current, superseded = index.split("## Superseded", 1)
     for old, new, slug, replacement in (
-        ("0062", "0063", "asking-and-authority", "asking-and-authority"),
+        ("0063", "0066", "asking-and-authority", "asking-and-authority"),
         ("0048", "0058", "fix-loops", "quality-levels-and-fix-loops"),
-        ("0059", "0064", "advisor-method", "advisor-method"),
+        ("0064", "0067", "advisor-method", "advisor-method"),
         ("0051", "0060", "roles", "roles"),
         ("0053", "0061", "review-method", "review-method"),
     ):

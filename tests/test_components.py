@@ -264,7 +264,7 @@ def test_check_help_describes_note_summaries(project):
 
 def test_shipped_token_estimates_include_routine_local_reads(project):
     counts = {
-        "advisor-partner": 14,
+        "advisor-partner": 12,
         "case-breakdown": 1,
         "merge-work": 1,
         "orchestrate-work": 4,

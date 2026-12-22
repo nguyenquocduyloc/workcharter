@@ -367,7 +367,7 @@ def test_six_fixed_boundaries_and_precise_cleanup():
            r"hard rules", r"mechanically", r"harness denies", r"least-privilege", r"branch protection", r"guard")
 
 
-@pytest.mark.parametrize("path", [RULES, DECISIONS / "0063-asking-and-authority.md"], ids=["skill", "ADR"])
+@pytest.mark.parametrize("path", [RULES, DECISIONS / "0066-asking-and-authority.md"], ids=["skill", "ADR"])
 def test_attended_first_request_cannot_trigger_an_exception(path):
     # The invoker initially requests a forbidden deletion and accepts
     # responsibility in the same message. Neither that message nor a report
@@ -482,18 +482,18 @@ def test_unattended_quality_and_close_are_lean():
 
 
 def test_current_adr_archives_the_previous_asking_record():
-    current = DECISIONS / "0063-asking-and-authority.md"
-    previous = DECISIONS / "superseded" / "0062-asking-and-authority.md"
+    current = DECISIONS / "0066-asking-and-authority.md"
+    previous = DECISIONS / "superseded" / "0063-asking-and-authority.md"
     assert not (DECISIONS / previous.name).exists()
-    assert yaml.safe_load(read(previous).split("---", 2)[1])["superseded_by"] == ["0063"]
-    assert yaml.safe_load(read(current).split("---", 2)[1])["supersedes"] == ["0062"]
+    assert yaml.safe_load(read(previous).split("---", 2)[1])["superseded_by"] == ["0066"]
+    assert yaml.safe_load(read(current).split("---", 2)[1])["supersedes"] == ["0063"]
     index = read(DECISIONS / "README.md")
-    assert f"[0063]({current.name})" in index.split("## Superseded")[0]
-    assert f"[0062](superseded/{previous.name})" in index.split("## Superseded")[1]
+    assert f"[0066]({current.name})" in index.split("## Superseded")[0]
+    assert f"[0063](superseded/{previous.name})" in index.split("## Superseded")[1]
 
 
 def test_current_adr_preserves_the_reviewed_authority_section():
-    current = DECISIONS / "0063-asking-and-authority.md"
+    current = DECISIONS / "0066-asking-and-authority.md"
     assert current.is_file(), "expected a whole new decision record"
     _, heading, rest = read(current).partition("\n### Authority and unattended runs\n")
     assert heading, "expected the authority and unattended runs section"
