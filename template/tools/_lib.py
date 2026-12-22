@@ -500,7 +500,7 @@ def doc_audience(parts: tuple[str, ...], fm: dict[str, Any]) -> str | None:
 
 # ------------------------------------------------------------------- links
 FENCE_RE = re.compile(
-    r"^[ \t]*(?:>[ \t]*)*(?:(?P<list>[-+*]|\d{1,9}[.)])[ \t]+)?"
+    r"^(?P<prefix>[ \t]*(?:>[ \t]*|(?P<list>[-+*]|\d{1,9}[.)])[ \t]+)*)"
     r"(?P<marker>`{3,}|~{3,})(?P<rest>.*)$"
 )
 INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
@@ -510,10 +510,32 @@ LINK_RE = re.compile(
 )
 
 
+def _fence_continuation(prefix: str) -> re.Pattern[str] | None:
+    """A list continues at its content indentation and a quote keeps its marker."""
+    if not prefix.strip():
+        return None
+    segments = prefix.expandtabs(4).split(">")
+    indents = []
+    for index, segment in enumerate(segments):
+        if index:
+            segment = segment.removeprefix(" ")
+        # A segment containing list markers needs their full indentation.
+        # Whitespace alone can be the optional indentation of the fence.
+        width = len(segment) if segment.strip() else 0
+        indents.append(rf" {{{width},}}")
+    return re.compile("^" + "> ?".join(indents))
+
+
 def markdown_prose_lines(text: str) -> Iterator[str]:
     """Mask fenced code while retaining line numbers and breaks between prose blocks."""
     fence = ""
+    continuation = None
+    quoted = False
     for line in text.splitlines():
+        if (fence and continuation and not continuation.match(line.expandtabs(4))
+                and (line.strip() or quoted)):
+            # Leaving a list or quote also ends an unclosed fence inside it.
+            fence = ""
         match = FENCE_RE.match(line)
         if fence:
             if (match and not match["list"] and match["marker"].startswith(fence)
@@ -522,6 +544,8 @@ def markdown_prose_lines(text: str) -> Iterator[str]:
             yield "\0"
         elif match and (match["marker"][0] == "~" or "`" not in match["rest"]):
             fence = match["marker"]
+            continuation = _fence_continuation(match["prefix"])
+            quoted = ">" in match["prefix"]
             yield "\0"
         else:
             yield line

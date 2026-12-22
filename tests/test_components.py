@@ -313,6 +313,8 @@ def test_wrapped_local_and_external_links_resolve(project):
     ("~~~text", ""),
     ("- ~~~text", "  "),
     ("1. ```text", "   "),
+    ("- - ~~~text", "    "),
+    ("- > ~~~text", "  > "),
 ])
 @pytest.mark.parametrize("fenced_text", ["agents/fenced.md", "plain text"])
 def test_bare_paths_after_markdown_fences(project, opener, indent, fenced_text):
@@ -338,6 +340,21 @@ def test_markdown_link_checks_resume_after_list_fence(project):
               if f["level"] == "error"]
     assert [(f["code"], f["where"]) for f in errors] == [
         ("skill-portable", f"{SKILLS}/write-doc/SKILL.md:{len(entry.read_text().splitlines())}")
+    ]
+
+
+@pytest.mark.parametrize("fenced", [
+    "- ~~~text\n  agents/fenced.md\n",
+    "> ~~~text\n> agents/fenced.md\n",
+    "- > ~~~text\n  > agents/fenced.md\n",
+])
+def test_bare_paths_after_fence_container_ends(project, fenced):
+    entry = project / SKILLS / "write-doc/SKILL.md"
+    entry.write_text(entry.read_text() + "\n" + fenced + "\nRead agents/protocols/lifecycle.md.\n")
+    tool(project, "sync_agents")
+    warnings = findings(project, "skill-bare-path", status=1)
+    assert [(f["where"], f["msg"].rsplit(": ", 1)[1]) for f in warnings] == [
+        (f"{SKILLS}/write-doc/SKILL.md:{len(entry.read_text().splitlines())}", "agents/protocols/lifecycle.md")
     ]
 
 
@@ -379,6 +396,12 @@ def test_write_skill_uses_portable_strict_validation_guidance(project):
     assert "python3 tools/check.py" not in body
     how_to = project / "docs/dev/how-to/add-a-skill.md"
     assert "python3 tools/check.py --strict" in how_to.read_text()
+
+
+def test_check_help_describes_note_summaries(project):
+    help_text = tool(project, "check", "--help").stdout
+    assert "summarize notes" in help_text
+    assert "quiet on success" not in help_text
 
 
 def test_shipped_token_estimates_include_routine_local_reads(project):
