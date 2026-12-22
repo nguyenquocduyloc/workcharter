@@ -4,7 +4,7 @@
 Usage:
   python3 tools/check.py            quiet on success; exit 1 on any error
   python3 tools/check.py --strict   warnings also fail (use in CI once the repo is filled in)
-  python3 tools/check.py --verbose print every note instead of one summary per note code
+  python3 tools/check.py --verbose  print every note instead of one summary per note code
   python3 tools/check.py --json     machine-readable findings
   python3 tools/check.py --stubs    list unfilled placeholders (never fails)
 

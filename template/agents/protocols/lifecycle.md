@@ -26,7 +26,7 @@ If the brief calls for a design or ADR, the advisor provides it before the build
 
 The orchestrator resolves a `blocked` item or asks the human as `agents/protocols/escalation.md` directs.
 
-Idle is not a state. `python3 tools/check.py` prints a note for every active item (`todo`, `doing`, `review`, `blocked`) not updated for 14 days; the note never fails the check. Treat an idle item's claims as untrusted: re-verify them before acting, then continue, re-plan or cancel it.
+Idle is not a state. The health check includes an `item-stale` note for every active item (`todo`, `doing`, `review`, `blocked`) not updated for 14 days. Run `python3 tools/check.py --verbose` to see each idle item. The notes never fail the check. Treat an idle item's claims as untrusted: re-verify them before acting, then continue, re-plan or cancel it.
 
 ## Rules enforced on every move
 
