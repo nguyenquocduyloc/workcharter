@@ -7,6 +7,7 @@ Design rules for everything in tools/:
 """
 from __future__ import annotations
 
+import bisect
 import contextlib
 import datetime as dt
 import hashlib
@@ -499,69 +500,328 @@ def doc_audience(parts: tuple[str, ...], fm: dict[str, Any]) -> str | None:
 
 
 # ------------------------------------------------------------------- links
-FENCE_RE = re.compile(
-    r"^(?P<prefix>[ \t]*(?:>[ \t]*|(?P<list>[-+*]|\d{1,9}[.)])[ \t]+)*)"
-    r"(?P<marker>`{3,}|~{3,})(?P<rest>.*)$"
-)
-QUOTE_ONLY_RE = re.compile(r"^[ \t]*(?:>[ \t]*)+$")
-INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
-LINK_RE = re.compile(
-    # Every run is bounded so hostile one-line input cannot make the scan quadratic.
-    r"""\[[^\]\n\0]{0,200}\]\((<[^<>\n\0]{0,300}>|[^)\s<>\0]{1,300})"""
-    r"""(?:[ \t]+(?:"[^"\n\0]{0,200}"|'[^'\n\0]{0,200}'|\([^)\n\0]{0,200}\)))?[ \t]*\)"""
-)
+# A small Markdown scanner shaped on CommonMark. Pass 1 walks the lines once and splits prose into blocks
+# (paragraphs and headings), tracking block quotes, list items, fenced code and indented code. Pass 2 reads
+# one block at a time: code spans first, then inline links by a bracket and parenthesis scan. Each pass is
+# linear in the input (plus binary searches), so no length cap is needed and none drops a valid link.
+_LIST_MARKER_RE = re.compile(r"[-+*]|\d{1,9}[.)]")
+_ESCAPE_RE = re.compile(r"\\[!-/:-@\[-`{-~]")
+_TICK_OR_ESCAPE_RE = re.compile(r"\\[!-/:-@\[-`{-~]|`+")
+_BRACKET_RE = re.compile(r"!?\[|\]")
+_DEST_BREAK_RE = re.compile(r"[\s\x00-\x1f\x7f]")
+_ANGLE_DEST_RE = re.compile(r"(?:[^<>\n\\]|\\.)*>")
+_TITLE_END_RE = {
+    '"': re.compile(r'(?:[^"\\]|\\.)*"', re.S),
+    "'": re.compile(r"(?:[^'\\]|\\.)*'", re.S),
+    "(": re.compile(r"(?:[^()\\]|\\.)*\)", re.S),
+}
 
 
-def _fence_continuation(prefix: str) -> re.Pattern[str] | None:
-    """A list continues at its content indentation and a quote keeps its marker."""
-    if not prefix.strip():
+def _spaces(line: str, pos: int, limit: int) -> int:
+    """Count spaces at `pos`, stopping at `limit`."""
+    count = 0
+    while count < limit and pos + count < len(line) and line[pos + count] == " ":
+        count += 1
+    return count
+
+
+def _fence_opener(line: str, pos: int) -> tuple[str, int] | None:
+    marker = line[pos:pos + 1]
+    if marker not in ("`", "~"):
         return None
-    segments = prefix.expandtabs(4).split(">")
-    indents = []
-    for index, segment in enumerate(segments):
-        if index:
-            segment = segment.removeprefix(" ")
-        # A segment containing list markers needs their full indentation.
-        # Whitespace alone can be the optional indentation of the fence.
-        width = len(segment) if segment.strip() else 0
-        indents.append(" {" + str(width) + ",}")
-    return re.compile("^" + "> ?".join(indents))
+    end = pos
+    while end < len(line) and line[end] == marker:
+        end += 1
+    if end - pos < 3 or marker == "`" and "`" in line[end:]:
+        return None
+    return marker, end - pos
 
 
-def markdown_prose_lines(text: str) -> Iterator[str]:
-    """Mask fenced code while retaining line numbers and breaks between prose blocks."""
-    fence = ""
-    continuation = None
-    quoted = False
-    for line in text.splitlines():
-        # A bare quote marker line (`>` alone) is blank inside the quote and stays in the fence.
-        bare_quote = quoted and QUOTE_ONLY_RE.match(line)
-        if (fence and continuation and not continuation.match(line.expandtabs(4)) and not bare_quote
-                and (line.strip() or quoted)):
-            # Leaving a list or quote also ends an unclosed fence inside it.
-            fence = ""
-        match = FENCE_RE.match(line)
-        if fence:
-            if (match and not match["list"] and match["marker"].startswith(fence)
-                    and not match["rest"].strip()):
-                fence = ""
-            yield "\0"
-        elif match and (match["marker"][0] == "~" or "`" not in match["rest"]):
-            fence = match["marker"]
-            continuation = _fence_continuation(match["prefix"])
-            quoted = ">" in match["prefix"]
-            yield "\0"
+def _markdown_blocks(text: str) -> list[list[tuple[int, str]]]:
+    """Prose blocks as lists of (line number, content) with container prefixes removed.
+
+    A block is a paragraph or a heading. Fenced and indented code never appears. A blank line, a new list
+    item, a block-quote boundary, a heading or a fence always ends a block.
+    """
+    blocks: list[list[tuple[int, str]]] = []
+    stack: list[int] = []  # open containers: 0 is a block quote, n > 0 a list item whose content starts n columns in
+    quotes: list[int] = []  # stack indexes of the block quotes
+    fence: tuple[str, int] | None = None  # marker character and length of the open fence
+    indented = False
+    para: list[tuple[int, str]] | None = None
+    for number, raw in enumerate(text.split("\n"), 1):
+        line = raw.removesuffix("\r").expandtabs(4)
+        last = len(line.rstrip())  # the rest of the line is blank from `last` on
+        pos = matched = 0
+        if last == 0:
+            # A blank line continues every list item and ends the innermost block quote.
+            matched = quotes[0] if quotes else len(stack)
         else:
-            yield line
+            while matched < len(stack):
+                if pos >= last:
+                    # Nothing left: list items continue, the next block quote does not.
+                    nxt = bisect.bisect_left(quotes, matched)
+                    matched = quotes[nxt] if nxt < len(quotes) else len(stack)
+                    break
+                width = stack[matched]
+                if width == 0:
+                    indent = _spaces(line, pos, 3)
+                    if line[pos + indent:pos + indent + 1] != ">":
+                        break
+                    pos += indent + 1
+                    pos += line[pos:pos + 1] == " "
+                elif line.startswith(" " * width, pos):
+                    pos += width
+                else:
+                    break
+                matched += 1
+        if fence is not None:
+            if matched == len(stack):
+                indent = _spaces(line, pos, 4)
+                close = pos + indent
+                run = close
+                while run < len(line) and line[run] == fence[0]:
+                    run += 1
+                if indent < 4 and run - close >= fence[1] and run >= last:
+                    fence = None
+                continue
+            fence = None  # the container holding the fence has ended
+        if indented:
+            if matched == len(stack) and (pos >= last or _spaces(line, pos, 4) == 4):
+                continue
+            indented = False
+        # Open new block quotes and list items.
+        new: list[int] = []
+        start = pos
+        while start < last:
+            indent = _spaces(line, start, 3)
+            at = start + indent
+            if line[at:at + 1] == ">":
+                new.append(0)
+                start = at + 1
+                start += line[start:start + 1] == " "
+                continue
+            marker = _LIST_MARKER_RE.match(line, at)
+            if marker is None or marker.end() < len(line) and line[marker.end()] != " ":
+                break
+            gap = _spaces(line, marker.end(), 5)
+            if marker.end() + gap >= last or gap == 5:
+                gap = 1  # an empty item, or content that starts with indented code
+            new.append(marker.end() + gap - start)
+            start = min(marker.end() + gap, len(line))
+        indent = _spaces(line, start, 4)
+        opens_block = indent < 4 and (_fence_opener(line, start + indent) is not None
+                                      or re.match(r"#{1,6}(?: |$)", line[start + indent:start + indent + 7]))
+        if matched < len(stack) and not new and para is not None and start < last and not opens_block:
+            para.append((number, line[start:]))  # a lazy continuation line keeps its containers
+            continue
+        if matched < len(stack) or new:
+            del stack[matched:]
+            while quotes and quotes[-1] >= matched:
+                quotes.pop()
+            for width in new:
+                if width == 0:
+                    quotes.append(len(stack))
+                stack.append(width)
+            para = None
+        if start >= last:
+            para = None
+        elif indent == 4 and para is None:
+            indented = True
+        elif opens_block:
+            para = None
+            opener = _fence_opener(line, start + indent)
+            if opener is not None:
+                fence = opener
+            else:
+                blocks.append([(number, line[start:])])
+        else:
+            if para is None:
+                para = []
+                blocks.append(para)
+            para.append((number, line[start:]))
+    return blocks
+
+
+def _code_spans(text: str) -> list[tuple[int, int]]:
+    """Code spans in one block as (start, end) offsets; a run of n backticks closes at the next run of n."""
+    runs: dict[int, list[int]] = {}
+    for match in re.finditer(r"`+", text):
+        runs.setdefault(len(match[0]), []).append(match.start())
+    spans: list[tuple[int, int]] = []
+    if not runs:
+        return spans
+    pos = 0
+    while (match := _TICK_OR_ESCAPE_RE.search(text, pos)) is not None:
+        pos = match.end()
+        if match[0][0] == "\\":
+            continue
+        width = len(match[0])
+        starts = runs.get(width, [])
+        index = bisect.bisect_left(starts, match.end())
+        if index < len(starts):
+            pos = starts[index] + width
+            spans.append((match.start(), pos))
+    return spans
+
+
+class _LinkScanner:
+    """Inline links in one block. Code spans bind first; escapes, angle destinations and titles follow CommonMark."""
+
+    def __init__(self, text: str, code: list[tuple[int, int]]):
+        self.text = text
+        self.code = code
+        self.code_starts = [start for start, _ in code]
+        self.escaped = {match.end() - 1 for match in _ESCAPE_RE.finditer(text)}
+        self.breaks = [match.start() for match in _DEST_BREAK_RE.finditer(text)]
+        # Unescaped parentheses and the nesting depth before each, for finding a destination's unbalanced ")".
+        self.parens = [m.start() for m in re.finditer(r"[()]", text) if m.start() not in self.escaped]
+        depth = [0]
+        for i in self.parens:
+            depth.append(depth[-1] + (1 if text[i] == "(" else -1))
+        self.depth = depth
+        self.next_lower = [len(depth)] * len(depth)  # next index with a smaller depth (a monotonic stack)
+        pending: list[int] = []
+        for index, value in enumerate(depth):
+            while pending and depth[pending[-1]] > value:
+                self.next_lower[pending.pop()] = index
+            pending.append(index)
+        self.titles: dict[int, int | None] = {}
+
+    def _after(self, positions: list[int], pos: int) -> int:
+        index = bisect.bisect_left(positions, pos)
+        return positions[index] if index < len(positions) else len(self.text)
+
+    def _skip_space(self, pos: int) -> int:
+        # A block holds no blank line, so this crosses at most one line ending, as CommonMark allows.
+        while pos < len(self.text) and self.text[pos] in " \t\n":
+            pos += 1
+        return pos
+
+    def _destination(self, pos: int) -> tuple[str, int] | None:
+        text, limit = self.text, self._after(self.code_starts, pos)
+        if text[pos:pos + 1] == "<":
+            match = _ANGLE_DEST_RE.match(text, pos + 1, limit)
+            return None if match is None else (text[pos:match.end()], match.end())
+        end = min(limit, self._after(self.breaks, pos))
+        first = bisect.bisect_left(self.parens, pos)
+        lower = self.next_lower[first]
+        if lower < len(self.depth):
+            end = min(end, self.parens[lower - 1])
+        if self.depth[bisect.bisect_left(self.parens, end)] != self.depth[first]:
+            return None  # an unbalanced "(" inside the destination
+        return text[pos:end], end
+
+    def _title(self, pos: int) -> int | None:
+        if pos not in self.titles:
+            pattern = _TITLE_END_RE[self.text[pos]]
+            match = pattern.match(self.text, pos + 1, self._after(self.code_starts, pos))
+            self.titles[pos] = None if match is None else match.end()
+        return self.titles[pos]
+
+    def _tail(self, pos: int) -> tuple[str, int] | None:
+        """Parse `(destination "title")` after "](", returning the destination and the end offset."""
+        text = self.text
+        found = self._destination(self._skip_space(pos))
+        if found is None:
+            return None
+        dest, end = found
+        after = self._skip_space(end)
+        if dest and after > end and after < len(text) and text[after] in "\"'(":
+            title = self._title(after)
+            if title is None:
+                return None
+            after = self._skip_space(title)
+        if after < len(text) and text[after] == ")":
+            return dest, after + 1
+        return None
+
+    def links(self) -> list[tuple[int, str, int]]:
+        """Return each link as (offset of its "[", destination as written, offset after its ")")."""
+        found: list[tuple[int, str, int]] = []
+        openers: list[tuple[int, bool]] = []
+        inactive = 0  # plain "[" openers below this stack height sit inside a finished link
+        pos = 0
+        while (match := _BRACKET_RE.search(self.text, pos)) is not None:
+            bracket = match.end() - 1
+            pos = match.end()
+            index = bisect.bisect_right(self.code_starts, bracket) - 1
+            if index >= 0 and self.code[index][1] > bracket:
+                pos = self.code[index][1]
+                continue
+            if bracket in self.escaped:
+                continue
+            if self.text[bracket] == "[":
+                openers.append((bracket, match[0][0] == "!"))
+                continue
+            if not openers:
+                continue
+            opener, image = openers.pop()
+            closed_link = not image and len(openers) < inactive
+            inactive = min(inactive, len(openers))
+            if closed_link:
+                continue  # links do not nest: this "[" sat inside a finished link
+            if self.text[pos:pos + 1] != "(":
+                continue
+            tail = self._tail(pos + 1)
+            if tail is None:
+                continue
+            found.append((opener, tail[0], tail[1]))
+            if not image:
+                inactive = len(openers)
+            pos = tail[1]
+        return found
+
+
+def _line_of(block: list[tuple[int, str]], offsets: list[int], pos: int) -> int:
+    return block[bisect.bisect_right(offsets, pos) - 1][0]
+
+
+def _block_offsets(block: list[tuple[int, str]]) -> list[int]:
+    offsets, at = [], 0
+    for _, content in block:
+        offsets.append(at)
+        at += len(content) + 1
+    return offsets
 
 
 def md_links(text: str) -> list[tuple[int, str]]:
+    """Inline Markdown links outside code as (line number, destination as written)."""
     found: list[tuple[int, str]] = []
-    for n, line in enumerate(markdown_prose_lines(text), start=1):
-        clean = INLINE_CODE_RE.sub("", line)
-        for m in LINK_RE.finditer(clean):
-            found.append((n, m.group(1)))
+    for block in _markdown_blocks(text):
+        joined = "\n".join(content for _, content in block)
+        if "](" not in joined:
+            continue
+        offsets = _block_offsets(block)
+        for opener, dest, _ in _LinkScanner(joined, _code_spans(joined)).links():
+            found.append((_line_of(block, offsets, opener), dest))
     return found
+
+
+def markdown_prose(text: str) -> list[tuple[int, str]]:
+    """Prose lines as (line number, text) with code and inline links replaced by NUL characters.
+
+    Fenced and indented code lines are left out. Container prefixes are removed.
+    """
+    lines: list[tuple[int, str]] = []
+    for block in _markdown_blocks(text):
+        joined = "\n".join(content for _, content in block)
+        code = _code_spans(joined)
+        masked = list(code)
+        if "](" in joined:
+            masked += [(opener, end) for opener, _, end in _LinkScanner(joined, code).links()]
+        pieces, at = [], 0
+        for start, end in sorted(masked):
+            if end <= at:
+                continue
+            start = max(start, at)
+            pieces.append(joined[at:start])
+            pieces.append(re.sub(r"[^\n]", "\0", joined[start:end]))
+            at = end
+        pieces.append(joined[at:])
+        for (number, _), content in zip(block, "".join(pieces).split("\n")):
+            lines.append((number, content))
+    return lines
 
 
 def resolve_link(src: Path, target: str, root: Path) -> Path | None:
@@ -569,15 +829,15 @@ def resolve_link(src: Path, target: str, root: Path) -> Path | None:
     t = target.strip()
     if t.startswith("<") and t.endswith(">"):
         t = t[1:-1]
-    if not t or t.startswith(("#", "//")):
+    # The query and fragment never name a file, so drop them before any test on the path itself.
+    t = re.split(r"[?#]", t, maxsplit=1)[0]
+    if not t or t.startswith("//"):
         return None
     if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", t):
         return None
     if any(c in t for c in "{}<>$*"):
         return None
-    t = t.split("#")[0].split("?")[0]
-    if not t:
-        return None
+    t = _ESCAPE_RE.sub(lambda m: m[0][1], t)
     base = root if t.startswith("/") else src.parent
     return (base / t.lstrip("/")).resolve()
 

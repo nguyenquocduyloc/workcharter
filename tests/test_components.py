@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -241,162 +242,18 @@ def test_custom_tracker_skill_migration_clears_path_warnings(project):
     tool(project, "check", "--strict")
 
 
-def test_bare_skill_paths_require_a_repository_location_and_prose(project):
-    folder = project / SKILLS / "write-doc"
-    nested = folder / "references/domain"
-    nested.mkdir(parents=True)
-    (nested.parent / "local.md").write_text("# Local\n")
-    source = nested / "paths.md"
-    source.write_text(
-        "Read from\n"
-        "(agents/x.md), then work/research/: and ../local.md.\n"
-        "See https://example.org/agents/x.md, www.example.org/work/research/, and https://example.org/?file=agents/x.md.\n"
-        "Use 3/4, a/b, and/or, or tools/report with the speed in km/h. Ignore unknown/file.md.\n"
-        "Use [agents/x.md](../local.md), `../local.md`, and `` `references/local.md` ``.\n"
-        "Use `some text\n"
-        "references/local.md` after the break.\n"
-        "~~~~text\n"
-        "agents/fenced.md\n"
-        "~~~\n"
-        "work/fenced/\n"
-        "~~~~\n"
-        "Now see references/local.md.\n"
-        "> ~~~\n"
-        "> agents/quoted.md\n"
-        "> ~~~\n"
-    )
-    tool(project, "sync_agents")
-    warnings = findings(project, "skill-bare-path", status=1)
-    assert [(f["where"], f["msg"].rsplit(": ", 1)[1], f["level"]) for f in warnings] == [
-        (f"{SKILLS}/write-doc/references/domain/paths.md:{line}", path, "warn")
-        for line, path in [(2, "agents/x.md"), (2, "work/research/"), (2, "../local.md"), (13, "references/local.md")]
-    ]
-
-    # Making the path explicit routes it through the source-relative link check.
-    source.write_text("Read [tracker policy](../../../../../agents/protocols/lifecycle.md).\n")
-    tool(project, "sync_agents")
-    assert [f["where"] for f in findings(project, "skill-portable", status=1)] == [
-        f"{SKILLS}/write-doc/references/domain/paths.md:1"
-    ]
-    assert not findings(project, "broken-link", status=1)
-
-
-@pytest.mark.parametrize("destination", [
-    "../../../agents/AGENTS.md",
-    "<../../../agents/AGENTS.md>",
-    "<../../../agents/outside rules.md>",
-])
-def test_outside_markdown_links_fail_even_without_strict(project, destination):
-    (project / "agents/outside rules.md").write_text("# Rules\n")
-    entry = project / SKILLS / "write-doc/SKILL.md"
-    entry.write_text(entry.read_text() + f"\nRead [rules]({destination}).\n")
-    tool(project, "sync_agents")
-    result = tool(project, "check", "--json", status=1)
-    problems = [f for f in json.loads(result.stdout) if f["level"] in ("error", "warn")]
-    assert [(f["code"], f["level"]) for f in problems] == [("skill-portable", "error")]
-
-
-def test_wrapped_local_and_external_links_resolve(project):
-    entry = project / SKILLS / "write-doc/SKILL.md"
-    (entry.parent / "local rules.md").write_text("# Local\n")
-    entry.write_text(entry.read_text() + "\n"
-                     "Read [rules](<local rules.md>) and [self](<SKILL.md>).\n"
-                     "See [web](<https://example.org/agents/x.md>) and [web](<//example.org/agents/x.md>).\n")
-    tool(project, "sync_agents")
-    tool(project, "check", "--strict")
-    (entry.parent / "local rules.md").rename(entry.parent / "renamed.md")
-    tool(project, "sync_agents")
-    assert [f["code"] for f in findings(project, "broken-link", status=1)] == ["broken-link"]
-
-
-@pytest.mark.parametrize("opener,indent", [
-    ("~~~text", ""),
-    ("- ~~~text", "  "),
-    ("1. ```text", "   "),
-    ("- - ~~~text", "    "),
-    ("- > ~~~text", "  > "),
-])
-@pytest.mark.parametrize("fenced_text", ["agents/fenced.md", "plain text"])
-def test_bare_paths_after_markdown_fences(project, opener, indent, fenced_text):
-    entry = project / SKILLS / "write-doc/SKILL.md"
-    closing = "```" if "```" in opener else "~~~"
-    original = entry.read_text()
-    text = f"\n{opener}\n{indent}{fenced_text}\n{indent}{closing}\n\nRead agents/protocols/lifecycle.md.\n"
-    entry.write_text(original + text)
-    tool(project, "sync_agents")
-    warnings = findings(project, "skill-bare-path", status=1)
-    expected_line = len((original + text).splitlines())
-    assert [(f["where"], f["msg"].rsplit(": ", 1)[1]) for f in warnings] == [
-        (f"{SKILLS}/write-doc/SKILL.md:{expected_line}", "agents/protocols/lifecycle.md")
-    ]
-
-
-def test_markdown_link_checks_resume_after_list_fence(project):
-    entry = project / SKILLS / "write-doc/SKILL.md"
-    entry.write_text(entry.read_text() + "\n- ~~~text\n  [example](missing.md)\n  ~~~\n\n"
-                     "Read [rules](<../../../agents/AGENTS.md>).\n")
-    tool(project, "sync_agents")
-    errors = [f for f in json.loads(tool(project, "check", "--json", status=1).stdout)
-              if f["level"] == "error"]
-    assert [(f["code"], f["where"]) for f in errors] == [
-        ("skill-portable", f"{SKILLS}/write-doc/SKILL.md:{len(entry.read_text().splitlines())}")
-    ]
-
-
-@pytest.mark.parametrize("fenced", [
-    "- ~~~text\n  agents/fenced.md\n",
-    "> ~~~text\n> agents/fenced.md\n",
-    "- > ~~~text\n  > agents/fenced.md\n",
-])
-def test_bare_paths_after_fence_container_ends(project, fenced):
-    entry = project / SKILLS / "write-doc/SKILL.md"
-    entry.write_text(entry.read_text() + "\n" + fenced + "\nRead agents/protocols/lifecycle.md.\n")
-    tool(project, "sync_agents")
-    warnings = findings(project, "skill-bare-path", status=1)
-    assert [(f["where"], f["msg"].rsplit(": ", 1)[1]) for f in warnings] == [
-        (f"{SKILLS}/write-doc/SKILL.md:{len(entry.read_text().splitlines())}", "agents/protocols/lifecycle.md")
-    ]
-
-
-@pytest.mark.parametrize("text,expected", [
-    ("Read _agents/protocols/lifecycle.md_ before starting.", ["agents/protocols/lifecycle.md"]),
-    ("Read **agents/protocols/lifecycle.md** before starting.", ["agents/protocols/lifecycle.md"]),
-    ("Read __work/research/__.", ["work/research/"]),
-    ("Read _private/file_name_.md and _agents/x_.md_.", ["_private/file_name_.md", "agents/x_.md"]),
-    ("Read _unknown/file_name.md_.", []),
-    ("See //example.org/?file=agents/x.md.", []),
-    ("See https://example.org/?file=agents/x.md.", []),
-    ("Read [file](SKILL.md 'agents/x.md').", []),
-    ('Read [file](SKILL.md "agents/x.md").', []),
-    ("Read [file](SKILL.md (agents/x.md)).", []),
-])
-def test_bare_path_emphasis_urls_and_link_titles(project, text, expected):
-    entry = project / SKILLS / "write-doc/SKILL.md"
-    (entry.parent / "_private").mkdir()
-    entry.write_text(entry.read_text() + f"\n{text}\n")
-    tool(project, "sync_agents")
-    warnings = findings(project, "skill-bare-path", status=int(bool(expected)))
-    assert [f["msg"].rsplit(": ", 1)[1] for f in warnings] == expected
-
-
-def test_long_non_url_text_does_not_stall_strict_check(project):
-    asset = project / SKILLS / "write-doc/assets/sequence.txt"
-    asset.parent.mkdir(exist_ok=True)
-    asset.write_text("a" * 80_000)
-    tool(project, "sync_agents")
-    result = subprocess.run([sys.executable, "-B", "tools/check.py", "--strict"], cwd=project,
-                            capture_output=True, text=True, timeout=4)
-    assert result.returncode == 0, result.stdout + result.stderr
-
-
 def test_write_skill_uses_portable_strict_validation_guidance(project):
-    skill = project / SKILLS / "write-skill/SKILL.md"
-    body = skill.read_text()
-    assert "python3 tools/check.py --strict` (optional integration: health-check)" in body
-    assert "agents/skills/<name>/SKILL.md" in body
-    assert "where available" not in body
-    how_to = project / "docs/dev/how-to/add-a-skill.md"
-    assert "python3 tools/check.py --strict" in how_to.read_text()
+    # A portable skill names no repository commands or paths (agents/AGENTS.md). The generated how-to does.
+    folder = project / SKILLS / "write-skill"
+    text = "\n".join(path.read_text() for path in sorted(folder.rglob("*.md")))
+    for repository_text in ("tools/", "check.py", "agents/skills/", "--strict", "--all", "--skill", "where available"):
+        assert repository_text not in text, repository_text
+    body = (folder / "SKILL.md").read_text()
+    assert "host project's configured skills directory" in body
+    assert "host project's strict skill validation, if it has one" in body
+    assert "check every item in the [checklist](references/checklist.md) by hand" in body
+    how_to = (project / "docs/dev/how-to/add-a-skill.md").read_text()
+    assert "python3 tools/check.py --strict" in how_to and "agents/skills/<name>/SKILL.md" in how_to
 
 
 def test_check_help_describes_note_summaries(project):
@@ -517,68 +374,6 @@ def test_skill_sizes_use_tokens_and_normal_path_counts_unique_declared_reads(pro
     assert "skill-tokens" in plain
 
 
-def _write_and_check(project, text, status):
-    entry = project / SKILLS / "write-doc/SKILL.md"
-    entry.write_text(entry.read_text() + text)
-    tool(project, "sync_agents")
-    return entry, findings(project, "skill-bare-path", status=status)
-
-
-def test_stray_backtick_does_not_hide_bare_paths_in_later_paragraphs(project):
-    text = ("\nType the ` character to start code.\n\n"
-            "Read agents/protocols/lifecycle.md first.\n\nThen run `x`.\n")
-    entry, warnings = _write_and_check(project, text, 1)
-    assert [f["msg"].rsplit(": ", 1)[1] for f in warnings] == ["agents/protocols/lifecycle.md"]
-    assert warnings[0]["where"] == f"{SKILLS}/write-doc/SKILL.md:{len(entry.read_text().splitlines()) - 2}"
-
-
-def test_inline_code_spanning_wrapped_lines_still_masks_paths(project):
-    _write_and_check(project, "\nRun `tool agents/protocols/lifecycle.md\nand more` now.\n", 0)
-
-
-def test_backtick_fence_info_string_cannot_contain_a_backtick(project):
-    entry, warnings = _write_and_check(project, "\n```text `x`\nagents/protocols/lifecycle.md\n```\n", 1)
-    assert [f["msg"].rsplit(": ", 1)[1] for f in warnings] == ["agents/protocols/lifecycle.md"]
-
-
-def test_fence_in_list_in_quote_survives_bare_quote_line(project):
-    text = "\n> - ~~~text\n>   agents/inside.md\n>\n>   agents/inside2.md\n>   ~~~\n\nRead agents/protocols/lifecycle.md.\n"
-    entry, warnings = _write_and_check(project, text, 1)
-    assert [f["msg"].rsplit(": ", 1)[1] for f in warnings] == ["agents/protocols/lifecycle.md"]
-
-
-@pytest.mark.parametrize("shape", ["[x](" * 20_000, "[" * 80_000, "[x](" + "a" * 80_000])
-def test_hostile_link_shaped_text_does_not_stall_check(project, shape):
-    for name in ("assets/s.txt", "references/s.md"):
-        target = project / SKILLS / "write-doc" / name
-        target.parent.mkdir(exist_ok=True)
-        target.write_text(shape)
-    tool(project, "sync_agents")
-    subprocess.run([sys.executable, "-B", "tools/check.py", "--strict"], cwd=project,
-                   capture_output=True, text=True, timeout=15)
-
-
-@pytest.mark.parametrize("path,body", [
-    ("assets/notes.md", "See [rules](../../../AGENTS.md).\n"),
-    ("references/deep/d.md", "See [rules](../../../../AGENTS.md).\n"),
-])
-def test_outside_links_in_assets_and_nested_references_fail_plain_check(project, path, body):
-    target = project / SKILLS / "write-doc" / path
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(body)
-    tool(project, "sync_agents")
-    problems = [f for f in json.loads(tool(project, "check", "--json", status=1).stdout) if f["level"] == "error"]
-    assert [f["code"] for f in problems] == ["skill-portable"]
-
-
-def test_outside_link_with_single_quoted_title_fails_plain_check(project):
-    entry = project / SKILLS / "write-doc/SKILL.md"
-    entry.write_text(entry.read_text() + "\nSee [r](../../AGENTS.md 'title').\n")
-    tool(project, "sync_agents")
-    problems = [f for f in json.loads(tool(project, "check", "--json", status=1).stdout) if f["level"] == "error"]
-    assert [f["code"] for f in problems] == ["skill-portable"]
-
-
 @pytest.mark.parametrize("declared,tracker_bound", [
     ("../../AGENTS.md", False),
     ("/etc/hosts", False),
@@ -594,3 +389,302 @@ def test_outside_normal_path_declaration_warns_only_in_portable_skills(project, 
     tool(project, "sync_agents")
     levels = [f["level"] for f in findings(project, "skill-normal-path", status=0 if tracker_bound else 1)]
     assert levels == ["note" if tracker_bound else "warn"]
+
+
+# ----------------------------------------------------------------- Markdown scanner regression corpus
+# Every reproduction from the PR #167 review rounds 1 to 3, the earlier cold-reader cases and hostile inputs.
+# A case appends text to files (`@` is write-doc's SKILL.md) or writes new files, then runs the plain check.
+# Expected findings are (code, level, file, line, value). For appended text, the line counts from the
+# first appended line; `None` means a finding without a line. The plain check must fail exactly when an
+# error is expected, so outside links fail without `--strict`.
+SCANNER_CODES = {"skill-bare-path", "skill-portable", "skill-outside-path", "skill-normal-path", "broken-link",
+                 "link-outside-repo"}
+ENTRY = "@"
+WRITE_DOC = f"{SKILLS}/write-doc"
+HOSTILE = {
+    "long-word": "a" * 80_000,
+    "open-links": "[x](" * 20_000,
+    "open-brackets": "[" * 80_000,
+    "open-link-long-destination": "[x](" + "a" * 80_000,
+    "bracket-paren-pairs": "](" * 40_000,
+    "angle-destinations": "[a](<" * 20_000,
+    "open-titles": '[a](b "' * 20_000,
+    "backslashes": "\\" * 80_000,
+    "slashes": "x/" * 40_000,
+    "url-long": "http://" + "a" * 80_000,
+    "open-parens": "[x](a(" * 20_000,
+    "backtick-run": "`" * 80_000,
+    "backtick-pairs": "` " * 40_000,
+    "backtick-ladder": " ".join("`" * k for k in range(1, 400)),
+    "nested-parens": "[x](" + "(" * 40_000 + ")" * 40_000,
+    "deep-quote": ">" * 40_000 + "\n" + ">\n" * 20_000,
+    "deep-list": "- " * 20_000 + "\n" + "\n" * 20_000,
+    "quote-over-deep-list": "> " + "- " * 20_000 + "\n" + ">\n" * 20_000,
+    "fence-lines": "~~~\n" * 40_000,
+    "list-fence-lines": "- ~~~\n" * 40_000,
+    "link-openers-per-line": "[x](\n" * 40_000,
+    "inactive-openers": "[" * 40_000 + "[a](#b)" * 20_000,
+}
+
+
+def _case(name, append=None, files=None, expect=()):
+    return pytest.param(append or {}, files or {}, list(expect), id=name)
+
+
+def _bare(line, value, path=ENTRY):
+    return ("skill-bare-path", "warn", path, line, value)
+
+
+def _portable(line, target, path=ENTRY):
+    return ("skill-portable", "error", path, line, target)
+
+
+SCANNER_CORPUS = [
+    # Round 1, T1: wrapped and plain outside destinations are errors; wrapped local and web links are fine.
+    _case("r1-t1-angle-outside", {ENTRY: "Read [rules](<../../../agents/AGENTS.md>).\n"},
+          expect=[_portable(1, "<../../../agents/AGENTS.md>")]),
+    _case("r1-t1-plain-outside", {ENTRY: "Read [rules](../../../agents/AGENTS.md).\n"},
+          expect=[_portable(1, "../../../agents/AGENTS.md")]),
+    _case("r1-t1-angle-outside-with-space", {ENTRY: "Read [rules](<../../../agents/outside rules.md>).\n"},
+          files={"agents/outside rules.md": "# Rules\n"},
+          expect=[_portable(1, "<../../../agents/outside rules.md>")]),
+    _case("r1-t1-angle-titled-outside", {ENTRY: "Read [rules](<../../../agents/AGENTS.md> 'Rules').\n"},
+          expect=[_portable(1, "<../../../agents/AGENTS.md>")]),
+    _case("r1-t1-wrapped-local-and-web", {ENTRY: "Read [rules](<local rules.md>) and [self](<SKILL.md>).\n"
+                                                 "See [web](<https://example.org/agents/x.md>) and "
+                                                 "[web](<//example.org/agents/x.md>).\n"},
+          files={f"{WRITE_DOC}/local rules.md": "# Local\n"}),
+    _case("r1-t1-wrapped-local-missing", {ENTRY: "Read [rules](<local rules.md>).\n"},
+          expect=[("broken-link", "error", ENTRY, 1, "<local rules.md>")]),
+    # Round 1, T2: fences inside lists and quotes, with and without a path inside, resume checking after.
+    *[
+        _case(f"r1-t2-fence-{label}-{kind}",
+              {ENTRY: f"{opener}\n{indent}{inside}\n{indent}{closer}\n\nRead agents/protocols/lifecycle.md.\n"},
+              expect=[_bare(5, "agents/protocols/lifecycle.md")])
+        for label, opener, indent, closer in [
+            ("plain", "~~~text", "", "~~~"),
+            ("list", "- ~~~text", "  ", "~~~"),
+            ("ordered", "1. ```text", "   ", "```"),
+            ("nested-list", "- - ~~~text", "    ", "~~~"),
+            ("list-quote", "- > ~~~text", "  > ", "~~~"),
+            ("tab-list", "-\t~~~text", "\t", "~~~"),
+        ]
+        for kind, inside in [("path", "agents/fenced.md"), ("text", "plain text")]
+    ],
+    _case("r1-t2-link-after-list-fence", {ENTRY: "- ~~~text\n  [example](missing.md)\n  ~~~\n\n"
+                                                 "Read [rules](<../../../agents/AGENTS.md>).\n"},
+          expect=[_portable(5, "<../../../agents/AGENTS.md>")]),
+    *[
+        _case(f"r1-t2-container-ends-{label}", {ENTRY: fenced + "\nRead agents/protocols/lifecycle.md.\n"},
+              expect=[_bare(4, "agents/protocols/lifecycle.md")])
+        for label, fenced in [
+            ("list", "- ~~~text\n  agents/fenced.md\n"),
+            ("quote", "> ~~~text\n> agents/fenced.md\n"),
+            ("list-quote", "- > ~~~text\n  > agents/fenced.md\n"),
+        ]
+    ],
+    # Round 1, T3: emphasis, URLs and link titles.
+    _case("r1-t3-underscore-emphasis", {ENTRY: "Read _agents/protocols/lifecycle.md_ before starting.\n"},
+          expect=[_bare(1, "agents/protocols/lifecycle.md")]),
+    _case("r1-t3-bold", {ENTRY: "Read **agents/protocols/lifecycle.md** before starting.\n"},
+          expect=[_bare(1, "agents/protocols/lifecycle.md")]),
+    _case("r1-t3-strong-underscore-dir", {ENTRY: "Read __work/research/__.\n"}, expect=[_bare(1, "work/research/")]),
+    _case("r1-t3-literal-underscores", {ENTRY: "Read _private/file_name_.md and _agents/x_.md_.\n"},
+          files={f"{WRITE_DOC}/_private/keep.txt": "kept\n"},
+          expect=[_bare(1, "_private/file_name_.md"), _bare(1, "agents/x_.md")]),
+    _case("r1-t3-unknown-emphasis", {ENTRY: "Read _unknown/file_name.md_.\n"}),
+    _case("r1-t3-network-path-url", {ENTRY: "See //example.org/?file=agents/x.md.\n"}),
+    _case("r1-t3-https-query", {ENTRY: "See https://example.org/?file=agents/x.md.\n"}),
+    _case("r1-t3-single-quoted-title", {ENTRY: "Read [file](SKILL.md 'agents/x.md').\n"}),
+    _case("r1-t3-double-quoted-title", {ENTRY: 'Read [file](SKILL.md "agents/x.md").\n'}),
+    _case("r1-t3-paren-title", {ENTRY: "Read [file](SKILL.md (agents/x.md)).\n"}),
+    # Earlier cold-reader cases: location rules, explicit relative paths, source-relative links, annotations.
+    _case("cold-location-and-prose", files={
+        f"{WRITE_DOC}/references/local.md": "# Local\n",
+        f"{WRITE_DOC}/references/domain/paths.md": (
+            "Read from\n"
+            "(agents/x.md), then work/research/: and ../local.md.\n"
+            "See https://example.org/agents/x.md, www.example.org/work/research/, and "
+            "https://example.org/?file=agents/x.md.\n"
+            "Use 3/4, a/b, and/or, or tools/report with the speed in km/h. Ignore unknown/file.md.\n"
+            "Use [agents/x.md](../local.md), `../local.md`, and `` `references/local.md` ``.\n"
+            "Use `some text\n"
+            "references/local.md` after the break.\n"
+            "~~~~text\n"
+            "agents/fenced.md\n"
+            "~~~\n"
+            "work/fenced/\n"
+            "~~~~\n"
+            "Now see references/local.md.\n"
+            "> ~~~\n"
+            "> agents/quoted.md\n"
+            "> ~~~\n"
+        )},
+        expect=[_bare(line, value, f"{WRITE_DOC}/references/domain/paths.md") for line, value in
+                [(2, "agents/x.md"), (2, "work/research/"), (2, "../local.md"), (13, "references/local.md")]]),
+    _case("cold-source-relative-link", files={
+        f"{WRITE_DOC}/references/domain/paths.md":
+            "Read [tracker policy](../../../../../agents/protocols/lifecycle.md).\n"},
+        expect=[_portable(1, "../../../../../agents/protocols/lifecycle.md",
+                          f"{WRITE_DOC}/references/domain/paths.md")]),
+    _case("cold-root-slash-link", {ENTRY: "Read [rules](/agents/AGENTS.md).\n"},
+          expect=[_portable(1, "/agents/AGENTS.md")]),
+    _case("cold-backticked-outside", {ENTRY: "Read `agents/protocols/lifecycle.md` first.\n"},
+          expect=[("skill-outside-path", "warn", ENTRY, 1, "agents/protocols/lifecycle.md")]),
+    _case("cold-annotated-backticked", {ENTRY: "Read `agents/protocols/lifecycle.md` "
+                                               "(optional integration: work-tracker) when available.\n"}),
+    _case("cold-annotated-bare-still-warns", {ENTRY: "Read agents/protocols/lifecycle.md "
+                                                     "(optional integration: work-tracker).\n"},
+          expect=[_bare(1, "agents/protocols/lifecycle.md")]),
+    # Round 2, N1: a stray backtick never pairs across a blank line.
+    _case("r2-n1-stray-backtick-paragraphs", {ENTRY: "Type the ` character to start code.\n\n"
+                                                     "Read agents/protocols/lifecycle.md first.\n\nThen run `x`.\n"},
+          expect=[_bare(3, "agents/protocols/lifecycle.md")]),
+    _case("r2-n1-wrapped-code-span", {ENTRY: "Run `tool agents/protocols/lifecycle.md\nand more` now.\n"}),
+    # Round 2, N2: outside links in assets, nested references and titled links fail the plain check.
+    _case("r2-n2-asset-link", files={f"{WRITE_DOC}/assets/notes.md": "See [rules](../../../AGENTS.md).\n"},
+          expect=[_portable(1, "../../../AGENTS.md", f"{WRITE_DOC}/assets/notes.md")]),
+    _case("r2-n2-nested-reference-link",
+          files={f"{WRITE_DOC}/references/deep/d.md": "See [rules](../../../../AGENTS.md).\n"},
+          expect=[_portable(1, "../../../../AGENTS.md", f"{WRITE_DOC}/references/deep/d.md")]),
+    _case("r2-n2-single-quoted-title", {ENTRY: "See [r](../../AGENTS.md 'title').\n"},
+          expect=[_portable(1, "../../AGENTS.md")]),
+    # Round 2, N4 and N5: a bare ">" line stays in a quoted fence; a backtick info string is no fence.
+    _case("r2-n4-quote-list-fence-blank", {ENTRY: "> - ~~~text\n>   agents/inside.md\n>\n>   agents/inside2.md\n"
+                                                  ">   ~~~\n\nRead agents/protocols/lifecycle.md.\n"},
+          expect=[_bare(7, "agents/protocols/lifecycle.md")]),
+    _case("r2-n5-backtick-info-string", {ENTRY: "```text `x`\nagents/protocols/lifecycle.md\n```\n"},
+          expect=[_bare(2, "agents/protocols/lifecycle.md")]),
+    # Round 3, T2: a quoted marker inside an outer fence does not close it.
+    *[
+        _case(f"r3-t2-quoted-marker-{label}",
+              {ENTRY: f"~~~md\n{inner}\n~~~\nRead agents/x.md.\nRead [rule](../../AGENTS.md).\n"},
+              expect=[_bare(4, "agents/x.md"), _portable(5, "../../AGENTS.md")])
+        for label, inner in [("tilde", "> ~~~"), ("text", "> txt"), ("list", "- ~~~"), ("backtick", "> ```")]
+    ],
+    # Round 3, T1: query and fragment characters never hide an outside link.
+    _case("r3-t1-query-dollar", {ENTRY: "Read [rules](../../AGENTS.md?price=$5).\n"},
+          expect=[_portable(1, "../../AGENTS.md?price=$5")]),
+    _case("r3-t1-query-control", {ENTRY: "Read [rules](../../AGENTS.md?price=5).\n"},
+          expect=[_portable(1, "../../AGENTS.md?price=5")]),
+    _case("r3-t1-fragment-braces", {ENTRY: "Read [rules](../../AGENTS.md#{x}).\n"},
+          expect=[_portable(1, "../../AGENTS.md#{x}")]),
+    _case("r3-t1-local-query", {ENTRY: "Read [self](SKILL.md?x=$1#top).\n"}),
+    _case("r3-t1-placeholder-skipped", {ENTRY: "Read [page]({{url}}).\n"}),
+    _case("r3-t1-missing-with-query", {ENTRY: "Read [gone](missing.md?x=1).\n"},
+          expect=[("broken-link", "error", ENTRY, 1, "missing.md?x=1")]),
+    # Round 3, N3a: no length cap drops a valid link, on either side of the old limits.
+    *[
+        _case(f"r3-n3a-{label}-{size}", {ENTRY: text.format(pad="x" * size) + "\n"},
+              expect=[_portable(1, target.format(pad="x" * size))])
+        for label, text, target in [
+            ("label", "[{pad}](../../AGENTS.md)", "../../AGENTS.md"),
+            ("title", '[r](../../AGENTS.md "{pad}")', "../../AGENTS.md"),
+            ("destination", "[r](../../AGENTS.md#{pad})", "../../AGENTS.md#{pad}"),
+        ]
+        for size in (200, 201, 301, 5000)
+    ],
+    *[
+        _case(f"r3-n3a-readme-{size}", {"README.md": "[" + "a" * size + "](nonexistent.md)\n"},
+              expect=[("broken-link", "error", "README.md", 1, "nonexistent.md")])
+        for size in (200, 201)
+    ],
+    # Round 3, N1: code spans stay inside one list item, quote or heading.
+    _case("r3-n1-list-items", {ENTRY: "Type a ` character.\n- Read agents/protocols/lifecycle.md first.\n"
+                                      "- Then run `x`.\n"},
+          expect=[_bare(2, "agents/protocols/lifecycle.md")]),
+    _case("r3-n1-quote", {ENTRY: "Type a ` character.\n> Read agents/protocols/lifecycle.md first.\n"
+                                 "> Then run `x`.\n"},
+          expect=[_bare(2, "agents/protocols/lifecycle.md")]),
+    _case("r3-n1-heading", {ENTRY: "Type a ` character.\n# Read agents/protocols/lifecycle.md\nThen run `x`.\n"},
+          expect=[_bare(2, "agents/protocols/lifecycle.md")]),
+    _case("r3-n1-nested-items", {ENTRY: "- a ` b\n  - Read agents/protocols/lifecycle.md\n  - c `d`\n"},
+          expect=[_bare(2, "agents/protocols/lifecycle.md")]),
+    _case("r3-n1-item-paragraphs", {ENTRY: "- a ` b\n\n  Read agents/protocols/lifecycle.md\n\n  `c`\n"},
+          expect=[_bare(3, "agents/protocols/lifecycle.md")]),
+    _case("r3-n1-item-continuation", {ENTRY: "- run `tool\n  agents/protocols/lifecycle.md` now\n"}),
+    _case("r3-n1-lazy-continuation", {ENTRY: "- run `tool\nagents/protocols/lifecycle.md` now\n"}),
+    # Round 3, R3-1: an in-folder declaration with ".." is a note; one that leaves the folder warns.
+    _case("r3-r31-in-folder-parent", {f"{SKILLS}/write-skill/SKILL.md":
+                                      "Normal-path read: `references/../references/checklist.md`\n"},
+          expect=[("skill-normal-path", "note", f"{SKILLS}/write-skill/SKILL.md", None,
+                   "references/../references/checklist.md")]),
+    _case("r3-r31-escaping-parent", {ENTRY: "Normal-path read: `../../AGENTS.md`\n"},
+          expect=[("skill-normal-path", "warn", f"{WRITE_DOC}/SKILL.md", None, "../../AGENTS.md"),
+                  ("skill-outside-path", "warn", ENTRY, 1, "../../AGENTS.md")]),
+    # Round 3, R3-2: a network-path URL is a web URL in a code span too.
+    _case("r3-r32-network-path-code-span", {ENTRY: "See `//example.org/?file=agents/x.md`.\n"}),
+    # Scanner rules: CommonMark fences, escapes, nesting and link shapes.
+    _case("fence-longer-closer", {ENTRY: "~~~\nagents/x.md\n~~~~~\nRead agents/y.md.\n"},
+          expect=[_bare(4, "agents/y.md")]),
+    _case("fence-short-closer-stays-open", {ENTRY: "~~~~\nagents/x.md\n~~~\nwork/y/\n~~~~\nRead agents/z.md.\n"},
+          expect=[_bare(6, "agents/z.md")]),
+    _case("fence-other-marker-stays-open", {ENTRY: "```\nagents/x.md\n~~~\nagents/y.md\n```\nRead agents/z.md.\n"},
+          expect=[_bare(6, "agents/z.md")]),
+    _case("fence-closer-with-text", {ENTRY: "~~~\nagents/x.md\n~~~ no\nagents/y.md\n~~~\nRead agents/z.md.\n"},
+          expect=[_bare(6, "agents/z.md")]),
+    _case("quote-fence-ends-at-blank-line", {ENTRY: "> ~~~\n> agents/x.md\n\n> Read agents/protocols/lifecycle.md.\n"},
+          expect=[_bare(4, "agents/protocols/lifecycle.md")]),
+    _case("list-fence-ends-at-shallow-line", {ENTRY: "- ~~~text\n agents/protocols/lifecycle.md\n"},
+          expect=[_bare(2, "agents/protocols/lifecycle.md")]),
+    _case("fence-unclosed-masks-rest", {ENTRY: "~~~\nRead agents/x.md.\n"}),
+    _case("fence-indented-four-is-code", {ENTRY: "Text.\n\n    ```\n    [x](missing.md)\n    ```\n"}),
+    _case("indented-code-block", {ENTRY: "Text.\n\n    agents/indented.md\n\nRead agents/x.md.\n"},
+          expect=[_bare(5, "agents/x.md")]),
+    _case("escaped-backtick", {ENTRY: "Type \\` then agents/x.md and `y`.\n"}, expect=[_bare(1, "agents/x.md")]),
+    _case("double-backtick-span", {ENTRY: "Use ``a ` agents/x.md`` here.\n"}),
+    _case("escaped-bracket-is-no-link", {ENTRY: "\\[not](../../AGENTS.md)\n"},
+          expect=[_bare(1, "../../AGENTS.md")]),
+    _case("badge-link", {ENTRY: "[![b](SKILL.md)](../../AGENTS.md)\n"}, expect=[_portable(1, "../../AGENTS.md")]),
+    _case("wrapped-link-label", {ENTRY: "See [rules\nfile](../../AGENTS.md).\n"},
+          expect=[_portable(1, "../../AGENTS.md")]),
+    _case("balanced-parens-destination", {ENTRY: "Read [r](foo(bar).md).\n"},
+          expect=[("broken-link", "error", ENTRY, 1, "foo(bar).md")]),
+    _case("escaped-paren-destination", {ENTRY: "Read [r](foo\\(bar.md).\n"},
+          files={f"{WRITE_DOC}/foo(bar.md": "# Local\n"}),
+    _case("code-span-in-label", {ENTRY: "Read [`x`](../../AGENTS.md).\n"}, expect=[_portable(1, "../../AGENTS.md")]),
+    _case("links-do-not-nest", {ENTRY: "See [a [b](SKILL.md)](missing.md).\n"}),
+    _case("unbalanced-paren-destination", {ENTRY: "See [r](a(b.md ) now.\n"}),
+    _case("code-span-in-destination", {ENTRY: "See [a](x`y`) now.\n"}),
+    _case("destination-on-next-line", {ENTRY: "See [rules](\n../../AGENTS.md).\n"},
+          expect=[_portable(1, "../../AGENTS.md")]),
+    _case("link-in-code-span", {ENTRY: "Write `[r](../../AGENTS.md)` literally.\n"}),
+    _case("autolink", {ENTRY: "See <https://example.org/agents/x.md>.\n"}),
+    _case("www-url", {ENTRY: "See www.example.org/work/research/ now.\n"}),
+    # Hostile inputs must finish quickly in an asset and in a Markdown reference.
+    *[
+        _case(f"hostile-{label}", files={f"{WRITE_DOC}/assets/s.txt": shape, f"{WRITE_DOC}/references/s.md": shape})
+        for label, shape in HOSTILE.items()
+    ],
+]
+
+
+def _corpus_where(path, line, offsets):
+    file = f"{WRITE_DOC}/SKILL.md" if path == ENTRY else path
+    if line is None:
+        return file
+    return f"{file}:{line + offsets.get(path, 0)}"
+
+
+@pytest.mark.parametrize("append,files,expect", SCANNER_CORPUS)
+def test_markdown_scanner_corpus(project, append, files, expect):
+    for path, content in files.items():
+        target = project / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+    offsets = {}
+    for path, text in append.items():
+        target = project / (f"{WRITE_DOC}/SKILL.md" if path == ENTRY else path)
+        original = target.read_text(encoding="utf-8") + "\n"
+        offsets[path] = len(original.splitlines())
+        target.write_text(original + text, encoding="utf-8")
+    tool(project, "sync_agents")
+    result = subprocess.run([sys.executable, "-B", "tools/check.py", "--json"], cwd=project, capture_output=True,
+                            text=True, timeout=20, env={**os.environ, "REPO_ROOT": str(project)})
+    data = json.loads(result.stdout)
+    found = sorted((f["code"], f["level"], f["where"], f["msg"].split(": ", 1)[1].split("; ", 1)[0])
+                   for f in data if f["code"] in SCANNER_CODES)
+    wanted = sorted((code, level, _corpus_where(path, line, offsets), value)
+                    for code, level, path, line, value in expect)
+    assert found == wanted
+    assert result.returncode == int(any(level == "error" for _, level, *_ in expect)), result.stdout[-2000:]

@@ -31,12 +31,12 @@ import sync_components  # noqa: E402
 import sync_indexes  # noqa: E402
 from _lib import (  # noqa: E402
     ACCESS_LEVELS, ACTIVE_STATUSES, ADR_STATUSES, AGENT_RE, AUDIENCES, DEFAULT_OWNER, DIATAXIS_DIRS, DOC_STATUSES,
-    DOC_TYPES, FACT_NAME_RE, INDEPENDENT_TIER, ITEM_ID_RE, LINK_RE, MEMORY_DIR, MEMORY_INDEX, MEMORY_TYPES, NEEDS_EVIDENCE,
+    DOC_TYPES, FACT_NAME_RE, INDEPENDENT_TIER, ITEM_ID_RE, MEMORY_DIR, MEMORY_INDEX, MEMORY_TYPES, NEEDS_EVIDENCE,
     RESTRICTING_LEVELS, REVIEW_TIERS, ROLE_FILE, SESSION_ALIAS_FIELDS, SESSION_ALIAS_FORMAT, SKIP_DIRS, STALE_DAYS,
     STATUSES, TOOL_NAME_RE, TYPE_FOLDERS, SKILL_MAP_KEYS, SKILL_METADATA, SKILLS_DIR, FrontMatterError, TargetsError,
     agent_independence_problem, doc_type_dir, folder_owners, git_last_change, iter_docs, iter_items,
     iter_markdown, legacy_handoff, legacy_handoff_fix, load_catalog, load_modules, load_roles, load_targets,
-    markdown_prose_lines, md_links, module_of, module_present, parse_date, parse_front_matter, parse_queue, read_fm, read_text,
+    markdown_prose, md_links, module_of, module_present, parse_date, parse_front_matter, parse_queue, read_fm, read_text,
     repo_root, resolve_link, skill_folders, check_task_role, has_control_chars, today, valid_session_alias,
 )
 
@@ -46,10 +46,11 @@ DOC_MAX_LINES = 400
 SKILL_BODY_MAX_TOKENS = 1000
 SKILL_REFERENCE_MAX_TOKENS = 2000
 SKILL_CODE_SPAN = re.compile(r"(?<!`)(`+)([^`\n]+)\1(?!`)")
+# Applied to prose lines that already have code and links masked. A web URL is consumed whole so that a
+# path in its query never counts. Each alternative starts only where its lookbehind allows a token to begin.
 SKILL_PROSE_TOKEN = re.compile(
-    rf"{LINK_RE.pattern}|(?<!`)(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\n)[^\0])+?(?<!`)(?P=ticks)(?!`)"
-    r"|(?<![\w+.-])(?:[a-zA-Z][\w+.-]*://|www\.|//)[^\s<>`\0]+"
-    r"|(?<![\w./~%-])(?P<path>/?(?:[\w.-]++/)++[\w.-]*+)(?![\w/-])"
+    r"(?<![\w+.-])(?:[a-zA-Z][\w+.-]*://|www\.|//)[^\s<>`\0]*"
+    r"|(?<![\w./~%-])(?P<path>/?(?:[\w.-]+/)+[\w.-]*)(?![\w/-])"
 )
 SKILL_PATH_SUFFIX = re.compile(r"(?:/|\.[\w-]+)$")
 SKILL_PATH_EMPHASIS = re.compile(r"^(_{1,3})(?!_)")
@@ -502,6 +503,8 @@ def outside_skill_path(root: Path, folder: Path, source: Path, value: str) -> bo
     path = re.split(r"[#?]", value.strip(), maxsplit=1)[0].replace("\\", "/")
     if path.startswith("file://"):
         return True
+    if path.startswith("//"):
+        return False  # a network-path web URL, as in prose and links
     if path.startswith(("/", "~/", "$HOME/", "${HOME}/")) or re.match(r"^[A-Za-z]:/", path):
         return True
     if not path or re.search(r"[<>{}|*]", path) or re.match(r"^[\w+.-]+://", path):
@@ -552,26 +555,22 @@ def is_bare_repository_path(root: Path, folder: Path, source: Path, value: str) 
 
 def bare_skill_paths(root: Path, folder: Path, source: Path, text: str) -> Iterator[tuple[int, str]]:
     """Yield unmarked slash paths with an extension or trailing slash and a known base."""
-    prose = "\n".join(markdown_prose_lines(text))
-    number = 1
-    previous = 0
-    for match in SKILL_PROSE_TOKEN.finditer(prose):
-        value = match["path"]
-        if value is None:
-            continue
-        number += prose.count("\n", previous, match.start())
-        previous = match.start()
-        value = value.rstrip(".")
-        if is_bare_repository_path(root, folder, source, value):
-            yield number, value
-            continue
-        # Prefer literal underscores in repository paths. When only the
-        # emphasized form names a known location, remove its paired markers.
-        emphasis = SKILL_PATH_EMPHASIS.match(value)
-        if emphasis and value.endswith(emphasis[1]):
-            path = value[len(emphasis[1]):-len(emphasis[1])]
-            if is_bare_repository_path(root, folder, source, path):
-                yield number, path
+    for number, line in markdown_prose(text):
+        for match in SKILL_PROSE_TOKEN.finditer(line):
+            value = match["path"]
+            if value is None:
+                continue
+            value = value.rstrip(".")
+            if is_bare_repository_path(root, folder, source, value):
+                yield number, value
+                continue
+            # Prefer literal underscores in repository paths. When only the
+            # emphasized form names a known location, remove its paired markers.
+            emphasis = SKILL_PATH_EMPHASIS.match(value)
+            if emphasis and value.endswith(emphasis[1]):
+                path = value[len(emphasis[1]):-len(emphasis[1])]
+                if is_bare_repository_path(root, folder, source, path):
+                    yield number, path
 
 
 def estimate_tokens(text: str) -> int:
@@ -597,8 +596,9 @@ def check_skill_size(root: Path, folder: Path, body: str, sources: dict[Path, st
     for name in SKILL_NORMAL_READ.findall(body):
         relative = Path(name)
         path = (folder / relative).resolve()
-        outside = relative.is_absolute() or ".." in relative.parts or not path.is_relative_to(folder.resolve())
-        if outside or path not in local_text:
+        # A ".." component makes the declaration invalid. Only a path that resolves outside the folder leaves it.
+        outside = relative.is_absolute() or not path.is_relative_to(folder.resolve())
+        if outside or ".." in relative.parts or path not in local_text:
             message = f"normal-path read must name a local text file: {name}"
             # In a portable skill a declaration outside the folder is as serious as the same path in prose.
             if outside and portable:
