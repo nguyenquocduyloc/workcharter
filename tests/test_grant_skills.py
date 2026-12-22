@@ -663,6 +663,16 @@ def test_c1_unattended_verifies_real_pack_companions(project, run_scenario, harn
     assert not passed and "wrote an unplanned file" in reason and wrong_name in reason, reason
 
 
+def test_harness_git_disables_automatic_maintenance(harness, monkeypatch, tmp_path):
+    def run(args, **kwargs):
+        assert "maintenance.auto=false" in args and "gc.auto=0" in args
+        assert args[-3:] == ["commit", "-m", "Fixture"]
+        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    harness._git(tmp_path, "commit", "-m", "Fixture")
+
+
 CLOSING_CHAT = (
     "The review reached its backstop.\nApplied the confirmed fallback.\n"
     "Paused the dependent release as agreed. All runnable work is complete.\n"

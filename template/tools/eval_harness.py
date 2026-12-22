@@ -1035,6 +1035,8 @@ def _git(root: Path, *args: str) -> str:
             "git", "-C", str(root),
             "-c", f"core.hooksPath={os.devnull}", "-c", "core.fsmonitor=false",
             "-c", "protocol.allow=never", "-c", "uploadpack.packObjectsHook=", "-c", "core.pager=cat",
+            # Automatic maintenance can outlive a disposable sandbox. Explicit gc still works.
+            "-c", "maintenance.auto=false", "-c", "gc.auto=0",
             *args,
         ],
         capture_output=True, text=True, env=env, timeout=60,
