@@ -176,7 +176,7 @@ def validate_design_replay(events):
 
 def test_uncertain_algorithm_choice_calls_for_a_prototype_in_policy_and_skill():
     sentence = "If algorithm selection stays uncertain after comparing the candidates, offer a small prototype before committing."
-    for path in (GRILL, ROOT / "docs/decisions/0069-advisor-method.md"):
+    for path in (GRILL, ROOT / "docs/decisions/0070-advisor-method.md"):
         text = read(path)
         assert sentence in text
         if path == GRILL:

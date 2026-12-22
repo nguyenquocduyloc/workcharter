@@ -116,8 +116,8 @@ APPROVED_CONSUMERS = {
         "273fdc40a3f4650dc26244bc3b5fcc95d9511cd1fb49c498b7ce77d0b7c358f6",
     "docs/decisions/0058-quality-levels-and-fix-loops.md":
         "107d62e4be9b5baab20d36f0119378aeb0c767fcfc0eee864550b9dc2a198041",
-    "docs/decisions/0069-advisor-method.md":
-        "20d471b7245d4eac84b9c41181e3f997234119aba2eecfc7fae9372e6a58d39a",
+    "docs/decisions/0070-advisor-method.md":
+        "337b619ab6786dd54163cf1206bd16533035c1bf17d236c1001b54c9b9a181ce",
     "docs/decisions/0060-roles.md":
         "573a30be9b0a39392aae61f3e1215a53c0d3dbf58a8bc0231199ccce6da2138c",
     "docs/decisions/0061-review-method.md":
@@ -525,6 +525,7 @@ def test_cb21_decision_index_supersession():
         ("0048", "0058", "fix-loops", "quality-levels-and-fix-loops"),
         ("0064", "0067", "advisor-method", "advisor-method"),
         ("0067", "0069", "advisor-method", "advisor-method"),
+        ("0069", "0070", "advisor-method", "advisor-method"),
         ("0051", "0060", "roles", "roles"),
         ("0053", "0061", "review-method", "review-method"),
     ):
