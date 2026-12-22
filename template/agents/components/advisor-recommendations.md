@@ -1,6 +1,6 @@
 # Advisor recommendation evidence
 
-Show this notice as one bold line, translated into the user's language: "AI leans toward safe, common answers. Say your own ideas, and check a recommendation before you accept it." Put it beside the model banner in your first message. Repeat it in every message that carries a recommendation (a decision question, the Advise conclusion, Confirm or a Critique recommendation), just before a question box or as the last line in chat. Show it once per message. A progress-only message carries none.
+Show this notice as one bold line, translated into the user's language: "AI leans toward safe, common answers. Say your own ideas, and check a recommendation before you accept it." In your first message, put it beside the model banner. In each later message that carries a recommendation (a decision question, the Advise conclusion, Confirm or a Critique recommendation), put it just before a question box or as the last line in chat. Show it once per message. A progress-only message carries none.
 
 - **Domain.** When the objective falls in product, design and UX, or marketing, load the one or two checklists closest to the objective ([product](advisor-domain-product.md), [design](advisor-domain-design.md), [marketing](advisor-domain-marketing.md)), at most two; if a third field also applies, still check its red lines. A checklist feeds the research and the questions; it never replaces them or changes who decides, and it is a prompt for research, not a source.
 

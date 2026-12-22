@@ -6,7 +6,7 @@ Use this form only when the harness has no native question box or the box fails.
 - Keep the round short. Open with at most two sentences. Write an option in at most 12 words and a recommended option in at most 25, including what would settle it. Leave out what you will do later.
 - Put `✅` and the confidence at the start of the recommended option, on one line.
 - Put a `---` line before the outcome questions. The user answers `O1: <text>`.
-- Close with “Anything else you want to say?” as the last question.
+- Close with “Anything else you want to say?” as the last question. Only the notice may follow it.
 
 A short round:
 
@@ -33,3 +33,5 @@ A short round:
 - One glossary, so readers have one place to find terms.
 
 **Anything else you want to say?**
+
+**AI leans toward safe, common answers. Say your own ideas, and check a recommendation before you accept it.**

@@ -63,7 +63,7 @@ def test_the_advisor_defines_the_closed_marker_list():
     has(question_markers, r"A decision question has no marker.*Topic headings have no icons")
     has(question_markers, r"Localize every label.*pick-any cue.*Purpose and Picture.*advisor-decided question")
     has(question_markers, r"advisor-decided list holds reversible details only, never a permission or a method choice")
-    has(question_markers, r"ask it apart from any other acceptance")
+    has(question_markers, r"give it its own question, apart from any other acceptance")
     has(question_markers, r"Use `🔒` whenever asking permission to act, even if the reply is a single choice")
     has(question_markers, r"defaults to deny and carries no recommendation, confidence or reasons for an option")
 
@@ -79,6 +79,9 @@ def test_the_box_comes_first_and_ends_with_an_open_question():
     assert_section(read(QUESTIONS), QUESTIONS, "Question box")
     has(box, r"Ask in the harness's native question box whenever it has one")
     has(box, r"\[questions in chat\]\(advisor-chat-questions\.md\) only when there is no box or the box fails")
+    has(box, r"A box fails when its call returns an error or no answer\. Keep the answers you have, ask the open ids in chat")
+    has(box, r"Ask a postponed one again before Confirm")
+    has(box, r"advisor-decided question the options “Yes” \(default\) and “No, I will say what to change”")
     has(box, r"ask the rest in the next box\. Never drop a question to fit")
     has(box, r"confidence on the recommended option's label")
     has(box, r"List the deny option first in a permission question")
@@ -123,7 +126,9 @@ def check_chat_example(modes):
         assert any(line.startswith(line_start) for line in modes.splitlines()), line_start
     assert re.search(r"^- ✅ \*\*c\) \(Recommended, medium\) .*Settles if ", modes, re.M)
     assert not re.search(r"✅ \**b\)", modes)
-    assert modes.rstrip().endswith("**Anything else you want to say?**")
+    closing, notice = modes.rstrip().split("\n\n")[-2:]
+    assert closing == "**Anything else you want to say?**"
+    assert notice.strip("*") in read("template/agents/components/advisor-recommendations.md")
 
 
 def test_the_chat_example_shows_the_type_labels_and_the_recommended_text():

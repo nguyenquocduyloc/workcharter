@@ -104,9 +104,9 @@ def test_the_banner_and_check_fit_the_token_budget():
 def test_the_bold_notice_stands_by_the_banner_and_every_recommendation():
     has(SKILL, r"Show the notice in \[recommendation evidence\]\(references/grounding\.md\) with every recommendation\.")
     has(RECOMMENDATIONS, r"Show this notice as one bold line, translated into the user's language: \"AI leans toward safe, common answers\. "
-        r"Say your own ideas, and check a recommendation before you accept it\.\" Put it beside the model banner in your first message\. "
-        r"Repeat it in every message that carries a recommendation \(a decision question, the Advise conclusion, Confirm or a "
-        r"Critique recommendation\), just before a question box or as the last line in chat\. Show it once per message\. "
+        r"Say your own ideas, and check a recommendation before you accept it\.\" In your first message, put it beside the model banner\. "
+        r"In each later message that carries a recommendation \(a decision question, the Advise conclusion, Confirm or a "
+        r"Critique recommendation\), put it just before a question box or as the last line in chat\. Show it once per message\. "
         r"A progress-only message carries none\.")
     assert not EMOJI.search(quoted(RECOMMENDATIONS, REMINDER_START))
 
