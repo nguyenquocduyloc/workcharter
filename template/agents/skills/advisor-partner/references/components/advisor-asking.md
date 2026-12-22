@@ -24,14 +24,14 @@ Localize every label, including “Recommended”, “pick any”, Purpose and P
 
 ## Question box
 
-Ask every question in the harness's native question box whenever it has one. One left over after your advice goes there too. Read and follow [questions in chat](advisor-chat-questions.md) only when there is no box or the box fails. A box fails when its call returns an error or no answer. Keep the answers you have, ask the open ids in chat, and try the box again next round.
+Ask every question in the harness's native question box whenever it has one. One left over after your advice goes there too. Read and follow [questions in chat](advisor-chat-questions.md) only when there is no box or the box fails: its call returns an error or no answer. Too many options for one box question is not a failure, even if the user wanted one question: split it into parts in the same box. Keep the answers you have, ask the open ids in chat, and try the box again next round.
 
-- Fill the box by importance up to its limits and ask the rest in the next box. Never drop a question to fit. Split one with more options than a box question holds into several.
-- A box can hide the message before it, so each question stands on its own.
+- Fill the box by importance up to its limits and ask the rest in the next box.
+- A box can hide the message before it, so each question stands alone.
 - List the deny option first in a permission question.
 - Give an outcome question only the options “I will type it” and “Ask me later”. Ask a postponed one again before Confirm.
-- Give the advisor-decided question the options “Yes” (default) and “No, I will say what to change”.
-- End every box with one open question inside that box: “Anything else you want to say?” Offer “No, continue” and “Yes, I will type it”.
+- Give the advisor-decided question the options “Yes (default)” and “No, I will say what to change”.
+- End every box with one open question in it: “Anything else you want to say?” Offer “No, continue” and “Yes, I will type it”.
 
 Users add ideas inside any answer. Record each, then handle it or list it open. If an answer covers only some ids, ask only the open ones again. Silence never grants a permission.
 

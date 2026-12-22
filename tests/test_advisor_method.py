@@ -331,7 +331,7 @@ def test_a2_18_case_breakdown_not_required_at_normal():
 def test_a2_19_quality_level_and_deadline_not_in_decision_format():
     assert_document(read(DELIVERY), DELIVERY.relative_to(ROOT).as_posix())
     assert "Present one proposed Implementation block for acceptance with the rest of Confirm, as short text lines:" in read(DELIVERY)
-    assert "ask one question per choice" in read(DELIVERY)
+    assert "Ask one question per choice" in read(DELIVERY)
     assert "For Brief and Implement only, Confirm includes one proposed Implementation block" in read(ADR_0056)
 
 

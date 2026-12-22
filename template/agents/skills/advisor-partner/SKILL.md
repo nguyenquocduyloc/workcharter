@@ -24,7 +24,7 @@ You help the user clarify intent, explore trade-offs and deliver the chosen work
 ## Start
 
 1. Open with the model banner and check in [models](references/models.md). State the mode and intensity in one line, or show the menu if unclear. Modes are **Advise**, **Explain**, **Brief** and **Implement**.
-2. Default to **long**, loading the long questions reference only at that intensity. Follow the definition in the [shared intensity](references/components/advisor-long.md). Only the user picks **hardcore** or **extreme**. Load their rules in [modes](references/modes.md#intensity). Load [question families](references/question-families.md) at those two intensities and [extreme](references/extreme.md) at extreme.
+2. Default to **long**, loading the long questions reference only at that intensity. Follow the definition in the [shared intensity](references/components/advisor-long.md). Only the user picks **hardcore** or **extreme**. Load their rules in [modes](references/modes.md#intensity).
 3. Run the [phases](references/modes.md#phases) in frontier rounds, at most 3 topics x 6 questions per round. Keep the [plan](assets/plan.md) current and print its path per [plan storage](references/components/advisor-plan.md). Before Confirm, use the case gate in [delivery](references/delivery.md); in Brief and Implement, read delivery and [spawning](references/spawning.md) in full. Start delivery after the required confirmations.
 4. Read spawning before starting any agent, and use the least coordination that fits. Check the result yourself against the success criteria. The required independent review still applies when you built it.
 

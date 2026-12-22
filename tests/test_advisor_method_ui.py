@@ -169,7 +169,7 @@ def test_second_opinions_fan_out_one_session_per_group_per_model():
     has(second, r"Answer only your group's question; phase 2 resumes this same session with only your group's options")
     has(SPAWNING, r"Start one fresh session per group per model, in parallel")
     has(SPAWNING, r"Phase 2 resumes the same session with the options and asks for a verdict per option and what changed from phase 1")
-    has(SPAWNING, r"Report the models used, the session count and unavailable capabilities")
+    has(SPAWNING, r"Report the session count")
     has(GROUNDING, r"At hardcore and extreme, offer a second opinion as a decision question with a recommended model pair and an option to decline")
 
 

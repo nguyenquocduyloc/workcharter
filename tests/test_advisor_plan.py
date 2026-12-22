@@ -260,7 +260,7 @@ def test_a_pending_question_is_forwarded_or_handed_off_and_the_root_writes_the_q
     has(protocol, r"The unattended unspawned root queues in `work/HUMAN\.md` with `python3 tools/question\.py ask`")
     has(protocol, r"waiting on <reference>.*queue ID, else item or chat")
     has(flat(SKILL + "references/spawning.md"),
-        r"A spawned agent reports to its parent and never queues")
+        r"A parent forwards pending questions upward or leaves a recoverable handoff before ending. A spawned agent never queues")
     for brief in ("builder-brief.md", "reviewer-brief.md"):
         has(flat("template/agents/skills/orchestrate-work/assets/" + brief),
             r"A spawned parent forwards the question up the chain, and the first session the human is in asks in chat")

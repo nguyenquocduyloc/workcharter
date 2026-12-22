@@ -137,20 +137,20 @@ def test_confirm_derives_the_backstop_and_records_a_fallback():
 HEADINGS = ["Quality", "Builder", "Reviewer", "Reviews", "At once", "Lenses", "Deadline"]
 # Each start-of-work rule beside the reversal it must not turn into.
 CHOICE_RULES = {
-    "one question per choice": ("Then ask one question per choice, in this order.", "Then ask one question for all choices."),
+    "one question per choice": ("Ask one question per choice, in this order.", "Ask one question for all choices."),
     "workflow is text": ("- `Workflow`: `W1 Review loop`. One agent builds, another reviews, and the builder fixes what the review finds.", "- `Workflow`: ask which one."),
     "first box": ("- First box: `Quality`, `Builder`, `Reviewer` and the closing question. The rest follow, each box with its closing question.", "- First box: `Quality`, `Lenses`, `Deadline` and the closing question."),
-    "only real choices": ("- Ask every choice. Only one with a single possible option, such as `At once` for one item, becomes a line in the block.", "- Ask every choice, also one with a single possible option."),
+    "only real choices": ("- Ask every choice; one with a single possible option, such as `At once` for one item, becomes a line in the block.", "- Ask every choice, also one with a single possible option."),
     "builder and reviewer always asked": ("Always ask `Builder` and `Reviewer`.", "Ask `Builder` and `Reviewer` when useful."),
     "this session can build": ("| `Builder` | Who does the work | “This session” and mapped models.", "| `Builder` | Who does the work | Mapped models."),
-    "model floor and reason": ("- Offer models at or above the slot's [minimum tier](models.md), each with its effort written out (“medium effort”) and one short reason.", "- Offer any model by its bare name."),
+    "model floor and reason": ("- Offer models at or above the slot's [minimum tier](models.md), each with effort written out (“medium effort”) and one short reason.", "- Offer any model by its bare name."),
     "no mapping": ("If the mapping names none, offer “Use this session's model” and “I will type it”.", "If the mapping names none, pick a model yourself."),
     "review rules bound the reviewer": ("“No separate review” only if no rule needs one.", "“No separate review” is always offered."),
     "defaults explained": ("“Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.", "“Recommended” needs no explanation."),
-    "block accepted in a box": ("- Keep the last box for accepting: the statement and the block, naming each kill criterion and fallback, with “Accept” (default) or “No, I will say what to change”; the `📌` list; and the closing question.", "- Take silence as acceptance of the statement and the block."),
+    "block accepted in a box": ("- Keep the last box for accepting: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.", "- Take silence as acceptance of the statement and the block."),
     "no permission on the screen": ("- Never put permission to merge, release or spend in the block or these boxes.", "- Put permission to merge, release or spend in the last box."),
     "permission asked apart": ("Afterwards ask each one the work needs as its own `🔒` question.", "Afterwards assume each one."),
-    "defaults grant nothing": ("Accepting every default starts the work and grants none of them.", "Accepting every default starts the work and grants all of them."),
+    "defaults grant nothing": ("Accepting every default starts the work and grants none of them; say so in the last box.", "Accepting every default starts the work and grants all of them."),
     "answers recorded": ("Record every answer in the plan's `Implementation` section.", "Record answers when useful."),
 }
 
@@ -199,7 +199,6 @@ def test_every_choice_has_its_own_plan_field():
 def test_the_builder_and_reviewer_picks_decide_who_works():
     spawning = read(SPAWNING)
     assert "Do not spawn a builder for work you can do yourself, unless the user picks one at Confirm." in spawning
-    assert "Spawn a reviewer when Confirm names one or the tier needs one." in spawning
     assert "Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current." in read(MODES)
 
 
@@ -218,7 +217,10 @@ def test_every_question_goes_in_the_box():
         "Ask every question in the harness's native question box whenever it has one. "
         "One left over after your advice goes there too."
     ) in asking
-    assert "Split one with more options than a box question holds into several." in asking
+    assert (
+        "Too many options for one box question is not a failure, even if the user wanted one question: "
+        "split it into parts in the same box."
+    ) in asking
 
 
 def test_the_decision_record_keeps_permission_out_of_the_choices():

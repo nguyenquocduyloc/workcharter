@@ -15,11 +15,11 @@ Only Brief and Implement prepare execution. Present one proposed Implementation 
 - `Workflow`: `W1 Review loop`. One agent builds, another reviews, and the builder fixes what the review finds.
 - The delivery way and reason, any orchestrator with its model and, in Brief, who will build or coordinate.
 - Scope, success checks, required review, and integration or publication steps.
-- The review-round backstop from the [quality-level decision table](components/quality-levels.md), and each delivery item's kill criterion and fallback, in plain words.
+- The review-round backstop from the [quality-level decision table](components/quality-levels.md), and each delivery item's kill criterion and fallback, in plain words. Use the table's fields for any accepted defect.
 
 ## Choices at Confirm
 
-Then ask one question per choice, in this order. Use the heading as its label, say in plain words what it decides, and list the recommended default first.
+Ask one question per choice, in this order. Label it with the heading, say plainly what it decides, and list the recommended default first.
 
 | Heading | Decides | Options |
 |---|---|---|
@@ -32,12 +32,12 @@ Then ask one question per choice, in this order. Use the heading as its label, s
 | `Deadline` | When it must be done | “No deadline” (default) or “I will type a date” |
 
 - First box: `Quality`, `Builder`, `Reviewer` and the closing question. The rest follow, each box with its closing question.
-- Ask every choice. Only one with a single possible option, such as `At once` for one item, becomes a line in the block. Always ask `Builder` and `Reviewer`.
-- Offer models at or above the slot's [minimum tier](models.md), each with its effort written out (“medium effort”) and one short reason. If the mapping names none, offer “Use this session's model” and “I will type it”. The builder pick sets the way.
+- Ask every choice; one with a single possible option, such as `At once` for one item, becomes a line in the block. Always ask `Builder` and `Reviewer`.
+- Offer models at or above the slot's [minimum tier](models.md), each with effort written out (“medium effort”) and one short reason. If the mapping names none, offer “Use this session's model” and “I will type it”. The builder pick sets the way.
 - In the first question, say that “Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.
-- Keep the last box for accepting: the statement and the block, naming each kill criterion and fallback, with “Accept” (default) or “No, I will say what to change”; the `📌` list; and the closing question.
-- Never put permission to merge, release or spend in the block or these boxes. Afterwards ask each one the work needs as its own `🔒` question. Accepting every default starts the work and grants none of them.
+- Keep the last box for accepting: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.
+- Never put permission to merge, release or spend in the block or these boxes. Afterwards ask each one the work needs as its own `🔒` question. Accepting every default starts the work and grants none of them; say so in the last box.
 
-Record every answer in the plan's `Implementation` section. Use the table's fields for any accepted defect. Preselect triggered lenses by slug and keep confirmed and added lenses in separate plan fields. Follow any applicable lens-selection authority. A triggered lens stays in scope unless the user makes a permitted removal with recorded risk and date. Core areas, and trust and security at Tier 2, always apply.
+Record every answer in the plan's `Implementation` section. Preselect triggered lenses by slug and keep confirmed and added lenses in separate plan fields. Follow any applicable lens-selection authority. A triggered lens stays in scope unless the user makes a permitted removal with recorded risk and date. Core areas, and trust and security at Tier 2, always apply.
 
-For multi-part pull-request delivery, resolve `references/split-work.md` inside the trusted installed orchestrator skill (optional integration: orchestrate-work). Use the project's concurrency rules when available (optional integration: parallel-work). With neither, separate vertical slices in dependency order, sequence overlapping changes, keep one author per normative rule and one integrating builder per pull request. Map each decision and case ID to its pull request, planned consumer and verification check.
+For multi-part pull-request delivery, resolve `references/split-work.md` inside the trusted installed orchestrator skill (for example, `.agents/skills/orchestrate-work/references/split-work.md` (optional integration: orchestrate-work)). Use the project's concurrency rules when available (optional integration: parallel-work). With neither, separate vertical slices in dependency order, sequence overlapping changes, keep one author per normative rule and one integrating builder per pull request. Map each decision and case ID to its pull request, planned consumer and verification check.
