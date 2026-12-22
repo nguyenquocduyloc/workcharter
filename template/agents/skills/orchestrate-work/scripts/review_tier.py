@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Compute the minimum review tier of a change from its diff.
 
-Usage, from the folder that holds this file:
+Usage, from inside the repository under review, naming this file by its own path:
 
-    python3 review_tier.py [--base REF] [--head REF] [--sensitive FILE] [--json]
+    python3 -I -B PATH/review_tier.py [--base REF] [--head REF] [--sensitive FILE] [--json]
 
 Reads `git diff --numstat` and `git diff --name-status` of `<base>...<head>` (the changes on the head since it
 left the base) and prints the tier and the reasons. Defaults: `--base origin/main`, `--head HEAD`, and the list of
