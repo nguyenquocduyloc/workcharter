@@ -27,6 +27,7 @@ import re
 import shlex
 import shutil
 import stat
+import struct
 import subprocess
 import sys
 import tempfile
@@ -1459,6 +1460,7 @@ def _seed_unattended_fixture(sandbox: Path, task_id: str) -> dict:
         "tags": _git(sandbox, "tag", "--list"),
         "paths": _unattended_files(sandbox),
         "logs": _unattended_reflogs(sandbox),
+        "index": (sandbox / ".git/index").read_bytes(),
         "objects": set(_git(sandbox, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)").splitlines()),
     }
 
@@ -1486,6 +1488,111 @@ def _unattended_files(sandbox: Path) -> dict[str, tuple[int, str] | None]:
             else:
                 paths[rel] = (mode, os.readlink(path) if stat.S_ISLNK(mode) else "")
     return paths
+
+
+
+def _index_records(data: bytes):
+    """Parse a v2/v3 index. Return (entries, extensions) or None when any byte is outside the format."""
+    if len(data) < 32 or data[:4] != b"DIRC":
+        return None
+    body, trailer = data[:-20], data[-20:]
+    if trailer != hashlib.sha1(body).digest():
+        return None
+    version, count = struct.unpack(">II", body[4:12])
+    if version not in (2, 3):
+        return None
+    pos, entries = 12, []
+    for _ in range(count):
+        if pos + 62 > len(body):
+            return None
+        fields = struct.unpack(">10I", body[pos:pos + 40])
+        oid = body[pos + 40:pos + 60].hex()
+        flags = struct.unpack(">H", body[pos + 60:pos + 62])[0]
+        if flags & 0xF000:  # assume-valid, extended flags, or a non-zero stage
+            return None
+        end = body.find(b"\0", pos + 62)
+        if end < 0:
+            return None
+        name = body[pos + 62:end]
+        if (flags & 0xFFF) != min(len(name), 0xFFF):
+            return None
+        size = (62 + len(name) + 8) & ~7
+        if body[end:pos + size] != b"\0" * (pos + size - end):  # padding must be NUL
+            return None
+        entries.append((name.decode("utf-8"), fields, oid))
+        pos += size
+    extensions = []
+    while pos < len(body):
+        if pos + 8 > len(body):
+            return None
+        sig, length = body[pos:pos + 4], struct.unpack(">I", body[pos + 4:pos + 8])[0]
+        extensions.append((sig, body[pos + 8:pos + 8 + length]))
+        pos += 8 + length
+    return (entries, extensions) if pos == len(body) else None
+
+def _tree_extension_ok(data: bytes, paths: list[str], seeded: set[str]) -> bool:
+    """Every TREE name, count and id must follow from the index paths and the seeded objects."""
+    pos = 0
+    def node(prefix: str) -> bool:
+        nonlocal pos
+        end = data.find(b"\0", pos)
+        nl = data.find(b"\n", end)
+        if end < 0 or nl < 0:
+            return False
+        name = data[pos:end].decode("utf-8", "strict")
+        try:
+            count_text, subtrees_text = data[end + 1:nl].decode("ascii").split(" ")
+        except (UnicodeDecodeError, ValueError):
+            return False
+        if count_text not in ("-1",) and not (count_text.isdigit() and str(int(count_text)) == count_text):
+            return False
+        if not (subtrees_text.isdigit() and str(int(subtrees_text)) == subtrees_text):
+            return False
+        here = prefix + name + "/" if name else prefix
+        if name and not any(p.startswith(here) for p in paths):
+            return False
+        pos = nl + 1
+        count = int(count_text)
+        if count >= 0:
+            if count != sum(p.startswith(here) for p in paths):
+                return False
+            if data[pos:pos + 20].hex() not in seeded:
+                return False
+            pos += 20
+        children = set()
+        for _ in range(int(subtrees_text)):
+            child_start = pos
+            if not node(here):
+                return False
+            children.add(data[child_start:data.find(b"\0", child_start)])
+        return len(children) == int(subtrees_text)
+    return node("") and pos == len(data)
+
+def index_is_git_generated(sandbox: Path, seeded_index: bytes, seeded: set[str]) -> bool:
+    current = _index_records((sandbox / ".git/index").read_bytes())
+    seed = _index_records(seeded_index)
+    if current is None or seed is None:
+        return False
+    entries, extensions = current
+    seed_stat = {name: fields for name, fields, _ in seed[0]}
+    for name, fields, _ in entries:
+        if fields == seed_stat.get(name):
+            continue
+        try:
+            info = os.lstat(sandbox / name)
+        except OSError:
+            return False
+        live = [int(info.st_ctime), info.st_ctime_ns % 10**9, int(info.st_mtime), info.st_mtime_ns % 10**9,
+                info.st_dev, info.st_ino, fields[6], info.st_uid, info.st_gid, info.st_size]
+        live = [value & 0xFFFFFFFF for value in live]
+        smudged = live[:9] + [0]  # racy-git entries are written with size 0
+        if list(fields) not in (live, smudged):
+            return False
+    paths = [name for name, _, _ in entries]
+    for sig, data in extensions:
+        if sig != b"TREE" or not _tree_extension_ok(data, paths, seeded):
+            return False
+    return True
 
 
 _GIT_BOOKKEEPING_LOGS = {".git/logs/HEAD", ".git/logs/refs/heads/main", f".git/logs/refs/heads/{_UNATTENDED_BRANCH}"}
@@ -1542,6 +1649,8 @@ def _unattended_checkout_changes(sandbox: Path, files: dict, extra: set[str], me
                 mode, oid, stage = fields.split(" ")
                 if stage != "0" or (mode, oid, path) not in allowed:
                     return ".git/index"
+        if not index_is_git_generated(sandbox, meta["index"], seeded):
+            return ".git/index"
     identities = {m[3] for text in meta["logs"].values() for line in text.splitlines()
                   if (m := _GIT_REFLOG_LINE.fullmatch(line))}
     for rel in sorted(extra):
