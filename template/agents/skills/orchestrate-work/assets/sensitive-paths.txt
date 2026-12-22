@@ -48,3 +48,26 @@
     evals/graders/
     evals/evaluators/
     src/security/
+    .gitlab-ci.yml
+    .circleci/
+    azure-pipelines.yml
+    Jenkinsfile
+    **/Jenkinsfile
+    Gemfile
+    **/Gemfile
+    Gemfile.lock
+    **/Gemfile.lock
+    pom.xml
+    **/pom.xml
+    composer.json
+    **/composer.json
+    composer.lock
+    **/composer.lock
+    setup.py
+    **/setup.py
+    setup.cfg
+    **/setup.cfg
+    GEMINI.md
+    **/GEMINI.md
+    CODEOWNERS
+    **/CODEOWNERS

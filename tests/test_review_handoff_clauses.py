@@ -47,9 +47,14 @@ def test_review_handoff_clause_survives_neither_deletion_nor_negation(path, clau
      "## Reviewer strength", "## Land the record, then post the status", ""),
 ], ids=["adr", "runbook", "merge-work", "review-tiers"])
 def test_confirmation_is_required_in_the_merge_checks(path, start, end, prefix):
+    # The installable skill folder also names the actor for a project that is not a workcharter project.
+    confirmation = (
+        "the confirmation of the user (in a workcharter project, the owner)"
+        if path.startswith("template/agents/skills/orchestrate-work/") else "the owner's confirmation"
+    )
     clause = (
         "Before merging changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance, "
-        "obtain the owner's confirmation for the exact reviewed head."
+        f"obtain {confirmation} for the exact reviewed head."
     )
 
     def has_confirmation(text):

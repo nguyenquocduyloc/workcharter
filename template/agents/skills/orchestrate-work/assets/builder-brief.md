@@ -22,7 +22,7 @@ When the confirmed plan or parent brief carries these settings, copy them here b
 - Quality level: <confirmed level or solid by default>
 - Review-round backstop: <from the quality-level decision table>
 - Fallback: <confirmed item fallback or none>
-- Verdict and evidence: use the [quality-level decision table](../references/components/quality-levels.md).
+- Verdict and evidence: use the quality-level decision table, `<orchestrate-work>/references/components/quality-levels.md`.
 - Parallelism: <confirmed concurrency ceiling and whether per-lens review runs in parallel>
 
 ## Scope
@@ -36,6 +36,7 @@ When the confirmed plan or parent brief carries these settings, copy them here b
 ## Constraints
 - <a rule it must follow, for example no new dependency>
 - Work in small batches and small commits.
+- Push your branch, never with a force-push, and open its pull request if it has none. In its description, write a `Docs to update:` line naming the updated docs and any needed changelog line, or `none, behavior unchanged.` (a light item: its `## Docs to update` section).
 
 ## Work item (delete this block if the project tracks no work items)
 Item <id> (<full or light>). Work it as your charter says. Before requesting review, write the item-specific docs your change needs under `docs/` (optional integration: project-docs) on this branch where `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) allows (`docs/decisions/` (optional integration: decision-records), `docs/security/` (optional integration: security-docs), and other separately held paths stay with their assigned role), write the `Docs to update:` line (naming the updated docs and any needed `CHANGELOG.md` (optional integration: changelog) line, or `none, behavior unchanged.`) in the pull request description (or `## Docs to update` for a light item), move directly to `review` (`python3 tools/transition.py <id> review --by builder ...`), commit and push the record, and finish below. If you carry multiple related pull requests, keep each one topic from `main` (wait on dependencies; no stacking).

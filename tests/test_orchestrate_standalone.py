@@ -26,6 +26,7 @@ BYTECODE, sys.dont_write_bytecode = sys.dont_write_bytecode, True
 import _lib  # noqa: E402
 import check  # noqa: E402
 import review_tier  # noqa: E402
+import sync_components  # noqa: E402
 sys.dont_write_bytecode = BYTECODE
 
 
@@ -145,6 +146,41 @@ def test_default_sensitive_list_covers_every_shipped_pattern():
     shipped = patterns(TEMPLATE / "agents/sensitive-paths.txt")
     assert shipped and not shipped - own, shipped - own
     assert {".agents/", ".codex/", ".opencode/"} <= own
+    # Kinds that other forges, package managers and agents use.
+    assert {".gitlab-ci.yml", ".circleci/", "Jenkinsfile", "azure-pipelines.yml", "Gemfile", "pom.xml",
+            "composer.json", "setup.py", "GEMINI.md", "CODEOWNERS"} <= own
+
+
+def test_the_synced_tools_are_exactly_these_two():
+    assert sync_components.TOOL_SKILL == "orchestrate-work"
+    assert sync_components.TOOL_COPIES == {f"tools/{name}": f"scripts/{name}" for name in COPIES}
+
+
+def sync_root(root, manifest="{}", skill=True):
+    (root / "agents/components").mkdir(parents=True)
+    (root / "agents/components/manifest.json").write_text(manifest, encoding="utf-8")
+    if skill:
+        folder = root / "agents/skills/orchestrate-work"
+        folder.mkdir(parents=True)
+        (folder / "SKILL.md").write_text("x\n", encoding="utf-8")
+    return root
+
+
+def test_a_missing_tool_source_is_an_error(tmp_path):
+    with pytest.raises(ValueError, match="expected a regular tool file"):
+        sync_components.pending_copies(sync_root(tmp_path))
+
+
+def test_a_project_without_the_skill_needs_no_tool_copies(tmp_path):
+    assert sync_components.pending_copies(sync_root(tmp_path, skill=False)) == []
+
+
+@pytest.mark.parametrize("name", (
+    "tools/x.py", "scripts/x.sh", "scripts/X.py", "assets/x.py", "x.py", "../x.md", "scripts/../x.py",
+    "references/x.md", "scripts/a/x.py"))
+def test_the_manifest_accepts_no_other_names(tmp_path, name):
+    with pytest.raises(ValueError, match="invalid component filename"):
+        sync_components.pending_copies(sync_root(tmp_path, json.dumps({name: ["orchestrate-work"]})))
 
 
 @pytest.mark.parametrize("name", COPIES)
@@ -168,6 +204,10 @@ def test_brief_templates_name_the_skill_files_by_placeholder():
     named = [name for path in (SKILL / "assets").glob("*.md")
              for name in re.findall(r"<orchestrate-work>/([\w./-]+\.\w+)", path.read_text(encoding="utf-8"))]
     assert named and not [name for name in named if not (SKILL / name).is_file()]
+    # A filled brief leaves this folder, so a relative link in a template would break.
+    relative = [(path.name, link) for path in (SKILL / "assets").glob("*.md")
+                for link in re.findall(r"\]\((?!https?://|#)([^)]*)\)", path.read_text(encoding="utf-8"))]
+    assert not relative, relative
 
 
 def pinned_blocks():
