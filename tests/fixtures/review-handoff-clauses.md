@@ -211,6 +211,10 @@ Apply the reviewer-strength rules in `<orchestrate-work>/references/review-tiers
 Apply the content-risk raise in root rule 4.
 The local tier tool treats any binary file as Tier 2. The merge guards use GitHub's file records, which supply no binary line count, so their computed floor can be lower. Apply the local Tier 2 floor even when a guard computes Tier 0 or Tier 1.
 needs an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's and at least at the `medium` floor by default.
+When a Tier 2 pull request is reviewed outside this class under ADR 0054's recorded user-choice rule, whoever merges it opens one issue for it before the merge and links it in the description.
+The issue names the pull request, the reviewer model, the changed files to review first and what to look at ([example](https://github.com/nguyenquocduyloc/workcharter/issues/174)).
+Once a strict-class model is available, it reviews the merged change. Fix blocking findings in a new pull request, then close the issue with the result.
+The issue is a reminder, not a review: it replaces no gate and never makes a weaker reviewer acceptable. Without the user's recorded acceptance, stop and ask as ADR 0054 says.
 
 ## docs/maintainers/runbook.md
 
@@ -225,6 +229,7 @@ The local tier tool treats any binary file as Tier 2. The merge guards use GitHu
 Every rename is Tier 2 because it counts as a deletion plus an addition, with or without edits.
 Before merging changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance, obtain the owner's confirmation for the exact reviewed head.
 Read the owner's confirmation in your own session or in a record the owner wrote. Record a one-line dated English paraphrase in the pull request text naming the reviewed head. Keep the verbatim words private.
+Before merging a Tier 2 pull request reviewed outside the strict-reviewer class by the user's recorded choice, open the [strict re-review issue](decisions.md#strict-reviewer-class).
 
 ## .github/pull_request_template.md
 

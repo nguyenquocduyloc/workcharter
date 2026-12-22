@@ -66,6 +66,8 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
 
 This repository's strict-reviewer class is `openai/gpt-6.3-astra`. The owner declared it on 2026-12-20 under [ADR 0054](../decisions/0054-merge-gate-and-governance.md).
 
+When a Tier 2 pull request is reviewed outside this class under ADR 0054's recorded user-choice rule, whoever merges it opens one issue for it before the merge and links it in the description. The issue names the pull request, the reviewer model, the changed files to review first and what to look at ([example](https://github.com/nguyenquocduyloc/workcharter/issues/174)). Once a strict-class model is available, it reviews the merged change. Fix blocking findings in a new pull request, then close the issue with the result. The issue is a reminder, not a review: it replaces no gate and never makes a weaker reviewer acceptable. Without the user's recorded acceptance, stop and ask as ADR 0054 says.
+
 ## Harness
 
 [ADR 0060](../decisions/0060-roles.md) governs the four-role roster
@@ -88,7 +90,7 @@ the advisor's rule of [ADR 0018](../decisions/superseded/0018-fold-the-harness-i
 it builds nothing and merges nothing. The review tiers, the guard and the permissions do not change:
 whoever builds never reviews their own work above Tier 0, the advisor included.
 
-[ADR 0067](../decisions/0067-advisor-method.md) applies those routes to `advisor-partner`.
+[ADR 0069](../decisions/0069-advisor-method.md) applies those routes to `advisor-partner`.
 The standalone `advisor-associate` takes everyday work directly. Partner hardcore and extreme
 compare a build proposal with the current way before Confirm and wait for the user's
 explicit method choice before delivery.

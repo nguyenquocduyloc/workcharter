@@ -61,7 +61,7 @@ def test_the_advisor_defines_the_closed_marker_list():
         assert f"| `{marker}` | {use}" in question_markers
     has(question_markers, r"Start each question with its marker, its id and a plain type label in the user's language, in a box or in chat")
     has(question_markers, r"A decision question has no marker.*Topic headings have no icons")
-    has(question_markers, r"Localize every label.*pick-any cue.*Purpose and Picture.*advisor-decided question")
+    has(question_markers, r"Localize every label, including “Recommended”, “pick any”, Purpose and Picture")
     has(question_markers, r"advisor-decided list holds reversible details only, never a permission, and at `hardcore` or `extreme` never a method choice")
     adr = " ".join(Path(ROOT / "docs/decisions/0066-asking-and-authority.md").read_text(encoding="utf-8").split())
     has(adr, r"reversible details only and never a permission, and at `hardcore` or `extreme` never a method choice\.")
@@ -81,16 +81,16 @@ def test_the_retired_choice_icons_are_gone_from_every_live_template_file():
 def test_the_box_comes_first_and_ends_with_an_open_question():
     box = section(read(QUESTIONS), "Question box")
     assert_section(read(QUESTIONS), QUESTIONS, "Question box")
-    has(box, r"Ask in the harness's native question box whenever it has one")
+    has(box, r"Ask every question in the harness's native question box whenever it has one")
     has(box, r"\[questions in chat\]\(advisor-chat-questions\.md\) only when there is no box or the box fails")
-    has(box, r"A box fails when its call returns an error or no answer\. Keep the answers you have, ask the open ids in chat")
+    has(box, r"only when there is no box or the box fails: its call returns an error or no answer\. .*Keep the answers you have, ask the open ids in chat")
     has(box, r"Ask a postponed one again before Confirm")
-    has(box, r"advisor-decided question the options “Yes” \(default\) and “No, I will say what to change”")
-    has(box, r"ask the rest in the next box\. Never drop a question to fit")
+    has(box, r"advisor-decided question the options “Yes \(default\)” and “No, I will say what to change”")
+    has(box, r"Fill the box by importance up to its limits and ask the rest in the next box\.")
     has(read("template/agents/components/advisor-rounds.md"), r"put \"\(Recommended, high\)\" .* on its label")
     has(box, r"List the deny option first in a permission question")
-    has(box, r"End every box with one open question inside that box")
-    has(box, r"Users add ideas inside any answer\. Record each one, then handle it or list it as open")
+    has(box, r"End every box with one open question in it")
+    has(box, r"Users add ideas inside any answer\. Record each, then handle it or list it open")
     has(box, r"Silence never grants a permission")
     for name in ("advisor-associate", "advisor-partner"):
         skill = read(f"template/agents/skills/{name}/SKILL.md")
@@ -411,8 +411,8 @@ def test_step_6_keeps_the_harm_examples():
 def test_confirm_names_the_brief_recipient_and_limits_the_timing():
     delivery = flat(SKILL + "references/delivery.md")
     has(delivery, r"Only Brief and Implement prepare execution")
-    has(delivery, r"In Brief, identify the agent who will build or coordinate the proposed work")
-    has(flat(MODES), r"For Brief and Implement, prepare execution only here")
+    has(delivery, r"in Brief, who will build or coordinate")
+    has(flat(MODES), r"Brief and Implement add the Implementation block and the choices from \[delivery\]")
 
 
 def test_the_plan_keeps_the_terms_paragraph_from_the_original_template():

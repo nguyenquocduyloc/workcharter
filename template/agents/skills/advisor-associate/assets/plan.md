@@ -47,8 +47,12 @@ Material cases or declined offer, sources with dates and versions, accepted risk
 
 ## Implementation
 Brief or Implement only.
+- Workflow: <W1 Review loop, or none>
 - Deliverable and checks: <scope and review>
-- Agent or model per role: <slot and confirmed assignment>
+- Delivery way: <way, reason, any orchestrator>
+- Builder: <model and effort, or "this session">
+- Reviewer: <model and effort, or none>
+- Independent reviews: <number per item>
 - Review-round backstop: <from the quality-level decision table>
 - By delivery item: <kill criterion, fallback and evidence that triggers it>
 - Quality: <prototype, usable, solid (or "default, not chosen"), polished>; deadline: <YYYY-MM-DD or "no deadline">
@@ -57,7 +61,7 @@ Brief or Implement only.
 - Added lenses: <lens slugs explicitly added at Confirm, or none>
 
 ## Accepted defects
-Use the quality-level decision table linked from delivery guidance.
+Use the quality-level decision table.
 
 | What | Severity | Why accepted | Workaround | Paydown |
 |---|---|---|---|---|

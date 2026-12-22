@@ -39,3 +39,5 @@
 
 - The escalation protocol focuses on routing, stops, the queue, recording answers, and pushback. The advisor skill carries the questioning method.
 - Both advisors ask in the tool's native question box. Without a box, or when it fails, they ask in plain Markdown, never in a code block. The markers for single-choice and multi-select questions are gone, and every box or chat round ends with an open question. A bold notice says that AI leans toward safe, common answers.
+- At Confirm in Brief and Implement, `advisor-partner` asks one question per choice: quality, builder, reviewer, number of reviews, how much runs at once, lenses and deadline. Each question names its default. Permission to merge, release or spend is never one of them and is asked afterwards. The plan template has separate `Workflow`, `Delivery way`, `Builder`, `Reviewer` and `Independent reviews` fields.
+- With a question box, the advisors put every question in it, split a question with too many options, and show the notice only there.

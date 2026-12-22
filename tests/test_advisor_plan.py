@@ -198,7 +198,7 @@ def test_confirm_restates_both_outcome_answers():
 
 def test_the_spawning_reference_moves_the_way_to_the_confirm_statement_and_cuts_briefs_from_the_plan():
     spawning = flat(SKILL + "references/spawning.md")
-    has(spawning, r"Name the way and reason in Confirm's Implementation block")
+    has(spawning, r"unless the user picks one at Confirm")
     has(spawning, r"Cut each role's brief from the confirmed plan")
     assert "Never brief from a draft." in spawning
 
@@ -509,4 +509,4 @@ def test_adr_0029_records_the_whole_batch():
         title = re.search(r"^title: (.*)$", record.read_text(encoding="utf-8").split("---", 2)[1], re.M).group(1)
         row = next(line for line in index.splitlines() if line.startswith(f"| [{number}]"))
         assert row.startswith(f"| [{number}](superseded/{record.name}) | {title} |"), row
-        assert "[0066](0066-asking-and-authority.md)" in row and "[0067](0067-advisor-method.md)" in row, row
+        assert "[0066](0066-asking-and-authority.md)" in row and "[0069](0069-advisor-method.md)" in row, row
