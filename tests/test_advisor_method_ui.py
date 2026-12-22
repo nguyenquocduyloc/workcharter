@@ -104,10 +104,11 @@ def test_the_banner_and_check_fit_the_token_budget():
 def test_the_bold_notice_stands_by_the_banner_and_every_recommendation():
     has(SKILL, r"Show the notice in \[recommendation evidence\]\(references/grounding\.md\) with every recommendation\.")
     has(RECOMMENDATIONS, r"Show this notice as one bold line, translated into the user's language: \"AI leans toward safe, common answers\. "
-        r"Say your own ideas, and check a recommendation before you accept it\.\" In your first message, put it beside the model banner\. "
-        r"In each later message that carries a recommendation \(a decision question, the Advise conclusion, Confirm or a "
-        r"Critique recommendation\), put it just before a question box or as the last line in chat\. Show it once per message\. "
-        r"A progress-only message carries none\.")
+        r"Say your own ideas, and check a recommendation before you accept it\.\" In chat, put it beside the model banner in your first message, "
+        r"and as the last line of each later message that carries a recommendation \(a decision question, the Advise conclusion, "
+        r"Confirm or a Critique recommendation\)\. With a question box, put it inside the box, as the last line of the first "
+        r"question, because the text before a box can be shortened or hidden\. In the first box, put the model banner there "
+        r"too\. Show it once per message or box\. A progress-only message carries none\.")
     assert not EMOJI.search(quoted(RECOMMENDATIONS, REMINDER_START))
 
 
@@ -116,10 +117,10 @@ def test_open_outcome_questions_use_the_star_form_without_a_topic_letter():
     has(rounds, r"Use the \[asking rules, markers and question box\]\(advisor-asking\.md\) in each round")
     has(rounds, r"\*\*Open\*\* \(advisor only\).*"
                 r"two fixed questions about the outcome.*no readings and no recommendation, using the \[`⭐` marker\]\(advisor-asking\.md#question-markers\):.*"
-                r"reserved ids `O1` \(purpose\) and `O2` \(picture\), with a short label in the user's language after the id; "
+                r"reserved ids `O1` \(purpose\) and `O2` \(picture\); "
                 r"record the user's answers verbatim")
     has(rounds, r"in Explain, `O1` then `O2`, before the Explain phase")
-    has(rounds, r"Every mode asks both, Explain included\. Topic letters never use `O`\.")
+    has(rounds, r"Every mode asks both\. Topic letters never use `O`\.")
 
 
 def test_research_is_delegated_only_when_broad_and_returns_evidence_rows():

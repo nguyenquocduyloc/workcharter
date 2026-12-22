@@ -62,7 +62,11 @@ def test_the_advisor_defines_the_closed_marker_list():
     has(question_markers, r"Start each question with its marker, its id and a plain type label in the user's language, in a box or in chat")
     has(question_markers, r"A decision question has no marker.*Topic headings have no icons")
     has(question_markers, r"Localize every label.*pick-any cue.*Purpose and Picture.*advisor-decided question")
-    has(question_markers, r"advisor-decided list holds reversible details only, never a permission or a method choice")
+    has(question_markers, r"advisor-decided list holds reversible details only, never a permission, and at `hardcore` or `extreme` never a method choice")
+    adr = " ".join(Path(ROOT / "docs/decisions/0066-asking-and-authority.md").read_text(encoding="utf-8").split())
+    has(adr, r"reversible details only and never a permission, and at `hardcore` or `extreme` never a method choice\.")
+    has(adr, r"ask in ordinary Markdown and never in a code block, table or quote\.")
+    has(adr, r"Permission questions stay apart from any other acceptance, list the deny option first in a box and carry no recommendation\.")
     has(question_markers, r"give it its own question, apart from any other acceptance")
     has(question_markers, r"Use `🔒` whenever asking permission to act, even if the reply is a single choice")
     has(question_markers, r"defaults to deny and carries no recommendation, confidence or reasons for an option")
@@ -83,7 +87,7 @@ def test_the_box_comes_first_and_ends_with_an_open_question():
     has(box, r"Ask a postponed one again before Confirm")
     has(box, r"advisor-decided question the options “Yes” \(default\) and “No, I will say what to change”")
     has(box, r"ask the rest in the next box\. Never drop a question to fit")
-    has(box, r"confidence on the recommended option's label")
+    has(read("template/agents/components/advisor-rounds.md"), r"put \"\(Recommended, high\)\" .* on its label")
     has(box, r"List the deny option first in a permission question")
     has(box, r"End every box with one open question inside that box")
     has(box, r"Users add ideas inside any answer\. Record each one, then handle it or list it as open")
@@ -147,10 +151,12 @@ def check_mixed_round(fixture):
     assert not re.search(r"^(?:>|\|)", fixture, re.M)
     assert not re.search("[🔘🔲]", fixture)
     body, decided = fixture.split("\n**📌 D1. Cố vấn đã quyết định:** ")
-    assert "\n\n" in decided, "missing the closing open question"
-    listed, closing = decided.rsplit("\n\n", 1)
+    parts = decided.split("\n\n")
+    assert len(parts) == 3, "missing the closing open question or notice"
+    listed, closing, notice = parts
     assert listed.splitlines()[1].startswith("- ") and not EMOJI.search(listed)
-    assert closing == "**Bạn còn muốn nói gì khác không?**\n"
+    assert closing == "**Bạn còn muốn nói gì khác không?**"
+    assert re.fullmatch(r"\*\*AI [^*\n]+\*\*\n", notice), "missing the closing notice"
     question = re.compile(r"\*\*(?:(❓|🔒) )?([ABC][1-6])\. ([^:]+):\*\* .+")
     checked, headings = [], []
     for block in body.strip().split("\n\n"):
@@ -224,7 +230,7 @@ def test_asking_contract_has_no_unapproved_clauses(path):
     (CHAT, "Never put a question in a code block", "Put a question in a code block"),
     (QUESTIONS, "only when there is no box or the box fails", "whenever you prefer it"),
     (QUESTIONS, "Silence never grants a permission.", "Silence grants a permission."),
-    (QUESTIONS, "never a permission or a method choice", "including a permission"),
+    (QUESTIONS, "never a permission, and at", "including a permission, and at"),
     (GROUNDING, "Ground every recommendation before you make it", "Ground some recommendations"),
     (GROUNDING, "when the work rests on outside facts", "at every intensity regardless of the facts"),
 ], ids=["spawned-queue", "code-block", "horizon", "options", "reading", "reason", "deny", "deny-exception",
@@ -246,8 +252,9 @@ def test_reviewer_rule_mutations_are_rejected(path, old, new):
     ("**A2. ", "**🔘 A2. "),
     ("### Độc giả", "```text\n### Độc giả"),
     ("\n**Bạn còn muốn nói gì khác không?**\n", ""),
+    ("\n\n**AI thường nghiêng về", "\n\nAI thường nghiêng về"),
 ], ids=["send-type", "publish-type", "recommendation-language", "default-language", "deny-first",
-        "retired-icon", "code-block", "open-question"])
+        "retired-icon", "code-block", "open-question", "bold-notice"])
 def test_mixed_round_reviewer_mutations_are_rejected(old, new):
     assert_section(read(QUESTIONS), QUESTIONS, "Question markers")
     fixture = read(MIXED_ROUND)

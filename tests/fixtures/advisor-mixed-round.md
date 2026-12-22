@@ -80,3 +80,5 @@
 - Dùng cùng một cách viết tên nhóm xuyên suốt tài liệu.
 
 **Bạn còn muốn nói gì khác không?**
+
+**AI thường nghiêng về câu trả lời an toàn, phổ biến. Hãy nói ý của bạn và tự kiểm tra khuyến nghị trước khi chấp nhận.**

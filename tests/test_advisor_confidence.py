@@ -36,10 +36,9 @@ def flat(text: str) -> str:
 def test_a1_01_confidence_scoped_to_recommended_decision_options_only():
     modes = read(MODES)
     decision_bullet = next(line for line in modes.splitlines() if line.startswith("- **Decision**"))
-    assert re.search(
-        r"State confidence only on recommended decision options.*never on clarifying readings or grant questions",
-        decision_bullet,
-    )
+    assert re.search(r"Judge each recommended option .* and put \"\(Recommended, high\)\" .* on its label", decision_bullet)
+    clarifying = next(line for line in modes.splitlines() if line.startswith("- **Clarifying**"))
+    assert "Give no recommendation." in clarifying
     clarify_block = read(CHAT).split("❓ A1. Clarify:** Which draft", 1)[1].split("**B1. Decide:** Where should", 1)[0]
     for forbidden in ("Recommended", "high", "medium", "low", "settles if", "✅"):
         assert forbidden not in clarify_block, (forbidden, clarify_block)
@@ -53,7 +52,7 @@ def test_a1_01_confidence_scoped_to_recommended_decision_options_only():
 
 def test_confidence_format_lives_with_the_advisor():
     modes = flat(read(MODES))
-    assert re.search(r"Judge each recommended option through the Evaluation Lens and its future impact, and mark it \"\(Recommended, high\)\"", modes)
+    assert re.search(r"Judge each recommended option through the Evaluation Lens and its future impact, and put \"\(Recommended, high\)\"", modes)
     for path in (ROOT_TEMPLATE, PROTOCOL):
         text = flat(read(path))
         assert "(Recommended, high)" not in text

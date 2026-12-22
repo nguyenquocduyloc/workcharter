@@ -156,7 +156,8 @@ def test_the_skill_states_the_rounds_the_two_kinds_and_the_plan():
     has(rounds, r"ids are unique across the session.*topic letter plus a number.*never reuse a letter")
     has(rounds, r"I read it as b.*without reasons.*Give no recommendation")
     has(rounds, r"at most 4 when single-choice.*at most 6.*takes letters.*recommended option.*Evaluation Lens.*future impact")
-    has(rounds, r"decision question waits only for the clarifying questions it depends on")
+    has(rounds, r"Split a question the box cannot hold, or whose multi-select it lacks\.")
+    has(rounds, r"have a model make small samples first\. Show them in the box preview or in chat, then ask\.")
     has(flat(SKILL + "references/modes.md"), r"b\. Questions with recommendations.*c\. Conclusion: your overall conclusion only")
 
 
@@ -167,7 +168,7 @@ def test_the_advisor_asks_the_two_open_outcome_questions_at_their_moments():
     has(rounds, r"reserved ids `O1` \(purpose\) and `O2` \(picture\).*record the user's answers verbatim")
     has(rounds, r"purpose question.*what will you use it for, and what tells you it succeeded\?.*first Clarify round")
     has(rounds, r"picture question.*what does the finished result look like to you\?.*once the understanding decisions are closed and before Confirm")
-    has(rounds, r"in Explain, `O1` then `O2`, before the Explain phase.*Every mode asks both, Explain included.*Topic letters never use `O`")
+    has(rounds, r"in Explain, `O1` then `O2`, before the Explain phase.*Every mode asks both\..*Topic letters never use `O`")
 
 
 def test_every_mode_keeps_a_plan_and_explain_has_its_own_two_moments():
