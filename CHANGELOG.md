@@ -37,4 +37,5 @@
 
 ### Changed
 
-- The escalation protocol focuses on routing, stops, the queue, recording answers, and pushback. The advisor skill carries the questioning method and marks single-choice, multi-select, permission, and advisor-decided entries in mixed rounds.
+- The escalation protocol focuses on routing, stops, the queue, recording answers, and pushback. The advisor skill carries the questioning method.
+- Both advisors ask in the tool's native question box. Without a box, or when it fails, they ask in plain Markdown, never in a code block. The markers for single-choice and multi-select questions are gone, and every box or chat round ends with an open question. A bold notice says that AI leans toward safe, common answers.

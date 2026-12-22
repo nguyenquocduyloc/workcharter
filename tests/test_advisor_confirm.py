@@ -8,10 +8,10 @@ from _text_oracles import assert_affirmative_clause
 from test_advisor_method import ADR_INDEX, MODES, PLAN, ROOT, confirm_section, read
 from tests._escalation_oracles import assert_document, assert_section
 
-ADR = ROOT / "docs/decisions/0064-advisor-method.md"
+ADR = ROOT / "docs/decisions/0067-advisor-method.md"
 DELIVERY = MODES.with_name("delivery.md")
 SPAWNING = MODES.with_name("spawning.md")
-SUPERSEDED = ROOT / "docs/decisions/superseded/0059-advisor-method.md"
+SUPERSEDED = ROOT / "docs/decisions/superseded/0064-advisor-method.md"
 
 
 @pytest.mark.parametrize(("path", "heading"), [
@@ -92,7 +92,7 @@ def test_review_method_keeps_the_original_0046_followup():
     ) in review_method.splitlines()
 
 def test_0059_keeps_its_answer_format_reference():
-    assert "Use the advisor's question formats and authority rules under [ADR 0063](0063-asking-and-authority.md)." in read(ADR)
+    assert "Use the advisor's question formats and authority rules under [ADR 0066](0066-asking-and-authority.md)." in read(ADR)
 
 
 def test_orchestrator_charter_defines_dispatch_mode():
@@ -104,24 +104,24 @@ def test_orchestrator_charter_defines_dispatch_mode():
     assert "dispatch from a confirmed plan, read results, and run the gates" in definition
 
 
-def test_0059_restates_and_indexes_0056():
+def test_0067_restates_and_indexes_0064():
     index = read(ADR_INDEX)
-    assert "| Working with the owner | [0064](0064-advisor-method.md) |" in index
-    assert "| [0059](superseded/0059-advisor-method.md) | Advisor method | [0064](0064-advisor-method.md) |" in index
-    assert not (ROOT / "docs/decisions/0059-advisor-method.md").exists()
+    assert "| Working with the owner | [0067](0067-advisor-method.md) |" in index
+    assert "| [0064](superseded/0064-advisor-method.md) | Advisor method | [0067](0067-advisor-method.md) |" in index
+    assert not (ROOT / "docs/decisions/0064-advisor-method.md").exists()
     _, old_metadata, old_body = read(SUPERSEDED).split("---\n", 2)
     _, metadata, body = read(ADR).split("---\n", 2)
-    assert 'status: superseded\nsuperseded_by: ["0064"]' in old_metadata
-    assert 'supersedes: ["0028", "0029", "0030", "0037", "0045", "0046", "0052", "0056", "0059"]' in metadata
+    assert 'status: superseded\nsuperseded_by: ["0067"]' in old_metadata
+    assert 'supersedes: ["0028", "0029", "0030", "0037", "0045", "0046", "0052", "0056", "0059", "0064"]' in metadata
     assert "status: accepted" in metadata.splitlines()
     assert "decision_makers: human" in metadata.splitlines()
     assert re.findall(r"^## (.*)$", body, re.M) == re.findall(r"^## (.*)$", old_body, re.M)
-    for unchanged in ("Version rule", "Evaluation Lens", "Vendor rule", "No delegated mode", "Recommendation reminder"):
+    for unchanged in ("Version rule", "Evaluation Lens", "Vendor rule", "No delegated mode", "Hardcore gates"):
         regex = rf"^- \*\*{unchanged}\.\*\* .*"
         assert re.search(regex, body, re.M).group(0) == re.search(regex, old_body, re.M).group(0)
     assert "- Capping lenses or skipping applicable lenses for budget: an unexamined applicable lens misses material cases that cause review rounds." in body
     assert "The reviewer first decides" in body or "the reviewer first decides" in body
-    assert "This record restates [ADR 0059]" in body
+    assert "This record restates [ADR 0064]" in body
 
 
 def test_confirm_derives_the_backstop_and_records_a_fallback():

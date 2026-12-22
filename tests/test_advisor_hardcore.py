@@ -176,7 +176,7 @@ def validate_design_replay(events):
 
 def test_uncertain_algorithm_choice_calls_for_a_prototype_in_policy_and_skill():
     sentence = "If algorithm selection stays uncertain after comparing the candidates, offer a small prototype before committing."
-    for path in (GRILL, ROOT / "docs/decisions/0064-advisor-method.md"):
+    for path in (GRILL, ROOT / "docs/decisions/0067-advisor-method.md"):
         text = read(path)
         assert sentence in text
         if path == GRILL:
@@ -264,10 +264,10 @@ def test_advisor_bundle_has_no_vendor_ids_or_personal_paths(name):
     reserved_outcome_phrases = {
         "advisor-rounds.md": (
             "reserved ids `O1` (purpose) and `O2` (picture)",
-            "the user answers `O1: <text>`",
             "in Explain, `O1` then `O2`, before the Explain phase",
         ),
-        "advisor-asking.md": ("reserved ids `O1` and `O2`", "`⭐ O1. Purpose:`"),
+        "advisor-asking.md": ("reserved ids `O1` and `O2`",),
+        "advisor-chat-questions.md": ("The user answers `O1: <text>`.",),
         "plan.md": ("Decision-bearing words including O1 and O2",),
     }
     for path in bundle.rglob("*.md"):

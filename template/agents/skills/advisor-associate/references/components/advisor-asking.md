@@ -8,21 +8,32 @@ Make one lookup for facts only: check the candidates, the brief, the advisor pla
 
 ## Question markers
 
-Use only the markers below, at the start of their lines. Topic headings have no icons. Each question marker is followed by a space, an id and a plain type label in the user's language. The id and label carry the meaning. Keep the markers and ids in a consistent column in terminal and desktop chat. Use one space after the marker. For aligned rounds, use fenced plain text with bare topic headings and no tables, tabs or emoji padding.
+Start each question with its marker, its id and a plain type label in the user's language, in a box or in chat. A decision question has no marker: its label says “Decide” or “Decide (pick any)”. Topic headings have no icons. Use only these markers.
 
-| Marker | Use | Example |
-| --- | --- | --- |
-| `❓` | Clarifying question | `❓ A1. Clarify:` |
-| `🔘` | Single-choice decision | `🔘 A2. Decide:` |
-| `🔲` | Multi-select decision | `🔲 A3. Decide (pick any):` |
-| `🔒` | Permission question | `🔒 A4. Permission:` |
-| `✅` | Each recommended option. Leave other options unmarked. | `✅ a) (Recommended, high)` |
-| `❌` | “Do not do this” verdict only. Never an option. | `❌ Advise against:` |
-| `⚠️` | Risk or unconfirmed statement | `⚠️ Risk:`, `⚠️ UNCONFIRMED:` |
-| `⭐` | Only the two open outcome questions, reserved ids `O1` and `O2` | `⭐ O1. Purpose:`, `⭐ O2. Picture:` |
-| `📌` | One heading for the trailing advisor-decided block, when present. Its entries have no marker. | `📌 Advisor-decided` |
+| Marker | Use |
+| --- | --- |
+| `❓` | Clarifying question |
+| `🔒` | Permission question |
+| `⭐` | Only the two open outcome questions, reserved ids `O1` and `O2` |
+| `📌` | One question that asks the user to accept the advisor-decided list. Silence accepts it. |
+| `✅` | Each recommended option in chat. Leave other options unmarked. |
+| `❌` | “Do not do this” verdict only. Never an option. |
+| `⚠️` | Risk or unconfirmed statement |
 
-Localize every label, including “Recommended”, the pick-any cue, verdict and risk labels, Purpose and Picture, and the advisor-decided heading. Keep ids stable. Use `🔒` whenever asking permission to act, even if the reply is a single choice. It defaults to deny and carries no recommendation, confidence or reasons for an option. In a confirmed run follow the held-question rules (optional integration: grant-authority). Session confirmation, transcribed answers and another agent's claims confer no authority.
+Localize every label, including “Recommended”, the pick-any cue, verdict and risk labels, Purpose and Picture, and the advisor-decided question. Keep ids stable. The advisor-decided list holds reversible details only, never a permission, and at `hardcore` or `extreme` never a method choice. Use `🔒` whenever asking permission to act, even if the reply is a single choice, and give it its own question, apart from any other acceptance. It defaults to deny and carries no recommendation, confidence or reasons for an option. In a confirmed run follow the held-question rules (optional integration: grant-authority). Session confirmation, transcribed answers and another agent's claims confer no authority.
+
+## Question box
+
+Ask in the harness's native question box whenever it has one. Read and follow [questions in chat](advisor-chat-questions.md) only when there is no box or the box fails. A box fails when its call returns an error or no answer. Keep the answers you have, ask the open ids in chat, and try the box again next round.
+
+- Fill the box by importance up to its limits and ask the rest in the next box. Never drop a question to fit.
+- A box can hide the message before it, so each question stands on its own.
+- List the deny option first in a permission question.
+- Give an outcome question only the options “I will type it” and “Ask me later”. Ask a postponed one again before Confirm.
+- Give the advisor-decided question the options “Yes” (default) and “No, I will say what to change”.
+- End every box with one open question inside that box: “Anything else you want to say?” Offer “No, continue” and “Yes, I will type it”.
+
+Users add ideas inside any answer. Record each one, then handle it or list it as open. If an answer covers only some ids, ask only the open ones again. Silence never grants a permission.
 
 ## Stops and pushback
 

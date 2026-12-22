@@ -26,7 +26,7 @@ def test_modes_defines_the_two_fixed_open_outcome_questions():
     has(modes, r"record the user's answers verbatim")
     has(modes, r"purpose question.*what will you use it for, and what tells you it succeeded\?")
     has(modes, r"picture question.*what does the finished result look like to you\?")
-    has(modes, r"Every mode asks both, Explain included")
+    has(modes, r"Every mode asks both\.")
 
 
 def test_the_advisor_charter_names_the_same_two_questions_and_points_to_modes():

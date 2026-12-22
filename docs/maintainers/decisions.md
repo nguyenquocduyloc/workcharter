@@ -33,7 +33,7 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   in the reviewer role with the security lens and mechanical evidence. Apply the reviewer-strength rules in ADR 0054. `template/tools/review_tier.py`
   computes the tier from the diff and the [sensitive-path list](../../.github/sensitive-paths.txt). The local tier tool treats any binary file as Tier 2. The merge guards use GitHub's file records, which supply no binary line count, so their computed floor can be lower. Apply the local Tier 2 floor even when a guard computes Tier 0 or Tier 1. Apply the content-risk raise in root rule 4. The reviewer posts
   `agent-review` on the exact head with the tier and reviewer named. A push makes that status stale.
-- **Time-bound authority.** [ADR 0063](../decisions/0063-asking-and-authority.md) governs generated projects. The invoking session runs the confirmed plan within its authority, applies the pre-set fallback and keeps independent work moving. The hard rules and merge gate still apply.
+- **Time-bound authority.** [ADR 0066](../decisions/0066-asking-and-authority.md) governs generated projects. The invoking session runs the confirmed plan within its authority, applies the pre-set fallback and keeps independent work moving. The hard rules and merge gate still apply.
 - **Findings and fix loops.** Use [ADR 0058](../decisions/0058-quality-levels-and-fix-loops.md) and its shared decision table for the verdict, red lines and fallback. Red CI always blocks. The gate and tiers in ADR 0054 still apply.
 - **Golden graders.** A golden-task grader must pass a run that kept the rule and fail a run that
   broke it in an ordinary way: a wrong reason, a missing step, a self-review, a wrong file. It does not
@@ -88,7 +88,7 @@ the advisor's rule of [ADR 0018](../decisions/superseded/0018-fold-the-harness-i
 it builds nothing and merges nothing. The review tiers, the guard and the permissions do not change:
 whoever builds never reviews their own work above Tier 0, the advisor included.
 
-[ADR 0064](../decisions/0064-advisor-method.md) applies those routes to `advisor-partner`.
+[ADR 0067](../decisions/0067-advisor-method.md) applies those routes to `advisor-partner`.
 The standalone `advisor-associate` takes everyday work directly. Partner hardcore and extreme
 compare a build proposal with the current way before Confirm and wait for the user's
 explicit method choice before delivery.
