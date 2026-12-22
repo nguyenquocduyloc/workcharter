@@ -140,7 +140,7 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
     (
         "fixed-fix-loop-limits",
         re.compile(
-            r"\bper[- ]thread (?:cap|limit)\b|\bcap each single finding thread\b"
+            r"\b(?:per[- ])?thread[- ](?:cap|limit)\b|\bcap each single finding thread\b"
             r"|\b(?:pull.request|PR) (?:round )?budget\b.{0,55}\bdefault(?:s to)?\s+`?4\b"
             r"|\bdefault\s+(?:pull[- ]request|PR)\s+(?:round\s+)?budget\s+(?:is|of|=)\s+`?4\b"
             r"|\bcap the rounds spent on fixtures, graders and golden tasks\b"
@@ -403,6 +403,8 @@ def test_no_retired_terms_outside_allowlist():
 ])
 @pytest.mark.parametrize(("policy", "retired"), [
     ("fixed-fix-loop-limits", "Per-thread cap"),
+    ("fixed-fix-loop-limits", "Thread cap (3 rounds)"),
+    ("fixed-fix-loop-limits", "Thread-limit: three rounds"),
     ("fixed-fix-loop-limits", "Cap each single finding thread at 3"),
     ("fixed-fix-loop-limits", "default 4 rounds"),
     ("fixed-fix-loop-limits", "reserve of extra fix rounds"),

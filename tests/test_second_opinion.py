@@ -125,6 +125,9 @@ def test_second_opinion_pins_grounding_independence_and_return_rules():
         if title == "Phase 1: answer blind":
             clauses = (phase_one, *clauses)
         assert markdown_clauses(markdown_section(text, title)) == clauses, title
+    assert not re.search(r"verdict per option: `✅` recommended, `❌` advise against", flat(text)), (
+        "the old verdict wording conflicts with the closed marker list"
+    )
     has(read(ADVISOR + "references/spawning.md"),
         r"relevant excerpt of the advisor plan \(never a secret or private data\)")
 
