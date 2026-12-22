@@ -228,6 +228,7 @@ def test_custom_tracker_skill_migration_clears_path_warnings(project):
     entry.write_text(header + body)
     role = project / "agents/roles/builder/ROLE.md"
     role.write_text(role.read_text().replace("skills: []", "skills: [custom-tracker]"))
+    tool(project, "sync_indexes")
     tool(project, "sync_agents")
     output = tool(project, "check", "--strict", status=1).stdout
     assert "WARN   skill-outside-path" in output

@@ -619,10 +619,10 @@ def test_owner_lens_removal_rules_and_brief_wiring():
     ("claude", ".claude"),
     ("opencode", ".opencode"),
 ])
-def test_review_tier_sibling_links_work_in_a_standalone_install(tmp_path, target, folder):
+def test_review_tier_sibling_links_work_when_tracker_bound_skills_are_included(tmp_path, target, folder):
     subprocess.run(
         [sys.executable, "-B", str(ROOT / "template/tools/install_skills.py"), "--root", str(ROOT / "template"),
-         "--project", str(tmp_path), "--target", target, "--all"],
+         "--project", str(tmp_path), "--target", target, "--all", "--include-tracker-bound"],
         check=True, capture_output=True, text=True,
     )
     skills = tmp_path / folder / "skills"

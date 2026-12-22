@@ -129,7 +129,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
         "cb84add813940ba676692772a0d5ddeeeaf31b19119a4002573371a97a514c49",
     "template/agents/skills/review-security/SKILL.md":
-        "688a892c76a00d041d15ee7ed2848a72256e47254efc5802e813293201a7532e",
+        "4553dca929eebafbdbc496d9078ce6474fa44a8a0caa7826429bf0bb73386b25",
     "template/docs/dev/explanation/ownership-and-handoffs.md":
         "d491feba13edfc958c90fdebbe05e3e370dac62d94cd325cd68965599a4f5b89",
 }
