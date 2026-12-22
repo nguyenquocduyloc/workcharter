@@ -32,11 +32,11 @@ Ask one question per choice, in this order. Label it with the heading, say plain
 | `Deadline` | When it must be done | “No deadline” (default) or “I will type a date” |
 
 - First box: `Quality`, `Builder`, `Reviewer` and the closing question. The rest follow, each box with its closing question.
-- Ask every choice; one with a single possible option, such as `At once` for one item, becomes a line in the block. Always ask `Builder` and `Reviewer`.
-- Offer models at or above the slot's [minimum tier](models.md), each with effort written out (“medium effort”) and one short reason. If the mapping names none, offer “Use this session's model” and “I will type it”. The builder pick sets the way.
+- Ask every choice at every intensity, even after a general “use your recommendation”; never move one to the `📌` list. One with a single possible option, such as `At once` for one item, becomes a line in the block. Always ask `Builder` and `Reviewer`.
+- Offer models at or above the slot's [minimum tier](models.md), each with effort written out (“medium effort”) and one short reason. If the mapping names none, offer “Use this session's model” and “I will type it”. The builder pick sets the way. If it leaves the picked reviewer weaker than the review rules ask, say so and ask `Reviewer` again.
 - In the first question, say that “Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.
-- Keep the last box for accepting: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.
-- Never put permission to merge, release or spend in the block or these boxes. Afterwards ask each one the work needs as its own `🔒` question. Accepting every default starts the work and grants none of them; say so in the last box.
+- The last box holds only accepting, no choice from the table: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.
+- Never put permission to merge, release or spend in the block or these boxes. Afterwards ask each one the work needs as its own `🔒` question. Accepting every default grants none of them; say so in the last box, with what accepting starts: the brief in Brief, the work in Implement, and at `hardcore` and `extreme` only the step to Method Confirm.
 
 Record every answer in the plan's `Implementation` section. Preselect triggered lenses by slug and keep confirmed and added lenses in separate plan fields. Follow any applicable lens-selection authority. A triggered lens stays in scope unless the user makes a permitted removal with recorded risk and date. Core areas, and trust and security at Tier 2, always apply.
 

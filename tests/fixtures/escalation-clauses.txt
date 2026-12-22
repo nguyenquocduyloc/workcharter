@@ -632,7 +632,7 @@
 031 | **Write the brief (Brief).** Write the brief for the agreed agent from the confirmed plan, using [the brief contract](spawning.md#briefs); self-check it against the Definition of Done; list its risks.
 032 | Set the plan to `done`.
 033 | Spawn no builder: the user hands the brief on.
-034 | **Run (Implement).** After acceptance, run the work the plan's `Implementation` section names at once, without asking again.
+034 | **Run (Implement).** After acceptance, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission.
 035 | Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current.
 036 | **Verify and report (Implement).** Check the finished work yourself against the success criteria and the Definition of Done; do not rely on an agent's claim.
 037 | If it falls short, send it back with specific fixes (or fix it under way 1), or ask the user when the gap needs a decision.
@@ -855,25 +855,27 @@
 011 | | `Deadline` | When it must be done | “No deadline” (default) or “I will type a date” |
 012 | - First box: `Quality`, `Builder`, `Reviewer` and the closing question.
 013 | The rest follow, each box with its closing question.
-014 | - Ask every choice; one with a single possible option, such as `At once` for one item, becomes a line in the block.
-015 | Always ask `Builder` and `Reviewer`.
-016 | - Offer models at or above the slot's [minimum tier](models.md), each with effort written out (“medium effort”) and one short reason.
-017 | If the mapping names none, offer “Use this session's model” and “I will type it”.
-018 | The builder pick sets the way.
-019 | - In the first question, say that “Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.
-020 | - Keep the last box for accepting: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.
-021 | - Never put permission to merge, release or spend in the block or these boxes.
-022 | Afterwards ask each one the work needs as its own `🔒` question.
-023 | Accepting every default starts the work and grants none of them; say so in the last box.
-024 | Record every answer in the plan's `Implementation` section.
-025 | Preselect triggered lenses by slug and keep confirmed and added lenses in separate plan fields.
-026 | Follow any applicable lens-selection authority.
-027 | A triggered lens stays in scope unless the user makes a permitted removal with recorded risk and date.
-028 | Core areas, and trust and security at Tier 2, always apply.
-029 | For multi-part pull-request delivery, resolve `references/split-work.md` inside the trusted installed orchestrator skill (for example, `.agents/skills/orchestrate-work/references/split-work.md` (optional integration: orchestrate-work)).
-030 | Use the project's concurrency rules when available (optional integration: parallel-work).
-031 | With neither, separate vertical slices in dependency order, sequence overlapping changes, keep one author per normative rule and one integrating builder per pull request.
-032 | Map each decision and case ID to its pull request, planned consumer and verification check.
+014 | - Ask every choice at every intensity, even after a general “use your recommendation”; never move one to the `📌` list.
+015 | One with a single possible option, such as `At once` for one item, becomes a line in the block.
+016 | Always ask `Builder` and `Reviewer`.
+017 | - Offer models at or above the slot's [minimum tier](models.md), each with effort written out (“medium effort”) and one short reason.
+018 | If the mapping names none, offer “Use this session's model” and “I will type it”.
+019 | The builder pick sets the way.
+020 | If it leaves the picked reviewer weaker than the review rules ask, say so and ask `Reviewer` again.
+021 | - In the first question, say that “Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.
+022 | - The last box holds only accepting, no choice from the table: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.
+023 | - Never put permission to merge, release or spend in the block or these boxes.
+024 | Afterwards ask each one the work needs as its own `🔒` question.
+025 | Accepting every default grants none of them; say so in the last box, with what accepting starts: the brief in Brief, the work in Implement, and at `hardcore` and `extreme` only the step to Method Confirm.
+026 | Record every answer in the plan's `Implementation` section.
+027 | Preselect triggered lenses by slug and keep confirmed and added lenses in separate plan fields.
+028 | Follow any applicable lens-selection authority.
+029 | A triggered lens stays in scope unless the user makes a permitted removal with recorded risk and date.
+030 | Core areas, and trust and security at Tier 2, always apply.
+031 | For multi-part pull-request delivery, resolve `references/split-work.md` inside the trusted installed orchestrator skill (for example, `.agents/skills/orchestrate-work/references/split-work.md` (optional integration: orchestrate-work)).
+032 | Use the project's concurrency rules when available (optional integration: parallel-work).
+033 | With neither, separate vertical slices in dependency order, sequence overlapping changes, keep one author per normative rule and one integrating builder per pull request.
+034 | Map each decision and case ID to its pull request, planned consumer and verification check.
 
 ## template/agents/skills/advisor-partner/references/spawning.md / Opening
 001 | # Spawning, briefs and delegation
@@ -937,9 +939,10 @@
 009 | Phase 2 resumes the same session with the options and asks for a verdict per option and what changed from phase 1.
 010 | Ask for grounds, baseline, reversibility, evidence gaps and confidence.
 011 | On request, ask it to diverge with up to ten ideas, default six, and at least two unconventional ideas.
-012 | Report the session count and unavailable capabilities.
-013 | Treat opinions as advice you weigh, not a decision.
-014 | Weigh shared objections, and leave matters of taste to the user.
+012 | Omit secrets and private words.
+013 | Report the session count and unavailable capabilities.
+014 | Treat opinions as advice you weigh, not a decision.
+015 | Weigh shared objections, and leave matters of taste to the user.
 
 ## template/agents/skills/advisor-partner/references/models.md / Opening
 001 | # Models by tier

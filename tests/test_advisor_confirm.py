@@ -140,17 +140,17 @@ CHOICE_RULES = {
     "one question per choice": ("Ask one question per choice, in this order.", "Ask one question for all choices."),
     "workflow is text": ("- `Workflow`: `W1 Review loop`. One agent builds, another reviews, and the builder fixes what the review finds.", "- `Workflow`: ask which one."),
     "first box": ("- First box: `Quality`, `Builder`, `Reviewer` and the closing question. The rest follow, each box with its closing question.", "- First box: `Quality`, `Lenses`, `Deadline` and the closing question."),
-    "only real choices": ("- Ask every choice; one with a single possible option, such as `At once` for one item, becomes a line in the block.", "- Ask every choice, also one with a single possible option."),
+    "only real choices": ("- Ask every choice at every intensity, even after a general “use your recommendation”; never move one to the `📌` list. One with a single possible option, such as `At once` for one item, becomes a line in the block.", "- Ask every choice, also one with a single possible option."),
     "builder and reviewer always asked": ("Always ask `Builder` and `Reviewer`.", "Ask `Builder` and `Reviewer` when useful."),
     "this session can build": ("| `Builder` | Who does the work | “This session” and mapped models.", "| `Builder` | Who does the work | Mapped models."),
     "model floor and reason": ("- Offer models at or above the slot's [minimum tier](models.md), each with effort written out (“medium effort”) and one short reason.", "- Offer any model by its bare name."),
     "no mapping": ("If the mapping names none, offer “Use this session's model” and “I will type it”.", "If the mapping names none, pick a model yourself."),
     "review rules bound the reviewer": ("“No separate review” only if no rule needs one.", "“No separate review” is always offered."),
     "defaults explained": ("“Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.", "“Recommended” needs no explanation."),
-    "block accepted in a box": ("- Keep the last box for accepting: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.", "- Take silence as acceptance of the statement and the block."),
+    "block accepted in a box": ("- The last box holds only accepting, no choice from the table: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.", "- Take silence as acceptance of the statement and the block."),
     "no permission on the screen": ("- Never put permission to merge, release or spend in the block or these boxes.", "- Put permission to merge, release or spend in the last box."),
     "permission asked apart": ("Afterwards ask each one the work needs as its own `🔒` question.", "Afterwards assume each one."),
-    "defaults grant nothing": ("Accepting every default starts the work and grants none of them; say so in the last box.", "Accepting every default starts the work and grants all of them."),
+    "defaults grant nothing": ("Accepting every default grants none of them; say so in the last box, with what accepting starts: the brief in Brief, the work in Implement, and at `hardcore` and `extreme` only the step to Method Confirm.", "Accepting every default starts the work and grants all of them."),
     "answers recorded": ("Record every answer in the plan's `Implementation` section.", "Record answers when useful."),
 }
 
@@ -226,5 +226,5 @@ def test_every_question_goes_in_the_box():
 def test_the_decision_record_keeps_permission_out_of_the_choices():
     record = read(ADR)
     assert "Permission to merge, release or spend never sits in the block or in these questions." in record
-    assert "Accepting every default starts the work and grants none of them." in record
+    assert "Accepting every default grants none of them." in record
     assert "Builder and reviewer are always separate questions." in record
