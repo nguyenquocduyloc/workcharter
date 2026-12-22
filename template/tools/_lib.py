@@ -499,20 +499,37 @@ def doc_audience(parts: tuple[str, ...], fm: dict[str, Any]) -> str | None:
 
 
 # ------------------------------------------------------------------- links
-FENCE_RE = re.compile(r"^(```|~~~)")
+FENCE_RE = re.compile(
+    r"^[ \t]*(?:>[ \t]*)*(?:(?P<list>[-+*]|\d{1,9}[.)])[ \t]+)?"
+    r"(?P<marker>`{3,}|~{3,})(?P<rest>.*)$"
+)
 INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
-LINK_RE = re.compile(r"\[[^\]\n]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+LINK_RE = re.compile(
+    r"""\[[^\]\n\0]*\]\((<[^<>\n\0]*>|[^)\s<>\0]+)"""
+    r"""(?:[ \t]+(?:"[^"\n\0]*"|'[^'\n\0]*'|\([^)\n\0]*\)))?[ \t]*\)"""
+)
+
+
+def markdown_prose_lines(text: str) -> Iterator[str]:
+    """Mask fenced code while retaining line numbers and breaks between prose blocks."""
+    fence = ""
+    for line in text.splitlines():
+        match = FENCE_RE.match(line)
+        if fence:
+            if (match and not match["list"] and match["marker"].startswith(fence)
+                    and not match["rest"].strip()):
+                fence = ""
+            yield "\0"
+        elif match and (match["marker"][0] == "~" or "`" not in match["rest"]):
+            fence = match["marker"]
+            yield "\0"
+        else:
+            yield line
 
 
 def md_links(text: str) -> list[tuple[int, str]]:
     found: list[tuple[int, str]] = []
-    in_fence = False
-    for n, line in enumerate(text.split("\n"), start=1):
-        if FENCE_RE.match(line.lstrip()):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            continue
+    for n, line in enumerate(markdown_prose_lines(text), start=1):
         clean = INLINE_CODE_RE.sub("", line)
         for m in LINK_RE.finditer(clean):
             found.append((n, m.group(1)))
@@ -522,7 +539,9 @@ def md_links(text: str) -> list[tuple[int, str]]:
 def resolve_link(src: Path, target: str, root: Path) -> Path | None:
     """Return the filesystem path a link points to, or None if it is external/skippable."""
     t = target.strip()
-    if not t or t.startswith("#"):
+    if t.startswith("<") and t.endswith(">"):
+        t = t[1:-1]
+    if not t or t.startswith(("#", "//")):
         return None
     if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", t):
         return None

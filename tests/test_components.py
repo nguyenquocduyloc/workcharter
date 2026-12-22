@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
+import subprocess
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -278,12 +281,112 @@ def test_bare_skill_paths_require_a_repository_location_and_prose(project):
     assert not findings(project, "broken-link", status=1)
 
 
+@pytest.mark.parametrize("destination", [
+    "../../../agents/AGENTS.md",
+    "<../../../agents/AGENTS.md>",
+    "<../../../agents/outside rules.md>",
+])
+def test_outside_markdown_links_fail_even_without_strict(project, destination):
+    (project / "agents/outside rules.md").write_text("# Rules\n")
+    entry = project / SKILLS / "write-doc/SKILL.md"
+    entry.write_text(entry.read_text() + f"\nRead [rules]({destination}).\n")
+    tool(project, "sync_agents")
+    result = tool(project, "check", "--json", status=1)
+    problems = [f for f in json.loads(result.stdout) if f["level"] in ("error", "warn")]
+    assert [(f["code"], f["level"]) for f in problems] == [("skill-portable", "error")]
+
+
+def test_wrapped_local_and_external_links_resolve(project):
+    entry = project / SKILLS / "write-doc/SKILL.md"
+    (entry.parent / "local rules.md").write_text("# Local\n")
+    entry.write_text(entry.read_text() + "\n"
+                     "Read [rules](<local rules.md>) and [self](<SKILL.md>).\n"
+                     "See [web](<https://example.org/agents/x.md>) and [web](<//example.org/agents/x.md>).\n")
+    tool(project, "sync_agents")
+    tool(project, "check", "--strict")
+    (entry.parent / "local rules.md").rename(entry.parent / "renamed.md")
+    tool(project, "sync_agents")
+    assert [f["code"] for f in findings(project, "broken-link", status=1)] == ["broken-link"]
+
+
+@pytest.mark.parametrize("opener,indent", [
+    ("~~~text", ""),
+    ("- ~~~text", "  "),
+    ("1. ```text", "   "),
+])
+@pytest.mark.parametrize("fenced_text", ["agents/fenced.md", "plain text"])
+def test_bare_paths_after_markdown_fences(project, opener, indent, fenced_text):
+    entry = project / SKILLS / "write-doc/SKILL.md"
+    closing = "```" if "```" in opener else "~~~"
+    original = entry.read_text()
+    text = f"\n{opener}\n{indent}{fenced_text}\n{indent}{closing}\n\nRead agents/protocols/lifecycle.md.\n"
+    entry.write_text(original + text)
+    tool(project, "sync_agents")
+    warnings = findings(project, "skill-bare-path", status=1)
+    expected_line = len((original + text).splitlines())
+    assert [(f["where"], f["msg"].rsplit(": ", 1)[1]) for f in warnings] == [
+        (f"{SKILLS}/write-doc/SKILL.md:{expected_line}", "agents/protocols/lifecycle.md")
+    ]
+
+
+def test_markdown_link_checks_resume_after_list_fence(project):
+    entry = project / SKILLS / "write-doc/SKILL.md"
+    entry.write_text(entry.read_text() + "\n- ~~~text\n  [example](missing.md)\n  ~~~\n\n"
+                     "Read [rules](<../../../agents/AGENTS.md>).\n")
+    tool(project, "sync_agents")
+    errors = [f for f in json.loads(tool(project, "check", "--json", status=1).stdout)
+              if f["level"] == "error"]
+    assert [(f["code"], f["where"]) for f in errors] == [
+        ("skill-portable", f"{SKILLS}/write-doc/SKILL.md:{len(entry.read_text().splitlines())}")
+    ]
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("Read _agents/protocols/lifecycle.md_ before starting.", ["agents/protocols/lifecycle.md"]),
+    ("Read **agents/protocols/lifecycle.md** before starting.", ["agents/protocols/lifecycle.md"]),
+    ("Read __work/research/__.", ["work/research/"]),
+    ("Read _private/file_name_.md and _agents/x_.md_.", ["_private/file_name_.md", "agents/x_.md"]),
+    ("Read _unknown/file_name.md_.", []),
+    ("See //example.org/?file=agents/x.md.", []),
+    ("See https://example.org/?file=agents/x.md.", []),
+    ("Read [file](SKILL.md 'agents/x.md').", []),
+    ('Read [file](SKILL.md "agents/x.md").', []),
+    ("Read [file](SKILL.md (agents/x.md)).", []),
+])
+def test_bare_path_emphasis_urls_and_link_titles(project, text, expected):
+    entry = project / SKILLS / "write-doc/SKILL.md"
+    (entry.parent / "_private").mkdir()
+    entry.write_text(entry.read_text() + f"\n{text}\n")
+    tool(project, "sync_agents")
+    warnings = findings(project, "skill-bare-path", status=int(bool(expected)))
+    assert [f["msg"].rsplit(": ", 1)[1] for f in warnings] == expected
+
+
+def test_long_non_url_text_does_not_stall_strict_check(project):
+    asset = project / SKILLS / "write-doc/assets/sequence.txt"
+    asset.parent.mkdir(exist_ok=True)
+    asset.write_text("a" * 80_000)
+    tool(project, "sync_agents")
+    result = subprocess.run([sys.executable, "-B", "tools/check.py", "--strict"], cwd=project,
+                            capture_output=True, text=True, timeout=4)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_write_skill_uses_portable_strict_validation_guidance(project):
+    skill = project / SKILLS / "write-skill/SKILL.md"
+    body = skill.read_text()
+    assert "strict validation" in body
+    assert "python3 tools/check.py" not in body
+    how_to = project / "docs/dev/how-to/add-a-skill.md"
+    assert "python3 tools/check.py --strict" in how_to.read_text()
+
+
 def test_shipped_token_estimates_include_routine_local_reads(project):
     counts = {
         "advisor-partner": 14,
         "case-breakdown": 1,
         "merge-work": 1,
-        "orchestrate-work": 3,
+        "orchestrate-work": 4,
         "progress-report": 1,
         "review-security": 1,
         "review-work": 1,
@@ -295,6 +398,14 @@ def test_shipped_token_estimates_include_routine_local_reads(project):
         total = totals[f"{SKILLS}/{skill}/SKILL.md"]
         assert total["level"] == "note" and total["msg"].endswith(f", {count} declared reads)"), total
     assert not findings(project, "skill-normal-path")
+    body = (project / SKILLS / "orchestrate-work/SKILL.md").read_text()
+    reads = re.findall(r"^(?:- )?Normal-path read: `([^`]+)`$", body, re.M)
+    assert set(reads) == {
+        "references/review-tiers.md",
+        "references/briefs.md",
+        "assets/builder-brief.md",
+        "references/components/quality-levels.md",
+    }
 
 
 @pytest.mark.parametrize("problem", ["clean", "warning", "error"])

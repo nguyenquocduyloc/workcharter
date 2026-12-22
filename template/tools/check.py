@@ -2,7 +2,7 @@
 """Repo health check: the one command every agent runs before handing work off.
 
 Usage:
-  python3 tools/check.py            quiet on success; exit 1 on any error
+  python3 tools/check.py            summarize notes; exit 1 on any error
   python3 tools/check.py --strict   warnings also fail (use in CI once the repo is filled in)
   python3 tools/check.py --verbose  print every note instead of one summary per note code
   python3 tools/check.py --json     machine-readable findings
@@ -36,7 +36,7 @@ from _lib import (  # noqa: E402
     STATUSES, TOOL_NAME_RE, TYPE_FOLDERS, SKILL_MAP_KEYS, SKILL_METADATA, SKILLS_DIR, FrontMatterError, TargetsError,
     agent_independence_problem, doc_type_dir, folder_owners, git_last_change, iter_docs, iter_items,
     iter_markdown, legacy_handoff, legacy_handoff_fix, load_catalog, load_modules, load_roles, load_targets,
-    md_links, module_of, module_present, parse_date, parse_front_matter, parse_queue, read_fm, read_text,
+    markdown_prose_lines, md_links, module_of, module_present, parse_date, parse_front_matter, parse_queue, read_fm, read_text,
     repo_root, resolve_link, skill_folders, check_task_role, has_control_chars, today, valid_session_alias,
 )
 
@@ -46,12 +46,13 @@ DOC_MAX_LINES = 400
 SKILL_BODY_MAX_TOKENS = 1000
 SKILL_REFERENCE_MAX_TOKENS = 2000
 SKILL_CODE_SPAN = re.compile(r"(?<!`)(`+)([^`\n]+)\1(?!`)")
-SKILL_FENCE = re.compile(r"^[ \t]*(?:>[ \t]*)*(`{3,}|~{3,})(.*)$")
 SKILL_PROSE_TOKEN = re.compile(
     rf"{LINK_RE.pattern}|(?<!`)(?P<ticks>`+)(?!`)[^\0]+?(?<!`)(?P=ticks)(?!`)"
-    r"|(?:[a-zA-Z][\w+.-]*://|www\.)[^\s<>`]+"
-    r"|(?<![\w./~%-])(?P<path>/?(?:[\w.-]+/)+(?:[\w.-]*\.[\w-]+)?)(?![\w/-])"
+    r"|(?<![\w+.-])(?:[a-zA-Z][\w+.-]*://|www\.|//)[^\s<>`\0]+"
+    r"|(?<![\w./~%-])(?P<path>/?(?:[\w.-]++/)++[\w.-]*+)(?![\w/-])"
 )
+SKILL_PATH_SUFFIX = re.compile(r"(?:/|\.[\w-]+)$")
+SKILL_PATH_EMPHASIS = re.compile(r"^(_{1,3})(?!_)")
 SKILL_OPTIONAL_INTEGRATION = re.compile(r" \(optional integration: [a-z0-9]+(?:-[a-z0-9]+)*\)")
 SKILL_NORMAL_READ = re.compile(r"^(?:- )?Normal-path read: `([^`]+)`[ \t]*$", re.M)
 SKILL_COMPATIBILITY_MAX_CHARS = 500
@@ -539,23 +540,19 @@ def check_skill_paths(root: Path, folder: Path, sources: dict[Path, str], rep: R
                      f"write this path as a Markdown link or in backticks: {value}")
 
 
+def is_bare_repository_path(root: Path, folder: Path, source: Path, value: str) -> bool:
+    if "/" not in value or not SKILL_PATH_SUFFIX.search(value):
+        return False
+    prefix = value.lstrip("/").split("/", 1)[0]
+    if prefix in (".", ".."):
+        return (source.parent / value).resolve().is_relative_to(root.resolve())
+    bases = (root,) if value.startswith("/") else (source.parent, folder, root)
+    return any((base / prefix).is_dir() for base in bases)
+
+
 def bare_skill_paths(root: Path, folder: Path, source: Path, text: str) -> Iterator[tuple[int, str]]:
     """Yield unmarked slash paths with an extension or trailing slash and a known base."""
-    lines = []
-    fence = ""
-    for line in text.splitlines():
-        match = SKILL_FENCE.match(line)
-        if fence:
-            if match and match[1].startswith(fence) and not match[2].strip():
-                fence = ""
-            # Keep line numbers and prevent a code span from crossing a fence.
-            lines.append("\0")
-        elif match and (match[1][0] == "~" or "`" not in match[2]):
-            fence = match[1]
-            lines.append("\0")
-        else:
-            lines.append(line)
-    prose = "\n".join(lines)
+    prose = "\n".join(markdown_prose_lines(text))
     number = 1
     previous = 0
     for match in SKILL_PROSE_TOKEN.finditer(prose):
@@ -564,14 +561,17 @@ def bare_skill_paths(root: Path, folder: Path, source: Path, text: str) -> Itera
             continue
         number += prose.count("\n", previous, match.start())
         previous = match.start()
-        prefix = value.lstrip("/").split("/", 1)[0]
-        bases = (root,) if value.startswith("/") else (source.parent, folder, root)
-        if prefix in (".", ".."):
-            known = (source.parent / value).resolve().is_relative_to(root.resolve())
-        else:
-            known = any((base / prefix).is_dir() for base in bases)
-        if known:
+        value = value.rstrip(".")
+        if is_bare_repository_path(root, folder, source, value):
             yield number, value
+            continue
+        # Prefer literal underscores in repository paths. When only the
+        # emphasized form names a known location, remove its paired markers.
+        emphasis = SKILL_PATH_EMPHASIS.match(value)
+        if emphasis and value.endswith(emphasis[1]):
+            path = value[len(emphasis[1]):-len(emphasis[1])]
+            if is_bare_repository_path(root, folder, source, path):
+                yield number, path
 
 
 def estimate_tokens(text: str) -> int:
