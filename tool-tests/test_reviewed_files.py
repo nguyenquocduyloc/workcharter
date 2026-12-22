@@ -338,12 +338,10 @@ with patch.object(Path, "write_bytes", partial_write):
         for before, after, pages, manifest in cases:
             with self.subTest(before=before, after=after):
                 moved = {"head": {"sha": HEAD}, "changed_files": after}
+                matched = self.compare(pages, manifest, count=before)
+                self.assertEqual(matched.returncode, 0, matched.stderr)
                 result = self.compare(pages, manifest, count=before, after=moved)
                 self.assert_refused(result, "count changed while it was read")
-        # The same page and manifest do match when the second read agrees.
-        self.assertEqual(self.compare('[{"filename":"a"}]', b"a\n", count=1).returncode, 0)
-        self.assertEqual(self.compare("[]", b"", count=0).returncode, 0)
-        self.assertEqual(self.compare(pages_1000, manifest_1000, count=1000).returncode, 0)
 
     def test_reconcile_refuses_bad_pages_records_and_partial_reads(self):
         for pages, diagnostic in (
