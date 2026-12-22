@@ -27,6 +27,32 @@ class ValidatorBoundaryTests(unittest.TestCase):
         with mock.patch.object(sys, "path", sys.path.copy()):
             return runpy.run_path(str(TOOL))[name]
 
+    def test_isolated_import_uses_adjacent_library_without_running_cli(self):
+        script = """
+import runpy
+import sys
+from pathlib import Path
+
+tool = Path(sys.argv[1])
+sys.path.insert(0, sys.argv[2])
+runpy.run_path(str(tool), run_name="reviewed_files")
+assert Path(sys.modules["_lib"].__file__).resolve() == tool.with_name("_lib.py")
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / "_lib.py").write_text("raise AssertionError('wrong _lib')\n", encoding="utf-8")
+            result = subprocess.run([sys.executable, "-I", "-B", "-c", script, str(TOOL), directory],
+                                    capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout + result.stderr, "")
+
+    def test_read_command_sets_the_subprocess_deadline(self):
+        read_command = self.validator("read_command")
+        with mock.patch.object(subprocess, "run", return_value=subprocess.CompletedProcess(
+            ("git", "status"), 0, stdout=b"output",
+        )) as run:
+            self.assertEqual(read_command(TOOL.parent, "git", "status", error="status failed"), b"output")
+        run.assert_called_once_with(("git", "status"), cwd=TOOL.parent, check=True, capture_output=True, timeout=120)
+
     def check_arguments(self, name, valid, invalid):
         validate = self.validator(name)
         for value, expected in valid:
@@ -303,18 +329,19 @@ with patch.object(Path, "write_bytes", partial_write):
 
     def test_reconcile_refuses_a_count_that_moves_in_either_direction(self):
         # The page and manifest agree with the first read, so only the second read can refuse.
-        # Each case needs both an increase and a decrease: one unequal comparison passes one of them.
+        thousand = [f"file-{index:04}" for index in range(1000)]
+        pages_1000 = json.dumps([{"filename": name} for name in thousand])
+        manifest_1000 = ("\n".join(thousand) + "\n").encode()
         cases = ((1, 0, '[{"filename":"a"}]', b"a\n"), (1, 2, '[{"filename":"a"}]', b"a\n"),
                  (0, 1, "[]", b""), (2, 1, '[{"filename":"a"},{"filename":"b"}]', b"a\nb\n"),
-                 (1, 1000, '[{"filename":"a"}]', b"a\n"), (1000, 1, '[{"filename":"a"}]', b"a\n"))
+                 (1, 1000, '[{"filename":"a"}]', b"a\n"), (1000, 1, pages_1000, manifest_1000))
         for before, after, pages, manifest in cases:
             with self.subTest(before=before, after=after):
                 moved = {"head": {"sha": HEAD}, "changed_files": after}
+                matched = self.compare(pages, manifest, count=before)
+                self.assertEqual(matched.returncode, 0, matched.stderr)
                 result = self.compare(pages, manifest, count=before, after=moved)
                 self.assert_refused(result, "count changed while it was read")
-        # The same page and manifest do match when the second read agrees.
-        self.assertEqual(self.compare('[{"filename":"a"}]', b"a\n", count=1).returncode, 0)
-        self.assertEqual(self.compare("[]", b"", count=0).returncode, 0)
 
     def test_reconcile_refuses_bad_pages_records_and_partial_reads(self):
         for pages, diagnostic in (

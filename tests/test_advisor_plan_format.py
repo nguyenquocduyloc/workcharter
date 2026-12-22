@@ -37,6 +37,48 @@ def test_template_checks_as_shipped():
     assert result.returncode == 0, result.stderr.decode()
 
 
+@pytest.mark.parametrize("name", [".advisor-plan-write", ".ADVISOR-PLAN-WRITE"])
+def test_reserved_attachment_rejected_by_check_and_record(plan, name):
+    original = plan.read_bytes()
+    attachment = plan.with_name(name)
+    attachment.write_bytes(b"Keep the attachment and plan intact.\n")
+    for args in [("check", plan), ("record", plan, "Q1")]:
+        result = run(*args, input=b"An answer")
+        assert result.returncode == 1 and b"Reserved attachment name" in result.stderr, result.stderr
+        assert name.encode() in result.stderr
+    assert plan.read_bytes() == original
+    assert attachment.read_bytes() == b"Keep the attachment and plan intact.\n"
+
+
+def test_save_refuses_a_destination_with_a_reserved_attachment(plan, monkeypatch):
+    monkeypatch.chdir(plan.parent)
+    monkeypatch.setenv("HOME", str(plan.parent / "home"))
+    destination = plan.parent / "requested"
+    destination.mkdir()
+    attachment = destination / ".advisor-plan-write"
+    attachment.write_bytes(b"Original attachment\n")
+    result = run("save", "reserved", destination, input=plan.read_bytes())
+    assert result.returncode == 0, result.stderr
+    assert b"Reserved attachment name: .advisor-plan-write" in result.stderr
+    assert not (destination / "plan.md").exists()
+    assert Path(result.stdout.decode().strip()).read_bytes() == plan.read_bytes()
+    assert attachment.read_bytes() == b"Original attachment\n"
+
+
+def test_migration_preflight_rejects_reserved_attachment(plan):
+    notes = COMPONENTS.parents[2] / "docs/maintainers/release-notes/v0.14.0.md"
+    start = "python3 -B - \"$plan_dir\" \"$old_plan\" \"$@\" <<'PY'\n"
+    snippet = notes.read_text(encoding="utf-8").split(start, 1)[1].split("\nPY\n", 1)[0]
+    destination = plan.parent / "migrated"
+    attachment = plan.with_name(".advisor-plan-write")
+    attachment.write_bytes(b"Original attachment\n")
+    result = subprocess.run([sys.executable, "-B", "-", str(destination), str(plan), str(attachment)],
+                            input=snippet, capture_output=True, text=True)
+    assert result.returncode == 1 and "Reserved or duplicate destination name: .advisor-plan-write" in result.stderr
+    assert not destination.exists()
+    assert attachment.read_bytes() == b"Original attachment\n"
+
+
 @pytest.mark.parametrize("old,new,diagnostic", [
     (b"format: 1", b"format: 2", b"front matter"),
     (b"intensity: normal", b"intensity: extreme", b"selected advisor"),

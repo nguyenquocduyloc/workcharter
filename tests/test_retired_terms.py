@@ -140,7 +140,7 @@ RETIRED_TERMS: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
     (
         "fixed-fix-loop-limits",
         re.compile(
-            r"\bper[- ]thread (?:cap|limit)\b|\bcap each single finding thread\b"
+            r"\b(?:per[- ])?thread[- ](?:cap|limit)\b|\bcap each single finding thread\b"
             r"|\b(?:pull.request|PR) (?:round )?budget\b.{0,55}\bdefault(?:s to)?\s+`?4\b"
             r"|\bdefault\s+(?:pull[- ]request|PR)\s+(?:round\s+)?budget\s+(?:is|of|=)\s+`?4\b"
             r"|\bcap the rounds spent on fixtures, graders and golden tasks\b"
@@ -331,6 +331,13 @@ def _find_retired_term_hits(root: Path = ROOT) -> list[str]:
                 if slug == "fresh-context-second-term" and rel == "docs/decisions/0061-review-method.md" and line.startswith("- **Research grounding and local evidence.**"):
                     continue
                 checked = line
+                # These literals name Git's object storage, where pack is current terminology.
+                if slug == "pack-vocabulary" and rel == "template/tools/eval_harness.py":
+                    for literal in ('".git/objects/info/packs"', r"\.git/objects/pack/pack-",
+                                    r"\.(?:pack|idx|rev|bitmap)", '".pack"', '"verify-pack"', '"index-pack"',
+                                    '".git/objects/pack"', '"pack-*.bitmap"',
+                                    "pack.writeBitmapHashCache", "pack.writeBitmapLookupTable"):
+                        checked = checked.replace(literal, "")
                 # ADR 0060 preserves the earlier advisor-way description. ADR 0054 governs reviewer selection.
                 if slug == "superseded-reviewer-strength" and rel == "docs/decisions/0060-roles.md":
                     checked = checked.replace(
@@ -390,6 +397,17 @@ def test_allowlist_entries_exist():
         assert (ROOT / rel).is_file(), f"missing allowlist file: {rel}"
 
 
+def test_git_pack_literals_do_not_allow_retired_policy_in_the_evaluator(tmp_path):
+    rel = Path("template/tools/eval_harness.py")
+    path = tmp_path / rel
+    path.parent.mkdir(parents=True)
+    path.write_text('name = ".git/objects/info/packs"\n'
+                    'other = ".git/objects/info/packs"  # sweep every pack\n', encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", str(rel)], cwd=tmp_path, check=True)
+    assert _find_retired_term_hits(tmp_path) == [f"{rel}:2 [pack-vocabulary]"]
+
+
 def test_no_retired_terms_outside_allowlist():
     files = _scan_files(ROOT)
     assert len(files) > 50, f"expected >50 files in scan, saw {len(files)}"
@@ -403,6 +421,8 @@ def test_no_retired_terms_outside_allowlist():
 ])
 @pytest.mark.parametrize(("policy", "retired"), [
     ("fixed-fix-loop-limits", "Per-thread cap"),
+    ("fixed-fix-loop-limits", "Thread cap (3 rounds)"),
+    ("fixed-fix-loop-limits", "Thread-limit: three rounds"),
     ("fixed-fix-loop-limits", "Cap each single finding thread at 3"),
     ("fixed-fix-loop-limits", "default 4 rounds"),
     ("fixed-fix-loop-limits", "reserve of extra fix rounds"),
