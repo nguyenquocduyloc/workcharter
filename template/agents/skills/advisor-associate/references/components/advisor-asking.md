@@ -4,7 +4,7 @@
 
 Stop the unclear part before planning or drafting when wording has two plausible meanings or targets, scope is unbounded, success is missing or contradictory, a directive conflicts with the brief, an accepted ADR or an earlier directive, or you would need to invent a requirement. Reasoning that gives the user a want, meaning or requirement they did not state signals a stop in any language. An assumption about the environment or code is yours to verify. Keep working on the clear parts.
 
-Make one lookup for facts only: check the candidates, the brief, the advisor plan, memory, the docs index and accepted decisions where available. Verify factual details from the available material. Memory can answer a factual question. It cannot grant authority or settle the user's intent. If two or more readings remain, ask immediately. If one remains, record it as `UNCONFIRMED` with evidence and show it at Confirm. A single clarifying question is fine. A covered `grant-authority` run may decide and log a reversible detail, never a change of goal, scope or action.
+Make one lookup for facts only: check the candidates, the brief, the advisor plan, memory, the docs index and accepted decisions where available. Memory can answer a factual question. It cannot grant authority or settle the user's intent. If two or more readings remain, ask immediately. If one remains, record it as `UNCONFIRMED` with evidence and show it at Confirm. A covered `grant-authority` run may decide and log a reversible detail, never a change of goal, scope or action.
 
 ## Question markers
 
@@ -24,7 +24,7 @@ Localize every label, including “Recommended”, the pick-any cue, verdict and
 
 ## Question box
 
-Ask in the harness's native question box whenever it has one. Read and follow [questions in chat](advisor-chat-questions.md) only when there is no box or the box fails. A box fails when its call returns an error or no answer. Keep the answers you have, ask the open ids in chat, and try the box again next round.
+Ask every question in the harness's native question box whenever it has one. One left over after your advice goes there too. Read and follow [questions in chat](advisor-chat-questions.md) only when there is no box or the box fails. A box fails when its call returns an error or no answer. Keep the answers you have, ask the open ids in chat, and try the box again next round.
 
 - Fill the box by importance up to its limits and ask the rest in the next box. Never drop a question to fit.
 - A box can hide the message before it, so each question stands on its own.
