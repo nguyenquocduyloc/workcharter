@@ -16,7 +16,7 @@ Use this when a procedure should become a skill. A skill is a procedure: not a f
 6. Move long detail, templates and commands to `references/`, `scripts/` or `assets/`. Follow the [file path rules](references/checklist.md#file-paths) and declare the files read on the usual invocation.
 7. Write for any agent. If the steps need the work tracker, add `requires: work-tracker` under `metadata:` and write the tracker steps concretely. Keep portable steps tool-neutral. Keep secrets and personal paths out of every skill.
 8. A skill that changes shared state or spends money gets `metadata.invocation: user`, and the user approves it, unless an agent role must start it and its own steps hold the gate (`merge-work`).
-9. Run `python3 tools/check.py --strict` (optional integration: health-check) and resolve its findings. If the project has no `tools/check.py`, skip this step and check the [checklist](references/checklist.md) by hand.
+9. Run `python3 tools/check.py --strict` (optional integration: health-check) and resolve its findings. If the project has no such tool, skip this step and check the [checklist](references/checklist.md) by hand.
 
 ## Verify
 
