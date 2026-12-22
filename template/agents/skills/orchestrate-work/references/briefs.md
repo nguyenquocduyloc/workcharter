@@ -6,7 +6,7 @@ A builder or a reviewer starts cold, so each gets one brief, filled from a templ
 
 - Fill every field. Delete a block that does not apply: the work item block when the project tracks no items, the builder's Docs line when the work uses no outside library, tool or API, and the reviewer's "Tier 2 only" block at Tier 1.
 - Read the templates and this file from the source `SKILL.md` step 3 names: a change may edit them.
-- Give paths, not summaries. Do not restate `AGENTS.md` or the role charter: the brief names them.
+- Give paths, not summaries. Do not restate `AGENTS.md` (optional integration: project-rules) or the role charter: the brief names them.
 - One brief per agent.
 - In a template, `<orchestrate-work>` is this skill's folder: fill in `agents/skills/orchestrate-work` (optional integration: orchestrate-work) in a project that has it, else the folder of the [trusted installation](standalone.md#trusted-installation).
 - The templates name other files as a generated project has them. If the project lacks one (the skills are installed on their own), give the path of the installed skill's copy instead, and delete a read it has no file for, such as the charters and `review-work`, but never a limit the brief states and never the posting rule: it posts nothing when the policy cannot be read.
