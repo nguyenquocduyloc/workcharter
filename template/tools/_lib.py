@@ -505,8 +505,7 @@ def doc_audience(parts: tuple[str, ...], fm: dict[str, Any]) -> str | None:
 # one block at a time: code spans first, then inline links by a bracket and parenthesis scan. Each pass is
 # linear in the input (plus binary searches), so no length cap is needed and none drops a valid link.
 _LIST_MARKER_RE = re.compile(r"[-+*]|\d{1,9}[.)]")
-# A thematic break (`***`, `- - -`, `___`) or a setext underline (`===`, `---`) ends a paragraph.
-_THEMATIC_BREAK_RE = re.compile(r"([-*_])(?:[ \t]*\1){2,}[ \t]*")
+# A thematic break (`***`, `- - -`, `___`) or a setext underline (`===`, `---`, `--`) ends a paragraph.
 _BLOCK_RULE_RE = re.compile(r"(?:([-*_])(?:[ \t]*\1){2,}|=+|-+)[ \t]*")
 _ESCAPE_RE = re.compile(r"\\[!-/:-@\[-`{-~]")
 _TICK_OR_ESCAPE_RE = re.compile(r"\\[!-/:-@\[-`{-~]|`+")
@@ -538,6 +537,23 @@ def _fence_opener(line: str, pos: int) -> tuple[str, int] | None:
     if end - pos < 3 or marker == "`" and "`" in line[end:]:
         return None
     return marker, end - pos
+
+
+def _thematic_breaks(line: str, last: int) -> dict[str, tuple[int, int]]:
+    """For each break character c, (low, high): line[at:last] is a thematic break of c exactly when
+    line[at] is c and low < at <= high. One backward pass per character (tabs are already expanded),
+    so a line of many list markers costs linear time, not one scan per marker."""
+    spans = {}
+    for c in "-*_":
+        i, seen, high = last - 1, 0, -1
+        while i >= 0 and line[i] in (c, " "):
+            if line[i] == c:
+                seen += 1
+                if seen == 3:
+                    high = i
+            i -= 1
+        spans[c] = (i, high)
+    return spans
 
 
 def _markdown_blocks(text: str) -> list[list[tuple[int, str]]]:
@@ -595,6 +611,7 @@ def _markdown_blocks(text: str) -> list[list[tuple[int, str]]]:
             indented = False
         # Open new block quotes and list items.
         new: list[int] = []
+        breaks: dict[str, tuple[int, int]] = {}
         start = pos
         while start < last:
             indent = _spaces(line, start, 3)
@@ -604,8 +621,11 @@ def _markdown_blocks(text: str) -> list[list[tuple[int, str]]]:
                 start = at + 1
                 start += line[start:start + 1] == " "
                 continue
-            if _THEMATIC_BREAK_RE.fullmatch(line, at, last):
-                break  # a thematic break wins over a list item
+            if line[at:at + 1] in ("-", "*", "_"):
+                breaks = breaks or _thematic_breaks(line, last)
+                low, high = breaks[line[at]]
+                if low < at <= high:
+                    break  # a thematic break wins over a list item
             marker = _LIST_MARKER_RE.match(line, at)
             if marker is None or marker.end() < len(line) and line[marker.end()] != " ":
                 break

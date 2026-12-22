@@ -678,9 +678,11 @@ def check_skills(root: Path, rep: Report) -> None:
                     continue
                 for line, target in md_links(source_text):
                     dest = resolve_link(p, target, root, placeholders=False)
-                    if dest is not None and not dest.is_relative_to(d.resolve()):
+                    # A link from the repository root breaks once the skill is installed alone, wherever it points.
+                    written = target.strip().removeprefix("<").lstrip()
+                    if dest is not None and (written.startswith("/") or not dest.is_relative_to(d.resolve())):
                         rep.error("skill-portable", f"{rel(root, p)}:{line}",
-                                  f"links outside its own folder: {target}; a skill that does not declare "
+                                  f"links outside its own folder or from the repository root: {target}; a skill that does not declare "
                                   "requires: work-tracker must work when installed alone")
             check_skill_paths(root, d, all_sources, rep)
         check_skill_size(root, d, body, all_sources, rep, portable)

@@ -424,6 +424,8 @@ HOSTILE = {
     "list-fence-lines": "- ~~~\n" * 40_000,
     "link-openers-per-line": "[x](\n" * 40_000,
     "inactive-openers": "[" * 40_000 + "[a](#b)" * 20_000,
+    "dash-markers": "- " * 30_000 + "x",
+    "star-markers": "* " * 30_000 + "x",
 }
 
 
@@ -657,6 +659,26 @@ SCANNER_CORPUS = [
     # Round 4, F5: a bare "../" path that leaves the repository is no repository path; one inside it is.
     _case("r4-f5-parent-leaves-repository", {ENTRY: "Read ../../../../outside/file.md.\n"}),
     _case("r4-f5-parent-stays-in-repository", {ENTRY: "Read ../../AGENTS.md.\n"}, expect=[_bare(1, "../../AGENTS.md")]),
+    # Round 5, P1: a link from the repository root is an error even when it points into the skill's own folder.
+    _case("r5-p1-rooted-link", {ENTRY: f"Read [x](/{WRITE_DOC}/SKILL.md).\n"},
+          expect=[_portable(1, f"/{WRITE_DOC}/SKILL.md")]),
+    _case("r5-p1-rooted-angle-link", {ENTRY: f"Read [x](</{WRITE_DOC}/SKILL.md>).\n"},
+          expect=[_portable(1, f"</{WRITE_DOC}/SKILL.md>")]),
+    *[
+        _case(f"r5-p1-rooted-link-in-{folder}", files={f"{WRITE_DOC}/{folder}/n.md": f"See [x](/{WRITE_DOC}/SKILL.md).\n"},
+              expect=[_portable(1, f"/{WRITE_DOC}/SKILL.md", f"{WRITE_DOC}/{folder}/n.md")])
+        for folder in ("references", "assets")
+    ],
+    # Round 5, P2: list markers before text, too few marks or mixed marks are no thematic break, so the fence
+    # opens inside the list item and the unindented line after it is prose.
+    *[
+        _case(f"r5-p2-list-not-break-{label}", {ENTRY: f"{first}\n  ~~~\nagents/x.md\n"},
+              expect=[_bare(3, "agents/x.md")])
+        for label, first in [("text-before-marks", "- a - - -"), ("two-marks", "- -"), ("mixed-marks", "- * - -")]
+    ],
+    # Round 5, P4: a two-dash setext underline ends a paragraph too.
+    _case("r5-p4-two-dash-setext", {ENTRY: "Type the ` key.\n--\nRead [rules](../../AGENTS.md) first, then `x`.\n"},
+          expect=[_portable(3, "../../AGENTS.md")]),
     # Scanner rules: CommonMark fences, escapes, nesting and link shapes.
     _case("fence-longer-closer", {ENTRY: "~~~\nagents/x.md\n~~~~~\nRead agents/y.md.\n"},
           expect=[_bare(4, "agents/y.md")]),
