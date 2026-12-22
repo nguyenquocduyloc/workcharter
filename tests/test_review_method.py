@@ -41,7 +41,8 @@ FORBIDDEN_VENDOR_OR_MODEL_TOKENS = (
 
 
 def read(path: Path) -> str:
-    return without_integration_names(path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8")
+    return without_integration_names(text) if "orchestrate-work" in path.parts else text
 
 
 def _has_symlink_component(root: Path, rel: str) -> bool:
@@ -468,7 +469,7 @@ def test_review_security_and_reviewer_brief_wire_lenses_and_evidence_bar():
         r"Run `refute-or-promote` before reporting: every blocker or major carries a concrete reproduction \(input, failing mutation, or scenario\) "
         r"or static proof when execution is unsafe, after checking no other guard closes it; "
         r"an unresolved credible safety or data-loss concern is never retracted or downgraded and is routed by the quality-level decision table",
-        r"Report material gaps and minor findings\. Rank each finding and give the verdict by \"Severity and verdict\" in `agents/skills/orchestrate-work/references/briefs\.md`",
+        r"Report material gaps and minor findings\. Rank each finding and give the verdict by \"Severity and verdict\" in `<orchestrate-work>/references/briefs\.md`",
     ):
         assert_affirmative_match(what_to_check_raw, pat)
 
