@@ -47,7 +47,7 @@ SKILL_BODY_MAX_TOKENS = 1000
 SKILL_REFERENCE_MAX_TOKENS = 2000
 SKILL_CODE_SPAN = re.compile(r"(?<!`)(`+)([^`\n]+)\1(?!`)")
 SKILL_PROSE_TOKEN = re.compile(
-    rf"{LINK_RE.pattern}|(?<!`)(?P<ticks>`+)(?!`)[^\0]+?(?<!`)(?P=ticks)(?!`)"
+    rf"{LINK_RE.pattern}|(?<!`)(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\n)[^\0])+?(?<!`)(?P=ticks)(?!`)"
     r"|(?<![\w+.-])(?:[a-zA-Z][\w+.-]*://|www\.|//)[^\s<>`\0]+"
     r"|(?<![\w./~%-])(?P<path>/?(?:[\w.-]++/)++[\w.-]*+)(?![\w/-])"
 )

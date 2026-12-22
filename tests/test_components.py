@@ -514,3 +514,65 @@ def test_skill_sizes_use_tokens_and_normal_path_counts_unique_declared_reads(pro
     plain = tool(project, "check", "--strict").stdout
     assert plain.splitlines()[-1].startswith("ok ")
     assert "skill-tokens" in plain
+
+
+def _write_and_check(project, text, status):
+    entry = project / SKILLS / "write-doc/SKILL.md"
+    entry.write_text(entry.read_text() + text)
+    tool(project, "sync_agents")
+    return entry, findings(project, "skill-bare-path", status=status)
+
+
+def test_stray_backtick_does_not_hide_bare_paths_in_later_paragraphs(project):
+    text = ("\nType the ` character to start code.\n\n"
+            "Read agents/protocols/lifecycle.md first.\n\nThen run `x`.\n")
+    entry, warnings = _write_and_check(project, text, 1)
+    assert [f["msg"].rsplit(": ", 1)[1] for f in warnings] == ["agents/protocols/lifecycle.md"]
+    assert warnings[0]["where"] == f"{SKILLS}/write-doc/SKILL.md:{len(entry.read_text().splitlines()) - 2}"
+
+
+def test_inline_code_spanning_wrapped_lines_still_masks_paths(project):
+    _write_and_check(project, "\nRun `tool agents/protocols/lifecycle.md\nand more` now.\n", 0)
+
+
+def test_backtick_fence_info_string_cannot_contain_a_backtick(project):
+    entry, warnings = _write_and_check(project, "\n```text `x`\nagents/protocols/lifecycle.md\n```\n", 1)
+    assert [f["msg"].rsplit(": ", 1)[1] for f in warnings] == ["agents/protocols/lifecycle.md"]
+
+
+def test_fence_in_list_in_quote_survives_bare_quote_line(project):
+    text = "\n> - ~~~text\n>   agents/inside.md\n>\n>   agents/inside2.md\n>   ~~~\n\nRead agents/protocols/lifecycle.md.\n"
+    entry, warnings = _write_and_check(project, text, 1)
+    assert [f["msg"].rsplit(": ", 1)[1] for f in warnings] == ["agents/protocols/lifecycle.md"]
+
+
+@pytest.mark.parametrize("shape", ["[x](" * 20_000, "[" * 80_000, "[x](" + "a" * 80_000])
+def test_hostile_link_shaped_text_does_not_stall_check(project, shape):
+    for name in ("assets/s.txt", "references/s.md"):
+        target = project / SKILLS / "write-doc" / name
+        target.parent.mkdir(exist_ok=True)
+        target.write_text(shape)
+    tool(project, "sync_agents")
+    subprocess.run([sys.executable, "-B", "tools/check.py", "--strict"], cwd=project,
+                   capture_output=True, text=True, timeout=5)
+
+
+@pytest.mark.parametrize("path,body", [
+    ("assets/notes.md", "See [rules](../../../AGENTS.md).\n"),
+    ("references/deep/d.md", "See [rules](../../../../AGENTS.md).\n"),
+])
+def test_outside_links_in_assets_and_nested_references_fail_plain_check(project, path, body):
+    target = project / SKILLS / "write-doc" / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(body)
+    tool(project, "sync_agents")
+    problems = [f for f in json.loads(tool(project, "check", "--json", status=1).stdout) if f["level"] == "error"]
+    assert [f["code"] for f in problems] == ["skill-portable"]
+
+
+def test_outside_link_with_single_quoted_title_fails_plain_check(project):
+    entry = project / SKILLS / "write-doc/SKILL.md"
+    entry.write_text(entry.read_text() + "\nSee [r](../../AGENTS.md 'title').\n")
+    tool(project, "sync_agents")
+    problems = [f for f in json.loads(tool(project, "check", "--json", status=1).stdout) if f["level"] == "error"]
+    assert [f["code"] for f in problems] == ["skill-portable"]

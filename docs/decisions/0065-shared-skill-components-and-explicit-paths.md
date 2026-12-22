@@ -11,7 +11,7 @@ supersedes: ["0057"]
 
 ## What changed and why
 
-[ADR 0057](superseded/0057-shared-skill-components.md) made backticked outside paths non-failing notes during the move toward standalone skills. The shipped skills that still need the tracker now declare it. A portable skill's backticked outside paths now warn unless annotated for an optional integration. Recognizable bare paths in prose also warn, including within the skill folder. Local Markdown links outside the skill folder remain errors. Token and size findings stay notes.
+[ADR 0057](superseded/0057-shared-skill-components.md) made backticked outside paths non-failing notes during the move toward standalone skills. The shipped skills that still need the tracker now declare it. A portable skill's backticked outside paths now warn unless annotated for an optional integration. Recognizable bare paths in prose also warn, including within the skill folder. Local Markdown links outside the skill folder stay errors, but the scan is wider than before: it covers every Markdown file in a portable skill, including assets and nested references, and links with single-quoted or parenthesized titles or angle-bracket destinations. Some released custom skills therefore fail the plain check, not only `--strict`, and the optional pre-commit hook blocks their commits. The remedy is to move the files into the skill folder or declare `requires: work-tracker`. Token and size findings stay notes.
 
 The owner approved raising outside-path findings to warnings on 2026-12-22, in session.
 

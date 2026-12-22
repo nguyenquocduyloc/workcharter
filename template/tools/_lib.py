@@ -503,10 +503,12 @@ FENCE_RE = re.compile(
     r"^(?P<prefix>[ \t]*(?:>[ \t]*|(?P<list>[-+*]|\d{1,9}[.)])[ \t]+)*)"
     r"(?P<marker>`{3,}|~{3,})(?P<rest>.*)$"
 )
+QUOTE_ONLY_RE = re.compile(r"^[ \t]*(?:>[ \t]*)+$")
 INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
 LINK_RE = re.compile(
-    r"""\[[^\]\n\0]*\]\((<[^<>\n\0]*>|[^)\s<>\0]+)"""
-    r"""(?:[ \t]+(?:"[^"\n\0]*"|'[^'\n\0]*'|\([^)\n\0]*\)))?[ \t]*\)"""
+    # Every run is bounded so hostile one-line input cannot make the scan quadratic.
+    r"""\[[^\]\n\0]{0,500}\]\((<[^<>\n\0]{0,1000}>|[^)\s<>\0]{1,1000})"""
+    r"""(?:[ \t]+(?:"[^"\n\0]{0,500}"|'[^'\n\0]{0,500}'|\([^)\n\0]{0,500}\)))?[ \t]*\)"""
 )
 
 
@@ -532,7 +534,9 @@ def markdown_prose_lines(text: str) -> Iterator[str]:
     continuation = None
     quoted = False
     for line in text.splitlines():
-        if (fence and continuation and not continuation.match(line.expandtabs(4))
+        # A bare quote marker line (`>` alone) is blank inside the quote and stays in the fence.
+        bare_quote = quoted and QUOTE_ONLY_RE.match(line)
+        if (fence and continuation and not continuation.match(line.expandtabs(4)) and not bare_quote
                 and (line.strip() or quoted)):
             # Leaving a list or quote also ends an unclosed fence inside it.
             fence = ""
