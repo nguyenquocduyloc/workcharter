@@ -32,8 +32,9 @@ def test_review_eligibility_requires_role_session_strength_and_method_not_vendor
 
     brief = _read(REVIEWER_BRIEF).split("[TIER 2 ONLY", 1)[1].split("[END TIER 2 ONLY]", 1)[0]
     _check_required_rule(brief, REVIEWER_ELIGIBILITY, REVIEWER_BRIEF)
-    _check_required_rule(brief, "Apply the security lens `agents/skills/review-security/SKILL.md` (optional integration: review-security), "
-                         "if available, to this diff, whatever the item's Security review line says.", REVIEWER_BRIEF)
+    _check_required_rule(brief, "Apply the security lens to this diff, whatever the item's Security review line says: "
+                         "`agents/skills/review-security/SKILL.md` (optional integration: review-security) if available. "
+                         "Otherwise make the pass yourself from the list here.", REVIEWER_BRIEF)
     _check_required_rule(brief, "Give mechanical evidence for every behavioral check you rely on.", REVIEWER_BRIEF)
     _check_required_rule(
         _read(REVIEWER), f"At Tier 1 and Tier 2, review in a separate reviewer role in a {FRESH_SESSION}. "

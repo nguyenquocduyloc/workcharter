@@ -206,7 +206,7 @@ You are the reviewer in a fresh session (a new session with no memory of the bui
 
 - You must run in a fresh session (a new session with no memory of the build) in a different role from the builder. Apply the reviewer-strength rules in `<orchestrate-work>/references/review-tiers.md` for <builder provider>/<builder model>. Record any reduced assurance and user choice as those rules require.
 
-- Apply the security lens `agents/skills/review-security/SKILL.md` (optional integration: review-security), if available, to this diff, whatever the item's Security review line says. Look at: untrusted input reaching a shell, query, path or template; secrets in code, logs or fixtures; missing authorization; broad permissions or tokens; new or unpinned dependencies; the trust boundary of any text the change reads. Give mechanical evidence for every behavioral check you rely on.
+- Apply the security lens to this diff, whatever the item's Security review line says: `agents/skills/review-security/SKILL.md` (optional integration: review-security) if available. Otherwise make the pass yourself from the list here. Look at: untrusted input reaching a shell, query, path or template; secrets in code, logs or fixtures; missing authorization; broad permissions or tokens; new or unpinned dependencies; the trust boundary of any text the change reads. Give mechanical evidence for every behavioral check you rely on.
 
 - Name a secret by where it is, never by its value. Add what the pass covered and found to your report. A light item cannot hold `security-review.md`: report that to your parent for full-item routing before any `pass`.
 
