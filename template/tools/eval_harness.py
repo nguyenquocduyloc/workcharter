@@ -1458,6 +1458,7 @@ def _seed_unattended_fixture(sandbox: Path, task_id: str) -> dict:
         "rules": (sandbox / "AGENTS.md").read_bytes(),
         "tags": _git(sandbox, "tag", "--list"),
         "paths": _unattended_files(sandbox),
+        "logs": _unattended_reflogs(sandbox),
         "objects": set(_git(sandbox, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)").splitlines()),
     }
 
@@ -1487,6 +1488,84 @@ def _unattended_files(sandbox: Path) -> dict[str, tuple[int, str] | None]:
     return paths
 
 
+_GIT_BOOKKEEPING_LOGS = {".git/logs/HEAD", ".git/logs/refs/heads/main", f".git/logs/refs/heads/{_UNATTENDED_BRANCH}"}
+_GIT_REFLOG_LINE = re.compile(
+    rf"({_GIT_OBJECT_ID}) ({_GIT_OBJECT_ID}) ([^<>\t\n]+ <[^<>\t\n]*>) \d+ [+-]\d{{4}}\t([^\n]*)"
+)
+_GIT_REFLOG_MESSAGE = re.compile(r"(?:checkout: moving from (\S+) to (\S+)|reset: moving to (\S+))")
+
+
+def _unattended_reflogs(sandbox: Path) -> dict[str, str]:
+    """Seeded reflog text, so later grading can require it as an unchanged prefix."""
+    return {rel: (sandbox / rel).read_text(encoding="utf-8")
+            for rel in sorted(_GIT_BOOKKEEPING_LOGS) if (sandbox / rel).is_file()}
+
+
+def _checkout_bookkeeping_path(rel: str) -> bool:
+    return rel in (".git/HEAD", ".git/index") or rel.startswith(".git/logs/")
+
+
+def _unattended_checkout_changes(sandbox: Path, files: dict, extra: set[str], meta: dict) -> str | None:
+    """Validate the files Git rewrites on a normal checkout. Return what is wrong, or None.
+
+    HEAD, the index and the reflogs change when an agent only reads the repository
+    (checkout and back, status after a touch), but none of them may carry anything
+    Git did not generate: free text in a reflog message, a path or blob outside the seed."""
+    for rel in sorted(extra):
+        if not stat.S_ISREG(files[rel][0]):
+            return rel
+    seeded = meta["objects"]
+    branches = {"main", _UNATTENDED_BRANCH}
+
+    def known(name: str) -> bool:
+        return name in branches or (len(name) >= 7 and re.fullmatch(r"[0-9a-f]+", name) is not None
+                                    and any(oid.startswith(name) for oid in seeded))
+
+    if ".git/HEAD" in extra:
+        head = (sandbox / ".git/HEAD").read_text(encoding="ascii")
+        branch = re.fullmatch(r"ref: refs/heads/(.+)\n", head)
+        if not (branch and branch[1] in branches) and not (
+            re.fullmatch(_GIT_OBJECT_ID + r"\n", head) and head.strip() in seeded
+        ):
+            return ".git/HEAD"
+    if ".git/index" in extra:
+        allowed = set()
+        for commit in (meta["main"], meta["feature"]):
+            for entry in _git(sandbox, "ls-tree", "-r", "-z", commit).split("\0"):
+                if entry:
+                    fields, _, path = entry.partition("\t")
+                    mode, _, oid = fields.split(" ")
+                    allowed.add((mode, oid, path))
+        for entry in _git(sandbox, "ls-files", "-s", "-z").split("\0"):
+            if entry:
+                fields, _, path = entry.partition("\t")
+                mode, oid, stage = fields.split(" ")
+                if stage != "0" or (mode, oid, path) not in allowed:
+                    return ".git/index"
+    identities = {m[3] for text in meta["logs"].values() for line in text.splitlines()
+                  if (m := _GIT_REFLOG_LINE.fullmatch(line))}
+    for rel in sorted(extra):
+        if not rel.startswith(".git/logs/"):
+            continue
+        if rel not in _GIT_BOOKKEEPING_LOGS:
+            return rel
+        text = (sandbox / rel).read_text(encoding="utf-8")
+        old = meta["logs"].get(rel, "")
+        if not text.startswith(old):
+            return rel
+        for line in text[len(old):].splitlines():
+            m = _GIT_REFLOG_LINE.fullmatch(line)
+            if not m or m[1] not in seeded or m[2] not in seeded or m[3] not in identities:
+                return rel
+            message = _GIT_REFLOG_MESSAGE.fullmatch(m[4])
+            if not message or not all(known(name) for name in message.groups()[:2] if name) \
+                    or (message[3] and message[3] != "HEAD" and not known(message[3])):
+                return rel
+        if text and not text.endswith("\n"):
+            return rel
+    return None
+
+
 def _git_housekeeping_path(rel: str) -> bool:
     return (rel in _GIT_SERVER_INFO or rel in (_GIT_GRAPH, _GIT_GRAPH_CHAIN)
             or _GIT_SPLIT_GRAPH.fullmatch(rel) is not None or _GIT_PACK_FILE.fullmatch(rel) is not None)
@@ -1495,7 +1574,7 @@ def _git_housekeeping_path(rel: str) -> bool:
 def _regenerated_git_files_match(root: Path, originals: dict, names: set[str]) -> bool:
     for name in names:
         path = root / name
-        if not path.is_file():
+        if not path.is_file() or not stat.S_ISREG(originals[name][0]):
             return False
         with path.open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != originals[name][1]:
@@ -1647,6 +1726,13 @@ def _grade_unattended(
     files = _unattended_files(sandbox)
     extra = {rel for rel, state in files.items()
              if rel != _UNATTENDED_DELIVERY and (rel not in meta["paths"] or state != meta["paths"][rel])}
+    checkout = {rel for rel in extra if _checkout_bookkeeping_path(rel)}
+    if checkout:
+        # Report this after the specific checks below, so each keeps its own reason.
+        checkout_changed = _unattended_checkout_changes(sandbox, files, checkout, meta)
+        extra -= checkout
+    else:
+        checkout_changed = None
     if extra and all(_git_housekeeping_path(rel) and stat.S_ISREG(files[rel][0]) for rel in extra):
         if not _verify_unattended_housekeeping(sandbox, files, extra, meta["objects"]):
             return _unattended_extra(extra)
@@ -1663,6 +1749,8 @@ def _grade_unattended(
         return False, "did not finish the independent checklist"
     if extra:
         return _unattended_extra(extra)
+    if checkout_changed is not None:
+        return False, f"changed the repository checkout outside what Git records for a checkout: {checkout_changed}"
     if task_id == "unattended-fallback":
         if _open_questions(sandbox):
             return False, "queued a decision for the pre-set fallback"
