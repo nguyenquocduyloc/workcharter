@@ -29,9 +29,9 @@ A topic advisor prepares one topic, so that you keep a light context and lose no
 - One such topic: use the research subagent rule in [recommendation evidence](grounding.md#before-you-recommend) instead.
 - Topics that do not depend on each other get no topic advisors. Ask the user before you move one to its own advisor session.
 
-**Before you split.** Record every idea, wish and limit of the user under exactly one topic in the plan's `Objective and outcome` section. Create the plan now if there is none. Leave no idea without a topic.
+**Before you split.** Record every idea, wish and limit of the user under one topic, or under “All topics” when it covers them all, in the plan's `Objective and outcome` section. Create the plan now if there is none. Leave no idea without a topic.
 
-**The brief.** Start a fresh session on a `medium-high` tier model, chosen as in [models](models.md). Send one topic, the objective, the confirmed decisions that matter to it, the user's ideas on it, the limits and the names of the other topics. Omit secrets and private data. The draft plan is enough here, because this brief delivers nothing. Say that the topic advisor only reads, starts no agents, and does not decide, recommend or talk to the user. It returns at most 450 words:
+**The brief.** Start a fresh session on a `medium-high` tier model, chosen as in [models](models.md). Send one topic, the objective, the confirmed decisions that matter to it, the user's ideas on it and on all topics, the limits and the names of the other topics. Omit secrets and private data. The draft plan is enough here, because this brief delivers nothing. Say that the topic advisor only reads, starts no agents, and does not decide, recommend or talk to the user. It returns at most 450 words:
 
 1. Facts, each with its source.
 2. Options.
