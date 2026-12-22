@@ -51,19 +51,19 @@ def test_step_one_researches_outside_docs_at_the_version_the_code_runs():
 
 
 def test_the_bulk_installed_orchestrator_holds_the_version_rule_and_the_fallbacks(tmp_path):
-    # Bulk installation ships research-question without the work tracker.
-    # The orchestrator's instructions also retain their direct research fallback.
+    # Include the tracker-bound orchestrator in this install to verify its research fallback.
     project = tmp_path / "project"
     project.mkdir()
     result = subprocess.run(
         [sys.executable, "-B", str(ROOT / "template/tools/install_skills.py"), "--target", "agents", "--all",
+         "--include-tracker-bound",
          "--project", str(project)],
         cwd=ROOT, capture_output=True, text=True, timeout=120,
     )
     assert result.returncode == 0, result.stdout + result.stderr
     skills = project / ".agents" / "skills"
-    assert (skills / "orchestrate-work").is_dir(), "premise: orchestrate-work is portable and installed"
-    assert (skills / "research-question/SKILL.md").is_file(), "research-question ships in a default bulk install"
+    assert (skills / "orchestrate-work").is_dir()
+    assert (skills / "research-question/SKILL.md").is_file()
     assert not (project / "work" / "research").exists(), "premise: a standalone repository has no work/research/"
     skill = (skills / "orchestrate-work" / "SKILL.md").read_text(encoding="utf-8")
     installed = step(skill, 1)
