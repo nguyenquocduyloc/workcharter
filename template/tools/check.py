@@ -4,6 +4,7 @@
 Usage:
   python3 tools/check.py            quiet on success; exit 1 on any error
   python3 tools/check.py --strict   warnings also fail (use in CI once the repo is filled in)
+  python3 tools/check.py --verbose print every note instead of one summary per note code
   python3 tools/check.py --json     machine-readable findings
   python3 tools/check.py --stubs    list unfilled placeholders (never fails)
 
@@ -20,6 +21,7 @@ import re
 import subprocess
 import sys
 from dataclasses import asdict, dataclass
+from itertools import groupby
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -915,6 +917,7 @@ def run_all(root: Path) -> Report:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--strict", action="store_true", help="warnings fail too")
+    ap.add_argument("--verbose", action="store_true", help="show every note; by default notes are grouped by code")
     ap.add_argument("--json", action="store_true", help="print findings as JSON")
     ap.add_argument("--stubs", action="store_true", help="list placeholders and exit 0")
     args = ap.parse_args(argv)
@@ -930,10 +933,17 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps([asdict(f) for f in rep.items], indent=2))
     else:
         order = {"error": 0, "warn": 1, "note": 2, "info": 3}
-        for f in sorted(rep.items, key=lambda f: (order[f.level], f.code, f.where)):
-            if f.level == "info":
+        findings = sorted(rep.items, key=lambda f: (order[f.level], f.code, f.where))
+        for (level, code), group in groupby(findings, key=lambda f: (f.level, f.code)):
+            if level == "info":
                 continue
-            print(f"{f.level.upper():<5}  {f.code:<16} {f.where}  {f.msg}")
+            if level == "note" and not args.verbose:
+                example = next(group)
+                count = 1 + sum(1 for _ in group)
+                print(f"NOTE   {code:<16} {count} finding(s); example: {example.where} (use --verbose for detail)")
+                continue
+            for f in group:
+                print(f"{f.level.upper():<5}  {f.code:<16} {f.where}  {f.msg}")
         e, w, n, i = rep.count("error"), rep.count("warn"), rep.count("note"), rep.count("info")
         if e or w:
             print(f"-- {e} error(s), {w} warning(s), {n} note(s), {i} placeholder(s)")
