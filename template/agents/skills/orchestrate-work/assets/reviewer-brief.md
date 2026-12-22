@@ -9,7 +9,8 @@ You are the reviewer in a fresh session (a new session with no memory of the bui
 - Pull request <number or branch>, base <base>. Builder: <provider>/<model>.
 - Exact head to review: <full 40-character SHA>. If the head you find differs, stop and report that this brief is stale.
 - Added lenses: <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown); or none>
-- Removed lenses (risk acceptance): <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown); or none> Only the owner removes one, by a dated risk acceptance in the plan.
+- Removed lenses (risk acceptance): <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown); or none>
+- Only the owner removes a lens, in the plan, with a dated risk acceptance.
 
 ## Confirmed implementation
 
@@ -25,7 +26,8 @@ When the confirmed plan or parent brief carries these settings, copy them here b
 - Record evidence for each criterion: a command and its output, or a file path.
 - Check what the criteria leave out: files the brief did not mention, unintended deletions, secrets, leftover placeholders, and the `Docs to update:` line against the diff, verifying docs and `CHANGELOG.md` (optional integration: changelog) on the pinned review head.
 - Check that the new or changed tests fail when run against the base commit.
-- Sweep `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown) once before review passes (before reading any case table or its lens dispositions), load triggered and added lenses and their methods (applying and recording any added lens per `selection.md`), and run `review-work`'s three ordered passes with the tester and cold-reader triggers in that selection reference. Without `case-breakdown`, apply every lens this brief adds.
+- Sweep `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown) once before review passes (before reading any case table or its lens dispositions), load triggered and added lenses and their methods (applying and recording any added lens per `selection.md`), and run `review-work`'s three ordered passes with the tester and cold-reader triggers in that selection reference.
+- Without `case-breakdown`, apply every lens this brief adds.
 - Skip and record only a removal that the plan's recorded risk acceptance permits per `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown) (covering only the change the acceptance describes); reject any listed removal that lacks a recorded acceptance, names a core lens, or names `trust` or `review-security` at Tier 2 or when Security review is `required`, and apply that lens.
 - Run `refute-or-promote` before reporting: every blocker or major carries a concrete reproduction (input, failing mutation, or scenario) or static proof when execution is unsafe, after checking no other guard closes it; an unresolved credible safety or data-loss concern is never retracted or downgraded and is routed by the quality-level decision table.
 - Report material gaps and minor findings. Rank each finding and give the verdict by "Severity and verdict" in `<orchestrate-work>/references/briefs.md`.

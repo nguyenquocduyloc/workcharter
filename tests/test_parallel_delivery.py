@@ -41,7 +41,8 @@ FORBIDDEN_TOOL_TOKENS = (
 
 
 def read(rel: str) -> str:
-    return without_integration_names((ROOT / rel).read_text(encoding="utf-8"))
+    text = (ROOT / rel).read_text(encoding="utf-8")
+    return without_integration_names(text) if "skills/orchestrate-work/" in rel else text
 
 
 def flat(text: str) -> str:
