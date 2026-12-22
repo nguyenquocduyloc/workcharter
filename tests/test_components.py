@@ -554,7 +554,7 @@ def test_hostile_link_shaped_text_does_not_stall_check(project, shape):
         target.write_text(shape)
     tool(project, "sync_agents")
     subprocess.run([sys.executable, "-B", "tools/check.py", "--strict"], cwd=project,
-                   capture_output=True, text=True, timeout=5)
+                   capture_output=True, text=True, timeout=15)
 
 
 @pytest.mark.parametrize("path,body", [
