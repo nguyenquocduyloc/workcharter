@@ -356,7 +356,7 @@ def test_cb11_cb16_constraints_and_one_home_pointers():
     assert "agents/protocols/parallel-work.md" in contributing
 
 
-def test_bulk_install_skips_tracker_bound_orchestrate_work_and_explicit_install_preserves_it(tmp_path):
+def test_bulk_install_includes_orchestrate_work_with_its_standalone_guidance(tmp_path):
     project = tmp_path / "project"
     project.mkdir()
     targets = (
@@ -374,16 +374,11 @@ def test_bulk_install_skips_tracker_bound_orchestrate_work_and_explicit_install_
         assert result.returncode == 0, result.stdout + result.stderr
 
         skills = project / rel_dir
-        assert not (skills / "orchestrate-work").exists(), target
-        result = subprocess.run(
-            [*command, "--skill", "orchestrate-work"],
-            cwd=ROOT, capture_output=True, text=True, timeout=120,
-        )
-        assert result.returncode == 0, result.stdout + result.stderr
         installed_split = skills / "orchestrate-work" / "references" / "split-work.md"
         assert installed_split.is_file(), (target, installed_split)
         split_installed = installed_split.read_text(encoding="utf-8")
-        assert "**Standalone guidance (when `agents/protocols/parallel-work.md` is absent):**" in flat(split_installed), target
+        assert ("**Standalone guidance (when `agents/protocols/parallel-work.md` "
+                "(optional integration: parallel-work-protocol) is absent):**") in flat(split_installed), target
 
         skill = (skills / "orchestrate-work" / "SKILL.md").read_text(encoding="utf-8")
         assert len(skill.split("---", 2)[2].strip().splitlines()) <= 40, target

@@ -102,7 +102,7 @@ def test_profile_generates_a_healthy_repo(tmp_path, profile, layout):
     r = py(p, "tools/check.py", "--strict")
     assert r.returncode == 0, r.stdout
     orchestration = (p / "agents/skills/orchestrate-work/SKILL.md").read_text()
-    assert "  requires: work-tracker" in orchestration.split("---", 2)[1]
+    assert "requires:" not in orchestration.split("---", 2)[1]
     assert "skill-outside-path" not in r.stdout and "skill-bare-path" not in r.stdout
     for module, path in MODULE_PATHS.items():
         assert (p / path).exists() == (module in PROFILES[profile]), f"{module} wrong for profile {profile}"

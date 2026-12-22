@@ -31,11 +31,11 @@ The reviewer verifies the `Docs to update:` line, docs and changelog against tha
 ## template/agents/skills/orchestrate-work/SKILL.md
 
 **Merge** after checking the owner-confirmation rule in `references/review-tiers.md`.
-Pick each worker's model from the mapping (`~/.agents/models.md`, else the project's `agents/models.md`); builders and dispatch-mode orchestrators need at least `medium` (judgment needs `medium-high`). Select reviewers using `references/review-tiers.md`.
+Pick each worker's model from the mapping (`~/.agents/models.md` (optional integration: model-mapping), else the project's `agents/models.md` (optional integration: model-mapping)); builders and dispatch-mode orchestrators need at least `medium` (judgment needs `medium-high`). Select reviewers using `references/review-tiers.md`.
 When the orchestrator charter is absent, Dispatch mode may only dispatch from a confirmed plan, read results and run gates.
 In Dispatch mode, never classify findings, downgrade findings, split work, accept a major or clear a disputed merge.
 Escalate to your parent or the user on any request outside these limits, surprise or severity dispute.
-**Plan.** Keep one topic per pull request, follow `agents/protocols/parallel-work.md` for delivery boundaries and integrating builders, and in Orchestrate mode read `references/split-work.md` on demand to split into pull requests and waves.
+**Plan.** Keep one topic per pull request, follow `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) for delivery boundaries and integrating builders, and in Orchestrate mode read `references/split-work.md` on demand to split into pull requests and waves.
 One builder may carry several related pull requests sequentially or in parallel worktrees, each one topic from `main` with a separate reviewer per pull request.
 Branch a dependent pull request from `main` only after the pull request it depends on has merged (no stacking).
 `plan-work` is the plan inside one item (`plan.md`); this step splits the brief only in Orchestrate mode.
@@ -63,11 +63,11 @@ Use `<reviewed-sha>` as `<record-base-sha>`, including at Tier 0.
 **Whole-range check.** At Tier 0, start at the prepared `<reviewed-sha>` you self-checked.
 `git merge-base --is-ancestor <record-base-sha> HEAD` succeeds and `git rev-list --merges <record-base-sha>..HEAD` prints nothing.
 Inspect each commit's patch with `git show --no-renames <sha>`: in `brief.md`, only the tool-written fields `status`, `owner_role`, `next_action`, `evidence`, `updated`, `reviewed_by`, `reviewed_agent`, `reviewed_session` and `review_tier` may change.
-The work item keeps its own: the `done` move writes `review_tier`, `reviewed_by`, `reviewed_agent` and optional `reviewed_session` into the item's front matter (`agents/protocols/lifecycle.md`), and the tool refuses a tier-1 or tier-2 `done` by the role that built the item, and (when both `built_session` and `reviewed_session` are recorded) the same session.
+The work item keeps its own: the `done` move writes `review_tier`, `reviewed_by`, `reviewed_agent` and optional `reviewed_session` into the item's front matter (`agents/protocols/lifecycle.md` (optional integration: lifecycle-protocol)), and the tool refuses a tier-1 or tier-2 `done` by the role that built the item, and (when both `built_session` and `reviewed_session` are recorded) the same session.
 The `agent-review` description is `tier=<n> reviewer=<provider>/<model> verdict=<pass|blocking>` (maximum 140 characters). A pass uses `state=success` and `verdict=pass`. A failure status uses `state=failure` and `verdict=blocking` for the same tier and reviewer fields.
 The local tier tool treats any binary file as Tier 2. The merge guards use GitHub's file records, which supply no binary line count, so their computed floor can be lower. Apply the local Tier 2 floor even when a guard computes Tier 0 or Tier 1.
 Every rename is Tier 2 because it counts as a deletion plus an addition, with or without edits.
-The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class.
+The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md` (optional integration: model-mapping). The personal mapping can supply model assignments but cannot declare or override that class.
 With a declared class, use a model the review tool can start from that class. Prefer a different model at least as strong as the builder's. Otherwise use the builder's model if it is in the class and can be started. If neither is possible, stop and ask unless the user-choice rule supplies a reviewer.
 With no declared class, use the strongest model the review tool can start. Prefer a different model if tied with the builder's. If the only startable model is weaker than the builder's, use it under this fallback and record reduced assurance. If no model can be started, stop and ask.
 At Tier 2 only, using the builder's model requires its highest available effort plus the cold reader. Apply the ordinary cold-reader triggers at other tiers.
@@ -176,7 +176,7 @@ description: Gives a second, independent opinion in a fresh session on a decisio
 
 ## template/agents/skills/orchestrate-work/assets/builder-brief.md
 
-Only if I confirm Tier 0 for the prepared SHA and tell you to finish, use "Land the record, then post the status" in `agents/skills/orchestrate-work/references/review-tiers.md`, under either policy (`agent` or `owner`), naming your own provider and model in any status.
+Only if I confirm Tier 0 for the prepared SHA and tell you to finish, use "Land the record, then post the status" in `<orchestrate-work>/references/review-tiers.md`, under either policy (`agent` or `owner`), naming your own provider and model in any status.
 
 ## template/docs/dev/reference/front-matter.md
 
@@ -204,7 +204,7 @@ settle the tier and apply reviewer strength and its cold-reader requirement in `
 
 ## template/agents/skills/orchestrate-work/assets/reviewer-brief.md
 
-Apply the reviewer-strength rules in `agents/skills/orchestrate-work/references/review-tiers.md` for <builder provider>/<builder model>. Record any reduced assurance and user choice as those rules require.
+Apply the reviewer-strength rules in `<orchestrate-work>/references/review-tiers.md` for <builder provider>/<builder model>. Record any reduced assurance and user choice as those rules require.
 
 ## docs/maintainers/decisions.md
 
