@@ -23,6 +23,7 @@ import sys
 from dataclasses import asdict, dataclass
 from itertools import groupby
 from pathlib import Path
+from typing import Iterator
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sync_agents  # noqa: E402
@@ -30,7 +31,7 @@ import sync_components  # noqa: E402
 import sync_indexes  # noqa: E402
 from _lib import (  # noqa: E402
     ACCESS_LEVELS, ACTIVE_STATUSES, ADR_STATUSES, AGENT_RE, AUDIENCES, DEFAULT_OWNER, DIATAXIS_DIRS, DOC_STATUSES,
-    DOC_TYPES, FACT_NAME_RE, INDEPENDENT_TIER, ITEM_ID_RE, MEMORY_DIR, MEMORY_INDEX, MEMORY_TYPES, NEEDS_EVIDENCE,
+    DOC_TYPES, FACT_NAME_RE, INDEPENDENT_TIER, ITEM_ID_RE, LINK_RE, MEMORY_DIR, MEMORY_INDEX, MEMORY_TYPES, NEEDS_EVIDENCE,
     RESTRICTING_LEVELS, REVIEW_TIERS, ROLE_FILE, SESSION_ALIAS_FIELDS, SESSION_ALIAS_FORMAT, SKIP_DIRS, STALE_DAYS,
     STATUSES, TOOL_NAME_RE, TYPE_FOLDERS, SKILL_MAP_KEYS, SKILL_METADATA, SKILLS_DIR, FrontMatterError, TargetsError,
     agent_independence_problem, doc_type_dir, folder_owners, git_last_change, iter_docs, iter_items,
@@ -45,6 +46,12 @@ DOC_MAX_LINES = 400
 SKILL_BODY_MAX_TOKENS = 1000
 SKILL_REFERENCE_MAX_TOKENS = 2000
 SKILL_CODE_SPAN = re.compile(r"(?<!`)(`+)([^`\n]+)\1(?!`)")
+SKILL_FENCE = re.compile(r"^[ \t]*(?:>[ \t]*)*(`{3,}|~{3,})(.*)$")
+SKILL_PROSE_TOKEN = re.compile(
+    rf"{LINK_RE.pattern}|(?<!`)(?P<ticks>`+)(?!`)[^\0]+?(?<!`)(?P=ticks)(?!`)"
+    r"|(?:[a-zA-Z][\w+.-]*://|www\.)[^\s<>`]+"
+    r"|(?<![\w./~%-])(?P<path>/?(?:[\w.-]+/)+(?:[\w.-]*\.[\w-]+)?)(?![\w/-])"
+)
 SKILL_OPTIONAL_INTEGRATION = re.compile(r" \(optional integration: [a-z0-9]+(?:-[a-z0-9]+)*\)")
 SKILL_NORMAL_READ = re.compile(r"^(?:- )?Normal-path read: `([^`]+)`[ \t]*$", re.M)
 SKILL_COMPATIBILITY_MAX_CHARS = 500
@@ -525,8 +532,46 @@ def check_skill_paths(root: Path, folder: Path, sources: dict[Path, str], rep: R
                     continue
                 value = span[2].strip()
                 if outside_skill_path(root, folder, path, value):
-                    rep.note("skill-outside-path", f"{rel(root, path)}:{number}",
+                    rep.warn("skill-outside-path", f"{rel(root, path)}:{number}",
                              f"backticked path leaves the skill: {value}; use a local file or name the optional integration")
+        for number, value in bare_skill_paths(root, folder, path, text):
+            rep.warn("skill-bare-path", f"{rel(root, path)}:{number}",
+                     f"write this path as a Markdown link or in backticks: {value}")
+
+
+def bare_skill_paths(root: Path, folder: Path, source: Path, text: str) -> Iterator[tuple[int, str]]:
+    """Yield unmarked slash paths with an extension or trailing slash and a known base."""
+    lines = []
+    fence = ""
+    for line in text.splitlines():
+        match = SKILL_FENCE.match(line)
+        if fence:
+            if match and match[1].startswith(fence) and not match[2].strip():
+                fence = ""
+            # Keep line numbers and prevent a code span from crossing a fence.
+            lines.append("\0")
+        elif match and (match[1][0] == "~" or "`" not in match[2]):
+            fence = match[1]
+            lines.append("\0")
+        else:
+            lines.append(line)
+    prose = "\n".join(lines)
+    number = 1
+    previous = 0
+    for match in SKILL_PROSE_TOKEN.finditer(prose):
+        value = match["path"]
+        if value is None:
+            continue
+        number += prose.count("\n", previous, match.start())
+        previous = match.start()
+        prefix = value.lstrip("/").split("/", 1)[0]
+        bases = (root,) if value.startswith("/") else (source.parent, folder, root)
+        if prefix in (".", ".."):
+            known = (source.parent / value).resolve().is_relative_to(root.resolve())
+        else:
+            known = any((base / prefix).is_dir() for base in bases)
+        if known:
+            yield number, value
 
 
 def estimate_tokens(text: str) -> int:
@@ -617,18 +662,17 @@ def check_skills(root: Path, rep: Report) -> None:
                 if "<fill" in line or SKILL_STUB_RE.match(line):
                     rep.warn("skill-stub", f"{rel(root, p)}:{number}",
                              "unfinished skill text; fill it in or delete the skill")
-        if not isinstance(meta, dict) or "requires" not in meta:
-            for p in sources:
-                for line, target in md_links(read_text(p)):
-                    path = target.split("#", 1)[0]
-                    if not path or re.match(r"^(?:https?:|mailto:)", path, re.I):
-                        continue
-                    if not (p.parent / path).resolve().is_relative_to(d.resolve()):
+        all_sources = skill_sources(root, d)
+        if not isinstance(meta, dict) or meta.get("requires") != "work-tracker":
+            for p, source_text in all_sources.items():
+                if p.suffix.lower() != ".md":
+                    continue
+                for line, target in md_links(source_text):
+                    dest = resolve_link(p, target, root)
+                    if dest is not None and not dest.is_relative_to(d.resolve()):
                         rep.error("skill-portable", f"{rel(root, p)}:{line}",
                                   f"links outside its own folder: {target}; a skill that does not declare "
                                   "requires: work-tracker must work when installed alone")
-        all_sources = skill_sources(root, d)
-        if not isinstance(meta, dict) or "requires" not in meta:
             check_skill_paths(root, d, all_sources, rep)
         check_skill_size(root, d, body, all_sources, rep)
 

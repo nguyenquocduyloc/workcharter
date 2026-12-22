@@ -109,11 +109,11 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/briefs.md":
         "300452a6961ecc6c762957f9e5f4fc3e9854fcfb44161ebd3a54ceb152edfd09",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
-        "07492cf142b533fc327db7edd95a19ae872c2016b34609650abfe9ee73515d2d",
+        "87d9a67535f31d5d6f1b3e7bcc7d9a119a44d4e007032a2409f25c197edddc5d",
     "template/agents/skills/review-work/SKILL.md":
-        "aec41af003531f4888e5e5c67808820ef70947e1525662bf3b7e13689ee37e3e",
+        "28ded2dfb8a0c3c41e55ab31eb22a75a2f3e6b056455586610665cfccff3f2a2",
     "template/agents/skills/merge-work/SKILL.md":
-        "d07a8b6e4505062ed96ff3fa08575f67aa1d7125ea74d23a38f38bfab3b3e26f",
+        "273fdc40a3f4650dc26244bc3b5fcc95d9511cd1fb49c498b7ce77d0b7c358f6",
     "docs/decisions/0058-quality-levels-and-fix-loops.md":
         "107d62e4be9b5baab20d36f0119378aeb0c767fcfc0eee864550b9dc2a198041",
     "docs/decisions/0064-advisor-method.md":
@@ -123,7 +123,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "4c5929298b3e46662ae854c041cd9323c0d940ecbd4d29bacf91994ffa8a1bb2",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "c58c9867058faa7409b8c645b9f4a4e1df59868f5a9ef4c5d92e02cfa3b698b6",
+        "eb8e08177a0e43c9c0c21c97e5b2b88719b91b0a7f9204f8e52b71deea50dc22",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":

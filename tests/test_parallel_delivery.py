@@ -356,7 +356,7 @@ def test_cb11_cb16_constraints_and_one_home_pointers():
     assert "agents/protocols/parallel-work.md" in contributing
 
 
-def test_standalone_install_of_advisor_and_orchestrate_work_preserves_split_work_and_fallbacks(tmp_path):
+def test_bulk_install_skips_tracker_bound_orchestrate_work_and_explicit_install_preserves_it(tmp_path):
     project = tmp_path / "project"
     project.mkdir()
     targets = (
@@ -365,14 +365,21 @@ def test_standalone_install_of_advisor_and_orchestrate_work_preserves_split_work
         ("opencode", ".opencode/skills"),
     )
     for target, rel_dir in targets:
+        command = [sys.executable, "-B", str(ROOT / "template/tools/install_skills.py"),
+                   "--target", target, "--project", str(project)]
         result = subprocess.run(
-            [sys.executable, "-B", str(ROOT / "template/tools/install_skills.py"), "--target", target, "--all",
-             "--project", str(project)],
+            [*command, "--all"],
             cwd=ROOT, capture_output=True, text=True, timeout=120,
         )
         assert result.returncode == 0, result.stdout + result.stderr
 
         skills = project / rel_dir
+        assert not (skills / "orchestrate-work").exists(), target
+        result = subprocess.run(
+            [*command, "--skill", "orchestrate-work"],
+            cwd=ROOT, capture_output=True, text=True, timeout=120,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
         installed_split = skills / "orchestrate-work" / "references" / "split-work.md"
         assert installed_split.is_file(), (target, installed_split)
         split_installed = installed_split.read_text(encoding="utf-8")

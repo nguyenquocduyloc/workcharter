@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 import shutil
+from collections import defaultdict
+from pathlib import Path
 
 import pytest
 
@@ -202,16 +204,125 @@ def test_portable_paths_include_nested_assets_and_respect_scoped_opt_ins(project
     (tracked / "rules.txt").write_text("`agents/protocols/tracker.md`", encoding="utf-8")
     tool(project, "sync_agents")
 
-    outside_notes = findings(project, "skill-outside-path")
-    notes = [f for f in outside_notes if "/assets/" in f["where"]
+    warnings = [f for f in findings(project, "skill-outside-path", status=1) if "/assets/" in f["where"]
              and f["where"].startswith((f"{SKILLS}/write-doc/", f"{SKILLS}/review-work/"))]
-    assert [(f["where"], f["level"]) for f in notes] == [
-        (f"{SKILLS}/write-doc/assets/domain/plan.txt:{line}", "note") for line in (1, 3, 4, 5, 6)
-    ] + [(f"{SKILLS}/write-doc/assets/domain/spaced-paths.txt:1", "note")] * 2
+    assert [(f["where"], f["level"]) for f in warnings] == [
+        (f"{SKILLS}/write-doc/assets/domain/plan.txt:{line}", "warn") for line in (1, 3, 4, 5, 6)
+    ] + [(f"{SKILLS}/write-doc/assets/domain/spaced-paths.txt:1", "warn")] * 2
     assert {"agents/protocols/my rules.md", "../../../foo file.md"} == {
-        f["msg"].split(": ", 1)[1].split("; ", 1)[0] for f in notes[5:]
+        f["msg"].split(": ", 1)[1].split("; ", 1)[0] for f in warnings[5:]
     }
-    assert all("optional" not in f["msg"].split("; ", 1)[0] for f in notes)
+    assert all("optional" not in f["msg"].split("; ", 1)[0] for f in warnings)
+
+
+def test_custom_tracker_skill_migration_clears_path_warnings(project):
+    changelog = (Path(__file__).resolve().parents[1] / "CHANGELOG.md").read_text()
+    breaking = changelog.split("### Breaking", 1)[1].split("###", 1)[0]
+    assert "`requires: work-tracker` under `metadata:`" in breaking
+    assert "move required outside files into the skill folder" in breaking
+    folder = project / SKILLS / "custom-tracker"
+    folder.mkdir()
+    entry = folder / "SKILL.md"
+    header = "---\nname: custom-tracker\ndescription: Reads the work tracker policy.\n"
+    body = "---\nRead `agents/protocols/lifecycle.md`. Keep records in work/items/.\n"
+    entry.write_text(header + body)
+    role = project / "agents/roles/builder/ROLE.md"
+    role.write_text(role.read_text().replace("skills: []", "skills: [custom-tracker]"))
+    tool(project, "sync_agents")
+    output = tool(project, "check", "--strict", status=1).stdout
+    assert "WARN   skill-outside-path" in output
+    assert "WARN   skill-bare-path" in output
+    entry.write_text(header + "metadata:\n  requires: work-tracker\n" + body)
+    tool(project, "sync_agents")
+    tool(project, "check", "--strict")
+
+
+def test_bare_skill_paths_require_a_repository_location_and_prose(project):
+    folder = project / SKILLS / "write-doc"
+    nested = folder / "references/domain"
+    nested.mkdir(parents=True)
+    (nested.parent / "local.md").write_text("# Local\n")
+    source = nested / "paths.md"
+    source.write_text(
+        "Read from\n"
+        "(agents/x.md), then work/research/: and ../local.md.\n"
+        "See https://example.org/agents/x.md and www.example.org/work/research/.\n"
+        "Use 3/4, a/b, and/or, or tools/report with the speed in km/h.\n"
+        "Use [agents/x.md](../local.md), `../local.md`, and `` `references/local.md` ``.\n"
+        "Use `some text\n"
+        "references/local.md` after the break.\n"
+        "~~~~text\n"
+        "agents/fenced.md\n"
+        "~~~\n"
+        "work/fenced/\n"
+        "~~~~\n"
+        "Now see references/local.md.\n"
+        "> ~~~\n"
+        "> agents/quoted.md\n"
+        "> ~~~\n"
+    )
+    tool(project, "sync_agents")
+    warnings = findings(project, "skill-bare-path", status=1)
+    assert [(f["where"], f["msg"].rsplit(": ", 1)[1], f["level"]) for f in warnings] == [
+        (f"{SKILLS}/write-doc/references/domain/paths.md:{line}", path, "warn")
+        for line, path in [(2, "agents/x.md"), (2, "work/research/"), (2, "../local.md"), (13, "references/local.md")]
+    ]
+
+    # Making the path explicit routes it through the source-relative link check.
+    source.write_text("Read [tracker policy](../../../../../agents/protocols/lifecycle.md).\n")
+    tool(project, "sync_agents")
+    assert [f["where"] for f in findings(project, "skill-portable", status=1)] == [
+        f"{SKILLS}/write-doc/references/domain/paths.md:1"
+    ]
+    assert not findings(project, "broken-link", status=1)
+
+
+def test_shipped_token_estimates_include_routine_local_reads(project):
+    counts = {
+        "advisor-partner": 14,
+        "case-breakdown": 1,
+        "merge-work": 1,
+        "orchestrate-work": 3,
+        "progress-report": 1,
+        "review-security": 1,
+        "review-work": 1,
+        "second-opinion": 1,
+        "write-skill": 1,
+    }
+    totals = {f["where"]: f for f in findings(project, "skill-tokens")}
+    for skill, count in counts.items():
+        total = totals[f"{SKILLS}/{skill}/SKILL.md"]
+        assert total["level"] == "note" and total["msg"].endswith(f", {count} declared reads)"), total
+    assert not findings(project, "skill-normal-path")
+
+
+@pytest.mark.parametrize("problem", ["clean", "warning", "error"])
+def test_check_groups_notes_without_changing_findings_or_status(project, problem):
+    entry = project / SKILLS / "write-doc/SKILL.md"
+    if problem == "warning":
+        entry.write_text(entry.read_text() + "\nRead agents/x.md and agents/y.md.\n")
+    if problem == "error":
+        entry.write_text(entry.read_text() + "\nSee [missing](missing.md).\n")
+    tool(project, "sync_agents")
+    for flags in ((), ("--strict",)):
+        status = int(problem == "error" or problem == "warning" and bool(flags))
+        data = json.loads(tool(project, "check", *flags, "--json", status=status).stdout)
+        grouped = tool(project, "check", *flags, status=status).stdout.splitlines()
+        by_code = defaultdict(list)
+        for f in data:
+            if f["level"] == "note":
+                by_code[f["code"]].append(f["where"])
+        assert [line for line in grouped if line.startswith("NOTE")] == [
+            f"NOTE   {code:<16} {len(paths)} finding(s); example: {min(paths)} (use --verbose for detail)"
+            for code, paths in sorted(by_code.items())
+        ]
+        verbose = tool(project, "check", *flags, "--verbose", status=status).stdout.splitlines()
+        expected = [f"{f['level'].upper():<5}  {f['code']:<16} {f['where']}  {f['msg']}"
+                    for f in data if f["level"] != "info"]
+        assert sorted(verbose[:-1]) == sorted(expected)
+        assert [line for line in grouped if not line.startswith("NOTE")] == [
+            line for line in verbose if not line.startswith("NOTE")
+        ]
 
 
 @pytest.mark.parametrize(

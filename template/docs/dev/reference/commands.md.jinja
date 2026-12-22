@@ -11,7 +11,7 @@ Run `python3 tools/<name>.py` with Python 3.13 or newer, unless the command's ow
 
 | Command | Changes | Notes |
 |---|---|---|
-| `check.py` | nothing | Health check. `--strict` makes warnings fail (a note, such as an idle work item, never fails); `--json` machine output; `--stubs` lists placeholders (exit 0) |
+| `check.py` | nothing | Health check. `--strict` makes warnings fail. `--verbose` expands grouped notes. `--json` prints individual findings for machines. `--stubs` lists placeholders (exit 0) |
 | `sync_indexes.py` | generated indexes | Rebuilds `docs/INDEX.md`, `work/ACTIVE.md`, `agents/ROSTER.md` (roles, skills, ownership), `memory/MEMORY.md`, `docs/dev/reference/repo-map.md`, `docs/dev/reference/modules.md`. `--check` only reports drift |
 | `sync_agents.py` | `.claude/`, `CLAUDE.md` shims, `agents/adapters/manifest.json` | Generates Claude Code files from `agents/adapters/targets.json`. `--check` reports drift or invalid configuration. Refuses to overwrite files it did not generate and rejects unsupported target entries. Output directories must be non-empty relative paths inside the repository, without backslashes or `..` segments; while the target is enabled, symlinks must stay inside too. Skips skill source files that resolve outside the repository or into `.git/` with a one-line warning. Removes stale regular files or symlinks only when they resolve inside the repository and are in Claude output locations; directories and other stale entries are dropped from the manifest but left on disk |
 | `sync_components.py [--check]` | Skill copies in `references/components/`, `assets/` and `scripts/` | Syncs byte-for-byte from the [component manifest](../../../agents/components/README.md). `--check` reports missing or changed copies without writing |
@@ -41,7 +41,7 @@ Tools that create or move things also regenerate the indexes, so `docs/INDEX.md`
 
 ## Check codes
 
-`check.py` prints `LEVEL code where message`. Levels: **error** (fails), **warn** (fails with `--strict`), **note** (printed, never fails, also with `--strict`), **info** (placeholders; never fails).
+`check.py` prints errors and warnings in full as `LEVEL code where message`. By default it prints one summary per note code with a count and an example location. Use `--verbose` for each note's location and message, or `--json` for all individual findings. Errors fail the check, and warnings fail it with `--strict`. Notes and placeholders never fail the check. Output flags leave the check's result unchanged, except that `--stubs` always exits zero.
 
 | Code | Level | Meaning |
 |---|---|---|
@@ -57,7 +57,8 @@ Tools that create or move things also regenerate the indexes, so `docs/INDEX.md`
 | `skill-portable` | error | A skill without a tracker dependency links outside its folder |
 | `skill-stub` | warn | Unfinished text remains in the skill or a Markdown reference |
 | `skill-size` | note | The entry body or a reference exceeds its estimated token budget |
-| `skill-outside-path` | note | A backticked path in a portable skill points outside its folder |
+| `skill-outside-path` | warn | A backticked path in a portable skill points outside its folder |
+| `skill-bare-path` | warn | A portable skill mentions a slash path in prose without a Markdown link or backticks |
 | `skill-tokens` `skill-normal-path` | note | Estimated normal-path load or an unreadable or invalid normal-path declaration |
 | `component-manifest` `component-drift` | error | Invalid manifest, source or destination, or a missing or changed component copy |
 | `item` `item-id` `item-record` `self-review` | error | A work item's record breaks the lifecycle rules (statuses, evidence, `built_by`, `reviewed_by`, `review_tier`), or still has the earlier `handoff.md`; or at Tier 1 and 2 `reviewed_by` matches `built_by`, either role is missing, or `reviewed_session` matches `built_session` |
@@ -75,8 +76,10 @@ Tools that create or move things also regenerate the indexes, so `docs/INDEX.md`
 
 ## Skill checks
 
-A skill without `metadata.requires` is portable. The backticked-path check scans UTF-8 text recursively, including assets and domain files. It recognizes slash paths and existing repository-root filenames. Bare paths can refer to files beside the current file, files under the skill root, or a known repository-root prefix. Paths beginning with `./` or `../` resolve from the current file. Use one literal path per code span. Explicit relative paths and paths under a known repository-root prefix may contain spaces. Ordinary web URLs are skipped.
+A skill without `metadata.requires` is portable. Write each required file path as an inline Markdown link or in backticks. The checker scans UTF-8 text recursively, including assets and domain files. For the bare-path warning it looks for slash paths with a file extension or a trailing slash. It recognizes paths under a directory beside the source, at the skill root or at the repository root, and explicit relative paths within the repository. It skips URLs, inline code, inline links and fenced code. Ratios such as 3/4 and prose such as and/or lack the file extension or trailing slash.
+
+The backticked-path check recognizes slash paths and existing repository-root filenames. Paths beginning with `./` or `../` resolve from the current file. Other paths can refer to files beside the current file, files under the skill root or a known repository-root prefix. Use one literal path per code span. Explicit relative paths and paths under a known repository-root prefix may contain spaces. Ordinary web URLs are skipped.
 
 For a named optional integration, put `(optional integration: NAME)` immediately after the closing backtick, with one intervening space and a lowercase kebab-case name. For example, read `agents/protocols/escalation.md` (optional integration: work-tracker) if installed, and use the skill's local fallback otherwise. The annotation applies only to that path. Markdown links outside the bundle still fail the portability check.
 
-The size estimate is the greater of four-thirds the whitespace-delimited word count and one-fourth the trimmed character count, rounded up. The budgets are 1,000 estimated tokens for the entry body and 2,000 for each text file under `references/`, including nested ones. The normal-path load is the `SKILL.md` body, excluding front matter, plus each unique UTF-8 file explicitly declared in the body with `Normal-path read: ` followed by a backticked path relative to the skill root on the same line. Place one declaration per line, optionally as a bullet, for every file always read on the usual invocation, including any mandatory files reached through other references. Skills without declarations report the body estimate alone. Conditional reads and adapter preloads are outside this estimate. All token findings and backticked-path findings are notes in strict mode too.
+The size estimate is the greater of four-thirds the whitespace-delimited word count and one-fourth the trimmed character count, rounded up. The budgets are 1,000 estimated tokens for the entry body and 2,000 for each text file under `references/`, including nested ones. The normal-path load is the `SKILL.md` body, excluding front matter, plus each unique UTF-8 file explicitly declared in the body with `Normal-path read: ` followed by a backticked path relative to the skill root on the same line. Place one declaration per line, optionally as a bullet, for every file always read on the usual invocation, including any mandatory files reached through other references. Skills without declarations report the body estimate alone. Conditional reads and adapter preloads are outside this estimate. All token findings remain notes in strict mode.

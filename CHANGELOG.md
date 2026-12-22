@@ -4,6 +4,8 @@
 
 ### Breaking
 
+- After `copier update`, `python3 tools/check.py --strict` can fail on a custom skill with bare repository paths or backticked paths outside its folder. For a tracker-bound custom skill, add `requires: work-tracker` under `metadata:` in its `SKILL.md` front matter. For a portable skill, move required outside files into the skill folder and link to the local copies. Write required paths as Markdown links or in backticks. For an optional outside file, use a backticked path followed by a named optional-integration annotation. Refresh adapters with `python3 tools/sync_agents.py` and rerun the strict check. The shipped `orchestrate-work` now declares its tracker dependency and requires `--include-tracker-bound` with a bulk skill install.
+
 - The standalone `advisor-partner` now defaults to `long`. Install `advisor-associate` for everyday work and `normal`. Update saved invocations and remove the old standalone partner folder or replace it with `install_skills.py --force` in each configured skills directory. Keep existing private plans and point the new advisor at their paths when resuming.
 
 - Limited delegation via the `grant` skill is retired. Use `grant-authority` for a confirmed, time-bound plan. An empty irreversible-action list still permits eligible reversible merges under owner policy. Standalone users must manually remove the old `grant` folder from each skill install directory.
@@ -16,6 +18,8 @@
 - The health check reports backticked outside paths in portable skills and estimates skill size in tokens.
 
 ### Changed
+
+- The health check groups notes by code, with a count and example location. Use `--verbose` for every note. Token and size findings remain notes.
 
 - Both advisors use one Markdown plan template with Resume first, a required weighted Todo, and byte-exact fenced answers. New plans use one private directory each, with plan.md and any attachments inside it. Each standalone advisor ships the checker and stdin recorder.
 - Existing plans can be resumed at their current paths and in their current format. To migrate one, choose a private directory, move the existing file to plan.md inside it, and move its attachments there. Update path references, convert the sections using the shared template, preserve the recorded answer bytes, and run the new checker.
