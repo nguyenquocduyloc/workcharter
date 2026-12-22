@@ -392,8 +392,9 @@ def test_long_non_url_text_does_not_stall_strict_check(project):
 def test_write_skill_uses_portable_strict_validation_guidance(project):
     skill = project / SKILLS / "write-skill/SKILL.md"
     body = skill.read_text()
-    assert "strict validation" in body
-    assert "python3 tools/check.py" not in body
+    assert "python3 tools/check.py --strict` (optional integration: health-check)" in body
+    assert "agents/skills/<name>/SKILL.md" in body
+    assert "where available" not in body
     how_to = project / "docs/dev/how-to/add-a-skill.md"
     assert "python3 tools/check.py --strict" in how_to.read_text()
 
