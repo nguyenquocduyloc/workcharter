@@ -31,11 +31,11 @@ Then ask one question per choice, in this order. Use the heading as its label, s
 | `Lenses` | What reviewers look at closely (pick any) | First “Keep the preselected”, naming the triggered ones, then others to add |
 | `Deadline` | When it must be done | “No deadline” (default) or “I will type a date” |
 
-- First box: `Quality`, `Builder`, `Reviewer` and the closing question. The rest go in the next boxes.
+- First box: `Quality`, `Builder`, `Reviewer` and the closing question. The rest follow, each box with its closing question.
 - Ask every choice. Only one with a single possible option, such as `At once` for one item, becomes a line in the block. Always ask `Builder` and `Reviewer`.
 - Offer models at or above the slot's [minimum tier](models.md), each with its effort written out (“medium effort”) and one short reason. If the mapping names none, offer “Use this session's model” and “I will type it”. The builder pick sets the way.
 - In the first question, say that “Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.
-- In the last box, ask the user to accept the statement and the block, naming each kill criterion and fallback: “Accept” (default) or “No, I will say what to change”.
+- Keep the last box for accepting: the statement and the block, naming each kill criterion and fallback, with “Accept” (default) or “No, I will say what to change”; the `📌` list; and the closing question.
 - Never put permission to merge, release or spend in the block or these boxes. Afterwards ask each one the work needs as its own `🔒` question. Accepting every default starts the work and grants none of them.
 
 Record every answer in the plan's `Implementation` section. Use the table's fields for any accepted defect. Preselect triggered lenses by slug and keep confirmed and added lenses in separate plan fields. Follow any applicable lens-selection authority. A triggered lens stays in scope unless the user makes a permitted removal with recorded risk and date. Core areas, and trust and security at Tier 2, always apply.

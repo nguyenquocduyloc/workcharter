@@ -116,8 +116,8 @@ APPROVED_CONSUMERS = {
         "273fdc40a3f4650dc26244bc3b5fcc95d9511cd1fb49c498b7ce77d0b7c358f6",
     "docs/decisions/0058-quality-levels-and-fix-loops.md":
         "107d62e4be9b5baab20d36f0119378aeb0c767fcfc0eee864550b9dc2a198041",
-    "docs/decisions/0067-advisor-method.md":
-        "45ca1700991e06c8b888e6b574671b87431528712abc2c333e49154efaa48ac1",
+    "docs/decisions/0069-advisor-method.md":
+        "0080f60a4f7da0fbe8920aba9dc15a55adfa29b5d46ca67af6b17d34a5ab810e",
     "docs/decisions/0060-roles.md":
         "573a30be9b0a39392aae61f3e1215a53c0d3dbf58a8bc0231199ccce6da2138c",
     "docs/decisions/0061-review-method.md":
@@ -524,12 +524,14 @@ def test_cb21_decision_index_supersession():
         ("0063", "0066", "asking-and-authority", "asking-and-authority"),
         ("0048", "0058", "fix-loops", "quality-levels-and-fix-loops"),
         ("0064", "0067", "advisor-method", "advisor-method"),
+        ("0067", "0069", "advisor-method", "advisor-method"),
         ("0051", "0060", "roles", "roles"),
         ("0053", "0061", "review-method", "review-method"),
     ):
         assert not (DECISIONS / f"{old}-{slug}.md").exists()
         assert f'superseded_by: ["{new}"]' in read_policy(DECISIONS / "superseded" / f"{old}-{slug}.md")
-        assert f"[{new}]({new}-{replacement}.md)" in current
+        # A replacement may itself be superseded later.
+        assert f"[{new}]({new}-{replacement}.md)" in current or (DECISIONS / "superseded" / f"{new}-{replacement}.md").exists()
         assert f"[{old}](superseded/{old}-{slug}.md)" in superseded
     assert 'superseded_by: ["0059"]' in read_policy(DECISIONS / "superseded/0056-advisor-method.md")
     assert "Its fix-loop reference to ADR 0048 now resolves to this record." in read_policy(ADR)

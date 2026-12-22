@@ -42,7 +42,7 @@ def test_the_advisor_charter_names_the_same_two_questions_and_points_to_modes():
 def test_the_brief_cut_from_the_plan_carries_the_outcome_picture_to_both_briefs():
     text = flat(SPAWNING)
     assert "In the project templates, put the outcome picture under Objective in a builder brief and under What to review in a reviewer brief." in text
-    assert "Cite the plan and give decision-bearing excerpts only when safe and necessary for the recipient." in text
+    assert "Cite the plan, and give excerpts only when safe and necessary under [plan privacy](components/advisor-plan.md)." in text
 
 
 def test_the_named_destinations_exist_in_the_brief_templates():
