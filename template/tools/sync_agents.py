@@ -236,6 +236,15 @@ def _through_link(root: Path, rel: str) -> bool:
     return any(folder != Path(".") and (root / folder).is_symlink() for folder in Path(rel).parents)
 
 
+def _own_manifest(root: Path) -> bool:
+    """Whether the file at the manifest's place is one this tool wrote."""
+    try:
+        data = json.loads(read_text(root / MANIFEST))
+    except (ValueError, OSError, RecursionError):
+        return False
+    return isinstance(data, dict) and data.get("generated_by") == "tools/sync_agents.py"
+
+
 def _validate_destinations(root: Path, files: dict[str, bytes], removing: bool = False) -> None:
     """Check full destinations too: a safe output directory may contain a symlink out.
 
@@ -247,8 +256,17 @@ def _validate_destinations(root: Path, files: dict[str, bytes], removing: bool =
         if not inside_root(root, rel):
             raise TargetsError(f"generated destination {rel!r} must be a relative path inside the repository")
     for rel in (*files, MANIFEST):
-        if (root / rel).is_symlink():
+        p = root / rel
+        if p.is_symlink():
             raise ValueError(f"generated destination {rel!r} is a symlink: remove the link, then re-run")
+        above = next(folder for folder in p.parents if os.path.lexists(folder))
+        if not above.is_dir() or (p.exists() and not p.is_file()):
+            blocker = p if p.exists() else above
+            raise ValueError(f"generated destination {rel!r} cannot be written: "
+                             f"{blocker.relative_to(root).as_posix()!r} is in the way; move it, then re-run")
+    if _through_link(root, MANIFEST) and (root / MANIFEST).exists() and not _own_manifest(root):
+        raise ValueError(f"generated destination {MANIFEST!r} is reached through a symlinked folder and is not this "
+                         f"tool's manifest: move the file away or remove the folder link, then re-run")
     prev = _previous_manifest(root)
     cfg = load_targets(root).get("claude", {})
     stale = {rel for rel in set(prev) - set(files) if _is_claude_output(rel, cfg) and inside_root(root, rel)}
@@ -260,8 +278,9 @@ def _validate_destinations(root: Path, files: dict[str, bytes], removing: bool =
             data = p.read_bytes()
             if sha256_bytes(data) == prev[rel] or (not removing and data == files.get(rel)):
                 continue
+        hint = "run `python3 tools/sync_agents.py` if only the manifest is behind, else " if removing else ""
         raise ValueError(f"generated destination {rel!r} is reached through a symlinked folder and does not hold "
-                         f"what the sync generated: move the file away or remove the folder link, then re-run")
+                         f"what the sync generated: {hint}move the file away or remove the folder link, then re-run")
 
 
 def check_removal(root: Path) -> None:

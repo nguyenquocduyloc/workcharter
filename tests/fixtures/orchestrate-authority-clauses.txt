@@ -295,3 +295,5 @@ When the confirmed plan or parent brief carries these settings, copy them here b
 - Fallback: <confirmed item fallback or none>
 - Verdict and evidence: use the quality-level decision table, `<orchestrate-work>/references/components/quality-levels.md`.
 - Parallelism: <confirmed concurrency ceiling and whether per-lens review runs in parallel>
+
+5. Original reviewed SHA, landed SHA, review tier, and status: what you posted and the reviewed-files manifest path (required with every success status), or why you posted none.

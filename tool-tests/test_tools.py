@@ -3047,6 +3047,96 @@ class AdapterTests(RepoTestCase):
         self.assertEqual(notes.read_bytes(), b"keep\n")
         self.ok("sync_agents", "--check")
 
+    def tree(self) -> dict:
+        """Every file, folder and link of the project, without following links."""
+        found = {}
+        for folder, dirs, files in os.walk(self.repo):
+            dirs[:] = [name for name in dirs if name != "__pycache__"]
+            for name in (*dirs, *files):
+                path = Path(folder) / name
+                if path == self.repo / "work" / ".locks":
+                    continue
+                found[path.relative_to(self.repo).as_posix()] = (
+                    os.readlink(path) if path.is_symlink() else path.read_bytes() if path.is_file() else None)
+        return found
+
+    def assert_destination_refused(self, named: str, removal: bool = True, checked: bool = True) -> None:
+        """Sync, check and module removal stop with the path named and change nothing."""
+        before = self.tree()
+        modules = sorted(_lib.load_modules(self.repo))
+        calls = [("sync_agents",), ("sync_agents", "--check")]
+        if checked:
+            calls.append(("check", "--strict"))
+        if removal and modules:
+            calls.append(("remove_module", modules[0], "--apply"))
+        for call in calls:
+            with self.subTest(named=named, call=call):
+                result = self.sh(*call)
+                out = result.stdout + result.stderr
+                self.assertEqual(result.returncode, 1, out)
+                self.assertNotIn("Traceback", out)
+                problems = [line for line in out.splitlines() if repr(named) in line]
+                self.assertEqual(len(problems), 1, out)
+                self.assertEqual("if only the manifest is behind" in out,
+                                 call[0] == "remove_module" and "does not hold" in out, out)
+                if call[0] != "check":
+                    self.assertEqual(len(out.splitlines()), 1, out)
+                self.assertEqual(self.tree(), before)
+
+    def test_a_foreign_manifest_in_a_linked_folder_survives(self) -> None:
+        adapters = self.repo / "agents/adapters"
+        public = self.repo / "public"
+        adapters.rename(public)
+        adapters.symlink_to(os.path.relpath(public, adapters.parent), target_is_directory=True)
+        self.ok("sync_agents")  # this tool's own manifest in a linked folder stays usable
+        self.ok("sync_agents", "--check")
+        manifest = public / "manifest.json"
+        for foreign in (b'{"name": "app", "files": []}\n', b'["app"]\n', b"not json\n"):
+            manifest.write_bytes(foreign)
+            self.assert_destination_refused("agents/adapters/manifest.json")
+        # Nothing but the foreign file in the linked folder: check.py stops at the missing targets.json.
+        for path in public.iterdir():
+            if path != manifest:
+                shutil.rmtree(path) if path.is_dir() else path.unlink()
+        manifest.write_bytes(b'{"name": "app"}\n')
+        self.assert_destination_refused("agents/adapters/manifest.json", checked=False)
+        self.assertNotEqual(self.sh("check", "--strict").returncode, 0)
+        self.assertEqual(manifest.read_bytes(), b'{"name": "app"}\n')
+
+    def test_something_in_the_way_of_a_destination_changes_nothing(self) -> None:
+        kept = self.repo / "kept"
+        (self.repo / ".claude/agents/reviewer.md").unlink()  # pending work that must not be done
+
+        skills = self.repo / ".claude/skills"
+        skills.rename(kept)
+        skills.symlink_to("missing-folder", target_is_directory=True)
+        self.assert_destination_refused(".claude/skills")
+        skills.unlink()
+        kept.rename(skills)
+
+        folder = self.repo / ".claude/skills/review-work"
+        folder.rename(kept)
+        folder.write_bytes(b"keep\n")
+        self.assert_destination_refused(".claude/skills/review-work")
+        folder.unlink()
+        kept.rename(folder)
+
+        agent = self.repo / ".claude/agents/builder.md"
+        agent.rename(kept)
+        agent.mkdir()
+        self.assert_destination_refused(".claude/agents/builder.md")
+        agent.rmdir()
+        kept.rename(agent)
+        self.ok("sync_agents")
+
+    def test_a_link_far_above_a_destination_counts(self) -> None:
+        claude = self.repo / ".claude"
+        claude.rename(self.repo / "real-claude")
+        claude.symlink_to("real-claude", target_is_directory=True)
+        self.ok("sync_agents")
+        (self.repo / "real-claude/skills/review-work/SKILL.md").write_bytes(b"keep\n")
+        self.assert_destination_refused(".claude/skills/review-work/SKILL.md")
+
     def test_malformed_manifest_shapes_do_not_crash_sync(self) -> None:
         manifest = self.repo / "agents/adapters/manifest.json"
         keep = self.repo / ".claude/agents/keep.md"

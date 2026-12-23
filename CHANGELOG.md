@@ -10,6 +10,8 @@
 
 - The standalone `advisor-partner` now defaults to `long`. Install `advisor-associate` for everyday work and `normal`. Update saved invocations and remove the old standalone partner folder or replace it with `install_skills.py --force` in each configured skills directory. Keep existing private plans and point the new advisor at their paths when resuming.
 
+- `sync_agents.py`, `check.py` and `remove_module.py --apply` refuse a generated file or adapter manifest that is a symlink or cannot be written, and one reached through a symlinked folder that the sync did not generate.
+
 - Limited delegation via the `grant` skill is retired. Use `grant-authority` for a confirmed, time-bound plan. An empty irreversible-action list still permits eligible reversible merges under owner policy. Standalone users must manually remove the old `grant` folder from each skill install directory.
 
 ### Added
