@@ -48,7 +48,7 @@ Between a parent and its child, this replaces the rules in this file that make l
 
 Several sessions may work on different topics at once. They see each other only through what is pushed.
 
-- **At the start,** ask the user which other sessions are running and on what. A session is invisible before its first commit.
+- **At the start,** the session that talks to the user asks which other sessions are running and on what. A spawned agent takes this from its brief. A session is invisible before its first commit.
 - **One draft pull request per topic,** opened early, with this block in its description. Use the place the project's pull request template has for it, if any. Keep it current:
   ```
   ## Coordination
@@ -60,7 +60,7 @@ Several sessions may work on different topics at once. They see each other only 
   ```
 - **Check open pull requests that touch your paths** at four points: at the start, before the plan is confirmed, before a review head is pinned, and before a merge. Compare the files with git (`git fetch origin`, then `git diff --name-only origin/<default>...origin/<branch>`). When git and a block disagree, git is right.
 - **Without a forge,** compare branches and worktrees (`git branch --all`, `git worktree list`) instead.
-- **On an overlap** in a file, a rule or a reserved id, settle who goes first before you edit. Ask the user when the blocks do not settle it. Never edit another session's branch.
+- **On an overlap** in a file, a rule or a reserved id, settle who goes first before you edit. When the blocks do not settle it, ask the user, or whoever briefed you. Never edit another session's branch.
 
 ## What can run in parallel
 

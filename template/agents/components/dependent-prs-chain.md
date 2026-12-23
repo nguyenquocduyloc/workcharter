@@ -5,7 +5,7 @@ The child pull request targets the parent's branch and is kept in sync by mergin
 1. Point the child at the default branch before anyone deletes the parent's branch. Deleting it through the API, `git push --delete` or `gh pr merge --delete-branch` closes the child, and a closed child cannot be retargeted. To recover, restore the branch at its old head, reopen the child, then retarget it.
 2. After a new base, close and reopen the child, or push to it. A base change alone starts no CI run.
 3. After the parent merges, retarget the child, then:
-   - Merge commit: the child keeps its head and any review status on it.
+   - Merge commit: the child keeps its head. A review of that head still holds if the head contains the parent's last commit.
    - Squash: merge the default branch into the child, resolve conflicts, then run CI and review again. Until then the diff also shows the parent's change.
 4. When the parent gets a fix, merge the parent's branch into the child. The child has a new head, so run CI and review again.
 5. When the parent is rejected, retarget the child, revert the parent's commits on it, push and review again. Only then may the parent's branch be deleted. Without the revert, the child would merge the rejected change.

@@ -7,6 +7,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
+from tests.test_independence import _check_required_rule
+
 ROOT = Path(__file__).resolve().parents[1]
 
 PARALLEL_WORK = "template/agents/protocols/parallel-work.md"
@@ -147,6 +151,60 @@ def test_l1_h1_parallel_work_protocol_sections_pin_complete_rules():
         "- Anything touching generated files by hand. They are rebuilt from sources; run the sync tools after merging.",
         "- Two agents editing the same file or the same rule in `AGENTS.md` or `agents/` in parallel. The advisor and the human set the order of such edits.",
     ])
+
+
+CHAIN = "template/agents/components/dependent-prs-chain.md"
+STACK = "template/agents/components/dependent-prs-stack.md"
+# Each rule with a reversed reading that must fail.
+DEPENDENT_AND_SESSION_RULES = [
+    (PARALLEL_WORK, "Branch each pull request from the default branch.", "Branch each pull request from the latest open one."),
+    (PARALLEL_WORK, "Stricter project rules win over this section.", "This section wins over stricter project rules."),
+    (PARALLEL_WORK, "where the project already uses stacks or its merge gate supports them.", "in every project."),
+    (PARALLEL_WORK, "Otherwise the plain chain", "Never the plain chain"),
+    (PARALLEL_WORK, "only where the project already has one.", "wherever it helps."),
+    (PARALLEL_WORK, "post it only after the pull request targets the default branch and its diff holds only its own change.",
+     "post it as soon as the review passes."),
+    (PARALLEL_WORK, "the session that talks to the user asks which other sessions are running and on what.", "assume no other session is running."),
+    (PARALLEL_WORK, "at the start, before the plan is confirmed, before a review head is pinned, and before a merge.", "at the start."),
+    (PARALLEL_WORK, "When git and a block disagree, git is right.", "When git and a block disagree, the block is right."),
+    (PARALLEL_WORK, "Never edit another session's branch.", "Fix it on the other session's branch."),
+    (CHAIN, "Point the child at the default branch before anyone deletes the parent's branch.",
+     "Point the child at the default branch after the parent's branch is deleted."),
+    (CHAIN, "A base change alone starts no CI run.", "A base change starts a CI run."),
+    (CHAIN, "A review of that head still holds if the head contains the parent's last commit.",
+     "A review of that head always holds."),
+    (CHAIN, "Squash: merge the default branch into the child, resolve conflicts, then run CI and review again.",
+     "Squash: the child keeps its review status."),
+    (CHAIN, "The child has a new head, so run CI and review again.", "The earlier review still counts."),
+    (CHAIN, "retarget the child, revert the parent's commits on it, push and review again.", "retarget the child."),
+    (CHAIN, "Post the final review status only when the child targets the default branch and its diff holds only its own change.",
+     "Post the final review status at any time."),
+    (STACK, "Use it only when every branch is in the same repository (no forks)", "Use it for forks too"),
+    (STACK, "Never go around a gate that the project requires: use the plain chain.", "Go around the gate when it refuses."),
+    (STACK, "Merge the bottom layer first, one layer at a time.", "Merge the top layer first."),
+    (STACK, "Until then the upper layers look mergeable, but their merge fails.", "The upper layers stay mergeable."),
+    (STACK, "Closing the bottom layer blocks the rest.", "Closing the bottom layer changes nothing."),
+    (STACK, "Post the final review status on a layer only when it targets the default branch and its diff holds only its own change.",
+     "Post the final review status on every layer at once."),
+]
+
+
+@pytest.mark.parametrize(("path", "rule", "reversed_rule"), DEPENDENT_AND_SESSION_RULES)
+def test_dependent_pull_request_and_session_rules_fail_when_reversed(path, rule, reversed_rule):
+    text = flat(read(path))
+    assert text.count(rule) == 1, rule
+    _check_required_rule(text, rule, path)
+    with pytest.raises(AssertionError):
+        _check_required_rule(text.replace(rule, reversed_rule), rule, path)
+
+
+def test_the_choice_links_each_way_and_each_way_says_what_was_not_tried():
+    choice = section(read(PARALLEL_WORK), "Dependent pull requests")
+    assert re.findall(r"\]\(([^)]+)\)", choice) == [
+        "../components/dependent-prs-stack.md", "../components/dependent-prs-chain.md"]
+    for path in (CHAIN, STACK):
+        assert len((ROOT / path).read_bytes()) <= 2000, path
+        assert re.search(r"\*\*Not tried:\*\* rulesets, required checks, merge queues, forks", read(path)), path
 
 
 def test_l3_split_work_reference_points_to_canonical_homes_has_procedure_dispatch_and_examples():
