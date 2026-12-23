@@ -93,7 +93,10 @@ def check_removal(root: Path, module_paths: list[str], paths: list[str], edited:
                 raise ValueError(f"cannot rewrite index {rel!r}: {exc}") from None
             if not generated:
                 raise ValueError(f"index {rel!r} is not a generated file: move it away, then re-run")
-    return sync_agents.make_plan(root, tuple(module_paths))
+    plan = sync_agents.make_plan(root, tuple(module_paths))
+    if plan.skipped:
+        raise ValueError(f"generated destination {plan.skipped[0]!r} exists and is not generated: move it away, then re-run")
+    return plan
 
 
 def apply_text_edit(path: Path, edit: dict) -> bool:

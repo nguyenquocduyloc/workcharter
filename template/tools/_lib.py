@@ -139,8 +139,9 @@ def replace_bytes(path: Path, data: bytes) -> None:
                 os.chmod(tmp, stat.S_IMODE(path.stat().st_mode))
             fh.write(data)
         os.replace(tmp, path)
-    finally:
+    except BaseException:  # after a replacement the name is no longer ours to remove
         tmp.unlink(missing_ok=True)
+        raise
 
 
 def write_text(path: Path, content: str) -> None:
@@ -1363,6 +1364,8 @@ def targets_shape_problem(targets: Any) -> str | None:
     """
     if not isinstance(targets, dict) or any(not isinstance(cfg, dict) for cfg in targets.values()):
         return "must be an object mapping target names to config objects"
+    if any(not isinstance(cfg.get("enabled", False), bool) for cfg in targets.values()):
+        return "`enabled` must be true or false"
     return None
 
 

@@ -26,7 +26,29 @@ python3 tools/sync_agents.py            # regenerate
 python3 tools/sync_agents.py --check    # fail if generated files differ from their source (CI runs this via check.py)
 ```
 
-`manifest.json` records a hash of every current generated file. The sync tool does not overwrite a file it did not generate. It removes a listed file that is no longer generated only when the file is unchanged, is in a Claude output location and is not behind a symlinked folder; a listed symlink there is removed itself, never its target. Other stale entries are named or dropped from the manifest and left on disk; retired adapter files are no longer tracked or maintained. A JSON manifest without a `files` object grants no authority to overwrite or delete files; sync rebuilds it from the current outputs.
+## The manifest: what sync keeps
+
+`manifest.json` records a hash of every generated file. The sync writes over or removes a file only when the manifest shows that it made it; every other file stays and is named.
+
+| State | What `sync_agents.py` does |
+|---|---|
+| Wanted and listed | Repairs it, also when you edited it |
+| Wanted, not listed | A regular file or symlink with other content is skipped (`SKIPPED`, exit 1). A regular file with the same content is listed as generated. A symlink to the same content is left alone and not listed |
+| A symlink at a listed place | When it has to change, the link itself is replaced or removed; what it points to is left alone |
+| No longer wanted | Removed when unchanged, in an output folder, not behind a symlinked folder and not a source of the sync; otherwise it stays, is named with the reason and leaves the manifest |
+| A file that appears at an empty place during the run | Skipped and named, when seen just before the write |
+
+It refuses before any change, naming the path, when:
+
+- the manifest is a symlink, cannot be read or is not valid JSON, for example after a merge conflict: resolve it, or delete it to have it rebuilt (valid JSON without a `files` object is rebuilt);
+- `targets.json` is invalid, or skill metadata is malformed;
+- a generated file has a file or folder in its way;
+- a symlinked folder leads to a manifest of another tool, or to a file to be written over that does not have the recorded hash;
+- a write would reach a role or skill source, or a file that a skill links to.
+
+`remove_module.py --apply` plans the adapters once, for the state after the removal, before it deletes anything. It also refuses when a file would be skipped, or when a generated file, the manifest or `targets.json` lies inside the module. A stopped removal is finished by running it again.
+
+Not promised: without write permission, on a full disk or after a crash the run may stop half done, and a file that somebody else changes during the run can be overwritten. Run it again.
 
 ## Claude Code: tool limits, models, skills and descriptions
 
@@ -43,7 +65,9 @@ Four inputs shape the generated `.claude/agents/<role>.md` front matter; the fir
 
 ## Turn a target on or off
 
-Set `"enabled"` to `true` or `false` for `claude` in `targets.json`, then run `python3 tools/sync_agents.py`. Turning it off removes the unchanged files it generated (and any folder left empty); an edited one stays and is named. To manage Claude Code files yourself, copy what you need from `agents/` first (each `agents/roles/<role>/ROLE.md` and every skill folder of `agents/skills/` into `.claude/`), then set `enabled` to false so the sync tool leaves them alone. The sync tool never overwrites a file it did not generate: it reports `SKIPPED` and exits 1.
+Set `"enabled"` to `true` or `false` for `claude` in `targets.json`, then run `python3 tools/sync_agents.py`. Turning it off removes the unchanged files it generated (and any folder left empty).
+
+To manage Claude Code files yourself: keep a copy of the files you want outside `.claude/`, set `enabled` to `false`, run the sync, then put your copies back. The manifest then lists none of them, so the sync leaves them alone.
 
 Custom `claude.agents_dir` and `claude.skills_dir` values must be non-empty strings naming relative paths inside the repository, without backslashes or `..` segments. While the Claude target is enabled, symlinks must resolve inside the repository too. Both sync modes and `check.py` reject unsafe paths with a `targets.json` error; the sync also checks each generated destination before writing.
 

@@ -31,5 +31,5 @@ To pin a release or preview an unreleased ref, see [how to choose a template ref
 ## If something goes wrong
 
 - Before regenerating conflicted output, check the source and save any local edits you want to keep in the source or a backup. Adapter sync can replace files listed in its manifest. If it reports a divergent file it does not own, inspect it, then move it aside or remove it before running sync again.
-- If `copier update` stops at the adapter sync, its message names the path. Return the project to the commit you started from, do what the message says, commit, then update again.
+- If `copier update` stops at the adapter sync, its message names the path. Only if you committed before the update and `git status` was clean then: `git reset --hard && git clean -fd` goes back to that commit and removes the files the update added. Then do what the message says, commit, and update again.
 - If a module you cut came back, check that `.copier-answers.yml` has `profile: custom` and lists the modules you kept. Use the [module cut procedure](cut-a-module.md) to record the cut and regenerate, then rerun the checks above.

@@ -3317,14 +3317,121 @@ class AdapterTests(RepoTestCase):
         self.ok("sync_agents")
         self.assertEqual((self.repo / rel).read_bytes(), content)
 
-    def test_an_edited_shim_in_a_skill_folder_is_a_source(self) -> None:
-        agents = self.repo / "agents/skills/review-work/AGENTS.md"
-        shim = agents.parent / "CLAUDE.md"
-        agents.write_text("# Notes\n", encoding="utf-8")
-        self.sh("sync_agents")
-        shim.write_bytes(b"my own notes\n")
-        self.assert_destination_refused("agents/skills/review-work/CLAUDE.md")
-        self.assertEqual(shim.read_bytes(), b"my own notes\n")
+    def test_an_edited_shim_in_a_skill_folder_is_repaired(self) -> None:
+        for folder in ("agents/skills/review-work", "agents/roles/reviewer"):
+            with self.subTest(folder=folder):
+                (self.repo / folder / "AGENTS.md").write_text("# Notes\n", encoding="utf-8")
+                self.sh("sync_agents")
+                shim = self.repo / folder / "CLAUDE.md"
+                written = shim.read_bytes()
+                shim.write_bytes(b"edited\n")
+                self.assertIn(f"wrote {folder}/CLAUDE.md", self.ok("sync_agents"))
+                self.assertEqual(shim.read_bytes(), written)
+
+    def test_the_same_stale_file_under_two_spellings_is_removed_once(self) -> None:
+        manifest = self.repo / "agents/adapters/manifest.json"
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        data["files"][".claude/agents/Builder.md"] = data["files"][".claude/agents/builder.md"]
+        data["files"][".claude/alias/reviewer.md"] = data["files"][".claude/agents/reviewer.md"]
+        (self.repo / ".claude/alias").symlink_to("agents", target_is_directory=True)
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+        self.set_claude(enabled=False)
+        self.ok("sync_agents")
+        for name in ("builder.md", "reviewer.md"):  # the spelling behind the link does not keep the file
+            self.assertFalse((self.repo / ".claude/agents" / name).exists())
+
+    def test_two_stale_files_that_differ_only_in_case_are_both_removed(self) -> None:
+        if (self.repo / ".claude/Agents").exists():
+            self.skipTest("needs a case-sensitive file system")
+        manifest = self.repo / "agents/adapters/manifest.json"
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        rel, other = ".claude/agents/builder.md", ".claude/agents/Builder.md"
+        shutil.copy(self.repo / rel, self.repo / other)
+        data["files"][other] = data["files"][rel]
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+        self.set_claude(enabled=False)
+        self.ok("sync_agents")
+        self.assertEqual([(self.repo / name).exists() for name in (rel, other)], [False, False])
+
+    def test_a_file_that_appears_at_an_empty_place_during_the_run_stays(self) -> None:
+        import sync_agents
+        rel = ".claude/agents/builder.md"
+        (self.repo / rel).unlink()
+        plan = sync_agents.make_plan(self.repo)
+        (self.repo / rel).write_bytes(b"mine\n")
+        self.assertIn(f"SKIPPED {rel}", "\n".join(sync_agents.apply(self.repo, plan)))
+        self.assertEqual((self.repo / rel).read_bytes(), b"mine\n")
+
+    def test_the_temporary_name_is_left_alone_after_a_replacement(self) -> None:
+        target = self.repo / ".claude/agents/builder.md"
+        real, seen = os.replace, []
+
+        def replace(source, destination):
+            real(source, destination)
+            seen.append(Path(source))
+            seen[0].write_bytes(b"another writer\n")
+
+        with mock.patch("os.replace", replace):
+            _lib.replace_bytes(target, b"new\n")
+        self.assertEqual(seen[0].read_bytes(), b"another writer\n")
+
+    def test_a_listed_file_in_a_folder_no_longer_named_stays_and_is_named(self) -> None:
+        self.set_claude(agents_dir=".claude/first")
+        self.ok("sync_agents")
+        self.set_claude(agents_dir=".claude/second")
+        rel = ".claude/first/builder.md"
+        self.assertIn(f"kept {rel}: no longer generated; its folder is not an output folder", self.ok("sync_agents"))
+        self.assertTrue((self.repo / rel).is_file())
+        self.assertNotIn(rel, self.listed())
+
+    def test_a_kept_file_is_named_with_the_reason_and_no_advice_to_delete(self) -> None:
+        rel = ".claude/agents/builder.md"
+        (self.repo / rel).write_bytes(b"edited by me\n")
+        self.move_and_link(".claude/skills", self.repo / "shared-skills")
+        self.set_claude(enabled=False)
+        lines = self.ok("sync_agents").splitlines()
+        self.assertIn(f"kept {rel}: no longer generated; edited since the last sync", lines)
+        self.assertIn("kept .claude/skills/review-work/SKILL.md: no longer generated; it is behind a linked folder", lines)
+        self.assertNotIn("delete", "\n".join(lines))
+
+    def test_a_manifest_that_is_not_valid_json_is_refused(self) -> None:
+        manifest = self.repo / "agents/adapters/manifest.json"
+        manifest.write_bytes(b"<<<<<<< ours\n" + manifest.read_bytes())
+        self.assert_destination_refused("agents/adapters/manifest.json")
+        self.assertIn("resolve it, or delete it to have it rebuilt", self.fails("sync_agents"))
+        manifest.unlink()
+        self.ok("sync_agents")
+        self.ok("sync_agents", "--check")
+
+    def test_enabled_must_be_true_or_false(self) -> None:
+        self.set_claude(enabled="false")
+        before = self.tree()
+        self.assertIn("`enabled` must be true or false", self.fails("sync_agents"))
+        self.assertEqual(self.tree(), before)
+
+    def test_a_link_with_the_same_content_that_is_not_listed_is_never_listed(self) -> None:
+        rel = ".claude/agents/builder.md"
+        manifest = self.repo / "agents/adapters/manifest.json"
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        del data["files"][rel]
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+        self.move_and_link(rel, self.repo.parent / "mine.md")
+        self.ok("sync_agents")
+        self.assertNotIn(rel, self.listed())
+        self.ok("sync_agents", "--check")
+        self.set_claude(enabled=False)
+        self.ok("sync_agents")
+        self.assertTrue((self.repo / rel).is_symlink())
+
+    def test_removal_is_refused_when_an_adapter_would_be_skipped(self) -> None:
+        self.need_modules("product")
+        rel = ".claude/agents/builder.md"
+        manifest = self.repo / "agents/adapters/manifest.json"
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        del data["files"][rel]
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+        (self.repo / rel).write_bytes(b"mine\n")
+        self.removal_refused("product", rel)
 
     def test_no_output_is_added_to_a_linked_source_folder(self) -> None:
         for source, rel in (("agents/roles/reviewer", "shared/reviewer"), ("agents/skills/review-work", "shared/work")):
@@ -3669,8 +3776,9 @@ class AdapterTests(RepoTestCase):
                         with self.subTest(filename=filename, raw=raw[:10], tool=tool, args=args):
                             path.write_bytes(raw)
                             result = (self.sh if raw == b"\xff" else self.adapter_main)(tool, *args)
-                            repairs_manifest = filename == "manifest.json" and tool == "sync_agents" and not args and raw != b"\xff"
-                            self.assertEqual(result.returncode, 0 if repairs_manifest else 1, result.stdout + result.stderr)
+                            # Deeply nested but valid JSON without a `files` object is rebuilt.
+                            rebuilt = filename == "manifest.json" and raw[:1] == b"[" and tool == "sync_agents" and not args
+                            self.assertEqual(result.returncode, 0 if rebuilt else 1, result.stdout + result.stderr)
                             self.assertNotIn("Traceback", result.stdout + result.stderr)
                             if filename == "targets.json":
                                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
