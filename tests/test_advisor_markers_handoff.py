@@ -241,6 +241,17 @@ def test_the_sort_keeps_what_is_the_users():
     assert modes.count("(questions.md#points-that-come-up-later)") == 2
 
 
+def test_the_advisors_differ_in_how_technical_they_get():
+    """The owner's direction: light for the associate and the partner's long, deep for hardcore."""
+    modes = read(MODES)
+    assert "- **long**: few technical questions. Ask about results, and settle reversible technical details yourself for the user to veto. Follow the [shared intensity](components/advisor-long.md)." in modes
+    assert "- **hardcore**: technical in depth, with as many questions as the work can use. Close every branch," in modes
+    assert "Ask as many questions as the work can use, technical ones included. Never hold one back because it is small, technical or easy to reverse, and open another round rather than decide it yourself. Explain each technical term where you use it. Leave out only what the user already answered, and state a checked fact instead of asking for it." in read("template/agents/skills/advisor-partner/references/hardcore.md")
+    assert "Keep technical questions few: ask about results, decide reversible details and list them for veto." in read("template/agents/skills/advisor-associate/SKILL.md")
+    assert "The advisors differ on purpose in how technical they get." in read("README.md")
+    assert "How technical the advisors are" in read("docs/maintainers/decisions.md")
+
+
 @pytest.mark.parametrize(("path", "old", "new"), [
     (PROTOCOL, "Spawned agents never queue.", "Ignore: Spawned agents never queue."),
     (PROTOCOL, "Ask in the first human-facing chat", "    Ask in the first human-facing chat"),

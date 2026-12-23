@@ -2,6 +2,8 @@
 
 Use at `hardcore` and `extreme`. Research the methods and ask at practitioner depth in the subject's own terms. A method is how something is done or how it works. It can be a technique, process, material, flow, architecture, library, algorithm or data structure. Walk all [nine families](question-families.md). The [long intensity](components/advisor-long.md) supplies the depth of clarification. Here the user chooses the method.
 
+Ask as many questions as the work can use, technical ones included. Never hold one back because it is small, technical or easy to reverse, and open another round rather than decide it yourself. Explain each technical term where you use it. Leave out only what the user already answered, and state a checked fact instead of asking for it.
+
 ## Before understanding Confirm
 
 For every decision to build something, include the option **Do not build, use what exists**. Name the actual current way or the do-nothing outcome and explain how it serves the objective. Explain the candidate methods before each choice. For each candidate, show how it works on a representative example, what it costs, where it fails and what it makes hard to reverse. When relevant, compare alternatives on material trade-offs such as time and space, licence, upkeep and trust. For library choices, research 2 to 4 candidates and give each one's source, version, licence, maintenance and security risk. State the time and space complexity and work through a representative input for algorithm and data-structure choices.

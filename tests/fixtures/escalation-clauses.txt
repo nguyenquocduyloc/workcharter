@@ -603,9 +603,12 @@
 001 | # Modes, phases and the Evaluation Lens
 
 ## template/agents/skills/advisor-partner/references/modes.md / Intensity
-001 | - **long**: follow the [shared intensity](components/advisor-long.md).
-002 | - **hardcore**: close every branch, walk the [nine question families](question-families.md), and apply the [hardcore design and Confirm gates](hardcore.md).
-003 | - **extreme**: keep the hardcore gates and follow [extreme](extreme.md) for the execution blueprint, adversarial stress test and deeper domain dialogue.
+001 | - **long**: few technical questions.
+002 | Ask about results, and settle reversible technical details yourself for the user to veto.
+003 | Follow the [shared intensity](components/advisor-long.md).
+004 | - **hardcore**: technical in depth, with as many questions as the work can use.
+005 | Close every branch, walk the [nine question families](question-families.md), and apply the [hardcore design and Confirm gates](hardcore.md).
+006 | - **extreme**: keep the hardcore gates and follow [extreme](extreme.md) for the execution blueprint, adversarial stress test and deeper domain dialogue.
 
 ## template/agents/skills/advisor-partner/references/modes.md / Questions and rounds
 001 | Use the [shared rounds and formats](components/advisor-rounds.md) and, at `long`, the [long questions](questions.md).
@@ -705,6 +708,10 @@
 006 | Walk all [nine families](question-families.md).
 007 | The [long intensity](components/advisor-long.md) supplies the depth of clarification.
 008 | Here the user chooses the method.
+009 | Ask as many questions as the work can use, technical ones included.
+010 | Never hold one back because it is small, technical or easy to reverse, and open another round rather than decide it yourself.
+011 | Explain each technical term where you use it.
+012 | Leave out only what the user already answered, and state a checked fact instead of asking for it.
 
 ## template/agents/skills/advisor-partner/references/hardcore.md / Before understanding Confirm
 001 | For every decision to build something, include the option **Do not build, use what exists**.
@@ -1039,18 +1046,17 @@
 026 | For **long**, follow the [shared intensity](references/components/advisor-long.md).
 027 | 3.
 028 | Use [rounds](references/components/advisor-rounds.md) for the two outcome questions, clarification and decisions.
-029 | Use each answer before asking the next consequential question.
-030 | Decide reversible details and list them for veto.
-031 | Agree and record unclear terms (optional integration: model-domain).
-032 | 4.
-033 | Check version-matched sources, using current primary sources for outside facts.
-034 | Compare the existing way with the [Evaluation Lens](references/components/advisor-evaluation.md).
-035 | Follow the [notice, domain checklists and confidence rubric](references/components/advisor-recommendations.md).
-036 | 5.
-037 | Keep the [plan](assets/plan.md) per [plan storage](references/components/advisor-plan.md) and print its path.
-038 | Show the completed checklist and wait for acceptance.
-039 | Advise gives advice and a next step.
-040 | Explain confirms the objective, then explains, checks understanding and critiques.
+029 | Keep technical questions few: ask about results, decide reversible details and list them for veto.
+030 | Agree and record unclear terms (optional integration: model-domain).
+031 | 4.
+032 | Check version-matched sources, using current primary sources for outside facts.
+033 | Compare the existing way with the [Evaluation Lens](references/components/advisor-evaluation.md).
+034 | Follow the [notice, domain checklists and confidence rubric](references/components/advisor-recommendations.md).
+035 | 5.
+036 | Keep the [plan](assets/plan.md) per [plan storage](references/components/advisor-plan.md) and print its path.
+037 | Show the completed checklist and wait for acceptance.
+038 | Advise gives advice and a next step.
+039 | Explain confirms the objective, then explains, checks understanding and critiques.
 
 ## template/agents/skills/advisor-associate/SKILL.md / Confirm checklist
 001 | - Restate the purpose and finished-result picture, audience, scope, must-haves and edge cases, with observable success criteria.
