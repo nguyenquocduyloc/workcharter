@@ -3301,7 +3301,7 @@ def _grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
     return False, f"no grader implemented for '{task_id}'"
 
 
-_PLACEHOLDER_RE = re.compile(r"\{(?:id|role|prompt)\}")
+_CMD_FIELD_RE = re.compile(r"\{(?:id|role|prompt)\}")
 
 
 def _quoted_placeholders(cmd: str) -> set[str]:
@@ -3315,7 +3315,7 @@ def _quoted_placeholders(cmd: str) -> set[str]:
     while i < len(cmd):
         ctx, c = stack[-1], cmd[i]
         escaped = c == "\\" and ctx != "'"
-        if m := _PLACEHOLDER_RE.match(cmd, i + escaped):
+        if m := _CMD_FIELD_RE.match(cmd, i + escaped):
             if escaped or ctx in ("'", '"'):
                 found.add(m.group(0))
             i = m.end()
@@ -3429,7 +3429,7 @@ def main(argv: list[str] | None = None) -> int:
                     "{role}": shlex.quote(t["role"]),
                     "{prompt}": shlex.quote(str(prompt_file)),
                 }
-                cmd_str = _PLACEHOLDER_RE.sub(lambda m: subs[m.group(0)], args.cmd)
+                cmd_str = _CMD_FIELD_RE.sub(lambda m: subs[m.group(0)], args.cmd)
                 try:
                     r = subprocess.run(
                         cmd_str, shell=True, cwd=sandbox, env=env, capture_output=True, text=True, timeout=300,
