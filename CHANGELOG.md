@@ -38,6 +38,7 @@
 - `new_adr.py` leaves no new record and the older one unchanged when it fails, for example when the superseded record has broken front matter.
 - `eval_harness.py --cmd` refuses a quoted `{id}`, `{role}` or `{prompt}` when the quotes would break its value, and says to write it without quotes.
 - The Codex guide says how to turn on the question box outside Plan mode, and what happens without it.
+- The README says the work record is self-declared, not proof of who built and reviewed. The contribution guide says who writes the body of `brief.md` and which tools write its front matter.
 
 ### Changed
 
