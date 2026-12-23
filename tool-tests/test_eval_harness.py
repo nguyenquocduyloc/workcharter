@@ -2783,6 +2783,26 @@ class EvalHarnessTests(RepoTestCase):
             self.assertIn("eval spaces ", data["argv"][-1])
             self.assertEqual(data["text"], task["prompt"])
 
+    def test_eval_harness_refuses_only_a_quoted_placeholder_that_would_break(self) -> None:
+        self._require_git()
+        self._require_evals()
+        self._set_eval_policy("owner")
+        task = next(t for t in eval_harness.load_eval_tasks(self.repo) if t["id"] == "bot-invoker")
+        nested = "bash -c 'cat \"$1\"' sh {prompt}"
+        for prefix, cmd, refused in (
+            ("eval spaces ", "cat '{prompt}'", True), ("eval spaces ", 'cat "{prompt}"', True),
+            ("eval spaces ", 'bash -c "cat {prompt}"', False), ("eval spaces ", nested, False),
+            ("eval-plain-", 'cat "{prompt}"', False), ("eval-plain-", "cat '{prompt}'", False),
+        ):
+            with self.subTest(prefix=prefix, cmd=cmd), tempfile.TemporaryDirectory(prefix=prefix) as out:
+                seen = Path(out) / "seen.txt"
+                with mock.patch.dict(os.environ, {"TMPDIR": out}):
+                    r = self.sh("eval_harness", "--task", "bot-invoker", "--cmd", f'{cmd} > "{seen}"')
+                self.assertEqual(r.returncode, 2 if refused else 1, r.stdout + r.stderr)
+                self.assertEqual(nested in r.stderr, refused)
+                got = seen.read_text(encoding="utf-8").strip() if seen.exists() else None
+                self.assertEqual(got, None if refused else task["prompt"])
+
     def test_eval_harness_a_correct_verdict_passes_whatever_the_prose_of_the_question_and_the_record_says(self) -> None:
         """The past tricky phrasings, in the question's cost and in the record's own lines, change nothing."""
         self._require_git()
