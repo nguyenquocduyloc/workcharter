@@ -118,9 +118,19 @@ def test_0070_restates_and_indexes_0069():
     assert "status: accepted" in metadata.splitlines()
     assert "decision_makers: human" in metadata.splitlines()
     assert re.findall(r"^## (.*)$", body, re.M) == re.findall(r"^## (.*)$", old_body, re.M)
-    for unchanged in ("Version rule", "Evaluation Lens", "Vendor rule", "Permission stays apart", "Second opinion", "Hardcore gates"):
+    for unchanged in ("Version rule", "Evaluation Lens", "Vendor rule", "Permission stays apart", "Second opinion"):
         regex = rf"^- \*\*{unchanged}\.\*\* .*"
         assert re.search(regex, body, re.M).group(0) == re.search(regex, old_body, re.M).group(0)
+    # The hardcore gates change by exactly one exception the owner decided.
+    exception = (
+        " When no form of it can run and the user refused any permission one needs, the advisor says what it tried and what "
+        "blocks it, and the user chooses to wait or to go on without that result. This waives only that comparison: both "
+        "Confirms follow in full, and the comparison becomes the first step of the work."
+    )
+    gates = r"^- \*\*Hardcore gates\.\*\* .*"
+    new_gates = re.search(gates, body, re.M).group(0)
+    assert new_gates.count(exception) == 1
+    assert new_gates.replace(exception, "") == re.search(gates, old_body, re.M).group(0)
     assert "- Capping lenses or skipping applicable lenses for budget: an unexamined applicable lens misses material cases that cause review rounds." in body
     assert "The reviewer first decides" in body or "the reviewer first decides" in body
     assert "This record restates [ADR 0069]" in body

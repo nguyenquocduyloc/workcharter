@@ -251,6 +251,40 @@ def test_changes_to_the_grill_cannot_be_hidden_in_an_extra_clause():
         check_contract(GRILL, read(GRILL) + "\nChoose the method yourself if the user is slow.\n")
 
 
+# Pinned apart from the clause fixture, so that a change to both still fails here.
+IMPOSSIBLE_COMPARISON = (
+    "There is one exception to that wait. If no sample, dry run, walkthrough or probe can run, and the user refused any "
+    "permission one needs, say in a box what you tried, what blocks it and what stays unknown. Ask whether to wait or go on "
+    "without that result. Going on waives only that comparison: understanding Confirm and Method Confirm still follow in full. "
+    "Record what stays unproven, make the comparison the first step of the work, and ask again if its result speaks against the pick."
+)
+
+
+def test_only_an_impossible_comparison_may_be_waived_and_only_by_the_user():
+    text = read(GRILL)
+    assert IMPOSSIBLE_COMPARISON in text.splitlines()
+    assert "Never propose a lower intensity to get past it." in text
+    adr = read(ROOT / "docs/decisions/0070-advisor-method.md")
+    assert ("When no form of it can run and the user refused any permission one needs, the advisor says what it tried and what "
+            "blocks it, and the user chooses to wait or to go on without that result. This waives only that comparison: both "
+            "Confirms follow in full, and the comparison becomes the first step of the work.") in adr
+
+
+@pytest.mark.parametrize(("rule", "reversal"), [
+    ("and the user refused any permission one needs", "or a permission would be needed"),
+    ("If no sample, dry run, walkthrough or probe can run", "If the web is unreachable"),
+    ("Ask whether to wait or go on", "Go on"),
+    ("waives only that comparison", "waives the open checks"),
+    ("still follow in full", "are then given"),
+    ("make the comparison the first step of the work", "drop the comparison"),
+])
+def test_the_exception_cannot_be_widened(rule, reversal):
+    text = read(GRILL)
+    assert text.count(rule) == 1
+    with pytest.raises(AssertionError):
+        check_contract(GRILL, text.replace(rule, reversal))
+
+
 @pytest.mark.parametrize("name", ("advisor-associate", "advisor-partner"))
 def test_advisor_bundle_has_no_vendor_ids_or_personal_paths(name):
     bundle = SKILL_DIR.parent / name

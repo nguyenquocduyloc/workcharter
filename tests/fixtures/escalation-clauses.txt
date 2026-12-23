@@ -861,12 +861,17 @@
 013 | For each open build decision, wait to ask for understanding Confirm until the baseline and candidate results are recorded.
 014 | If the comparison cannot be run, report what blocks it and keep working on unaffected decisions.
 015 | Never propose a lower intensity to get past it.
-016 | At Confirm, give each item a measurable kill criterion and a fallback and record both in the plan.
-017 | In Brief and Implement, include both in the Implementation block so the [quality-level backstop](components/quality-levels.md) can apply them.
-018 | Advise records them in the plan and has no Implementation block.
-019 | Keep apparent method preferences provisional through the understanding check.
-020 | Record the user's choice about the [second opinion](grounding.md#before-you-recommend).
-021 | If it has yet to be offered, offer it now.
+016 | There is one exception to that wait.
+017 | If no sample, dry run, walkthrough or probe can run, and the user refused any permission one needs, say in a box what you tried, what blocks it and what stays unknown.
+018 | Ask whether to wait or go on without that result.
+019 | Going on waives only that comparison: understanding Confirm and Method Confirm still follow in full.
+020 | Record what stays unproven, make the comparison the first step of the work, and ask again if its result speaks against the pick.
+021 | At Confirm, give each item a measurable kill criterion and a fallback and record both in the plan.
+022 | In Brief and Implement, include both in the Implementation block so the [quality-level backstop](components/quality-levels.md) can apply them.
+023 | Advise records them in the plan and has no Implementation block.
+024 | Keep apparent method preferences provisional through the understanding check.
+025 | Record the user's choice about the [second opinion](grounding.md#before-you-recommend).
+026 | If it has yet to be offered, offer it now.
 
 ## template/agents/skills/advisor-partner/references/hardcore.md / Method Confirm
 001 | After the user accepts the shared understanding, present each method choice in the decision format, with its alternatives explained before the choice and with the settle-check results where applicable.
