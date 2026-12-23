@@ -295,17 +295,18 @@
 ## template/agents/components/advisor-plan.md / Before you deliver
 001 | Do this in every mode before you deliver the advice, the explanation, the critique, the brief or the final report, and again after each change to it.
 002 | Go line by line through it and through the plan.
-003 | In Implement also look through the finished work, a builder's part included, for user-only choices it made or changed, and for choices that change what the user gets or when it stops.
-004 | Each choice, number, limit, check and step needs one of these:
-005 | - an answer of the user that names it or, as a checked source shows, leaves no other choice,
-006 | - a checked fact, such as a rule of the project, or
-007 | - if it is not a user-only choice, words in a box or message the user has read that say it, named on its `Advisor-decided` line.
-008 | In Advise, Explain and Implement the message you are about to send counts too when the choice itself stands in it, and you may name it just before you send it.
-009 | In Brief it never counts.
-010 | Being in the plan is not enough.
-011 | Ask about what is the user's.
-012 | Show your own choices as above, grouped, in as many boxes as it takes.
-013 | A fact needs only its source.
+003 | In Implement also open the finished work itself, a builder's part included.
+004 | Look for each default, fallback, order of preference, limit, label and left-out case that changes what the user gets or when it stops, and for each user-only choice it made or changed.
+005 | Each choice, number, limit, check and step needs one of these:
+006 | - an answer of the user that names it or, as a checked source shows, leaves no other choice,
+007 | - a checked fact, such as a rule of the project, or
+008 | - if it is not a user-only choice, words in a box or message the user has read that say it, named on its `Advisor-decided` line.
+009 | In Advise, Explain and Implement the message you are about to send counts too when the choice itself stands in it, and you may name it just before you send it.
+010 | In Brief it never counts.
+011 | Being in the plan is not enough.
+012 | Ask about what is the user's.
+013 | Show your own choices as above, grouped, in as many boxes as it takes.
+014 | A fact needs only its source.
 
 ## template/agents/components/advisor-plan.md / Files and edits
 001 | Create a dedicated directory holding `plan.md` and any attachments.
