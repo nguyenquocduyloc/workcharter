@@ -68,7 +68,7 @@ def archive(root: Path, item) -> str:
     year = (parse_date(_fm(item).get("created")) or today()).year
     dest_dir = root / "work" / "archive" / str(year)
     dest = dest_dir / item.path.name
-    if dest.exists():
+    if os.path.lexists(dest):
         raise FileExistsError(f"{dest.relative_to(root)} already exists")
     try:
         dest_dir.mkdir(parents=True, exist_ok=True)
@@ -108,35 +108,36 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     root = repo_root()
     log: list[str] = []
+    errors: list[str] = []
     try:
         with file_lock(root, "items"):
-            if args.sweep:
-                try:
+            try:
+                if args.sweep:
                     sweep(root, args.dry_run, log)
-                except OSError:
-                    if log and not args.dry_run:  # the items archived before the failure stay archived
-                        with contextlib.suppress(OSError, ValueError):
-                            sync_indexes.write_outputs(root)
-                    raise
-            elif args.item:
-                item = find_item(root, args.item)
-                _refuse_legacy([item])
-                status = _fm(item).get("status")
-                if status not in ARCHIVABLE:
-                    print(f"error: {item.id} is '{status}', only done or canceled items can be archived", file=sys.stderr)
-                    return 2
-                log = [f"would archive {item.id}"] if args.dry_run else [archive(root, item)]
-            else:
-                ap.error("give an item id or --sweep")
-            if not args.dry_run:
-                sync_indexes.write_outputs(root)
+                elif args.item:
+                    item = find_item(root, args.item)
+                    _refuse_legacy([item])
+                    status = _fm(item).get("status")
+                    if status not in ARCHIVABLE:
+                        print(f"error: {item.id} is '{status}', only done or canceled items can be archived", file=sys.stderr)
+                        return 2
+                    log.append(f"would archive {item.id}" if args.dry_run else archive(root, item))
+                else:
+                    ap.error("give an item id or --sweep")
+            except OSError as exc:
+                errors.append(str(exc))
+            if not args.dry_run and (log or not errors):  # what a stopped sweep archived stays archived
+                try:
+                    sync_indexes.write_outputs(root)
+                except (OSError, ValueError) as exc:
+                    errors.append(f"could not update the indexes: {exc}; fix that, then run python3 tools/sync_indexes.py")
     except (LookupError, OSError, ValueError) as exc:
-        if log:
-            print("\n".join(log))
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
-    print("\n".join(log) if log else "nothing to do")
-    return 0
+        errors.append(str(exc))
+    if log or not errors:
+        print("\n".join(log) if log else "nothing to do")
+    for error in errors:
+        print(f"error: {error}", file=sys.stderr)
+    return 2 if errors else 0
 
 
 if __name__ == "__main__":

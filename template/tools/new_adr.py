@@ -82,10 +82,15 @@ def create(root: Path, title: str, status: str, supersedes: str | None, decider:
             if old_path:
                 write_text(old_path, old_text)
             sync_indexes.write_outputs(root)
-        except BaseException:  # all or nothing: take the new record back and restore the old one
-            target.unlink(missing_ok=True)
-            if old_path and old_path.read_bytes() != old_bytes:
-                write_bytes(old_path, old_bytes)
+        except BaseException:  # all or nothing, also on Ctrl-C
+            try:
+                if old_path and old_path.read_bytes() != old_bytes:
+                    write_bytes(old_path, old_bytes)
+                target.unlink(missing_ok=True)
+            except OSError as exc:
+                fix = f"put back `status` and `superseded_by` in {old_path}, " if old_path else ""
+                raise OSError(f"could not undo the change: {exc}; {fix}delete {target}, "
+                              "then run python3 tools/sync_indexes.py") from exc
             with contextlib.suppress(OSError, ValueError):
                 sync_indexes.write_outputs(root)
             raise

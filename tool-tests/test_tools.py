@@ -1113,8 +1113,8 @@ class WorkLifecycleTests(RepoTestCase):
         self.ok("transition", item, "canceled", "--next", "dropped", "--by", "orchestrator")
         return item
 
-    def _item_files(self, folder: Path) -> dict[str, bytes]:
-        return {p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+    def _item_files(self, folder: Path) -> dict[str, bytes | None]:
+        return {p.relative_to(folder).as_posix(): p.read_bytes() if p.is_file() else None for p in folder.rglob("*")}
 
     @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root ignores folder permissions")
     def test_a_failed_archive_move_is_one_error_and_leaves_the_item_whole(self) -> None:
@@ -1124,9 +1124,7 @@ class WorkLifecycleTests(RepoTestCase):
         archived = self._item_files(self.repo / "work" / "archive")
         items.chmod(0o555)
         self.addCleanup(items.chmod, 0o755)
-        out = self.fails("archive_item", item)
-        self.assertNotIn("Traceback", out)
-        self.assertIn(f"error: could not archive {item}", out)
+        self.assertRegex(self.fails("archive_item", item), f"\\Aerror: could not archive {item}")
         self.assertEqual(self._item_files(items), before)
         self.assertEqual(self._item_files(self.repo / "work" / "archive"), archived)
 
@@ -1162,6 +1160,21 @@ class WorkLifecycleTests(RepoTestCase):
         self.assertIn(f"{second} already exists", out)
         self.assertTrue((self.repo / "work" / "items" / second / "brief.md").is_file())
         self.ok("sync_indexes", "--check")
+
+    def test_an_archive_names_a_dangling_link_in_the_way_and_a_failed_index(self) -> None:
+        import archive_item
+        item = self._canceled("in-the-way")
+        link = self.repo / "work" / "archive" / item[:4] / item
+        link.parent.mkdir()
+        link.symlink_to("missing")
+        self.assertIn("already exists", self.fails("archive_item", item))
+        link.unlink()
+        out = io.StringIO()
+        with mock.patch.object(archive_item.sync_indexes, "write_outputs", side_effect=OSError("disk full")), \
+                mock.patch.dict(os.environ, {"REPO_ROOT": str(self.repo)}), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            self.assertEqual(archive_item.main([item]), 2)
+        self.assertRegex(out.getvalue(), f"archived {item}(.|\\n)*disk full.*run python3 tools/sync_indexes.py")
 
     def test_reviewer_sends_back_to_doing_or_todo_and_the_orchestrator_cancels(self) -> None:
         item = self.setup_item("bad-idea")
@@ -2184,9 +2197,9 @@ class AdrTests(RepoTestCase):
 
     def test_a_broken_superseded_record_leaves_no_new_record(self) -> None:
         old = self.repo / self.ok("new_adr", "Use PostgreSQL")
-        text = old.read_text(encoding="utf-8")
-        for broken in (text.replace("---\n", "---\nnot a key\n", 1), "# No front matter\n"):
-            old.write_text(broken, encoding="utf-8")
+        text = old.read_bytes()
+        for broken in (text.replace(b"---\n", b"---\nnot a key\n", 1), b"# No front matter\n", text + b"\xff"):
+            old.write_bytes(broken)
             before = self._decisions()
             out = self.fails("new_adr", "Switch to SQLite", "--supersedes", old.name[:4])
             self.assertIn(f"error: {old.name}: ", out)
@@ -2196,23 +2209,17 @@ class AdrTests(RepoTestCase):
         import new_adr
         old = self.repo / self.ok("new_adr", "Use PostgreSQL")
         before = self._decisions()
-        real_sync = new_adr.sync_indexes.write_outputs
-        calls = []
-
-        def fail_once(root):
-            calls.append(root)
-            real_sync(root)
-            if len(calls) == 1:
-                raise OSError(errno.ENOSPC, "No space left on device")
-
-        with mock.patch.object(new_adr.sync_indexes, "write_outputs", fail_once):
-            with mock.patch.dict(os.environ, {"REPO_ROOT": str(self.repo)}), \
-                    contextlib.redirect_stderr(io.StringIO()) as err:
-                code = new_adr.main(["Switch to SQLite", "--supersedes", old.name[:4]])
-        self.assertEqual(code, 2)
-        self.assertIn("No space left", err.getvalue())
-        self.assertEqual(self._decisions(), before)
-        self.ok("sync_indexes", "--check")
+        args = (self.repo, "Switch to SQLite", "proposed", old.name[:4], "human")
+        for failure in (OSError("disk full"), KeyboardInterrupt()):
+            with mock.patch.object(new_adr.sync_indexes, "write_outputs", side_effect=[failure, None]), \
+                    self.assertRaises(type(failure)):
+                new_adr.create(*args)
+            self.assertEqual(self._decisions(), before)
+        with mock.patch.object(new_adr.sync_indexes, "write_outputs", side_effect=OSError("disk full")), \
+                mock.patch.object(new_adr, "write_bytes", side_effect=OSError("read-only")), \
+                self.assertRaisesRegex(OSError, f"read-only.*{old.name}.*delete .*switch-to-sqlite.md"):
+            new_adr.create(*args)
+        self.assertEqual(len(self._decisions()), len(before) + 1)  # the old record still points at the new one
 
     def test_parallel_agents_never_get_the_same_number(self) -> None:
         procs = [subprocess.Popen(
