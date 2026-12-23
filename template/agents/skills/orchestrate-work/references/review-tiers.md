@@ -65,3 +65,9 @@ This section is now in [Finish a review](finish-review.md#land-the-record-then-p
 ## The status
 
 This section is now in [Finish a review](finish-review.md#the-status).
+
+For the orchestrator, about the `agent-review` status:
+
+- You never post it for a reviewer.
+- For the invoker's consent of a `grant-authority` run to the pass-status write, see the first bullet of [The status](finish-review.md#the-status). The dispatching session states it only for an eligible pull request.
+- A push to the branch makes the status stale. Recompute the tier on the new diff, have the delta re-reviewed and have the status posted again on the new head.

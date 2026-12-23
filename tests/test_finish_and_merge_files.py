@@ -14,13 +14,28 @@ CONFIRM, MERGING, REVERT = "Owner confirmation", "Merge the pull request", "Reve
 
 READERS = {
     FINISH: "The reviewer, or the builder at Tier 0, reads this to finish a review.",
-    MERGE: "The orchestrator, or an advisor acting as one, reads this before any merge.",
+    MERGE: "Whoever merges under this skill, or holds the grant for it, reads this before any merge, and when a merge broke the default branch.",
 }
 SECTIONS = {FINISH: [LAND, STATUS], MERGE: [CONFIRM, MERGING, REVERT]}
-# The old places, with the one line that each keeps.
+# What binds the orchestrator, who does not open finish-review.md. It stays in review-tiers.md, and only there.
+ORCHESTRATOR_RULES = (
+    "You never post it for a reviewer.",
+    "The dispatching session states it only for an eligible pull request.",
+    "A push to the branch makes the status stale. Recompute the tier on the new diff, have the delta re-reviewed "
+    "and have the status posted again on the new head.",
+)
+STATUS_POINTER = "This section is now in [Finish a review](finish-review.md#the-status)."
+# The old places, with all that each keeps.
 OLD_HEADINGS = {
     LAND: "This section is now in [Finish a review](finish-review.md#land-the-record-then-post-the-status).",
-    STATUS: "This section is now in [Finish a review](finish-review.md#the-status).",
+    STATUS: f"""{STATUS_POINTER}
+
+For the orchestrator, about the `agent-review` status:
+
+- {ORCHESTRATOR_RULES[0]}
+- For the invoker's consent of a `grant-authority` run to the pass-status write, see the first bullet of \
+[The status](finish-review.md#the-status). {ORCHESTRATOR_RULES[1]}
+- {ORCHESTRATOR_RULES[2]}""",
 }
 CONFIRM_POINTER = "The owner's confirmation before a merge is in [Merge](merge.md#owner-confirmation)."
 STEPS = {
@@ -38,7 +53,7 @@ RULES = (
     (FINISH, LAND, "Push nothing after the status."),
     (FINISH, STATUS, "Only the one who did the review posts it, and names its own provider and model."),
     (FINISH, STATUS, "The consent is used up by its first `success` write:"),
-    (FINISH, STATUS, "A push to the branch makes the status stale."),
+    *((TIERS, STATUS, rule) for rule in ORCHESTRATOR_RULES),
     (FINISH, STATUS, 'reviewed_files.py" manifest --base'),
     (FINISH, STATUS, 'reviewed_files.py" reconcile --repo'),
     (MERGE, CONFIRM, "Until the owner confirms, stop before invoking the guard or merging by another route."),
@@ -87,10 +102,13 @@ def problems(files):
     for name, heading, rule in RULES:
         if rule not in flat(sections(files.get(name, "")).get(heading, "")):
             found.append(f"rule left its section: {rule}")
+    for rule in ORCHESTRATOR_RULES:
+        if sum(flat(text).count(rule) for text in files.values()) != 1:
+            found.append(f"orchestrator rule does not stand in exactly one place: {rule}")
     old = sections(files[TIERS])
     for heading, pointer in OLD_HEADINGS.items():
         if old.get(heading) != pointer:
-            found.append(f"old heading does not just point on: {heading}")
+            found.append(f"old heading changed: {heading}")
     if CONFIRM_POINTER not in old["Reviewer strength"].splitlines():
         found.append("review-tiers.md does not point to the owner confirmation")
     for number, line in STEPS.items():
@@ -133,9 +151,12 @@ def remove(name):
 @pytest.mark.parametrize(("change", "expected"), [
     (remove(MERGE), f"missing file: {MERGE}"),
     (remove(FINISH), f"missing file: {FINISH}"),
-    (drop(TIERS, OLD_HEADINGS[LAND]), "old heading does not just point on: Land"),
-    (drop(TIERS, OLD_HEADINGS[STATUS]), "old heading does not just point on: The status"),
-    (drop(TIERS, f"## {STATUS}\n"), "old heading does not just point on: The status"),
+    (drop(TIERS, OLD_HEADINGS[LAND]), "old heading changed: Land"),
+    (drop(TIERS, STATUS_POINTER), "old heading changed: The status"),
+    (drop(TIERS, f"## {STATUS}\n"), "old heading changed: The status"),
+    *((drop(TIERS, rule), f"rule left its section: {rule}") for rule in ORCHESTRATOR_RULES),
+    *((copy_back(TIERS, rule, FINISH), f"orchestrator rule does not stand in exactly one place: {rule}")
+      for rule in ORCHESTRATOR_RULES),
     (drop(TIERS, CONFIRM_POINTER), "review-tiers.md does not point"),
     (drop(CORE, STEPS["8"]), "step 8"),
     (drop(CORE, " Without that file, merge nothing and hand back."), "step 8"),

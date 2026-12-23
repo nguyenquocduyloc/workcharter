@@ -111,11 +111,11 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/split-work.md":
         "dca38b3c750352393c75219944fe5ff5a405513ebae56e5894f54ca88622fb64",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
-        "88ef7a64c0a63c1751a4022897d3510b6b5e0a4a405b1093502787ea9fc57a78",
+        "4a517fcc832d97940bf39e1c9f684fdf82e2491acb04d98b219f6f3c8f71ac10",
     "template/agents/skills/orchestrate-work/references/finish-review.md":
-        "2585b4a10399aae21bc96db40414f02102e046f1e27cda7b965c32ea6a04fda6",
+        "22cbec7c8a178240546af4f3ef6f259f459683d71d71a058451457b227f75fee",
     "template/agents/skills/orchestrate-work/references/merge.md":
-        "ecbb044ef819b06c85c7eff814a147f2415beb070b63ca0266a7150d1cd578d7",
+        "5ab9b6dbe08b2ead829d92553e6a0eb70db51c5725a4c124de2881b57ca409bd",
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "94d78a810dbdb402c915a2366b860ed78c7fe3e85c3a88c5034149b413f1ccaf",
     "template/agents/skills/orchestrate-work/references/briefs.md":
@@ -135,7 +135,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "4c5929298b3e46662ae854c041cd9323c0d940ecbd4d29bacf91994ffa8a1bb2",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "99227cc4c9f6f938512005270fffe75b942be04407b1f536cacc133ff191a951",
+        "538adbf0d0a8f9488298ccd61c169149a803d1a564c21f71d2a63924ea2ce8c5",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
