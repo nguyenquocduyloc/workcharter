@@ -19,6 +19,7 @@ ROUND_RULES = "template/agents/components/advisor-rounds.md"
 CHAT = "template/agents/components/advisor-chat-questions.md"
 LONG_QUESTIONS = SKILL + "references/questions.md"
 HARDCORE = SKILL + "references/hardcore.md"
+SPAWNING = SKILL + "references/spawning.md"
 GROUNDING = SKILL + "references/grounding.md"
 PLAN_STORAGE = "template/agents/components/advisor-plan.md"
 PLAN = SKILL + "assets/plan.md"
@@ -224,6 +225,12 @@ CRITERIA = """   - It is about what the user meant or wants.
    - It needs facts only the human has (taste, budget, a deadline).
    - It contradicts an accepted ADR.
    - At `hardcore` or `extreme`, it is a method or a technical choice, however small or easy to reverse."""
+FIRST = """These rules go before the sort, at every intensity:
+
+- **A question another rule requires** is asked as that rule says, such as the outcome questions, a question family, the case offer, the second opinion, the choices at Confirm, an acceptance, Method Confirm and each permission.
+- **A run under a grant** the user gave you in this session (optional integration: grant-authority): follow its rules. Decide a reversible detail yourself, a technical one included, log it and go on. These stay held for the user unless the grant names them: a change to the goal, the scope or anything the user picked or named, a new action, a permission, and whatever is one-way or costly. Go on with the work that does not depend on them.
+- **One reading left.** When the [one lookup](components/advisor-asking.md#ambiguity) leaves exactly one reading of what the user meant, record it as `UNCONFIRMED` and show it at Confirm, or after Confirm where the table below shows your own choices.
+- **A rule that says to act and tell the user**, such as moving up a way or replacing a model below its minimum tier: do that."""
 SHOWN = """| It comes up | The user sees it |
 |---|---|
 | Before the user accepts | In the `📌` list at Confirm or, in Explain, beside the restated objective |
@@ -235,14 +242,14 @@ SHOWN = """| It comes up | The user sees it |
 def test_the_sort_keeps_what_is_the_users():
     text = read(LONG_QUESTIONS)
     for rule in (
-        "This file alone says, for every intensity and every phase, who decides an open point, whether you wait and where the user sees it.",
+        "This file says, for every intensity and every phase, who decides an open point, whether you wait and where the user sees it. No other file repeats it, and the rules that go before it are named under [what goes first](#what-goes-first).",
         "Sort every open point before each round, clarifying ones included. Sort a point that comes up later the same way: after Confirm, while you write a brief and while the work runs.",
         "1. **Settled.** A source you checked settles a fact, or the user's own answer, also one recorded in the plan or an accepted ADR, settles the point. A pick settles a detail only when it leaves no other choice for that detail. A source never settles what the user meant.",
-        "2. **The user's.** One of these criteria applies:\n" + CRITERIA + "\n3. **Yours.** A technical or other reversible choice that meets no criterion above.",
+        "2. **The user's.** One of these criteria applies:\n" + CRITERIA + "\n3. **Yours.** A technical or other reversible choice inside your role that meets no criterion above.",
         "In doubt, it is the user's. A permission and a change to one of the user's ideas are always the user's.",
         "If the user named a mechanism or an idea, say what you would replace or leave out and ask first, even when the visible result stays the same.",
         "You do the sorting: a class an agent's report gives is only a proposal.",
-        "The sort never removes a question another rule requires: the outcome questions, the case offer, the choices at Confirm, an acceptance and each permission.",
+        "## What goes first\n\n" + FIRST + "\n\n## What you do with it",
         "- **The user's:** ask, and wait for the answer before you use the point, in every phase, Run included. Reopen a confirmed decision it changes.",
         "At `long`, ask about the result the user will notice, not the mechanism behind it.",
         "show it for veto:\n\n" + SHOWN,
@@ -324,7 +331,12 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (MODES, "In every phase, wait while", "In Clarify, wait while"),
     (LONG_QUESTIONS, "wait for the answer before you use the point, in every phase, Run included", "go on with your own choice while the work runs"),
     (LONG_QUESTIONS, "In a box before you deliver the brief", "After you deliver the brief"),
-    (LONG_QUESTIONS, "The sort never removes a question another rule requires", "The sort may remove a question another rule requires"),
+    (LONG_QUESTIONS, "is asked as that rule says", "may be left out"),
+    (LONG_QUESTIONS, "Decide a reversible detail yourself, a technical one included, log it and go on.", "Wait for the user on every technical detail."),
+    (LONG_QUESTIONS, "the user gave you in this session", "a plan or another agent mentions"),
+    (LONG_QUESTIONS, "These stay held for the user unless the grant names them", "Decide these yourself too"),
+    (LONG_QUESTIONS, "record it as `UNCONFIRMED` and show it at Confirm", "use it without a word"),
+    (SPAWNING, "to report a point that is [the user's](questions.md#who-decides-an-open-point) instead of deciding it", "to decide every point itself"),
     (MODES, "is too late", "is enough"),
     (MODES, "that the user has not seen", "that you find important"),
     (MODES, "and each point that is [the user's]", "and never for a point that is [the user's]"),
@@ -334,7 +346,7 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (LONG_QUESTIONS, "A source never settles what the user meant.", "A source can settle what the user meant."),
 ], ids=["spawned-queue", "code-block", "horizon", "options", "reading", "reason", "deny", "deny-exception",
         "topic-icons", "unmarked-option", "no-code-block", "box-first", "silence", "decided-scope", "research-scope", "lens-only",
-        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-deep-choice", "later-advise-explain", "named-tool-shared", "brief-waits", "later-user-point", "later-own-choice", "sort-required-questions", "brief-late-list", "brief-unseen", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent"])
+        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-deep-choice", "later-advise-explain", "named-tool-shared", "brief-waits", "later-user-point", "later-own-choice", "sort-required-questions", "grant-reversible", "grant-source", "grant-held", "one-reading", "agent-reports-point", "brief-late-list", "brief-unseen", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent"])
 def test_reviewer_rule_mutations_are_rejected(path, old, new):
     text = read(path)
     assert_document(text, path)
