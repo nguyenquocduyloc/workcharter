@@ -235,8 +235,8 @@ ENTRY = {
 
 
 SHOWN = re.compile(r"- D.* — shown: (.*)")
-REPORT = re.compile(r"(?:in )?(?:the )?final (?:report|message)\.?")
-UNSEEN = re.compile(r"(?:not\b|pending\b|none\b|no\b|later\b|todo\b|tbd\b|[<—–-]|$)")
+REPORT = re.compile(r"(?!.*\bbox\b).*\b(?:report|brief|final|deliver\w*)\b.*")
+UNSEEN = re.compile(r"(?:not\b|nowhere\b|pending\b|none\b|no\b|later\b|todo\b|tbd\b|[<—–-]|$)")
 
 
 def require(condition, message):
@@ -307,7 +307,7 @@ def parse(data):
             require(UNSEEN.match(value) is None,
                     "A done plan names on each Advisor-decided line where the user saw it: — shown: <box or message>")
             require("\nmode: brief\n" not in front[0] or REPORT.fullmatch(value) is None,
-                    "In Brief the user saw each Advisor-decided choice before the final report")
+                    "In Brief the user saw each Advisor-decided choice before the brief was delivered: name the box")
 
 
 def plan_path(candidate):

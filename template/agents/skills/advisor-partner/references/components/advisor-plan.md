@@ -6,7 +6,16 @@ Keep only decision-bearing user words verbatim. Omit secrets and private persona
 
 ## Show your own choices
 
-Record each choice you made yourself in the plan's `Advisor-decided` section, with its effect in plain words, and show it to the user for veto:
+First look at what the choice does, not at how technical it sounds. It is the user's when it settles one of these:
+
+- who can read, change or decrypt the user's data,
+- where a password, key or login is kept and who can use it,
+- which personal information goes where or to whom, also in an email or a log,
+- what costs money or is lost for good.
+
+Ask about each of these on its own and wait. Never put one in the `📌` list, a report or a brief as your choice, even as a detail of something the user picked: silence would accept it. Permission to act stays a separate question.
+
+Record each other choice you made yourself in the plan's `Advisor-decided` section, with its effect in plain words, and show it to the user for veto:
 
 | It comes up | The user sees it |
 |---|---|
@@ -21,7 +30,7 @@ Only the words the user read count. A heading, a range of ids or a private log s
 
 ## Before you deliver
 
-Do this in every mode before you deliver the advice, the explanation, the critique, the brief or the final report, and again after each change to it. Go line by line through it and through the plan. Each choice, number, limit, check and step needs one of these:
+Do this in every mode before you deliver the advice, the explanation, the critique, the brief or the final report, and again after each change to it. Go line by line through it and through the plan. In Implement also look through the finished work, a builder's part included, for choices that change what the user gets, loses or pays, who can read the data, or when it stops. Each choice, number, limit, check and step needs one of these:
 
 - an answer of the user that names it or leaves no other choice,
 - a checked fact, such as a rule of the project, or

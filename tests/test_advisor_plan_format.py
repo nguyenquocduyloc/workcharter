@@ -302,6 +302,11 @@ def test_a_done_plan_says_where_the_user_saw_each_choice(plan, line, status, acc
     ("final report", "brief", False),
     ("the final report.", "brief", False),
     ("In the final message", "brief", False),
+    ("delivery message", "brief", False),
+    ("with the brief", "brief", False),
+    ("nowhere", "brief", False),
+    ("nowhere", "implement", False),
+    ("message with the 📌 list", "brief", True),
     ("box 9, repeated in the final report", "brief", True),
     ("final report", "implement", True),
 ])
@@ -313,7 +318,7 @@ def test_a_brief_shows_no_choice_first_in_the_final_report(plan, shown, mode, ac
     result = run("check", plan)
     assert (result.returncode == 0) is accepted, result.stderr.decode()
     if not accepted:
-        assert b"before the final report" in result.stderr
+        assert b"where the user saw it" in result.stderr or b"before the brief was delivered" in result.stderr
 
 
 def test_recorder_handles_question_immediately_before_next_heading(plan):

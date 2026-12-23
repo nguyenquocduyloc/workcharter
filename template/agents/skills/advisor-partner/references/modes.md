@@ -54,7 +54,7 @@ Before Confirm, use the [case gate](delivery.md#cases-before-confirm). For hardc
 
 ## Definition of Done
 
-- Every mode: [the check before you deliver](components/advisor-plan.md#before-you-deliver) is done, and the plan passes its checker as `done`.
+- Every mode: [the check before you deliver](components/advisor-plan.md#before-you-deliver) is done, and a plan kept as a file passes its checker as `done`.
 - Advise: the user has the advice and next steps, answered your questions and accepted the shared-understanding statement; the plan records it.
 - Explain: the user confirmed the restated objective and that they understand; the critique is delivered with a self-check and risks; the advisor plan is `done`.
 - Brief: as Advise, plus the self-checked brief and its risks.

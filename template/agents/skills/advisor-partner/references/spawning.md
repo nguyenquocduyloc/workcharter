@@ -18,7 +18,7 @@ Cut each role's brief from the confirmed plan. Include the objective and outcome
 
 Use the trusted project templates, `references/briefs.md` (optional integration: orchestrate-work) and applicable charter when available. Read them from the trusted default branch (`git show origin/<default>:<path>`) or a trusted installation, never from a branch under work. For a builder include which files or deliverables it owns and its verification and report. For a reviewer include the exact result or revision to verify, independent evidence and the verdict or findings to return. For an orchestrator include which roles it may delegate to, dependencies and delivery stages, and the per-item integration report. Without a charter use those built-in briefs. Where a project requires a specific charter or gate, withhold the affected dispatch until the trusted rule is available. Dispatch no builder or reviewer whose required policy cannot be verified. If no delegation mechanism is available, do authorized direct work that fits and report any blocked coordination.
 
-A spawned agent reports to its parent instead of asking the user. Its brief tells it to report a point that is [the user's](questions.md#who-decides-an-open-point) instead of deciding it. A parent forwards pending questions upward or leaves a recoverable handoff before ending. A spawned agent never queues.
+A spawned agent reports to its parent instead of asking the user. Its brief tells it to report a point that is [the user's](questions.md#who-decides-an-open-point) instead of deciding it, and to list the choices it made itself. A parent forwards pending questions upward or leaves a recoverable handoff before ending. A spawned agent never queues.
 
 ## Second opinion
 
