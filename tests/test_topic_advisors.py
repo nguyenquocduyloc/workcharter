@@ -22,15 +22,15 @@ RULES = {
     "no files is no sign": ("having no files is no sign that it is narrow.", "having no files means that it is narrow."),
     "ask when broad": ("4. With two or more broad topics, ask. Propose at most four at once and list the rest for later. Otherwise say in one line what you counted and work alone.", "4. Decide this yourself."),
     "checked again": ("Do this before the first round, and again when an answer adds a topic.", "Do this at Confirm."),
-    "no second split": ("A session started from a brief below skips it, unless its own topic grows.", "Every session offers the split again."),
+    "no second split": ("A session started from a brief below skips it, unless the user later widens its topic.", "Every session offers the split again."),
     "ask first": ("Ask both questions in one box, before any other question except one you need to tell the topics apart.", "Ask when it fits."),
     "cost named": ("Say what it may bring (fewer lost ideas, missed conflicts and mixed-up decisions), that only one small test of topic advisors points that way and new sessions are untested, and what it costs (clearly more tokens).", "Say only what it brings."),
     "both ways": ("“In this session”: topic advisors prepare, you keep the conversation. “New sessions”: you write a brief for each, and the user starts them.", "Always use this session."),
     "which way": ("Mostly reading: this session. Many decisions by the user, as for a whole product: new sessions, so that each topic gets a full conversation of its own.", "Always recommend this session."),
     "dependent topics": ("Topics that depend on each other can go to new sessions too, because this one keeps what they share.", "Topics that depend on each other never go to new sessions."),
     "scope of a yes": ("A yes covers only the topics named in the question.", "A yes covers every later topic."),
-    "no silent yes": ("A general “use your recommendation” or silence is not a yes.", "Silence is a yes."),
-    "after a no": ("After a no, or with nobody to ask, work alone in smaller rounds, topic by topic, and do not ask again for the same topics.", "After a no, ask again."),
+    "no silent yes": ("A general “use your recommendation” or silence is neither a yes nor a no: ask these two questions once more.", "Silence is a yes."),
+    "after a no": ("After a no, a second unclear answer, or with nobody to ask, work alone in smaller rounds, topic by topic, and do not ask again for the same topics.", "After a no, ask again."),
     "ideas recorded first": ("Record every idea, wish and limit of the user under each topic it touches, or under “All topics” when it covers them all, in the plan's `Objective and outcome` section.", "Record the main ideas."),
     "no idea without a topic": ("Leave no idea without a topic.", "Drop ideas that fit no topic."),
     "never decides": ("A topic advisor prepares one topic and never decides.", "A topic advisor decides its topic."),
@@ -75,7 +75,7 @@ TRIGGER = (
     "there are few files. Read the plan first on resume, and settle a request too unclear to tell the topics apart. "
     "If two or more topics are broad, you must read [other advisors](references/topic-advisors.md) and ask the user whether to "
     "bring them in. The rounds or the explanation start after the answer, at every intensity, even after a general "
-    '"use your recommendation". If not, say so in one line with the counts and go on. Check again when an answer adds a topic.'
+    '"use your recommendation". With fewer broad topics, give the counts in one line and go on. Check again when an answer adds a topic.'
 )
 
 

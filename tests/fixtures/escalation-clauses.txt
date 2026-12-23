@@ -158,7 +158,7 @@
 
 ## template/agents/skills/advisor-partner/references/topic-advisors.md / Check the scope
 001 | Do this before the first round, and again when an answer adds a topic.
-002 | A session started from a brief below skips it, unless its own topic grows.
+002 | A session started from a brief below skips it, unless the user later widens its topic.
 003 | 1.
 004 | List the topics from the request, a spec the user gives and, on resume, the plan.
 005 | Read these first; they are not sources.
@@ -192,8 +192,8 @@
 010 | Topics that depend on each other can go to new sessions too, because this one keeps what they share.
 011 | Offer a mix when the topics differ.
 012 | A yes covers only the topics named in the question.
-013 | A general “use your recommendation” or silence is not a yes.
-014 | After a no, or with nobody to ask, work alone in smaller rounds, topic by topic, and do not ask again for the same topics.
+013 | A general “use your recommendation” or silence is neither a yes nor a no: ask these two questions once more.
+014 | After a no, a second unclear answer, or with nobody to ask, work alone in smaller rounds, topic by topic, and do not ask again for the same topics.
 
 ## template/agents/skills/advisor-partner/references/topic-advisors.md / Before you split
 001 | Record every idea, wish and limit of the user under each topic it touches, or under “All topics” when it covers them all, in the plan's `Objective and outcome` section.
@@ -591,7 +591,7 @@
 013 | Read the plan first on resume, and settle a request too unclear to tell the topics apart.
 014 | If two or more topics are broad, you must read [other advisors](references/topic-advisors.md) and ask the user whether to bring them in.
 015 | The rounds or the explanation start after the answer, at every intensity, even after a general "use your recommendation".
-016 | If not, say so in one line with the counts and go on.
+016 | With fewer broad topics, give the counts in one line and go on.
 017 | Check again when an answer adds a topic.
 018 | 4.
 019 | Run the [phases](references/modes.md#phases) in frontier rounds.
