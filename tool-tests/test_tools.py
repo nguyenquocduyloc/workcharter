@@ -2234,22 +2234,36 @@ class ModuleTests(RepoTestCase):
     def test_removal_prints_what_the_adapter_sync_kept(self) -> None:
         if "product" not in _lib.load_modules(self.repo):
             self.skipTest("needs the product module")
-        (self.repo / "docs/product/AGENTS.md").write_text("# Product\n", encoding="utf-8")
-        self.ok("sync_agents")
+        note = self.repo / "docs/notes.md"
+        note.write_text("---\ntitle: Notes\ntype: reference\nstatus: active\nsummary: A note.\n---\n# Notes\n",
+                        encoding="utf-8")
         manifest = self.repo / "agents/adapters/manifest.json"
         data = json.loads(manifest.read_text(encoding="utf-8"))
         data["files"]["docs/notes.md"] = "0"
-        (self.repo / "docs/notes.md").write_text("# Notes\n", encoding="utf-8")
         manifest.write_text(json.dumps(data), encoding="utf-8")
+        out = self.ok("remove_module", "product", "--apply")
+        self.assertIn("  kept docs/notes.md: no longer generated; not in an output folder", out.splitlines())
+
+    def test_removal_prints_what_the_adapter_sync_skipped(self) -> None:
+        if "product" not in _lib.load_modules(self.repo):
+            self.skipTest("needs the product module")
+        rel = ".claude/agents/builder.md"
+        manifest = self.repo / "agents/adapters/manifest.json"
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        del data["files"][rel]
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+        (self.repo / rel).write_bytes(b"mine\n")
         result = self.sh("remove_module", "product", "--apply")
-        self.assertIn("kept docs/notes.md: no longer generated", result.stdout)
+        self.assertIn(f"  SKIPPED {rel}: exists and is not generated; move or delete it, then re-run",
+                      result.stdout.splitlines())
 
     def test_removing_a_module_that_is_gone_changes_nothing(self) -> None:
         if "product" not in _lib.load_modules(self.repo):
             self.skipTest("needs the product module")
         self.ok("remove_module", "product", "--apply")
+        (self.repo / ".claude/agents/builder.md").write_bytes(b"edited after the removal\n")
         before = file_bytes(self.repo)
-        self.sh("remove_module", "product", "--apply")
+        self.ok("remove_module", "product", "--apply")
         self.assertEqual(file_bytes(self.repo), before)
 
     def test_every_installed_module_can_be_cut_cleanly(self) -> None:
@@ -3035,11 +3049,54 @@ class AdapterTests(RepoTestCase):
         self.assertFalse((self.repo / "nowhere.md").exists())
 
     def test_a_replaced_file_keeps_its_mode(self) -> None:
-        (self.repo / self.BUILDER).write_bytes(b"edited\n")  # listed and not behind a link: repaired
-        (self.repo / self.BUILDER).chmod(0o600)
+        self.addCleanup(os.umask, os.umask(0o022))  # a new file gets 0644
+        modes = {self.BUILDER: 0o751, ".claude/agents/reviewer.md": 0o640}
+        for rel, mode in modes.items():
+            (self.repo / rel).write_bytes(b"edited\n")  # listed and not behind a link: repaired
+            (self.repo / rel).chmod(mode)
         self.ok("sync_agents")
-        self.assertNotEqual((self.repo / self.BUILDER).read_bytes(), b"edited\n")
-        self.assertEqual((self.repo / self.BUILDER).stat().st_mode & 0o777, 0o600)
+        for rel, mode in modes.items():
+            self.assertNotEqual((self.repo / rel).read_bytes(), b"edited\n")
+            self.assertEqual((self.repo / rel).stat().st_mode & 0o777, mode, rel)
+
+    def test_a_mode_that_a_new_file_already_has_is_not_set_again(self) -> None:
+        self.addCleanup(os.umask, os.umask(0o022))
+        target = self.repo / self.BUILDER
+        target.chmod(0o644)
+        with mock.patch.object(Path, "chmod", side_effect=PermissionError("not supported here")):
+            _lib.write_bytes(target, b"new\n")
+        self.assertEqual(target.read_bytes(), b"new\n")
+
+    def test_a_listed_file_that_cannot_be_read_stays_and_the_run_goes_on(self) -> None:
+        target = self.repo / self.BUILDER
+        target.chmod(0)
+        self.addCleanup(target.chmod, 0o644)
+        if os.access(target, os.R_OK):
+            self.skipTest("this user reads every file")
+        self.set_claude(enabled=False)
+        self.assertIn(f"kept {self.BUILDER}: no longer generated; cannot be read", self.ok("sync_agents"))
+        self.assertTrue(target.is_file())
+        self.assertNotIn(self.BUILDER, self.manifest_files())
+        self.assertFalse((self.repo / ".claude/agents/reviewer.md").exists())
+
+    def test_a_listed_place_that_is_now_a_folder_stays_and_is_named(self) -> None:
+        (self.repo / self.BUILDER).unlink()
+        (self.repo / self.BUILDER).mkdir()
+        self.set_claude(enabled=False)
+        self.assertIn(f"kept {self.BUILDER}: no longer generated; not a file any more", self.ok("sync_agents"))
+
+    def test_a_kept_file_is_skipped_when_the_target_is_on_again_with_a_changed_source(self) -> None:
+        target = self.repo / self.BUILDER
+        target.write_bytes(b"edited by me\n")
+        self.set_claude(enabled=False)
+        self.assertIn(f"kept {self.BUILDER}:", self.ok("sync_agents"))
+        self.edit_role()
+        self.set_claude(enabled=True)
+        self.assert_skipped(self.BUILDER)
+        self.assertEqual(target.read_bytes(), b"edited by me\n")
+        target.rename(self.repo / "mine.md")
+        self.ok("sync_agents")
+        self.assertIn("One more line.", target.read_text(encoding="utf-8"))
 
     def test_a_failed_write_leaves_the_old_file_and_no_temporary_one(self) -> None:
         target = self.repo / self.BUILDER
@@ -3123,6 +3180,7 @@ class AdapterTests(RepoTestCase):
         (outside / "SKILL.md").write_bytes(b"mine\n")
         self.assertIn("remove the folder link, or move the file", self.assert_skipped(rel))
         self.assertEqual((outside / "SKILL.md").read_bytes(), b"mine\n")
+        self.assertNotIn(rel, self.manifest_files())
         # It is no longer listed, and stays skipped.
         self.assertIn("remove the folder link, or move the file", self.assert_skipped(rel))
         (outside / "SKILL.md").unlink()
@@ -3130,6 +3188,7 @@ class AdapterTests(RepoTestCase):
         self.assertTrue((outside / "SKILL.md").is_file())
 
     def test_a_linked_output_folder_still_takes_source_changes(self) -> None:
+        shutil.rmtree(self.repo / "agents/components", ignore_errors=True)  # a source folder may be absent
         self.move_and_link(".claude/agents", self.repo / "shared-agents")
         self.edit_role()
         self.ok("sync_agents")
@@ -3177,6 +3236,9 @@ class AdapterTests(RepoTestCase):
                 manifest.write_bytes(b"<<<<<<< ours\n" + manifest.read_bytes())
                 self.ok("sync_agents")
                 self.ok("sync_agents", "--check")
+        manifest.unlink()  # none at all behind the link: written
+        self.ok("sync_agents")
+        self.assertTrue(manifest.is_file())
 
     def test_unusable_claude_directories_do_not_traceback(self) -> None:
         (self.repo / ".claude/loop").symlink_to("loop", target_is_directory=True)

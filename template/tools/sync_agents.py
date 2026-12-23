@@ -296,10 +296,14 @@ def sync(root: Path) -> list[str]:
             why = "not in an output folder"
         elif _through_link(root, rel):
             why = "behind a linked folder"
-        elif not p.is_symlink() and (not p.is_file() or sha256_bytes(p.read_bytes()) != prev[rel]):
-            why = "edited since the last sync"
+        elif not p.is_symlink() and not p.is_file():
+            why = "not a file any more"
         else:
-            why = ""
+            try:
+                changed = not p.is_symlink() and sha256_bytes(p.read_bytes()) != prev[rel]
+                why = "edited since the last sync" if changed else ""
+            except OSError:
+                why = "cannot be read"
         if why:
             log.append(f"kept {rel}: no longer generated; {why}")
         else:

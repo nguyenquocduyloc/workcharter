@@ -130,7 +130,9 @@ def write_bytes(path: Path, data: bytes) -> None:
         with fh:
             fh.write(data)
         if path.is_file():
-            tmp.chmod(path.stat().st_mode & 0o7777)
+            mode = path.stat().st_mode & 0o7777
+            if tmp.stat().st_mode & 0o7777 != mode:  # some file systems refuse chmod
+                tmp.chmod(mode)
         os.replace(tmp, path)
     except BaseException:
         tmp.unlink(missing_ok=True)
