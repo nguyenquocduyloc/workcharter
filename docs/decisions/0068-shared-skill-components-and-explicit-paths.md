@@ -27,7 +27,7 @@ A skill may be installed by itself. A skill that decides how a change is reviewe
 
 - Keep canonical rules and a consumer manifest in `agents/components/`. Sync skill-local copies byte-for-byte and fail the health check when a declared copy drifts. The template and generated projects share the tool and manifest.
 - The sync tool also copies exactly two tools, `tools/review_tier.py` and `tools/reviewed_files.py`, into `scripts/` of `orchestrate-work`. Their source stays in `tools/`, the list is fixed in the sync tool, and the manifest's name rule accepts no free path. A copy that differs fails the health check like a component. Each tool checks the Python version itself, so the copy runs on its own.
-- Write file references as inline Markdown links or in backticks. Mark tracker-bound skills with `requires: work-tracker` under `metadata:`. Check the whole portable bundle and fail on warnings with `--strict`. One linear scanner shaped on CommonMark finds fences, code spans and inline links for both the link check and the bare-path check, with no length limit that could drop a valid link. The [skill checks](../../template/docs/dev/reference/commands.md.jinja#skill-checks) define which paths the checker recognizes. The [optional-integration rule](../../template/agents/skills/write-skill/references/checklist.md#optional-integrations) defines the exemption for backticked outside paths.
+- Write file references as inline Markdown links or in backticks. Mark tracker-bound skills with `requires: work-tracker` under `metadata:`. Check the whole portable bundle, except the path warnings in the two tool copies, and fail on warnings with `--strict`. One linear scanner shaped on CommonMark finds fences, code spans and inline links for both the link check and the bare-path check, with no length limit that could drop a valid link. The [skill checks](../../template/docs/dev/reference/commands.md.jinja#skill-checks) define which paths the checker recognizes. The [optional-integration rule](../../template/agents/skills/write-skill/references/checklist.md#optional-integrations) defines the exemption for backticked outside paths.
 - Estimate tokens with the standard library. Report the body plus declared routine reads as the normal-path load. Report over-budget entry bodies and references as notes. Summarize each note code with its count and an example location by default. The verbose and JSON output retain individual findings.
 
 ## Considered and rejected
@@ -41,7 +41,7 @@ A skill may be installed by itself. A skill that decides how a change is reviewe
 
 - A canonical edit requires refreshed copies for each named consumer.
 - A change to either of the two tools requires a sync, so that the skill's copy matches.
-- Strict checks fail on path warnings in portable skills. Released projects with tracker-bound custom skills must declare the dependency. Portable skills bundle the required files and mark their paths.
+- Strict checks fail on path warnings in portable skills. Released projects with tracker-bound custom skills must declare the dependency. Portable skills bundle the files they need, or say what to do without them, and mark their paths.
 - Normal-path estimates depend on accurate declarations of routine reads. Checks remain static.
 
 ## Where it runs

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copy canonical components into consuming skills, or report drift with --check."""
+"""Copy canonical components and the two review tools into skills, or report drift with --check."""
 from __future__ import annotations
 
 import argparse
@@ -61,7 +61,7 @@ def pending_copy(root: Path, source: Path, destination: Path, data: bytes) -> li
 def pending_tool_copies(root: Path) -> list[tuple[Path, bytes, str]]:
     folder = Path(SKILLS_DIR) / TOOL_SKILL
     if not plain_path(root, folder / "SKILL.md").is_file():
-        return []  # the skill was removed from this project
+        return []  # no skill folder (a manifest entry that names the skill still fails)
     pending = []
     for name, local_path in TOOL_COPIES.items():
         source = Path(name)

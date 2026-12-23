@@ -21,7 +21,7 @@
 
 ### Changed
 
-- `orchestrate-work` now works when installed alone, so `install_skills.py --all` installs it again, with its own copies of the two review tools. If you edited `tools/review_tier.py` or `tools/reviewed_files.py`, run `python3 tools/sync_components.py` and then `python3 tools/sync_agents.py` after updating: until then the health check fails with `component-drift`.
+- `orchestrate-work` now works when installed alone, so `install_skills.py --all` installs it again, with its own copies of the two review tools. If you edited `tools/review_tier.py` or `tools/reviewed_files.py`, run `python3 tools/sync_components.py` and then `python3 tools/sync_agents.py` after updating: until both have run, the health check fails (`component-drift`, then `adapter-drift`).
 - `sync_agents.py` replaces adapter files in one step and keeps their mode, and names each file it keeps or skips instead of removing or writing it: see [the manifest rules](template/agents/adapters/README.md#commands).
 - The health check groups notes by code, with a count and example location. Use `--verbose` for every note. Token and size findings remain notes.
 
