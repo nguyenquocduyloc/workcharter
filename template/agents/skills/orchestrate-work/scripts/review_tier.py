@@ -7,10 +7,10 @@ Usage, from inside the repository under review, naming this file by its own path
 
 Reads `git diff --numstat` and `git diff --name-status` of `<base>...<head>` (the changes on the head since it
 left the base) and prints the tier and the reasons. Defaults: `--base origin/main`, `--head HEAD`, and the list of
-sensitive paths in sensitive-paths.txt of the repository's .github folder when it has one, else of its agents folder.
+sensitive paths in `.github/sensitive-paths.txt` when the repository has one, else `agents/sensitive-paths.txt`.
 Exit code 0 prints a tier (the tier is not an error); 2 means a usage or git error.
 
-The tiers (the review-tiers reference of the orchestrate-work skill explains what each one needs):
+The tiers (agents/skills/orchestrate-work/references/review-tiers.md explains what each one needs):
   Tier 2  more than 300 changed lines, a binary file, a sensitive path, a deleted file or a renamed file
   Tier 1  more than 50 changed lines, or any file that is not Markdown (judged by its old path too, for a rename)
   Tier 0  everything else: at most 50 changed lines, Markdown only, nothing sensitive, nothing deleted
@@ -19,8 +19,8 @@ A rename counts as a deletion plus an addition, and both its old and its new pat
 sensitive list. The result is a floor: a person raises a tier for a short but risky change and never lowers it.
 
 The sensitive list has one pattern per line; blank lines and `#` comments (from the first `#` to the end of the
-line) are ignored. A pattern without `*` that ends in a slash is a prefix; one without `*` is an exact path. With `*`,
-`*` matches within one path segment and `**` crosses directories; a pattern with `*` that ends in a slash is a
+line) are ignored. A pattern without `*` that ends in `/` is a prefix; one without `*` is an exact path. With `*`,
+`*` matches within one path segment and `**` crosses directories; a pattern with `*` that ends in `/` is a
 prefix as well. Every other regex character is literal.
 """
 from __future__ import annotations
@@ -47,7 +47,7 @@ if sys.version_info < MIN_PYTHON:
 
 TIER_ONE_LINES = 50      # more than this many changed lines is at least Tier 1
 TIER_TWO_LINES = 300     # more than this many changed lines is Tier 2
-DEFAULT_SENSITIVE = tuple(f"{folder}/sensitive-paths.txt" for folder in (".github", "agents"))
+DEFAULT_SENSITIVE = (".github/sensitive-paths.txt", "agents/sensitive-paths.txt")
 GIT_TIMEOUT = 120
 
 
@@ -256,8 +256,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", default="origin/main", help="the branch the change is compared with (default origin/main)")
     ap.add_argument("--head", default="HEAD", help="the commit holding the change (default HEAD)")
-    ap.add_argument("--sensitive", help="file listing sensitive paths (default: sensitive-paths.txt of the .github "
-                                        "folder, else of the agents folder)")
+    ap.add_argument("--sensitive", help="file listing sensitive paths (default .github/sensitive-paths.txt, "
+                                        "else agents/sensitive-paths.txt)")
     ap.add_argument("--json", action="store_true", help="print the result as JSON")
     args = ap.parse_args(argv)
     try:

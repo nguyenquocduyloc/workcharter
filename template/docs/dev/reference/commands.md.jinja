@@ -77,7 +77,7 @@ Tools that create or move things also regenerate the indexes, so `docs/INDEX.md`
 
 ## Skill checks
 
-Write file references as inline Markdown links or in backticks. The portability diagnostics apply to skills without `requires: work-tracker` under `metadata:`. See the [skill schema](front-matter.md#skills). The checker scans UTF-8 files throughout the skill, including assets and nested references. It skips a non-Markdown file that contains a NUL character as binary; a Markdown file is always scanned. A portable skill names no repository commands, apart from one that belongs to an annotated optional integration or to a script the skill ships, so `write-skill` refers to the host project's strict validation; in this project that is `python3 tools/check.py --strict`, as the [add-a-skill how-to](../how-to/add-a-skill.md) shows.
+The path warnings leave out the two review tools that `sync_components.py` copies into `orchestrate-work`; `component-drift` still covers them. Write file references as inline Markdown links or in backticks. The portability diagnostics apply to skills without `requires: work-tracker` under `metadata:`. See the [skill schema](front-matter.md#skills). The checker scans UTF-8 files throughout the skill, including assets and nested references. It skips a non-Markdown file that contains a NUL character as binary; a Markdown file is always scanned. A portable skill names no repository commands, apart from one that belongs to an annotated optional integration or to a script the skill ships, so `write-skill` refers to the host project's strict validation; in this project that is `python3 tools/check.py --strict`, as the [add-a-skill how-to](../how-to/add-a-skill.md) shows.
 
 ### Markdown links
 
