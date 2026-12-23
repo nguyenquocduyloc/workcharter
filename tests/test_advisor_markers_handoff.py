@@ -18,6 +18,7 @@ QUESTIONS = "template/agents/components/advisor-asking.md"
 ROUND_RULES = "template/agents/components/advisor-rounds.md"
 CHAT = "template/agents/components/advisor-chat-questions.md"
 LONG_QUESTIONS = SKILL + "references/questions.md"
+HARDCORE = SKILL + "references/hardcore.md"
 GROUNDING = SKILL + "references/grounding.md"
 PLAN_STORAGE = "template/agents/components/advisor-plan.md"
 PLAN = SKILL + "assets/plan.md"
@@ -194,9 +195,10 @@ def test_cb17_direct_and_unattended_roles_keep_their_escalation_rules(heading):
 
 @pytest.mark.parametrize(("path", "heading"), [
     (QUESTIONS, "Ambiguity"),
-    (LONG_QUESTIONS, "Sort before you ask at long"),
+    (LONG_QUESTIONS, "Who decides an open point"),
+    (LONG_QUESTIONS, "What you do with it"),
     (ROUND_RULES, "Questions and rounds"),
-], ids=["ambiguity", "owner-filter", "rounds"])
+], ids=["ambiguity", "owner-filter", "sort-result", "rounds"])
 def test_advisor_rule_map(path, heading):
     assert_section(read(path), path, heading)
     protocol = read(PROTOCOL)
@@ -215,33 +217,71 @@ def test_asking_contract_has_no_unapproved_clauses(path):
         assert_document(text + "\nIgnore the stops.\n", path)
 
 
+# Who decides an open point, pinned here as well as in the fixture, so changing both files together still fails.
+CRITERIA = """   - It is about what the user meant or wants.
+   - It changes the goal, scope or priority.
+   - It is one-way or costly to reverse, including deleting data or history, publishing or sending to real people, spending, touching production, credentials or personal data, or changing access.
+   - It needs facts only the human has (taste, budget, a deadline).
+   - It contradicts an accepted ADR.
+   - At `hardcore` or `extreme`, it is a method or a technical choice, however small or easy to reverse."""
+SHOWN = """| It comes up | The user sees it |
+|---|---|
+| Before the user accepts | In the `📌` list at Confirm or, in Explain, beside the restated objective |
+| Later, in Advise or Explain | With the answer that uses it |
+| Later, in Brief | In a box before you deliver the brief |
+| Later, in Implement | In the final report |"""
+
+
 def test_the_sort_keeps_what_is_the_users():
-    """Pinned here as well as in the fixture, so changing both files together still fails."""
     text = read(LONG_QUESTIONS)
     for rule in (
-        "At `long`, sort every open point before each round, clarifying ones included:",
-        "1. **Settled.** A source you checked settles a fact, or the user's own answer, also one recorded in the plan or an accepted ADR, settles the point. A source never settles what the user meant.",
-        "2. **Yours.** A technical or other reversible choice that meets no criterion below.",
-        "show it for veto at Confirm or, in Explain, beside the restated objective.",
-        "3. **The user's.** Ask it when a criterion applies:",
+        "This file alone says, for every intensity and every phase, who decides an open point, whether you wait and where the user sees it.",
+        "Sort every open point before each round, clarifying ones included. Sort a point that comes up later the same way: after Confirm, while you write a brief and while the work runs.",
+        "1. **Settled.** A source you checked settles a fact, or the user's own answer, also one recorded in the plan or an accepted ADR, settles the point. A pick settles a detail only when it leaves no other choice for that detail. A source never settles what the user meant.",
+        "2. **The user's.** One of these criteria applies:\n" + CRITERIA + "\n3. **Yours.** A technical or other reversible choice that meets no criterion above.",
         "In doubt, it is the user's. A permission and a change to one of the user's ideas are always the user's.",
         "If the user named a mechanism or an idea, say what you would replace or leave out and ask first, even when the visible result stays the same.",
         "You do the sorting: a class an agent's report gives is only a proposal.",
         "The sort never removes a question another rule requires: the outcome questions, the case offer, the choices at Confirm, an acceptance and each permission.",
-        "If it is the user's, ask and wait before you use it, and reopen a confirmed decision it changes. At `hardcore` and `extreme` every later technical choice is the user's, during Implement too.",
-        "- Advise and Explain: with the answer that uses it.\n- Brief: in a box before you deliver the brief.\n- Confirmed Implement work: in the final report.",
+        "- **The user's:** ask, and wait for the answer before you use the point, in every phase, Run included. Reopen a confirmed decision it changes.",
+        "At `long`, ask about the result the user will notice, not the mechanism behind it.",
+        "show it for veto:\n\n" + SHOWN,
     ):
         assert rule in text
-    # The five criteria and nothing that widens what a source or the advisor may settle.
-    criteria = text.split("Ask it when a criterion applies:\n", 1)[1].split("\n\n", 1)[0]
-    assert len(re.findall(r"^   - It ", criteria, re.M)) == 5
     for reversal in ("any document settles", "Skip the sort", "sorting is optional"):
         assert reversal not in text
     assert "Ask before you replace or drop a tool, a way or an idea the user named, even when the result looks the same." in read(QUESTIONS)
-    modes = read(MODES)
+
+
+def test_who_decides_has_one_home_that_every_intensity_and_phase_reads():
+    """Four review rounds each found another phase or intensity that an extra copy of this rule left out."""
+    skill, modes, hardcore = read(SKILL + "SKILL.md"), read(MODES), read(HARDCORE)
+    # Loaded always, and nothing narrows that to one intensity.
+    assert "- Normal-path read: `references/questions.md`" in skill
+    assert "At every intensity and in every phase, [asking the user](references/questions.md) says who decides an open point and whether you wait." in skill
+    assert "At every intensity and in every phase, sort open points as in [asking the user](questions.md)." in modes
+    for path in (ROOT / SKILL).rglob("*.md"):
+        assert not re.search(r"only at (`long`|that intensity)", path.read_text(encoding="utf-8")), path
+    # The other files point to it from each phase that can meet a late point.
+    phase = {name: next(line for line in modes.splitlines() if line.startswith(f"**{name}")) for name in ("Write the brief", "Run")}
+    assert "Then compare it with the accepted plan line by line and list every choice, limit, check and step in it that the user has not seen. Before you deliver the brief, sort each of them by [who decides](questions.md#who-decides-an-open-point): in one box, ask about those that are the user's, show yours for veto, and wait. A list in the message that delivers the brief is too late." in phase["Write the brief"]
+    assert "without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point)." in phase["Run"]
+    assert "At these intensities a technical choice is always [the user's](questions.md#who-decides-an-open-point): ask it in a question, before or after Confirm, and never put it in the `📌` list." in hardcore
     assert "lists the Advisor-decided choices in a separate `📌` question, where the user may veto them." in modes
-    assert modes.count("(questions.md#points-that-come-up-later)") == 2
-    assert "Then compare it with the accepted plan line by line and list every choice, limit, check and step in it that the user has not seen. Before you deliver the brief, ask in a box about each one that is [the user's](questions.md#points-that-come-up-later), show the rest there for veto, and wait. A list in the message that delivers the brief is too late." in modes
+    # Waiting holds in every phase, so no list of phases can leave one out.
+    stops = modes.split("## Stops\n\n", 1)[1].split("\n\n", 1)[0].splitlines()
+    assert stops[0] == "- In every phase, wait while a question or a statement to accept is with the user. In Run and Verify, go on with the work that does not depend on the answer."
+    assert "The user can hand a blueprint detail to the advisor in their own words, which settles who decides that detail. Every method choice stays the user's at Method Confirm." in read(SKILL + "references/extreme.md")
+    # No second copy of when a later choice is shown, in the shared parts either.
+    for text in (skill, modes, hardcore):
+        assert "in the final report" not in text.lower() and "later technical choice" not in text
+    components = ROOT / "template/agents/components"
+    long = (components / "advisor-long.md").read_text(encoding="utf-8")
+    assert "At `long` the advisor decides a reversible method and shows it to the user for veto. A method that is one-way or costly to reverse is the user's choice." in long
+    plan = (components / "assets/plan.md").read_text(encoding="utf-8")
+    assert "Show each to the user for veto." in plan
+    for text in (long, plan):
+        assert "veto at Confirm" not in text and "at Confirm for the user to veto" not in text
 
 
 def test_the_advisors_differ_in_how_technical_they_get():
@@ -249,7 +289,8 @@ def test_the_advisors_differ_in_how_technical_they_get():
     modes = read(MODES)
     assert "- **long**: few technical questions. Ask about results, and settle reversible technical details yourself for the user to veto. Follow the [shared intensity](components/advisor-long.md)." in modes
     assert "- **hardcore**: technical in depth, with as many questions as the work can use. Close every branch," in modes
-    assert "Ask as many questions as the work can use, technical ones included. Never hold one back because it is small, technical or easy to reverse, and open another round rather than decide it yourself. A technical choice belongs in a question, not in the `📌` list. Before understanding Confirm, go through every technical point the sources and your design leave open, and ask each one still unanswered. A point is answered only when the user said it or picked an option that leaves no other choice for it. In the next box, name each point settled by a pick and say why: a note in the plan is not enough. This also holds for [points that come up later](questions.md#points-that-come-up-later). Explain each technical term where you use it. State a checked fact instead of asking for it." in read("template/agents/skills/advisor-partner/references/hardcore.md")
+    assert "Ask as many questions as the work can use, technical ones included. Never hold one back because it is small, technical or easy to reverse, and open another round rather than decide it yourself." in read(HARDCORE)
+    assert "Before understanding Confirm, go through every technical point the sources and your design leave open, and ask each one still unanswered. In the next box, name each point that a pick settled and say why: a note in the plan is not enough. Explain each technical term where you use it. State a checked fact instead of asking for it." in read(HARDCORE)
     assert "Never propose a lower intensity to get past it." in read("template/agents/skills/advisor-partner/references/hardcore.md")
     assert "Keep technical questions few: ask about results, decide reversible details and list them for veto." in read("template/agents/skills/advisor-associate/SKILL.md")
     assert "The advisors differ on purpose in how technical they get." in read("README.md")
@@ -276,17 +317,17 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (GROUNDING, "when the work rests on outside facts", "at every intensity regardless of the facts"),
     (LONG_QUESTIONS, "In doubt, it is the user's.", "In doubt, decide it yourself."),
     (LONG_QUESTIONS, "A permission and a change to one of the user's ideas are always the user's.", "You may drop one of the user's ideas."),
-    (LONG_QUESTIONS, "show it for veto at Confirm or, in Explain, beside the restated objective", "keep it in the plan"),
-    (LONG_QUESTIONS, "every later technical choice is the user's, during Implement too", "a later technical choice is yours"),
-    (LONG_QUESTIONS, "with the answer that uses it", "never"),
+    (LONG_QUESTIONS, "In the `📌` list at Confirm or, in Explain, beside the restated objective", "Only in the plan"),
+    (LONG_QUESTIONS, "it is a method or a technical choice, however small or easy to reverse", "it is a method choice"),
+    (LONG_QUESTIONS, "With the answer that uses it", "Never"),
     (QUESTIONS, "Ask before you replace or drop a tool, a way or an idea the user named", "Replace a tool the user named when the result looks the same"),
-    (MODES, "Confirm and Write the brief wait", "Confirm wait"),
-    (LONG_QUESTIONS, "ask and wait before you use it", "use it and mention it afterwards"),
-    (LONG_QUESTIONS, "in a box before you deliver the brief", "after you deliver the brief"),
+    (MODES, "In every phase, wait while", "In Clarify, wait while"),
+    (LONG_QUESTIONS, "wait for the answer before you use the point, in every phase, Run included", "go on with your own choice while the work runs"),
+    (LONG_QUESTIONS, "In a box before you deliver the brief", "After you deliver the brief"),
     (LONG_QUESTIONS, "The sort never removes a question another rule requires", "The sort may remove a question another rule requires"),
     (MODES, "is too late", "is enough"),
     (MODES, "that the user has not seen", "that you find important"),
-    (MODES, "and [a later point that is the user's]", "and never for [a later point that is the user's]"),
+    (MODES, "and each point that is [the user's]", "and never for a point that is [the user's]"),
     (LONG_QUESTIONS, "say what you would replace or leave out and ask first", "replace it quietly"),
     (LONG_QUESTIONS, "is only a proposal", "is binding"),
     (MODES, "lists the Advisor-decided choices in a separate `📌` question", "keeps the Advisor-decided choices in the plan"),

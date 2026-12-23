@@ -1,28 +1,34 @@
 # Asking the user
 
-Use the shared [ambiguity, markers and stops](components/advisor-asking.md) with [rounds and outcome questions](components/advisor-rounds.md).
+Use the shared [ambiguity, markers and stops](components/advisor-asking.md) with [rounds and outcome questions](components/advisor-rounds.md). This file alone says, for every intensity and every phase, who decides an open point, whether you wait and where the user sees it.
 
-## Sort before you ask at long
+## Who decides an open point
 
-At `hardcore` or `extreme`, use [the hardcore question rules](hardcore.md) instead. At `long`, sort every open point before each round, clarifying ones included:
+Sort every open point before each round, clarifying ones included. Sort a point that comes up later the same way: after Confirm, while you write a brief and while the work runs.
 
-1. **Settled.** A source you checked settles a fact, or the user's own answer, also one recorded in the plan or an accepted ADR, settles the point. A source never settles what the user meant. Do not ask. Cite it where you use it.
-2. **Yours.** A technical or other reversible choice that meets no criterion below. Decide it. Record it in the plan's `Advisor-decided` section with its effect in plain words, and show it for veto at Confirm or, in Explain, beside the restated objective.
-3. **The user's.** Ask it when a criterion applies:
+1. **Settled.** A source you checked settles a fact, or the user's own answer, also one recorded in the plan or an accepted ADR, settles the point. A pick settles a detail only when it leaves no other choice for that detail. A source never settles what the user meant.
+2. **The user's.** One of these criteria applies:
    - It is about what the user meant or wants.
    - It changes the goal, scope or priority.
    - It is one-way or costly to reverse, including deleting data or history, publishing or sending to real people, spending, touching production, credentials or personal data, or changing access.
    - It needs facts only the human has (taste, budget, a deadline).
    - It contradicts an accepted ADR.
+   - At `hardcore` or `extreme`, it is a method or a technical choice, however small or easy to reverse.
+3. **Yours.** A technical or other reversible choice that meets no criterion above.
 
-In doubt, it is the user's. A permission and a change to one of the user's ideas are always the user's. Ask about the result the user will notice, not the mechanism behind it. If the user named a mechanism or an idea, say what you would replace or leave out and ask first, even when the visible result stays the same. You do the sorting: a class an agent's report gives is only a proposal.
+In doubt, it is the user's. A permission and a change to one of the user's ideas are always the user's. If the user named a mechanism or an idea, say what you would replace or leave out and ask first, even when the visible result stays the same. You do the sorting: a class an agent's report gives is only a proposal.
 
 The sort never removes a question another rule requires: the outcome questions, the case offer, the choices at Confirm, an acceptance and each permission.
 
-## Points that come up later
+## What you do with it
 
-A point can come up after the last round, after Confirm or while you write a brief. If it is the user's, ask and wait before you use it, and reopen a confirmed decision it changes. At `hardcore` and `extreme` every later technical choice is the user's, during Implement too. At `long`, sort it as above and show a new choice of yours for veto:
+- **Settled:** do not ask. Cite it where you use it.
+- **The user's:** ask, and wait for the answer before you use the point, in every phase, Run included. Reopen a confirmed decision it changes. At `long`, ask about the result the user will notice, not the mechanism behind it. At `hardcore` and `extreme`, also follow [the hardcore question rules](hardcore.md).
+- **Yours:** decide it. Record it in the plan's `Advisor-decided` section with its effect in plain words, and show it for veto:
 
-- Advise and Explain: with the answer that uses it.
-- Brief: in a box before you deliver the brief.
-- Confirmed Implement work: in the final report.
+| It comes up | The user sees it |
+|---|---|
+| Before the user accepts | In the `📌` list at Confirm or, in Explain, beside the restated objective |
+| Later, in Advise or Explain | With the answer that uses it |
+| Later, in Brief | In a box before you deliver the brief |
+| Later, in Implement | In the final report |
