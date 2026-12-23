@@ -16,13 +16,13 @@ Do this before the first round, and again when an answer adds a topic. A session
 Ask both questions in one box, before any other question except one you need to tell the topics apart. Name the topics with their file counts or main decisions. Say what it may bring (fewer lost ideas, missed conflicts and mixed-up decisions), that only one small test of topic advisors points that way and new sessions are untested, and what it costs (clearly more tokens).
 
 - **Bring in other advisors?** “Yes” or “No, work alone”.
-- **How, if yes?** “In this session”: topic advisors prepare, you keep the conversation. “New sessions”: you write a brief for each, and the user starts them. Recommend by what the topics need. Mostly reading: this session. Many decisions by the user, as for a whole product: new sessions, so that each topic gets a full conversation of its own. Topics that depend on each other can go to new sessions too, because this one keeps what they share. Offer a mix when the topics differ.
+- **How, if yes?** “In this session”: topic advisors prepare, you keep the conversation. “New sessions”: each topic gets a session of its own that interviews the user, and you coordinate them as in [topic sessions](topic-sessions.md). Say who opens them. Recommend by what the topics need. Mostly reading: this session. Many decisions by the user, as for a whole product: new sessions, so that each topic gets a full conversation of its own. Topics that depend on each other can go to new sessions too, because this one keeps what they share. Offer a mix when the topics differ.
 
 A yes covers only the topics named in the question. A general “use your recommendation” or silence is neither a yes nor a no: ask once more, and only what is still open. After a no, a second unclear answer, or with nobody to ask, work alone in smaller rounds, topic by topic.
 
 ## Before you split
 
-Record every idea, wish and limit of the user under each topic it touches, or under “All topics” when it covers them all, in the plan's `Objective and outcome` section. Create the plan now if there is none. Leave no idea without a topic.
+Record every idea, wish and limit of the user under each topic it touches, or under “All topics” when it covers them all, in the plan's `Objective and outcome` section, each with an id such as I1. Create the plan now if there is none. Leave no idea without a topic.
 
 ## In this session: topic advisors
 
@@ -39,6 +39,9 @@ It returns about 700 words, and more only to keep a conflict, a source or an ide
 3. Conflicts.
 4. Open points, each marked as settled by a source, a safe reversible default, or only the user can answer. The mark is a proposal.
 5. `Shared with other topics`: terms, limits, files and rules that another topic also touches.
+6. The user's ideas, by id: covered by which option, or not covered.
+
+Use these six headings, one line per row and “none” for an empty part, with no icons or greeting.
 
 ## What stays with you
 
@@ -50,14 +53,3 @@ Only you ask the user, decide with the user, check across topics and keep the si
 - Before Confirm or, in Explain, before you explain, check that every recorded idea, wish and limit and every reported conflict is in a decision, a question, the scope or the non-goals.
 
 With no way to start agents, say so and offer new sessions or working alone.
-
-## New sessions: a brief for each
-
-This session keeps what the topics share, puts the results together, and may keep one topic. Before you write a brief, settle the shared part with the user: the purpose, the users, what the first version holds, and the limits. Then write one brief per topic you hand over, as a file in this plan's private directory. The draft plan is enough, because the brief starts an advisor, not a delivery. It holds:
-
-- the topic, the objective, the user's ideas and limits for it, and the sources to start from;
-- that the sessions run in parallel, which topic each one has, that the split is settled, and where this plan is;
-- which files each session may change, and the decisions they share. Only this session changes a shared decision.
-- what to report back, and when.
-
-Omit secrets and private data. Give the user a short text to paste into a new session: the skill, the mode (Advise, unless the user wants that topic delivered on its own), the intensity and the path of the brief. The user starts it. List the sessions in the plan's `Cases and evidence` section. When a shared decision changes, update the briefs and tell the user which session has to reread its own. Before Confirm, wait for every listed session, or ask the user to defer that topic. Check what they reported for conflicts. For several pull requests at once, follow the project's rules (optional integration: parallel-work).

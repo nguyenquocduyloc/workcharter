@@ -4,6 +4,31 @@ Every mode creates a plan at the user's first answer and updates it before the n
 
 Keep only decision-bearing user words verbatim. Omit secrets and private personal data as `[omitted: <kind>]`. Keep approvals and named-risk acceptances verbatim only in the private plan or original conversation. On resume, reconcile the plan with available records and restate progress before the next question. On request, refresh the plan's `Resume` section and hand off a path and a short kickoff naming the skills, next step and any pending questions. Share a sanitized summary with recipients who cannot read the plan. Never carry words verbatim into tracked artifacts.
 
+## Show your own choices
+
+Record each choice you made yourself in the plan's `Advisor-decided` section, with its effect in plain words, and show it to the user for veto:
+
+| It comes up | The user sees it |
+|---|---|
+| Before the user accepts | In the `📌` list at Confirm or, in Explain, beside the restated objective |
+| Later, in Advise or Explain | With the answer that uses it |
+| Later, in Brief | In a box before you deliver the brief |
+| Later, in Implement | In the final report |
+
+A plan entry is no proof that the user saw it. End each line with `— shown: not yet`, and name the box or message once the choice itself stood there. The checker refuses a `done` plan with a line not shown.
+
+Only the words the user read count. A heading, a range of ids or a private log shows no choice. A shortened line shows only what it still says: when the plan says that a warning covers both copies and the box names only the warning, the second copy is not shown. So put every part of the plan line into the box, or show the missing part in a later one.
+
+## Before you deliver
+
+Do this in every mode before you deliver the advice, the explanation, the critique, the brief or the final report, and again after each change to it. Go line by line through it and through the plan. Each choice, number, limit, check and step needs one of these:
+
+- an answer of the user that names it or leaves no other choice,
+- a checked fact, such as a rule of the project, or
+- words in a box or message the user has read that say it, named on its `Advisor-decided` line. In Advise, Explain and Implement the message you are about to send counts too when the choice itself stands in it, and you may name it just before you send it. In Brief it never counts.
+
+Being in the plan is not enough. Ask about what is the user's. Show your own choices as above, grouped, in as many boxes as it takes. A fact needs only its source.
+
 ## Files and edits
 
 Create a dedicated directory holding `plan.md` and any attachments. Try the user's explicit directory, then `work/plans/` (optional integration: work-tracker) if the tracker root and each directory down to the plan are ignored and untracked, then a private workspace folder under ~/.agents/plans/ outside Git. The default filename is <date-slug>/plan.md. Use a new directory per plan. Put any scratch files inside that private plan directory, or work without scratch files. Tracker plans keep the same directory checks on create, record and update. Recheck privacy in every enclosing checkout before each write, including any attachments and scratch. If no location is private and writable, keep the plan in-session. The tool reports the reason for rejecting an explicit path on stderr, then tries the remaining locations. Stdout gives the resulting path or “in-session only”.

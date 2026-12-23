@@ -273,6 +273,49 @@ def test_completed_todo_and_distinct_decision_ids_are_valid(plan):
     assert run("check", plan).returncode == 0
 
 
+@pytest.mark.parametrize(("line", "status", "accepted"), [
+    ("- D2 Use plain text — shown: box 8", "done", True),
+    ("- D2 Use plain text — shown: final report", "done", True),
+    ("- D2 Use plain text — shown: not yet", "confirmed", True),
+    ("- D2 Use plain text", "confirmed", True),
+    ("- D2 Use plain text", "done", False),
+    ("- D2 Use plain text — shown: not yet", "done", False),
+    ("- D2 Use plain text — shown: Not yet.", "done", False),
+    ("- D2 Use plain text — shown: not yet, comes with the report", "done", False),
+    ("- D2 Use plain text — shown: later", "done", False),
+    ("- D2 Use plain text — shown: note under the 📌 list, box 8", "done", True),
+    ("- D2 Use plain text — shown: ", "done", False),
+    ("- D2 Use plain text — shown: —", "done", False),
+    ("- D2 Use plain text — shown: <box or message>", "done", False),
+])
+def test_a_done_plan_says_where_the_user_saw_each_choice(plan, line, status, accepted):
+    text = plan.read_text(encoding="utf-8").replace("status: draft", f"status: {status}")
+    assert text.count("## Advisor-decided\n") == 1
+    plan.write_text(text.replace("## Advisor-decided\n", f"## Advisor-decided\n- D1 First — shown: box 2\n{line}\n"), encoding="utf-8")
+    result = run("check", plan)
+    assert (result.returncode == 0) is accepted, result.stderr.decode()
+    if not accepted:
+        assert b"where the user saw it" in result.stderr
+
+
+@pytest.mark.parametrize(("shown", "mode", "accepted"), [
+    ("final report", "brief", False),
+    ("the final report.", "brief", False),
+    ("In the final message", "brief", False),
+    ("box 9, repeated in the final report", "brief", True),
+    ("final report", "implement", True),
+])
+def test_a_brief_shows_no_choice_first_in_the_final_report(plan, shown, mode, accepted):
+    """An associate noted "shown: final report" for limits it told only with the finished brief."""
+    text = re.sub(r"^mode: .*$", f"mode: {mode}", plan.read_text(encoding="utf-8"), count=1, flags=re.M)
+    text = text.replace("status: draft", "status: done")
+    plan.write_text(text.replace("## Advisor-decided\n", f"## Advisor-decided\n- D1 First — shown: {shown}\n"), encoding="utf-8")
+    result = run("check", plan)
+    assert (result.returncode == 0) is accepted, result.stderr.decode()
+    if not accepted:
+        assert b"before the final report" in result.stderr
+
+
 def test_recorder_handles_question_immediately_before_next_heading(plan):
     contents = plan.read_bytes()
     heading = b"## Todo\n"
