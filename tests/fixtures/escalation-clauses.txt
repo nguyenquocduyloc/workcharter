@@ -170,7 +170,7 @@
 011 | Read no source yet.
 012 | For something new there may be none: list the main open decisions of each topic instead.
 013 | 3.
-014 | A topic is broad when it needs [broad research](grounding.md#before-you-recommend), or when it holds more decisions for the user than one round takes.
+014 | A topic is broad when it needs [broad research](grounding.md#before-you-recommend), or when it holds more than six decisions for the user.
 015 | Many related files are a sign, and having no files is no sign that it is narrow.
 016 | Split one very broad topic into parts and check those.
 017 | 4.
@@ -182,7 +182,7 @@
 ## template/agents/skills/advisor-partner/references/topic-advisors.md / Ask first
 001 | Ask both questions in one box, before any other question except one you need to tell the topics apart.
 002 | Name the topics with their file counts or main decisions.
-003 | Say what it brings (fewer lost ideas, missed conflicts and mixed-up decisions) and what it costs (clearly more tokens).
+003 | Say what it may bring (fewer lost ideas, missed conflicts and mixed-up decisions), that only one small test of topic advisors points that way and new sessions are untested, and what it costs (clearly more tokens).
 004 | - **Bring in other advisors?** “Yes” or “No, work alone”.
 005 | - **How, if yes?** “In this session”: topic advisors prepare, you keep the conversation.
 006 | “New sessions”: you write a brief for each, and the user starts them.
@@ -254,12 +254,13 @@
 009 | Only this session changes a shared decision.
 010 | - what to report back, and when.
 011 | Omit secrets and private data.
-012 | Give the user a short text to paste into a new session: the skill, the mode, the intensity and the path of the brief.
+012 | Give the user a short text to paste into a new session: the skill, the mode (Advise, unless the user wants that topic delivered on its own), the intensity and the path of the brief.
 013 | The user starts it.
 014 | List the sessions in the plan's `Cases and evidence` section.
 015 | When a shared decision changes, update the briefs and tell the user which session has to reread its own.
-016 | Before Confirm, ask what the other sessions reported and check it for conflicts.
-017 | For several pull requests at once, follow the project's rules (optional integration: parallel-work).
+016 | Before Confirm, wait for every listed session, or ask the user to defer that topic.
+017 | Check what they reported for conflicts.
+018 | For several pull requests at once, follow the project's rules (optional integration: parallel-work).
 
 ## template/agents/components/advisor-chat-questions.md / Opening
 001 | # Advisor questions in chat
@@ -584,7 +585,7 @@
 007 | Only the user picks **hardcore** or **extreme**.
 008 | Load their rules in [modes](references/modes.md#intensity).
 009 | 3.
-010 | Before the first round, check how broad the request is.
+010 | Before the first round, check how broad the request is, unless another advisor's brief started this session.
 011 | List its topics: a whole product or a long spec holds several, even when it names none.
 012 | Count the files related to each with a search, without reading them, or its open decisions when there are few files.
 013 | Read the plan first on resume, and settle a request too unclear to tell the topics apart.

@@ -18,13 +18,13 @@ RULES = {
     "whole product": ("A request for a whole product (an app, a game, a site) or a long spec holds several topics even when it names none.", "A request that names no topics holds one."),
     "count files": ("2. Count the files related to each topic with a search over names and contents. Read no source yet.", "2. Read the sources first."),
     "nothing there yet": ("For something new there may be none: list the main open decisions of each topic instead.", "With no files, the request is narrow."),
-    "one meaning of broad": ("3. A topic is broad when it needs [broad research](grounding.md#before-you-recommend), or when it holds more decisions for the user than one round takes.", "3. Every topic is broad."),
+    "one meaning of broad": ("3. A topic is broad when it needs [broad research](grounding.md#before-you-recommend), or when it holds more than six decisions for the user.", "3. Every topic is broad."),
     "no files is no sign": ("having no files is no sign that it is narrow.", "having no files means that it is narrow."),
     "ask when broad": ("4. With two or more broad topics, ask. Propose at most four at once and list the rest for later. Otherwise say in one line what you counted and work alone.", "4. Decide this yourself."),
     "checked again": ("Do this before the first round, and again when an answer adds a topic.", "Do this at Confirm."),
     "no second split": ("A session started from a brief below skips it, unless its own topic grows.", "Every session offers the split again."),
     "ask first": ("Ask both questions in one box, before any other question except one you need to tell the topics apart.", "Ask when it fits."),
-    "cost named": ("Say what it brings (fewer lost ideas, missed conflicts and mixed-up decisions) and what it costs (clearly more tokens).", "Say only what it brings."),
+    "cost named": ("Say what it may bring (fewer lost ideas, missed conflicts and mixed-up decisions), that only one small test of topic advisors points that way and new sessions are untested, and what it costs (clearly more tokens).", "Say only what it brings."),
     "both ways": ("“In this session”: topic advisors prepare, you keep the conversation. “New sessions”: you write a brief for each, and the user starts them.", "Always use this session."),
     "which way": ("Mostly reading: this session. Many decisions by the user, as for a whole product: new sessions, so that each topic gets a full conversation of its own.", "Always recommend this session."),
     "dependent topics": ("Topics that depend on each other can go to new sessions too, because this one keeps what they share.", "Topics that depend on each other never go to new sessions."),
@@ -64,12 +64,13 @@ RULES = {
     "private brief": ("Then write one brief per topic you hand over, as a file in this plan's private directory.", "Commit one brief per other topic."),
     "parallel known": ("- that the sessions run in parallel, which topic each one has, that the split is settled, and where this plan is;", "- the topic only;"),
     "one owner of shared decisions": ("Only this session changes a shared decision.", "Every session may change a shared decision."),
+    "mode of a new session": ("the mode (Advise, unless the user wants that topic delivered on its own)", "the mode (Implement)"),
     "user starts sessions": ("The user starts it.", "Start it yourself."),
     "sessions recorded": ("List the sessions in the plan's `Cases and evidence` section.", "Do not track the sessions."),
-    "sessions checked": ("Before Confirm, ask what the other sessions reported and check it for conflicts.", "Ignore the other sessions."),
+    "sessions checked": ("Before Confirm, wait for every listed session, or ask the user to defer that topic. Check what they reported for conflicts.", "Ignore the other sessions."),
 }
 TRIGGER = (
-    "3. Before the first round, check how broad the request is. List its topics: a whole product or a long spec holds several, "
+    "3. Before the first round, check how broad the request is, unless another advisor's brief started this session. List its topics: a whole product or a long spec holds several, "
     "even when it names none. Count the files related to each with a search, without reading them, or its open decisions when "
     "there are few files. Read the plan first on resume, and settle a request too unclear to tell the topics apart. "
     "If two or more topics are broad, you must read [other advisors](references/topic-advisors.md) and ask the user whether to "
@@ -109,7 +110,7 @@ def test_the_trigger_is_a_must_in_the_file_every_session_reads():
     text = read(SKILL)
     assert_document(text, SKILL.relative_to(ROOT).as_posix())
     assert TRIGGER in text.splitlines()
-    for rule, reversal in (("without reading them", "and read them"), ("holds several, even when", "holds one when"),
+    for rule, reversal in ((", unless another advisor's brief started this session", ""), ("without reading them", "and read them"), ("holds several, even when", "holds one when"),
                            ("or its open decisions when there are few files", "and call it narrow when there are none"), ("you must read", "you may read"),
                            ("ask the user whether to bring them in", "bring them in"),
                            ("start after the answer", "need not wait"),

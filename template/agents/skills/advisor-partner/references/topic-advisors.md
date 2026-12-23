@@ -8,12 +8,12 @@ Do this before the first round, and again when an answer adds a topic. A session
 
 1. List the topics from the request, a spec the user gives and, on resume, the plan. Read these first; they are not sources. A request for a whole product (an app, a game, a site) or a long spec holds several topics even when it names none. Split it into the parts that need decisions of their own, in the terms of its field, such as user experience, workflow, architecture, data, content or operations. A topic the plan already settles does not count.
 2. Count the files related to each topic with a search over names and contents. Read no source yet. For something new there may be none: list the main open decisions of each topic instead.
-3. A topic is broad when it needs [broad research](grounding.md#before-you-recommend), or when it holds more decisions for the user than one round takes. Many related files are a sign, and having no files is no sign that it is narrow. Split one very broad topic into parts and check those.
+3. A topic is broad when it needs [broad research](grounding.md#before-you-recommend), or when it holds more than six decisions for the user. Many related files are a sign, and having no files is no sign that it is narrow. Split one very broad topic into parts and check those.
 4. With two or more broad topics, ask. Propose at most four at once and list the rest for later. Otherwise say in one line what you counted and work alone. The research subagent rule in [recommendation evidence](grounding.md#before-you-recommend) still applies.
 
 ## Ask first
 
-Ask both questions in one box, before any other question except one you need to tell the topics apart. Name the topics with their file counts or main decisions. Say what it brings (fewer lost ideas, missed conflicts and mixed-up decisions) and what it costs (clearly more tokens).
+Ask both questions in one box, before any other question except one you need to tell the topics apart. Name the topics with their file counts or main decisions. Say what it may bring (fewer lost ideas, missed conflicts and mixed-up decisions), that only one small test of topic advisors points that way and new sessions are untested, and what it costs (clearly more tokens).
 
 - **Bring in other advisors?** “Yes” or “No, work alone”.
 - **How, if yes?** “In this session”: topic advisors prepare, you keep the conversation. “New sessions”: you write a brief for each, and the user starts them. Recommend by what the topics need. Mostly reading: this session. Many decisions by the user, as for a whole product: new sessions, so that each topic gets a full conversation of its own. Topics that depend on each other can go to new sessions too, because this one keeps what they share. Offer a mix when the topics differ.
@@ -60,4 +60,4 @@ This session keeps what the topics share, puts the results together, and may kee
 - which files each session may change, and the decisions they share. Only this session changes a shared decision.
 - what to report back, and when.
 
-Omit secrets and private data. Give the user a short text to paste into a new session: the skill, the mode, the intensity and the path of the brief. The user starts it. List the sessions in the plan's `Cases and evidence` section. When a shared decision changes, update the briefs and tell the user which session has to reread its own. Before Confirm, ask what the other sessions reported and check it for conflicts. For several pull requests at once, follow the project's rules (optional integration: parallel-work).
+Omit secrets and private data. Give the user a short text to paste into a new session: the skill, the mode (Advise, unless the user wants that topic delivered on its own), the intensity and the path of the brief. The user starts it. List the sessions in the plan's `Cases and evidence` section. When a shared decision changes, update the briefs and tell the user which session has to reread its own. Before Confirm, wait for every listed session, or ask the user to defer that topic. Check what they reported for conflicts. For several pull requests at once, follow the project's rules (optional integration: parallel-work).
