@@ -251,9 +251,9 @@ Before you decide an open point yourself, look at what it does, not at how techn
 - `money`: what costs money the user has not allowed,
 - `loss`: which of the user's own files, versions or records are deleted or overwritten for good, or when.
 
-The safer option counts too: "computers cannot delete old backups" settles `access`. These do not count, each for its own name only: for `personal`, files on the user's own computer that only they can read; for `loss`, a start time, or a file or log the work itself makes and replaces.
+The safer option counts too: "computers cannot delete old backups" settles `access`. These do not count, each for its own name only: for `personal`, files on the user's own computer that only they can read; for `loss`, a start time, the work's own log, or a file it can make again from files that still exist. A backup copy counts.
 
-Ask once about each such choice, on its own. Put its limits, its exceptions and every case still open into the question, with the number you propose, so that one answer settles them: how many changed files stop the erasing, which computers would hold a password. Only an answer of the user that names it or hands it to you, or a checked fact that leaves no choice, settles it. A pick of something else settles only what a checked source shows it leaves no choice about. Never put a user-only choice in the `📌` list or announce it as decided: neither silence nor words you showed settle it. Permission to act stays a separate question.
+Ask once about each such choice, on its own. Put its limits, its exceptions and every case still open into the question, with the number you propose: how many changed files stop the erasing, which computers would hold a password. Only an answer of the user that names it or, when asked about it, hands it to you (then tell them what you chose), or a checked fact that leaves no choice, settles it. A pick of something else settles only what a checked source shows it leaves no choice about. Never put a user-only choice in the `📌` list or announce it as decided: neither silence nor words you showed settle it. Permission to act stays a separate question.
 
 Tell a spawned agent or the reader of a brief to bring every open user-only choice back to the user, or to you if you started them, and to list their own choices. Leave them other open details by name, never “whatever is left open”.
 
@@ -273,7 +273,7 @@ Do this in every mode before you deliver anything, and again after each change t
 - a checked fact, such as a rule of the project, or
 - if it is not a user-only choice, words in a box or message the user has read that say it, named on its `Advisor-decided` line. In Advise, Explain and Implement the message you are about to send counts too when the choice itself stands in it, and you may name it just before you send it. In Brief it never counts.
 
-Being in the plan is not enough. Ask about what is the user's. Group your own choices in as many boxes as it takes. A fact needs only its source."""
+Group your own choices in as many boxes as it takes."""
 
 
 def test_a_choice_in_the_plan_is_no_proof_that_the_user_saw_it():
@@ -438,7 +438,7 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (PLAN_RULES, "Before you write `nothing`, hold the line against the five names above.", "Write `nothing`."),
     (PLAN_RULES, "Never put a user-only choice in the `📌` list or announce it as decided", "Put a user-only choice in the `📌` list"),
     (PLAN_RULES, "Ask once about each such choice, on its own.", "Ask about none of them."),
-    (PLAN_RULES, "Only an answer of the user that names it or hands it to you", "Any answer of the user"),
+    (PLAN_RULES, "Only an answer of the user that names it or, when asked about it, hands it to you", "Any answer of the user"),
     (PLAN_RULES, "neither silence nor words you showed settle it", "words you showed settle it"),
     (PLAN_RULES, "- if it is not a user-only choice, words in a box", "- words in a box"),
     (QUESTIONS, "never a permission or a [user-only choice](advisor-plan.md#show-your-own-choices), and at", "never a permission, and at"),
@@ -448,7 +448,8 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (LONG_QUESTIONS, "What the user already answered about the detail stays until they change it.", "A later pick replaces it."),
     (SPAWNING, "and to list the choices it made itself", "and nothing about its own choices"),
     (PLAN_RULES, "In Brief it never counts.", "In Brief it counts too."),
-    (PLAN_RULES, "Being in the plan is not enough.", "Being in the plan is enough."),
+    (PLAN_RULES, "A backup copy counts.", "A backup copy does not count."),
+    (PLAN_RULES, "or a file it can make again from files that still exist", "or a file it makes and replaces"),
     (PLAN_RULES, "words in a box or message the user has read that say it", "words in the plan that say it"),
     (PLAN_RULES, "and again after each change to it", "once"),
     (PLAN_RULES, "A plan entry is no proof that the user saw it", "A plan entry proves that the user saw it"),
@@ -461,7 +462,7 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (LONG_QUESTIONS, "A source never settles what the user meant.", "A source can settle what the user meant."),
 ], ids=["spawned-queue", "code-block", "horizon", "options", "reading", "reason", "deny", "deny-exception",
         "topic-icons", "unmarked-option", "no-code-block", "box-first", "silence", "decided-scope", "research-scope", "lens-only",
-        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-deep-choice", "later-advise-explain", "named-tool-shared", "brief-waits", "later-user-point", "later-own-choice", "sort-required-questions", "grant-reversible", "grant-source", "grant-held", "picked-method", "one-reading", "agent-reports-point", "own-effect-first", "own-access", "own-credentials", "own-personal", "own-money", "own-loss", "own-exceptions-per-name", "own-limits-in-question", "handoff-brings-back", "handoff-no-blank-cheque", "handoff-associate-brief", "one-reading-after-confirm", "own-safer-option", "own-check-nothing", "own-never-listed", "own-asked", "own-named", "own-not-by-showing", "own-delivery", "own-asking-list", "own-asking-grant", "deliver-finished-work", "pick-checked", "pick-keeps-answer", "agent-lists-choices", "brief-late-list", "deliver-plan-entry", "deliver-seen", "deliver-again", "plan-no-proof", "plan-heading", "plan-short-line", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent"])
+        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-deep-choice", "later-advise-explain", "named-tool-shared", "brief-waits", "later-user-point", "later-own-choice", "sort-required-questions", "grant-reversible", "grant-source", "grant-held", "picked-method", "one-reading", "agent-reports-point", "own-effect-first", "own-access", "own-credentials", "own-personal", "own-money", "own-loss", "own-exceptions-per-name", "own-limits-in-question", "handoff-brings-back", "handoff-no-blank-cheque", "handoff-associate-brief", "one-reading-after-confirm", "own-safer-option", "own-check-nothing", "own-never-listed", "own-asked", "own-named", "own-not-by-showing", "own-delivery", "own-asking-list", "own-asking-grant", "deliver-finished-work", "pick-checked", "pick-keeps-answer", "agent-lists-choices", "brief-late-list", "own-loss-backup", "own-loss-remade", "deliver-seen", "deliver-again", "plan-no-proof", "plan-heading", "plan-short-line", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent"])
 def test_reviewer_rule_mutations_are_rejected(path, old, new):
     text = read(path)
     assert_document(text, path)

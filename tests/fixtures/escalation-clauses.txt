@@ -274,30 +274,31 @@
 006 | - `money`: what costs money the user has not allowed,
 007 | - `loss`: which of the user's own files, versions or records are deleted or overwritten for good, or when.
 008 | The safer option counts too: "computers cannot delete old backups" settles `access`.
-009 | These do not count, each for its own name only: for `personal`, files on the user's own computer that only they can read; for `loss`, a start time, or a file or log the work itself makes and replaces.
-010 | Ask once about each such choice, on its own.
-011 | Put its limits, its exceptions and every case still open into the question, with the number you propose, so that one answer settles them: how many changed files stop the erasing, which computers would hold a password.
-012 | Only an answer of the user that names it or hands it to you, or a checked fact that leaves no choice, settles it.
-013 | A pick of something else settles only what a checked source shows it leaves no choice about.
-014 | Never put a user-only choice in the `📌` list or announce it as decided: neither silence nor words you showed settle it.
-015 | Permission to act stays a separate question.
-016 | Tell a spawned agent or the reader of a brief to bring every open user-only choice back to the user, or to you if you started them, and to list their own choices.
-017 | Leave them other open details by name, never “whatever is left open”.
-018 | Record each other choice you made yourself in the plan's `Advisor-decided` section, with its effect in plain words, and show it to the user for veto:
-019 | | It comes up | The user sees it |
-020 | |---|---|
-021 | | Before the user accepts | In the `📌` list at Confirm or, in Explain, beside the restated objective |
-022 | | Later, in Advise or Explain | With the answer that uses it |
-023 | | Later, in Brief | In a box before you deliver the brief |
-024 | | Later, in Implement | In the final report |
-025 | A plan entry is no proof that the user saw it.
-026 | End each line with `— touches: nothing — shown: not yet`, and name the box or message once the choice itself stood there.
-027 | Before you write `nothing`, hold the line against the five names above.
-028 | If one fits, ask the user, or cite the answer that settled it under `Decisions`.
-029 | The checker refuses any other value of `touches`, and a `done` plan with a line not shown.
-030 | Only the words the user read count.
-031 | A heading, a range of ids or a private log shows no choice.
-032 | A shortened line shows only what it still says, so put every part of the plan line into the box.
+009 | These do not count, each for its own name only: for `personal`, files on the user's own computer that only they can read; for `loss`, a start time, the work's own log, or a file it can make again from files that still exist.
+010 | A backup copy counts.
+011 | Ask once about each such choice, on its own.
+012 | Put its limits, its exceptions and every case still open into the question, with the number you propose: how many changed files stop the erasing, which computers would hold a password.
+013 | Only an answer of the user that names it or, when asked about it, hands it to you (then tell them what you chose), or a checked fact that leaves no choice, settles it.
+014 | A pick of something else settles only what a checked source shows it leaves no choice about.
+015 | Never put a user-only choice in the `📌` list or announce it as decided: neither silence nor words you showed settle it.
+016 | Permission to act stays a separate question.
+017 | Tell a spawned agent or the reader of a brief to bring every open user-only choice back to the user, or to you if you started them, and to list their own choices.
+018 | Leave them other open details by name, never “whatever is left open”.
+019 | Record each other choice you made yourself in the plan's `Advisor-decided` section, with its effect in plain words, and show it to the user for veto:
+020 | | It comes up | The user sees it |
+021 | |---|---|
+022 | | Before the user accepts | In the `📌` list at Confirm or, in Explain, beside the restated objective |
+023 | | Later, in Advise or Explain | With the answer that uses it |
+024 | | Later, in Brief | In a box before you deliver the brief |
+025 | | Later, in Implement | In the final report |
+026 | A plan entry is no proof that the user saw it.
+027 | End each line with `— touches: nothing — shown: not yet`, and name the box or message once the choice itself stood there.
+028 | Before you write `nothing`, hold the line against the five names above.
+029 | If one fits, ask the user, or cite the answer that settled it under `Decisions`.
+030 | The checker refuses any other value of `touches`, and a `done` plan with a line not shown.
+031 | Only the words the user read count.
+032 | A heading, a range of ids or a private log shows no choice.
+033 | A shortened line shows only what it still says, so put every part of the plan line into the box.
 
 ## template/agents/components/advisor-plan.md / Before you deliver
 001 | Do this in every mode before you deliver anything, and again after each change to it.
@@ -309,10 +310,7 @@
 007 | - if it is not a user-only choice, words in a box or message the user has read that say it, named on its `Advisor-decided` line.
 008 | In Advise, Explain and Implement the message you are about to send counts too when the choice itself stands in it, and you may name it just before you send it.
 009 | In Brief it never counts.
-010 | Being in the plan is not enough.
-011 | Ask about what is the user's.
-012 | Group your own choices in as many boxes as it takes.
-013 | A fact needs only its source.
+010 | Group your own choices in as many boxes as it takes.
 
 ## template/agents/components/advisor-plan.md / Files and edits
 001 | Create a dedicated directory holding `plan.md` and any attachments.
