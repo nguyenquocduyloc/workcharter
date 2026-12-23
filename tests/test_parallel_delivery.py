@@ -164,6 +164,10 @@ DEPENDENT_AND_SESSION_RULES = [
     (PARALLEL_WORK, "only where the project already has one.", "wherever it helps."),
     (PARALLEL_WORK, "post it only after the pull request targets the default branch and its diff holds only its own change.",
      "post it as soon as the review passes."),
+    (PARALLEL_WORK, "A reviewer who finishes while it still targets its parent reports the findings and posts no status",
+     "A reviewer who finishes while it still targets its parent posts the status"),
+    (PARALLEL_WORK, "Two cases still wait until the parent is in the default branch: a project without a forge, and a parent or "
+     "child whose head is on a fork", "A project without a forge and a fork may use either way"),
     (PARALLEL_WORK, "the session that talks to the user asks which other sessions are running and on what.", "assume no other session is running."),
     (PARALLEL_WORK, "at the start, before the plan is confirmed, before a review head is pinned, and before a merge.", "at the start."),
     (PARALLEL_WORK, "When git and a block disagree, git is right.", "When git and a block disagree, the block is right."),
@@ -173,6 +177,10 @@ DEPENDENT_AND_SESSION_RULES = [
     (CHAIN, "A base change alone starts no CI run.", "A base change starts a CI run."),
     (CHAIN, "A review of that head still holds if the head contains the parent's last commit.",
      "A review of that head always holds."),
+    (CHAIN, "Close and reopen the child: it keeps its head and its review.", "Push to the child: it keeps its review."),
+    (CHAIN, "makes a new head that needs review again.", "keeps the review."),
+    (CHAIN, "Rebase merge, or a rewritten parent branch: treat it as a squash.",
+     "Rebase merge, or a rewritten parent branch: treat it as a merge commit."),
     (CHAIN, "Squash: merge the default branch into the child, resolve conflicts, then run CI and review again.",
      "Squash: the child keeps its review status."),
     (CHAIN, "The child has a new head, so run CI and review again.", "The earlier review still counts."),
@@ -204,7 +212,7 @@ def test_the_choice_links_each_way_and_each_way_says_what_was_not_tried():
         "../components/dependent-prs-stack.md", "../components/dependent-prs-chain.md"]
     for path in (CHAIN, STACK):
         assert len((ROOT / path).read_bytes()) <= 2000, path
-        assert re.search(r"\*\*Not tried:\*\* rulesets, required checks, merge queues, forks", read(path)), path
+        assert re.search(r"\*\*Not tried:\*\* .*rulesets, required checks, merge queues, forks", read(path)), path
 
 
 def test_l3_split_work_reference_points_to_canonical_homes_has_procedure_dispatch_and_examples():

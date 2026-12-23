@@ -39,8 +39,10 @@ A child depends on a parent pull request that is not merged yet. Stricter projec
 2. **When waiting would stall the work,** build the child on the parent's branch in one of two ways, and read only the file for the way you pick:
    - The GitHub stack ([rules](../components/dependent-prs-stack.md)), where the project already uses stacks or its merge gate supports them.
    - Otherwise the plain chain ([rules](../components/dependent-prs-chain.md)).
+
+   Two cases still wait until the parent is in the default branch: a project without a forge, and a parent or child whose head is on a fork (the stack and the shipped `tools/merge_guarded.py` refuse forks).
 3. **Integration branch:** only where the project already has one.
-4. **Final review status:** post it only after the pull request targets the default branch and its diff holds only its own change. Review findings may come earlier.
+4. **Final review status:** post it only after the pull request targets the default branch and its diff holds only its own change. A reviewer who finishes while it still targets its parent reports the findings and posts no status: the head may stay the same after the retarget, and the status would then vouch for a diff nobody reviewed.
 
 Between a parent and its child, this replaces the rules in this file that make later work wait for a merge. The child counts as sequenced after its parent, also for files both edit.
 
