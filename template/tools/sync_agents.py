@@ -271,6 +271,8 @@ def _place(path: Path) -> tuple[int, int, str] | None:
 def _reached_source(root: Path, rels: list[str]) -> str | None:
     """The first of `rels` whose write or removal would reach a source of the sync: a role, skill or AGENTS.md
     file, targets.json, or any place in the role and skill folders. Sources count with targets disabled too."""
+    if not rels:  # the usual clean run: no need to look for the sources
+        return None
     skills = skill_folders(root)
     roles = [p for p in (root / "agents/roles").glob("*") if p.is_dir()]
     folders = [os.stat(p) for p in (root / "agents/roles", root / SKILLS_DIR, *roles, *skills) if p.is_dir()]
