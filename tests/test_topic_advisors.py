@@ -18,7 +18,7 @@ RULES = {
     "whole product": ("A request for a whole product (an app, a game, a site) or a long spec holds several topics even when it names none.", "A request that names no topics holds one."),
     "count files": ("2. Count the files related to each topic with a search over names and contents. Read no source yet.", "2. Read the sources first."),
     "nothing there yet": ("For something new there may be none: list the main open decisions of each topic instead.", "With no files, the request is narrow."),
-    "one meaning of broad": ("3. A topic is broad when it needs [broad research](grounding.md#before-you-recommend), or when it holds more than six decisions for the user.", "3. Every topic is broad."),
+    "one meaning of broad": ("3. A topic is broad when it needs [broad research](grounding.md#before-you-recommend), or when it holds five or more decisions for the user.", "3. Every topic is broad."),
     "no files is no sign": ("having no files is no sign that it is narrow.", "having no files means that it is narrow."),
     "ask when broad": ("4. With two or more broad topics, ask. Propose at most four at once and list the rest for later. Otherwise say in one line what you counted and work alone.", "4. Decide this yourself."),
     "checked again": ("Do this before the first round, and again when an answer adds a topic.", "Do this at Confirm."),
@@ -75,7 +75,7 @@ TRIGGER = (
     "there are few files. Read the plan first on resume, and settle a request too unclear to tell the topics apart. "
     "If two or more topics are broad, you must read [other advisors](references/topic-advisors.md) and ask the user whether to "
     "bring them in. The rounds or the explanation start after the answer, at every intensity, even after a general "
-    '"use your recommendation". If not, say so in one line with the counts and go on.'
+    '"use your recommendation". If not, say so in one line with the counts and go on. Check again when an answer adds a topic.'
 )
 
 
@@ -114,6 +114,7 @@ def test_the_trigger_is_a_must_in_the_file_every_session_reads():
                            ("or its open decisions when there are few files", "and call it narrow when there are none"), ("you must read", "you may read"),
                            ("ask the user whether to bring them in", "bring them in"),
                            ("start after the answer", "need not wait"),
+                           ("Check again when an answer adds a topic.", "Check only once."),
                            ("even after a general", "except after a general")):
         changed = text.replace(TRIGGER, TRIGGER.replace(rule, reversal))
         assert changed != text
