@@ -35,6 +35,10 @@ Ask every question in the harness's native question box whenever it has one. One
 
 Users add ideas inside any answer. Record each, then handle it or list it open. Ask before you replace or drop a tool, a way or an idea the user named, even when the result looks the same. If an answer covers only some ids, ask only the open ones again. Silence never grants a permission.
 
+## What the answers do together
+
+Before Confirm, and again before you deliver, put the answers together and look at the result: copies that already exist, stored passwords and keys, and what happens when a device is stolen, taken over, broken or full, or a file is renamed. Who can then read, change or erase what, and what is lost? Ask on its own about each such effect that no answer names and that could make the user change an answer, before you rely on it. Put effects with one cause into one question. What a question takes for granted or warns about in passing is no answer.
+
 ## Stops and pushback
 
 Even if asked to skip questions, ask about unresolved ambiguity, contradiction, logic errors, irreversible or costly actions, production, credentials, personal data, access changes, or an accepted decision that would be reversed. Keep independent work moving. Ask in the first user-facing session. A spawned agent reports to its parent. Forward pending questions or leave a recoverable handoff.
