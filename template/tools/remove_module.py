@@ -103,6 +103,12 @@ def main(argv: list[str] | None = None) -> int:
     if dependants:
         print(f"error: module(s) {', '.join(dependants)} require '{args.name}'; remove those first", file=sys.stderr)
         return 2
+    if args.apply:
+        try:
+            sync_agents.check_removal(root)
+        except (ValueError, OSError, RecursionError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
     targets = [p for p in mod["paths"] if (root / p).exists()]
     edits = [e for e in mod.get("text_edits", []) if (root / e["path"]).exists()]
     print(f"module '{args.name}': {mod.get('summary', '')}")

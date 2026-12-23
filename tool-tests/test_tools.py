@@ -2953,6 +2953,100 @@ class AdapterTests(RepoTestCase):
         self.assertFalse(stale.exists())
         self.ok("sync_agents", "--check")
 
+    def test_sync_through_a_linked_folder_only_touches_files_it_generated(self) -> None:
+        real = self.repo / ".claude/real-agents"
+        real.mkdir()
+        (self.repo / ".claude/linked-agents").symlink_to(real, target_is_directory=True)
+        self.set_claude(agents_dir=".claude/linked-agents")
+        self.ok("sync_agents")
+        manifest = self.repo / "agents/adapters/manifest.json"
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        old = ".claude/linked-agents/old.md"
+        data["files"][old] = _lib.sha256_bytes(b"old\n")
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+        (self.repo / old).write_bytes(b"old\n")
+        (real / "reviewer.md").unlink()
+
+        def snapshot() -> dict:
+            return {p.relative_to(self.repo).as_posix(): p.read_bytes()
+                    for p in self.repo.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+
+        for rel in (".claude/linked-agents/builder.md", old):
+            path = self.repo / rel
+            original = path.read_bytes()
+            path.write_bytes(b"keep\n")
+            before = snapshot()
+            for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ("--strict",))):
+                with self.subTest(rel=rel, tool=tool, args=args):
+                    result = self.adapter_main(tool, *args)
+                    out = result.stdout + result.stderr
+                    self.assertEqual(result.returncode, 1, out)
+                    problems = [line for line in out.splitlines() if "symlinked folder" in line]
+                    self.assertEqual(len(problems), 1, out)
+                    self.assertIn(repr(rel), problems[0])
+                    self.assertEqual(snapshot(), before)
+            path.write_bytes(original)
+        # An unchanged generated file is still rewritten when its source changes, and a stale one removed.
+        builder = real / "builder.md"
+        builder.write_bytes(b"earlier output\n")
+        data["files"][".claude/linked-agents/builder.md"] = _lib.sha256_bytes(b"earlier output\n")
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+        self.ok("sync_agents")
+        self.assertNotEqual(builder.read_bytes(), b"earlier output\n")
+        self.assertTrue((real / "reviewer.md").is_file())
+        self.assertFalse((self.repo / old).exists())
+        self.ok("sync_agents", "--check")
+
+    def test_module_removal_checks_destinations_before_deleting_anything(self) -> None:
+        modules = _lib.load_modules(self.repo)
+        if not modules:
+            self.skipTest("no modules installed (lean profile)")
+        name = sorted(modules)[0]
+        notes = self.repo / "local-notes.txt"
+        notes.write_bytes(b"keep\n")
+        real = self.repo / ".claude/real-agents"
+        real.mkdir()
+        (self.repo / ".claude/linked-agents").symlink_to(real, target_is_directory=True)
+        self.set_claude(agents_dir=".claude/linked-agents")
+        self.ok("sync_agents")
+        manifest = self.repo / "agents/adapters/manifest.json"
+        manifest_bytes = manifest.read_bytes()
+
+        def snapshot() -> dict:
+            return {p.relative_to(self.repo).as_posix(): p.read_bytes()
+                    for p in self.repo.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+
+        def refused() -> None:
+            before = snapshot()
+            result = self.sh("remove_module", name, "--apply")
+            out = result.stdout + result.stderr
+            self.assertEqual(result.returncode, 1, out)
+            self.assertEqual(len(out.splitlines()), 1, out)
+            self.assertNotIn("Traceback", out)
+            self.assertEqual(snapshot(), before)
+
+        builder = real / "builder.md"
+        original = builder.read_bytes()
+        builder.write_bytes(b"keep\n")
+        refused()
+        builder.write_bytes(original)
+        # Holding the wanted bytes is not enough here: after the removal the file may be stale.
+        stale_hash = json.loads(manifest_bytes)
+        stale_hash["files"][".claude/linked-agents/builder.md"] = "old"
+        manifest.write_text(json.dumps(stale_hash), encoding="utf-8")
+        refused()
+        manifest.write_bytes(manifest_bytes)
+        shim = self.repo / "CLAUDE.md"
+        content = shim.read_bytes()
+        shim.unlink()
+        shim.symlink_to(notes.name)
+        refused()
+        shim.unlink()
+        shim.write_bytes(content)
+        self.ok("remove_module", name, "--apply")
+        self.assertEqual(notes.read_bytes(), b"keep\n")
+        self.ok("sync_agents", "--check")
+
     def test_malformed_manifest_shapes_do_not_crash_sync(self) -> None:
         manifest = self.repo / "agents/adapters/manifest.json"
         keep = self.repo / ".claude/agents/keep.md"

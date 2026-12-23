@@ -231,10 +231,17 @@ def _previous_manifest(root: Path) -> dict[str, str]:
     return files if isinstance(files, dict) else {}
 
 
-def _validate_destinations(root: Path, files: dict[str, bytes]) -> None:
+def _through_link(root: Path, rel: str) -> bool:
+    """Whether a folder above `rel`, inside the repository, is a symlink."""
+    return any(folder != Path(".") and (root / folder).is_symlink() for folder in Path(rel).parents)
+
+
+def _validate_destinations(root: Path, files: dict[str, bytes], removing: bool = False) -> None:
     """Check full destinations too: a safe output directory may contain a symlink out.
 
     A destination that is itself a symlink is refused wherever it points: writing it replaces its target.
+    Through a symlinked folder, only a file that still has its manifest hash is overwritten or removed, or
+    one that already holds the wanted bytes (not enough when `removing` sources may make it stale).
     """
     for rel in (*files, MANIFEST):
         if not inside_root(root, rel):
@@ -242,6 +249,24 @@ def _validate_destinations(root: Path, files: dict[str, bytes]) -> None:
     for rel in (*files, MANIFEST):
         if (root / rel).is_symlink():
             raise ValueError(f"generated destination {rel!r} is a symlink: remove the link, then re-run")
+    prev = _previous_manifest(root)
+    cfg = load_targets(root).get("claude", {})
+    stale = {rel for rel in set(prev) - set(files) if _is_claude_output(rel, cfg) and inside_root(root, rel)}
+    for rel in sorted(stale | (set(prev) & set(files))):
+        p = root / rel
+        if not (_through_link(root, rel) and (p.is_file() or p.is_symlink())):
+            continue
+        if not p.is_symlink():
+            data = p.read_bytes()
+            if sha256_bytes(data) == prev[rel] or (not removing and data == files.get(rel)):
+                continue
+        raise ValueError(f"generated destination {rel!r} is reached through a symlinked folder and does not hold "
+                         f"what the sync generated: move the file away or remove the folder link, then re-run")
+
+
+def check_removal(root: Path) -> None:
+    """Refuse, before anything is deleted, what a sync after removing sources would refuse."""
+    _validate_destinations(root, expected_outputs(root), removing=True)
 
 
 def drift(root: Path) -> list[str]:
