@@ -271,9 +271,16 @@ def test_who_decides_has_one_home_that_every_intensity_and_phase_reads():
     # Waiting holds in every phase, so no list of phases can leave one out.
     stops = modes.split("## Stops\n\n", 1)[1].split("\n\n", 1)[0].splitlines()
     assert stops[0] == "- In every phase, wait while a question or a statement to accept is with the user. In Run and Verify, go on with the work that does not depend on the answer."
-    # No second copy of when a later choice is shown.
+    # No second copy of when a later choice is shown, in the shared parts either.
     for text in (skill, modes, hardcore):
         assert "in the final report" not in text.lower() and "later technical choice" not in text
+    components = ROOT / "template/agents/components"
+    long = (components / "advisor-long.md").read_text(encoding="utf-8")
+    assert "At `long` the advisor decides a reversible method and shows it to the user for veto. A method that is one-way or costly to reverse is the user's choice." in long
+    plan = (components / "assets/plan.md").read_text(encoding="utf-8")
+    assert "Show each to the user for veto." in plan
+    for text in (long, plan):
+        assert "veto at Confirm" not in text and "at Confirm for the user to veto" not in text
 
 
 def test_the_advisors_differ_in_how_technical_they_get():

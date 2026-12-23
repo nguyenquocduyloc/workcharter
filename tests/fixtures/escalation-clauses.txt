@@ -227,9 +227,10 @@
 001 | # Long intensity
 002 | At `long`, close every branch of the objective's decision tree, including edge cases.
 003 | Update the tree after every answer.
-004 | At `long` the advisor decides the method and shows it at Confirm for the user to veto.
-005 | At partner `hardcore` and `extreme`, this depth still applies and the user's explicit choice at Method Confirm governs the method.
-006 | Use current primary sources outside the available project or supplied material only when the work rests on outside facts.
+004 | At `long` the advisor decides a reversible method and shows it to the user for veto.
+005 | A method that is one-way or costly to reverse is the user's choice.
+006 | At partner `hardcore` and `extreme`, this depth still applies and the user's explicit choice at Method Confirm governs the method.
+007 | Use current primary sources outside the available project or supplied material only when the work rests on outside facts.
 
 ## template/agents/components/advisor-recommendations.md / Opening
 001 | # Advisor recommendation evidence
@@ -517,7 +518,7 @@
 ## template/agents/skills/advisor-partner/assets/plan.md / Advisor-decided
 001 | <!-- One line each: - D2 <choice and reason, including any delegation>.
 002 | Use the same decision id sequence.
-003 | List these for veto at Confirm.
+003 | Show each to the user for veto.
 004 | -->
 
 ## template/agents/skills/advisor-partner/assets/plan.md / Answers
@@ -1130,7 +1131,7 @@
 ## template/agents/skills/advisor-associate/assets/plan.md / Advisor-decided
 001 | <!-- One line each: - D2 <choice and reason, including any delegation>.
 002 | Use the same decision id sequence.
-003 | List these for veto at Confirm.
+003 | Show each to the user for veto.
 004 | -->
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Answers
