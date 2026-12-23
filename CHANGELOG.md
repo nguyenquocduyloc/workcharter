@@ -4,7 +4,7 @@
 
 ### Breaking
 
-- The advisor plan checker refuses a plan with `status: done` when an `Advisor-decided` line does not end with where the user saw the choice (`— shown: <box or message>`), or names only the final report in a plan for a brief. Add it to older plans before you check them again.
+- The advisor plan tool (`check` and `record`) refuses a plan with `status: done` when an `Advisor-decided` line does not end with where the user saw the choice (`— shown: <box or message>`), or, in a plan for a brief, names only the brief, its delivery or a report. In every status it also refuses an `Advisor-decided` line without `— touches: nothing`: a choice about access, credentials, personal information, money or lost data is the user's and is asked. Add it to older plans before you check them or record into them again.
 
 - After `copier update`, a custom portable skill (one without `requires: work-tracker`) can fail `python3 tools/check.py --strict` for three reasons: a backticked outside path without an [optional-integration annotation](template/agents/skills/write-skill/references/checklist.md#optional-integrations), a [bare path in prose](template/docs/dev/reference/commands.md.jinja#bare-paths) (including paths inside the skill folder), or a `Normal-path read:` declaration that resolves outside the folder. These are warnings, so only `--strict` fails. A fourth cause also fails the plain `python3 tools/check.py`, and so the optional pre-commit hook blocks commits: a local Markdown link outside the skill folder is now an error in every Markdown file of a portable skill, including `assets/` and nested `references/` files, and in links with single-quoted or parenthesized titles, an angle-bracket destination, a query or fragment part, or a label wrapped across lines, at any length. Remedies: for a tracker-bound custom skill, add `requires: work-tracker` under `metadata:` in its `SKILL.md` front matter, which turns off these checks. To keep a skill portable, move required outside files into the skill folder and link to the local copies, or annotate an optional backticked outside path. Write file references as inline Markdown links or in backticks. Refresh adapters with `python3 tools/sync_agents.py` and rerun the strict check. To include the now tracker-bound `orchestrate-work` in a bulk install, pair `--all` with `--include-tracker-bound`. To install it individually, use `--skill orchestrate-work`.
 
@@ -25,6 +25,7 @@
 
 - The advisors now differ on purpose in how technical they get. `advisor-associate`, and `advisor-partner` at `long`, ask few technical questions. `advisor-partner` at `hardcore` and `extreme` asks as many as the work can use.
 - At `long`, `advisor-partner` sorts every open point before it asks. It does not ask what a checked source or an earlier answer settles, lists easily reversed technical choices for veto, and asks only what belongs to the user. A point that comes up later, also after Confirm, is treated the same way before a brief is delivered.
+- Both advisors ask separately about any choice that settles who can read your data, where credentials are kept, which personal information goes to whom, what costs money, or what is deleted for good. A brief tells its reader to bring such an open choice back to you. Such a choice no longer stands in the list you accept by silence. In Implement the check before the report also covers the finished work.
 - At `hardcore` and `extreme`, when no comparison with the current way can run at all, the advisor says what it tried and asks whether to wait or go on without it.
 - Both advisors ask before they replace or drop a tool, a way or an idea you named, even when the result looks the same.
 - `sync_agents.py` replaces adapter files in one step and keeps their mode, and names each file it keeps or skips instead of removing or writing it: see [the manifest rules](template/agents/adapters/README.md#commands).
@@ -38,8 +39,14 @@
 
 ### Fixed
 
+- `tools/sync_indexes.py` keeps a `docs/<folder>/INDEX.md` it did not generate as it is, and lists that folder's docs in `docs/INDEX.md` without splitting it.
 - Standalone skill installs refuse source symlinks before replacing a skill.
 - Standalone skill installs also refuse symlinks in the destination path, including when replacing an existing bundle.
+- `archive_item.py` reports a failed move as one error and leaves the item whole where it was. A sweep that stops part way lists what it archived and updates the indexes.
+- `new_adr.py` leaves no new record and the older one unchanged when it fails, for example when the superseded record has broken front matter.
+- `eval_harness.py --cmd` refuses a quoted `{id}`, `{role}` or `{prompt}` when the quotes would break its value, and says to write it without quotes.
+- The Codex guide says how to turn on the question box outside Plan mode, and what happens without it.
+- The README says the work record is self-declared, not proof of who built and reviewed. The contribution guide says who writes the body of `brief.md` and which tools write its front matter.
 
 ### Changed
 

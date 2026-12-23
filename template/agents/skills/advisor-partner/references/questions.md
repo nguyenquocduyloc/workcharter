@@ -6,11 +6,12 @@ Use the shared [ambiguity, markers and stops](components/advisor-asking.md) with
 
 Sort every open point before each round, clarifying ones included. Sort a point that comes up later the same way: after Confirm, while you write a brief and while the work runs.
 
-1. **Settled.** A source you checked settles a fact, or the user's own answer, also one recorded in the plan or an accepted ADR, settles the point. A pick settles a detail only when it leaves no other choice for that detail. A source never settles what the user meant.
+1. **Settled.** A source you checked settles a fact, or the user's own answer, also one recorded in the plan or an accepted ADR, settles the point. A pick settles a detail only when a source you checked shows that it leaves no other choice for that detail. What the user already answered about the detail stays until they change it. A source never settles what the user meant.
 2. **The user's.** One of these criteria applies:
    - It is about what the user meant or wants.
    - It changes the goal, scope or priority.
    - It is one-way or costly to reverse, including deleting data or history, publishing or sending to real people, spending, touching production, credentials or personal data, or changing access.
+   - It is a [user-only choice](components/advisor-plan.md#show-your-own-choices): access, credentials, personal information, money or lost data.
    - It needs facts only the human has (taste, budget, a deadline).
    - It contradicts an accepted ADR.
    - At `hardcore` or `extreme`, it is a method or a technical choice, however small or easy to reverse.
@@ -23,13 +24,13 @@ In doubt, it is the user's. A permission and a change to one of the user's ideas
 These rules go before the sort, at every intensity:
 
 - **A question another rule requires** is asked as that rule says, such as the outcome questions, whether to bring in other advisors, a question family, the case offer, the second opinion, the choices at Confirm, an acceptance, Method Confirm and each permission.
-- **A run under a grant** the user gave you in this session (optional integration: grant-authority): follow its rules. Decide a reversible detail yourself, a technical one included, log it, go on, and name it in the final report. These stay held for the user unless the grant names them: a change to the goal, the scope or anything the user picked or named, a new action, a permission, and whatever is one-way or costly. Go on with the work that does not depend on them.
-- **One reading left.** When the [one lookup](components/advisor-asking.md#ambiguity) leaves exactly one reading of what the user meant, record it as `UNCONFIRMED` and show it at Confirm, or after Confirm [where the user sees your own choices](components/advisor-plan.md#show-your-own-choices).
+- **A run under a grant** the user gave you in this session (optional integration: grant-authority): follow its rules. Decide a reversible detail yourself, a technical one included, log it, go on, and name it in the final report. These stay held for the user unless the grant names them: a change to the goal, the scope or anything the user picked or named, a new action, a permission, a [user-only choice](components/advisor-plan.md#show-your-own-choices), and whatever is one-way or costly. Go on with the work that does not depend on them.
+- **One reading left.** When the [one lookup](components/advisor-asking.md#ambiguity) leaves exactly one reading of what the user meant, record it as `UNCONFIRMED` and show it at Confirm. After Confirm, ask before you rely on it.
 - **A rule that says to act and tell the user**, such as moving up a way or replacing a model below its minimum tier: do that. A method the user picked still changes only with their answer.
 - **A blueprint detail the user handed you** at `extreme`: [decide it](extreme.md#co-design-the-execution-blueprint).
 
 ## What you do with it
 
 - **Settled:** do not ask. Cite it where you use it.
-- **The user's:** ask, and wait for the answer before you use the point, in every phase, Run included. Reopen a confirmed decision it changes. At `long`, ask about the result the user will notice, not the mechanism behind it. At `hardcore` and `extreme`, also follow [the hardcore question rules](hardcore.md).
+- **The user's:** ask, and wait for the answer before you use the point, in every phase, Run included. Reopen a confirmed decision it changes. At `long`, ask about the result the user will notice, not the mechanism behind it, unless the mechanism is a user-only choice. At `hardcore` and `extreme`, also follow [the hardcore question rules](hardcore.md).
 - **Yours:** decide it, then [record it and show it for veto](components/advisor-plan.md#show-your-own-choices).

@@ -234,9 +234,10 @@ ENTRY = {
 }
 
 
+TOUCHES = re.compile(r"- D.*? — touches: (.*?)(?: — shown: .*)?")
 SHOWN = re.compile(r"- D.* — shown: (.*)")
-REPORT = re.compile(r"(?:in )?(?:the )?final (?:report|message)\.?")
-UNSEEN = re.compile(r"(?:not\b|pending\b|none\b|no\b|later\b|todo\b|tbd\b|[<—–-]|$)")
+REPORT = re.compile(r"(?!.*\b(?:box|before the brief)\b).*\b(?:report|brief|final|deliver\w*)\b.*")
+UNSEEN = re.compile(r"(?:not\b|nowhere\b|(?:in )?(?:the )?plan\b(?!.*\b(?:box|message)\b)|pending\b|none\b|no\b|later\b|todo\b|tbd\b|[<—–-]|$)")
 
 
 def require(condition, message):
@@ -300,6 +301,11 @@ def parse(data):
             require(key not in seen, "Duplicate record id")
             seen.add(key)
     require(total == 100, "Todo weights must total 100")
+    for line in entries(sections["Advisor-decided"]):
+        touches = TOUCHES.fullmatch(line)
+        require(touches is not None and touches[1].strip().casefold() == "nothing",
+                "Each Advisor-decided line says — touches: nothing. A choice that touches access, credentials, personal, "
+                "money or loss is the user's: ask it under Open questions, or cite the answer that settled it under Decisions")
     if "\nstatus: done\n" in front[0]:
         for line in entries(sections["Advisor-decided"]):
             shown = SHOWN.fullmatch(line)
@@ -307,7 +313,7 @@ def parse(data):
             require(UNSEEN.match(value) is None,
                     "A done plan names on each Advisor-decided line where the user saw it: — shown: <box or message>")
             require("\nmode: brief\n" not in front[0] or REPORT.fullmatch(value) is None,
-                    "In Brief the user saw each Advisor-decided choice before the final report")
+                    "In Brief the user saw each Advisor-decided choice before the brief was delivered: name the box")
 
 
 def plan_path(candidate):

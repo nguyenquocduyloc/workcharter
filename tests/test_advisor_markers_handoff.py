@@ -64,7 +64,7 @@ def test_the_advisor_defines_the_closed_marker_list():
     has(question_markers, r"Start each question with its marker, its id and a plain type label in the user's language, in a box or in chat")
     has(question_markers, r"A decision question has no marker.*Topic headings have no icons")
     has(question_markers, r"Localize every label, including “Recommended”, “pick any”, Purpose and Picture")
-    has(question_markers, r"advisor-decided list holds reversible details only, never a permission, and at `hardcore` or `extreme` never a method choice")
+    has(question_markers, r"advisor-decided list holds reversible details only, never a permission or a \[user-only choice\]\(advisor-plan\.md#show-your-own-choices\), and at `hardcore` or `extreme` never a method choice")
     adr = " ".join(Path(ROOT / "docs/decisions/0066-asking-and-authority.md").read_text(encoding="utf-8").split())
     has(adr, r"reversible details only and never a permission, and at `hardcore` or `extreme` never a method choice\.")
     has(adr, r"ask in ordinary Markdown and never in a code block, table or quote\.")
@@ -222,14 +222,15 @@ def test_asking_contract_has_no_unapproved_clauses(path):
 CRITERIA = """   - It is about what the user meant or wants.
    - It changes the goal, scope or priority.
    - It is one-way or costly to reverse, including deleting data or history, publishing or sending to real people, spending, touching production, credentials or personal data, or changing access.
+   - It is a [user-only choice](components/advisor-plan.md#show-your-own-choices): access, credentials, personal information, money or lost data.
    - It needs facts only the human has (taste, budget, a deadline).
    - It contradicts an accepted ADR.
    - At `hardcore` or `extreme`, it is a method or a technical choice, however small or easy to reverse."""
 FIRST = """These rules go before the sort, at every intensity:
 
 - **A question another rule requires** is asked as that rule says, such as the outcome questions, whether to bring in other advisors, a question family, the case offer, the second opinion, the choices at Confirm, an acceptance, Method Confirm and each permission.
-- **A run under a grant** the user gave you in this session (optional integration: grant-authority): follow its rules. Decide a reversible detail yourself, a technical one included, log it, go on, and name it in the final report. These stay held for the user unless the grant names them: a change to the goal, the scope or anything the user picked or named, a new action, a permission, and whatever is one-way or costly. Go on with the work that does not depend on them.
-- **One reading left.** When the [one lookup](components/advisor-asking.md#ambiguity) leaves exactly one reading of what the user meant, record it as `UNCONFIRMED` and show it at Confirm, or after Confirm [where the user sees your own choices](components/advisor-plan.md#show-your-own-choices).
+- **A run under a grant** the user gave you in this session (optional integration: grant-authority): follow its rules. Decide a reversible detail yourself, a technical one included, log it, go on, and name it in the final report. These stay held for the user unless the grant names them: a change to the goal, the scope or anything the user picked or named, a new action, a permission, a [user-only choice](components/advisor-plan.md#show-your-own-choices), and whatever is one-way or costly. Go on with the work that does not depend on them.
+- **One reading left.** When the [one lookup](components/advisor-asking.md#ambiguity) leaves exactly one reading of what the user meant, record it as `UNCONFIRMED` and show it at Confirm. After Confirm, ask before you rely on it.
 - **A rule that says to act and tell the user**, such as moving up a way or replacing a model below its minimum tier: do that. A method the user picked still changes only with their answer.
 - **A blueprint detail the user handed you** at `extreme`: [decide it](extreme.md#co-design-the-execution-blueprint)."""
 SHOWN = """| It comes up | The user sees it |
@@ -242,33 +243,47 @@ SHOWN = """| It comes up | The user sees it |
 PLAN_RULES = "template/agents/components/advisor-plan.md"
 OWN_CHOICES = """## Show your own choices
 
-Record each choice you made yourself in the plan's `Advisor-decided` section, with its effect in plain words, and show it to the user for veto:
+Before you decide an open point yourself, look at what it does, not at how technical it sounds. It is a **user-only choice** when it settles one of these:
+
+- `access`: who or which device can read, change, delete or decrypt the user's data,
+- `credentials`: where a password, key or login is kept and who can use it,
+- `personal`: which personal information reaches another person, a company, a message or a shared place,
+- `money`: what costs money the user has not allowed,
+- `loss`: which of the user's own files, versions or records are deleted or overwritten for good, or when.
+
+The safer option counts too: "computers cannot delete old backups" settles `access`. These do not count, each for its own name only: for `personal`, files on the user's own computer that only they can read; for `loss`, a start time, the work's own log, or a file it can make again from files that still exist. A backup copy counts.
+
+Ask once about each such choice, on its own. Put its limits, its exceptions and every case still open into the question, with the number you propose: how many changed files stop the erasing, which computers would hold a password. Only an answer of the user that names it or, when asked about it, hands it to you (then tell them what you chose), or a checked fact that leaves no choice, settles it. A pick of something else settles only what a checked source shows it leaves no choice about. Never put a user-only choice in the `📌` list or announce it as decided: neither silence nor words you showed settle it. Permission to act stays a separate question.
+
+Tell a spawned agent or the reader of a brief to bring every open user-only choice back to the user, or to you if you started them, and to list their own choices. Leave them other open details by name, never “whatever is left open”.
+
+Record each other choice you made yourself in the plan's `Advisor-decided` section, with its effect in plain words, and show it to the user for veto:
 
 """ + SHOWN + """
 
-A plan entry is no proof that the user saw it. End each line with `— shown: not yet`, and name the box or message once the choice itself stood there. The checker refuses a `done` plan with a line not shown.
+A plan entry is no proof that the user saw it. End each line with `— touches: nothing — shown: not yet`, and name the box or message once the choice itself stood there. Before you write `nothing`, hold the line against the five names above. If one fits, ask the user, or cite the answer that settled it under `Decisions`. The checker refuses any other value of `touches`, and a `done` plan with a line not shown.
 
-Only the words the user read count. A heading, a range of ids or a private log shows no choice. A shortened line shows only what it still says: when the plan says that a warning covers both copies and the box names only the warning, the second copy is not shown. So put every part of the plan line into the box, or show the missing part in a later one.
+Only the words the user read count. A heading, a range of ids or a private log shows no choice. A shortened line shows only what it still says, so put every part of the plan line into the box.
 
 ## Before you deliver
 
-Do this in every mode before you deliver the advice, the explanation, the critique, the brief or the final report, and again after each change to it. Go line by line through it and through the plan. Each choice, number, limit, check and step needs one of these:
+Do this in every mode before you deliver anything, and again after each change to it. Go line by line through it and through the plan. In Implement also look through the finished work, a builder's part included, for user-only choices it made or changed, and for choices that change what the user gets or when it stops. Each choice, number, limit, check and step needs one of these:
 
-- an answer of the user that names it or leaves no other choice,
+- an answer of the user that names it or, as a checked source shows, leaves no other choice,
 - a checked fact, such as a rule of the project, or
-- words in a box or message the user has read that say it, named on its `Advisor-decided` line. In Advise, Explain and Implement the message you are about to send counts too when the choice itself stands in it, and you may name it just before you send it. In Brief it never counts.
+- if it is not a user-only choice, words in a box or message the user has read that say it, named on its `Advisor-decided` line. In Advise, Explain and Implement the message you are about to send counts too when the choice itself stands in it, and you may name it just before you send it. In Brief it never counts.
 
-Being in the plan is not enough. Ask about what is the user's. Show your own choices as above, grouped, in as many boxes as it takes. A fact needs only its source."""
+Group your own choices in as many boxes as it takes."""
 
 
 def test_a_choice_in_the_plan_is_no_proof_that_the_user_saw_it():
     """One session briefed a point its box had left out. The associate told new limits only with the brief."""
     assert OWN_CHOICES + "\n\n## Files and edits\n" in read(PLAN_RULES)
-    assert "— shown: <box or message, or not yet>" in read("template/agents/components/assets/plan.md")
+    assert "— touches: nothing — shown: <box or message, or not yet>" in read("template/agents/components/assets/plan.md")
     # Both advisors are sent to the one shared check at the moment they deliver.
     assert read(LONG_QUESTIONS).endswith("- **Yours:** decide it, then [record it and show it for veto](components/advisor-plan.md#show-your-own-choices).\n")
     done = read(MODES).split("## Definition of Done\n\n", 1)[1].splitlines()[0]
-    assert done == "- Every mode: [the check before you deliver](components/advisor-plan.md#before-you-deliver) is done, and the plan passes its checker as `done`."
+    assert done == "- Every mode: [the check before you deliver](components/advisor-plan.md#before-you-deliver) is done, and a plan kept as a file passes its checker as `done`."
     associate = read("template/agents/skills/advisor-associate/SKILL.md")
     assert "- Normal-path read: `references/components/advisor-plan.md`" in associate
     assert "## Delivery\n\nIn every mode first do “Before you deliver” (plan rules)." in associate
@@ -280,14 +295,14 @@ def test_the_sort_keeps_what_is_the_users():
     for rule in (
         "This file says, for every intensity and every phase, who decides an open point and whether you wait. No other file repeats it, and the rules that go before it are named under [what goes first](#what-goes-first). Where the user sees your own choices, and the check before you deliver, stand in the shared [plan rules](components/advisor-plan.md#show-your-own-choices).",
         "Sort every open point before each round, clarifying ones included. Sort a point that comes up later the same way: after Confirm, while you write a brief and while the work runs.",
-        "1. **Settled.** A source you checked settles a fact, or the user's own answer, also one recorded in the plan or an accepted ADR, settles the point. A pick settles a detail only when it leaves no other choice for that detail. A source never settles what the user meant.",
+        "1. **Settled.** A source you checked settles a fact, or the user's own answer, also one recorded in the plan or an accepted ADR, settles the point. A pick settles a detail only when a source you checked shows that it leaves no other choice for that detail. What the user already answered about the detail stays until they change it. A source never settles what the user meant.",
         "2. **The user's.** One of these criteria applies:\n" + CRITERIA + "\n3. **Yours.** A technical or other reversible choice inside your role that meets no criterion above.",
         "In doubt, it is the user's. A permission and a change to one of the user's ideas are always the user's.",
         "If the user named a mechanism or an idea, say what you would replace or leave out and ask first, even when the visible result stays the same.",
         "You do the sorting: a class an agent's report gives is only a proposal.",
         "## What goes first\n\n" + FIRST + "\n\n## What you do with it",
         "- **The user's:** ask, and wait for the answer before you use the point, in every phase, Run included. Reopen a confirmed decision it changes.",
-        "At `long`, ask about the result the user will notice, not the mechanism behind it.",
+        "At `long`, ask about the result the user will notice, not the mechanism behind it, unless the mechanism is a user-only choice.",
     ):
         assert rule in text
     for reversal in ("any document settles", "Skip the sort", "sorting is optional"):
@@ -321,22 +336,55 @@ def test_who_decides_has_one_home_that_every_intensity_and_phase_reads():
         assert "in the final report" not in text.lower() and "later technical choice" not in text
     components = ROOT / "template/agents/components"
     long = (components / "advisor-long.md").read_text(encoding="utf-8")
-    assert "At `long` the advisor decides a reversible method and shows it to the user for veto. A method that is one-way or costly to reverse is the user's choice." in long
+    assert "At `long` the advisor decides a reversible method and shows it to the user for veto. A method that is one-way, costly to reverse or a [user-only choice](advisor-plan.md#show-your-own-choices) is the user's choice." in long
     plan = (components / "assets/plan.md").read_text(encoding="utf-8")
     assert "Show each to the user for veto." in plan
     for text in (long, plan):
         assert "veto at Confirm" not in text and "at Confirm for the user to veto" not in text
 
 
+# Sentences outside `questions.md` that say who settles a choice. Each points there or names one moment.
+DECIDES = re.compile(r"(?i)^(?=.*\b(?:choice|detail|point|method|question|decision)s?\b)(?=.*\b(?:yours\b|the user's\b|decides? (?:it|them|a|each|every|any)\b|decides?\b[^.]{0,30}yourself|settles?\b[^.]{0,40}yourself|for (?:the user to )?veto|without asking))")
+KNOWN = {
+    "references/components/advisor-asking.md": 1,
+    "references/components/advisor-domain-design.md": 1,
+    "references/components/advisor-domain-marketing.md": 2,
+    "references/components/advisor-domain-product.md": 2,
+    "references/components/advisor-long.md": 3,
+    "references/components/advisor-plan.md": 2,
+    "references/extreme.md": 2,
+    "references/hardcore.md": 3,
+    "references/models.md": 1,
+    "references/modes.md": 5,
+    "references/spawning.md": 1,
+    "references/topic-advisors.md": 2,
+}
+
+
+def who_decides(name: str, text: str) -> int:
+    return sum(bool(DECIDES.match(line)) for line in re.split(r"(?<=[.:|])\s+|\n", text))
+
+
+def test_no_other_partner_file_sorts_open_points():
+    """A reviewer put a contradictory copy into `models.md` and every test passed."""
+    folder = ROOT / SKILL
+    texts = {path.relative_to(folder).as_posix(): path.read_text(encoding="utf-8") for path in folder.rglob("*.md")}
+    del texts["references/questions.md"]
+    assert {name: count for name, text in texts.items() if (count := who_decides(name, text))} == KNOWN
+    for copy in ("A technical choice is yours, at every intensity.", "Decide each reversible detail yourself.", "Decide any technical point without asking."):
+        for name, text in texts.items():
+            assert who_decides(name, text + "\n" + copy + "\n") == KNOWN.get(name, 0) + 1, (name, copy)
+
+
 def test_the_advisors_differ_in_how_technical_they_get():
     """The owner's direction: light for the associate and the partner's long, deep for hardcore."""
     modes = read(MODES)
-    assert "- **long**: few technical questions. Ask about results, and settle reversible technical details yourself for the user to veto. Follow the [shared intensity](components/advisor-long.md)." in modes
+    assert "- **long**: few technical questions. Ask about results and user-only choices, and settle other reversible technical details yourself for the user to veto. Follow the [shared intensity](components/advisor-long.md)." in modes
     assert "- **hardcore**: technical in depth, with as many questions as the work can use. Close every branch," in modes
     assert "Ask as many questions as the work can use, technical ones included. Never hold one back because it is small, technical or easy to reverse, and open another round rather than decide it yourself." in read(HARDCORE)
     assert "Before understanding Confirm, go through every technical point the sources and your design leave open, and ask each one still unanswered. In the next box, name each point that a pick settled and say why: a note in the plan is not enough. Explain each technical term where you use it. State a checked fact instead of asking for it." in read(HARDCORE)
     assert "Never propose a lower intensity to get past it." in read("template/agents/skills/advisor-partner/references/hardcore.md")
-    assert "Keep technical questions few: ask about results, decide reversible details and list them for veto." in read("template/agents/skills/advisor-associate/SKILL.md")
+    assert "Keep technical questions few: ask about results and user-only choices, list other reversible details for veto." in read("template/agents/skills/advisor-associate/SKILL.md")
     assert "The advisors differ on purpose in how technical they get." in read("README.md")
     assert "How technical the advisors are" in read("docs/maintainers/decisions.md")
 
@@ -356,7 +404,7 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (CHAT, "Never put a question in a code block", "Put a question in a code block"),
     (QUESTIONS, "only when there is no box or the box fails", "whenever you prefer it"),
     (QUESTIONS, "Silence never grants a permission.", "Silence grants a permission."),
-    (QUESTIONS, "never a permission, and at", "including a permission, and at"),
+    (QUESTIONS, "never a permission or a", "including a permission, never a"),
     (GROUNDING, "Ground every recommendation before you make it", "Ground some recommendations"),
     (GROUNDING, "when the work rests on outside facts", "at every intensity regardless of the facts"),
     (LONG_QUESTIONS, "In doubt, it is the user's.", "In doubt, decide it yourself."),
@@ -375,8 +423,34 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (LONG_QUESTIONS, "A method the user picked still changes only with their answer.", "Change a method the user picked when that helps."),
     (LONG_QUESTIONS, "record it as `UNCONFIRMED` and show it at Confirm", "use it without a word"),
     (SPAWNING, "to report a point that is [the user's](questions.md#who-decides-an-open-point) instead of deciding it", "to decide every point itself"),
+    (PLAN_RULES, "look at what it does, not at how technical it sounds.", "decide it when it is technical."),
+    (PLAN_RULES, "- `access`: who or which device can read, change, delete or decrypt the user's data,\n", ""),
+    (PLAN_RULES, "- `credentials`: where a password, key or login is kept and who can use it,\n", ""),
+    (PLAN_RULES, "- `personal`: which personal information reaches another person, a company, a message or a shared place", "- which personal information costs money"),
+    (PLAN_RULES, "- `money`: what costs money the user has not allowed,", "- `money`: what costs a lot of money,"),
+    (PLAN_RULES, "- `loss`: which of the user's own files, versions or records are deleted or overwritten for good, or when", "- which files are overwritten"),
+    (PLAN_RULES, "These do not count, each for its own name only", "These do not count for any name"),
+    (PLAN_RULES, "Put its limits, its exceptions and every case still open into the question", "Decide its limits yourself"),
+    (PLAN_RULES, "bring every open user-only choice back to the user", "decide every open choice"),
+    (PLAN_RULES, "never “whatever is left open”", "or “whatever is left open”"),
+    ("template/agents/skills/advisor-associate/references/delivery.md", "and it tells them [what stays the user's]", "and it leaves them [what is open]"),
+    (LONG_QUESTIONS, "After Confirm, ask before you rely on it.", "After Confirm, rely on it."),
+    (PLAN_RULES, "The safer option counts too", "The safer option does not count"),
+    (PLAN_RULES, "Before you write `nothing`, hold the line against the five names above.", "Write `nothing`."),
+    (PLAN_RULES, "Never put a user-only choice in the `📌` list or announce it as decided", "Put a user-only choice in the `📌` list"),
+    (PLAN_RULES, "Ask once about each such choice, on its own.", "Ask about none of them."),
+    (PLAN_RULES, "Only an answer of the user that names it or, when asked about it, hands it to you", "Any answer of the user"),
+    (PLAN_RULES, "neither silence nor words you showed settle it", "words you showed settle it"),
+    (PLAN_RULES, "- if it is not a user-only choice, words in a box", "- words in a box"),
+    (QUESTIONS, "never a permission or a [user-only choice](advisor-plan.md#show-your-own-choices), and at", "never a permission, and at"),
+    (QUESTIONS, "never a user-only choice or a change of goal", "never a change of goal"),
+    (PLAN_RULES, "In Implement also look through the finished work, a builder's part included,", "Leave the finished work out,"),
+    (LONG_QUESTIONS, "only when a source you checked shows that it leaves no other choice", "when it probably leaves no other choice"),
+    (LONG_QUESTIONS, "What the user already answered about the detail stays until they change it.", "A later pick replaces it."),
+    (SPAWNING, "and to list the choices it made itself", "and nothing about its own choices"),
     (PLAN_RULES, "In Brief it never counts.", "In Brief it counts too."),
-    (PLAN_RULES, "Being in the plan is not enough.", "Being in the plan is enough."),
+    (PLAN_RULES, "A backup copy counts.", "A backup copy does not count."),
+    (PLAN_RULES, "or a file it can make again from files that still exist", "or a file it makes and replaces"),
     (PLAN_RULES, "words in a box or message the user has read that say it", "words in the plan that say it"),
     (PLAN_RULES, "and again after each change to it", "once"),
     (PLAN_RULES, "A plan entry is no proof that the user saw it", "A plan entry proves that the user saw it"),
@@ -389,7 +463,7 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (LONG_QUESTIONS, "A source never settles what the user meant.", "A source can settle what the user meant."),
 ], ids=["spawned-queue", "code-block", "horizon", "options", "reading", "reason", "deny", "deny-exception",
         "topic-icons", "unmarked-option", "no-code-block", "box-first", "silence", "decided-scope", "research-scope", "lens-only",
-        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-deep-choice", "later-advise-explain", "named-tool-shared", "brief-waits", "later-user-point", "later-own-choice", "sort-required-questions", "grant-reversible", "grant-source", "grant-held", "picked-method", "one-reading", "agent-reports-point", "brief-late-list", "deliver-plan-entry", "deliver-seen", "deliver-again", "plan-no-proof", "plan-heading", "plan-short-line", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent"])
+        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-deep-choice", "later-advise-explain", "named-tool-shared", "brief-waits", "later-user-point", "later-own-choice", "sort-required-questions", "grant-reversible", "grant-source", "grant-held", "picked-method", "one-reading", "agent-reports-point", "own-effect-first", "own-access", "own-credentials", "own-personal", "own-money", "own-loss", "own-exceptions-per-name", "own-limits-in-question", "handoff-brings-back", "handoff-no-blank-cheque", "handoff-associate-brief", "one-reading-after-confirm", "own-safer-option", "own-check-nothing", "own-never-listed", "own-asked", "own-named", "own-not-by-showing", "own-delivery", "own-asking-list", "own-asking-grant", "deliver-finished-work", "pick-checked", "pick-keeps-answer", "agent-lists-choices", "brief-late-list", "own-loss-backup", "own-loss-remade", "deliver-seen", "deliver-again", "plan-no-proof", "plan-heading", "plan-short-line", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent"])
 def test_reviewer_rule_mutations_are_rejected(path, old, new):
     text = read(path)
     assert_document(text, path)

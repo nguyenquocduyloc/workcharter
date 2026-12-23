@@ -92,7 +92,7 @@
 007 | It cannot grant authority or settle the user's intent.
 008 | If two or more readings remain, ask immediately.
 009 | If one remains, record it as `UNCONFIRMED` with evidence and show it at Confirm.
-010 | A covered `grant-authority` run may decide and log a reversible detail, never a change of goal, scope or action.
+010 | A covered `grant-authority` run may decide and log a reversible detail, never a user-only choice or a change of goal, scope or action.
 
 ## template/agents/components/advisor-asking.md / Question markers
 001 | Start each question with its marker, its id and a plain type label in the user's language, in a box or in chat.
@@ -110,7 +110,7 @@
 013 | | `⚠️` | Risk or unconfirmed statement |
 014 | Localize every label, including “Recommended”, “pick any”, Purpose and Picture.
 015 | Keep ids stable.
-016 | The advisor-decided list holds reversible details only, never a permission, and at `hardcore` or `extreme` never a method choice.
+016 | The advisor-decided list holds reversible details only, never a permission or a [user-only choice](advisor-plan.md#show-your-own-choices), and at `hardcore` or `extreme` never a method choice.
 017 | Use `🔒` whenever asking permission to act, even if the reply is a single choice, and give it its own question, apart from any other acceptance.
 018 | It defaults to deny and carries no recommendation, confidence or reasons for an option.
 019 | In a confirmed run follow the held-question rules (optional integration: grant-authority).
@@ -294,12 +294,13 @@
 021 | Conflicts.
 022 | 4.
 023 | Open points, each marked as settled by a source, a safe reversible default, or only the user can answer.
-024 | The mark is a proposal.
-025 | 5.
-026 | `Shared with other topics`: terms, limits, files and rules that another topic also touches.
-027 | 6.
-028 | The user's ideas, by id: covered by which option, or not covered.
-029 | Use these six headings, one line per row and “none” for an empty part, with no icons or greeting.
+024 | A [user-only choice](components/advisor-plan.md#show-your-own-choices) always gets the last mark.
+025 | The mark is a proposal.
+026 | 5.
+027 | `Shared with other topics`: terms, limits, files and rules that another topic also touches.
+028 | 6.
+029 | The user's ideas, by id: covered by which option, or not covered.
+030 | Use these six headings, one line per row and “none” for an empty part, with no icons or greeting.
 
 ## template/agents/skills/advisor-partner/references/topic-advisors.md / What stays with you
 001 | A topic session interviews the user on its own topic.
@@ -393,7 +394,7 @@
 002 | At `long`, close every branch of the objective's decision tree, including edge cases.
 003 | Update the tree after every answer.
 004 | At `long` the advisor decides a reversible method and shows it to the user for veto.
-005 | A method that is one-way or costly to reverse is the user's choice.
+005 | A method that is one-way, costly to reverse or a [user-only choice](advisor-plan.md#show-your-own-choices) is the user's choice.
 006 | At partner `hardcore` and `extreme`, this depth still applies and the user's explicit choice at Method Confirm governs the method.
 007 | Use current primary sources outside the available project or supplied material only when the work rests on outside facts.
 
@@ -431,34 +432,51 @@
 015 | Never carry words verbatim into tracked artifacts.
 
 ## template/agents/components/advisor-plan.md / Show your own choices
-001 | Record each choice you made yourself in the plan's `Advisor-decided` section, with its effect in plain words, and show it to the user for veto:
-002 | | It comes up | The user sees it |
-003 | |---|---|
-004 | | Before the user accepts | In the `📌` list at Confirm or, in Explain, beside the restated objective |
-005 | | Later, in Advise or Explain | With the answer that uses it |
-006 | | Later, in Brief | In a box before you deliver the brief |
-007 | | Later, in Implement | In the final report |
-008 | A plan entry is no proof that the user saw it.
-009 | End each line with `— shown: not yet`, and name the box or message once the choice itself stood there.
-010 | The checker refuses a `done` plan with a line not shown.
-011 | Only the words the user read count.
-012 | A heading, a range of ids or a private log shows no choice.
-013 | A shortened line shows only what it still says: when the plan says that a warning covers both copies and the box names only the warning, the second copy is not shown.
-014 | So put every part of the plan line into the box, or show the missing part in a later one.
+001 | Before you decide an open point yourself, look at what it does, not at how technical it sounds.
+002 | It is a **user-only choice** when it settles one of these:
+003 | - `access`: who or which device can read, change, delete or decrypt the user's data,
+004 | - `credentials`: where a password, key or login is kept and who can use it,
+005 | - `personal`: which personal information reaches another person, a company, a message or a shared place,
+006 | - `money`: what costs money the user has not allowed,
+007 | - `loss`: which of the user's own files, versions or records are deleted or overwritten for good, or when.
+008 | The safer option counts too: "computers cannot delete old backups" settles `access`.
+009 | These do not count, each for its own name only: for `personal`, files on the user's own computer that only they can read; for `loss`, a start time, the work's own log, or a file it can make again from files that still exist.
+010 | A backup copy counts.
+011 | Ask once about each such choice, on its own.
+012 | Put its limits, its exceptions and every case still open into the question, with the number you propose: how many changed files stop the erasing, which computers would hold a password.
+013 | Only an answer of the user that names it or, when asked about it, hands it to you (then tell them what you chose), or a checked fact that leaves no choice, settles it.
+014 | A pick of something else settles only what a checked source shows it leaves no choice about.
+015 | Never put a user-only choice in the `📌` list or announce it as decided: neither silence nor words you showed settle it.
+016 | Permission to act stays a separate question.
+017 | Tell a spawned agent or the reader of a brief to bring every open user-only choice back to the user, or to you if you started them, and to list their own choices.
+018 | Leave them other open details by name, never “whatever is left open”.
+019 | Record each other choice you made yourself in the plan's `Advisor-decided` section, with its effect in plain words, and show it to the user for veto:
+020 | | It comes up | The user sees it |
+021 | |---|---|
+022 | | Before the user accepts | In the `📌` list at Confirm or, in Explain, beside the restated objective |
+023 | | Later, in Advise or Explain | With the answer that uses it |
+024 | | Later, in Brief | In a box before you deliver the brief |
+025 | | Later, in Implement | In the final report |
+026 | A plan entry is no proof that the user saw it.
+027 | End each line with `— touches: nothing — shown: not yet`, and name the box or message once the choice itself stood there.
+028 | Before you write `nothing`, hold the line against the five names above.
+029 | If one fits, ask the user, or cite the answer that settled it under `Decisions`.
+030 | The checker refuses any other value of `touches`, and a `done` plan with a line not shown.
+031 | Only the words the user read count.
+032 | A heading, a range of ids or a private log shows no choice.
+033 | A shortened line shows only what it still says, so put every part of the plan line into the box.
 
 ## template/agents/components/advisor-plan.md / Before you deliver
-001 | Do this in every mode before you deliver the advice, the explanation, the critique, the brief or the final report, and again after each change to it.
+001 | Do this in every mode before you deliver anything, and again after each change to it.
 002 | Go line by line through it and through the plan.
-003 | Each choice, number, limit, check and step needs one of these:
-004 | - an answer of the user that names it or leaves no other choice,
-005 | - a checked fact, such as a rule of the project, or
-006 | - words in a box or message the user has read that say it, named on its `Advisor-decided` line.
-007 | In Advise, Explain and Implement the message you are about to send counts too when the choice itself stands in it, and you may name it just before you send it.
-008 | In Brief it never counts.
-009 | Being in the plan is not enough.
-010 | Ask about what is the user's.
-011 | Show your own choices as above, grouped, in as many boxes as it takes.
-012 | A fact needs only its source.
+003 | In Implement also look through the finished work, a builder's part included, for user-only choices it made or changed, and for choices that change what the user gets or when it stops.
+004 | Each choice, number, limit, check and step needs one of these:
+005 | - an answer of the user that names it or, as a checked source shows, leaves no other choice,
+006 | - a checked fact, such as a rule of the project, or
+007 | - if it is not a user-only choice, words in a box or message the user has read that say it, named on its `Advisor-decided` line.
+008 | In Advise, Explain and Implement the message you are about to send counts too when the choice itself stands in it, and you may name it just before you send it.
+009 | In Brief it never counts.
+010 | Group your own choices in as many boxes as it takes.
 
 ## template/agents/components/advisor-plan.md / Files and edits
 001 | Create a dedicated directory holding `plan.md` and any attachments.
@@ -726,10 +744,11 @@
 002 | -->
 
 ## template/agents/skills/advisor-partner/assets/plan.md / Advisor-decided
-001 | <!-- One line each: - D2 <choice and reason, including any delegation> — shown: <box or message, or not yet>.
-002 | Use the same decision id sequence.
-003 | Show each to the user for veto.
-004 | -->
+001 | <!-- One line each: - D2 <choice and reason, including any delegation> — touches: nothing — shown: <box or message, or not yet>.
+002 | A line that touches access, credentials, personal, money or loss is the user's: ask.
+003 | Use the same decision id sequence.
+004 | Show each to the user for veto.
+005 | -->
 
 ## template/agents/skills/advisor-partner/assets/plan.md / Answers
 001 | <!-- Use the stdin recorder.
@@ -789,40 +808,43 @@
 002 | Sort a point that comes up later the same way: after Confirm, while you write a brief and while the work runs.
 003 | 1.
 004 | **Settled.** A source you checked settles a fact, or the user's own answer, also one recorded in the plan or an accepted ADR, settles the point.
-005 | A pick settles a detail only when it leaves no other choice for that detail.
-006 | A source never settles what the user meant.
-007 | 2.
-008 | **The user's.** One of these criteria applies: - It is about what the user meant or wants.
-009 | - It changes the goal, scope or priority.
-010 | - It is one-way or costly to reverse, including deleting data or history, publishing or sending to real people, spending, touching production, credentials or personal data, or changing access.
-011 | - It needs facts only the human has (taste, budget, a deadline).
-012 | - It contradicts an accepted ADR.
-013 | - At `hardcore` or `extreme`, it is a method or a technical choice, however small or easy to reverse.
-014 | 3.
-015 | **Yours.** A technical or other reversible choice inside your role that meets no criterion above.
-016 | In doubt, it is the user's.
-017 | A permission and a change to one of the user's ideas are always the user's.
-018 | If the user named a mechanism or an idea, say what you would replace or leave out and ask first, even when the visible result stays the same.
-019 | You do the sorting: a class an agent's report gives is only a proposal.
+005 | A pick settles a detail only when a source you checked shows that it leaves no other choice for that detail.
+006 | What the user already answered about the detail stays until they change it.
+007 | A source never settles what the user meant.
+008 | 2.
+009 | **The user's.** One of these criteria applies: - It is about what the user meant or wants.
+010 | - It changes the goal, scope or priority.
+011 | - It is one-way or costly to reverse, including deleting data or history, publishing or sending to real people, spending, touching production, credentials or personal data, or changing access.
+012 | - It is a [user-only choice](components/advisor-plan.md#show-your-own-choices): access, credentials, personal information, money or lost data.
+013 | - It needs facts only the human has (taste, budget, a deadline).
+014 | - It contradicts an accepted ADR.
+015 | - At `hardcore` or `extreme`, it is a method or a technical choice, however small or easy to reverse.
+016 | 3.
+017 | **Yours.** A technical or other reversible choice inside your role that meets no criterion above.
+018 | In doubt, it is the user's.
+019 | A permission and a change to one of the user's ideas are always the user's.
+020 | If the user named a mechanism or an idea, say what you would replace or leave out and ask first, even when the visible result stays the same.
+021 | You do the sorting: a class an agent's report gives is only a proposal.
 
 ## template/agents/skills/advisor-partner/references/questions.md / What goes first
 001 | These rules go before the sort, at every intensity:
 002 | - **A question another rule requires** is asked as that rule says, such as the outcome questions, whether to bring in other advisors, a question family, the case offer, the second opinion, the choices at Confirm, an acceptance, Method Confirm and each permission.
 003 | - **A run under a grant** the user gave you in this session (optional integration: grant-authority): follow its rules.
 004 | Decide a reversible detail yourself, a technical one included, log it, go on, and name it in the final report.
-005 | These stay held for the user unless the grant names them: a change to the goal, the scope or anything the user picked or named, a new action, a permission, and whatever is one-way or costly.
+005 | These stay held for the user unless the grant names them: a change to the goal, the scope or anything the user picked or named, a new action, a permission, a [user-only choice](components/advisor-plan.md#show-your-own-choices), and whatever is one-way or costly.
 006 | Go on with the work that does not depend on them.
-007 | - **One reading left.** When the [one lookup](components/advisor-asking.md#ambiguity) leaves exactly one reading of what the user meant, record it as `UNCONFIRMED` and show it at Confirm, or after Confirm [where the user sees your own choices](components/advisor-plan.md#show-your-own-choices).
-008 | - **A rule that says to act and tell the user**, such as moving up a way or replacing a model below its minimum tier: do that.
-009 | A method the user picked still changes only with their answer.
-010 | - **A blueprint detail the user handed you** at `extreme`: [decide it](extreme.md#co-design-the-execution-blueprint).
+007 | - **One reading left.** When the [one lookup](components/advisor-asking.md#ambiguity) leaves exactly one reading of what the user meant, record it as `UNCONFIRMED` and show it at Confirm.
+008 | After Confirm, ask before you rely on it.
+009 | - **A rule that says to act and tell the user**, such as moving up a way or replacing a model below its minimum tier: do that.
+010 | A method the user picked still changes only with their answer.
+011 | - **A blueprint detail the user handed you** at `extreme`: [decide it](extreme.md#co-design-the-execution-blueprint).
 
 ## template/agents/skills/advisor-partner/references/questions.md / What you do with it
 001 | - **Settled:** do not ask.
 002 | Cite it where you use it.
 003 | - **The user's:** ask, and wait for the answer before you use the point, in every phase, Run included.
 004 | Reopen a confirmed decision it changes.
-005 | At `long`, ask about the result the user will notice, not the mechanism behind it.
+005 | At `long`, ask about the result the user will notice, not the mechanism behind it, unless the mechanism is a user-only choice.
 006 | At `hardcore` and `extreme`, also follow [the hardcore question rules](hardcore.md).
 007 | - **Yours:** decide it, then [record it and show it for veto](components/advisor-plan.md#show-your-own-choices).
 
@@ -831,7 +853,7 @@
 
 ## template/agents/skills/advisor-partner/references/modes.md / Intensity
 001 | - **long**: few technical questions.
-002 | Ask about results, and settle reversible technical details yourself for the user to veto.
+002 | Ask about results and user-only choices, and settle other reversible technical details yourself for the user to veto.
 003 | Follow the [shared intensity](components/advisor-long.md).
 004 | - **hardcore**: technical in depth, with as many questions as the work can use.
 005 | Close every branch, walk the [nine question families](question-families.md), and apply the [hardcore design and Confirm gates](hardcore.md).
@@ -898,7 +920,7 @@
 004 | With none, go on to the next phase without waiting.
 
 ## template/agents/skills/advisor-partner/references/modes.md / Definition of Done
-001 | - Every mode: [the check before you deliver](components/advisor-plan.md#before-you-deliver) is done, and the plan passes its checker as `done`.
+001 | - Every mode: [the check before you deliver](components/advisor-plan.md#before-you-deliver) is done, and a plan kept as a file passes its checker as `done`.
 002 | - Advise: the user has the advice and next steps, answered your questions and accepted the shared-understanding statement; the plan records it.
 003 | - Explain: the user confirmed the restated objective and that they understand; the critique is delivered with a self-check and risks; the advisor plan is `done`.
 004 | - Brief: as Advise, plus the self-checked brief and its risks.
@@ -1191,7 +1213,7 @@
 017 | Dispatch no builder or reviewer whose required policy cannot be verified.
 018 | If no delegation mechanism is available, do authorized direct work that fits and report any blocked coordination.
 019 | A spawned agent reports to its parent instead of asking the user.
-020 | Its brief tells it to report a point that is [the user's](questions.md#who-decides-an-open-point) instead of deciding it.
+020 | Its brief tells it to report a point that is [the user's](questions.md#who-decides-an-open-point) instead of deciding it, [user-only choices](components/advisor-plan.md#show-your-own-choices) included, and to list the choices it made itself.
 021 | A parent forwards pending questions upward or leaves a recoverable handoff before ending.
 022 | A spawned agent never queues.
 
@@ -1281,10 +1303,10 @@
 013 | - Normal-path read: `references/components/advisor-rounds.md`
 014 | - Normal-path read: `references/components/advisor-recommendations.md`
 015 | 1.
-016 | Start with a plain banner in the user's language that names `advisor-associate`, your model and the `medium-high` minimum.
+016 | Start with a banner in the user's language that names `advisor-associate`, your model and the `medium-high` minimum.
 017 | Check the user's model mapping if available (optional integration: model-mapping).
 018 | Otherwise use the [local capability definitions](references/components/advisor-model-capability.md).
-019 | If your model is unknown, flag it.
+019 | Flag an unknown model.
 020 | If it is below the floor, explain the quality risk, ask whether to continue and record the answer in the plan.
 021 | 2.
 022 | State the mode and intensity, or ask with the menu if unclear.
@@ -1294,7 +1316,7 @@
 026 | For **long**, follow the [shared intensity](references/components/advisor-long.md).
 027 | 3.
 028 | Use [rounds](references/components/advisor-rounds.md) for the two outcome questions, clarification and decisions.
-029 | Keep technical questions few: ask about results, decide reversible details and list them for veto.
+029 | Keep technical questions few: ask about results and user-only choices, list other reversible details for veto.
 030 | Agree and record unclear terms (optional integration: model-domain).
 031 | 4.
 032 | Check version-matched sources, using current primary sources for outside facts.
@@ -1358,10 +1380,11 @@
 002 | -->
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Advisor-decided
-001 | <!-- One line each: - D2 <choice and reason, including any delegation> — shown: <box or message, or not yet>.
-002 | Use the same decision id sequence.
-003 | Show each to the user for veto.
-004 | -->
+001 | <!-- One line each: - D2 <choice and reason, including any delegation> — touches: nothing — shown: <box or message, or not yet>.
+002 | A line that touches access, credentials, personal, money or loss is the user's: ask.
+003 | Use the same decision id sequence.
+004 | Show each to the user for veto.
+005 | -->
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Answers
 001 | <!-- Use the stdin recorder.
@@ -1416,7 +1439,7 @@
 004 | For non-code deliverables, keep each review round to one consolidated check of a saved revision and use delivery approval in place of merge where there is no repository.
 005 | Apply the agreed quality and any applicable project gates.
 006 | Brief carries the objective, scope, decisions, acceptance checks, risks, and each item's measurable kill criterion and fallback into the handoff.
-007 | The recipient must be able to act from the brief.
+007 | The recipient must be able to act from the brief, and it tells them [what stays the user's](components/advisor-plan.md#show-your-own-choices).
 008 | Do [the check before you deliver](components/advisor-plan.md#before-you-deliver) and wait for the answers before you hand it over.
 009 | Follow [plan privacy](components/advisor-plan.md) when including excerpts.
 010 | Implement follows the project's review policy if present.

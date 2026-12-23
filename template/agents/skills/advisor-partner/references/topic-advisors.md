@@ -37,7 +37,7 @@ It returns about 700 words, and more only to keep a conflict, a source or an ide
 1. Facts, one short line each: claim | path:line or URL, with date or version where it matters | gaps. Quote only words whose exact form decides an option. This replaces the longer rows of a research subagent.
 2. Options.
 3. Conflicts.
-4. Open points, each marked as settled by a source, a safe reversible default, or only the user can answer. The mark is a proposal.
+4. Open points, each marked as settled by a source, a safe reversible default, or only the user can answer. A [user-only choice](components/advisor-plan.md#show-your-own-choices) always gets the last mark. The mark is a proposal.
 5. `Shared with other topics`: terms, limits, files and rules that another topic also touches.
 6. The user's ideas, by id: covered by which option, or not covered.
 

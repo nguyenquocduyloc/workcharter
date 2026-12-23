@@ -50,7 +50,7 @@ RULES = {
     "facts": ("1. Facts, one short line each: claim | path:line or URL, with date or version where it matters | gaps. Quote only words whose exact form decides an option.", "1. Facts."),
     "options": ("2. Options.", "2. A recommendation."),
     "conflicts": ("3. Conflicts.", "3. A summary."),
-    "open points": ("4. Open points, each marked as settled by a source, a safe reversible default, or only the user can answer. The mark is a proposal.", "4. Answers."),
+    "open points": ("4. Open points, each marked as settled by a source, a safe reversible default, or only the user can answer. A [user-only choice](components/advisor-plan.md#show-your-own-choices) always gets the last mark. The mark is a proposal.", "4. Answers."),
     "shared section": ("5. `Shared with other topics`: terms, limits, files and rules that another topic also touches.", "5. Nothing about other topics."),
     "helper idea rows": ("6. The user's ideas, by id: covered by which option, or not covered.", "6. A summary of the ideas."),
     "helper form": ("Use these six headings, one line per row and “none” for an empty part, with no icons or greeting.", "Use any form."),
