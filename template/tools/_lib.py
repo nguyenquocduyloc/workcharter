@@ -14,6 +14,8 @@ import hashlib
 import json
 import os
 import re
+import secrets
+import stat
 import subprocess
 import sys
 import time
@@ -121,13 +123,25 @@ def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def write_text(path: Path, content: str) -> None:
-    """Atomic write with LF newlines."""
+def replace_bytes(path: Path, data: bytes) -> None:
+    """Give `path` this content in one step, never writing into the old file: a temporary file in the same
+    folder replaces it. An existing file keeps its mode; a new one gets the usual mode."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f"{path.name}.tmp-{os.getpid()}")
-    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(content)
-    os.replace(tmp, path)
+    tmp = path.parent / f".tmp-{secrets.token_hex(8)}"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o666)
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            if path.is_file():
+                os.chmod(tmp, stat.S_IMODE(path.stat().st_mode))
+            fh.write(data)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def write_text(path: Path, content: str) -> None:
+    """Atomic write of UTF-8 text with LF newlines."""
+    replace_bytes(path, content.encode("utf-8"))
 
 
 def sha256_bytes(data: bytes) -> str:

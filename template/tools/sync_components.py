@@ -7,9 +7,8 @@ import json
 import re
 import sys
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 
-from _lib import SKILLS_DIR, file_lock, repo_root
+from _lib import SKILLS_DIR, file_lock, replace_bytes, repo_root
 
 COMPONENTS = Path("agents/components")
 MANIFEST = COMPONENTS / "manifest.json"
@@ -88,17 +87,8 @@ def sync(root: Path) -> None:
     plain_path(root, Path("work/.locks/sync-components.lock"))
     with file_lock(root, "sync-components"):
         for destination, data, _ in pending_copies(root):
-            target = plain_path(root, destination)
-            target.parent.mkdir(parents=True, exist_ok=True)
             # Replacing preserves the exact source bytes and avoids partial writes.
-            with NamedTemporaryFile(dir=target.parent, delete=False) as handle:
-                tmp = Path(handle.name)
-                try:
-                    handle.write(data)
-                    handle.close()
-                    tmp.replace(target)
-                finally:
-                    tmp.unlink(missing_ok=True)
+            replace_bytes(plain_path(root, destination), data)
 
 
 def main(argv: list[str] | None = None) -> int:

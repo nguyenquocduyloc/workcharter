@@ -21,7 +21,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sync_agents  # noqa: E402
 import sync_indexes  # noqa: E402
-from _lib import load_catalog, load_modules, module_present, read_text, repo_root, write_text  # noqa: E402
+from _lib import (  # noqa: E402
+    inside_root, load_catalog, load_modules, module_present, read_text, repo_root, write_text,
+)
 
 
 def update_answers(root: Path, remaining: list[str]) -> bool:
@@ -56,6 +58,27 @@ def _prune_empty_parents(root: Path, path: Path) -> None:
     while parent != root and parent.exists() and not any(parent.iterdir()):
         parent.rmdir()
         parent = parent.parent
+
+
+def check_removal(root: Path, paths: list[str], edited: list[str]) -> None:
+    """Refuse before the first change: the module's own paths, the files to edit and the adapter plan."""
+    for rel in paths:
+        full = root / rel
+        if not inside_root(root, rel):
+            raise ValueError(f"module path {rel!r} leads outside the repository: remove the link, then re-run")
+        if full.is_symlink() and full.is_dir():
+            raise ValueError(f"module path {rel!r} is a symlink: remove the link, then re-run")
+    if (root / ".copier-answers.yml").exists():
+        edited = [*edited, ".copier-answers.yml"]
+    for rel in edited:
+        full = root / rel
+        if full.is_symlink() or not full.is_file() or not inside_root(root, rel):
+            raise ValueError(f"cannot edit {rel!r}: it must be a regular file inside the repository, not a symlink")
+        try:
+            read_text(full)
+        except (ValueError, OSError) as exc:
+            raise ValueError(f"cannot edit {rel!r}: {exc}") from None
+    sync_agents.make_plan(root, removing=True)
 
 
 def apply_text_edit(path: Path, edit: dict) -> bool:
@@ -105,6 +128,12 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     targets = [p for p in mod["paths"] if (root / p).exists()]
     edits = [e for e in mod.get("text_edits", []) if (root / e["path"]).exists()]
+    if args.apply:
+        try:
+            check_removal(root, targets, [e["path"] for e in edits])
+        except (ValueError, OSError, RecursionError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
     print(f"module '{args.name}': {mod.get('summary', '')}")
     for p in targets:
         print(f"  {'remove' if args.apply else 'would remove'}: {p}")

@@ -13,6 +13,19 @@ Generated for Claude Code (when enabled in agents/adapters/targets.json):
 Everything generated is recorded in agents/adapters/manifest.json. Never edit
 generated files by hand; edit the source and re-run this tool.
 
+What the sync, `--check`, check.py and remove_module.py promise about your files:
+  1. Harmless write. A file is never opened for writing in place: a temporary file in its folder replaces it
+     in one step. An existing file keeps its mode.
+  2. One plan, then act. Every write and removal is worked out and checked first. If one is refused, the
+     tool names the path, exits with an error and changes nothing.
+  3. What is ours. A wanted file or the manifest that is itself a symlink is refused, as is anything in the
+     way of one. Through a linked folder, only a file with the recorded hash or the wanted bytes is replaced
+     or removed (a module removal needs the recorded hash), and a manifest of another tool is refused.
+     Without links, an edit of a listed file is repaired, and a file of yours that is not listed is skipped
+     and named.
+  4. Not promised: a place without write permission, a full disk, a crash or a change by somebody else
+     during the run. No unrelated content is destroyed then, but the run may stop half done; repeat it.
+
 Other agent tools read AGENTS.md and the plain files in agents/ directly. This sync
 supports Claude Code only; use a dedicated compiler for other tools' native files.
 
@@ -25,11 +38,13 @@ import json
 import os
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _lib import (  # noqa: E402
     RESTRICTING_LEVELS, SKIP_DIRS, TOOL_NAME_RE, TargetsError, folder_owners, inside_root, load_roles, load_targets, read_fm, read_text,
-    claude_skill_text, read_skill_fm, repo_root, sha256_bytes, skill_folders, skill_listers, write_text, yaml_scalar,
+    claude_skill_text, read_skill_fm, replace_bytes, repo_root, sha256_bytes, skill_folders, skill_listers, write_text,
+    yaml_scalar,
 )
 
 MANIFEST = "agents/adapters/manifest.json"
@@ -231,69 +246,115 @@ def _previous_manifest(root: Path) -> dict[str, str]:
     return files if isinstance(files, dict) else {}
 
 
-def _validate_destinations(root: Path, files: dict[str, bytes]) -> None:
-    """Check full destinations too: a safe output directory may contain a symlink out."""
-    for rel in (*files, MANIFEST):
+def _through_link(root: Path, rel: str) -> bool:
+    """Whether a folder above `rel`, inside the repository, is a symlink."""
+    return any(folder != Path(".") and (root / folder).is_symlink() for folder in Path(rel).parents)
+
+
+def _own_manifest(root: Path) -> bool:
+    try:
+        data = json.loads(read_text(root / MANIFEST))
+    except (ValueError, OSError, RecursionError):
+        return False
+    return isinstance(data, dict) and data.get("generated_by") == "tools/sync_agents.py"
+
+
+class Plan(NamedTuple):
+    """What a sync would do, already checked. Paths are repo-relative."""
+    want: dict[str, bytes]  # every generated file and its content
+    writes: list[str]  # wanted files that are missing or differ
+    skipped: list[str]  # wanted paths that hold a file the sync did not generate
+    removals: list[str]  # stale generated files
+    listed: dict[str, str]  # the manifest as it was
+
+
+def make_plan(root: Path, removing: bool = False) -> Plan:
+    """Work out every write and removal and check all of them before anything changes. Raises when one is
+    refused. `removing`: a module removal comes first, after which a wanted file may be stale or different."""
+    want = expected_outputs(root)
+    for rel in (*want, MANIFEST):  # a safe output directory may contain a symlink out
         if not inside_root(root, rel):
             raise TargetsError(f"generated destination {rel!r} must be a relative path inside the repository")
+    for rel in (*want, MANIFEST):
+        p = root / rel
+        if p.is_symlink():
+            raise ValueError(f"generated destination {rel!r} is a symlink: remove the link, then re-run")
+        above = next(folder for folder in p.parents if os.path.lexists(folder))
+        if not above.is_dir() or (p.exists() and not p.is_file()):
+            blocker = p if p.exists() else above
+            raise ValueError(f"generated destination {rel!r} has something in its way: "
+                             f"{blocker.relative_to(root).as_posix()!r}; move it, then re-run")
+    if _through_link(root, MANIFEST) and (root / MANIFEST).exists() and not _own_manifest(root):
+        raise ValueError(f"generated destination {MANIFEST!r} is reached through a symlinked folder and is not this "
+                         f"tool's manifest: move the file away or remove the folder link, then re-run")
+    prev = _previous_manifest(root)
+    cfg = load_targets(root).get("claude", {})
+    stale = {rel for rel in set(prev) - set(want) if _is_claude_output(rel, cfg) and inside_root(root, rel)}
+    removals = sorted(rel for rel in stale if (root / rel).is_file() or (root / rel).is_symlink())
+    for rel in sorted({*want, *removals}):
+        p = root / rel
+        if not (_through_link(root, rel) and (p.is_file() or p.is_symlink())):
+            continue
+        if not p.is_symlink():
+            data = p.read_bytes()
+            if sha256_bytes(data) == prev.get(rel) or (not removing and data == want.get(rel)):
+                continue
+        hint = "run `python3 tools/sync_agents.py` if only the manifest is behind, else " if removing else ""
+        raise ValueError(f"generated destination {rel!r} is reached through a symlinked folder and does not hold "
+                         f"what the sync generated: {hint}move the file away or remove the folder link, then re-run")
+    writes, skipped = [], []
+    for rel, data in sorted(want.items()):
+        p = root / rel
+        if not p.exists():
+            writes.append(rel)
+        elif p.read_bytes() != data:
+            (writes if rel in prev else skipped).append(rel)
+    return Plan(want, writes, skipped, removals, prev)
 
 
 def drift(root: Path) -> list[str]:
     """Human-readable list of differences between disk and what sync would write."""
-    want = expected_outputs(root)
-    _validate_destinations(root, want)
+    plan = make_plan(root)
     problems = []
-    for rel, data in sorted(want.items()):
-        p = root / rel
-        if not p.exists():
-            problems.append(f"missing generated file: {rel}")
-        elif p.read_bytes() != data:
-            problems.append(f"generated file differs from its source: {rel}")
-    for rel in sorted(set(_previous_manifest(root)) - set(want)):
-        if (root / rel).exists():
-            problems.append(f"stale generated file (source removed): {rel}")
+    for rel in sorted([*plan.writes, *plan.skipped]):
+        exists = (root / rel).exists()
+        problems.append(f"generated file differs from its source: {rel}" if exists else f"missing generated file: {rel}")
+    # Every listed path that is left, also one the sync only drops from the manifest.
+    problems += [f"stale generated file (source removed): {rel}"
+                 for rel in sorted(set(plan.listed) - set(plan.want)) if (root / rel).exists()]
     mp = root / MANIFEST
-    if want or mp.exists():
-        if not mp.exists() or read_text(mp) != manifest_for(want):
+    if plan.want or mp.exists():
+        if not mp.exists() or read_text(mp) != manifest_for(plan.want):
             problems.append(f"manifest out of date: {MANIFEST}")
     return problems
 
 
 def sync(root: Path) -> list[str]:
-    want = expected_outputs(root)
-    _validate_destinations(root, want)  # Refuse every unsafe destination before writing or removing anything.
-    prev = _previous_manifest(root)
-    claude_cfg = load_targets(root).get("claude", {})
+    plan = make_plan(root)
+    want = plan.want
     log: list[str] = []
-    for rel, data in sorted(want.items()):
-        p = root / rel
-        if p.exists() and p.read_bytes() == data:
-            continue
-        if p.exists() and rel not in prev and p.read_bytes() != data:
+    for rel in sorted([*plan.writes, *plan.skipped]):
+        if rel in plan.skipped:
             log.append(f"SKIPPED {rel}: exists and is not generated; move or delete it, then re-run")
             continue
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_bytes(data)
+        replace_bytes(root / rel, want[rel])
         log.append(f"wrote {rel}")
-    for rel in sorted(set(prev) - set(want)):
-        if not _is_claude_output(rel, claude_cfg) or not inside_root(root, rel):
-            continue
+    for rel in plan.removals:
         p = root / rel
-        if p.is_file() or p.is_symlink():
-            p.unlink()
-            log.append(f"removed {rel}")
-            parent = p.parent
-            while parent != root:
-                parent_rel = parent.relative_to(root).as_posix()
-                if not inside_root(root, parent_rel) or parent.is_symlink():
+        p.unlink()
+        log.append(f"removed {rel}")
+        parent = p.parent
+        while parent != root:
+            parent_rel = parent.relative_to(root).as_posix()
+            if not inside_root(root, parent_rel) or parent.is_symlink():
+                break
+            try:
+                if not parent.exists() or not parent.is_dir() or any(parent.iterdir()):
                     break
-                try:
-                    if not parent.exists() or not parent.is_dir() or any(parent.iterdir()):
-                        break
-                    parent.rmdir()
-                except OSError:
-                    break
-                parent = parent.parent
+                parent.rmdir()
+            except OSError:
+                break
+            parent = parent.parent
     if want or (root / MANIFEST).exists():
         mp = root / MANIFEST
         content = manifest_for({k: v for k, v in want.items() if (root / k).exists() and (root / k).read_bytes() == v})
