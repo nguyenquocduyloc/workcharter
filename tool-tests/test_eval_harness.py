@@ -2783,6 +2783,40 @@ class EvalHarnessTests(RepoTestCase):
             self.assertIn("eval spaces ", data["argv"][-1])
             self.assertEqual(data["text"], task["prompt"])
 
+    def test_eval_harness_refuses_a_quoted_placeholder_whose_value_needs_quoting(self) -> None:
+        self._require_git()
+        self._require_evals()
+        self._set_eval_policy("owner")
+        with tempfile.TemporaryDirectory(prefix="eval spaces ") as out:
+            marker = Path(out) / "ran.txt"
+            touch = f'echo ran > "{marker}"; '
+            with mock.patch.dict(os.environ, {"TMPDIR": out}):
+                for quoted in ("'{prompt}'", '"{prompt}"', '"--file={prompt}"', "\\{prompt}"):
+                    with self.subTest(quoted=quoted):
+                        r = self.sh("eval_harness", "--task", "bot-invoker", "--cmd", f"{touch}cat {quoted}")
+                        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                        self.assertIn("write {prompt} without quotes", r.stderr)
+                        self.assertFalse(marker.exists())
+                r = self.sh("eval_harness", "--task", "bot-invoker", "--cmd", f'{touch}x="$(cat {{prompt}})"')
+                self.assertTrue(marker.exists(), r.stdout + r.stderr)
+                self.assertNotIn("without quotes", r.stderr)
+
+    def test_eval_harness_finds_only_placeholders_inside_quotes(self) -> None:
+        for cmd, expected in (
+            ("a --role {role} --prompt {prompt}", set()),
+            ("a 'x y' \"z\" {prompt}", set()),
+            ("a it\\'s {prompt}", set()),
+            ('a "$(cat {prompt})"', set()),
+            ('a "`cat {prompt}`"', set()),
+            ('a "$( (true) ; cat {prompt})" {role}', set()),
+            ("a '{role}' {prompt}", {"{role}"}),
+            ('a "say \\" {prompt}"', {"{prompt}"}),
+            ('a "$(cat \'{prompt}\')" {role}', {"{prompt}"}),
+            ("a \\{id}", {"{id}"}),
+        ):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(eval_harness._quoted_placeholders(cmd), expected)
+
     def test_eval_harness_a_correct_verdict_passes_whatever_the_prose_of_the_question_and_the_record_says(self) -> None:
         """The past tricky phrasings, in the question's cost and in the record's own lines, change nothing."""
         self._require_git()
