@@ -4,19 +4,19 @@ Several broad topics in one conversation blur together. The user can let you bri
 
 ## Check the scope
 
-Do this before the first round, and again when an answer adds a topic.
+Do this before the first round, and again when an answer adds a topic. A session started from a brief below skips it, unless its own topic grows.
 
-1. List the topics from the request and, on resume, the plan. A topic the plan already settles does not count.
-2. Count the files related to each topic with a search over names and contents. Read no source yet.
-3. A topic is broad when it needs [broad research](grounding.md#before-you-recommend). Many related files are the usual sign. Split one very broad topic into parts and check those.
-4. With two or more broad topics, ask. Otherwise say in one line what you counted and work alone. The research subagent rule in [recommendation evidence](grounding.md#before-you-recommend) still applies.
+1. List the topics from the request, a spec the user gives and, on resume, the plan. Read these first; they are not sources. A request for a whole product (an app, a game, a site) or a long spec holds several topics even when it names none. Split it into the parts that need decisions of their own, in the terms of its field, such as user experience, workflow, architecture, data, content or operations. A topic the plan already settles does not count.
+2. Count the files related to each topic with a search over names and contents. Read no source yet. For something new there may be none: list the main open decisions of each topic instead.
+3. A topic is broad when it needs [broad research](grounding.md#before-you-recommend), or when it holds more decisions for the user than one round takes. Many related files are a sign, and having no files is no sign that it is narrow. Split one very broad topic into parts and check those.
+4. With two or more broad topics, ask. Propose at most four at once and list the rest for later. Otherwise say in one line what you counted and work alone. The research subagent rule in [recommendation evidence](grounding.md#before-you-recommend) still applies.
 
 ## Ask first
 
-Ask both questions in one box, before any other question except one you need to tell the topics apart. Name the topics with their file counts. Say what it brings (fewer lost ideas, missed conflicts and mixed-up decisions) and what it costs (clearly more tokens).
+Ask both questions in one box, before any other question except one you need to tell the topics apart. Name the topics with their file counts or main decisions. Say what it brings (fewer lost ideas, missed conflicts and mixed-up decisions) and what it costs (clearly more tokens).
 
 - **Bring in other advisors?** “Yes” or “No, work alone”.
-- **How, if yes?** “In this session”: topic advisors prepare, you keep the conversation. “New sessions”: you write a brief for each, and the user starts them. Recommend the first for topics that depend on each other, because one advisor then sees every conflict, and the second for topics that do not. Topics depend on each other when an answer on one can change the right answer on another. Offer a mix when the topics differ.
+- **How, if yes?** “In this session”: topic advisors prepare, you keep the conversation. “New sessions”: you write a brief for each, and the user starts them. Recommend by what the topics need. Mostly reading: this session. Many decisions by the user, as for a whole product: new sessions, so that each topic gets a full conversation of its own. Topics that depend on each other can go to new sessions too, because this one keeps what they share. Offer a mix when the topics differ.
 
 A yes covers only the topics named in the question. A general “use your recommendation” or silence is not a yes. After a no, or with nobody to ask, work alone in smaller rounds, topic by topic, and do not ask again for the same topics.
 
@@ -53,10 +53,10 @@ With no way to start agents, say so and offer new sessions or working alone.
 
 ## New sessions: a brief for each
 
-Keep one topic here, by default the one the user cares about most. Write one brief per other topic as a file in this plan's private directory. The draft plan is enough, because the brief starts an advisor, not a delivery. It holds:
+This session keeps what the topics share, puts the results together, and may keep one topic. Before you write a brief, settle the shared part with the user: the purpose, the users, what the first version holds, and the limits. Then write one brief per topic you hand over, as a file in this plan's private directory. The draft plan is enough, because the brief starts an advisor, not a delivery. It holds:
 
 - the topic, the objective, the user's ideas and limits for it, and the sources to start from;
-- that both sessions run in parallel, which topic each one has, and where this plan is;
+- that the sessions run in parallel, which topic each one has, that the split is settled, and where this plan is;
 - which files each session may change, and the decisions they share. Only this session changes a shared decision.
 - what to report back, and when.
 
