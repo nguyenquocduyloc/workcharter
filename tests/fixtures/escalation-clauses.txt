@@ -596,7 +596,7 @@
 ## template/agents/skills/advisor-partner/references/questions.md / Points that come up later
 001 | At every intensity, treat a point that comes up later the same way, also after Confirm and while you write a brief.
 002 | If it is the user's, ask and wait before you use it, and reopen a confirmed decision it changes.
-003 | Show a new choice of yours for veto before you hand on a brief.
+003 | Show a new choice of yours for veto in a box before you hand on a brief.
 004 | During confirmed Implement work, list it in the final report.
 
 ## template/agents/skills/advisor-partner/references/modes.md / Opening
@@ -649,18 +649,21 @@
 028 | At hardcore or extreme, follow with [Method Confirm](hardcore.md#method-confirm).
 029 | Keep the plan in draft until all required confirmations are accepted.
 030 | Implement starts no work and Brief writes no brief before acceptance.
-031 | **Write the brief (Brief).** Write the brief for the agreed agent from the confirmed plan, treat [later points](questions.md#points-that-come-up-later) before you hand it on, using [the brief contract](spawning.md#briefs); self-check it against the Definition of Done; list its risks.
-032 | Set the plan to `done`.
-033 | Spawn no builder: the user hands the brief on.
-034 | **Run (Implement).** After acceptance, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and [a later point that is the user's](questions.md#points-that-come-up-later).
-035 | Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current.
-036 | **Verify and report (Implement).** Check the finished work yourself against the success criteria and the Definition of Done; do not rely on an agent's claim.
-037 | If it falls short, send it back with specific fixes (or fix it under way 1), or ask the user when the gap needs a decision.
-038 | Then set the plan to `done` and report what was done, the evidence, deviations, risks, and what needs the user's decision.
-039 | **Explain.** Give a short plan, then explain or walk through the subject.
-040 | Stop and discuss until the user confirms they understand.
-041 | **Critique.** After that confirmation, critique the subject through the Lens.
-042 | End with a self-check against these phases and a list of risks.
+031 | **Write the brief (Brief).** Write the brief for the agreed agent from the confirmed plan, using [the brief contract](spawning.md#briefs); self-check it against the Definition of Done; list its risks.
+032 | Then compare it with the accepted plan line by line and list every choice, limit, check and step in it that the user has not seen.
+033 | Before you hand it on, ask in a box about each one that is [the user's](questions.md#points-that-come-up-later), show the rest there for veto, and wait.
+034 | A list in the message that delivers the brief is too late.
+035 | Set the plan to `done`.
+036 | Spawn no builder: the user hands the brief on.
+037 | **Run (Implement).** After acceptance, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and [a later point that is the user's](questions.md#points-that-come-up-later).
+038 | Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current.
+039 | **Verify and report (Implement).** Check the finished work yourself against the success criteria and the Definition of Done; do not rely on an agent's claim.
+040 | If it falls short, send it back with specific fixes (or fix it under way 1), or ask the user when the gap needs a decision.
+041 | Then set the plan to `done` and report what was done, the evidence, deviations, risks, and what needs the user's decision.
+042 | **Explain.** Give a short plan, then explain or walk through the subject.
+043 | Stop and discuss until the user confirms they understand.
+044 | **Critique.** After that confirmation, critique the subject through the Lens.
+045 | End with a self-check against these phases and a list of risks.
 
 ## template/agents/skills/advisor-partner/references/modes.md / Stops
 001 | - Clarify, Advise, Explain and Confirm wait while a question or a statement to accept is with the user.

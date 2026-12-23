@@ -21,4 +21,4 @@ The sort never removes a question another rule requires: the outcome questions, 
 
 ## Points that come up later
 
-At every intensity, treat a point that comes up later the same way, also after Confirm and while you write a brief. If it is the user's, ask and wait before you use it, and reopen a confirmed decision it changes. Show a new choice of yours for veto before you hand on a brief. During confirmed Implement work, list it in the final report.
+At every intensity, treat a point that comes up later the same way, also after Confirm and while you write a brief. If it is the user's, ask and wait before you use it, and reopen a confirmed decision it changes. Show a new choice of yours for veto in a box before you hand on a brief. During confirmed Implement work, list it in the final report.
