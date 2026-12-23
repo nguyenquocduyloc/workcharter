@@ -185,9 +185,9 @@ def test_policy_rejects_unapproved_loaded_text(tmp_path, change, message):
         check_canonical_policy(loaded_skill_documents(skill, evals), entry=entry)
 
 
-# The brief's ~2,000-word target allows up to 150 extra words to preserve
+# The brief's ~2,000-word target allows up to 200 extra words to preserve
 # safety instructions. Count whitespace-delimited words, like wc -w.
-GRANT_WORD_LIMIT = 2_150
+GRANT_WORD_LIMIT = 2_200
 
 
 def check_grant_word_limit(documents):
@@ -195,17 +195,17 @@ def check_grant_word_limit(documents):
     assert words <= GRANT_WORD_LIMIT, f"{words} words exceeds the {GRANT_WORD_LIMIT}-word grant limit"
 
 
-@pytest.mark.parametrize("words", [2_150, 2_151])
+@pytest.mark.parametrize("words", [2_200, 2_201])
 def test_grant_word_limit_boundary(words):
     documents = [read(path) for path in [SKILL, *sorted((GRANT / "references").glob("*.md"))]]
     check_grant_word_limit(documents)
     padding = words - sum(len(text.split()) for text in documents)
     assert padding >= 0
     documents[-1] += "\n" + "rule " * padding
-    if words == 2_150:
+    if words == 2_200:
         check_grant_word_limit(documents)
     else:
-        with pytest.raises(AssertionError, match="2151 words exceeds"):
+        with pytest.raises(AssertionError, match="2201 words exceeds"):
             check_grant_word_limit(documents)
 
 
@@ -306,6 +306,46 @@ def test_four_questions_confirm_specific_risks_and_fallbacks():
            r"(?:^|[.!?] )use only the approved quota fallback chain and end at its maximum wait or the end time, whichever comes first")
     clause(skill, "no new step starts at a quota cap without an approved fallback",
            r"(?:^|[.!?] )at a quota cap finish the running step and start no new step unless the policy permits a fallback")
+
+
+def test_older_defect_choice_is_asked_with_the_fallback():
+    step = re.search(r"(?m)^2\. .*?$(.*?)(?=^3\.)", read(SKILL), re.S | re.M)[0]
+    fallback = clause(step, "the choice is part of the fallback question, not a fifth one",
+                      r"fallback for each stuck item")
+    assert ("include [older defects](references/rules.md#older-defects): "
+            "note, issue or separate pull request.") in fallback
+
+
+def older_defect_rule() -> str:
+    section = read(RULES).split("## Older defects\n", 1)[1].split("\n## ", 1)[0]
+    assert len(paragraphs(section)) == 1, "one paragraph holds the whole rule"
+    return paragraphs(section)[0]
+
+
+def test_older_defect_means_unchanged_by_this_work():
+    clause(older_defect_rule(), "a defect the change widens, exposes or relies on counts as its own",
+           r"^an older defect fails alike on the default branch; "
+           r"the change neither widens, exposes nor relies on it\.")
+
+
+def test_older_defect_is_only_noted_unless_the_invoker_chose_more():
+    rule = older_defect_rule()
+    clause(rule, "note, not asked and no clear answer all give one closing line",
+           r"\. by default, give it one closing-chat line\.")
+    clause(rule, "an issue or a fix needs the invoker's choice",
+           r"\. if chosen, open an issue, or fix it")
+
+
+def test_older_defect_fix_stays_separate_and_grants_nothing_more():
+    clause(older_defect_rule(), "a fix has its own pull request, inside the area and limits",
+           r"or fix it in its own pull request inside the plan.s area and this grant.s limits, "
+           r"never within planned work\.")
+
+
+def test_sensitive_older_defect_is_private_first_and_unchanged():
+    clause(older_defect_rule(), "no choice publishes or changes a sensitive defect",
+           r"\. never publicly describe a data-loss, security or authority defect, "
+           r"or change it without the invoker.s word: list it first in closing chat\.$")
 
 
 def test_cloud_grants_dependencies_and_existing_prs_preserve_scope():

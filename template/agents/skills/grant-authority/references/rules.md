@@ -12,6 +12,10 @@ The hard rules, six-item never-list and merge gate always apply. Before starting
 - Changes to CI, workflows or merge guards require explicit scope and go back to the owner for merge. Writes outside the repository require named scope, permission, backup first and diff evidence, except private scratch files of trusted steps. Keep secrets out of scratch and clean it up in the same recipe. Cite the backup and diff in the private log. Keep other runs' work untouched. A pushed secret halts the run for the invoker to handle. Redact sensitive content before writing any record and mark omissions. Flag edits to the private log in closing chat.
 - Follow the brief's quality level and the unattended column of the trusted quality-levels component. If it is unavailable, hold risky merges and use the confirmed fallback. Below the backstop, safe in-scope fixes may continue. An ordinary defect disposition never grants separate risk consent. A specifically scoped major acceptance cannot cover security, safety or the grant rules. Never edit the security setting.
 
+## Older defects
+
+An older defect fails alike on the default branch; the change neither widens, exposes nor relies on it. By default, give it one closing-chat line. If chosen, open an issue, or fix it in its own pull request inside the plan's area and this grant's limits, never within planned work. Never publicly describe a data-loss, security or authority defect, or change it without the invoker's word: list it first in closing chat.
+
 ## Fixed never-list
 
 1. Changing rulesets, branch protection or repository settings.

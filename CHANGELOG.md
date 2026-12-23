@@ -14,6 +14,7 @@
 
 ### Added
 
+- A `grant-authority` run now asks, as part of its fallback question, what to do with a defect that was there before its work (a note by default, an issue or a separate pull request), and never describes a data-loss, security or authority one in public.
 - The confirmed quality level sets the review verdict, review-round backstop and fallback. From usable up, a fresh tester compares the result with the old workflow on real tasks.
 
 - Shared skill components can ship as byte-identical copies inside each consuming skill. The generated project's health check detects drift.

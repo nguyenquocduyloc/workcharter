@@ -31,6 +31,7 @@ CONFIRM-05 | The named irreversible, costly or risky actions and their risks, ac
 CONFIRM-06 | An empty list still allows eligible reversible owner-policy merges.
 CONFIRM-07 | Unclear or absent consent leaves each item held.
 CONFIRM-08 | The fallback for each stuck item at the backstop, using the project's quality-levels component and its unattended grant-authority column.
+CONFIRM-12 | Include [older defects](references/rules.md#older-defects): note, issue or separate pull request.
 CONFIRM-09 | The quota policy, or its pause threshold, approved fallback chain and maximum wait if none exists.
 CONFIRM-10 | Stay within prepaid or subscribed capacity.
 CONFIRM-11 | Use only the approved quota fallback chain and end at its maximum wait or the end time, whichever comes first.
@@ -163,6 +164,12 @@ AUTHORITY-48 | Below the backstop, safe in-scope fixes may continue.
 AUTHORITY-49 | An ordinary defect disposition never grants separate risk consent.
 AUTHORITY-50 | A specifically scoped major acceptance cannot cover security, safety or the grant rules.
 AUTHORITY-51 | Never edit the security setting.
+
+## references/rules.md / Older defects
+OLDER-01 | An older defect fails alike on the default branch; the change neither widens, exposes nor relies on it.
+OLDER-02 | By default, give it one closing-chat line.
+OLDER-03 | If chosen, open an issue, or fix it in its own pull request inside the plan's area and this grant's limits, never within planned work.
+OLDER-04 | Never publicly describe a data-loss, security or authority defect, or change it without the invoker's word: list it first in closing chat.
 
 ## references/rules.md / Fixed never-list
 NEVER-01 | Changing rulesets, branch protection or repository settings.
