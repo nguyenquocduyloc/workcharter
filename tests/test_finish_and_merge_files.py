@@ -1,0 +1,147 @@
+"""Finishing a review and merging each have one file in orchestrate-work, and every old place points to it."""
+import re
+from pathlib import Path
+
+import pytest
+
+from _text_oracles import flat
+
+SKILL = Path(__file__).resolve().parents[1] / "template/agents/skills/orchestrate-work"
+CORE, TIERS = "SKILL.md", "references/review-tiers.md"
+FINISH, MERGE = "references/finish-review.md", "references/merge.md"
+LAND, STATUS = "Land the record, then post the status", "The status"
+CONFIRM, MERGING, REVERT = "Owner confirmation", "Merge the pull request", "Revert a broken merge"
+
+READERS = {
+    FINISH: "The reviewer, or the builder at Tier 0, reads this to finish a review.",
+    MERGE: "The orchestrator, or an advisor acting as one, reads this before any merge.",
+}
+SECTIONS = {FINISH: [LAND, STATUS], MERGE: [CONFIRM, MERGING, REVERT]}
+# The old places, with the one line that each keeps.
+OLD_HEADINGS = {
+    LAND: "This section is now in [Finish a review](finish-review.md#land-the-record-then-post-the-status).",
+    STATUS: "This section is now in [Finish a review](finish-review.md#the-status).",
+}
+CONFIRM_POINTER = "The owner's confirmation before a merge is in [Merge](merge.md#owner-confirmation)."
+STEPS = {
+    "8": "8. **Merge** as `references/merge.md` says. Without that file, merge nothing and hand back.",
+    "9": "9. **If a merge breaks the default branch,** revert it as `references/merge.md` says.",
+}
+# Named rules, so that one deleted or taken out of its section is missed as well.
+RULES = (
+    (FINISH, LAND, "if it cannot be read, post nothing, merge nothing and hand back the verdict and head."),
+    (FINISH, LAND, "Never record a higher one."),
+    (FINISH, LAND, "**Initial tier check, with or without a tracker.**"),
+    (FINISH, LAND, "**Final tier check.**"),
+    (FINISH, LAND, "**Whole-range check.**"),
+    (FINISH, LAND, "never force-push."),
+    (FINISH, LAND, "Push nothing after the status."),
+    (FINISH, STATUS, "Only the one who did the review posts it, and names its own provider and model."),
+    (FINISH, STATUS, "The consent is used up by its first `success` write:"),
+    (FINISH, STATUS, "A push to the branch makes the status stale."),
+    (FINISH, STATUS, 'reviewed_files.py" manifest --base'),
+    (FINISH, STATUS, 'reviewed_files.py" reconcile --repo'),
+    (MERGE, CONFIRM, "Until the owner confirms, stop before invoking the guard or merging by another route."),
+    (MERGE, CONFIRM, "Any head change invalidates this confirmation."),
+    (MERGE, MERGING, "If no policy can be read there, post no status, merge nothing and hand back the verdict and head."),
+    (MERGE, MERGING, "Never bypass branch protection, force-push or approve."),
+    (MERGE, MERGING, "If a permission system blocks the merge, stop and report."),
+    (MERGE, REVERT, "`git revert -m 1 <merge-sha>` on a new branch"),
+)
+# The other files a sentence stands in on purpose: review-tiers.md says the first of the user's reviewer choice,
+# and each way to land dependent pull requests carries the new-head rule.
+DEPENDENT = ["references/components/dependent-prs-chain.md", "references/components/dependent-prs-stack.md"]
+ALSO_IN = {
+    "Keep the verbatim words private.": [TIERS],
+    "If HEAD is unchanged, make an empty commit or stop.": DEPENDENT,
+    "Push the new head for fresh CI and review.": DEPENDENT,
+}
+
+
+def folder():
+    return {path.relative_to(SKILL).as_posix(): path.read_text(encoding="utf-8") for path in SKILL.rglob("*.md")}
+
+
+def sections(text):
+    return {part.split("\n", 1)[0]: part.partition("\n")[2].strip() for part in ("\n" + text).split("\n## ")[1:]}
+
+
+def sentences(text):
+    found = (sentence for line in text.splitlines() if not line.startswith("#")
+             for sentence in re.split(r"(?<=[.!?:])\s+", flat(line)))
+    return {sentence for sentence in found if len(sentence.split()) >= 5}
+
+
+def problems(files):
+    found = [f"missing file: {name}" for name in SECTIONS if name not in files]
+    for name in SECTIONS.keys() & files.keys():
+        parts = sections(files[name])
+        if list(parts) != SECTIONS[name] or not all(parts.values()):
+            found.append(f"wrong sections: {name}")
+        if files[name].split("\n\n")[1] != READERS[name]:
+            found.append(f"does not say who reads it: {name}")
+        for sentence in sentences(files[name]):
+            places = [other for other, text in files.items() for _ in range(flat(text).count(sentence))]
+            if sorted(places) != sorted([name, *ALSO_IN.get(sentence, [])]):
+                found.append(f"stands in more than one place: {sentence}")
+    for name, heading, rule in RULES:
+        if rule not in flat(sections(files.get(name, "")).get(heading, "")):
+            found.append(f"rule left its section: {rule}")
+    old = sections(files[TIERS])
+    for heading, pointer in OLD_HEADINGS.items():
+        if old.get(heading) != pointer:
+            found.append(f"old heading does not just point on: {heading}")
+    if CONFIRM_POINTER not in old["Reviewer strength"].splitlines():
+        found.append("review-tiers.md does not point to the owner confirmation")
+    for number, line in STEPS.items():
+        if [text for text in files[CORE].splitlines() if text.startswith(f"{number}. ")] != [line]:
+            found.append(f"step {number} does not just point to merge.md")
+    return found
+
+
+def test_each_procedure_has_one_file_and_every_old_place_points_to_it():
+    assert problems(folder()) == []
+
+
+def drop(name, text):
+    def change(files):
+        assert files[name].count(text) == 1, text
+        files[name] = files[name].replace(text, "")
+    return change
+
+
+def copy_back(source, rule, target):
+    def change(files):
+        assert flat(files[source]).count(rule) == 1, rule
+        files[target] += f"\n{rule}\n"
+    return change
+
+
+def remove(name):
+    return lambda files: files.pop(name)
+
+
+@pytest.mark.parametrize(("change", "expected"), [
+    (remove(MERGE), f"missing file: {MERGE}"),
+    (remove(FINISH), f"missing file: {FINISH}"),
+    (drop(TIERS, OLD_HEADINGS[LAND]), "old heading does not just point on: Land"),
+    (drop(TIERS, OLD_HEADINGS[STATUS]), "old heading does not just point on: The status"),
+    (drop(TIERS, f"## {STATUS}\n"), "old heading does not just point on: The status"),
+    (drop(TIERS, CONFIRM_POINTER), "review-tiers.md does not point"),
+    (drop(CORE, STEPS["8"]), "step 8"),
+    (drop(CORE, " Without that file, merge nothing and hand back."), "step 8"),
+    (drop(CORE, STEPS["9"]), "step 9"),
+    (drop(FINISH, f"## {STATUS}\n"), "wrong sections"),
+    (drop(MERGE, f"## {CONFIRM}\n"), "wrong sections"),
+    (drop(MERGE, READERS[MERGE]), "does not say who reads it"),
+    (drop(FINISH, "Push nothing after the status."), "rule left its section"),
+    (copy_back(FINISH, "Never record a higher one.", TIERS), "stands in more than one place"),
+    (copy_back(FINISH, "Push the new head for fresh CI and review.", TIERS), "stands in more than one place"),
+    (copy_back(MERGE, "Any head change invalidates this confirmation.", TIERS), "stands in more than one place"),
+    (copy_back(MERGE, "Never bypass branch protection, force-push or approve.", CORE), "stands in more than one place"),
+    (copy_back(MERGE, "A revert is an ordinary change.", "references/briefs.md"), "stands in more than one place"),
+])
+def test_a_dropped_pointer_a_copied_rule_or_a_missing_file_is_found(change, expected):
+    files = folder()
+    change(files)
+    assert any(problem.startswith(expected) for problem in problems(files)), problems(files)
