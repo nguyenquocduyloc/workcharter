@@ -71,7 +71,7 @@ SESSION_RULES = {
     "frame limit": ("Settle with the user only what changes two or more topics and needs no research:", "Settle the whole structure with the user:"),
     "frame content": ("the purpose, the users, what the first version holds, the limits, the shared terms and which topic owns each overlap.", "the purpose."),
     "rest to its topic": ("Every other question belongs to the topic that owns it.", "Ask the rest here too."),
-    "pair check": ("Ask for each pair of topics whether an answer in one could overturn answers in the other.", "Skip the comparison of topics."),
+    "pair check": ("Check yourself, for each pair of topics, whether an answer in one could overturn answers in the other.", "Skip the comparison of topics."),
     "waited-for first": ("Start first the topics that others wait for, and beside them those that wait for nothing, at most four at once.", "Start every topic at once."),
     "order shown": ("Show the user the order for veto.", "Keep the order to yourself."),
     "waiting topics kept": ("Record each waiting topic in the plan's `Cases and evidence` section, with its ideas and what it waits for.", "Remember the waiting topics."),
@@ -105,7 +105,7 @@ RESEARCH = (
     "4. Then, still before the first question round and in every session, also one started from a brief, count the independent questions that sources can answer "
     "and the primary documents to compare, and say whether you know where to look. If that is [broad research](references/grounding.md#before-you-recommend), "
     "start a research subagent now and wait for its rows. Do not do that research yourself. Print one line: `Research: <n> questions, <n> documents -> <id of the subagent>`, "
-    "or the reason for none: not broad, topic advisors do it, or no way to start one. Ask nothing before that line except what you need to understand the request. Count again when the scope grows."
+    "with the reason in place of the id when there is none: not broad, topic advisors do it, or no way to start one. Ask nothing before that line except about other advisors and what you need to understand the request. Count again when the scope grows."
 )
 TRIGGER = (
     "3. Before the first round, check how broad the request is, unless another advisor's brief started this session. List its topics: a whole product or a long spec holds several, "

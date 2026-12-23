@@ -167,7 +167,7 @@
 004 | A shared question that needs research goes to the topic that can answer it.
 
 ## template/agents/skills/advisor-partner/references/topic-sessions.md / The order
-001 | Ask for each pair of topics whether an answer in one could overturn answers in the other.
+001 | Check yourself, for each pair of topics, whether an answer in one could overturn answers in the other.
 002 | Start first the topics that others wait for, and beside them those that wait for nothing, at most four at once.
 003 | When two topics wait for each other, settle that question here or make them one topic.
 004 | Show the user the order for veto.
@@ -681,8 +681,8 @@
 019 | Then, still before the first question round and in every session, also one started from a brief, count the independent questions that sources can answer and the primary documents to compare, and say whether you know where to look.
 020 | If that is [broad research](references/grounding.md#before-you-recommend), start a research subagent now and wait for its rows.
 021 | Do not do that research yourself.
-022 | Print one line: `Research: <n> questions, <n> documents -> <id of the subagent>`, or the reason for none: not broad, topic advisors do it, or no way to start one.
-023 | Ask nothing before that line except what you need to understand the request.
+022 | Print one line: `Research: <n> questions, <n> documents -> <id of the subagent>`, with the reason in place of the id when there is none: not broad, topic advisors do it, or no way to start one.
+023 | Ask nothing before that line except about other advisors and what you need to understand the request.
 024 | Count again when the scope grows.
 025 | 5.
 026 | Run the [phases](references/modes.md#phases) in frontier rounds.

@@ -12,7 +12,7 @@ Settle with the user only what changes two or more topics and needs no research:
 
 ## The order
 
-Ask for each pair of topics whether an answer in one could overturn answers in the other. Start first the topics that others wait for, and beside them those that wait for nothing, at most four at once. When two topics wait for each other, settle that question here or make them one topic. Show the user the order for veto. Record each waiting topic in the plan's `Cases and evidence` section, with its ideas and what it waits for. The user may finish one interview before the next.
+Check yourself, for each pair of topics, whether an answer in one could overturn answers in the other. Start first the topics that others wait for, and beside them those that wait for nothing, at most four at once. When two topics wait for each other, settle that question here or make them one topic. Show the user the order for veto. Record each waiting topic in the plan's `Cases and evidence` section, with its ideas and what it waits for. The user may finish one interview before the next.
 
 ## The brief
 
