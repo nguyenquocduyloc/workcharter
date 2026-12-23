@@ -6,7 +6,7 @@ Use the shared [ambiguity, markers and stops](components/advisor-asking.md) with
 
 At `hardcore` or `extreme`, use [the hardcore question rules](hardcore.md) instead. At `long`, sort every open point before each round, clarifying ones included:
 
-1. **Settled.** A source you checked, the plan or an earlier answer settles it. Do not ask. Cite it where you use it.
+1. **Settled.** A source you checked settles a fact, or the user's own answer settles the point. A source never settles what the user meant. Do not ask. Cite it where you use it.
 2. **Yours.** A technical or other reversible choice that meets no criterion below. Decide it. Record it in the plan's `Advisor-decided` section with its effect in plain words, and show it at Confirm, where the user may veto it.
 3. **The user's.** Ask it when a criterion applies:
    - It is about what the user meant or wants.

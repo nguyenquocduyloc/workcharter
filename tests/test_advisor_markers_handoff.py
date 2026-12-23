@@ -236,9 +236,10 @@ def test_asking_contract_has_no_unapproved_clauses(path):
     (LONG_QUESTIONS, "In doubt, it is the user's.", "In doubt, decide it yourself."),
     (LONG_QUESTIONS, "A permission and a change to one of the user's ideas are always the user's.", "You may drop one of the user's ideas."),
     (LONG_QUESTIONS, "where the user may veto it", "without a way to veto it"),
+    (LONG_QUESTIONS, "A source never settles what the user meant.", "A source can settle what the user meant."),
 ], ids=["spawned-queue", "code-block", "horizon", "options", "reading", "reason", "deny", "deny-exception",
         "topic-icons", "unmarked-option", "no-code-block", "box-first", "silence", "decided-scope", "research-scope", "lens-only",
-        "sort-doubt", "sort-permission-and-ideas", "sort-veto"])
+        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "sort-source-and-intent"])
 def test_reviewer_rule_mutations_are_rejected(path, old, new):
     text = read(path)
     assert_document(text, path)
