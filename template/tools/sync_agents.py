@@ -12,6 +12,7 @@ Generated for Claude Code (when enabled in agents/adapters/targets.json):
                                   when both exist, so each AGENTS.md needs a shim)
 Everything generated is recorded in agents/adapters/manifest.json. Never edit
 generated files by hand; edit the source and re-run this tool.
+What the sync keeps or skips: agents/adapters/README.md, the manifest paragraph.
 
 Other agent tools read AGENTS.md and the plain files in agents/ directly. This sync
 supports Claude Code only; use a dedicated compiler for other tools' native files.
@@ -29,7 +30,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _lib import (  # noqa: E402
     RESTRICTING_LEVELS, SKIP_DIRS, TOOL_NAME_RE, TargetsError, folder_owners, inside_root, load_roles, load_targets, read_fm, read_text,
-    claude_skill_text, read_skill_fm, repo_root, sha256_bytes, skill_folders, skill_listers, write_text, yaml_scalar,
+    claude_skill_text, read_skill_fm, repo_root, sha256_bytes, skill_folders, skill_listers, write_bytes, write_text, yaml_scalar,
 )
 
 MANIFEST = "agents/adapters/manifest.json"
@@ -219,9 +220,29 @@ def manifest_for(files: dict[str, bytes]) -> str:
     return json.dumps(data, indent=2) + "\n"
 
 
+def _through_link(root: Path, rel: str) -> bool:
+    """Whether a folder above `rel` is a symlink."""
+    return any((root / folder).is_symlink() for folder in Path(rel).parents[:-1])
+
+
+def _in_source(root: Path, p: Path) -> bool:
+    """Whether the existing file `p` really lies in a folder of role, skill or component sources."""
+    folder = p.parent.resolve()
+    sources = [root / d for d in ("agents/roles", "agents/skills", "agents/components") if (root / d).is_dir()]
+    return any(f.samefile(d) for f in (folder, *folder.parents) for d in sources)
+
+
+def _foreign_manifest(root: Path) -> bool:
+    """Whether a linked folder leads to a manifest that is not this tool's."""
+    p = root / MANIFEST
+    if not p.exists() or not _through_link(root, MANIFEST):
+        return False
+    return b'"generated_by": "tools/sync_agents.py"' not in p.read_bytes()  # also true of a conflicted one
+
+
 def _previous_manifest(root: Path) -> dict[str, str]:
     p = root / MANIFEST
-    if not p.exists():
+    if not p.exists() or _foreign_manifest(root):
         return {}
     try:
         data = json.loads(read_text(p))
@@ -265,37 +286,63 @@ def sync(root: Path) -> list[str]:
     prev = _previous_manifest(root)
     claude_cfg = load_targets(root).get("claude", {})
     log: list[str] = []
+    emptied: list[Path] = []
+    # First, so that a wanted file whose name reaches the same entry is written again below.
+    for rel in sorted(set(prev) - set(want)):
+        p = root / rel
+        if not inside_root(root, rel, resolve=False) or not os.path.lexists(p):
+            continue
+        if not _is_claude_output(rel, claude_cfg):
+            why = "not in an output folder"
+        elif _through_link(root, rel):
+            why = "behind a linked folder"
+        elif not p.is_symlink() and not p.is_file():
+            why = "not a file any more"
+        else:
+            try:
+                changed = not p.is_symlink() and sha256_bytes(p.read_bytes()) != prev[rel]
+                why = "edited since the last sync" if changed else ""
+            except OSError:
+                why = "cannot be read"
+        if why:
+            log.append(f"kept {rel}: no longer generated; {why}")
+        else:
+            p.unlink()
+            log.append(f"removed {rel}")
+            emptied.append(p.parent)
     for rel, data in sorted(want.items()):
         p = root / rel
         if p.exists() and p.read_bytes() == data:
             continue
-        if p.exists() and rel not in prev and p.read_bytes() != data:
-            log.append(f"SKIPPED {rel}: exists and is not generated; move or delete it, then re-run")
+        if os.path.lexists(p) and rel not in prev:
+            fix = "remove the folder link, or move the file" if _through_link(root, rel) else "move or delete it"
+            log.append(f"SKIPPED {rel}: exists and is not generated; {fix}, then re-run")
             continue
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_bytes(data)
+        if _through_link(root, rel) and p.exists() and (
+                sha256_bytes(p.read_bytes()) != prev.get(rel) or _in_source(root, p)):
+            why = "a source" if _in_source(root, p) else "not as the manifest records it"
+            log.append(f"SKIPPED {rel}: behind a linked folder and {why}; remove the folder link, or move the file, then re-run")
+            continue
+        write_bytes(p, data)
         log.append(f"wrote {rel}")
-    for rel in sorted(set(prev) - set(want)):
-        if not _is_claude_output(rel, claude_cfg) or not inside_root(root, rel):
-            continue
-        p = root / rel
-        if p.is_file() or p.is_symlink():
-            p.unlink()
-            log.append(f"removed {rel}")
-            parent = p.parent
-            while parent != root:
-                parent_rel = parent.relative_to(root).as_posix()
-                if not inside_root(root, parent_rel) or parent.is_symlink():
+    for parent in emptied:
+        while parent != root:
+            parent_rel = parent.relative_to(root).as_posix()
+            if not inside_root(root, parent_rel) or parent.is_symlink():
+                break
+            try:
+                if not parent.exists() or not parent.is_dir() or any(parent.iterdir()):
                     break
-                try:
-                    if not parent.exists() or not parent.is_dir() or any(parent.iterdir()):
-                        break
-                    parent.rmdir()
-                except OSError:
-                    break
-                parent = parent.parent
+                parent.rmdir()
+            except OSError:
+                break
+            parent = parent.parent
     if want or (root / MANIFEST).exists():
         mp = root / MANIFEST
+        if _foreign_manifest(root):
+            log.append(f"SKIPPED {MANIFEST}: behind a linked folder and not this tool's; "
+                       "remove the folder link, or move the file, then re-run")
+            return log
         content = manifest_for({k: v for k, v in want.items() if (root / k).exists() and (root / k).read_bytes() == v})
         if not mp.exists() or read_text(mp) != content:
             write_text(mp, content)
