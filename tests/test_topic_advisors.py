@@ -20,7 +20,7 @@ RULES = {
     "nothing there yet": ("For something new there may be none: list the main open decisions of each topic instead.", "With no files, the request is narrow."),
     "one meaning of broad": ("3. A topic is broad when it needs [broad research](grounding.md#before-you-recommend), or when it holds five or more decisions for the user.", "3. Every topic is broad."),
     "no files is no sign": ("having no files is no sign that it is narrow.", "having no files means that it is narrow."),
-    "ask when broad": ("4. With two or more broad topics, ask. Propose at most four at once and list the rest for later. Otherwise say in one line what you counted and work alone.", "4. Decide this yourself."),
+    "ask when broad": ("4. With two or more broad topics, ask. Propose at most four at once and list the rest for later. When you check again, ask only about broad topics you have not asked about yet. Otherwise say in one line what you counted and work alone.", "4. Decide this yourself."),
     "checked again": ("Do this before the first round, and again when an answer adds a topic.", "Do this at Confirm."),
     "no second split": ("A session started from a brief below skips it, unless the user later widens its topic.", "Every session offers the split again."),
     "ask first": ("Ask both questions in one box, before any other question except one you need to tell the topics apart.", "Ask when it fits."),
@@ -29,8 +29,8 @@ RULES = {
     "which way": ("Mostly reading: this session. Many decisions by the user, as for a whole product: new sessions, so that each topic gets a full conversation of its own.", "Always recommend this session."),
     "dependent topics": ("Topics that depend on each other can go to new sessions too, because this one keeps what they share.", "Topics that depend on each other never go to new sessions."),
     "scope of a yes": ("A yes covers only the topics named in the question.", "A yes covers every later topic."),
-    "no silent yes": ("A general “use your recommendation” or silence is neither a yes nor a no: ask these two questions once more.", "Silence is a yes."),
-    "after a no": ("After a no, a second unclear answer, or with nobody to ask, work alone in smaller rounds, topic by topic, and do not ask again for the same topics.", "After a no, ask again."),
+    "no silent yes": ("A general “use your recommendation” or silence is neither a yes nor a no: ask once more, and only what is still open.", "Silence is a yes."),
+    "after a no": ("After a no, a second unclear answer, or with nobody to ask, work alone in smaller rounds, topic by topic.", "After a no, ask again."),
     "ideas recorded first": ("Record every idea, wish and limit of the user under each topic it touches, or under “All topics” when it covers them all, in the plan's `Objective and outcome` section.", "Record the main ideas."),
     "no idea without a topic": ("Leave no idea without a topic.", "Drop ideas that fit no topic."),
     "never decides": ("A topic advisor prepares one topic and never decides.", "A topic advisor decides its topic."),
@@ -74,8 +74,8 @@ TRIGGER = (
     "even when it names none. Count the files related to each with a search, without reading them, or its open decisions when "
     "there are few files. Read the plan first on resume, and settle a request too unclear to tell the topics apart. "
     "If two or more topics are broad, you must read [other advisors](references/topic-advisors.md) and ask the user whether to "
-    "bring them in. At every intensity the rounds or the explanation wait for a clear answer; a general "
-    '"use your recommendation" is not one. With fewer broad topics, give the counts in one line and go on. Check again when an answer adds a topic.'
+    "bring them in. At every intensity the rounds or the explanation wait until that file says to go on; a general "
+    '"use your recommendation" is not a yes. With fewer broad topics, give the counts in one line and go on. Check again when an answer adds a topic.'
 )
 
 
@@ -104,6 +104,7 @@ def test_reversing_a_topic_advisor_rule_is_caught(name):
 def test_spawning_points_to_the_file():
     """Brief and Implement read spawning in full, so it only points here."""
     assert "When two or more topics are broad, follow [other advisors](topic-advisors.md). They start only after the user says yes." in read(SPAWNING)
+    assert "Never brief from a draft. The one exception is a brief for [other advisors](topic-advisors.md), which delivers nothing." in read(SPAWNING)
 
 
 def test_the_trigger_is_a_must_in_the_file_every_session_reads():
@@ -113,9 +114,9 @@ def test_the_trigger_is_a_must_in_the_file_every_session_reads():
     for rule, reversal in ((", unless another advisor's brief started this session", ""), ("without reading them", "and read them"), ("holds several, even when", "holds one when"),
                            ("or its open decisions when there are few files", "and call it narrow when there are none"), ("you must read", "you may read"),
                            ("ask the user whether to bring them in", "bring them in"),
-                           ("wait for a clear answer", "need no answer"),
+                           ("wait until that file says to go on", "need no answer"),
                            ("Check again when an answer adds a topic.", "Check only once."),
-                           ("is not one. With fewer", "is one. With fewer")):
+                           ("is not a yes. With fewer", "is a yes. With fewer")):
         changed = text.replace(TRIGGER, TRIGGER.replace(rule, reversal))
         assert changed != text
         with pytest.raises(AssertionError):

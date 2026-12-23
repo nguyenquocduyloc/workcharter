@@ -9,7 +9,7 @@ Do this before the first round, and again when an answer adds a topic. A session
 1. List the topics from the request, a spec the user gives and, on resume, the plan. Read these first; they are not sources. A request for a whole product (an app, a game, a site) or a long spec holds several topics even when it names none. Split it into the parts that need decisions of their own, in the terms of its field, such as user experience, workflow, architecture, data, content or operations. A topic the plan already settles does not count.
 2. Count the files related to each topic with a search over names and contents. Read no source yet. For something new there may be none: list the main open decisions of each topic instead.
 3. A topic is broad when it needs [broad research](grounding.md#before-you-recommend), or when it holds five or more decisions for the user. Many related files are a sign, and having no files is no sign that it is narrow. Split one very broad topic into parts and check those.
-4. With two or more broad topics, ask. Propose at most four at once and list the rest for later. Otherwise say in one line what you counted and work alone. The research subagent rule in [recommendation evidence](grounding.md#before-you-recommend) still applies.
+4. With two or more broad topics, ask. Propose at most four at once and list the rest for later. When you check again, ask only about broad topics you have not asked about yet. Otherwise say in one line what you counted and work alone. The research subagent rule in [recommendation evidence](grounding.md#before-you-recommend) still applies.
 
 ## Ask first
 
@@ -18,7 +18,7 @@ Ask both questions in one box, before any other question except one you need to 
 - **Bring in other advisors?** “Yes” or “No, work alone”.
 - **How, if yes?** “In this session”: topic advisors prepare, you keep the conversation. “New sessions”: you write a brief for each, and the user starts them. Recommend by what the topics need. Mostly reading: this session. Many decisions by the user, as for a whole product: new sessions, so that each topic gets a full conversation of its own. Topics that depend on each other can go to new sessions too, because this one keeps what they share. Offer a mix when the topics differ.
 
-A yes covers only the topics named in the question. A general “use your recommendation” or silence is neither a yes nor a no: ask these two questions once more. After a no, a second unclear answer, or with nobody to ask, work alone in smaller rounds, topic by topic, and do not ask again for the same topics.
+A yes covers only the topics named in the question. A general “use your recommendation” or silence is neither a yes nor a no: ask once more, and only what is still open. After a no, a second unclear answer, or with nobody to ask, work alone in smaller rounds, topic by topic.
 
 ## Before you split
 

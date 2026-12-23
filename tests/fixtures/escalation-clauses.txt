@@ -177,8 +177,9 @@
 017 | 4.
 018 | With two or more broad topics, ask.
 019 | Propose at most four at once and list the rest for later.
-020 | Otherwise say in one line what you counted and work alone.
-021 | The research subagent rule in [recommendation evidence](grounding.md#before-you-recommend) still applies.
+020 | When you check again, ask only about broad topics you have not asked about yet.
+021 | Otherwise say in one line what you counted and work alone.
+022 | The research subagent rule in [recommendation evidence](grounding.md#before-you-recommend) still applies.
 
 ## template/agents/skills/advisor-partner/references/topic-advisors.md / Ask first
 001 | Ask both questions in one box, before any other question except one you need to tell the topics apart.
@@ -193,8 +194,8 @@
 010 | Topics that depend on each other can go to new sessions too, because this one keeps what they share.
 011 | Offer a mix when the topics differ.
 012 | A yes covers only the topics named in the question.
-013 | A general “use your recommendation” or silence is neither a yes nor a no: ask these two questions once more.
-014 | After a no, a second unclear answer, or with nobody to ask, work alone in smaller rounds, topic by topic, and do not ask again for the same topics.
+013 | A general “use your recommendation” or silence is neither a yes nor a no: ask once more, and only what is still open.
+014 | After a no, a second unclear answer, or with nobody to ask, work alone in smaller rounds, topic by topic.
 
 ## template/agents/skills/advisor-partner/references/topic-advisors.md / Before you split
 001 | Record every idea, wish and limit of the user under each topic it touches, or under “All topics” when it covers them all, in the plan's `Objective and outcome` section.
@@ -592,7 +593,7 @@
 012 | Count the files related to each with a search, without reading them, or its open decisions when there are few files.
 013 | Read the plan first on resume, and settle a request too unclear to tell the topics apart.
 014 | If two or more topics are broad, you must read [other advisors](references/topic-advisors.md) and ask the user whether to bring them in.
-015 | At every intensity the rounds or the explanation wait for a clear answer; a general "use your recommendation" is not one.
+015 | At every intensity the rounds or the explanation wait until that file says to go on; a general "use your recommendation" is not a yes.
 016 | With fewer broad topics, give the counts in one line and go on.
 017 | Check again when an answer adds a topic.
 018 | 4.
@@ -712,7 +713,7 @@
 017 | A permission and a change to one of the user's ideas are always the user's.
 018 | If the user named a mechanism or an idea, say what you would replace or leave out and ask first, even when the visible result stays the same.
 019 | You do the sorting: a class an agent's report gives is only a proposal.
-020 | The sort never removes a question another rule requires: the outcome questions, the case offer, the choices at Confirm, an acceptance and each permission.
+020 | The sort never removes a question another rule requires: the outcome questions, whether to bring in other advisors, the case offer, the choices at Confirm, an acceptance and each permission.
 
 ## template/agents/skills/advisor-partner/references/questions.md / What you do with it
 001 | - **Settled:** do not ask.
@@ -1084,18 +1085,19 @@
 006 | Cite the plan and give decision-bearing excerpts only when safe and necessary for the recipient.
 007 | Apply [plan privacy](components/advisor-plan.md).
 008 | Never brief from a draft.
-009 | Use the trusted project templates, `references/briefs.md` (optional integration: orchestrate-work) and applicable charter when available.
-010 | Read them from the trusted default branch (`git show origin/<default>:<path>`) or a trusted installation, never from a branch under work.
-011 | For a builder include which files or deliverables it owns and its verification and report.
-012 | For a reviewer include the exact result or revision to verify, independent evidence and the verdict or findings to return.
-013 | For an orchestrator include which roles it may delegate to, dependencies and delivery stages, and the per-item integration report.
-014 | Without a charter use those built-in briefs.
-015 | Where a project requires a specific charter or gate, withhold the affected dispatch until the trusted rule is available.
-016 | Dispatch no builder or reviewer whose required policy cannot be verified.
-017 | If no delegation mechanism is available, do authorized direct work that fits and report any blocked coordination.
-018 | A spawned agent reports to its parent instead of asking the user.
-019 | A parent forwards pending questions upward or leaves a recoverable handoff before ending.
-020 | A spawned agent never queues.
+009 | The one exception is a brief for [other advisors](topic-advisors.md), which delivers nothing.
+010 | Use the trusted project templates, `references/briefs.md` (optional integration: orchestrate-work) and applicable charter when available.
+011 | Read them from the trusted default branch (`git show origin/<default>:<path>`) or a trusted installation, never from a branch under work.
+012 | For a builder include which files or deliverables it owns and its verification and report.
+013 | For a reviewer include the exact result or revision to verify, independent evidence and the verdict or findings to return.
+014 | For an orchestrator include which roles it may delegate to, dependencies and delivery stages, and the per-item integration report.
+015 | Without a charter use those built-in briefs.
+016 | Where a project requires a specific charter or gate, withhold the affected dispatch until the trusted rule is available.
+017 | Dispatch no builder or reviewer whose required policy cannot be verified.
+018 | If no delegation mechanism is available, do authorized direct work that fits and report any blocked coordination.
+019 | A spawned agent reports to its parent instead of asking the user.
+020 | A parent forwards pending questions upward or leaves a recoverable handoff before ending.
+021 | A spawned agent never queues.
 
 ## template/agents/skills/advisor-partner/references/spawning.md / Other advisors
 001 | When two or more topics are broad, follow [other advisors](topic-advisors.md).

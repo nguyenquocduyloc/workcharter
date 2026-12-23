@@ -18,7 +18,7 @@ Sort every open point before each round, clarifying ones included. Sort a point 
 
 In doubt, it is the user's. A permission and a change to one of the user's ideas are always the user's. If the user named a mechanism or an idea, say what you would replace or leave out and ask first, even when the visible result stays the same. You do the sorting: a class an agent's report gives is only a proposal.
 
-The sort never removes a question another rule requires: the outcome questions, the case offer, the choices at Confirm, an acceptance and each permission.
+The sort never removes a question another rule requires: the outcome questions, whether to bring in other advisors, the case offer, the choices at Confirm, an acceptance and each permission.
 
 ## What you do with it
 
