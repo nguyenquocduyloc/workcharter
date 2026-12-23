@@ -2906,6 +2906,53 @@ class AdapterTests(RepoTestCase):
                 path.unlink()
                 path.write_bytes(original)
 
+    def sources(self) -> dict:
+        return {p.relative_to(self.repo).as_posix(): p.read_bytes() for folder in ("agents/roles", "agents/skills")
+                for p in (self.repo / folder).rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+
+    def test_an_output_folder_linked_onto_a_source_never_removes_it(self) -> None:
+        output = self.repo / ".claude/skills/review-work"
+        shutil.rmtree(output)
+        output.symlink_to("../../agents/skills/review-work", target_is_directory=True)
+        self.ok("sync_agents")  # the same bytes: nothing to write
+        before = self.sources()
+        for cfg in ({"skills_dir": ".claude/other-skills"}, {"skills_dir": ".claude/skills", "enabled": False}):
+            self.set_claude(**cfg)
+            self.assert_destination_refused(".claude/skills/review-work/SKILL.md")
+        output.unlink()
+        self.ok("sync_agents")
+        self.assertEqual(self.sources(), before)
+
+    def test_a_source_behind_a_link_is_not_removed_through_a_linked_output(self) -> None:
+        kept = self.repo / "docs/kept"
+        kept.mkdir()
+        (kept / "extra.md").write_bytes(b"source\n")
+        (self.repo / "agents/skills/review-work/extra.md").symlink_to("../../../docs/kept/extra.md")
+        output = self.repo / ".claude/skills/review-work"
+        shutil.rmtree(output)
+        output.symlink_to("../../docs/kept", target_is_directory=True)
+        self.ok("sync_agents")
+        self.set_claude(enabled=False)
+        self.assert_destination_refused(".claude/skills/review-work/extra.md")
+
+    def test_an_output_folder_set_to_the_sources_never_writes_them(self) -> None:
+        self.set_claude(skills_dir="agents/skills")
+        self.sh("sync_agents")  # the skills with their own Claude copy are skipped; the rest is listed
+        self.assertIn("agents/skills/review-work/SKILL.md",
+                      (self.repo / "agents/adapters/manifest.json").read_text(encoding="utf-8"))
+        skill = self.repo / "agents/skills/review-work/SKILL.md"
+        text = skill.read_text(encoding="utf-8")
+        self.assertIn("\nmetadata:\n", text)
+        skill.write_text(text.replace("\nmetadata:\n", "\nmetadata:\n  invocation: user\n", 1), encoding="utf-8")
+        self.assert_destination_refused("agents/skills/review-work/SKILL.md")
+
+    def test_no_output_is_added_to_a_source_folder(self) -> None:
+        linked = self.repo / ".claude/linked-agents"
+        linked.symlink_to("../agents/roles/reviewer", target_is_directory=True)
+        self.set_claude(agents_dir=".claude/linked-agents")
+        first = min(path.name for path in (self.repo / "agents/roles").iterdir() if path.is_dir())
+        self.assert_destination_refused(f".claude/linked-agents/{first}.md")
+
     def test_a_hard_linked_destination_is_replaced_not_written_into(self) -> None:
         outputs = (".claude/agents/builder.md", ".claude/skills/review-work/SKILL.md", "CLAUDE.md")
         for index, rel in enumerate(outputs):
@@ -3025,6 +3072,17 @@ class AdapterTests(RepoTestCase):
         refused(name, rel)
         edited.write_bytes(original)
         other.unlink()
+
+        # The indexes are rewritten after the removal, so what stands in their way counts too.
+        board = self.repo / "work/ACTIVE.md"
+        original = board.read_bytes()
+        board.unlink()
+        board.mkdir()
+        refused(name, "work/ACTIVE.md")
+        board.rmdir()
+        board.write_bytes(b"\xff\xfe not text\n")
+        refused(name, "work/ACTIVE.md")
+        board.write_bytes(original)
 
         # A module path that a linked folder leads out of the repository.
         nested = [(name, rel) for name, rel in found if "/" in rel]

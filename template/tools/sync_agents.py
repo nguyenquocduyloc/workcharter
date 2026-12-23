@@ -22,7 +22,7 @@ What the sync, `--check`, check.py and remove_module.py promise about your files
      way of one. Through a linked folder, only a file with the recorded hash or the wanted bytes is replaced
      or removed (a module removal needs the recorded hash), and a manifest of another tool is refused.
      Without links, an edit of a listed file is repaired, and a file of yours that is not listed is skipped
-     and named.
+     and named. A source of the sync is never written or removed, whatever path leads there.
   4. Not promised: a place without write permission, a full disk, a crash or a change by somebody else
      during the run. No unrelated content is destroyed then, but the run may stop half done; repeat it.
 
@@ -42,7 +42,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _lib import (  # noqa: E402
-    RESTRICTING_LEVELS, SKIP_DIRS, TOOL_NAME_RE, TargetsError, folder_owners, inside_root, load_roles, load_targets, read_fm, read_text,
+    RESTRICTING_LEVELS, SKIP_DIRS, SKILLS_DIR, TOOL_NAME_RE, TargetsError, folder_owners, inside_root, load_roles, load_targets, read_fm, read_text,
     claude_skill_text, read_skill_fm, replace_bytes, repo_root, sha256_bytes, skill_folders, skill_listers, write_text,
     yaml_scalar,
 )
@@ -259,6 +259,37 @@ def _own_manifest(root: Path) -> bool:
     return isinstance(data, dict) and data.get("generated_by") == "tools/sync_agents.py"
 
 
+def _place(path: Path) -> tuple[int, int, str] | None:
+    """One name for a directory entry, whatever path leads to it: its folder's identity and its name."""
+    real = path.parent.resolve() / path.name
+    if not real.parent.is_dir():
+        return None
+    folder = real.parent.stat()
+    return folder.st_dev, folder.st_ino, real.name.casefold()
+
+
+def _reached_source(root: Path, rels: list[str]) -> str | None:
+    """The first of `rels` whose write or removal would reach a source of the sync: a role, skill or AGENTS.md
+    file, targets.json, or any place in the role and skill folders. Sources count with targets disabled too."""
+    skills = skill_folders(root)
+    roles = [p for p in (root / "agents/roles").glob("*") if p.is_dir()]
+    folders = [os.stat(p) for p in (root / "agents/roles", root / SKILLS_DIR, *roles, *skills) if p.is_dir()]
+    sources = [root / "agents/adapters/targets.json", *(d / "AGENTS.md" for d in _agents_md_dirs(root)),
+               *(role / "ROLE.md" for role in roles), *(f for sk in skills for f in sk.rglob("*") if f.is_file())]
+    # A source that is a link counts where the link is and where it leads.
+    places = {_place(p) for source in sources if source.exists() for p in (source, source.resolve())}
+    for rel in rels:
+        p = root / rel
+        # A shim is generated, also beside an AGENTS.md inside these folders.
+        if p.name == "CLAUDE.md" and (not p.is_file() or p.read_bytes() == SHIM.encode("utf-8")):
+            continue
+        above = (p.parent.resolve() / p.name).parents
+        if _place(p) in places - {None} or any(
+                os.path.samestat(os.stat(folder), source) for folder in above if folder.is_dir() for source in folders):
+            return rel
+    return None
+
+
 class Plan(NamedTuple):
     """What a sync would do, already checked. Paths are repo-relative."""
     want: dict[str, bytes]  # every generated file and its content
@@ -309,6 +340,10 @@ def make_plan(root: Path, removing: bool = False) -> Plan:
             writes.append(rel)
         elif p.read_bytes() != data:
             (writes if rel in prev else skipped).append(rel)
+    reached = _reached_source(root, sorted(writes + removals))
+    if reached:
+        raise ValueError(f"generated destination {reached!r} leads to a source of the sync: remove the folder link or "
+                         f"change the output folder in agents/adapters/targets.json, then re-run")
     return Plan(want, writes, skipped, removals, prev)
 
 

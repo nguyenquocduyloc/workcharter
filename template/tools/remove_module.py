@@ -12,6 +12,7 @@ Afterwards, if the repo came from the Copier template, .copier-answers.yml is up
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -61,7 +62,7 @@ def _prune_empty_parents(root: Path, path: Path) -> None:
 
 
 def check_removal(root: Path, paths: list[str], edited: list[str]) -> None:
-    """Refuse before the first change: the module's own paths, the files to edit and the adapter plan."""
+    """Refuse before the first change: the module's paths, the files to edit, the indexes and the adapter plan."""
     for rel in paths:
         full = root / rel
         if not inside_root(root, rel):
@@ -78,6 +79,18 @@ def check_removal(root: Path, paths: list[str], edited: list[str]) -> None:
             read_text(full)
         except (ValueError, OSError) as exc:
             raise ValueError(f"cannot edit {rel!r}: {exc}") from None
+    # The indexes are rewritten after the removal: nothing may stand in their way either.
+    outputs = sync_indexes.build_outputs(root)
+    for index in [*outputs, *sync_indexes.orphan_indexes(root, outputs)]:
+        rel = index.relative_to(root).as_posix()
+        above = next(folder for folder in index.parents if os.path.lexists(folder))
+        if not above.is_dir() or (index.exists() and not index.is_file()):
+            raise ValueError(f"index {rel!r} has a file, folder or broken link in its way: move it, then re-run")
+        if index.is_file():
+            try:
+                read_text(index)
+            except (ValueError, OSError) as exc:
+                raise ValueError(f"cannot rewrite index {rel!r}: {exc}") from None
     sync_agents.make_plan(root, removing=True)
 
 
@@ -158,7 +171,7 @@ def main(argv: list[str] | None = None) -> int:
     sync_agents.sync(root)  # first: adapters can create or delete files the indexes describe
     sync_indexes.write_outputs(root)
     check = root / "tools" / "check.py"
-    result = subprocess.run([sys.executable, str(check)], cwd=root, env={**__import__("os").environ, "REPO_ROOT": str(root)})
+    result = subprocess.run([sys.executable, str(check)], cwd=root, env={**os.environ, "REPO_ROOT": str(root)})
     print("module removed." + ("" if result.returncode == 0 else " check.py reports problems: fix them (usually dangling mentions)."))
     return result.returncode
 
