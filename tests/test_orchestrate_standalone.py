@@ -37,7 +37,7 @@ import check  # noqa: E402
 import review_tier  # noqa: E402
 import sync_components  # noqa: E402
 sys.dont_write_bytecode = BYTECODE
-# Every skill line about posting a status, together. Review all of them before changing the fixture.
+# The skill lines with the words posting_line_changes looks for. Review all of them before changing the fixture.
 POSTING_LINES = ROOT / "tests/fixtures/orchestrate-posting-lines.txt"
 
 
@@ -342,7 +342,11 @@ def test_only_the_synced_tools_are_left_out_of_the_path_warnings(pristine, tmp_p
     run(sys.executable, "-B", "tools/sync_agents.py", cwd=project)
     run(sys.executable, "-B", "tools/check.py", "--strict", cwd=project)
     # The same text still warns in these other places of the skill, files of the same name included.
-    others = ("scripts/other.py", "references/review_tier.py", "assets/review_tier.py", "scripts/sub/review_tier.py")
+    near = ("review_notes", "review_tier2", "reviewed_files_old")
+    others = ("scripts/other.py", "references/review_tier.py", "assets/review_tier.py", "scripts/sub/review_tier.py",
+              # Names next to the two exempt ones.
+              "scripts/old_review_tier.py", "scripts/review_tier.md", "scripts/reviewed_files.md",
+              *(f"scripts/{stem}.{suffix}" for stem in near for suffix in ("py", "md")))
     (project / "agents/skills/orchestrate-work/scripts/sub").mkdir()
     for other in others:
         (project / "agents/skills/orchestrate-work" / other).write_bytes(edit)
