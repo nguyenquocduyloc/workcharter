@@ -298,4 +298,4 @@ When the confirmed plan or parent brief carries these settings, copy them here b
 
 5. Original reviewed SHA, landed SHA, review tier, and status: what you posted and the reviewed-files manifest path (required with every success status), or why you posted none.
 
-This holds for the tier the builder reports too. Where a builder charter names the checkout's own tool, the builder also runs that one and reports the higher of the two tiers.
+This holds for the tier the builder reports too, with one exception that can only raise it: where a builder charter names the checkout's own tool, the builder also runs that one and reports the higher of the two tiers.
