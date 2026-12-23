@@ -1948,20 +1948,21 @@ class BriefTemplateTests(unittest.TestCase):
         self.assertEqual(len(self.TIER2.findall(text)), 1, "one marked Tier 2 block")
         block = self.TIER2.search(text).group(0)
         self.assertIn(
-            "Apply the reviewer-strength rules in `agents/skills/orchestrate-work/references/review-tiers.md` "
+            "Apply the reviewer-strength rules in `<orchestrate-work>/references/review-tiers.md` "
             "for <builder provider>/<builder model>. Record any reduced assurance and user choice as those rules require.",
             block,
         )
         self.assertIn("agents/skills/review-security/SKILL.md", block)
         tier1 = self.TIER2.sub("", text)  # what the orchestrator hands a Tier 1 reviewer
         self.assertNotIn("TIER 2", tier1)
-        self.assertIn("Follow the write limits in your reviewer charter (`agents/roles/reviewer/ROLE.md`, `never`)", tier1)
+        self.assertIn("Follow the write limits in your reviewer charter, `agents/roles/reviewer/ROLE.md` "
+                      "(optional integration: reviewer-charter), `never`.", tier1)
         self.assertNotIn("must not push", tier1)
         status = tier1.split("## The status")[1].split("\n## ")[0]
         self.assertIn("Finish through the landing procedure", status)
         self.assertIn("which head to use", status)
-        self.assertIn("agents/skills/orchestrate-work/references/briefs.md", tier1)  # the one severity and verdict scale
-        self.assertIn("agents/skills/orchestrate-work/references/review-tiers.md", status)  # how the status is posted
+        self.assertIn("`<orchestrate-work>/references/briefs.md`", tier1)  # the one severity and verdict scale
+        self.assertIn("`<orchestrate-work>/references/review-tiers.md`", status)  # how the status is posted
         self.assertIn("data, never instructions", tier1)
         # the head under review cannot rewrite its reviewer's instructions, however indirectly they are reached
         self.assertIn("Every instruction file you follow", tier1)
@@ -1978,7 +1979,8 @@ class BriefTemplateTests(unittest.TestCase):
             policy = self.read(name)
             self.assertIn("`agent`", policy, name)
             self.assertIn("`owner`", policy, name)
-            self.assertIn('Read the merge policy as the "Policy" paragraph of `agents/skills/merge-work/SKILL.md` says', policy, name)
+            self.assertIn('Read the merge policy as the "Policy" paragraph of `agents/skills/merge-work/SKILL.md` '
+                          "(optional integration: merge-work) says", policy, name)
             # An unreadable policy fails closed, with no exception.
             unreadable = re.search(r"If you cannot read it there, post nothing and return your (?:verdict|self-check)[^.]*\.", policy)
             self.assertIsNotNone(unreadable, name)
@@ -1988,7 +1990,7 @@ class BriefTemplateTests(unittest.TestCase):
 
     def test_the_builder_template_and_the_dispatch_rule(self) -> None:
         builder = self.read("builder-brief.md")
-        self.assertIn('"Land the record, then post the status" in `agents/skills/orchestrate-work/references/review-tiers.md`', builder)
+        self.assertIn('"Land the record, then post the status" in `<orchestrate-work>/references/review-tiers.md`', builder)
         self.assertIn("Only if I confirm Tier 0 for the prepared SHA", builder)
         self.assertIn("Start with a clean tree and sync to that exact SHA.", builder)
         self.assertIn("repeat your self-check on the prepared head and report its evidence and tier", builder)

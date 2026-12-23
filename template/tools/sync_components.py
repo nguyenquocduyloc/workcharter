@@ -16,6 +16,12 @@ MANIFEST = COMPONENTS / "manifest.json"
 COPY_DIR = Path("references/components")
 KEBAB = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 COMPONENT_NAME = re.compile(rf"(?:{KEBAB}\.md|assets/{KEBAB}\.md|scripts/{KEBAB}\.py)")
+# Tools a skill ships so it also runs on its own. This list is fixed: no manifest entry adds a source.
+TOOL_SKILL = "orchestrate-work"
+TOOL_COPIES = {
+    "tools/review_tier.py": "scripts/review_tier.py",
+    "tools/reviewed_files.py": "scripts/reviewed_files.py",
+}
 SKILL_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
@@ -38,6 +44,32 @@ def plain_path(root: Path, path: Path) -> Path:
         if current != root / path and current.exists() and not current.is_dir():
             raise ValueError(f"{path.as_posix()}: a parent is not a directory")
     return current
+
+
+def pending_copy(root: Path, source: Path, destination: Path, data: bytes) -> list[tuple[Path, bytes, str]]:
+    """The copy to write when `destination` is missing or differs from `data`."""
+    target = plain_path(root, destination)
+    try:
+        existing = target.read_bytes() if target.is_file() else None
+    except FileNotFoundError:
+        existing = None
+    if existing is None and target.exists():
+        raise ValueError(f"{destination.as_posix()}: expected a regular file")
+    return [(destination, data, source.as_posix())] if existing != data else []
+
+
+def pending_tool_copies(root: Path) -> list[tuple[Path, bytes, str]]:
+    folder = Path(SKILLS_DIR) / TOOL_SKILL
+    if not plain_path(root, folder / "SKILL.md").is_file():
+        return []  # the skill was removed from this project
+    pending = []
+    for name, local_path in TOOL_COPIES.items():
+        source = Path(name)
+        canonical = plain_path(root, source)
+        if not canonical.is_file():
+            raise ValueError(f"{name}: expected a regular tool file")
+        pending += pending_copy(root, source, folder / local_path, canonical.read_bytes())
+    return pending
 
 
 def pending_copies(root: Path) -> list[tuple[Path, bytes, str]]:
@@ -71,17 +103,8 @@ def pending_copies(root: Path) -> list[tuple[Path, bytes, str]]:
             if not plain_path(root, folder / "SKILL.md").is_file():
                 raise ValueError(f"{name}: {folder.as_posix()}/SKILL.md is missing")
             local_path = Path(name) if "/" in name else COPY_DIR / name
-            destination = folder / local_path
-            target = plain_path(root, destination)
-            try:
-                existing = target.read_bytes() if target.is_file() else None
-            except FileNotFoundError:
-                existing = None
-            if existing is None and target.exists():
-                raise ValueError(f"{destination.as_posix()}: expected a regular file")
-            if existing != data:
-                pending.append((destination, data, source.as_posix()))
-    return pending
+            pending += pending_copy(root, source, folder / local_path, data)
+    return pending + pending_tool_copies(root)
 
 
 def sync(root: Path) -> None:
