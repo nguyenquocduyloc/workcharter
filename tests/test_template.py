@@ -651,8 +651,8 @@ def test_eval_harness_verifies_all_golden_tasks(full, full_owner, policy, skippe
 
 
 TOOL_TEST_SHARDS = {
-    **{f"eval-harness-{bucket}": {"eval_bucket": bucket, "bucket_count": 10}
-       for bucket in range(10)},
+    **{f"eval-harness-{bucket}": {"eval_bucket": bucket, "bucket_count": 20}
+       for bucket in range(20)},
     "work-lifecycle-0": {"classes": ["WorkLifecycleTests"], "class_bucket": 0, "bucket_count": 2},
     "work-lifecycle-1": {"classes": ["WorkLifecycleTests"], "class_bucket": 1, "bucket_count": 2},
     "adapters-0": {"classes": ["AdapterTests"], "class_bucket": 0, "bucket_count": 2},
