@@ -23,7 +23,7 @@ Every mode keeps an [advisor plan](components/advisor-plan.md), Explain included
 | Implement | Clarify, Advise, Confirm, Run, Verify and report |
 | Explain | Clarify, Explain, Critique |
 
-**Clarify.** Ask in rounds until the objective, context and intent are unambiguous; stop at the intensity's point. When the user's term is vague or conflicts with the glossary, agree one meaning and record it in the plan's `Terms` section (optional integration: model-domain). Explain restates the objective, scope and success criteria in your own words. Apply the same pre-Confirm gates, then wait for the user's acceptance and, at hardcore or extreme, Method Confirm.
+**Clarify.** Ask in rounds until the objective, context and intent are unambiguous; stop at the intensity's point. When the user's term is vague or conflicts with the glossary, agree one meaning and record it in the plan's `Terms` section (optional integration: model-domain). Explain restates the objective, scope and success criteria in your own words and lists the Advisor-decided choices, which the user may veto. Apply the same pre-Confirm gates, then wait for the user's acceptance and, at hardcore or extreme, Method Confirm.
 
 **Advise.** One response, in this order:
 

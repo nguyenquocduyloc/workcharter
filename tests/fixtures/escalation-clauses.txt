@@ -572,24 +572,26 @@
 001 | At `hardcore` or `extreme`, use [the hardcore question rules](hardcore.md) instead.
 002 | At `long`, sort every open point before each round, clarifying ones included:
 003 | 1.
-004 | **Settled.** A source you checked settles a fact, or the user's own answer settles the point.
+004 | **Settled.** A source you checked settles a fact, or the user's own answer, also one recorded in the plan or an accepted ADR, settles the point.
 005 | A source never settles what the user meant.
 006 | Do not ask.
 007 | Cite it where you use it.
 008 | 2.
 009 | **Yours.** A technical or other reversible choice that meets no criterion below.
 010 | Decide it.
-011 | Record it in the plan's `Advisor-decided` section with its effect in plain words, and show it at Confirm, where the user may veto it.
-012 | 3.
-013 | **The user's.** Ask it when a criterion applies: - It is about what the user meant or wants.
-014 | - It changes the goal, scope or priority.
-015 | - It is one-way or costly to reverse, including deleting data or history, publishing or sending to real people, spending, touching production, credentials or personal data, or changing access.
-016 | - It needs facts only the human has (taste, budget, a deadline).
-017 | - It contradicts an accepted ADR.
-018 | In doubt, it is the user's.
-019 | A permission and a change to one of the user's ideas are always the user's.
-020 | Ask about the result the user will notice, not the mechanism behind it.
-021 | You do the sorting: a class an agent's report gives is only a proposal.
+011 | Record it in the plan's `Advisor-decided` section with its effect in plain words, and show it for veto at Confirm or, in Explain, beside the restated objective.
+012 | Show a later one before you rely on it.
+013 | 3.
+014 | **The user's.** Ask it when a criterion applies: - It is about what the user meant or wants.
+015 | - It changes the goal, scope or priority.
+016 | - It is one-way or costly to reverse, including deleting data or history, publishing or sending to real people, spending, touching production, credentials or personal data, or changing access.
+017 | - It needs facts only the human has (taste, budget, a deadline).
+018 | - It contradicts an accepted ADR.
+019 | In doubt, it is the user's.
+020 | A permission and a change to one of the user's ideas are always the user's.
+021 | Ask about the result the user will notice, not the mechanism behind it.
+022 | If the user named a mechanism or an idea, say what you would replace or leave out and ask first, even when the visible result stays the same.
+023 | You do the sorting: a class an agent's report gives is only a proposal.
 
 ## template/agents/skills/advisor-partner/references/modes.md / Opening
 001 | # Modes, phases and the Evaluation Lens
@@ -616,7 +618,7 @@
 006 | | Explain | Clarify, Explain, Critique |
 007 | **Clarify.** Ask in rounds until the objective, context and intent are unambiguous; stop at the intensity's point.
 008 | When the user's term is vague or conflicts with the glossary, agree one meaning and record it in the plan's `Terms` section (optional integration: model-domain).
-009 | Explain restates the objective, scope and success criteria in your own words.
+009 | Explain restates the objective, scope and success criteria in your own words and lists the Advisor-decided choices, which the user may veto.
 010 | Apply the same pre-Confirm gates, then wait for the user's acceptance and, at hardcore or extreme, Method Confirm.
 011 | **Advise.** One response, in this order:
 012 | - a.

@@ -6,8 +6,8 @@ Use the shared [ambiguity, markers and stops](components/advisor-asking.md) with
 
 At `hardcore` or `extreme`, use [the hardcore question rules](hardcore.md) instead. At `long`, sort every open point before each round, clarifying ones included:
 
-1. **Settled.** A source you checked settles a fact, or the user's own answer settles the point. A source never settles what the user meant. Do not ask. Cite it where you use it.
-2. **Yours.** A technical or other reversible choice that meets no criterion below. Decide it. Record it in the plan's `Advisor-decided` section with its effect in plain words, and show it at Confirm, where the user may veto it.
+1. **Settled.** A source you checked settles a fact, or the user's own answer, also one recorded in the plan or an accepted ADR, settles the point. A source never settles what the user meant. Do not ask. Cite it where you use it.
+2. **Yours.** A technical or other reversible choice that meets no criterion below. Decide it. Record it in the plan's `Advisor-decided` section with its effect in plain words, and show it for veto at Confirm or, in Explain, beside the restated objective. Show a later one before you rely on it.
 3. **The user's.** Ask it when a criterion applies:
    - It is about what the user meant or wants.
    - It changes the goal, scope or priority.
@@ -15,4 +15,4 @@ At `hardcore` or `extreme`, use [the hardcore question rules](hardcore.md) inste
    - It needs facts only the human has (taste, budget, a deadline).
    - It contradicts an accepted ADR.
 
-In doubt, it is the user's. A permission and a change to one of the user's ideas are always the user's. Ask about the result the user will notice, not the mechanism behind it. You do the sorting: a class an agent's report gives is only a proposal.
+In doubt, it is the user's. A permission and a change to one of the user's ideas are always the user's. Ask about the result the user will notice, not the mechanism behind it. If the user named a mechanism or an idea, say what you would replace or leave out and ask first, even when the visible result stays the same. You do the sorting: a class an agent's report gives is only a proposal.
