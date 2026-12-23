@@ -4,7 +4,7 @@ Read this when the user chose new sessions, or when a brief from here started yo
 
 ## Who does what
 
-When the request was split from the start, you only coordinate: settle the frame with the user, write the briefs, join the reports, settle conflicts and shared decisions with the user, and keep the overall plan. Take no topic yourself. When a new topic comes up midway, keep the one you have, hand over the new one and coordinate both.
+When the request was split from the start, you only coordinate: settle the frame with the user, write the briefs, join the reports, settle conflicts and shared decisions with the user, and keep the overall plan. Take no topic yourself. When a new topic comes up midway, keep the one you have, [ask](topic-advisors.md#ask-first) about the new one, hand it over after a yes and coordinate both.
 
 ## The frame first
 
