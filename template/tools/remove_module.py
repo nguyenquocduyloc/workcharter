@@ -9,9 +9,13 @@ Usage:
 Afterwards, if the repo came from the Copier template, .copier-answers.yml is updated
 (profile: custom, custom_modules: what remains) so `copier update` does not bring the module back.
 
-A cut, dry run or not, is refused (exit 2, nothing changed) when Git cannot bring back something under the module's
-paths from the last commit, or when a parent folder of a path it would remove or edit is a link. With no commit to
-compare with (none yet, no Git, or Git cannot read the repository) it says so and does not compare.
+The preview and --apply refuse alike (exit 2, nothing changed) when:
+  - another installed module requires this one,
+  - something under the module's paths is not in the last commit as it is now (this covers another repository
+    inside a module, and a project that the last commit does not hold),
+  - a parent folder of a path it would remove or edit is a link.
+With no commit to compare with (before the first one, without Git, or when Git cannot read the repository) it
+says so and does not compare. What to do then: docs/dev/how-to/cut-a-module.md.
 """
 from __future__ import annotations
 
