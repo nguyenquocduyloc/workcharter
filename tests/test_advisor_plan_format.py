@@ -307,6 +307,9 @@ def test_a_done_plan_says_where_the_user_saw_each_choice(plan, line, status, acc
     ("nowhere", "brief", False),
     ("nowhere", "implement", False),
     ("message with the 📌 list", "brief", True),
+    ("message before the brief", "brief", True),
+    ("plan.md", "brief", False),
+    ("the plan", "implement", False),
     ("box 9, repeated in the final report", "brief", True),
     ("final report", "implement", True),
 ])

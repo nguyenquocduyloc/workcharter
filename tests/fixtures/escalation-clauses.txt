@@ -274,31 +274,33 @@
 006 | - `money`: what costs money the user has not allowed,
 007 | - `loss`: which of the user's own files, versions or records are deleted or overwritten for good, or when.
 008 | The safer option counts too: "computers cannot delete old backups" settles `access`.
-009 | A file the finished work makes and can make again, a schedule, and the user's own files staying on their own computer do not count.
+009 | These do not count, each for its own name only: for `personal`, files on the user's own computer that only they can read; for `loss`, a start time, or a file or log the work itself makes and replaces.
 010 | Ask once about each such choice, on its own.
-011 | Only an answer of the user that names it, or a checked fact that leaves no choice, settles it.
-012 | A pick of something else settles only what a checked source shows it leaves no choice about.
-013 | Never put a user-only choice in the `📌` list or announce it as decided: neither silence nor words you showed settle it.
-014 | Permission to act stays a separate question.
-015 | Record each other choice you made yourself in the plan's `Advisor-decided` section, with its effect in plain words, and show it to the user for veto:
-016 | | It comes up | The user sees it |
-017 | |---|---|
-018 | | Before the user accepts | In the `📌` list at Confirm or, in Explain, beside the restated objective |
-019 | | Later, in Advise or Explain | With the answer that uses it |
-020 | | Later, in Brief | In a box before you deliver the brief |
-021 | | Later, in Implement | In the final report |
-022 | A plan entry is no proof that the user saw it.
-023 | End each line with `— touches: nothing — shown: not yet`, and name the box or message once the choice itself stood there.
-024 | Before you write `nothing`, hold the line against the five names above.
-025 | If one fits, ask the user, or cite the answer that settled it under `Decisions`.
-026 | The checker refuses any other value, and a `done` plan with a line not shown.
-027 | Only the words the user read count.
-028 | A heading, a range of ids or a private log shows no choice.
-029 | A shortened line shows only what it still says: when the plan says that a warning covers both copies and the box names only the warning, the second copy is not shown.
-030 | So put every part of the plan line into the box, or show the missing part in a later one.
+011 | Put its limits, its exceptions and every case still open into the question, with the number you propose, so that one answer settles them: how many changed files stop the erasing, which computers would hold a password.
+012 | Only an answer of the user that names it or hands it to you, or a checked fact that leaves no choice, settles it.
+013 | A pick of something else settles only what a checked source shows it leaves no choice about.
+014 | Never put a user-only choice in the `📌` list or announce it as decided: neither silence nor words you showed settle it.
+015 | Permission to act stays a separate question.
+016 | Tell a spawned agent or the reader of a brief to bring every open user-only choice back to the user, or to you if you started them, and to list their own choices.
+017 | Leave them other open details by name, never “whatever is left open”.
+018 | Record each other choice you made yourself in the plan's `Advisor-decided` section, with its effect in plain words, and show it to the user for veto:
+019 | | It comes up | The user sees it |
+020 | |---|---|
+021 | | Before the user accepts | In the `📌` list at Confirm or, in Explain, beside the restated objective |
+022 | | Later, in Advise or Explain | With the answer that uses it |
+023 | | Later, in Brief | In a box before you deliver the brief |
+024 | | Later, in Implement | In the final report |
+025 | A plan entry is no proof that the user saw it.
+026 | End each line with `— touches: nothing — shown: not yet`, and name the box or message once the choice itself stood there.
+027 | Before you write `nothing`, hold the line against the five names above.
+028 | If one fits, ask the user, or cite the answer that settled it under `Decisions`.
+029 | The checker refuses any other value of `touches`, and a `done` plan with a line not shown.
+030 | Only the words the user read count.
+031 | A heading, a range of ids or a private log shows no choice.
+032 | A shortened line shows only what it still says, so put every part of the plan line into the box.
 
 ## template/agents/components/advisor-plan.md / Before you deliver
-001 | Do this in every mode before you deliver the advice, the explanation, the critique, the brief or the final report, and again after each change to it.
+001 | Do this in every mode before you deliver anything, and again after each change to it.
 002 | Go line by line through it and through the plan.
 003 | In Implement also look through the finished work, a builder's part included, for user-only choices it made or changed, and for choices that change what the user gets or when it stops.
 004 | Each choice, number, limit, check and step needs one of these:
@@ -309,7 +311,7 @@
 009 | In Brief it never counts.
 010 | Being in the plan is not enough.
 011 | Ask about what is the user's.
-012 | Show your own choices as above, grouped, in as many boxes as it takes.
+012 | Group your own choices in as many boxes as it takes.
 013 | A fact needs only its source.
 
 ## template/agents/components/advisor-plan.md / Files and edits
@@ -634,7 +636,7 @@
 009 | **The user's.** One of these criteria applies: - It is about what the user meant or wants.
 010 | - It changes the goal, scope or priority.
 011 | - It is one-way or costly to reverse, including deleting data or history, publishing or sending to real people, spending, touching production, credentials or personal data, or changing access.
-012 | - It is a [user-only choice](components/advisor-plan.md#show-your-own-choices): access, credentials, personal information or money.
+012 | - It is a [user-only choice](components/advisor-plan.md#show-your-own-choices): access, credentials, personal information, money or lost data.
 013 | - It needs facts only the human has (taste, budget, a deadline).
 014 | - It contradicts an accepted ADR.
 015 | - At `hardcore` or `extreme`, it is a method or a technical choice, however small or easy to reverse.
@@ -652,10 +654,11 @@
 004 | Decide a reversible detail yourself, a technical one included, log it, go on, and name it in the final report.
 005 | These stay held for the user unless the grant names them: a change to the goal, the scope or anything the user picked or named, a new action, a permission, a [user-only choice](components/advisor-plan.md#show-your-own-choices), and whatever is one-way or costly.
 006 | Go on with the work that does not depend on them.
-007 | - **One reading left.** When the [one lookup](components/advisor-asking.md#ambiguity) leaves exactly one reading of what the user meant, record it as `UNCONFIRMED` and show it at Confirm, or after Confirm [where the user sees your own choices](components/advisor-plan.md#show-your-own-choices).
-008 | - **A rule that says to act and tell the user**, such as moving up a way or replacing a model below its minimum tier: do that.
-009 | A method the user picked still changes only with their answer.
-010 | - **A blueprint detail the user handed you** at `extreme`: [decide it](extreme.md#co-design-the-execution-blueprint).
+007 | - **One reading left.** When the [one lookup](components/advisor-asking.md#ambiguity) leaves exactly one reading of what the user meant, record it as `UNCONFIRMED` and show it at Confirm.
+008 | After Confirm, ask before you rely on it.
+009 | - **A rule that says to act and tell the user**, such as moving up a way or replacing a model below its minimum tier: do that.
+010 | A method the user picked still changes only with their answer.
+011 | - **A blueprint detail the user handed you** at `extreme`: [decide it](extreme.md#co-design-the-execution-blueprint).
 
 ## template/agents/skills/advisor-partner/references/questions.md / What you do with it
 001 | - **Settled:** do not ask.
@@ -1246,7 +1249,7 @@
 004 | For non-code deliverables, keep each review round to one consolidated check of a saved revision and use delivery approval in place of merge where there is no repository.
 005 | Apply the agreed quality and any applicable project gates.
 006 | Brief carries the objective, scope, decisions, acceptance checks, risks, and each item's measurable kill criterion and fallback into the handoff.
-007 | The recipient must be able to act from the brief.
+007 | The recipient must be able to act from the brief, and it tells them [what stays the user's](components/advisor-plan.md#show-your-own-choices).
 008 | Do [the check before you deliver](components/advisor-plan.md#before-you-deliver) and wait for the answers before you hand it over.
 009 | Follow [plan privacy](components/advisor-plan.md) when including excerpts.
 010 | Implement follows the project's review policy if present.

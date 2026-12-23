@@ -14,9 +14,11 @@ Before you decide an open point yourself, look at what it does, not at how techn
 - `money`: what costs money the user has not allowed,
 - `loss`: which of the user's own files, versions or records are deleted or overwritten for good, or when.
 
-The safer option counts too: "computers cannot delete old backups" settles `access`. A file the finished work makes and can make again, a schedule, and the user's own files staying on their own computer do not count.
+The safer option counts too: "computers cannot delete old backups" settles `access`. These do not count, each for its own name only: for `personal`, files on the user's own computer that only they can read; for `loss`, a start time, or a file or log the work itself makes and replaces.
 
-Ask once about each such choice, on its own. Only an answer of the user that names it, or a checked fact that leaves no choice, settles it. A pick of something else settles only what a checked source shows it leaves no choice about. Never put a user-only choice in the `📌` list or announce it as decided: neither silence nor words you showed settle it. Permission to act stays a separate question.
+Ask once about each such choice, on its own. Put its limits, its exceptions and every case still open into the question, with the number you propose, so that one answer settles them: how many changed files stop the erasing, which computers would hold a password. Only an answer of the user that names it or hands it to you, or a checked fact that leaves no choice, settles it. A pick of something else settles only what a checked source shows it leaves no choice about. Never put a user-only choice in the `📌` list or announce it as decided: neither silence nor words you showed settle it. Permission to act stays a separate question.
+
+Tell a spawned agent or the reader of a brief to bring every open user-only choice back to the user, or to you if you started them, and to list their own choices. Leave them other open details by name, never “whatever is left open”.
 
 Record each other choice you made yourself in the plan's `Advisor-decided` section, with its effect in plain words, and show it to the user for veto:
 
@@ -27,19 +29,19 @@ Record each other choice you made yourself in the plan's `Advisor-decided` secti
 | Later, in Brief | In a box before you deliver the brief |
 | Later, in Implement | In the final report |
 
-A plan entry is no proof that the user saw it. End each line with `— touches: nothing — shown: not yet`, and name the box or message once the choice itself stood there. Before you write `nothing`, hold the line against the five names above. If one fits, ask the user, or cite the answer that settled it under `Decisions`. The checker refuses any other value, and a `done` plan with a line not shown.
+A plan entry is no proof that the user saw it. End each line with `— touches: nothing — shown: not yet`, and name the box or message once the choice itself stood there. Before you write `nothing`, hold the line against the five names above. If one fits, ask the user, or cite the answer that settled it under `Decisions`. The checker refuses any other value of `touches`, and a `done` plan with a line not shown.
 
-Only the words the user read count. A heading, a range of ids or a private log shows no choice. A shortened line shows only what it still says: when the plan says that a warning covers both copies and the box names only the warning, the second copy is not shown. So put every part of the plan line into the box, or show the missing part in a later one.
+Only the words the user read count. A heading, a range of ids or a private log shows no choice. A shortened line shows only what it still says, so put every part of the plan line into the box.
 
 ## Before you deliver
 
-Do this in every mode before you deliver the advice, the explanation, the critique, the brief or the final report, and again after each change to it. Go line by line through it and through the plan. In Implement also look through the finished work, a builder's part included, for user-only choices it made or changed, and for choices that change what the user gets or when it stops. Each choice, number, limit, check and step needs one of these:
+Do this in every mode before you deliver anything, and again after each change to it. Go line by line through it and through the plan. In Implement also look through the finished work, a builder's part included, for user-only choices it made or changed, and for choices that change what the user gets or when it stops. Each choice, number, limit, check and step needs one of these:
 
 - an answer of the user that names it or, as a checked source shows, leaves no other choice,
 - a checked fact, such as a rule of the project, or
 - if it is not a user-only choice, words in a box or message the user has read that say it, named on its `Advisor-decided` line. In Advise, Explain and Implement the message you are about to send counts too when the choice itself stands in it, and you may name it just before you send it. In Brief it never counts.
 
-Being in the plan is not enough. Ask about what is the user's. Show your own choices as above, grouped, in as many boxes as it takes. A fact needs only its source.
+Being in the plan is not enough. Ask about what is the user's. Group your own choices in as many boxes as it takes. A fact needs only its source.
 
 ## Files and edits
 

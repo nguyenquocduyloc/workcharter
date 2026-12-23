@@ -236,8 +236,8 @@ ENTRY = {
 
 TOUCHES = re.compile(r"- D.*? — touches: (.*?)(?: — shown: .*)?")
 SHOWN = re.compile(r"- D.* — shown: (.*)")
-REPORT = re.compile(r"(?!.*\bbox\b).*\b(?:report|brief|final|deliver\w*)\b.*")
-UNSEEN = re.compile(r"(?:not\b|nowhere\b|pending\b|none\b|no\b|later\b|todo\b|tbd\b|[<—–-]|$)")
+REPORT = re.compile(r"(?!.*\b(?:box|before the brief)\b).*\b(?:report|brief|final|deliver\w*)\b.*")
+UNSEEN = re.compile(r"(?:not\b|nowhere\b|(?:the )?plan\b|pending\b|none\b|no\b|later\b|todo\b|tbd\b|[<—–-]|$)")
 
 
 def require(condition, message):

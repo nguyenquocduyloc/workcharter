@@ -25,7 +25,7 @@
 
 - The advisors now differ on purpose in how technical they get. `advisor-associate`, and `advisor-partner` at `long`, ask few technical questions. `advisor-partner` at `hardcore` and `extreme` asks as many as the work can use.
 - At `long`, `advisor-partner` sorts every open point before it asks. It does not ask what a checked source or an earlier answer settles, lists easily reversed technical choices for veto, and asks only what belongs to the user. A point that comes up later, also after Confirm, is treated the same way before a brief is delivered.
-- Both advisors ask separately about any choice that settles who can read your data, where credentials are kept, which personal information goes to whom, or what costs money. Such a choice no longer stands in the list you accept by silence. In Implement the check before the report also covers the finished work.
+- Both advisors ask separately about any choice that settles who can read your data, where credentials are kept, which personal information goes to whom, what costs money, or what is deleted for good. A brief tells its reader to bring such an open choice back to you. Such a choice no longer stands in the list you accept by silence. In Implement the check before the report also covers the finished work.
 - Both advisors ask before they replace or drop a tool, a way or an idea you named, even when the result looks the same.
 - `sync_agents.py` replaces adapter files in one step and keeps their mode, and names each file it keeps or skips instead of removing or writing it: see [the manifest rules](template/agents/adapters/README.md#commands).
 - The health check groups notes by code, with a count and example location. Use `--verbose` for every note. Token and size findings remain notes.
