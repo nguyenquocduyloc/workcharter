@@ -21,6 +21,7 @@ Goal: remove a part of the repo you do not need without leaving dangling referen
 
 ## If something goes wrong
 
+- The removal stopped half way: fix what the message names and run the same command again.
 - Another module requires it: the tool refuses and names the dependants; cut those first.
 - Cut the wrong module: `git restore` the paths, or `git revert` the commit, and re-run `python3 tools/sync_indexes.py`. Also restore `.copier-answers.yml`.
 - `module-coupling` errors from `check.py` mean a core file links into a module. Replace the link with a backticked path (core must not depend on optional modules).

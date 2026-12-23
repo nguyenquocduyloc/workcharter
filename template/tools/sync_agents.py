@@ -16,15 +16,22 @@ generated files by hand; edit the source and re-run this tool.
 What the sync, `--check`, check.py and remove_module.py promise about your files:
   1. Harmless write. A file is never opened for writing in place: a temporary file in its folder replaces it
      in one step. An existing file keeps its mode.
-  2. One plan, then act. Every write and removal is worked out and checked first. If one is refused, the
-     tool names the path, exits with an error and changes nothing.
-  3. What is ours. A wanted file or the manifest that is itself a symlink is refused, as is anything in the
-     way of one. Through a linked folder, only a file with the recorded hash or the wanted bytes is replaced
-     or removed (a module removal needs the recorded hash), and a manifest of another tool is refused.
-     Without links, an edit of a listed file is repaired, and a file of yours that is not listed is skipped
-     and named. A source of the sync is never written or removed, whatever path leads there.
-  4. Not promised: a place without write permission, a full disk, a crash or a change by somebody else
-     during the run. No unrelated content is destroyed then, but the run may stop half done; repeat it.
+  2. One plan, then act. Everything is worked out and checked first, and a refusal names the path and changes
+     nothing. A module removal makes one plan for the state after the removal, checks the module's own paths,
+     the files it edits and the indexes too, and acts on that plan. An adapter manifest that cannot be read
+     and malformed skill metadata are refused.
+  3. What is ours.
+     - A wanted file: a listed one that was edited is repaired; a file or link of yours that is
+       not listed is skipped and named. A link whose content is already right stays.
+     - A link at the place of a generated file: the link itself is replaced or removed, never what it points to.
+     - Through a linked folder, only a file with the recorded hash or the wanted bytes is written. A manifest
+       that is a link, or one of another tool behind a linked folder, is refused.
+     - A listed file that is no longer wanted is removed only when it has the recorded hash (or is a link) and
+       is not reached through a linked folder. Otherwise it stays, is named and leaves the manifest.
+     - A source of the sync is never written or removed, whatever path leads there.
+  4. Not promised: a place without write permission, a full disk, a crash or a change by somebody else during
+     the run. A file that somebody else changes during the run can be overwritten. A run that stopped half way
+     can be repeated and then finishes.
 
 Other agent tools read AGENTS.md and the plain files in agents/ directly. This sync
 supports Claude Code only; use a dedicated compiler for other tools' native files.
@@ -63,6 +70,32 @@ def _is_claude_output(rel: str, cfg: dict) -> bool:
         or rel.endswith("/CLAUDE.md")
         or any(rel.startswith(f"{directory}/") for directory in output_dirs)
     )
+
+
+def _place(path: Path) -> tuple[int, int, str] | None:
+    """One name for a directory entry, whatever path leads to it: its folder's identity and its name."""
+    real = path.parent.resolve() / path.name
+    if not real.parent.is_dir():
+        return None
+    folder = real.parent.stat()
+    return folder.st_dev, folder.st_ino, real.name.casefold()
+
+
+def _within(path: Path, folders: list[os.stat_result]) -> bool:
+    """Whether the entry at `path`, whatever leads there, is one of these folders or lies in one."""
+    real = path.parent.resolve() / path.name
+    return any(os.path.samestat(os.stat(p), folder)
+               for p in (real, *real.parents) if p.is_dir() and not p.is_symlink() for folder in folders)
+
+
+def _goes(root: Path, path: Path, gone: tuple[str, ...]) -> bool:
+    """Whether a removal of the paths `gone` takes `path` away. A linked one goes without what it points to."""
+    if not gone:
+        return False
+    rel = path.relative_to(root).as_posix()
+    if any(rel == g or rel.startswith(f"{g}/") for g in gone):
+        return True
+    return _within(path, [os.stat(root / g) for g in gone if (root / g).is_dir() and not (root / g).is_symlink()])
 
 
 def _agents_md_dirs(root: Path) -> list[Path]:
@@ -111,6 +144,7 @@ def _invalid_skill_metadata(root: Path) -> list[str]:
         md = sk / "SKILL.md"
         if not md.is_file():
             continue
+        read_text(md)  # raises with the file's name when it is not UTF-8, which read_skill_fm would pass over
         fm = read_skill_fm(md)
         if "metadata" in fm and not isinstance(fm["metadata"], dict):
             out.append(f"agents/skills/{sk.name}/SKILL.md")
@@ -176,20 +210,20 @@ def render_subagent(role: str, fm: dict, body: str, owned: list[str], extra_head
     return "\n".join(head + _role_brief(role, fm, body, owned))
 
 
-def _role_files(root: Path) -> list[tuple[str, dict, str, list[str]]]:
-    owners = folder_owners(root)
+def _role_files(root: Path, gone: tuple[str, ...]) -> list[tuple[str, dict, str, list[str]]]:
+    owners = {f: who for f, who in folder_owners(root).items() if not _goes(root, root / f, gone)}
     return [
         (role, r["fm"], r["body"], [f"`{f}/`" for f, who in sorted(owners.items()) if who == role and f])
         for role, r in load_roles(root).items() if r["fm"]
     ]
 
 
-def _claude_outputs(root: Path, cfg: dict) -> dict[str, bytes]:
+def _claude_outputs(root: Path, cfg: dict, gone: tuple[str, ...]) -> dict[str, bytes]:
     out: dict[str, bytes] = {}
     agents_dir = cfg.get("agents_dir", ".claude/agents")
     skills_dir = cfg.get("skills_dir", ".claude/skills")
     preload = _preloadable_skills(root)
-    for role, fm, body, owned in _role_files(root):
+    for role, fm, body, owned in _role_files(root, gone):
         out[f"{agents_dir}/{role}.md"] = render_subagent(
             role, fm, body, owned, _claude_extra_head(role, fm, cfg, preload.get(role))).encode("utf-8")
     # Every skill folder of agents/skills/ lands flat in `.claude/skills/<name>/`.
@@ -212,20 +246,21 @@ def _claude_outputs(root: Path, cfg: dict) -> dict[str, bytes]:
                         data = claude_skill_text(data.decode("utf-8")).encode("utf-8")
                     out[f"{skills_dir}/{sk.name}/{f.relative_to(sk).as_posix()}"] = data
     if cfg.get("claude_md_shims", True):
-        for d in _agents_md_dirs(root):
+        for d in (d for d in _agents_md_dirs(root) if not _goes(root, d, gone)):
             rel = (d / "CLAUDE.md").relative_to(root).as_posix()
             out[rel] = SHIM.encode("utf-8")
     return out
 
 
-def expected_outputs(root: Path) -> dict[str, bytes]:
-    """Map of repo-relative POSIX path -> bytes that the adapters should contain."""
+def expected_outputs(root: Path, gone: tuple[str, ...] = ()) -> dict[str, bytes]:
+    """Map of repo-relative POSIX path -> bytes that the adapters should contain, once the paths `gone` of a
+    module are removed."""
     targets = load_targets(root)
     out: dict[str, bytes] = {}
     for name, build in (("claude", _claude_outputs),):
         cfg = targets.get(name, {})
         if cfg.get("enabled"):
-            out.update(build(root, cfg))
+            out.update(build(root, cfg, gone))
     return out
 
 
@@ -239,8 +274,12 @@ def _previous_manifest(root: Path) -> dict[str, str]:
     if not p.exists():
         return {}
     try:
-        data = json.loads(read_text(p))
-    except (ValueError, OSError, RecursionError):
+        text = read_text(p)
+    except (UnicodeDecodeError, OSError) as exc:
+        raise ValueError(f"generated destination {MANIFEST!r} cannot be read: {exc}") from None
+    try:
+        data = json.loads(text)
+    except (ValueError, RecursionError):
         return {}
     files = data.get("files") if isinstance(data, dict) else None
     return files if isinstance(files, dict) else {}
@@ -259,94 +298,99 @@ def _own_manifest(root: Path) -> bool:
     return isinstance(data, dict) and data.get("generated_by") == "tools/sync_agents.py"
 
 
-def _place(path: Path) -> tuple[int, int, str] | None:
-    """One name for a directory entry, whatever path leads to it: its folder's identity and its name."""
-    real = path.parent.resolve() / path.name
-    if not real.parent.is_dir():
-        return None
-    folder = real.parent.stat()
-    return folder.st_dev, folder.st_ino, real.name.casefold()
-
-
-def _reached_source(root: Path, rels: list[str]) -> str | None:
-    """The first of `rels` whose write or removal would reach a source of the sync: a role, skill or AGENTS.md
-    file, targets.json, or any place in the role and skill folders. Sources count with targets disabled too."""
-    if not rels:  # the usual clean run: no need to look for the sources
-        return None
+def _source_test(root: Path):
+    """A test for one repo-relative path: would writing or removing that entry reach a source of the sync, that
+    is, any place in the role and skill folders, or the file a linked skill file points to? Sources count with
+    targets disabled too."""
     skills = skill_folders(root)
     roles = [p for p in (root / "agents/roles").glob("*") if p.is_dir()]
     folders = [os.stat(p) for p in (root / "agents/roles", root / SKILLS_DIR, *roles, *skills) if p.is_dir()]
-    sources = [root / "agents/adapters/targets.json", *(d / "AGENTS.md" for d in _agents_md_dirs(root)),
-               *(role / "ROLE.md" for role in roles), *(f for sk in skills for f in sk.rglob("*") if f.is_file())]
-    # A source that is a link counts where the link is and where it leads.
-    places = {_place(p) for source in sources if source.exists() for p in (source, source.resolve())}
-    for rel in rels:
+    targets = {_place(f.resolve()) for sk in skills for f in sk.rglob("*") if f.is_symlink() and f.is_file()}
+
+    def reaches(rel: str) -> bool:
         p = root / rel
         # A shim is generated, also beside an AGENTS.md inside these folders.
         if p.name == "CLAUDE.md" and (not p.is_file() or p.read_bytes() == SHIM.encode("utf-8")):
-            continue
-        above = (p.parent.resolve() / p.name).parents
-        if _place(p) in places - {None} or any(
-                os.path.samestat(os.stat(folder), source) for folder in above if folder.is_dir() for source in folders):
-            return rel
-    return None
+            return False
+        place = _place(p)
+        return (place is not None and place in targets) or _within(p, folders)
+
+    return reaches
 
 
 class Plan(NamedTuple):
     """What a sync would do, already checked. Paths are repo-relative."""
     want: dict[str, bytes]  # every generated file and its content
     writes: list[str]  # wanted files that are missing or differ
-    skipped: list[str]  # wanted paths that hold a file the sync did not generate
-    removals: list[str]  # stale generated files
+    skipped: list[str]  # wanted paths that hold a file or link the sync did not generate
+    removals: list[str]  # listed files and links that are no longer wanted
+    kept: list[str]  # listed, no longer wanted, but left in place
     listed: dict[str, str]  # the manifest as it was
 
 
-def make_plan(root: Path, removing: bool = False) -> Plan:
+def make_plan(root: Path, gone: tuple[str, ...] = ()) -> Plan:
     """Work out every write and removal and check all of them before anything changes. Raises when one is
-    refused. `removing`: a module removal comes first, after which a wanted file may be stale or different."""
-    want = expected_outputs(root)
+    refused. `gone`: the paths of a module that is removed first; the plan is for the state after that."""
+    bad = _invalid_skill_metadata(root)
+    if bad:
+        raise ValueError(f"{', '.join(bad)}: metadata must hold indented `key: value` lines (invocation, requires), "
+                         f"or be left out; run `python3 tools/check.py`")
+    want = expected_outputs(root, gone)
     for rel in (*want, MANIFEST):  # a safe output directory may contain a symlink out
-        if not inside_root(root, rel):
+        if not inside_root(root, Path(rel).parent.as_posix()):
             raise TargetsError(f"generated destination {rel!r} must be a relative path inside the repository")
     for rel in (*want, MANIFEST):
         p = root / rel
-        if p.is_symlink():
-            raise ValueError(f"generated destination {rel!r} is a symlink: remove the link, then re-run")
         above = next(folder for folder in p.parents if os.path.lexists(folder))
-        if not above.is_dir() or (p.exists() and not p.is_file()):
+        if not above.is_dir() or (not p.is_symlink() and p.exists() and not p.is_file()):
             blocker = p if p.exists() else above
             raise ValueError(f"generated destination {rel!r} has something in its way: "
                              f"{blocker.relative_to(root).as_posix()!r}; move it, then re-run")
+    if (root / MANIFEST).is_symlink():
+        raise ValueError(f"generated destination {MANIFEST!r} is a symlink: remove the link, then re-run")
     if _through_link(root, MANIFEST) and (root / MANIFEST).exists() and not _own_manifest(root):
         raise ValueError(f"generated destination {MANIFEST!r} is reached through a symlinked folder and is not this "
                          f"tool's manifest: move the file away or remove the folder link, then re-run")
-    prev = _previous_manifest(root)
-    cfg = load_targets(root).get("claude", {})
-    stale = {rel for rel in set(prev) - set(want) if _is_claude_output(rel, cfg) and inside_root(root, rel)}
-    removals = sorted(rel for rel in stale if (root / rel).is_file() or (root / rel).is_symlink())
-    for rel in sorted({*want, *removals}):
+    for rel in (*want, MANIFEST, "agents/adapters/targets.json"):
         p = root / rel
-        if not (_through_link(root, rel) and (p.is_file() or p.is_symlink())):
-            continue
-        if not p.is_symlink():
-            data = p.read_bytes()
-            if sha256_bytes(data) == prev.get(rel) or (not removing and data == want.get(rel)):
-                continue
-        hint = "run `python3 tools/sync_agents.py` if only the manifest is behind, else " if removing else ""
-        raise ValueError(f"generated destination {rel!r} is reached through a symlinked folder and does not hold "
-                         f"what the sync generated: {hint}move the file away or remove the folder link, then re-run")
+        # A linked file is read through its link: where it points counts too.
+        if _goes(root, p, gone) or (p.is_symlink() and p.is_file() and p.resolve().is_relative_to(root.resolve())
+                                    and _goes(root.resolve(), p.resolve(), gone)):
+            raise ValueError(f"{rel!r} lies inside the module: move it out of the module's folders, then re-run")
+    listed = _previous_manifest(root)
+    cfg = load_targets(root).get("claude", {})
+    unwanted = [rel for rel in sorted(set(listed) - set(want))
+                if _is_claude_output(rel, cfg) and inside_root(root, rel, resolve=False)
+                and ((root / rel).is_file() or (root / rel).is_symlink()) and not _goes(root, root / rel, gone)]
+    # The same file under another spelling of its folder is still listed, and not left over.
+    moved = {_place(root / rel): rel for rel in unwanted}
+    hashes = {rel: listed.get(rel) or listed.get(moved.get(_place(root / rel)) if moved else None) for rel in want}
+    if moved:
+        places = {_place(root / rel) for rel in want}
+        unwanted = [rel for rel in unwanted if _place(root / rel) not in places]
     writes, skipped = [], []
     for rel, data in sorted(want.items()):
         p = root / rel
-        if not p.exists():
-            writes.append(rel)
-        elif p.read_bytes() != data:
-            (writes if rel in prev else skipped).append(rel)
-    reached = _reached_source(root, sorted(writes + removals))
-    if reached:
-        raise ValueError(f"generated destination {reached!r} leads to a source of the sync: remove the folder link or "
-                         f"change the output folder in agents/adapters/targets.json, then re-run")
-    return Plan(want, writes, skipped, removals, prev)
+        current = p.read_bytes() if p.is_file() else None
+        if current == data:
+            continue
+        there = p.is_symlink() or p.exists()
+        if there and _through_link(root, rel) and (current is None or sha256_bytes(current) != hashes[rel]):
+            raise ValueError(f"generated destination {rel!r} is reached through a symlinked folder and does not hold "
+                             f"what the sync generated: move the file away or remove the folder link, then re-run")
+        (skipped if there and hashes[rel] is None else writes).append(rel)
+    removals, kept = [], []
+    if writes or unwanted:  # the usual clean run has no need to look for the sources
+        reaches = _source_test(root)
+        for rel in writes:
+            if reaches(rel):
+                raise ValueError(f"generated destination {rel!r} leads to a source of the sync: remove the folder "
+                                 f"link or change the output folder in agents/adapters/targets.json, then re-run")
+        for rel in unwanted:
+            p = root / rel
+            ours = not _through_link(root, rel) and (p.is_symlink() or sha256_bytes(p.read_bytes()) == listed[rel])
+            (removals if ours and not reaches(rel) else kept).append(rel)
+    return Plan(want, writes, skipped, removals, kept, listed)
 
 
 def drift(root: Path) -> list[str]:
@@ -354,8 +398,8 @@ def drift(root: Path) -> list[str]:
     plan = make_plan(root)
     problems = []
     for rel in sorted([*plan.writes, *plan.skipped]):
-        exists = (root / rel).exists()
-        problems.append(f"generated file differs from its source: {rel}" if exists else f"missing generated file: {rel}")
+        there = (root / rel).is_symlink() or (root / rel).exists()
+        problems.append(f"generated file differs from its source: {rel}" if there else f"missing generated file: {rel}")
     # Every listed path that is left, also one the sync only drops from the manifest.
     problems += [f"stale generated file (source removed): {rel}"
                  for rel in sorted(set(plan.listed) - set(plan.want)) if (root / rel).exists()]
@@ -366,8 +410,8 @@ def drift(root: Path) -> list[str]:
     return problems
 
 
-def sync(root: Path) -> list[str]:
-    plan = make_plan(root)
+def apply(root: Path, plan: Plan) -> list[str]:
+    """Do what the plan says, and return a log of it."""
     want = plan.want
     log: list[str] = []
     for rel in sorted([*plan.writes, *plan.skipped]):
@@ -376,6 +420,7 @@ def sync(root: Path) -> list[str]:
             continue
         replace_bytes(root / rel, want[rel])
         log.append(f"wrote {rel}")
+    log += [f"kept {rel}: no longer generated, but edited or behind a link; delete it yourself" for rel in plan.kept]
     for rel in plan.removals:
         p = root / rel
         p.unlink()
@@ -383,7 +428,7 @@ def sync(root: Path) -> list[str]:
         parent = p.parent
         while parent != root:
             parent_rel = parent.relative_to(root).as_posix()
-            if not inside_root(root, parent_rel) or parent.is_symlink():
+            if not inside_root(root, parent_rel):
                 break
             try:
                 if not parent.exists() or not parent.is_dir() or any(parent.iterdir()):
@@ -394,11 +439,15 @@ def sync(root: Path) -> list[str]:
             parent = parent.parent
     if want or (root / MANIFEST).exists():
         mp = root / MANIFEST
-        content = manifest_for({k: v for k, v in want.items() if (root / k).exists() and (root / k).read_bytes() == v})
+        content = manifest_for({k: v for k, v in want.items() if (root / k).is_file() and (root / k).read_bytes() == v})
         if not mp.exists() or read_text(mp) != content:
             write_text(mp, content)
             log.append(f"wrote {MANIFEST}")
     return log
+
+
+def sync(root: Path) -> list[str]:
+    return apply(root, make_plan(root))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -406,12 +455,6 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--check", action="store_true", help="exit 1 if adapters are out of date")
     args = ap.parse_args(argv)
     root = repo_root()
-    bad = _invalid_skill_metadata(root)
-    if bad:
-        for p in bad:
-            print(f"{p}: metadata must hold indented `key: value` lines (invocation, requires), or be left out; "
-                  f"run `python3 tools/check.py`")
-        return 1
     try:
         if args.check:
             problems = drift(root)

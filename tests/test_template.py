@@ -767,7 +767,7 @@ def test_retired_adapter_files_are_preserved_in_a_generated_project(default_proj
         "test_sync_skips_skill_source_symlinks_that_leave_the_repository",
         "test_sync_skips_skill_source_symlinks_into_git_metadata",
         "test_in_repository_skill_source_symlinks_still_sync",
-        "test_sync_refuses_generated_file_symlinks_that_leave_the_repository",
+        "test_a_link_at_a_generated_file_is_replaced_and_its_target_left_alone",
         "test_malformed_manifest_shapes_do_not_crash_sync",
         "test_in_repository_directory_symlinks_still_sync",
         "test_sync_removes_stale_regular_files_and_in_repository_symlinks",

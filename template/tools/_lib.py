@@ -120,7 +120,11 @@ def parse_date(value: Any) -> dt.date | None:
 
 # --------------------------------------------------------------------------- io
 def read_text(path: Path) -> str:
-    return path.read_text(encoding="utf-8")
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:  # say which file it is
+        exc.reason = f"{exc.reason} in {path}"
+        raise
 
 
 def replace_bytes(path: Path, data: bytes) -> None:
