@@ -568,19 +568,27 @@
 001 | # Asking the user
 002 | Use the shared [ambiguity, markers and stops](components/advisor-asking.md) with [rounds and outcome questions](components/advisor-rounds.md).
 
-## template/agents/skills/advisor-partner/references/questions.md / Which choices to ask about at long
-001 | At `long`, ask a decision question when a criterion applies.
-002 | At `hardcore` or `extreme`, use [the hardcore question rules](hardcore.md) instead.
+## template/agents/skills/advisor-partner/references/questions.md / Sort before you ask at long
+001 | At `hardcore` or `extreme`, use [the hardcore question rules](hardcore.md) instead.
+002 | At `long`, sort every open point before each round, clarifying ones included:
 003 | 1.
-004 | It changes the goal, scope or priority.
-005 | 2.
-006 | It is one-way or costly to reverse, including deleting data or history, publishing or sending to real people, spending, touching production, credentials or personal data, or changing access.
-007 | 3.
-008 | It needs facts only the human has (taste, budget, a deadline).
-009 | 4.
-010 | It contradicts an accepted ADR.
-011 | At `long`, decide remaining reversible choices inside your role.
-012 | Record these choices in the plan's `Advisor-decided` section and show them at Confirm, where the user may veto them.
+004 | **Settled.** A source you checked, the plan or an earlier answer settles it.
+005 | Do not ask.
+006 | Cite it where you use it.
+007 | 2.
+008 | **Yours.** A technical or other reversible choice that meets no criterion below.
+009 | Decide it.
+010 | Record it in the plan's `Advisor-decided` section with its effect in plain words, and show it at Confirm, where the user may veto it.
+011 | 3.
+012 | **The user's.** Ask it when a criterion applies: - It is about what the user meant or wants.
+013 | - It changes the goal, scope or priority.
+014 | - It is one-way or costly to reverse, including deleting data or history, publishing or sending to real people, spending, touching production, credentials or personal data, or changing access.
+015 | - It needs facts only the human has (taste, budget, a deadline).
+016 | - It contradicts an accepted ADR.
+017 | In doubt, it is the user's.
+018 | A permission and a change to one of the user's ideas are always the user's.
+019 | Ask about the result the user will notice, not the mechanism behind it.
+020 | You do the sorting: a class an agent's report gives is only a proposal.
 
 ## template/agents/skills/advisor-partner/references/modes.md / Opening
 001 | # Modes, phases and the Evaluation Lens
