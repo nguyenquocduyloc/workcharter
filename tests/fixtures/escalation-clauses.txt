@@ -598,7 +598,10 @@
 001 | A point can come up after the last round, after Confirm or while you write a brief.
 002 | If it is the user's, ask and wait before you use it, and reopen a confirmed decision it changes.
 003 | At `hardcore` and `extreme` every later technical choice is the user's, during Implement too.
-004 | At `long`, sort it as above and show a new choice of yours for veto: in Advise and Explain before you rely on it, in Brief in a box before you hand the brief on, during confirmed Implement work in the final report.
+004 | At `long`, sort it as above and show a new choice of yours for veto:
+005 | - Advise and Explain: with the answer that uses it.
+006 | - Brief: in a box before you deliver the brief.
+007 | - Confirmed Implement work: in the final report.
 
 ## template/agents/skills/advisor-partner/references/modes.md / Opening
 001 | # Modes, phases and the Evaluation Lens
@@ -652,7 +655,7 @@
 030 | Implement starts no work and Brief writes no brief before acceptance.
 031 | **Write the brief (Brief).** Write the brief for the agreed agent from the confirmed plan, using [the brief contract](spawning.md#briefs); self-check it against the Definition of Done; list its risks.
 032 | Then compare it with the accepted plan line by line and list every choice, limit, check and step in it that the user has not seen.
-033 | Before you hand it on, ask in a box about each one that is [the user's](questions.md#points-that-come-up-later), show the rest there for veto, and wait.
+033 | Before you deliver the brief, ask in a box about each one that is [the user's](questions.md#points-that-come-up-later), show the rest there for veto, and wait.
 034 | A list in the message that delivers the brief is too late.
 035 | Set the plan to `done`.
 036 | Spawn no builder: the user hands the brief on.
@@ -715,11 +718,12 @@
 009 | Ask as many questions as the work can use, technical ones included.
 010 | Never hold one back because it is small, technical or easy to reverse, and open another round rather than decide it yourself.
 011 | A technical choice belongs in a question, not in the `📌` list.
-012 | Before understanding Confirm, go through every technical point the sources and your design leave open, and ask each one still unasked.
-013 | In the next box, tell the user which ones an earlier answer made pointless and why: a note in the plan is not enough.
-014 | This also holds for [points that come up later](questions.md#points-that-come-up-later).
-015 | Explain each technical term where you use it.
-016 | Leave out only what the user already answered, and state a checked fact instead of asking for it.
+012 | Before understanding Confirm, go through every technical point the sources and your design leave open, and ask each one still unanswered.
+013 | A point is answered only when the user said it or picked an option that leaves no other choice for it.
+014 | In the next box, name each point settled by a pick and say why: a note in the plan is not enough.
+015 | This also holds for [points that come up later](questions.md#points-that-come-up-later).
+016 | Explain each technical term where you use it.
+017 | State a checked fact instead of asking for it.
 
 ## template/agents/skills/advisor-partner/references/hardcore.md / Before understanding Confirm
 001 | For every decision to build something, include the option **Do not build, use what exists**.
@@ -737,12 +741,15 @@
 013 | For each open build decision, wait to ask for understanding Confirm until the baseline and candidate results are recorded.
 014 | If the comparison cannot be run, report what blocks it and keep working on unaffected decisions.
 015 | Never propose a lower intensity to get past it.
-016 | At Confirm, give each item a measurable kill criterion and a fallback and record both in the plan.
-017 | In Brief and Implement, include both in the Implementation block so the [quality-level backstop](components/quality-levels.md) can apply them.
-018 | Advise records them in the plan and has no Implementation block.
-019 | Keep apparent method preferences provisional through the understanding check.
-020 | Record the user's choice about the [second opinion](grounding.md#before-you-recommend).
-021 | If it has yet to be offered, offer it now.
+016 | Before understanding Confirm, ask the user in a box whether to wait for the comparison or to confirm without it.
+017 | If they confirm, they still pick at Method Confirm.
+018 | Record what stays unproven, make the comparison the first step of the work, and ask again if its result speaks against the pick.
+019 | At Confirm, give each item a measurable kill criterion and a fallback and record both in the plan.
+020 | In Brief and Implement, include both in the Implementation block so the [quality-level backstop](components/quality-levels.md) can apply them.
+021 | Advise records them in the plan and has no Implementation block.
+022 | Keep apparent method preferences provisional through the understanding check.
+023 | Record the user's choice about the [second opinion](grounding.md#before-you-recommend).
+024 | If it has yet to be offered, offer it now.
 
 ## template/agents/skills/advisor-partner/references/hardcore.md / Method Confirm
 001 | After the user accepts the shared understanding, present each method choice in the decision format, with its alternatives explained before the choice and with the settle-check results where applicable.

@@ -228,7 +228,8 @@ def test_the_sort_keeps_what_is_the_users():
         "If the user named a mechanism or an idea, say what you would replace or leave out and ask first, even when the visible result stays the same.",
         "You do the sorting: a class an agent's report gives is only a proposal.",
         "The sort never removes a question another rule requires: the outcome questions, the case offer, the choices at Confirm, an acceptance and each permission.",
-        "A point can come up after the last round, after Confirm or while you write a brief. If it is the user's, ask and wait before you use it, and reopen a confirmed decision it changes. At `hardcore` and `extreme` every later technical choice is the user's, during Implement too. At `long`, sort it as above and show a new choice of yours for veto: in Advise and Explain before you rely on it, in Brief in a box before you hand the brief on, during confirmed Implement work in the final report.",
+        "If it is the user's, ask and wait before you use it, and reopen a confirmed decision it changes. At `hardcore` and `extreme` every later technical choice is the user's, during Implement too.",
+        "- Advise and Explain: with the answer that uses it.\n- Brief: in a box before you deliver the brief.\n- Confirmed Implement work: in the final report.",
     ):
         assert rule in text
     # The five criteria and nothing that widens what a source or the advisor may settle.
@@ -240,7 +241,7 @@ def test_the_sort_keeps_what_is_the_users():
     modes = read(MODES)
     assert "lists the Advisor-decided choices in a separate `📌` question, where the user may veto them." in modes
     assert modes.count("(questions.md#points-that-come-up-later)") == 2
-    assert "Then compare it with the accepted plan line by line and list every choice, limit, check and step in it that the user has not seen. Before you hand it on, ask in a box about each one that is [the user's](questions.md#points-that-come-up-later), show the rest there for veto, and wait. A list in the message that delivers the brief is too late." in modes
+    assert "Then compare it with the accepted plan line by line and list every choice, limit, check and step in it that the user has not seen. Before you deliver the brief, ask in a box about each one that is [the user's](questions.md#points-that-come-up-later), show the rest there for veto, and wait. A list in the message that delivers the brief is too late." in modes
 
 
 def test_the_advisors_differ_in_how_technical_they_get():
@@ -248,8 +249,8 @@ def test_the_advisors_differ_in_how_technical_they_get():
     modes = read(MODES)
     assert "- **long**: few technical questions. Ask about results, and settle reversible technical details yourself for the user to veto. Follow the [shared intensity](components/advisor-long.md)." in modes
     assert "- **hardcore**: technical in depth, with as many questions as the work can use. Close every branch," in modes
-    assert "Ask as many questions as the work can use, technical ones included. Never hold one back because it is small, technical or easy to reverse, and open another round rather than decide it yourself. A technical choice belongs in a question, not in the `📌` list. Before understanding Confirm, go through every technical point the sources and your design leave open, and ask each one still unasked. In the next box, tell the user which ones an earlier answer made pointless and why: a note in the plan is not enough. This also holds for [points that come up later](questions.md#points-that-come-up-later). Explain each technical term where you use it. Leave out only what the user already answered, and state a checked fact instead of asking for it." in read("template/agents/skills/advisor-partner/references/hardcore.md")
-    assert "Never propose a lower intensity to get past it." in read("template/agents/skills/advisor-partner/references/hardcore.md")
+    assert "Ask as many questions as the work can use, technical ones included. Never hold one back because it is small, technical or easy to reverse, and open another round rather than decide it yourself. A technical choice belongs in a question, not in the `📌` list. Before understanding Confirm, go through every technical point the sources and your design leave open, and ask each one still unanswered. A point is answered only when the user said it or picked an option that leaves no other choice for it. In the next box, name each point settled by a pick and say why: a note in the plan is not enough. This also holds for [points that come up later](questions.md#points-that-come-up-later). Explain each technical term where you use it. State a checked fact instead of asking for it." in read("template/agents/skills/advisor-partner/references/hardcore.md")
+    assert "Never propose a lower intensity to get past it. Before understanding Confirm, ask the user in a box whether to wait for the comparison or to confirm without it." in read("template/agents/skills/advisor-partner/references/hardcore.md")
     assert "Keep technical questions few: ask about results, decide reversible details and list them for veto." in read("template/agents/skills/advisor-associate/SKILL.md")
     assert "The advisors differ on purpose in how technical they get." in read("README.md")
     assert "How technical the advisors are" in read("docs/maintainers/decisions.md")
@@ -277,11 +278,11 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (LONG_QUESTIONS, "A permission and a change to one of the user's ideas are always the user's.", "You may drop one of the user's ideas."),
     (LONG_QUESTIONS, "show it for veto at Confirm or, in Explain, beside the restated objective", "keep it in the plan"),
     (LONG_QUESTIONS, "every later technical choice is the user's, during Implement too", "a later technical choice is yours"),
-    (LONG_QUESTIONS, "in Advise and Explain before you rely on it", "in Advise and Explain never"),
+    (LONG_QUESTIONS, "with the answer that uses it", "never"),
     (QUESTIONS, "Ask before you replace or drop a tool, a way or an idea the user named", "Replace a tool the user named when the result looks the same"),
     (MODES, "Confirm and Write the brief wait", "Confirm wait"),
     (LONG_QUESTIONS, "ask and wait before you use it", "use it and mention it afterwards"),
-    (LONG_QUESTIONS, "in Brief in a box before you hand the brief on", "in Brief after you hand the brief on"),
+    (LONG_QUESTIONS, "in a box before you deliver the brief", "after you deliver the brief"),
     (LONG_QUESTIONS, "The sort never removes a question another rule requires", "The sort may remove a question another rule requires"),
     (MODES, "is too late", "is enough"),
     (MODES, "that the user has not seen", "that you find important"),
