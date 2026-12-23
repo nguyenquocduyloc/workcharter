@@ -38,8 +38,14 @@
 
 ### Fixed
 
+- `tools/sync_indexes.py` keeps a `docs/<folder>/INDEX.md` it did not generate as it is, and lists that folder's docs in `docs/INDEX.md` without splitting it.
 - Standalone skill installs refuse source symlinks before replacing a skill.
 - Standalone skill installs also refuse symlinks in the destination path, including when replacing an existing bundle.
+- `archive_item.py` reports a failed move as one error and leaves the item whole where it was. A sweep that stops part way lists what it archived and updates the indexes.
+- `new_adr.py` leaves no new record and the older one unchanged when it fails, for example when the superseded record has broken front matter.
+- `eval_harness.py --cmd` refuses a quoted `{id}`, `{role}` or `{prompt}` when the quotes would break its value, and says to write it without quotes.
+- The Codex guide says how to turn on the question box outside Plan mode, and what happens without it.
+- The README says the work record is self-declared, not proof of who built and reviewed. The contribution guide says who writes the body of `brief.md` and which tools write its front matter.
 
 ### Changed
 

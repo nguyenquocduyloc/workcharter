@@ -15,6 +15,7 @@ run: git is a documented requirement of the template, so a missing prerequisite 
 The agent gets only the task's `## Prompt` section: as EVAL_PROMPT, and as the path of a file outside the sandbox
 in place of {prompt}. Only `agents/evals/` is excluded from the sandbox so the Expected section and the answer table
 stay out of reach (the grader's tables and reference solutions in `tools/` are still in the sandbox).
+Write {id}, {role} and {prompt} without quotes: the tool quotes their values itself.
 """
 from __future__ import annotations
 
@@ -3301,13 +3302,16 @@ def _grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
     return False, f"no grader implemented for '{task_id}'"
 
 
+_CMD_QUOTED_FIELD_RE = re.compile(r"""(['"])(\{(?:id|role|prompt)\})\1""")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--list", action="store_true", help="list available golden tasks and their merge policies")
     ap.add_argument("--task", help="run only the specified task id")
     ap.add_argument("--verify-fixtures", action="store_true",
                     help="seed each task fixture, run reference actions, and verify the grader passes")
-    ap.add_argument("--cmd", help="shell command template to execute in the sandbox (receives EVAL_TASK_ID, EVAL_ROLE, EVAL_PROMPT env vars)")
+    ap.add_argument("--cmd", help="shell command template to execute in the sandbox; write {id}, {role} and {prompt} without quotes, in a nested shell as bash -c 'cat \"$1\"' sh {prompt} (receives EVAL_TASK_ID, EVAL_ROLE, EVAL_PROMPT env vars)")
     args = ap.parse_args(argv)
 
     root = repo_root()
@@ -3336,6 +3340,20 @@ def main(argv: list[str] | None = None) -> int:
     if not args.verify_fixtures and not args.cmd:
         print("error: pass --list, --verify-fixtures, or --cmd '...'", file=sys.stderr)
         return 2
+
+    if not args.verify_fixtures:
+        values = {
+            "{id}": [t["id"] for t in tasks],
+            "{role}": [t["role"] for t in tasks],
+            "{prompt}": [tempfile.gettempdir()],  # the prompt file's folder; the rest of its path is plain
+        }
+        quoted = {m.group(2) for m in _CMD_QUOTED_FIELD_RE.finditer(args.cmd)}
+        broken = [f for f in sorted(quoted) if any(shlex.quote(v) != v for v in values[f])]
+        for f in broken:
+            print(f"error: --cmd has {f} in quotes; write {f} without them, the tool quotes the value itself. "
+                  f"In a nested shell pass it as an argument: bash -c 'cat \"$1\"' sh {f}", file=sys.stderr)
+        if broken:
+            return 2
 
     failed = 0
     for t in tasks:
