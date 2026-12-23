@@ -2908,6 +2908,51 @@ class AdapterTests(RepoTestCase):
                 path.unlink()
                 path.write_bytes(original)
 
+    def test_sync_refuses_generated_file_symlinks_inside_the_repository(self) -> None:
+        notes = self.repo / "local-notes.txt"
+        manifest = self.repo / "agents/adapters/manifest.json"
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        stale = self.repo / ".claude/agents/old.md"
+        stale.write_bytes(b"old\n")
+        data["files"][".claude/agents/old.md"] = "old"
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+        missing = self.repo / ".claude/agents/reviewer.md"
+        missing.unlink()
+
+        def snapshot() -> dict:
+            return {p.relative_to(self.repo).as_posix(): (p.is_symlink(), p.read_bytes())
+                    for p in self.repo.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+
+        for rel in (".claude/agents/builder.md", ".claude/skills/review-work/SKILL.md",
+                    "CLAUDE.md", "agents/adapters/manifest.json"):
+            path = self.repo / rel
+            original = path.read_bytes()
+            path.unlink()
+            path.symlink_to(os.path.relpath(notes, path.parent))
+            try:
+                # Refused for an unrelated target and also for one that already holds the expected bytes.
+                for content in (b"keep\n", original):
+                    notes.write_bytes(content)
+                    before = snapshot()
+                    for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ("--strict",))):
+                        with self.subTest(rel=rel, content=content[:8], tool=tool, args=args):
+                            result = self.adapter_main(tool, *args)
+                            out = result.stdout + result.stderr
+                            self.assertEqual(result.returncode, 1, out)
+                            self.assertNotIn("Traceback", out)
+                            problems = [line for line in out.splitlines() if "is a symlink" in line]
+                            self.assertEqual(len(problems), 1, out)
+                            self.assertIn(repr(rel), problems[0])
+                            self.assertEqual(snapshot(), before)
+            finally:
+                path.unlink()
+                path.write_bytes(original)
+        notes.unlink()
+        self.ok("sync_agents")
+        self.assertTrue(missing.is_file())
+        self.assertFalse(stale.exists())
+        self.ok("sync_agents", "--check")
+
     def test_malformed_manifest_shapes_do_not_crash_sync(self) -> None:
         manifest = self.repo / "agents/adapters/manifest.json"
         keep = self.repo / ".claude/agents/keep.md"

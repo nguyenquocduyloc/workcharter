@@ -232,10 +232,16 @@ def _previous_manifest(root: Path) -> dict[str, str]:
 
 
 def _validate_destinations(root: Path, files: dict[str, bytes]) -> None:
-    """Check full destinations too: a safe output directory may contain a symlink out."""
+    """Check full destinations too: a safe output directory may contain a symlink out.
+
+    A destination that is itself a symlink is refused wherever it points: writing it replaces its target.
+    """
     for rel in (*files, MANIFEST):
         if not inside_root(root, rel):
             raise TargetsError(f"generated destination {rel!r} must be a relative path inside the repository")
+    for rel in (*files, MANIFEST):
+        if (root / rel).is_symlink():
+            raise ValueError(f"generated destination {rel!r} is a symlink: remove the link, then re-run")
 
 
 def drift(root: Path) -> list[str]:
