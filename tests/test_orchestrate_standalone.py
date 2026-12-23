@@ -25,8 +25,8 @@ FILES = {
     "references/briefs.md", "references/components/advisor-model-capability.md",
     "references/components/quality-levels.md", "references/review-tiers.md", "references/split-work.md",
     "references/standalone.md", "scripts/review_tier.py", "scripts/reviewed_files.py"}
-# The reviewed default list. A change to it needs a new review and a new digest.
-DEFAULT_LIST_SHA256 = "4a60b3d2dbe38e3a5e6108705d950d0181218fd0d86dfd3510623b895f55ab66"
+# The reviewed default list, header included. A change to it needs a new review and a new digest.
+DEFAULT_LIST_SHA256 = "c827c803cd403b9b03a69933e912dfce14831c91511c95d3b5aa4bb42185bc23"
 
 sys.path.insert(0, str(TOOLS))
 # The template ships as it is on disk: importing its tools must leave no bytecode there.
@@ -36,6 +36,8 @@ import check  # noqa: E402
 import review_tier  # noqa: E402
 import sync_components  # noqa: E402
 sys.dont_write_bytecode = BYTECODE
+# Every skill line about posting a status, together. Review all of them before changing the digest.
+POSTING_LINES_SHA256 = "b0638f043383c4d400a3c00a4af4a6d0a8018a5d406b1243912d24f9602c4eaf"
 
 
 def run(*command, cwd, status=0):
@@ -179,9 +181,8 @@ def test_default_sensitive_list_covers_every_shipped_pattern():
 
 
 def test_the_default_sensitive_list_is_the_reviewed_one():
-    text = (SKILL / "assets/sensitive-paths.txt").read_text(encoding="utf-8")
-    patterns = "\n".join(sorted(set(review_tier.parse_patterns(text))))
-    assert hashlib.sha256(patterns.encode("utf-8")).hexdigest() == DEFAULT_LIST_SHA256
+    data = (SKILL / "assets/sensitive-paths.txt").read_bytes()
+    assert hashlib.sha256(data).hexdigest() == DEFAULT_LIST_SHA256
 
 
 def test_the_synced_tools_are_exactly_these_two():
@@ -233,6 +234,37 @@ def test_one_changed_byte_fails_check_and_names_the_copy(pristine, tmp_path, nam
     assert drift == [(f"agents/skills/orchestrate-work/scripts/{name}", "error")]
 
 
+@pytest.mark.parametrize("name", COPIES)
+def test_an_absent_copy_is_named_and_restored(pristine, tmp_path, name):
+    project = shutil.copytree(pristine, tmp_path / "project")
+    where = f"agents/skills/orchestrate-work/scripts/{name}"
+    (project / where).unlink()
+    sync = (sys.executable, "-B", "tools/sync_components.py")
+    assert where in run(*sync, "--check", cwd=project, status=1).stderr
+    result = run(sys.executable, "-B", "tools/check.py", "--json", cwd=project, status=1)
+    assert [f["where"] for f in json.loads(result.stdout) if f["code"] == "component-drift"] == [where]
+    run(*sync, cwd=project)
+    assert (project / where).read_bytes() == (project / "tools" / name).read_bytes()
+    run(*sync, "--check", cwd=project)
+
+
+def test_only_the_synced_tools_are_left_out_of_the_path_warnings(pristine, tmp_path):
+    project = shutil.copytree(pristine, tmp_path / "project")
+    edit = b'\n# Skips docs/dev/reference/commands.md.\nSKIPPED = "tools/tests/"  # see `agents/roles/ROLE.md`\n'
+    for name in COPIES:
+        (project / "tools" / name).write_bytes((project / "tools" / name).read_bytes() + edit)
+    run(sys.executable, "-B", "tools/sync_components.py", cwd=project)
+    run(sys.executable, "-B", "tools/sync_agents.py", cwd=project)
+    run(sys.executable, "-B", "tools/check.py", "--strict", cwd=project)
+    # The same text anywhere else in the skill, a file of the same name included, still warns.
+    others = ("scripts/other.py", "references/review_tier.py")
+    for other in others:
+        (project / "agents/skills/orchestrate-work" / other).write_bytes(edit)
+    folder = project / "agents/skills/orchestrate-work"
+    warned = {line.split(":")[0].split("orchestrate-work/")[1] for line in path_findings(project, folder)}
+    assert warned == set(others)
+
+
 def test_brief_templates_name_the_skill_files_by_placeholder():
     literal = "agents/skills/orchestrate-work"
     holders = {path.relative_to(SKILL).as_posix(): path.read_text(encoding="utf-8").count(literal)
@@ -279,7 +311,7 @@ def test_every_authority_and_fallback_clause_is_in_the_skill_folder():
     ("references/review-tiers.md",
      r"if it cannot be read, post nothing, merge nothing and hand back the verdict and head\."),
     ("references/review-tiers.md", r"never from the checkout under review\."),
-    ("references/review-tiers.md", r"with neither post no `success`"),
+    ("references/review-tiers.md", r"and with neither, or no Python for it, post no `success`"),
 ))
 def test_fail_closed_rules_are_on_the_normal_path(name, rule):
     text = flat((SKILL / name).read_text(encoding="utf-8"))
@@ -290,25 +322,54 @@ def lines(name):
     return (SKILL / name).read_text(encoding="utf-8").splitlines()
 
 
-# The three cases differ in what a reviewer may still post. Whole lines are compared, so a clause added
-# to a case, or taken from it, fails.
+def text_of(name):
+    return flat((SKILL / name).read_text(encoding="utf-8"))
+
+
+# The three cases differ in what stays allowed. Each test reads both directions where the reader acts.
 def test_without_a_readable_policy_there_is_no_status_and_no_merge():
     assert ("- If no merge policy can be read from the default branch (its root rules name `agent` or `owner`), "
             "post no status, merge nothing, and hand back the verdict and head.") in lines("references/standalone.md")
+    assert ("If no policy can be read there, post no status, merge nothing and hand back the verdict and head. "
+            "If it delegates merges to agents") in text_of("SKILL.md")
+    assert ("if it cannot be read, post nothing, merge nothing and hand back the verdict and head. "
+            "Post only here:") in text_of("references/review-tiers.md")
 
 
-def test_without_a_merge_route_nothing_merges_and_the_status_is_not_forbidden():
+def test_without_a_merge_route_nothing_merges_and_the_reviewer_may_still_post():
     assert ("- If neither the project's merge guard nor `merge-work` is available, merge nothing and hand back."
             ) in lines("references/standalone.md")
-    assert_affirmative_match(flat((SKILL / "SKILL.md").read_text(encoding="utf-8")),
-                             r"if neither is available, merge nothing and hand back\.")
+    assert "if neither is available, merge nothing and hand back. If it needs" in text_of("SKILL.md")
+    assert ("Post only here: under `agent` the reviewer's own verdict after its review, whatever the gate shows "
+            "(`success` on a pass, `failure` on a block, as `briefs.md` says)") in text_of("references/review-tiers.md")
 
 
 def test_without_the_reviewed_files_tool_there_is_no_success_and_a_failure_status_stays_possible():
-    assert ("The reviewed-files manifest has no by-hand route. Without the tool, post no `success`: hand back "
-            "the verdict and head.") in lines("references/standalone.md")
-    assert_affirmative_match(flat((SKILL / "references/review-tiers.md").read_text(encoding="utf-8")),
-                             r"and with neither post no `success` \(\[Running on its own\]")
-    assert_affirmative_match(flat((SKILL / "references/briefs.md").read_text(encoding="utf-8")),
-                             r"on `blocking`, post `state=failure` whenever this session has independent authority "
-                             r"for that failure write")
+    assert ("The reviewed-files manifest has no by-hand route. When no trusted copy of the tool can run (it is "
+            "missing, or there is no Python for it), post no `success`: hand back the verdict and head, and say in "
+            "the handback that the changed files were not reconciled. Step 7 of \"Land the record, then post the "
+            "status\" in [review tiers](review-tiers.md) says when a `failure` may still be posted."
+            ) in lines("references/standalone.md")
+    step = [line for line in lines("references/review-tiers.md") if line.startswith("7. ")]
+    assert len(step) == 1 and step[0].startswith(
+        "7. When no trusted copy of the reviewed-files tool can run (it is missing, or there is no Python for it), "
+        "skip both commands below and post no `success`. Post the `failure` of a `blocking` verdict only when this "
+        "session may post it anyway, after checking that the pull request's live head still equals the landed head "
+        "(`git rev-parse HEAD`). Then hand back the verdict and head, and say that the changed files were not "
+        "reconciled. A tool that runs and reports a difference keeps the stop in \"The status\", and no readable "
+        "merge policy still means no post at all. Otherwise, on the landed head (`git rev-parse HEAD`), run "
+        "`reviewed_files.py manifest` and `reviewed_files.py reconcile`")
+    status = text_of("references/review-tiers.md")
+    assert "the reviewed-files manifest (step 7 says what to do when the tool cannot run)" in status
+    assert ("and with neither, or no Python for it, post no `success` and take step 7's branch "
+            "([Running on its own](standalone.md#tools)).") in status
+    assert ("on `blocking`, post `state=failure` whenever this session has independent authority for that "
+            "failure write") in text_of("references/briefs.md")
+
+
+def test_no_other_line_of_the_skill_speaks_about_posting():
+    """A ban or a permission added anywhere in the skill would override the cases above."""
+    spoken = re.compile(r"(?i)\bpost|`success`|`failure`|state=|\bstatus|manifest|reconcil")
+    found = sorted(f"{path.relative_to(SKILL).as_posix()}: {line}" for path in SKILL.rglob("*.md")
+                   for line in path.read_text(encoding="utf-8").splitlines() if spoken.search(line))
+    assert hashlib.sha256("\n".join(found).encode("utf-8")).hexdigest() == POSTING_LINES_SHA256

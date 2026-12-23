@@ -18,7 +18,7 @@ Run `git fetch origin <default>` first. `git cat-file -e origin/<default>:tools/
 
 The sensitive list is the project's from the default branch: `.github/sensitive-paths.txt` (optional integration: sensitive-list), else `agents/sensitive-paths.txt` (optional integration: sensitive-list). With neither, pass this skill's [default list](../assets/sensitive-paths.txt) from a trusted installation with `--sensitive`. That list holds common paths only: a change to any other file of a kind named under "What it computes" in [review tiers](review-tiers.md) (CI of another forge, another dependency manifest, another agent's instruction file) is Tier 2 as well.
 
-The reviewed-files manifest has no by-hand route. Without the tool, post no `success`: hand back the verdict and head.
+The reviewed-files manifest has no by-hand route. When no trusted copy of the tool can run (it is missing, or there is no Python for it), post no `success`: hand back the verdict and head, and say in the handback that the changed files were not reconciled. Step 7 of "Land the record, then post the status" in [review tiers](review-tiers.md) says when a `failure` may still be posted.
 
 ## Authority fails closed
 
