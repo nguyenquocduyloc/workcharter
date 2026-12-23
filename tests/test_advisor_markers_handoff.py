@@ -271,6 +271,7 @@ def test_who_decides_has_one_home_that_every_intensity_and_phase_reads():
     # Waiting holds in every phase, so no list of phases can leave one out.
     stops = modes.split("## Stops\n\n", 1)[1].split("\n\n", 1)[0].splitlines()
     assert stops[0] == "- In every phase, wait while a question or a statement to accept is with the user. In Run and Verify, go on with the work that does not depend on the answer."
+    assert "The user can hand a blueprint detail to the advisor in their own words, which settles who decides that detail. Every method choice stays the user's at Method Confirm." in read(SKILL + "references/extreme.md")
     # No second copy of when a later choice is shown, in the shared parts either.
     for text in (skill, modes, hardcore):
         assert "in the final report" not in text.lower() and "later technical choice" not in text

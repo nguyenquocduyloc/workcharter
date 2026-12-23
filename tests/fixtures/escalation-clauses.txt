@@ -787,7 +787,8 @@
 007 | Ask about unresolved model availability and mark unverified choices `UNCONFIRMED`.
 008 | Co-design and confirmation confer no new spending, access or account authority.
 009 | A permission question uses the [permission format](components/advisor-asking.md).
-010 | The user can delegate a blueprint detail to the advisor and retain every method choice at Method Confirm.
+010 | The user can hand a blueprint detail to the advisor in their own words, which settles who decides that detail.
+011 | Every method choice stays the user's at Method Confirm.
 
 ## template/agents/skills/advisor-partner/references/extreme.md / Mandatory adversarial stress test
 001 | Before understanding Confirm, run a separate adversarial stress test on the leading candidate and any proposed execution blueprint.
