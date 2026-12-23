@@ -104,7 +104,7 @@ FILES = {TOPICS: RULES, SESSIONS: SESSION_RULES}
 RESEARCH = (
     "4. Then, still before the first question round and in every session, also one started from a brief, count the independent questions that sources can answer "
     "and the primary documents to compare, and say whether you know where to look. If that is [broad research](references/grounding.md#before-you-recommend), "
-    "start a research subagent now and wait for its rows. Do not do that research yourself. Print one line: `Research: <n> questions, <n> documents -> <id of the subagent>`, "
+    "start a research subagent now and wait for its rows. Do not do that research yourself. In every case show the user this line before any box: `Research: <n> questions, <n> documents -> <id of the subagent>`, "
     "with the reason in place of the id when there is none: not broad, topic advisors do it, or no way to start one. Ask nothing before that line except about other advisors and what you need to understand the request. Count again when the scope grows."
 )
 TRIGGER = (
