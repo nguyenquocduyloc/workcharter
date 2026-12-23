@@ -6,14 +6,14 @@ Keep only decision-bearing user words verbatim. Omit secrets and private persona
 
 ## Show your own choices
 
-First look at what the choice does, not at how technical it sounds. It is the user's when it settles one of these:
+Before you decide an open point yourself, look at what it does, not at how technical it sounds. It is a **user-only choice** when it settles one of these:
 
 - who can read, change or decrypt the user's data,
 - where a password, key or login is kept and who can use it,
 - which personal information goes where or to whom, also in an email or a log,
-- what costs money or is lost for good.
+- what costs money the user has not allowed, or is lost for good.
 
-Ask about each of these on its own and wait. Never put one in the `📌` list, a report or a brief as your choice, even as a detail of something the user picked: silence would accept it. Permission to act stays a separate question.
+Ask once about each such choice, on its own. Only an answer of the user that names it, or a checked fact that leaves no choice, settles it. A pick of something else settles only what a checked source shows it leaves no choice about. Never put a user-only choice in the `📌` list or announce it as decided: neither silence nor words you showed settle it. Permission to act stays a separate question.
 
 Record each other choice you made yourself in the plan's `Advisor-decided` section, with its effect in plain words, and show it to the user for veto:
 
@@ -30,11 +30,11 @@ Only the words the user read count. A heading, a range of ids or a private log s
 
 ## Before you deliver
 
-Do this in every mode before you deliver the advice, the explanation, the critique, the brief or the final report, and again after each change to it. Go line by line through it and through the plan. In Implement also look through the finished work, a builder's part included, for choices that change what the user gets, loses or pays, who can read the data, or when it stops. Each choice, number, limit, check and step needs one of these:
+Do this in every mode before you deliver the advice, the explanation, the critique, the brief or the final report, and again after each change to it. Go line by line through it and through the plan. In Implement also look through the finished work, a builder's part included, for user-only choices it made or changed, and for choices that change what the user gets or when it stops. Each choice, number, limit, check and step needs one of these:
 
-- an answer of the user that names it or leaves no other choice,
+- an answer of the user that names it or, as a checked source shows, leaves no other choice,
 - a checked fact, such as a rule of the project, or
-- words in a box or message the user has read that say it, named on its `Advisor-decided` line. In Advise, Explain and Implement the message you are about to send counts too when the choice itself stands in it, and you may name it just before you send it. In Brief it never counts.
+- if it is not a user-only choice, words in a box or message the user has read that say it, named on its `Advisor-decided` line. In Advise, Explain and Implement the message you are about to send counts too when the choice itself stands in it, and you may name it just before you send it. In Brief it never counts.
 
 Being in the plan is not enough. Ask about what is the user's. Show your own choices as above, grouped, in as many boxes as it takes. A fact needs only its source.
 

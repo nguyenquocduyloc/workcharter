@@ -64,7 +64,7 @@ def test_the_advisor_defines_the_closed_marker_list():
     has(question_markers, r"Start each question with its marker, its id and a plain type label in the user's language, in a box or in chat")
     has(question_markers, r"A decision question has no marker.*Topic headings have no icons")
     has(question_markers, r"Localize every label, including “Recommended”, “pick any”, Purpose and Picture")
-    has(question_markers, r"advisor-decided list holds reversible details only, never a permission, and at `hardcore` or `extreme` never a method choice")
+    has(question_markers, r"advisor-decided list holds reversible details only, never a permission or a \[user-only choice\]\(advisor-plan\.md#show-your-own-choices\), and at `hardcore` or `extreme` never a method choice")
     adr = " ".join(Path(ROOT / "docs/decisions/0066-asking-and-authority.md").read_text(encoding="utf-8").split())
     has(adr, r"reversible details only and never a permission, and at `hardcore` or `extreme` never a method choice\.")
     has(adr, r"ask in ordinary Markdown and never in a code block, table or quote\.")
@@ -222,13 +222,14 @@ def test_asking_contract_has_no_unapproved_clauses(path):
 CRITERIA = """   - It is about what the user meant or wants.
    - It changes the goal, scope or priority.
    - It is one-way or costly to reverse, including deleting data or history, publishing or sending to real people, spending, touching production, credentials or personal data, or changing access.
+   - It is a [user-only choice](components/advisor-plan.md#show-your-own-choices): access, credentials, personal information or money.
    - It needs facts only the human has (taste, budget, a deadline).
    - It contradicts an accepted ADR.
    - At `hardcore` or `extreme`, it is a method or a technical choice, however small or easy to reverse."""
 FIRST = """These rules go before the sort, at every intensity:
 
 - **A question another rule requires** is asked as that rule says, such as the outcome questions, a question family, the case offer, the second opinion, the choices at Confirm, an acceptance, Method Confirm and each permission.
-- **A run under a grant** the user gave you in this session (optional integration: grant-authority): follow its rules. Decide a reversible detail yourself, a technical one included, log it, go on, and name it in the final report. These stay held for the user unless the grant names them: a change to the goal, the scope or anything the user picked or named, a new action, a permission, a choice about [access, credentials, personal information or money](components/advisor-plan.md#show-your-own-choices), and whatever is one-way or costly. Go on with the work that does not depend on them.
+- **A run under a grant** the user gave you in this session (optional integration: grant-authority): follow its rules. Decide a reversible detail yourself, a technical one included, log it, go on, and name it in the final report. These stay held for the user unless the grant names them: a change to the goal, the scope or anything the user picked or named, a new action, a permission, a [user-only choice](components/advisor-plan.md#show-your-own-choices), and whatever is one-way or costly. Go on with the work that does not depend on them.
 - **One reading left.** When the [one lookup](components/advisor-asking.md#ambiguity) leaves exactly one reading of what the user meant, record it as `UNCONFIRMED` and show it at Confirm, or after Confirm [where the user sees your own choices](components/advisor-plan.md#show-your-own-choices).
 - **A rule that says to act and tell the user**, such as moving up a way or replacing a model below its minimum tier: do that. A method the user picked still changes only with their answer.
 - **A blueprint detail the user handed you** at `extreme`: [decide it](extreme.md#co-design-the-execution-blueprint)."""
@@ -242,14 +243,14 @@ SHOWN = """| It comes up | The user sees it |
 PLAN_RULES = "template/agents/components/advisor-plan.md"
 OWN_CHOICES = """## Show your own choices
 
-First look at what the choice does, not at how technical it sounds. It is the user's when it settles one of these:
+Before you decide an open point yourself, look at what it does, not at how technical it sounds. It is a **user-only choice** when it settles one of these:
 
 - who can read, change or decrypt the user's data,
 - where a password, key or login is kept and who can use it,
 - which personal information goes where or to whom, also in an email or a log,
-- what costs money or is lost for good.
+- what costs money the user has not allowed, or is lost for good.
 
-Ask about each of these on its own and wait. Never put one in the `📌` list, a report or a brief as your choice, even as a detail of something the user picked: silence would accept it. Permission to act stays a separate question.
+Ask once about each such choice, on its own. Only an answer of the user that names it, or a checked fact that leaves no choice, settles it. A pick of something else settles only what a checked source shows it leaves no choice about. Never put a user-only choice in the `📌` list or announce it as decided: neither silence nor words you showed settle it. Permission to act stays a separate question.
 
 Record each other choice you made yourself in the plan's `Advisor-decided` section, with its effect in plain words, and show it to the user for veto:
 
@@ -261,11 +262,11 @@ Only the words the user read count. A heading, a range of ids or a private log s
 
 ## Before you deliver
 
-Do this in every mode before you deliver the advice, the explanation, the critique, the brief or the final report, and again after each change to it. Go line by line through it and through the plan. In Implement also look through the finished work, a builder's part included, for choices that change what the user gets, loses or pays, who can read the data, or when it stops. Each choice, number, limit, check and step needs one of these:
+Do this in every mode before you deliver the advice, the explanation, the critique, the brief or the final report, and again after each change to it. Go line by line through it and through the plan. In Implement also look through the finished work, a builder's part included, for user-only choices it made or changed, and for choices that change what the user gets or when it stops. Each choice, number, limit, check and step needs one of these:
 
-- an answer of the user that names it or leaves no other choice,
+- an answer of the user that names it or, as a checked source shows, leaves no other choice,
 - a checked fact, such as a rule of the project, or
-- words in a box or message the user has read that say it, named on its `Advisor-decided` line. In Advise, Explain and Implement the message you are about to send counts too when the choice itself stands in it, and you may name it just before you send it. In Brief it never counts.
+- if it is not a user-only choice, words in a box or message the user has read that say it, named on its `Advisor-decided` line. In Advise, Explain and Implement the message you are about to send counts too when the choice itself stands in it, and you may name it just before you send it. In Brief it never counts.
 
 Being in the plan is not enough. Ask about what is the user's. Show your own choices as above, grouped, in as many boxes as it takes. A fact needs only its source."""
 
@@ -296,7 +297,7 @@ def test_the_sort_keeps_what_is_the_users():
         "You do the sorting: a class an agent's report gives is only a proposal.",
         "## What goes first\n\n" + FIRST + "\n\n## What you do with it",
         "- **The user's:** ask, and wait for the answer before you use the point, in every phase, Run included. Reopen a confirmed decision it changes.",
-        "At `long`, ask about the result the user will notice, not the mechanism behind it.",
+        "At `long`, ask about the result the user will notice, not the mechanism behind it, unless the mechanism is a user-only choice.",
     ):
         assert rule in text
     for reversal in ("any document settles", "Skip the sort", "sorting is optional"):
@@ -330,7 +331,7 @@ def test_who_decides_has_one_home_that_every_intensity_and_phase_reads():
         assert "in the final report" not in text.lower() and "later technical choice" not in text
     components = ROOT / "template/agents/components"
     long = (components / "advisor-long.md").read_text(encoding="utf-8")
-    assert "At `long` the advisor decides a reversible method and shows it to the user for veto. A method that is one-way or costly to reverse is the user's choice." in long
+    assert "At `long` the advisor decides a reversible method and shows it to the user for veto. A method that is one-way, costly to reverse or a [user-only choice](advisor-plan.md#show-your-own-choices) is the user's choice." in long
     plan = (components / "assets/plan.md").read_text(encoding="utf-8")
     assert "Show each to the user for veto." in plan
     for text in (long, plan):
@@ -345,7 +346,7 @@ KNOWN = {
     "references/components/advisor-domain-marketing.md": 2,
     "references/components/advisor-domain-product.md": 2,
     "references/components/advisor-long.md": 3,
-    "references/components/advisor-plan.md": 1,
+    "references/components/advisor-plan.md": 2,
     "references/extreme.md": 2,
     "references/hardcore.md": 3,
     "references/models.md": 1,
@@ -372,12 +373,12 @@ def test_no_other_partner_file_sorts_open_points():
 def test_the_advisors_differ_in_how_technical_they_get():
     """The owner's direction: light for the associate and the partner's long, deep for hardcore."""
     modes = read(MODES)
-    assert "- **long**: few technical questions. Ask about results, and settle reversible technical details yourself for the user to veto. Follow the [shared intensity](components/advisor-long.md)." in modes
+    assert "- **long**: few technical questions. Ask about results and user-only choices, and settle other reversible technical details yourself for the user to veto. Follow the [shared intensity](components/advisor-long.md)." in modes
     assert "- **hardcore**: technical in depth, with as many questions as the work can use. Close every branch," in modes
     assert "Ask as many questions as the work can use, technical ones included. Never hold one back because it is small, technical or easy to reverse, and open another round rather than decide it yourself." in read(HARDCORE)
     assert "Before understanding Confirm, go through every technical point the sources and your design leave open, and ask each one still unanswered. In the next box, name each point that a pick settled and say why: a note in the plan is not enough. Explain each technical term where you use it. State a checked fact instead of asking for it." in read(HARDCORE)
     assert "Never propose a lower intensity to get past it." in read("template/agents/skills/advisor-partner/references/hardcore.md")
-    assert "Keep technical questions few: ask about results, decide reversible details and list them for veto." in read("template/agents/skills/advisor-associate/SKILL.md")
+    assert "Keep technical questions few: ask about results and user-only choices, list other reversible details for veto." in read("template/agents/skills/advisor-associate/SKILL.md")
     assert "The advisors differ on purpose in how technical they get." in read("README.md")
     assert "How technical the advisors are" in read("docs/maintainers/decisions.md")
 
@@ -397,7 +398,7 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (CHAT, "Never put a question in a code block", "Put a question in a code block"),
     (QUESTIONS, "only when there is no box or the box fails", "whenever you prefer it"),
     (QUESTIONS, "Silence never grants a permission.", "Silence grants a permission."),
-    (QUESTIONS, "never a permission, and at", "including a permission, and at"),
+    (QUESTIONS, "never a permission or a", "including a permission, never a"),
     (GROUNDING, "Ground every recommendation before you make it", "Ground some recommendations"),
     (GROUNDING, "when the work rests on outside facts", "at every intensity regardless of the facts"),
     (LONG_QUESTIONS, "In doubt, it is the user's.", "In doubt, decide it yourself."),
@@ -416,12 +417,18 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (LONG_QUESTIONS, "A method the user picked still changes only with their answer.", "Change a method the user picked when that helps."),
     (LONG_QUESTIONS, "record it as `UNCONFIRMED` and show it at Confirm", "use it without a word"),
     (SPAWNING, "to report a point that is [the user's](questions.md#who-decides-an-open-point) instead of deciding it", "to decide every point itself"),
-    (PLAN_RULES, "First look at what the choice does, not at how technical it sounds.", "A technical choice is always yours."),
+    (PLAN_RULES, "look at what it does, not at how technical it sounds.", "decide it when it is technical."),
     (PLAN_RULES, "- who can read, change or decrypt the user's data,\n", ""),
     (PLAN_RULES, "- where a password, key or login is kept and who can use it,\n", ""),
     (PLAN_RULES, "- which personal information goes where or to whom, also in an email or a log,\n", ""),
-    (PLAN_RULES, "- what costs money or is lost for good.", "- what costs a lot of money."),
-    (PLAN_RULES, "Ask about each of these on its own and wait. Never put one in the `📌` list", "Put these in the `📌` list"),
+    (PLAN_RULES, "- what costs money the user has not allowed, or is lost for good.", "- what costs a lot of money."),
+    (PLAN_RULES, "Never put a user-only choice in the `📌` list or announce it as decided", "Put a user-only choice in the `📌` list"),
+    (PLAN_RULES, "Ask once about each such choice, on its own.", "Ask about none of them."),
+    (PLAN_RULES, "Only an answer of the user that names it", "Any answer of the user"),
+    (PLAN_RULES, "neither silence nor words you showed settle it", "words you showed settle it"),
+    (PLAN_RULES, "- if it is not a user-only choice, words in a box", "- words in a box"),
+    (QUESTIONS, "never a permission or a [user-only choice](advisor-plan.md#show-your-own-choices), and at", "never a permission, and at"),
+    (QUESTIONS, "never a user-only choice or a change of goal", "never a change of goal"),
     (PLAN_RULES, "In Implement also look through the finished work, a builder's part included,", "Leave the finished work out,"),
     (LONG_QUESTIONS, "only when a source you checked shows that it leaves no other choice", "when it probably leaves no other choice"),
     (LONG_QUESTIONS, "What the user already answered about the detail stays until they change it.", "A later pick replaces it."),
@@ -440,7 +447,7 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (LONG_QUESTIONS, "A source never settles what the user meant.", "A source can settle what the user meant."),
 ], ids=["spawned-queue", "code-block", "horizon", "options", "reading", "reason", "deny", "deny-exception",
         "topic-icons", "unmarked-option", "no-code-block", "box-first", "silence", "decided-scope", "research-scope", "lens-only",
-        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-deep-choice", "later-advise-explain", "named-tool-shared", "brief-waits", "later-user-point", "later-own-choice", "sort-required-questions", "grant-reversible", "grant-source", "grant-held", "picked-method", "one-reading", "agent-reports-point", "own-effect-first", "own-access", "own-credentials", "own-personal", "own-money", "own-never-listed", "deliver-finished-work", "pick-checked", "pick-keeps-answer", "agent-lists-choices", "brief-late-list", "deliver-plan-entry", "deliver-seen", "deliver-again", "plan-no-proof", "plan-heading", "plan-short-line", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent"])
+        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-deep-choice", "later-advise-explain", "named-tool-shared", "brief-waits", "later-user-point", "later-own-choice", "sort-required-questions", "grant-reversible", "grant-source", "grant-held", "picked-method", "one-reading", "agent-reports-point", "own-effect-first", "own-access", "own-credentials", "own-personal", "own-money", "own-never-listed", "own-asked", "own-named", "own-not-by-showing", "own-delivery", "own-asking-list", "own-asking-grant", "deliver-finished-work", "pick-checked", "pick-keeps-answer", "agent-lists-choices", "brief-late-list", "deliver-plan-entry", "deliver-seen", "deliver-again", "plan-no-proof", "plan-heading", "plan-short-line", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent"])
 def test_reviewer_rule_mutations_are_rejected(path, old, new):
     text = read(path)
     assert_document(text, path)
