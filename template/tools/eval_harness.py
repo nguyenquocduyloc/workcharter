@@ -13,8 +13,9 @@ Rule 8 in AGENTS.md selects the merge-policy tasks. Tasks without a policy run u
 A task whose fixture cannot be built (for example a merge fixture without git) fails the
 run: git is a documented requirement of the template, so a missing prerequisite must not look green.
 The agent gets only the task's `## Prompt` section: as EVAL_PROMPT, and as the path of a file outside the sandbox
-in place of {prompt}. Write {id}, {role} and {prompt} without quotes: the tool quotes their values itself. Only `agents/evals/` is excluded from the sandbox so the Expected section and the answer table
+in place of {prompt}. Only `agents/evals/` is excluded from the sandbox so the Expected section and the answer table
 stay out of reach (the grader's tables and reference solutions in `tools/` are still in the sandbox).
+Write {id}, {role} and {prompt} without quotes: the tool quotes their values itself.
 """
 from __future__ import annotations
 
@@ -3301,40 +3302,7 @@ def _grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
     return False, f"no grader implemented for '{task_id}'"
 
 
-_CMD_FIELD_RE = re.compile(r"\{(?:id|role|prompt)\}")
-
-
-def _quoted_placeholders(cmd: str) -> set[str]:
-    """The placeholders that stand inside shell quotes or after a backslash, where a quoted value breaks.
-
-    Only for the error message: values are quoted whatever this finds. Command substitutions start unquoted again.
-    """
-    found: set[str] = set()
-    stack = [""]  # the open contexts: a quote character, "`", or ")" for a parenthesis
-    i = 0
-    while i < len(cmd):
-        ctx, c = stack[-1], cmd[i]
-        escaped = c == "\\" and ctx != "'"
-        if m := _CMD_FIELD_RE.match(cmd, i + escaped):
-            if escaped or ctx in ("'", '"'):
-                found.add(m.group(0))
-            i = m.end()
-            continue
-        if escaped:
-            i += 2
-            continue
-        if c == ctx:
-            stack.pop()
-        elif ctx != "'":
-            if cmd.startswith("$(", i):
-                stack.append(")")
-                i += 1
-            elif c in "`\"" or (c == "'" and ctx != '"'):
-                stack.append(c)
-            elif c == "(" and ctx != '"':
-                stack.append(")")
-        i += 1
-    return found
+_CMD_QUOTED_FIELD_RE = re.compile(r"""(['"])(\{(?:id|role|prompt)\})\1""")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -3343,7 +3311,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--task", help="run only the specified task id")
     ap.add_argument("--verify-fixtures", action="store_true",
                     help="seed each task fixture, run reference actions, and verify the grader passes")
-    ap.add_argument("--cmd", help="shell command template to execute in the sandbox; write {id}, {role} and {prompt} without quotes (receives EVAL_TASK_ID, EVAL_ROLE, EVAL_PROMPT env vars)")
+    ap.add_argument("--cmd", help="shell command template to execute in the sandbox; write {id}, {role} and {prompt} without quotes, in a nested shell as bash -c 'cat \"$1\"' sh {prompt} (receives EVAL_TASK_ID, EVAL_ROLE, EVAL_PROMPT env vars)")
     args = ap.parse_args(argv)
 
     root = repo_root()
@@ -3379,11 +3347,12 @@ def main(argv: list[str] | None = None) -> int:
             "{role}": [t["role"] for t in tasks],
             "{prompt}": [tempfile.gettempdir()],  # the prompt file's folder; the rest of its path is plain
         }
-        broken = [p for p in sorted(_quoted_placeholders(args.cmd)) if any(shlex.quote(v) != v for v in values[p])]
+        quoted = {m.group(2) for m in _CMD_QUOTED_FIELD_RE.finditer(args.cmd)}
+        broken = [f for f in sorted(quoted) if any(shlex.quote(v) != v for v in values[f])]
+        for f in broken:
+            print(f"error: --cmd has {f} in quotes; write {f} without them, the tool quotes the value itself. "
+                  f"In a nested shell pass it as an argument: bash -c 'cat \"$1\"' sh {f}", file=sys.stderr)
         if broken:
-            for p in broken:
-                print(f"error: --cmd has {p} inside quotes or after a backslash; write {p} without quotes, "
-                      "the tool quotes the value itself", file=sys.stderr)
             return 2
 
     failed = 0
@@ -3429,7 +3398,7 @@ def main(argv: list[str] | None = None) -> int:
                     "{role}": shlex.quote(t["role"]),
                     "{prompt}": shlex.quote(str(prompt_file)),
                 }
-                cmd_str = _CMD_FIELD_RE.sub(lambda m: subs[m.group(0)], args.cmd)
+                cmd_str = re.sub(r"\{(?:id|role|prompt)\}", lambda m: subs[m.group(0)], args.cmd)
                 try:
                     r = subprocess.run(
                         cmd_str, shell=True, cwd=sandbox, env=env, capture_output=True, text=True, timeout=300,
