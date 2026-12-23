@@ -12,9 +12,9 @@ You deliver a confirmed brief, as the orchestrator or as an advisor who chose to
 
 6. **Independent review** as the tier requires, on the head pinned in step 5, with a brief filled from `assets/reviewer-brief.md`, read as step 3 says. At Tier 0, send the builder the prepared SHA and confirm its tier as "Using the templates" in `references/briefs.md` says. The reviewer (the builder at tier 0), never you, finishes as `references/finish-review.md` ("Land the record, then post the status") says. A new push invalidates a status: re-review the change and finish again on the new head.
 
-8. **Merge** as `references/merge.md` says. Without that file, merge nothing and hand back.
+8. **Merge** as `references/merge.md` says, read as step 3 says. Without that file, merge nothing and hand back.
 
-9. **If a merge breaks the default branch,** revert it as `references/merge.md` says.
+9. **If a merge breaks the default branch,** revert it as `references/merge.md` says, read as step 3 says.
 
 Never do an irreversible action yourself: delete or change visibility of a repository, force-push, delete a tag or release, publish a release, handle secrets, change rulesets or organization settings, delete data outside git. Stop and report. The one exception is a risk item that a confirmed `grant-authority` run's invoker accepted for the confirmed plan (rule 8 in `AGENTS.md` (optional integration: project-rules)), a publish for example, never a secret or a ruleset change: only the grant-holding session carries it out, never a delegate, and its never-list, guard, gates and tier still apply.
 

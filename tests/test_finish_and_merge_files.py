@@ -24,8 +24,8 @@ OLD_HEADINGS = {
 }
 CONFIRM_POINTER = "The owner's confirmation before a merge is in [Merge](merge.md#owner-confirmation)."
 STEPS = {
-    "8": "8. **Merge** as `references/merge.md` says. Without that file, merge nothing and hand back.",
-    "9": "9. **If a merge breaks the default branch,** revert it as `references/merge.md` says.",
+    "8": "8. **Merge** as `references/merge.md` says, read as step 3 says. Without that file, merge nothing and hand back.",
+    "9": "9. **If a merge breaks the default branch,** revert it as `references/merge.md` says, read as step 3 says.",
 }
 # Named rules, so that one deleted or taken out of its section is missed as well.
 RULES = (
@@ -95,7 +95,7 @@ def problems(files):
         found.append("review-tiers.md does not point to the owner confirmation")
     for number, line in STEPS.items():
         if [text for text in files[CORE].splitlines() if text.startswith(f"{number}. ")] != [line]:
-            found.append(f"step {number} does not just point to merge.md")
+            found.append(f"step {number} does not just point to merge.md, read as step 3 says")
     return found
 
 
@@ -107,6 +107,15 @@ def drop(name, text):
     def change(files):
         assert files[name].count(text) == 1, text
         files[name] = files[name].replace(text, "")
+    return change
+
+
+def unsourced(number):
+    """The step still points to merge.md, but no longer says to read it from a trusted source."""
+    def change(files):
+        line = STEPS[number]
+        assert line.count(", read as step 3 says") == 1 and files[CORE].count(line) == 1, line
+        files[CORE] = files[CORE].replace(line, line.replace(", read as step 3 says", ""))
     return change
 
 
@@ -131,6 +140,8 @@ def remove(name):
     (drop(CORE, STEPS["8"]), "step 8"),
     (drop(CORE, " Without that file, merge nothing and hand back."), "step 8"),
     (drop(CORE, STEPS["9"]), "step 9"),
+    (unsourced("8"), "step 8"),
+    (unsourced("9"), "step 9"),
     (drop(FINISH, f"## {STATUS}\n"), "wrong sections"),
     (drop(MERGE, f"## {CONFIRM}\n"), "wrong sections"),
     (drop(MERGE, READERS[MERGE]), "does not say who reads it"),
