@@ -2619,6 +2619,343 @@ class ModuleTests(RepoTestCase):
     def test_unknown_module_is_rejected(self) -> None:
         self.assertIn("unknown module", self.fails("remove_module", "nope"))
 
+    # The tests below put the project under Git: what a cut refuses and what it still does.
+    def project(self) -> None:
+        env = mock.patch.dict(os.environ, {
+            "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
+            # no upkeep left running behind a commit while a test copies or deletes the repository
+            "GIT_CONFIG_COUNT": "2", "GIT_CONFIG_KEY_0": "maintenance.auto", "GIT_CONFIG_VALUE_0": "false",
+            "GIT_CONFIG_KEY_1": "gc.auto", "GIT_CONFIG_VALUE_1": "0",
+            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
+        })
+        env.start()
+        self.addCleanup(env.stop)
+        missing = {"product", "security", "infra", "evals"} - set(_lib.load_modules(self.repo))
+        if missing:
+            self.skipTest(f"needs the modules {sorted(missing)}")
+        (self.repo / ".copier-answers.yml").write_text(
+            "_commit: v0\n_src_path: x\nprofile: full\nproject_name: P\n", encoding="utf-8")
+
+    def fresh(self) -> None:
+        self.doCleanups()
+        self.setUp()
+        self.project()
+
+    def git(self, *args: str, cwd: Path | None = None) -> None:
+        r = subprocess.run(["git", *args], cwd=cwd or self.repo, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, f"git {args}: {r.stderr}")
+
+    def commit(self, cwd: Path | None = None) -> None:
+        cwd = cwd or self.repo
+        if not (cwd / ".git").exists():
+            self.git("init", "-q", cwd=cwd)
+        self.git("add", "-A", cwd=cwd)
+        self.git("commit", "-qm", "c", cwd=cwd)
+
+    def assert_refused(self, module: str, *items: str) -> str:
+        """The dry run and `--apply` exit 2, list exactly `items` and change nothing."""
+        for flags in ((), ("--apply",)):
+            before = tree(self.repo)
+            r = self.sh("remove_module", module, *flags)
+            self.assertEqual((r.returncode, r.stdout), (2, ""), r.stdout + r.stderr)
+            self.assertIn("nothing changed", r.stderr)
+            listed = [line[2:] for line in r.stderr.splitlines() if line.startswith("  ")]
+            self.assertEqual(listed, list(items), r.stderr)
+            self.assertEqual(tree(self.repo), before)
+        return r.stderr
+
+    def assert_cuts(self, module: str, *, compared: bool = True, strict: bool = True) -> str:
+        paths = _lib.load_modules(self.repo)[module]["paths"]
+        note = "note: not compared with a commit"
+        before = tree(self.repo)
+        preview = self.ok("remove_module", module)
+        self.assertEqual(tree(self.repo), before)
+        out = self.ok("remove_module", module, "--apply")
+        for text in (preview, out):
+            self.assertEqual(note in text, not compared, text)
+        self.assertEqual([p for p in paths if os.path.lexists(self.repo / p)], [])
+        if strict:
+            self.ok("check", "--strict")
+        return out
+
+    def test_a_file_the_last_commit_does_not_have_as_it_is_stops_the_cut(self) -> None:
+        self.project()
+        vision, own = "docs/product/vision.md", "docs/product/own.md"
+        edit = lambda rel: (self.repo / rel).write_text("mine\n", encoding="utf-8")
+
+        def ignored() -> None:
+            (self.repo / ".git" / "info" / "exclude").write_text("*.state\n", encoding="utf-8")
+            edit("docs/product/terraform.state")
+
+        def staged() -> None:
+            edit(own)
+            self.git("add", own)
+
+        def marked(flag: str) -> None:
+            self.git("update-index", flag, vision)
+            edit(vision)
+
+        def nested_names() -> None:
+            edit("docs/product/ghi ch\u00fa [1].md")
+            write(self.repo / "docs/product/new/a.md", "a\n")
+            write(self.repo / "docs/product/new/b.md", "b\n")
+
+        note = " (marked skip-worktree or assume-unchanged)"
+        cases = {
+            "untracked": (lambda: edit(own), [own]),
+            "ignored": (ignored, ["docs/product/terraform.state"]),
+            "edited": (lambda: edit(vision), [vision]),
+            "only staged": (staged, [own]),
+            "staged, no longer in the index's commit": (lambda: self.git("rm", "-q", "--cached", vision), [vision]),
+            "skip-worktree": (lambda: marked("--skip-worktree"), [vision + note]),
+            "assume-unchanged": (lambda: marked("--assume-unchanged"), [vision + note]),
+            "a new folder is one line": (nested_names, ["docs/product/ghi ch\u00fa [1].md", "docs/product/new/"]),
+        }
+        for kind, (make, items) in cases.items():
+            with self.subTest(kind=kind):
+                self.commit()
+                make()
+                out = self.assert_refused("product", *items)
+                self.assertEqual("git update-index" in out, items[0].endswith(note), out)
+            self.fresh()
+
+    def test_the_list_of_refused_files_stops_at_twenty_lines(self) -> None:
+        self.project()
+        self.commit()
+        for i in range(25):
+            (self.repo / "docs" / "product" / f"n{i:02d}.md").write_text("x\n", encoding="utf-8")
+        shown = [f"docs/product/n{i:02d}.md" for i in range(20)]
+        self.assert_refused("product", *shown, "and 5 more")
+
+    def test_a_folder_in_place_of_a_file_or_a_file_in_place_of_a_folder_stops_the_cut(self) -> None:
+        self.project()
+        self.commit()
+        (self.repo / "SECURITY.md").unlink()
+        write(self.repo / "SECURITY.md" / "mine.md", "mine\n")
+        self.assert_refused("security", "SECURITY.md/")
+        shutil.rmtree(self.repo / "docs" / "product")
+        (self.repo / "docs" / "product").write_text("mine\n", encoding="utf-8")
+        self.assert_refused("product", "docs/product")
+
+    def test_another_spelling_of_a_module_file_is_not_removed_unseen(self) -> None:
+        self.project()
+        self.git("init", "-q")
+        (self.repo / "SECURITY.md").unlink()
+        self.commit()
+        (self.repo / "security.md").write_text("mine\n", encoding="utf-8")
+        if (self.repo / "SECURITY.md").exists():  # this disk reads both names as one file
+            self.assert_refused("security", "security.md")
+        else:
+            self.sh("remove_module", "security", "--apply")
+            self.assertFalse((self.repo / "docs" / "security").exists())
+            self.assertEqual((self.repo / "security.md").read_text(encoding="utf-8"), "mine\n")
+
+    def test_a_submodule_with_files_stops_the_cut_until_it_is_emptied(self) -> None:
+        self.project()
+        source = self.repo.parent / "source"
+        write(source / "a.tf", "a\n")
+        write(source / ".gitignore", "*.state\n")
+        self.commit(source)
+        self.commit()
+        self.git("-c", "protocol.file.allow=always", "submodule", "add", "-q", str(source), "infra/mod")
+        self.commit()
+        out = self.assert_refused("infra", "infra/mod/")
+        self.assertIn("git submodule deinit", out)
+        self.assertNotIn("Commit them", out)
+        write(self.repo / "infra" / "mod" / "local.state", "x\n")
+        write(self.repo / "infra" / "mod" / "a.tf", "changed\n")
+        self.assert_refused("infra", "infra/mod/")
+        self.git("checkout", "a.tf", cwd=self.repo / "infra" / "mod")
+        self.git("submodule", "deinit", "infra/mod")
+        self.assertFalse((self.repo / "infra" / "mod" / "local.state").exists())  # why the message says to look first
+        self.assert_cuts("infra", strict=False)
+
+    def test_a_submodule_whose_folder_is_gone_does_not_stop_the_cut(self) -> None:
+        self.project()
+        nested = self.repo / "infra" / "mod"
+        write(nested / "a.tf", "a\n")
+        self.commit(nested)
+        self.commit()
+        shutil.rmtree(nested)
+        self.assert_cuts("infra")
+
+    def test_a_repository_inside_a_module_stops_the_cut(self) -> None:
+        self.project()
+        inner = self.repo / "infra" / "own"
+
+        def untracked() -> None:
+            self.commit()
+            write(inner / "a.tf", "a\n")
+            self.commit(inner)
+
+        def bare_link() -> None:  # committed here as the number of its commit only
+            write(inner / "a.tf", "a\n")
+            self.commit(inner)
+            self.commit()
+
+        def bare_link_without_its_git_folder() -> None:
+            bare_link()
+            shutil.rmtree(inner / ".git")
+
+        def in_committed_files(*init: str) -> None:
+            write(inner / "a.tf", "a\n")
+            write(inner / "deep" / "b.tf", "b\n")
+            self.commit()
+            self.git("init", "-q", *init, cwd=inner)
+            self.git("init", "-q", cwd=inner / "deep")
+
+        cases = {
+            "untracked": (untracked, "infra/own/"),
+            "a bare link": (bare_link, "infra/own/"),
+            "a bare link without its .git": (bare_link_without_its_git_folder, "infra/own/"),
+            "in committed files": (in_committed_files, "infra/own/"),
+            "a .git file": (lambda: in_committed_files(f"--separate-git-dir={self.repo.parent / 'gitdir'}"),
+                            "infra/own/"),
+            "the module folder itself": (lambda: (self.commit(), self.git("init", "-q", cwd=self.repo / "infra")),
+                                         "infra/"),
+        }
+        for kind, (make, item) in cases.items():
+            with self.subTest(kind=kind):
+                inner = self.repo / "infra" / "own"
+                make()
+                out = self.assert_refused("infra", item)
+                self.assertIn("move it away", out)
+                self.assertNotIn("Commit them", out)
+            self.fresh()
+
+    def test_a_project_that_the_last_commit_does_not_hold_stops_the_cut(self) -> None:
+        self.project()
+        for kind, ignore in (("untracked", ""), ("ignored", "repo/\n")):
+            with self.subTest(kind=kind):
+                outer = self.repo.parent
+                (outer / "own.txt").write_text("x\n", encoding="utf-8")
+                (outer / ".gitignore").write_text(ignore, encoding="utf-8")
+                self.git("init", "-q", cwd=outer)
+                self.git("add", "own.txt", ".gitignore", cwd=outer)
+                self.git("commit", "-qm", "c", cwd=outer)
+                self.assert_refused("product", "docs/product/")
+            self.fresh()
+
+    def test_a_project_committed_inside_a_larger_repository_is_compared_there(self) -> None:
+        self.project()
+        self.commit(self.repo.parent)
+        vision = self.repo / "docs" / "product" / "vision.md"
+        text = vision.read_bytes()
+        vision.write_bytes(b"mine\n")
+        self.assert_refused("product", "docs/product/vision.md")
+        vision.write_bytes(text)
+        self.assert_cuts("product")
+
+    def test_line_endings_mode_time_and_files_already_gone_do_not_stop_the_cut(self) -> None:
+        self.project()
+        self.commit()
+        vision = self.repo / "docs" / "product" / "vision.md"
+        vision.write_bytes(vision.read_bytes().replace(b"\n", b"\r\n"))
+        vision.chmod(0o755)
+        readme = self.repo / "docs" / "product" / "README.md"
+        os.utime(readme, (0, 0))
+        security = self.repo / "SECURITY.md"
+        os.utime(security, (0, 0))
+        self.ok("remove_module", "security")
+        (self.repo / "docs" / "product" / "empty" / "inner").mkdir(parents=True)
+        self.git("update-index", "--skip-worktree", "docs/product/README.md")
+        readme.unlink()  # as a sparse checkout leaves it
+        self.assert_cuts("product")
+        (self.repo / "SECURITY.md").unlink()
+        self.assert_cuts("security")
+
+    def test_a_clone_with_other_line_endings_can_be_cut(self) -> None:
+        self.project()
+        (self.repo / ".gitattributes").unlink()
+        self.commit()
+        clone_dir = self.repo.parent / "clone"
+        self.git("clone", "-q", "-c", "core.autocrlf=true", str(self.repo), str(clone_dir))
+        self.repo = clone_dir
+        self.assertIn(b"\r\n", (self.repo / "docs" / "product" / "vision.md").read_bytes())
+        self.assert_cuts("product", strict=False)
+
+    def test_without_a_commit_to_compare_with_the_cut_says_so(self) -> None:
+        self.project()
+        def damaged() -> None:
+            self.commit()
+            (self.repo / ".git" / "index").write_bytes(b"not an index")
+
+        cases = {
+            "no repository": lambda: None,
+            "no commit": lambda: self.git("init", "-q"),
+            "Git cannot read it": damaged,
+            "no git program": lambda: os.environ.update(PATH=str(self.repo / "nowhere")),
+        }
+        for kind, make in cases.items():
+            with self.subTest(kind=kind):
+                make()
+                self.assert_cuts("product", compared=False)
+            self.fresh()
+
+    def test_a_linked_parent_folder_stops_the_cut(self) -> None:
+        self.project()
+        for kind, module, link, target in (
+            ("outside the project", "product", "docs", "../elsewhere"),
+            ("inside the project", "product", "docs", "site"),
+            ("above an edited file only", "evals", "docs/dev/reference", "../elsewhere"),
+        ):
+            with self.subTest(kind=kind):
+                real = Path(os.path.normpath(self.repo / target))
+                (self.repo / link).rename(real)
+                (self.repo / link).symlink_to(os.path.relpath(real, (self.repo / link).parent), target_is_directory=True)
+                self.commit()
+                before = tree(real)
+                for flags in ((), ("--apply",)):
+                    was = tree(self.repo)
+                    r = self.sh("remove_module", module, *flags)
+                    self.assertEqual((r.returncode, r.stdout), (2, ""), r.stdout + r.stderr)
+                    self.assertIn(f"These folders are links: {link}\n", r.stderr)
+                    self.assertEqual((tree(self.repo), tree(real)), (was, before))
+            self.fresh()
+
+    def test_a_module_path_that_is_a_link_is_removed_and_its_target_kept(self) -> None:
+        self.project()
+        shared = self.repo / "shared"
+        (self.repo / "infra").rename(shared)
+        (self.repo / "infra").symlink_to("shared", target_is_directory=True)
+        self.commit()
+        self.git("init", "-q", cwd=shared)  # the target's own repository is not touched, so it does not matter
+        before = tree(shared)
+        self.assert_cuts("infra", strict=False)
+        self.assertEqual(tree(shared), before)
+
+    def test_a_module_link_the_last_commit_does_not_have_stops_the_cut(self) -> None:
+        self.project()
+        self.commit()
+        (self.repo / "infra").rename(self.repo / "shared")
+        (self.repo / "infra").symlink_to("shared", target_is_directory=True)
+        self.assert_refused("infra", "infra")
+
+    def test_modules_can_be_cut_in_turn_without_a_commit_between(self) -> None:
+        self.project()
+        self.commit()
+        for name in list(_lib.load_modules(self.repo)):
+            self.assert_cuts(name, strict=False)
+        self.ok("check", "--strict")
+
+    def test_a_cut_stopped_before_its_last_path_is_finished_by_the_next_run(self) -> None:
+        for step in ("apply_text_edit", "update_answers", "_prune_empty_parents"):
+            with self.subTest(stopped_in=step):
+                self.project()
+                self.commit()
+                stop = ("import remove_module\n"
+                        "def stop(*a): raise KeyboardInterrupt\n"
+                        f"remove_module.{step} = stop\n"
+                        "remove_module.main(['evals', '--apply'])\n")
+                r = subprocess.run([sys.executable, "-c", stop], cwd=self.repo / "tools", capture_output=True,
+                                   text=True, env={**os.environ, "REPO_ROOT": str(self.repo)})
+                self.assertIn("KeyboardInterrupt", r.stderr)
+                self.assertTrue((self.repo / "tools" / "eval_harness.py").exists())
+                self.assert_cuts("evals")
+                self.assertIn("profile: custom", (self.repo / ".copier-answers.yml").read_text(encoding="utf-8"))
+            self.fresh()
+
 
 class AdapterTests(RepoTestCase):
     def test_adapters_are_generated_and_removed_with_their_source(self) -> None:
@@ -3935,6 +4272,19 @@ def state(path: Path) -> tuple:
     if path.is_dir():
         return ("folder", mode, sorted(os.listdir(path)))
     return ("file", path.read_bytes() if os.access(path, os.R_OK) else None, mode)
+
+
+def tree(root: Path) -> dict[str, tuple]:
+    """`state` of everything under `root`, without its own Git folder and without following links."""
+    found = {}
+    for folder, dirs, files in os.walk(root):
+        if Path(folder) == root and ".git" in dirs:
+            dirs.remove(".git")
+        for name in dirs + files:
+            path = Path(folder) / name
+            if "__pycache__" not in path.parts:
+                found[path.relative_to(root).as_posix()] = state(path)[:2] if path.is_dir() and not path.is_symlink() else state(path)
+    return found
 
 
 def file_bytes(root: Path) -> dict[str, bytes]:
