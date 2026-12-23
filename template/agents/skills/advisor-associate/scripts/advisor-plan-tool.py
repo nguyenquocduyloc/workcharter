@@ -234,6 +234,8 @@ ENTRY = {
 }
 
 
+TOUCHES = re.compile(r"- D.*? — touches: (.*?)(?: — shown: .*)?")
+FOUND = re.compile(r"- Choices in the finished work: .*\b[DQ][1-9][0-9]*\b.*")
 SHOWN = re.compile(r"- D.* — shown: (.*)")
 REPORT = re.compile(r"(?!.*\bbox\b).*\b(?:report|brief|final|deliver\w*)\b.*")
 UNSEEN = re.compile(r"(?:not\b|nowhere\b|pending\b|none\b|no\b|later\b|todo\b|tbd\b|[<—–-]|$)")
@@ -300,7 +302,15 @@ def parse(data):
             require(key not in seen, "Duplicate record id")
             seen.add(key)
     require(total == 100, "Todo weights must total 100")
+    for line in entries(sections["Advisor-decided"]):
+        touches = TOUCHES.fullmatch(line)
+        require(touches is not None and touches[1].strip().casefold() == "nothing",
+                "Each Advisor-decided line says — touches: nothing. A choice that touches access, credentials, personal, "
+                "money or loss is the user's: ask it under Open questions, or cite the answer that settled it under Decisions")
     if "\nstatus: done\n" in front[0]:
+        require("\nmode: implement\n" not in front[0] or any(
+            FOUND.fullmatch(line) and "<" not in line for line in entries(sections["Implementation"])),
+                "A done Implement plan needs the Choices in the finished work line, per file with D or Q ids: open the files again")
         for line in entries(sections["Advisor-decided"]):
             shown = SHOWN.fullmatch(line)
             value = shown[1].strip().casefold() if shown else ""

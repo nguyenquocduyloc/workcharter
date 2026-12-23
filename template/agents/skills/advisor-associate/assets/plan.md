@@ -27,7 +27,7 @@ Settled terms to carry to the orchestrator, who owns the glossary. One row per t
 <!-- One line each: - D1 <question and choice> — Rejected (why), Reasons, Lens, Confidence, Consequence. -->
 
 ## Advisor-decided
-<!-- One line each: - D2 <choice and reason, including any delegation> — shown: <box or message, or not yet>. Use the same decision id sequence. Show each to the user for veto. -->
+<!-- One line each: - D2 <choice and reason, including any delegation> — touches: nothing — shown: <box or message, or not yet>. A line that touches access, credentials, personal, money or loss is the user's: ask. Use the same decision id sequence. Show each to the user for veto. -->
 
 ## Answers
 <!-- Use the stdin recorder. Cite answer ids for risks and acceptance. -->
@@ -49,6 +49,7 @@ Material cases or declined offer, sources with dates and versions, accepted risk
 Brief or Implement only.
 - Workflow: <W1 Review loop, or none>
 - Deliverable and checks: <scope and review>
+- Choices in the finished work: <Implement only, per file: each default, fallback, order, limit, label and left-out case, with its D or Q id>
 - Delivery way: <way, reason, any orchestrator>
 - Builder: <model and effort, or "this session">
 - Reviewer: <model and effort, or none>

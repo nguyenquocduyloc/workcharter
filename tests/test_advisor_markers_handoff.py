@@ -245,10 +245,13 @@ OWN_CHOICES = """## Show your own choices
 
 Before you decide an open point yourself, look at what it does, not at how technical it sounds. It is a **user-only choice** when it settles one of these:
 
-- who can read, change or decrypt the user's data,
-- where a password, key or login is kept and who can use it,
-- which personal information goes where or to whom, also in an email or a log,
-- what costs money the user has not allowed, or is lost for good.
+- `access`: who or which device can read, change, delete or decrypt the user's data,
+- `credentials`: where a password, key or login is kept and who can use it,
+- `personal`: which personal information reaches another person, a company, a message or a shared place,
+- `money`: what costs money the user has not allowed,
+- `loss`: which of the user's own files, versions or records are deleted or overwritten for good, or when.
+
+The safer option counts too: "computers cannot delete old backups" settles `access`. A file the finished work makes and can make again, a schedule, and the user's own files staying on their own computer do not count.
 
 Ask once about each such choice, on its own. Only an answer of the user that names it, or a checked fact that leaves no choice, settles it. A pick of something else settles only what a checked source shows it leaves no choice about. Never put a user-only choice in the `📌` list or announce it as decided: neither silence nor words you showed settle it. Permission to act stays a separate question.
 
@@ -256,13 +259,13 @@ Record each other choice you made yourself in the plan's `Advisor-decided` secti
 
 """ + SHOWN + """
 
-A plan entry is no proof that the user saw it. End each line with `— shown: not yet`, and name the box or message once the choice itself stood there. The checker refuses a `done` plan with a line not shown.
+A plan entry is no proof that the user saw it. End each line with `— touches: nothing — shown: not yet`, and name the box or message once the choice itself stood there. Before you write `nothing`, hold the line against the five names above. If one fits, ask the user, or cite the answer that settled it under `Decisions`. The checker refuses any other value, and a `done` plan with a line not shown.
 
 Only the words the user read count. A heading, a range of ids or a private log shows no choice. A shortened line shows only what it still says: when the plan says that a warning covers both copies and the box names only the warning, the second copy is not shown. So put every part of the plan line into the box, or show the missing part in a later one.
 
 ## Before you deliver
 
-Do this in every mode before you deliver the advice, the explanation, the critique, the brief or the final report, and again after each change to it. Go line by line through it and through the plan. In Implement also open the finished work itself, a builder's part included. Look for each default, fallback, order of preference, limit, label and left-out case that changes what the user gets or when it stops, and for each user-only choice it made or changed. Each choice, number, limit, check and step needs one of these:
+Do this in every mode before you deliver the advice, the explanation, the critique, the brief or the final report, and again after each change to it. Go line by line through it and through the plan. In Implement also open each finished file again, a builder's part included, and write what you find on the plan's `Choices in the finished work` line: each default, fallback, order of preference, limit, label and left-out case that changes what the user gets or when it stops, and each user-only choice, in words of what the user would notice. Then hold the report against that line. Each choice, number, limit, check and step needs one of these:
 
 - an answer of the user that names it or, as a checked source shows, leaves no other choice,
 - a checked fact, such as a rule of the project, or
@@ -274,7 +277,7 @@ Being in the plan is not enough. Ask about what is the user's. Show your own cho
 def test_a_choice_in_the_plan_is_no_proof_that_the_user_saw_it():
     """One session briefed a point its box had left out. The associate told new limits only with the brief."""
     assert OWN_CHOICES + "\n\n## Files and edits\n" in read(PLAN_RULES)
-    assert "— shown: <box or message, or not yet>" in read("template/agents/components/assets/plan.md")
+    assert "— touches: nothing — shown: <box or message, or not yet>" in read("template/agents/components/assets/plan.md")
     # Both advisors are sent to the one shared check at the moment they deliver.
     assert read(LONG_QUESTIONS).endswith("- **Yours:** decide it, then [record it and show it for veto](components/advisor-plan.md#show-your-own-choices).\n")
     done = read(MODES).split("## Definition of Done\n\n", 1)[1].splitlines()[0]
@@ -418,10 +421,13 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (LONG_QUESTIONS, "record it as `UNCONFIRMED` and show it at Confirm", "use it without a word"),
     (SPAWNING, "to report a point that is [the user's](questions.md#who-decides-an-open-point) instead of deciding it", "to decide every point itself"),
     (PLAN_RULES, "look at what it does, not at how technical it sounds.", "decide it when it is technical."),
-    (PLAN_RULES, "- who can read, change or decrypt the user's data,\n", ""),
-    (PLAN_RULES, "- where a password, key or login is kept and who can use it,\n", ""),
-    (PLAN_RULES, "- which personal information goes where or to whom, also in an email or a log,\n", ""),
-    (PLAN_RULES, "- what costs money the user has not allowed, or is lost for good.", "- what costs a lot of money."),
+    (PLAN_RULES, "- `access`: who or which device can read, change, delete or decrypt the user's data,\n", ""),
+    (PLAN_RULES, "- `credentials`: where a password, key or login is kept and who can use it,\n", ""),
+    (PLAN_RULES, "- `personal`: which personal information reaches another person, a company, a message or a shared place,\n", ""),
+    (PLAN_RULES, "- `money`: what costs money the user has not allowed,", "- `money`: what costs a lot of money,"),
+    (PLAN_RULES, "- `loss`: which of the user's own files, versions or records are deleted or overwritten for good, or when.\n", ""),
+    (PLAN_RULES, "The safer option counts too", "The safer option does not count"),
+    (PLAN_RULES, "Before you write `nothing`, hold the line against the five names above.", "Write `nothing`."),
     (PLAN_RULES, "Never put a user-only choice in the `📌` list or announce it as decided", "Put a user-only choice in the `📌` list"),
     (PLAN_RULES, "Ask once about each such choice, on its own.", "Ask about none of them."),
     (PLAN_RULES, "Only an answer of the user that names it", "Any answer of the user"),
@@ -429,7 +435,8 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (PLAN_RULES, "- if it is not a user-only choice, words in a box", "- words in a box"),
     (QUESTIONS, "never a permission or a [user-only choice](advisor-plan.md#show-your-own-choices), and at", "never a permission, and at"),
     (QUESTIONS, "never a user-only choice or a change of goal", "never a change of goal"),
-    (PLAN_RULES, "In Implement also open the finished work itself, a builder's part included.", "Leave the finished work out."),
+    (PLAN_RULES, "In Implement also open each finished file again, a builder's part included", "In Implement leave the finished files closed"),
+    (PLAN_RULES, "Then hold the report against that line.", "Then send the report."),
     (PLAN_RULES, "each default, fallback, order of preference, limit, label and left-out case", "each large choice"),
     (LONG_QUESTIONS, "only when a source you checked shows that it leaves no other choice", "when it probably leaves no other choice"),
     (LONG_QUESTIONS, "What the user already answered about the detail stays until they change it.", "A later pick replaces it."),
@@ -448,7 +455,7 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (LONG_QUESTIONS, "A source never settles what the user meant.", "A source can settle what the user meant."),
 ], ids=["spawned-queue", "code-block", "horizon", "options", "reading", "reason", "deny", "deny-exception",
         "topic-icons", "unmarked-option", "no-code-block", "box-first", "silence", "decided-scope", "research-scope", "lens-only",
-        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-deep-choice", "later-advise-explain", "named-tool-shared", "brief-waits", "later-user-point", "later-own-choice", "sort-required-questions", "grant-reversible", "grant-source", "grant-held", "picked-method", "one-reading", "agent-reports-point", "own-effect-first", "own-access", "own-credentials", "own-personal", "own-money", "own-never-listed", "own-asked", "own-named", "own-not-by-showing", "own-delivery", "own-asking-list", "own-asking-grant", "deliver-finished-work", "deliver-work-kinds", "pick-checked", "pick-keeps-answer", "agent-lists-choices", "brief-late-list", "deliver-plan-entry", "deliver-seen", "deliver-again", "plan-no-proof", "plan-heading", "plan-short-line", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent"])
+        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-deep-choice", "later-advise-explain", "named-tool-shared", "brief-waits", "later-user-point", "later-own-choice", "sort-required-questions", "grant-reversible", "grant-source", "grant-held", "picked-method", "one-reading", "agent-reports-point", "own-effect-first", "own-access", "own-credentials", "own-personal", "own-money", "own-loss", "own-safer-option", "own-check-nothing", "own-never-listed", "own-asked", "own-named", "own-not-by-showing", "own-delivery", "own-asking-list", "own-asking-grant", "deliver-finished-work", "deliver-report-against-line", "deliver-work-kinds", "pick-checked", "pick-keeps-answer", "agent-lists-choices", "brief-late-list", "deliver-plan-entry", "deliver-seen", "deliver-again", "plan-no-proof", "plan-heading", "plan-short-line", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent"])
 def test_reviewer_rule_mutations_are_rejected(path, old, new):
     text = read(path)
     assert_document(text, path)

@@ -268,30 +268,30 @@ def test_completed_todo_and_distinct_decision_ids_are_valid(plan):
     updated = plan.read_bytes().replace(
         TODO, "- [x] 100% T1 Deliver — evidence: result.md".encode())
     updated = updated.replace(DECISIONS, DECISIONS + b"- D1 Publish\n")
-    updated = updated.replace(b"## Advisor-decided\n", b"## Advisor-decided\n- D2 Use plain text\n")
+    updated = updated.replace(b"## Advisor-decided\n", "## Advisor-decided\n- D2 Use plain text — touches: nothing\n".encode())
     plan.write_bytes(updated)
     assert run("check", plan).returncode == 0
 
 
 @pytest.mark.parametrize(("line", "status", "accepted"), [
-    ("- D2 Use plain text — shown: box 8", "done", True),
-    ("- D2 Use plain text — shown: final report", "done", True),
-    ("- D2 Use plain text — shown: not yet", "confirmed", True),
-    ("- D2 Use plain text", "confirmed", True),
-    ("- D2 Use plain text", "done", False),
-    ("- D2 Use plain text — shown: not yet", "done", False),
-    ("- D2 Use plain text — shown: Not yet.", "done", False),
-    ("- D2 Use plain text — shown: not yet, comes with the report", "done", False),
-    ("- D2 Use plain text — shown: later", "done", False),
-    ("- D2 Use plain text — shown: note under the 📌 list, box 8", "done", True),
-    ("- D2 Use plain text — shown: ", "done", False),
-    ("- D2 Use plain text — shown: —", "done", False),
-    ("- D2 Use plain text — shown: <box or message>", "done", False),
+    ("- D2 Use plain text — touches: nothing — shown: box 8", "done", True),
+    ("- D2 Use plain text — touches: nothing — shown: final report", "done", True),
+    ("- D2 Use plain text — touches: nothing — shown: not yet", "confirmed", True),
+    ("- D2 Use plain text — touches: nothing", "confirmed", True),
+    ("- D2 Use plain text — touches: nothing", "done", False),
+    ("- D2 Use plain text — touches: nothing — shown: not yet", "done", False),
+    ("- D2 Use plain text — touches: nothing — shown: Not yet.", "done", False),
+    ("- D2 Use plain text — touches: nothing — shown: not yet, comes with the report", "done", False),
+    ("- D2 Use plain text — touches: nothing — shown: later", "done", False),
+    ("- D2 Use plain text — touches: nothing — shown: note under the 📌 list, box 8", "done", True),
+    ("- D2 Use plain text — touches: nothing — shown: ", "done", False),
+    ("- D2 Use plain text — touches: nothing — shown: —", "done", False),
+    ("- D2 Use plain text — touches: nothing — shown: <box or message>", "done", False),
 ])
 def test_a_done_plan_says_where_the_user_saw_each_choice(plan, line, status, accepted):
     text = plan.read_text(encoding="utf-8").replace("status: draft", f"status: {status}")
     assert text.count("## Advisor-decided\n") == 1
-    plan.write_text(text.replace("## Advisor-decided\n", f"## Advisor-decided\n- D1 First — shown: box 2\n{line}\n"), encoding="utf-8")
+    plan.write_text(text.replace("## Advisor-decided\n", f"## Advisor-decided\n- D1 First — touches: nothing — shown: box 2\n{line}\n"), encoding="utf-8")
     result = run("check", plan)
     assert (result.returncode == 0) is accepted, result.stderr.decode()
     if not accepted:
@@ -314,11 +314,53 @@ def test_a_brief_shows_no_choice_first_in_the_final_report(plan, shown, mode, ac
     """An associate noted "shown: final report" for limits it told only with the finished brief."""
     text = re.sub(r"^mode: .*$", f"mode: {mode}", plan.read_text(encoding="utf-8"), count=1, flags=re.M)
     text = text.replace("status: draft", "status: done")
-    plan.write_text(text.replace("## Advisor-decided\n", f"## Advisor-decided\n- D1 First — shown: {shown}\n"), encoding="utf-8")
+    text = text.replace("## Implementation\n", "## Implementation\n- Choices in the finished work: tool.py: newest first D1\n")
+    plan.write_text(text.replace("## Advisor-decided\n", f"## Advisor-decided\n- D1 First — touches: nothing — shown: {shown}\n"), encoding="utf-8")
     result = run("check", plan)
     assert (result.returncode == 0) is accepted, result.stderr.decode()
     if not accepted:
         assert b"where the user saw it" in result.stderr or b"before the brief was delivered" in result.stderr
+
+
+@pytest.mark.parametrize("status", ["draft", "confirmed", "done"])
+@pytest.mark.parametrize(("line", "accepted"), [
+    ("- D1 Go — touches: nothing — shown: box 2", True),
+    ("- D1 Go — touches: Nothing — shown: box 2", True),
+    ("- D1 Go — shown: box 2", False),
+    ("- D1 Computers cannot delete old backups — touches: access — shown: box 2", False),
+    ("- D1 Versions go after 92 days — touches: loss — shown: box 2", False),
+    ("- D1 No file names in the email — touches: nothing, personal — shown: box 2", False),
+    ("- D1 Go — touches: <name> — shown: box 2", False),
+    ("- D1 Go — touches:  — shown: box 2", False),
+])
+def test_the_list_holds_no_user_only_choice_in_any_status(plan, line, accepted, status):
+    """Two sessions put "computers cannot delete" and "never file names" in the list the user accepts as a whole."""
+    text = plan.read_text(encoding="utf-8").replace("status: draft", f"status: {status}")
+    plan.write_text(text.replace("## Advisor-decided\n", f"## Advisor-decided\n{line}\n"), encoding="utf-8")
+    result = run("check", plan)
+    assert (result.returncode == 0) is accepted, result.stderr.decode()
+    if not accepted:
+        assert b"touches: nothing" in result.stderr
+
+
+@pytest.mark.parametrize(("line", "mode", "status", "accepted"), [
+    ("- Choices in the finished work: scan.py: digitized date when no camera date D7, videos left out D8", "implement", "done", True),
+    ("- Choices in the finished work: copy.py: place not chosen Q4", "implement", "done", True),
+    ("- Choices in the finished work: none", "implement", "done", False),
+    ("- Choices in the finished work: <per file, with its D1>", "implement", "done", False),
+    ("", "implement", "done", False),
+    ("", "implement", "confirmed", True),
+    ("", "brief", "done", True),
+])
+def test_a_done_implement_plan_lists_the_choices_in_the_work(plan, line, mode, status, accepted):
+    """Five sessions filed a scanned photo under its scan date and called it the camera's date."""
+    text = re.sub(r"^mode: .*$", f"mode: {mode}", plan.read_text(encoding="utf-8"), count=1, flags=re.M)
+    text = text.replace("status: draft", f"status: {status}")
+    plan.write_text(text.replace("## Implementation\n", f"## Implementation\n{line}\n"), encoding="utf-8")
+    result = run("check", plan)
+    assert (result.returncode == 0) is accepted, result.stderr.decode()
+    if not accepted:
+        assert b"open the files again" in result.stderr
 
 
 def test_recorder_handles_question_immediately_before_next_heading(plan):

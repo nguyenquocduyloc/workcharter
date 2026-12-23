@@ -268,35 +268,40 @@
 ## template/agents/components/advisor-plan.md / Show your own choices
 001 | Before you decide an open point yourself, look at what it does, not at how technical it sounds.
 002 | It is a **user-only choice** when it settles one of these:
-003 | - who can read, change or decrypt the user's data,
-004 | - where a password, key or login is kept and who can use it,
-005 | - which personal information goes where or to whom, also in an email or a log,
-006 | - what costs money the user has not allowed, or is lost for good.
-007 | Ask once about each such choice, on its own.
-008 | Only an answer of the user that names it, or a checked fact that leaves no choice, settles it.
-009 | A pick of something else settles only what a checked source shows it leaves no choice about.
-010 | Never put a user-only choice in the `📌` list or announce it as decided: neither silence nor words you showed settle it.
-011 | Permission to act stays a separate question.
-012 | Record each other choice you made yourself in the plan's `Advisor-decided` section, with its effect in plain words, and show it to the user for veto:
-013 | | It comes up | The user sees it |
-014 | |---|---|
-015 | | Before the user accepts | In the `📌` list at Confirm or, in Explain, beside the restated objective |
-016 | | Later, in Advise or Explain | With the answer that uses it |
-017 | | Later, in Brief | In a box before you deliver the brief |
-018 | | Later, in Implement | In the final report |
-019 | A plan entry is no proof that the user saw it.
-020 | End each line with `— shown: not yet`, and name the box or message once the choice itself stood there.
-021 | The checker refuses a `done` plan with a line not shown.
-022 | Only the words the user read count.
-023 | A heading, a range of ids or a private log shows no choice.
-024 | A shortened line shows only what it still says: when the plan says that a warning covers both copies and the box names only the warning, the second copy is not shown.
-025 | So put every part of the plan line into the box, or show the missing part in a later one.
+003 | - `access`: who or which device can read, change, delete or decrypt the user's data,
+004 | - `credentials`: where a password, key or login is kept and who can use it,
+005 | - `personal`: which personal information reaches another person, a company, a message or a shared place,
+006 | - `money`: what costs money the user has not allowed,
+007 | - `loss`: which of the user's own files, versions or records are deleted or overwritten for good, or when.
+008 | The safer option counts too: "computers cannot delete old backups" settles `access`.
+009 | A file the finished work makes and can make again, a schedule, and the user's own files staying on their own computer do not count.
+010 | Ask once about each such choice, on its own.
+011 | Only an answer of the user that names it, or a checked fact that leaves no choice, settles it.
+012 | A pick of something else settles only what a checked source shows it leaves no choice about.
+013 | Never put a user-only choice in the `📌` list or announce it as decided: neither silence nor words you showed settle it.
+014 | Permission to act stays a separate question.
+015 | Record each other choice you made yourself in the plan's `Advisor-decided` section, with its effect in plain words, and show it to the user for veto:
+016 | | It comes up | The user sees it |
+017 | |---|---|
+018 | | Before the user accepts | In the `📌` list at Confirm or, in Explain, beside the restated objective |
+019 | | Later, in Advise or Explain | With the answer that uses it |
+020 | | Later, in Brief | In a box before you deliver the brief |
+021 | | Later, in Implement | In the final report |
+022 | A plan entry is no proof that the user saw it.
+023 | End each line with `— touches: nothing — shown: not yet`, and name the box or message once the choice itself stood there.
+024 | Before you write `nothing`, hold the line against the five names above.
+025 | If one fits, ask the user, or cite the answer that settled it under `Decisions`.
+026 | The checker refuses any other value, and a `done` plan with a line not shown.
+027 | Only the words the user read count.
+028 | A heading, a range of ids or a private log shows no choice.
+029 | A shortened line shows only what it still says: when the plan says that a warning covers both copies and the box names only the warning, the second copy is not shown.
+030 | So put every part of the plan line into the box, or show the missing part in a later one.
 
 ## template/agents/components/advisor-plan.md / Before you deliver
 001 | Do this in every mode before you deliver the advice, the explanation, the critique, the brief or the final report, and again after each change to it.
 002 | Go line by line through it and through the plan.
-003 | In Implement also open the finished work itself, a builder's part included.
-004 | Look for each default, fallback, order of preference, limit, label and left-out case that changes what the user gets or when it stops, and for each user-only choice it made or changed.
+003 | In Implement also open each finished file again, a builder's part included, and write what you find on the plan's `Choices in the finished work` line: each default, fallback, order of preference, limit, label and left-out case that changes what the user gets or when it stops, and each user-only choice, in words of what the user would notice.
+004 | Then hold the report against that line.
 005 | Each choice, number, limit, check and step needs one of these:
 006 | - an answer of the user that names it or, as a checked source shows, leaves no other choice,
 007 | - a checked fact, such as a rule of the project, or
@@ -559,10 +564,11 @@
 002 | -->
 
 ## template/agents/skills/advisor-partner/assets/plan.md / Advisor-decided
-001 | <!-- One line each: - D2 <choice and reason, including any delegation> — shown: <box or message, or not yet>.
-002 | Use the same decision id sequence.
-003 | Show each to the user for veto.
-004 | -->
+001 | <!-- One line each: - D2 <choice and reason, including any delegation> — touches: nothing — shown: <box or message, or not yet>.
+002 | A line that touches access, credentials, personal, money or loss is the user's: ask.
+003 | Use the same decision id sequence.
+004 | Show each to the user for veto.
+005 | -->
 
 ## template/agents/skills/advisor-partner/assets/plan.md / Answers
 001 | <!-- Use the stdin recorder.
@@ -594,16 +600,17 @@
 001 | Brief or Implement only.
 002 | - Workflow: <W1 Review loop, or none>
 003 | - Deliverable and checks: <scope and review>
-004 | - Delivery way: <way, reason, any orchestrator>
-005 | - Builder: <model and effort, or "this session">
-006 | - Reviewer: <model and effort, or none>
-007 | - Independent reviews: <number per item>
-008 | - Review-round backstop: <from the quality-level decision table>
-009 | - By delivery item: <kill criterion, fallback and evidence that triggers it>
-010 | - Quality: <prototype, usable, solid (or "default, not chosen"), polished>; deadline: <YYYY-MM-DD or "no deadline">
-011 | - Parallelism level: <confirmed level and whether per-lens reviews run in parallel>
-012 | - Lenses: <confirmed lens slugs>
-013 | - Added lenses: <lens slugs explicitly added at Confirm, or none>
+004 | - Choices in the finished work: <Implement only, per file: each default, fallback, order, limit, label and left-out case, with its D or Q id>
+005 | - Delivery way: <way, reason, any orchestrator>
+006 | - Builder: <model and effort, or "this session">
+007 | - Reviewer: <model and effort, or none>
+008 | - Independent reviews: <number per item>
+009 | - Review-round backstop: <from the quality-level decision table>
+010 | - By delivery item: <kill criterion, fallback and evidence that triggers it>
+011 | - Quality: <prototype, usable, solid (or "default, not chosen"), polished>; deadline: <YYYY-MM-DD or "no deadline">
+012 | - Parallelism level: <confirmed level and whether per-lens reviews run in parallel>
+013 | - Lenses: <confirmed lens slugs>
+014 | - Added lenses: <lens slugs explicitly added at Confirm, or none>
 
 ## template/agents/skills/advisor-partner/assets/plan.md / Accepted defects
 001 | Use the quality-level decision table.
@@ -1182,10 +1189,11 @@
 002 | -->
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Advisor-decided
-001 | <!-- One line each: - D2 <choice and reason, including any delegation> — shown: <box or message, or not yet>.
-002 | Use the same decision id sequence.
-003 | Show each to the user for veto.
-004 | -->
+001 | <!-- One line each: - D2 <choice and reason, including any delegation> — touches: nothing — shown: <box or message, or not yet>.
+002 | A line that touches access, credentials, personal, money or loss is the user's: ask.
+003 | Use the same decision id sequence.
+004 | Show each to the user for veto.
+005 | -->
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Answers
 001 | <!-- Use the stdin recorder.
@@ -1217,16 +1225,17 @@
 001 | Brief or Implement only.
 002 | - Workflow: <W1 Review loop, or none>
 003 | - Deliverable and checks: <scope and review>
-004 | - Delivery way: <way, reason, any orchestrator>
-005 | - Builder: <model and effort, or "this session">
-006 | - Reviewer: <model and effort, or none>
-007 | - Independent reviews: <number per item>
-008 | - Review-round backstop: <from the quality-level decision table>
-009 | - By delivery item: <kill criterion, fallback and evidence that triggers it>
-010 | - Quality: <prototype, usable, solid (or "default, not chosen"), polished>; deadline: <YYYY-MM-DD or "no deadline">
-011 | - Parallelism level: <confirmed level and whether per-lens reviews run in parallel>
-012 | - Lenses: <confirmed lens slugs>
-013 | - Added lenses: <lens slugs explicitly added at Confirm, or none>
+004 | - Choices in the finished work: <Implement only, per file: each default, fallback, order, limit, label and left-out case, with its D or Q id>
+005 | - Delivery way: <way, reason, any orchestrator>
+006 | - Builder: <model and effort, or "this session">
+007 | - Reviewer: <model and effort, or none>
+008 | - Independent reviews: <number per item>
+009 | - Review-round backstop: <from the quality-level decision table>
+010 | - By delivery item: <kill criterion, fallback and evidence that triggers it>
+011 | - Quality: <prototype, usable, solid (or "default, not chosen"), polished>; deadline: <YYYY-MM-DD or "no deadline">
+012 | - Parallelism level: <confirmed level and whether per-lens reviews run in parallel>
+013 | - Lenses: <confirmed lens slugs>
+014 | - Added lenses: <lens slugs explicitly added at Confirm, or none>
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Accepted defects
 001 | Use the quality-level decision table.
