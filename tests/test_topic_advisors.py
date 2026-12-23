@@ -113,9 +113,9 @@ def test_the_trigger_is_a_must_in_the_file_every_session_reads():
     for rule, reversal in ((", unless another advisor's brief started this session", ""), ("without reading them", "and read them"), ("holds several, even when", "holds one when"),
                            ("or its open decisions when there are few files", "and call it narrow when there are none"), ("you must read", "you may read"),
                            ("ask the user whether to bring them in", "bring them in"),
-                           ("start after the answer", "need not wait"),
+                           ("wait for a clear answer", "need no answer"),
                            ("Check again when an answer adds a topic.", "Check only once."),
-                           ("even after a general", "except after a general")):
+                           ("is not one. With fewer", "is one. With fewer")):
         changed = text.replace(TRIGGER, TRIGGER.replace(rule, reversal))
         assert changed != text
         with pytest.raises(AssertionError):
