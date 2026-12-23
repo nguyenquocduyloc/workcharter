@@ -255,18 +255,20 @@
 004 | A plan starts `draft`, becomes `confirmed` after the required confirmations, and becomes `done` when the advice, critique, brief or work is delivered.
 005 | A plan entry is no proof that the user saw it: end each `Advisor-decided` line with `— shown: not yet`, and name the box or message once that choice itself stood there.
 006 | A heading or a range of ids does not show a choice.
-007 | The checker refuses a `done` plan with a line not shown.
-008 | A draft confers no grant.
-009 | The advisor plan is separate from any tracked delivery plan.
-010 | For non-forge delivery treat a saved revision or versioned deliverable as the review head.
-011 | Apply the confirmed quality evidence and fallback to that revision.
-012 | Keep only decision-bearing user words verbatim.
-013 | Omit secrets and private personal data as `[omitted: <kind>]`.
-014 | Keep approvals and named-risk acceptances verbatim only in the private plan or original conversation.
-015 | On resume, reconcile the plan with available records and restate progress before the next question.
-016 | On request, refresh the plan's `Resume` section and hand off a path and a short kickoff naming the skills, next step and any pending questions.
-017 | Share a sanitized summary with recipients who cannot read the plan.
-018 | Never carry words verbatim into tracked artifacts.
+007 | A private log does not either.
+008 | A choice that comes up after Confirm is shown before you deliver, in Implement at the latest in the final report.
+009 | The checker refuses a `done` plan with a line not shown.
+010 | A draft confers no grant.
+011 | The advisor plan is separate from any tracked delivery plan.
+012 | For non-forge delivery treat a saved revision or versioned deliverable as the review head.
+013 | Apply the confirmed quality evidence and fallback to that revision.
+014 | Keep only decision-bearing user words verbatim.
+015 | Omit secrets and private personal data as `[omitted: <kind>]`.
+016 | Keep approvals and named-risk acceptances verbatim only in the private plan or original conversation.
+017 | On resume, reconcile the plan with available records and restate progress before the next question.
+018 | On request, refresh the plan's `Resume` section and hand off a path and a short kickoff naming the skills, next step and any pending questions.
+019 | Share a sanitized summary with recipients who cannot read the plan.
+020 | Never carry words verbatim into tracked artifacts.
 
 ## template/agents/components/advisor-plan.md / Files and edits
 001 | Create a dedicated directory holding `plan.md` and any attachments.
@@ -601,7 +603,7 @@
 001 | These rules go before the sort, at every intensity:
 002 | - **A question another rule requires** is asked as that rule says, such as the outcome questions, a question family, the case offer, the second opinion, the choices at Confirm, an acceptance, Method Confirm and each permission.
 003 | - **A run under a grant** the user gave you in this session (optional integration: grant-authority): follow its rules.
-004 | Decide a reversible detail yourself, a technical one included, log it and go on.
+004 | Decide a reversible detail yourself, a technical one included, log it, go on, and name it in the final report.
 005 | These stay held for the user unless the grant names them: a change to the goal, the scope or anything the user picked or named, a new action, a permission, and whatever is one-way or costly.
 006 | Go on with the work that does not depend on them.
 007 | - **One reading left.** When the [one lookup](components/advisor-asking.md#ambiguity) leaves exactly one reading of what the user meant, record it as `UNCONFIRMED` and show it at Confirm, or after Confirm where the table below shows your own choices.
@@ -626,14 +628,15 @@
 014 | | Later, in Implement | In the final report |
 
 ## template/agents/skills/advisor-partner/references/questions.md / Before you deliver
-001 | Do this in every mode before you deliver the advice, the critique, the brief or the final report, and again after each change to it.
+001 | Do this in every mode before you deliver the advice, the explanation, the critique, the brief or the final report, and again after each change to it.
 002 | Go line by line through it and through the plan.
 003 | Each choice, limit, check and step needs one of these:
 004 | - an answer of the user that names it or leaves no other choice,
 005 | - a checked fact, or
 006 | - an `Advisor-decided` line that says where the user saw it.
-007 | Being in the plan is not enough.
-008 | Sort what has none of these, then ask about it or show it as above, in as many boxes as it takes.
+007 | It may name the message you are about to send only where the table above allows that message, and only when the choice itself stands in it.
+008 | Being in the plan is not enough.
+009 | Sort what has none of these, then ask about it or show it as above, in as many boxes as it takes.
 
 ## template/agents/skills/advisor-partner/references/modes.md / Opening
 001 | # Modes, phases and the Evaluation Lens

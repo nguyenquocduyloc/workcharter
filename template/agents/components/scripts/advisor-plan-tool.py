@@ -235,7 +235,7 @@ ENTRY = {
 
 
 SHOWN = re.compile(r"- D.* — shown: (.*)")
-UNSEEN = ("", "not yet", "pending", "none", "-", "—", "–")
+UNSEEN = re.compile(r"(?:not\b|pending\b|none\b|no\b|later\b|todo\b|tbd\b|[<—–-]|$)")
 
 
 def require(condition, message):
@@ -302,8 +302,8 @@ def parse(data):
     if "\nstatus: done\n" in front[0]:
         for line in entries(sections["Advisor-decided"]):
             shown = SHOWN.fullmatch(line)
-            value = shown[1].strip().rstrip(".").casefold() if shown else ""
-            require(value not in UNSEEN and not value.startswith("<"),
+            value = shown[1].strip().casefold() if shown else ""
+            require(UNSEEN.match(value) is None,
                     "A done plan names on each Advisor-decided line where the user saw it: — shown: <box or message>")
 
 
