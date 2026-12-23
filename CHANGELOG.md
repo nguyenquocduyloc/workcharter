@@ -21,7 +21,7 @@
 
 ### Changed
 
-- At `long`, `advisor-partner` sorts every open point before it asks. It does not ask what a checked source or an earlier answer settles, lists easily reversed technical choices for veto, and asks only what belongs to the user.
+- At `long`, `advisor-partner` sorts every open point before it asks. It does not ask what a checked source or an earlier answer settles, lists easily reversed technical choices for veto, and asks only what belongs to the user. A point that comes up later, also after Confirm, is treated the same way before a brief is handed on.
 
 - The health check groups notes by code, with a count and example location. Use `--verbose` for every note. Token and size findings remain notes.
 

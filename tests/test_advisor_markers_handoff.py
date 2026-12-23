@@ -219,14 +219,26 @@ def test_the_sort_keeps_what_is_the_users():
     """Pinned here as well as in the fixture, so changing both files together still fails."""
     text = read(LONG_QUESTIONS)
     for rule in (
-        "A source never settles what the user meant.",
+        "At `long`, sort every open point before each round, clarifying ones included:",
+        "1. **Settled.** A source you checked settles a fact, or the user's own answer, also one recorded in the plan or an accepted ADR, settles the point. A source never settles what the user meant.",
+        "2. **Yours.** A technical or other reversible choice that meets no criterion below.",
+        "show it for veto at Confirm or, in Explain, beside the restated objective.",
+        "3. **The user's.** Ask it when a criterion applies:",
         "In doubt, it is the user's. A permission and a change to one of the user's ideas are always the user's.",
         "If the user named a mechanism or an idea, say what you would replace or leave out and ask first, even when the visible result stays the same.",
         "You do the sorting: a class an agent's report gives is only a proposal.",
-        "show it for veto at Confirm or, in Explain, beside the restated objective. Show a later one before you rely on it.",
+        "The sort never removes a question another rule requires: the outcome questions, the case offer, the choices at Confirm, an acceptance and each permission.",
+        "At every intensity, treat a point that comes up later the same way, also after Confirm and while you write a brief. If it is the user's, ask and wait before you use it, and reopen a confirmed decision it changes. Show a new choice of yours for veto before you hand on a brief. During confirmed Implement work, list it in the final report.",
     ):
         assert rule in text
-    assert "lists the Advisor-decided choices, which the user may veto." in read(MODES)
+    # The five criteria and nothing that widens what a source or the advisor may settle.
+    criteria = text.split("Ask it when a criterion applies:\n", 1)[1].split("\n\n", 1)[0]
+    assert len(re.findall(r"^   - It ", criteria, re.M)) == 5
+    for reversal in ("any document settles", "Skip the sort", "sorting is optional"):
+        assert reversal not in text
+    modes = read(MODES)
+    assert "lists the Advisor-decided choices in a separate `📌` question, where the user may veto them." in modes
+    assert modes.count("(questions.md#points-that-come-up-later)") == 2
 
 
 @pytest.mark.parametrize(("path", "old", "new"), [
@@ -250,14 +262,17 @@ def test_the_sort_keeps_what_is_the_users():
     (LONG_QUESTIONS, "In doubt, it is the user's.", "In doubt, decide it yourself."),
     (LONG_QUESTIONS, "A permission and a change to one of the user's ideas are always the user's.", "You may drop one of the user's ideas."),
     (LONG_QUESTIONS, "show it for veto at Confirm or, in Explain, beside the restated objective", "keep it in the plan"),
-    (LONG_QUESTIONS, "Show a later one before you rely on it.", "Keep a later one to yourself."),
+    (LONG_QUESTIONS, "ask and wait before you use it", "use it and mention it afterwards"),
+    (LONG_QUESTIONS, "for veto before you hand on a brief", "after you hand on a brief"),
+    (LONG_QUESTIONS, "The sort never removes a question another rule requires", "The sort may remove a question another rule requires"),
+    (MODES, "and [a later point that is the user's]", "and never for [a later point that is the user's]"),
     (LONG_QUESTIONS, "say what you would replace or leave out and ask first", "replace it quietly"),
     (LONG_QUESTIONS, "is only a proposal", "is binding"),
-    (MODES, "lists the Advisor-decided choices, which the user may veto", "keeps the Advisor-decided choices in the plan"),
+    (MODES, "lists the Advisor-decided choices in a separate `📌` question", "keeps the Advisor-decided choices in the plan"),
     (LONG_QUESTIONS, "A source never settles what the user meant.", "A source can settle what the user meant."),
 ], ids=["spawned-queue", "code-block", "horizon", "options", "reading", "reason", "deny", "deny-exception",
         "topic-icons", "unmarked-option", "no-code-block", "box-first", "silence", "decided-scope", "research-scope", "lens-only",
-        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "sort-later-choice", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent"])
+        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-user-point", "later-own-choice", "sort-required-questions", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent"])
 def test_reviewer_rule_mutations_are_rejected(path, old, new):
     text = read(path)
     assert_document(text, path)
