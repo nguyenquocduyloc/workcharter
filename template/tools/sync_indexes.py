@@ -11,11 +11,15 @@ Outputs (deterministic, so `--check` can detect drift):
   agents/ROSTER.md           roles, the skills each lists, ownership and item files, from agents/roles/<role>/ROLE.md
   memory/MEMORY.md           one line per fact file in memory/, from each fact's front matter
 
+A docs/<folder>/INDEX.md that this tool did not generate is kept as it is.
+Such a folder is not split: its docs are listed in docs/INDEX.md.
+
 Usage: python3 tools/sync_indexes.py [--check]
 """
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -66,6 +70,17 @@ def _front(title: str, type_: str, summary: str, owner: str) -> str:
 
 
 # ------------------------------------------------------------------ docs index
+def _is_generated(path: Path) -> bool:
+    """A regular file, not a link, that is UTF-8 and has the banner as a whole line."""
+    if path.is_symlink() or not path.is_file():
+        return False
+    try:
+        text = path.read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False
+    return GENERATED_BANNER in text.replace("\r\n", "\n").split("\n")
+
+
 def _fm_of(text: str) -> dict:
     try:
         fm, _ = parse_front_matter(text)
@@ -171,7 +186,9 @@ def build_docs_indexes(root: Path, virtual: dict[Path, str]) -> dict[Path, str]:
     for group, items in sorted(by_group.items()):
         items = sorted(items, key=lambda e: e.rel)
         section = items[0].section
-        if len(items) > SPLIT_THRESHOLD and group != "(top level)":
+        index = root / "docs" / group / "INDEX.md"
+        own_index = os.path.lexists(index) and not _is_generated(index)
+        if len(items) > SPLIT_THRESHOLD and group != "(top level)" and not own_index:
             # A big folder keeps its own index listing all of its docs; the main index points to it under the
             # audience the folder implies (an `audience:` key only regroups docs that the main index lists).
             key = (items[0].implied, section)
@@ -185,7 +202,7 @@ def build_docs_indexes(root: Path, virtual: dict[Path, str]) -> dict[Path, str]:
                 "",
             ]
             sub += [_line(e.title, Path(e.rel).relative_to(group).as_posix(), e.summary, e.status) for e in items]
-            out[root / "docs" / group / "INDEX.md"] = "\n".join(sub) + "\n"
+            out[index] = "\n".join(sub) + "\n"
             continue
         for e in items:
             key = (e.audience, section)
@@ -423,7 +440,7 @@ def orphan_indexes(root: Path, outputs: dict[Path, str]) -> list[Path]:
     docs = root / "docs"
     if not docs.is_dir():
         return []
-    return [p for p in sorted(docs.rglob("INDEX.md")) if p not in outputs]
+    return [p for p in sorted(docs.rglob("INDEX.md")) if p not in outputs and _is_generated(p)]
 
 
 def stale_outputs(root: Path) -> tuple[list[Path], list[Path]]:

@@ -33,6 +33,7 @@
 
 ### Fixed
 
+- `tools/sync_indexes.py` keeps a `docs/<folder>/INDEX.md` it did not generate as it is, and lists that folder's docs in `docs/INDEX.md` without splitting it.
 - Standalone skill installs refuse source symlinks before replacing a skill.
 - Standalone skill installs also refuse symlinks in the destination path, including when replacing an existing bundle.
 

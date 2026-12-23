@@ -2232,6 +2232,195 @@ class DocTests(RepoTestCase):
         self.ok("check")
 
 
+class IndexOwnershipTests(RepoTestCase):
+    """`docs/<folder>/INDEX.md` is replaced or deleted only when `sync_indexes.py` generated it."""
+
+    OWN = "---\ntitle: Mine\ntype: index\nstatus: active\nsummary: My own index.\n---\n# Mine\n"
+    DRIFT = "generated-drift"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.folder = self.repo / "docs" / "own"
+        self.index = self.folder / "INDEX.md"
+        self.main_index = self.repo / "docs" / "INDEX.md"
+
+    def doc(self, name: str, extra: str = "") -> None:
+        write(self.folder / f"{name}.md",
+              f"---\ntitle: {name}\ntype: reference\nstatus: active\nsummary: About {name}.\n---\n# {name}\n{extra}")
+
+    def docs_to(self, count: int) -> None:
+        for i in range(count):
+            self.doc(f"doc-{i:03d}")
+
+    def lines_of(self, result: subprocess.CompletedProcess) -> tuple:
+        return result.returncode, (result.stdout + result.stderr).splitlines()
+
+    def assert_synced(self, *log: str) -> None:
+        self.assertEqual(self.lines_of(self.sh("sync_indexes")), (0, list(log) or ["indexes already up to date"]))
+
+    def assert_settled(self) -> None:
+        """No drift, and one more sync changes nothing."""
+        self.assertEqual(self.lines_of(self.sh("sync_indexes", "--check")), (0, []))
+        before = file_bytes(self.repo), state(self.index)
+        self.assert_synced()
+        self.assertEqual((file_bytes(self.repo), state(self.index)), before)
+
+    def assert_clean(self) -> None:
+        result = self.sh("check", "--strict")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn(self.DRIFT, result.stdout)
+
+    def drift_findings(self) -> list:
+        """The generated-state findings alone: also answers for a path the doc checks cannot open."""
+        import check
+        report = check.Report()
+        check.check_generated(self.repo, report, adapters_ok=False)
+        return [f"{f.code} {f.where}" for f in report.items]
+
+    def generated_index(self) -> str:
+        """Split the folder once and return what was generated."""
+        import sync_indexes
+        self.docs_to(sync_indexes.SPLIT_THRESHOLD + 1)
+        self.assert_synced("updated docs/own/INDEX.md", "updated docs/INDEX.md")
+        return self.index.read_text(encoding="utf-8")
+
+    def test_a_generated_index_that_is_not_needed_is_deleted(self) -> None:
+        for ending in (b"\n", b"\r\n"):
+            with self.subTest(ending=ending):
+                self.generated_index()
+                self.index.write_bytes(self.index.read_bytes().replace(b"\n", ending))
+                for p in self.folder.glob("doc-0[1-9]*.md"):
+                    p.unlink()
+                stale = ["out of date: docs/INDEX.md", "orphan generated index: docs/own/INDEX.md"]
+                self.assertEqual(self.lines_of(self.sh("sync_indexes", "--check")), (1, stale))
+                checked = self.sh("check", "--strict")
+                self.assertEqual(checked.returncode, 1, checked.stdout)
+                self.assertEqual(sorted(line.split()[2] for line in checked.stdout.splitlines() if self.DRIFT in line),
+                                 ["docs/INDEX.md", "docs/own/INDEX.md"])
+                self.assert_synced("updated docs/INDEX.md", "removed docs/own/INDEX.md")
+                self.assertEqual(state(self.index), ("nothing",))
+                text = self.main_index.read_text(encoding="utf-8")
+                self.assertIn("(own/doc-000.md)", text)
+                self.assertNotIn("own/INDEX.md", text)
+                self.assert_settled()
+                self.assert_clean()
+
+    def test_an_index_that_is_not_needed_and_not_generated_is_kept(self) -> None:
+        banner = _lib.GENERATED_BANNER
+        self.doc("page")
+        # A valid doc holding the banner: a link to it must still count as not generated.
+        self.doc("banner-page", f"{banner}\n")
+        self.ok("sync_indexes")
+        listed = self.main_index.read_bytes()
+        link = self.index.symlink_to
+        kinds = {
+            # name: (create it, `check.py --strict` is clean)
+            "own text": (lambda: self.index.write_bytes(self.OWN.encode()), True),
+            "banner inside a line": (lambda: self.index.write_bytes(
+                f"{self.OWN}See `{banner}`\n{banner} (copied)\n  {banner}\n".encode()), True),
+            "no front matter": (lambda: self.index.write_bytes(b"# Mine\n"), False),
+            "link": (lambda: link("banner-page.md"), True),
+            "dangling link": (lambda: link("nowhere.md"), False),
+            "folder": (lambda: self.index.mkdir(), False),
+            "not UTF-8": (lambda: self.index.write_bytes(b"\xff\n" + banner.encode() + b"\n"), False),
+        }
+        for kind, (create, clean) in kinds.items():
+            with self.subTest(kind=kind):
+                create()
+                if not self.index.is_symlink() and self.index.is_file():
+                    self.index.chmod(0o640)
+                before = state(self.index)
+                self.assert_synced()
+                self.assertEqual(state(self.index), before)
+                self.assertEqual(self.main_index.read_bytes(), listed)
+                self.assert_settled()
+                self.assertEqual(self.drift_findings(), [])
+                if clean:
+                    self.assert_clean()
+                else:
+                    checked = self.sh("check", "--strict")
+                    self.assertNotIn(self.DRIFT, checked.stdout + checked.stderr)
+                self.index.rmdir() if before[0] == "folder" else self.index.unlink()
+
+    def test_a_big_folder_index_is_written_when_missing_or_generated(self) -> None:
+        generated = self.generated_index()
+        self.assertIn(f"\n{_lib.GENERATED_BANNER}\n", generated)
+        listed = self.main_index.read_text(encoding="utf-8")
+        self.assertIn("(own/INDEX.md)", listed)
+        self.assertNotIn("(own/doc-000.md)", listed)
+        for ending in ("\n", "\r\n"):
+            with self.subTest(ending=ending):
+                stale = (generated + "stale\n").replace("\n", ending)
+                self.index.write_bytes(stale.encode())
+                self.index.chmod(0o640)
+                self.assertEqual(self.lines_of(self.sh("sync_indexes", "--check")),
+                                 (1, ["out of date: docs/own/INDEX.md"]))
+                self.assertEqual(self.drift_findings(), ["generated-drift docs/own/INDEX.md"])
+                self.assert_synced("updated docs/own/INDEX.md")
+                self.assertEqual(state(self.index), ("file", generated.encode(), 0o640))
+                self.assertEqual(self.main_index.read_text(encoding="utf-8"), listed)
+                self.assert_settled()
+                self.assert_clean()
+        current = generated.replace("\n", "\r\n").encode()
+        self.index.write_bytes(current)
+        self.assert_settled()
+        self.assertEqual(self.index.read_bytes(), current)
+
+    def test_a_big_folder_with_its_own_index_is_listed_doc_by_doc(self) -> None:
+        import sync_indexes
+        count = sync_indexes.SPLIT_THRESHOLD
+        self.docs_to(count)
+        self.ok("sync_indexes")
+        last, extra = (f"- [doc-{i:03d}](own/doc-{i:03d}.md) — About doc-{i:03d}." for i in (count - 1, count))
+        expected = self.main_index.read_text(encoding="utf-8").replace(last, f"{last}\n{extra}")
+        self.assertIn(extra, expected)
+        self.doc(f"doc-{count:03d}")
+        link = self.index.symlink_to
+        write(self.repo / "work" / "research" / "banner.txt", f"{_lib.GENERATED_BANNER}\n")
+        kinds = {
+            "own text": (lambda: self.index.write_bytes(self.OWN.encode()), True),
+            "link": (lambda: link("../../work/research/banner.txt"), False),
+            "dangling link": (lambda: link("nowhere.md"), False),
+            "folder": (lambda: self.index.mkdir(), False),
+            "not UTF-8": (lambda: self.index.write_bytes(b"\xff\n"), False),
+        }
+        first = True
+        for kind, (create, clean) in kinds.items():
+            with self.subTest(kind=kind):
+                create()
+                if not self.index.is_symlink() and self.index.is_file():
+                    self.index.chmod(0o640)
+                before = state(self.index)
+                self.assert_synced(*(["updated docs/INDEX.md"] if first else []))
+                first = False
+                self.assertEqual(state(self.index), before)
+                self.assertEqual(self.main_index.read_text(encoding="utf-8"), expected)
+                self.assert_settled()
+                self.assertEqual(self.drift_findings(), [])
+                if clean:
+                    self.assert_clean()
+                else:
+                    checked = self.sh("check", "--strict")
+                    self.assertNotIn(self.DRIFT, checked.stdout + checked.stderr)
+                self.index.rmdir() if before[0] == "folder" else self.index.unlink()
+
+    def test_cutting_a_module_keeps_an_own_index(self) -> None:
+        modules = list(_lib.load_modules(self.repo))
+        if not modules:
+            self.skipTest("no modules installed (lean profile)")
+        self.doc("page")
+        self.index.write_bytes(self.OWN.encode())
+        self.index.chmod(0o640)
+        before = state(self.index)
+        self.ok("sync_indexes")
+        result = self.sh("remove_module", modules[0], "--apply")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(state(self.index), before)
+        self.assertIn("(own/page.md)", self.main_index.read_text(encoding="utf-8"))
+        self.assert_settled()
+        self.assert_clean()
+
+
 class ModuleTests(RepoTestCase):
     def test_removal_prints_what_the_adapter_sync_kept_or_skipped(self) -> None:
         if "product" not in _lib.load_modules(self.repo):
