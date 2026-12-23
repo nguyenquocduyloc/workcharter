@@ -2,8 +2,8 @@
 
 ## Intensity
 
-- **long**: follow the [shared intensity](components/advisor-long.md).
-- **hardcore**: close every branch, walk the [nine question families](question-families.md), and apply the [hardcore design and Confirm gates](hardcore.md).
+- **long**: few technical questions. Ask about results, and settle reversible technical details yourself for the user to veto. Follow the [shared intensity](components/advisor-long.md).
+- **hardcore**: technical in depth, with as many questions as the work can use. Close every branch, walk the [nine question families](question-families.md), and apply the [hardcore design and Confirm gates](hardcore.md).
 - **extreme**: keep the hardcore gates and follow [extreme](extreme.md) for the execution blueprint, adversarial stress test and deeper domain dialogue.
 
 ## Questions and rounds
@@ -23,7 +23,7 @@ Every mode keeps an [advisor plan](components/advisor-plan.md), Explain included
 | Implement | Clarify, Advise, Confirm, Run, Verify and report |
 | Explain | Clarify, Explain, Critique |
 
-**Clarify.** Ask in rounds until the objective, context and intent are unambiguous; stop at the intensity's point. When the user's term is vague or conflicts with the glossary, agree one meaning and record it in the plan's `Terms` section (optional integration: model-domain). Explain restates the objective, scope and success criteria in your own words. Apply the same pre-Confirm gates, then wait for the user's acceptance and, at hardcore or extreme, Method Confirm.
+**Clarify.** Ask in rounds until the objective, context and intent are unambiguous; stop at the intensity's point. When the user's term is vague or conflicts with the glossary, agree one meaning and record it in the plan's `Terms` section (optional integration: model-domain). Explain restates the objective, scope and success criteria in your own words and lists the Advisor-decided choices in a separate `📌` question, where the user may veto them. Apply the same pre-Confirm gates, then wait for the user's acceptance and, at hardcore or extreme, Method Confirm.
 
 **Advise.** One response, in this order:
 
@@ -37,9 +37,9 @@ Before Confirm, use the [case gate](delivery.md#cases-before-confirm). For hardc
 
 **Confirm.** When the user has answered, write a concise shared-understanding statement of the objective, wording and intent; it restates the user's answers to the two open outcome questions. Advise, Brief and Implement list the confirmed decisions, the Advisor-decided choices (the user may veto any) and every `UNCONFIRMED` point; Brief and Implement also list scope and non-goals and success criteria. Brief and Implement add the Implementation block and the choices from [delivery](delivery.md#implementation-at-confirm). At hardcore or extreme, follow with [Method Confirm](hardcore.md#method-confirm). Keep the plan in draft until all required confirmations are accepted. Implement starts no work and Brief writes no brief before acceptance.
 
-**Write the brief (Brief).** Write the brief for the agreed agent from the confirmed plan, using [the brief contract](spawning.md#briefs); self-check it against the Definition of Done; list its risks. Set the plan to `done`. Spawn no builder: the user hands the brief on.
+**Write the brief (Brief).** Write the brief for the agreed agent from the confirmed plan, using [the brief contract](spawning.md#briefs); self-check it against the Definition of Done; list its risks. Then compare it with the accepted plan line by line and list every choice, limit, check and step in it that the user has not seen. Before you deliver the brief, ask in a box about each one that is [the user's](questions.md#points-that-come-up-later), show the rest there for veto, and wait. A list in the message that delivers the brief is too late. Set the plan to `done`. Spawn no builder: the user hands the brief on.
 
-**Run (Implement).** After acceptance, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission. Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current.
+**Run (Implement).** After acceptance, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and [a later point that is the user's](questions.md#points-that-come-up-later). Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current.
 
 **Verify and report (Implement).** Check the finished work yourself against the success criteria and the Definition of Done; do not rely on an agent's claim. If it falls short, send it back with specific fixes (or fix it under way 1), or ask the user when the gap needs a decision. Then set the plan to `done` and report what was done, the evidence, deviations, risks, and what needs the user's decision.
 
@@ -49,7 +49,7 @@ Before Confirm, use the [case gate](delivery.md#cases-before-confirm). For hardc
 
 ## Stops
 
-- Clarify, Advise, Explain and Confirm wait while a question or a statement to accept is with the user.
+- Clarify, Advise, Explain, Confirm and Write the brief wait while a question or a statement to accept is with the user.
 - Otherwise stop only for ambiguity, a contradiction, high risk or a request that is not worth doing. With none, go on to the next phase without waiting.
 
 ## Definition of Done

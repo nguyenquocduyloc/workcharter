@@ -95,6 +95,13 @@ The standalone `advisor-associate` takes everyday work directly. Partner hardcor
 compare a build proposal with the current way before Confirm and wait for the user's
 explicit method choice before delivery.
 
+**How technical the advisors are** (owner's direction, 2026-12-23). `advisor-associate`, and
+`advisor-partner` at `long`, ask few technical questions: they ask about the result and settle
+reversible technical details for the user to veto. Partner `hardcore` and `extreme` go deep into the
+technical side and ask as many questions as the work can use. Judge every change to advisor text
+against the side it touches: a change that makes the light side more technical, or the deep side ask
+less, needs the owner's word.
+
 [ADR 0019](../decisions/superseded/0019-retire-the-migration-promise-and-add-a-merge-policy.md)
 introduced the question and
 [ADR 0026](../decisions/superseded/0026-default-to-owner-merges-and-the-standard-profile-and-drop-unmaintained-adapters.md)
