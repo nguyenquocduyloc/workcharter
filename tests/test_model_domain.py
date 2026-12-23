@@ -191,3 +191,10 @@ def test_both_charters_list_the_skill_and_the_glossary_defines_user():
     assert lines.index(row) < next(i for i, line in enumerate(lines) if line.startswith("| Work item |"))
     how_to = flat("template/docs/dev/how-to/use-with-other-agents.md")
     has(how_to, r"`--all` selects `advisor-associate`, `advisor-partner`, `case-breakdown`, `grant-authority`, `model-domain`, `orchestrate-work`, `progress-report`")
+
+
+def test_the_all_sentence_names_the_skills_that_need_no_work_tracker():
+    sentence = re.search(r"`--all` selects (.*?)\. Pair ", read("template/docs/dev/how-to/use-with-other-agents.md"))
+    portable = {folder.name for folder in (ROOT / "template/agents/skills").iterdir() if folder.is_dir()
+                and "requires: work-tracker" not in (folder / "SKILL.md").read_text(encoding="utf-8").split("\n---", 1)[0]}
+    assert set(re.findall(r"`([^`]+)`", sentence[1])) == portable

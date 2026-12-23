@@ -4870,7 +4870,7 @@ class ReviewTierCliTests(unittest.TestCase):
 
 class FloorTests(unittest.TestCase):
     def test_every_tool_stops_with_one_clear_line_on_an_older_python(self) -> None:
-        older = (_lib.MIN_PYTHON[0], _lib.MIN_PYTHON[1] - 1, 0, "final", 0)
+        versions = [(_lib.MIN_PYTHON[0], minor, 0, "final", 0) for minor in (9, _lib.MIN_PYTHON[1] - 1)]
         tools = sorted((ROOT / "tools").glob("*.py"))
         self.assertGreater(len(tools), 10)
         for tool in tools:

@@ -68,7 +68,7 @@ def pristine(tmp_path_factory):
     return generate(tmp_path_factory.mktemp("orchestrate") / "project", profile="lean")
 
 
-def test_installed_alone_it_has_every_named_file_and_local_links(tmp_path):
+def test_installed_alone_it_has_the_placeholder_paths_routine_reads_and_link_targets(tmp_path):
     project, folder = install_alone(tmp_path)
     named = set()
     for source in folder.rglob("*.md"):
@@ -120,16 +120,17 @@ def test_installed_scripts_run_isolated_from_an_empty_folder(tmp_path):
 
 
 @pytest.mark.parametrize("name", COPIES)
-def test_tool_sources_and_copies_keep_the_library_version_check(name):
+def test_tool_sources_and_copies_keep_the_library_version_number_message_and_exit_code(name):
     for path in (TOOLS / name, SKILL / "scripts" / name):
         text = path.read_text(encoding="utf-8")
         assert not re.search(r"(?m)^\s*(?:import|from) _lib\b", text), path
         found = re.findall(r"(?m)^MIN_PYTHON = \((\d+), (\d+)\)$", text)
         assert [tuple(map(int, pair)) for pair in found] == [_lib.MIN_PYTHON], path
-        program = ("import runpy, sys; sys.version_info = (3, 12, 0); "
-                   f"runpy.run_path({str(path)!r}, run_name='probe')")
-        result = run(sys.executable, "-I", "-B", "-c", program, cwd=path.parent, status=2)
-        assert f"error: these tools need Python {_lib.MIN_PYTHON[0]}.{_lib.MIN_PYTHON[1]} or newer" in result.stderr
+        for older in ((3, 9, 0), (3, 12, 0)):
+            program = (f"import runpy, sys; sys.version_info = {older}; "
+                       f"runpy.run_path({str(path)!r}, run_name='probe')")
+            result = run(sys.executable, "-I", "-B", "-c", program, cwd=path.parent, status=2)
+            assert f"error: these tools need Python {_lib.MIN_PYTHON[0]}.{_lib.MIN_PYTHON[1]} or newer" in result.stderr
 
 
 def commit(repo, message):
@@ -206,14 +207,14 @@ def test_a_missing_tool_source_is_an_error(tmp_path):
         sync_components.pending_copies(sync_root(tmp_path))
 
 
-def test_a_project_without_the_skill_needs_no_tool_copies(tmp_path):
+def test_without_the_skill_folder_and_manifest_entry_no_tool_copy_is_needed(tmp_path):
     assert sync_components.pending_copies(sync_root(tmp_path, skill=False)) == []
 
 
 @pytest.mark.parametrize("name", (
     "tools/x.py", "scripts/x.sh", "scripts/X.py", "assets/x.py", "x.py", "../x.md", "scripts/../x.py",
-    "references/x.md", "scripts/a/x.py", "x_y.md", "scripts/x_y.py"))
-def test_the_manifest_accepts_no_other_names(tmp_path, name):
+    "references/x.md", "scripts/a/x.py", "x_y.md", "scripts/x_y.py", "assets/x.txt"))
+def test_the_manifest_rejects_these_names(tmp_path, name):
     with pytest.raises(ValueError, match="invalid component filename"):
         sync_components.pending_copies(sync_root(tmp_path, json.dumps({name: ["orchestrate-work"]})))
 
@@ -229,7 +230,9 @@ def test_one_changed_byte_fails_check_and_names_the_copy(pristine, tmp_path, nam
     project = shutil.copytree(pristine, tmp_path / "project")
     path = project / side / name
     data = path.read_bytes()
-    path.write_bytes(data[:-1] + b" ")
+    middle = len(data) // 2
+    other = b"#" if data[middle:middle + 1] != b"#" else b" "
+    path.write_bytes(data[:middle] + other + data[middle + 1:])
     result = run(sys.executable, "-B", "tools/check.py", "--strict", "--json", cwd=project, status=1)
     drift = [(f["where"], f["level"]) for f in json.loads(result.stdout) if f["code"] == "component-drift"]
     assert drift == [(f"agents/skills/orchestrate-work/scripts/{name}", "error")]
@@ -249,6 +252,87 @@ def test_an_absent_copy_is_named_and_restored(pristine, tmp_path, name):
     run(*sync, "--check", cwd=project)
 
 
+# A link's target differs from the copy, so a sync that followed it would have something to write.
+def link_source(project, name, outside):
+    source = project / "tools" / name
+    outside.write_bytes(source.read_bytes() + b"# outside\n")
+    source.unlink()
+    source.symlink_to(outside)
+
+
+def link_tools_folder(project, name, outside):
+    # The target stays inside the project: the tools take their root from the folder they really stand in.
+    (project / "tools").rename(project / "moved-tools")
+    (project / "tools").symlink_to("moved-tools", target_is_directory=True)
+    with (project / "moved-tools" / name).open("ab") as handle:
+        handle.write(b"# outside\n")
+
+
+def folder_as_source(project, name, outside):
+    (project / "tools" / name).unlink()
+    (project / "tools" / name).mkdir()
+
+
+def link_destination(project, name, outside):
+    copy = project / "agents/skills/orchestrate-work/scripts" / name
+    outside.write_bytes(copy.read_bytes() + b"# outside\n")
+    copy.unlink()
+    copy.symlink_to(outside)
+
+
+def folder_as_destination(project, name, outside):
+    copy = project / "agents/skills/orchestrate-work/scripts" / name
+    copy.unlink()
+    copy.mkdir()
+
+
+# With tools/ itself a link, the refusal names the first tool, so one case covers both.
+@pytest.mark.parametrize("name, damage, message", [
+    pytest.param(name, damage, message.format(name=name), id=f"{damage.__name__}-{name}")
+    for damage, message, names in (
+        (link_source, "tools/{name} uses a symlink", COPIES),
+        (link_tools_folder, "tools/{name} uses a symlink", COPIES[:1]),
+        (folder_as_source, "tools/{name}: expected a regular tool file", COPIES),
+        (link_destination, "agents/skills/orchestrate-work/scripts/{name} uses a symlink", COPIES),
+        (folder_as_destination, "agents/skills/orchestrate-work/scripts/{name}: expected a regular file", COPIES))
+    for name in names])
+def test_a_tool_path_that_is_a_link_or_a_folder_is_refused_and_no_copy_changes(
+        pristine, tmp_path, name, damage, message):
+    project = shutil.copytree(pristine, tmp_path / "project")
+    scripts = project / "agents/skills/orchestrate-work/scripts"
+    # The other tool has an edit waiting: a refusal must not write it either.
+    other = next(tool for tool in COPIES if tool != name)
+    with (project / "tools" / other).open("ab") as handle:
+        handle.write(b"# edit\n")
+    original = {tool: (scripts / tool).read_bytes() for tool in COPIES}
+    source = (project / "tools" / name).read_bytes()
+    outside = tmp_path / "outside.py"
+    damage(project, name, outside)
+    before = files(scripts), outside.read_bytes() if outside.exists() else None
+    sync = (sys.executable, "-B", "tools/sync_components.py")
+    for command in (sync, (*sync, "--check")):
+        assert message in run(*command, cwd=project, status=1).stderr
+    result = run(sys.executable, "-B", "tools/check.py", "--strict", "--json", cwd=project, status=1)
+    assert any(message in found["msg"] for found in json.loads(result.stdout)), result.stdout
+    assert (files(scripts), outside.read_bytes() if outside.exists() else None) == before
+    for tool in set(COPIES) - ({name} if damage in (link_destination, folder_as_destination) else set()):
+        assert (scripts / tool).read_bytes() == original[tool], tool
+
+    if damage is link_tools_folder:
+        (project / "tools").unlink()
+        (project / "moved-tools").rename(project / "tools")
+    for path in (project / "tools" / name, scripts / name):
+        if path.is_symlink():
+            path.unlink()
+        elif path.is_dir():
+            path.rmdir()
+    (project / "tools" / name).write_bytes(source)
+    if not (scripts / name).exists():
+        (scripts / name).write_bytes(original[name])
+    run(*sync, cwd=project)
+    run(*sync, "--check", cwd=project)
+
+
 def test_only_the_synced_tools_are_left_out_of_the_path_warnings(pristine, tmp_path):
     project = shutil.copytree(pristine, tmp_path / "project")
     edit = b'\n# Skips docs/dev/reference/commands.md.\nSKIPPED = "tools/tests/"  # see `agents/roles/ROLE.md`\n'
@@ -257,8 +341,9 @@ def test_only_the_synced_tools_are_left_out_of_the_path_warnings(pristine, tmp_p
     run(sys.executable, "-B", "tools/sync_components.py", cwd=project)
     run(sys.executable, "-B", "tools/sync_agents.py", cwd=project)
     run(sys.executable, "-B", "tools/check.py", "--strict", cwd=project)
-    # The same text anywhere else in the skill, a file of the same name included, still warns.
-    others = ("scripts/other.py", "references/review_tier.py")
+    # The same text still warns in these other places of the skill, files of the same name included.
+    others = ("scripts/other.py", "references/review_tier.py", "assets/review_tier.py", "scripts/sub/review_tier.py")
+    (project / "agents/skills/orchestrate-work/scripts/sub").mkdir()
     for other in others:
         (project / "agents/skills/orchestrate-work" / other).write_bytes(edit)
     folder = project / "agents/skills/orchestrate-work"
@@ -281,6 +366,11 @@ def test_brief_templates_name_the_skill_files_by_placeholder():
     named = [name for path in (SKILL / "assets").glob("*.md")
              for name in re.findall(r"<orchestrate-work>/([\w./-]+\.\w+)", path.read_text(encoding="utf-8"))]
     assert named and not [name for name in named if not (SKILL / name).is_file()]
+    # A skill path without the placeholder would not resolve from a filled brief.
+    bare = [(path.name, found) for path in (SKILL / "assets").glob("*.md")
+            for found in re.findall(r"(?<![\w/.>-])(?:references|assets|scripts)/[\w./-]*",
+                                    path.read_text(encoding="utf-8"))]
+    assert not bare, bare
     # A filled brief leaves this folder, so a relative link in a template would break.
     relative = [(path.name, link) for path in (SKILL / "assets").glob("*.md")
                 for link in re.findall(r"\]\((?!https?://|#)([^)]*)\)", path.read_text(encoding="utf-8"))]
@@ -300,7 +390,7 @@ def occurrences(documents, block):
                for clauses in documents for start in range(len(clauses) - len(block) + 1))
 
 
-def test_every_authority_and_fallback_clause_is_in_the_skill_folder():
+def test_every_clause_in_the_fixture_is_in_the_skill_folder():
     """Each block is one complete paragraph or list item, or a lead-in with its whole list. It is found
     by its text anywhere in the folder, so moving it keeps the pin and changing a word breaks it."""
     documents = folder_clauses(SKILL)
@@ -333,8 +423,9 @@ def text_of(name):
     return flat((SKILL / name).read_text(encoding="utf-8"))
 
 
-# The three cases differ in what stays allowed. Each test reads both directions where the reader acts.
-def test_without_a_readable_policy_there_is_no_status_and_no_merge():
+# The three cases differ in what stays allowed. The last two tests read both directions where the reader acts.
+def test_the_no_policy_sentences_stand_where_they_are_read():
+    """A sentence elsewhere that contradicts them is seen by the whole-file fingerprints, not here."""
     assert ("- If no merge policy can be read from the default branch (its root rules name `agent` or `owner`), "
             "post no status, merge nothing, and hand back the verdict and head.") in lines("references/standalone.md")
     assert ("If no policy can be read there, post no status, merge nothing and hand back the verdict and head. "
@@ -376,12 +467,26 @@ def test_without_the_reviewed_files_tool_there_is_no_success_and_a_failure_statu
             "failure write") in text_of("references/briefs.md")
 
 
-def test_no_other_line_of_the_skill_speaks_about_posting():
-    """A ban or a permission added anywhere in the skill would override the cases above."""
-    spoken = re.compile(r"(?i)\bpost|`success`|`failure`|state=|\bstatus|manifest|reconcil")
-    found = sorted(f"{path.relative_to(SKILL).as_posix()}: {line}" for path in SKILL.rglob("*.md")
+def posting_line_changes(folder):
+    spoken = re.compile(r"(?i)\bpost|`success`|`failure`|state=|\bstatus|manifest|reconcil|agent-review")
+    found = sorted(f"{path.relative_to(folder).as_posix()}: {line}" for path in folder.rglob("*.md")
                    for line in path.read_text(encoding="utf-8").splitlines() if spoken.search(line))
-    changes = difflib.unified_diff(POSTING_LINES.read_text(encoding="utf-8").splitlines(), found,
-                                   "fixture", "skill", n=0, lineterm="")
-    difference = "\n".join(changes)
+    return "\n".join(difflib.unified_diff(POSTING_LINES.read_text(encoding="utf-8").splitlines(), found,
+                                          "fixture", "skill", n=0, lineterm=""))
+
+
+def test_the_lines_with_the_posting_words_are_the_reviewed_ones():
+    """Holds the skill lines that use the words above. A change in other words is seen only by the
+    whole-file fingerprints in tests/test_quality_levels.py."""
+    difference = posting_line_changes(SKILL)
     assert not difference, difference
+
+
+@pytest.mark.parametrize("added", (
+    "Without a merge route, never write `agent-review`.",
+    "Without a merge route, the builder may write `agent-review`."), ids=("ban", "permission"))
+def test_an_added_line_that_names_the_status_is_reported(tmp_path, added):
+    folder = shutil.copytree(SKILL, tmp_path / "skill")
+    with (folder / "references/standalone.md").open("a", encoding="utf-8") as handle:
+        handle.write(f"\n{added}\n")
+    assert f"+references/standalone.md: {added}" in posting_line_changes(folder).splitlines()
