@@ -20,9 +20,9 @@ Use the trusted project templates, `references/briefs.md` (optional integration:
 
 A spawned agent reports to its parent instead of asking the user. A parent forwards pending questions upward or leaves a recoverable handoff before ending. A spawned agent never queues.
 
-## Topic advisors
+## Other advisors
 
-When two or more topics depend on each other and each needs broad research, follow [topic advisors](topic-advisors.md).
+When two or more topics are broad, follow [other advisors](topic-advisors.md). They start only after the user says yes.
 
 ## Second opinion
 
