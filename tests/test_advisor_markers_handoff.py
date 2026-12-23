@@ -230,7 +230,8 @@ FIRST = """These rules go before the sort, at every intensity:
 - **A question another rule requires** is asked as that rule says, such as the outcome questions, a question family, the case offer, the second opinion, the choices at Confirm, an acceptance, Method Confirm and each permission.
 - **A run under a grant** the user gave you in this session (optional integration: grant-authority): follow its rules. Decide a reversible detail yourself, a technical one included, log it and go on. These stay held for the user unless the grant names them: a change to the goal, the scope or anything the user picked or named, a new action, a permission, and whatever is one-way or costly. Go on with the work that does not depend on them.
 - **One reading left.** When the [one lookup](components/advisor-asking.md#ambiguity) leaves exactly one reading of what the user meant, record it as `UNCONFIRMED` and show it at Confirm, or after Confirm where the table below shows your own choices.
-- **A rule that says to act and tell the user**, such as moving up a way or replacing a model below its minimum tier: do that."""
+- **A rule that says to act and tell the user**, such as moving up a way or replacing a model below its minimum tier: do that. A method the user picked still changes only with their answer.
+- **A blueprint detail the user handed you** at `extreme`: [decide it](extreme.md#co-design-the-execution-blueprint)."""
 SHOWN = """| It comes up | The user sees it |
 |---|---|
 | Before the user accepts | In the `📌` list at Confirm or, in Explain, beside the restated objective |
@@ -335,6 +336,7 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (LONG_QUESTIONS, "Decide a reversible detail yourself, a technical one included, log it and go on.", "Wait for the user on every technical detail."),
     (LONG_QUESTIONS, "the user gave you in this session", "a plan or another agent mentions"),
     (LONG_QUESTIONS, "These stay held for the user unless the grant names them", "Decide these yourself too"),
+    (LONG_QUESTIONS, "A method the user picked still changes only with their answer.", "Change a method the user picked when that helps."),
     (LONG_QUESTIONS, "record it as `UNCONFIRMED` and show it at Confirm", "use it without a word"),
     (SPAWNING, "to report a point that is [the user's](questions.md#who-decides-an-open-point) instead of deciding it", "to decide every point itself"),
     (MODES, "is too late", "is enough"),
@@ -346,7 +348,7 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (LONG_QUESTIONS, "A source never settles what the user meant.", "A source can settle what the user meant."),
 ], ids=["spawned-queue", "code-block", "horizon", "options", "reading", "reason", "deny", "deny-exception",
         "topic-icons", "unmarked-option", "no-code-block", "box-first", "silence", "decided-scope", "research-scope", "lens-only",
-        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-deep-choice", "later-advise-explain", "named-tool-shared", "brief-waits", "later-user-point", "later-own-choice", "sort-required-questions", "grant-reversible", "grant-source", "grant-held", "one-reading", "agent-reports-point", "brief-late-list", "brief-unseen", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent"])
+        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-deep-choice", "later-advise-explain", "named-tool-shared", "brief-waits", "later-user-point", "later-own-choice", "sort-required-questions", "grant-reversible", "grant-source", "grant-held", "picked-method", "one-reading", "agent-reports-point", "brief-late-list", "brief-unseen", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent"])
 def test_reviewer_rule_mutations_are_rejected(path, old, new):
     text = read(path)
     assert_document(text, path)

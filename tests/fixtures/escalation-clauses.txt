@@ -603,6 +603,8 @@
 006 | Go on with the work that does not depend on them.
 007 | - **One reading left.** When the [one lookup](components/advisor-asking.md#ambiguity) leaves exactly one reading of what the user meant, record it as `UNCONFIRMED` and show it at Confirm, or after Confirm where the table below shows your own choices.
 008 | - **A rule that says to act and tell the user**, such as moving up a way or replacing a model below its minimum tier: do that.
+009 | A method the user picked still changes only with their answer.
+010 | - **A blueprint detail the user handed you** at `extreme`: [decide it](extreme.md#co-design-the-execution-blueprint).
 
 ## template/agents/skills/advisor-partner/references/questions.md / What you do with it
 001 | - **Settled:** do not ask.
