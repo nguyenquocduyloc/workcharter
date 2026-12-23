@@ -26,29 +26,14 @@ python3 tools/sync_agents.py            # regenerate
 python3 tools/sync_agents.py --check    # fail if generated files differ from their source (CI runs this via check.py)
 ```
 
-## The manifest: what sync keeps
+`manifest.json` records a hash of every current generated file. The sync keeps to these rules:
 
-`manifest.json` records a hash of every generated file. The sync writes over or removes a file only when the manifest shows that it made it; every other file stays and is named.
-
-| State | What `sync_agents.py` does |
-|---|---|
-| Wanted and listed | Repairs it, also when you edited it |
-| Wanted, not listed | A regular file or symlink with other content is skipped (`SKIPPED`, exit 1). A regular file with the same content is listed as generated. A symlink to the same content is left alone and not listed |
-| A symlink at a listed place | When it has to change, the link itself is replaced or removed; what it points to is left alone |
-| No longer wanted | Removed when unchanged, in an output folder, not behind a symlinked folder and not a source of the sync; otherwise it stays, is named with the reason and leaves the manifest |
-| A file that appears at an empty place during the run | Skipped and named, when seen just before the write |
-
-It refuses before any change, naming the path, when:
-
-- the manifest is a symlink, cannot be read or is not valid JSON, for example after a merge conflict: resolve it, or delete it to have it rebuilt (valid JSON without a `files` object is rebuilt);
-- `targets.json` is invalid, or skill metadata is malformed;
-- a generated file has a file or folder in its way;
-- a symlinked folder leads to a manifest of another tool, or to a file to be written over that does not have the recorded hash;
-- a write would reach a role or skill source, or a file that a skill links to.
-
-`remove_module.py --apply` plans the adapters once, for the state after the removal, before it deletes anything. It also refuses when a file would be skipped, or when a generated file, the manifest or `targets.json` lies inside the module. A stopped removal is finished by running it again.
-
-Not promised: without write permission, on a full disk or after a crash the run may stop half done, and a file that somebody else changes during the run can be overwritten. Run it again.
+- A file is replaced in one step and keeps its mode. A symlink at a listed place that has to change is itself replaced; its target is left alone.
+- A file or symlink at a generated place that is not listed and holds other content is skipped (`SKIPPED`, exit 1).
+- A listed file that is no longer generated is removed only when it has the recorded hash (a symlink: it is removed as a link), is in an output folder and is not behind a symlinked folder. Otherwise it stays, is named with the reason and leaves the manifest; this is no error.
+- Behind a symlinked folder, an existing file that would change is skipped when it does not have the recorded hash, or when it lies in `agents/roles`, `agents/skills` or `agents/components`. A missing file is written.
+- A manifest behind a symlinked folder that this tool did not write is skipped, and nothing counts as listed.
+- A UTF-8 manifest that is not valid JSON or has no `files` object lists nothing and is rebuilt.
 
 ## Claude Code: tool limits, models, skills and descriptions
 
@@ -65,7 +50,7 @@ Four inputs shape the generated `.claude/agents/<role>.md` front matter; the fir
 
 ## Turn a target on or off
 
-Set `"enabled"` to `true` or `false` for `claude` in `targets.json`, then run `python3 tools/sync_agents.py`. Turning it off removes the unchanged files it generated (and any folder left empty).
+Set `"enabled"` to `true` or `false` for `claude` in `targets.json`, then run `python3 tools/sync_agents.py`. Turning it off removes the unchanged files it generated that are not behind a symlinked folder (and any folder left empty).
 
 To manage Claude Code files yourself: keep a copy of the files you want outside `.claude/`, set `enabled` to `false`, run the sync, then put your copies back. The manifest then lists none of them, so the sync leaves them alone.
 

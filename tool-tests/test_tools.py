@@ -2231,6 +2231,27 @@ class DocTests(RepoTestCase):
 
 
 class ModuleTests(RepoTestCase):
+    def test_removal_prints_what_the_adapter_sync_kept(self) -> None:
+        if "product" not in _lib.load_modules(self.repo):
+            self.skipTest("needs the product module")
+        (self.repo / "docs/product/AGENTS.md").write_text("# Product\n", encoding="utf-8")
+        self.ok("sync_agents")
+        manifest = self.repo / "agents/adapters/manifest.json"
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        data["files"]["docs/notes.md"] = "0"
+        (self.repo / "docs/notes.md").write_text("# Notes\n", encoding="utf-8")
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+        result = self.sh("remove_module", "product", "--apply")
+        self.assertIn("kept docs/notes.md: no longer generated", result.stdout)
+
+    def test_removing_a_module_that_is_gone_changes_nothing(self) -> None:
+        if "product" not in _lib.load_modules(self.repo):
+            self.skipTest("needs the product module")
+        self.ok("remove_module", "product", "--apply")
+        before = file_bytes(self.repo)
+        self.sh("remove_module", "product", "--apply")
+        self.assertEqual(file_bytes(self.repo), before)
+
     def test_every_installed_module_can_be_cut_cleanly(self) -> None:
         modules = _lib.load_modules(self.repo)
         if not modules:
@@ -2880,817 +2901,31 @@ class AdapterTests(RepoTestCase):
                 self.assertTrue(linked.is_symlink())
                 self.assertNotIn("warning:", result.stdout + result.stderr)
 
-    def test_a_link_at_a_generated_file_is_replaced_and_its_target_left_alone(self) -> None:
-        outside, inside = self.repo.parent / "outside.txt", self.repo / "local-notes.txt"
-        for rel in (".claude/agents/builder.md", ".claude/skills/review-work/SKILL.md", "CLAUDE.md"):
-            path = self.repo / rel
-            original = path.read_bytes()
-            for notes in (inside, outside):
-                for content, target in ((b"keep\n", os.path.relpath(notes, path.parent)), (b"", "nowhere/at-all")):
-                    with self.subTest(rel=rel, target=target):
-                        notes.write_bytes(content)
-                        notes.chmod(0o600)
-                        path.unlink()
-                        path.symlink_to(target)
-                        self.fails("sync_agents", "--check")
-                        self.ok("sync_agents")
-                        self.assertFalse(path.is_symlink())
-                        self.assertEqual(path.read_bytes(), original)
-                        self.assertEqual((notes.read_bytes(), notes.stat().st_mode & 0o777), (content, 0o600))
-                        self.assertFalse((path.parent / "nowhere").exists())
-        # Also a link to a folder, even to one that holds sources.
-        path, folder = self.repo / ".claude/agents/builder.md", self.repo / "agents/roles/builder"
-        held = sorted(folder.iterdir())
-        original = path.read_bytes()
-        path.unlink()
-        path.symlink_to(os.path.relpath(folder, path.parent), target_is_directory=True)
-        self.ok("sync_agents")
-        self.assertEqual((path.is_symlink(), path.read_bytes()), (False, original))
-        self.assertEqual(sorted(folder.iterdir()), held)
-        # A link whose content is already right stays.
-        path = self.repo / ".claude/agents/builder.md"
-        outside.write_bytes(path.read_bytes())
-        path.unlink()
-        path.symlink_to(os.path.relpath(outside, path.parent))
-        before = self.tree()
-        self.ok("sync_agents")
-        self.ok("sync_agents", "--check")
-        self.ok("check", "--strict")
-        self.assertEqual(self.tree(), before)
-
-    def test_a_link_of_the_user_that_is_not_listed_is_skipped_and_named(self) -> None:
-        rel = ".claude/agents/builder.md"
-        manifest = self.repo / "agents/adapters/manifest.json"
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-        del data["files"][rel]
-        manifest.write_text(json.dumps(data), encoding="utf-8")
+    def test_sync_refuses_generated_file_symlinks_that_leave_the_repository(self) -> None:
         outside = self.repo.parent / "outside.txt"
-        outside.write_bytes(b"mine\n")
-        (self.repo / rel).unlink()
-        (self.repo / rel).symlink_to(outside)
-        self.assertIn(f"SKIPPED {rel}", self.fails("sync_agents"))
-        self.assertEqual((os.readlink(self.repo / rel), outside.read_bytes()), (str(outside), b"mine\n"))
-
-    def test_a_manifest_that_is_a_link_is_refused(self) -> None:
-        manifest = self.repo / "agents/adapters/manifest.json"
-        outside = self.repo.parent / "outside.json"
-        outside.write_bytes(manifest.read_bytes())
-        manifest.unlink()
-        manifest.symlink_to(outside)
-        before = outside.read_bytes()
-        self.assert_destination_refused("agents/adapters/manifest.json")
-        self.assertEqual(outside.read_bytes(), before)
-
-    def sources(self) -> dict:
-        return {p.relative_to(self.repo).as_posix(): p.read_bytes() for folder in ("agents/roles", "agents/skills")
-                for p in (self.repo / folder).rglob("*") if p.is_file() and "__pycache__" not in p.parts}
-
-    def listed(self) -> dict:
-        return json.loads((self.repo / "agents/adapters/manifest.json").read_text(encoding="utf-8"))["files"]
-
-    def assert_left(self, rel: str) -> None:
-        before = (self.repo / rel).read_bytes()
-        self.assertIn(rel, self.listed())
-        self.assertIn(f"kept {rel}:", self.ok("sync_agents"))
-        self.assertEqual((self.repo / rel).read_bytes(), before)
-        self.assertNotIn(rel, self.listed())
-        self.ok("sync_agents", "--check")
-
-    def test_an_output_folder_linked_onto_a_source_never_removes_it(self) -> None:
-        for cfg in ({"skills_dir": ".claude/other-skills"}, {"skills_dir": ".claude/skills", "enabled": False}):
-            self.set_claude(skills_dir=".claude/skills", enabled=True)
-            self.ok("sync_agents")
-            output = self.repo / ".claude/skills/review-work"
-            shutil.rmtree(output)
-            output.symlink_to("../../agents/skills/review-work", target_is_directory=True)
-            self.ok("sync_agents")  # the same bytes: nothing to write
-            before = self.sources()
-            self.set_claude(**cfg)
-            self.assert_left(".claude/skills/review-work/SKILL.md")
-            self.assertEqual(self.sources(), before)
-            output.unlink()
-
-    def test_a_source_behind_a_link_is_not_removed_through_a_linked_output(self) -> None:
-        kept = self.repo / "docs/kept"
-        kept.mkdir()
-        (kept / "extra.md").write_bytes(b"source\n")
-        (self.repo / "agents/skills/review-work/extra.md").symlink_to("../../../docs/kept/extra.md")
-        output = self.repo / ".claude/skills/review-work"
-        shutil.rmtree(output)
-        output.symlink_to("../../docs/kept", target_is_directory=True)
-        self.ok("sync_agents")
-        self.set_claude(enabled=False)
-        self.ok("sync_agents")
-        self.assertEqual((kept / "extra.md").read_bytes(), b"source\n")
-
-    def test_an_output_folder_set_to_the_sources_never_writes_them(self) -> None:
-        self.set_claude(skills_dir="agents/skills")
-        self.sh("sync_agents")  # the skills with their own Claude copy are skipped; the rest is listed
-        self.assertIn("agents/skills/review-work/SKILL.md",
-                      (self.repo / "agents/adapters/manifest.json").read_text(encoding="utf-8"))
-        skill = self.repo / "agents/skills/review-work/SKILL.md"
-        text = skill.read_text(encoding="utf-8")
-        self.assertIn("\nmetadata:\n", text)
-        skill.write_text(text.replace("\nmetadata:\n", "\nmetadata:\n  invocation: user\n", 1), encoding="utf-8")
-        self.assert_destination_refused("agents/skills/review-work/SKILL.md")
-
-    def test_no_output_is_added_to_a_source_folder(self) -> None:
-        linked = self.repo / ".claude/linked-agents"
-        linked.symlink_to("../agents/roles/reviewer", target_is_directory=True)
-        self.set_claude(agents_dir=".claude/linked-agents")
-        first = min(path.name for path in (self.repo / "agents/roles").iterdir() if path.is_dir())
-        self.assert_destination_refused(f".claude/linked-agents/{first}.md")
-
-    def test_a_hard_linked_destination_is_replaced_not_written_into(self) -> None:
-        outputs = (".claude/agents/builder.md", ".claude/skills/review-work/SKILL.md", "CLAUDE.md")
-        for index, rel in enumerate(outputs):
-            notes = self.repo / f"notes-{index}.txt"
-            notes.write_bytes(b"keep\n")
-            (self.repo / rel).unlink()
-            os.link(notes, self.repo / rel)
-        manifest = self.repo / "agents/adapters/manifest.json"
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-        data["files"][".claude/agents/old.md"] = "old"  # the manifest has to be written too
-        manifest.write_text(json.dumps(data), encoding="utf-8")
-        earlier = manifest.read_bytes()
-        os.link(manifest, self.repo / "manifest-copy.json")
-        self.ok("sync_agents")
-        for index, rel in enumerate(outputs):
-            self.assertEqual((self.repo / f"notes-{index}.txt").read_bytes(), b"keep\n", rel)
-            self.assertNotEqual((self.repo / rel).read_bytes(), b"keep\n", rel)
-        self.assertEqual((self.repo / "manifest-copy.json").read_bytes(), earlier)
-        self.ok("sync_agents", "--check")
-
-    def test_a_replaced_file_keeps_its_mode_and_no_temporary_file_stays(self) -> None:
-        kept = self.repo / ".claude/agents/builder.md"
-        kept.write_bytes(b"edited\n")
-        kept.chmod(0o754)
-        new = self.repo / ".claude/agents/reviewer.md"
-        new.unlink()
-        names = set(self.tree()) | {".claude/agents/reviewer.md"}
-        self.ok("sync_agents")
-        usual = self.repo / "usual.txt"
-        usual.write_bytes(b"")
-        self.assertEqual(kept.stat().st_mode & 0o7777, 0o754)
-        self.assertEqual(new.stat().st_mode, usual.stat().st_mode)
-        usual.unlink()
-        self.assertEqual(set(self.tree()), names)
-
-    def test_a_failed_write_keeps_the_old_file_and_removes_the_temporary_one(self) -> None:
-        import sync_agents
-        rel = ".claude/agents/builder.md"
-        (self.repo / rel).write_bytes(b"edited\n")
-        before = self.tree()
-        with mock.patch("os.replace", side_effect=OSError("disk full")), \
-                mock.patch.object(Path, "replace", side_effect=OSError("disk full")):
-            with self.assertRaises(OSError):
-                sync_agents.sync(self.repo)
-        self.assertEqual(self.tree(), before)
-
-    def test_an_unlisted_file_of_the_user_is_skipped_and_named(self) -> None:
-        manifest = self.repo / "agents/adapters/manifest.json"
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-        rel = ".claude/agents/builder.md"
-        del data["files"][rel]
-        manifest.write_text(json.dumps(data), encoding="utf-8")
-        (self.repo / rel).write_bytes(b"mine\n")
-        (self.repo / ".claude/agents/reviewer.md").write_bytes(b"edited\n")  # ours: repaired
-        out = self.fails("sync_agents")
-        self.assertIn(f"SKIPPED {rel}", out)
-        self.assertEqual((self.repo / rel).read_bytes(), b"mine\n")
-        self.assertNotEqual((self.repo / ".claude/agents/reviewer.md").read_bytes(), b"edited\n")
-
-    def test_a_foreign_file_the_manifest_does_not_list_survives_behind_a_linked_folder(self) -> None:
-        skills = self.repo / ".claude/skills"
-        skills.rename(self.repo / ".claude/real-skills")
-        skills.symlink_to("real-skills", target_is_directory=True)
-        self.ok("sync_agents")  # our own files behind a linked folder stay usable
-        extra = self.repo / "agents/skills/review-work/extra.md"
-        extra.write_bytes(b"from the source\n")
-        mine = self.repo / ".claude/real-skills/review-work/extra.md"
-        mine.write_bytes(b"keep\n")
-        (self.repo / ".claude/agents/reviewer.md").unlink()  # pending work that must not be done
-        self.assert_destination_refused(".claude/skills/review-work/extra.md")
-        mine.rename(self.repo / "kept-extra.md")
-        self.ok("sync_agents")
-        self.ok("sync_agents", "--check")
-        self.ok("check", "--strict")
-        self.assertEqual((self.repo / "kept-extra.md").read_bytes(), b"keep\n")
-
-    def test_module_removal_checks_the_files_of_the_module_first(self) -> None:
-        modules = _lib.load_modules(self.repo)
-        found = [(name, rel) for name, mod in sorted(modules.items()) for rel in mod["paths"]
-                 if (self.repo / rel).is_dir() and not any(name in (other.get("requires") or [])
-                                                          for other in modules.values())]
-        edits = [(name, edit["path"]) for name, mod in sorted(modules.items()) for edit in mod.get("text_edits", [])
-                 if (self.repo / edit["path"]).is_file() and any(name == other for other, _ in found)]
-        if not found or not edits:
-            self.skipTest("no module with a folder and a text edit")
-        (self.repo / ".claude/agents/reviewer.md").unlink()  # pending work that must not be done
-
-        def refused(name: str, rel: str) -> None:
-            before = self.tree()
-            result = self.sh("remove_module", name, "--apply")
-            out = result.stdout + result.stderr
-            self.assertEqual(result.returncode, 1, out)
-            self.assertNotIn("Traceback", out)
-            self.assertEqual(len(out.splitlines()), 1, out)
-            self.assertIn(repr(rel), out)
-            self.assertEqual(self.tree(), before)
-
-        name, rel = edits[0]
-        edited, other = self.repo / rel, self.repo / "moved-file"
-        original = edited.read_bytes()
-        edited.rename(other)
-        edited.symlink_to(os.path.relpath(other, edited.parent))
-        refused(name, rel)
-        edited.unlink()
-        edited.mkdir()
-        refused(name, rel)
-        edited.rmdir()
-        edited.write_bytes(b"\xff\xfe not text\n")
-        refused(name, rel)
-        edited.write_bytes(original)
-        other.unlink()
-
-        # The indexes are rewritten after the removal, so what stands in their way counts too.
-        board = self.repo / "work/ACTIVE.md"
-        original = board.read_bytes()
-        board.unlink()
-        board.mkdir()
-        refused(name, "work/ACTIVE.md")
-        board.rmdir()
-        board.write_bytes(b"\xff\xfe not text\n")
-        refused(name, "work/ACTIVE.md")
-        board.write_bytes(original)
-
-    def test_an_edited_file_that_is_no_longer_wanted_stays_and_is_named(self) -> None:
-        rel = ".claude/agents/builder.md"
-        self.set_claude(enabled=False)
-        (self.repo / rel).write_bytes(b"edited by me\n")
-        self.assertIn("stale generated file", self.fails("sync_agents", "--check"))
-        self.assert_left(rel)
-        self.assertFalse((self.repo / ".claude/agents/reviewer.md").exists())
-        self.ok("check", "--strict")
-
-    def test_another_spelling_of_the_output_folder_removes_nothing(self) -> None:
-        (self.repo / ".claude/alias").symlink_to("agents", target_is_directory=True)
-        spellings = [".claude/agents/", "./.claude/agents", ".claude/alias"]
-        if (self.repo / ".claude/Agents").is_dir():
-            spellings.append(".claude/Agents")
-        for spelling in spellings:
-            with self.subTest(spelling=spelling):
-                self.set_claude(agents_dir=spelling)
-                out = self.ok("sync_agents")
-                self.assertNotIn("removed", out)
-                self.assertTrue((self.repo / ".claude/agents/builder.md").is_file())
-                self.ok("sync_agents", "--check")
-        # A source change and a new spelling in the same run.
-        self.set_claude(agents_dir=".claude/agents")
-        self.ok("sync_agents")
-        role = self.repo / "agents/roles/reviewer/ROLE.md"
-        role.write_text(role.read_text(encoding="utf-8") + "\nSame run.\n", encoding="utf-8")
-        self.set_claude(agents_dir=".claude/alias")
-        self.ok("sync_agents")
-        self.assertIn("Same run.", (self.repo / ".claude/agents/reviewer.md").read_text(encoding="utf-8"))
-        # A listed name that differs only in case is the same file where the file system says so.
-        manifest = self.repo / "agents/adapters/manifest.json"
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-        data["files"][".claude/agents/Builder.md"] = data["files"][".claude/alias/builder.md"]
-        self.set_claude(agents_dir=".claude/agents")
-        manifest.write_text(json.dumps(data), encoding="utf-8")
-        self.ok("sync_agents")
-        self.assertTrue((self.repo / ".claude/agents/builder.md").is_file())
-        # A later source change still repairs the files.
-        role = self.repo / "agents/roles/builder/ROLE.md"
-        role.write_text(role.read_text(encoding="utf-8") + "\nOne more line.\n", encoding="utf-8")
-        self.ok("sync_agents")
-        self.assertIn("One more line.", (self.repo / ".claude/agents/builder.md").read_text(encoding="utf-8"))
-
-    def test_sync_through_a_linked_folder_only_touches_files_it_generated(self) -> None:
-        real = self.repo / ".claude/real-agents"
-        real.mkdir()
-        (self.repo / ".claude/linked-agents").symlink_to(real, target_is_directory=True)
-        self.set_claude(agents_dir=".claude/linked-agents")
-        self.ok("sync_agents")
-        manifest = self.repo / "agents/adapters/manifest.json"
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-        old = ".claude/linked-agents/old.md"
-        data["files"][old] = _lib.sha256_bytes(b"old\n")
-        manifest.write_text(json.dumps(data), encoding="utf-8")
-        (self.repo / old).write_bytes(b"old\n")
-        (real / "reviewer.md").unlink()
-
-        def snapshot() -> dict:
-            return {p.relative_to(self.repo).as_posix(): p.read_bytes()
-                    for p in self.repo.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
-
-        for rel in (".claude/linked-agents/builder.md",):
+        for rel in (".claude/agents/builder.md", ".claude/skills/review-work/SKILL.md",
+                    "CLAUDE.md", "agents/adapters/manifest.json"):
             path = self.repo / rel
             original = path.read_bytes()
-            path.write_bytes(b"keep\n")
-            before = snapshot()
-            for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ("--strict",))):
-                with self.subTest(rel=rel, tool=tool, args=args):
-                    result = self.adapter_main(tool, *args)
-                    out = result.stdout + result.stderr
-                    self.assertEqual(result.returncode, 1, out)
-                    problems = [line for line in out.splitlines() if "symlinked folder" in line]
-                    self.assertEqual(len(problems), 1, out)
-                    self.assertIn(repr(rel), problems[0])
-                    self.assertEqual(snapshot(), before)
-            path.write_bytes(original)
-        # An unchanged generated file is still rewritten when its source changes, and a stale one removed.
-        builder = real / "builder.md"
-        builder.write_bytes(b"earlier output\n")
-        data["files"][".claude/linked-agents/builder.md"] = _lib.sha256_bytes(b"earlier output\n")
-        manifest.write_text(json.dumps(data), encoding="utf-8")
-        self.ok("sync_agents")
-        self.assertNotEqual(builder.read_bytes(), b"earlier output\n")
-        self.assertTrue((real / "reviewer.md").is_file())
-        self.assertEqual((self.repo / old).read_bytes(), b"old\n")  # never removed through a linked folder
-        self.assertNotIn(old, self.listed())
-        self.ok("sync_agents", "--check")
-
-    def test_module_removal_checks_destinations_before_deleting_anything(self) -> None:
-        modules = _lib.load_modules(self.repo)
-        if not modules:
-            self.skipTest("no modules installed (lean profile)")
-        name = sorted(modules)[0]
-        real = self.repo / ".claude/real-agents"
-        real.mkdir()
-        (self.repo / ".claude/linked-agents").symlink_to(real, target_is_directory=True)
-        self.set_claude(agents_dir=".claude/linked-agents")
-        self.ok("sync_agents")
-        builder = real / "builder.md"
-        original = builder.read_bytes()
-        builder.write_bytes(b"keep\n")
-        before = self.tree()
-        result = self.sh("remove_module", name, "--apply")
-        out = result.stdout + result.stderr
-        self.assertEqual((result.returncode, len(out.splitlines())), (1, 1), out)
-        self.assertNotIn("Traceback", out)
-        self.assertEqual(self.tree(), before)
-        builder.write_bytes(original)
-        self.ok("remove_module", name, "--apply")
-        self.ok("sync_agents", "--check")
-
-    def tree(self) -> dict:
-        """Every file, folder and link of the project, without following links."""
-        found = {}
-        for folder, dirs, files in os.walk(self.repo):
-            dirs[:] = [name for name in dirs if name != "__pycache__"]
-            for name in (*dirs, *files):
-                path = Path(folder) / name
-                if path == self.repo / "work" / ".locks":
-                    continue
-                found[path.relative_to(self.repo).as_posix()] = (
-                    path.lstat().st_mode,
-                    os.readlink(path) if path.is_symlink() else path.read_bytes() if path.is_file() else None)
-        return found
-
-    def assert_destination_refused(self, named: str, removal: bool = True, checked: bool = True) -> None:
-        """Sync, check and module removal stop with the path named and change nothing."""
-        before = self.tree()
-        modules = sorted(_lib.load_modules(self.repo))
-        calls = [("sync_agents",), ("sync_agents", "--check")]
-        if checked:
-            calls.append(("check", "--strict"))
-        if removal and modules:
-            calls.append(("remove_module", modules[0], "--apply"))
-        for call in calls:
-            with self.subTest(named=named, call=call):
-                result = self.sh(*call)
-                out = result.stdout + result.stderr
-                self.assertEqual(result.returncode, 1, out)
-                self.assertNotIn("Traceback", out)
-                problems = [line for line in out.splitlines() if repr(named) in line]
-                self.assertEqual(len(problems), 1, out)
-                if call[0] != "check":
-                    self.assertEqual(len(out.splitlines()), 1, out)
-                self.assertEqual(self.tree(), before)
-
-    def need_modules(self, *names: str) -> None:
-        if not set(names) <= set(_lib.load_modules(self.repo)):
-            self.skipTest(f"needs the module(s) {', '.join(names)}")
-
-    def removal_refused(self, name: str, named: str) -> None:
-        """One line that names the path, and nothing changes."""
-        before = self.tree()
-        result = self.sh("remove_module", name, "--apply")
-        out = result.stdout + result.stderr
-        self.assertEqual((result.returncode, len(out.splitlines())), (1, 1), out)
-        self.assertNotIn("Traceback", out)
-        self.assertIn(repr(named), out)
-        self.assertEqual(self.tree(), before)
-
-    def move_and_link(self, rel: str, to: Path) -> None:
-        path = self.repo / rel
-        to.parent.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(path), str(to))
-        path.symlink_to(os.path.relpath(to, path.parent), target_is_directory=to.is_dir())
-
-    def test_nothing_is_written_through_a_folder_that_leads_outside(self) -> None:
-        folder = self.repo / ".claude/skills/review-work"
-        outside = self.repo.parent / "outside-skill"
-        shutil.move(str(folder), str(outside))
-        folder.symlink_to(outside, target_is_directory=True)
-        (outside / "SKILL.md").unlink()
-        kept = {p: p.read_bytes() for p in outside.rglob("*") if p.is_file()}
-        self.fails("sync_agents")
-        self.assertEqual({p: p.read_bytes() for p in outside.rglob("*") if p.is_file()}, kept)
-
-    def test_sources_are_not_removed_as_leftover_outputs(self) -> None:
-        self.set_claude(skills_dir="agents/skills")
-        self.sh("sync_agents")  # lists the copies, which are the sources themselves
-        before = self.sources()
-        self.set_claude(skills_dir="agents/skills", enabled=False)
-        self.ok("sync_agents")
-        self.assertEqual(self.sources(), before)
-
-    def test_a_file_a_skill_links_to_is_not_removed_as_a_leftover_output(self) -> None:
-        rel = ".claude/agents/builder.md"
-        (self.repo / "agents/skills/review-work/extra.md").symlink_to(f"../../../{rel}")
-        self.ok("sync_agents")
-        content = (self.repo / rel).read_bytes()
-        self.set_claude(enabled=False)
-        self.ok("sync_agents")
-        self.assertEqual((self.repo / rel).read_bytes(), content)
-
-    def test_an_edited_shim_in_a_skill_folder_is_repaired(self) -> None:
-        for folder in ("agents/skills/review-work", "agents/roles/reviewer"):
-            with self.subTest(folder=folder):
-                (self.repo / folder / "AGENTS.md").write_text("# Notes\n", encoding="utf-8")
-                self.sh("sync_agents")
-                shim = self.repo / folder / "CLAUDE.md"
-                written = shim.read_bytes()
-                shim.write_bytes(b"edited\n")
-                self.assertIn(f"wrote {folder}/CLAUDE.md", self.ok("sync_agents"))
-                self.assertEqual(shim.read_bytes(), written)
-
-    def test_the_same_stale_file_under_two_spellings_is_removed_once(self) -> None:
-        manifest = self.repo / "agents/adapters/manifest.json"
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-        data["files"][".claude/agents/Builder.md"] = data["files"][".claude/agents/builder.md"]
-        data["files"][".claude/alias/reviewer.md"] = data["files"][".claude/agents/reviewer.md"]
-        (self.repo / ".claude/alias").symlink_to("agents", target_is_directory=True)
-        manifest.write_text(json.dumps(data), encoding="utf-8")
-        self.set_claude(enabled=False)
-        self.ok("sync_agents")
-        for name in ("builder.md", "reviewer.md"):  # the spelling behind the link does not keep the file
-            self.assertFalse((self.repo / ".claude/agents" / name).exists())
-
-    def test_two_stale_files_that_differ_only_in_case_are_both_removed(self) -> None:
-        if (self.repo / ".claude/Agents").exists():
-            self.skipTest("needs a case-sensitive file system")
-        manifest = self.repo / "agents/adapters/manifest.json"
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-        rel, other = ".claude/agents/builder.md", ".claude/agents/Builder.md"
-        shutil.copy(self.repo / rel, self.repo / other)
-        data["files"][other] = data["files"][rel]
-        manifest.write_text(json.dumps(data), encoding="utf-8")
-        self.set_claude(enabled=False)
-        self.ok("sync_agents")
-        self.assertEqual([(self.repo / name).exists() for name in (rel, other)], [False, False])
-
-    def test_a_file_that_appears_at_an_empty_place_during_the_run_stays(self) -> None:
-        import sync_agents
-        rel = ".claude/agents/builder.md"
-        (self.repo / rel).unlink()
-        plan = sync_agents.make_plan(self.repo)
-        (self.repo / rel).write_bytes(b"mine\n")
-        self.assertIn(f"SKIPPED {rel}", "\n".join(sync_agents.apply(self.repo, plan)))
-        self.assertEqual((self.repo / rel).read_bytes(), b"mine\n")
-
-    def test_the_temporary_name_is_left_alone_after_a_replacement(self) -> None:
-        target = self.repo / ".claude/agents/builder.md"
-        real, seen = os.replace, []
-
-        def replace(source, destination):
-            real(source, destination)
-            seen.append(Path(source))
-            seen[0].write_bytes(b"another writer\n")
-
-        with mock.patch("os.replace", replace):
-            _lib.replace_bytes(target, b"new\n")
-        self.assertEqual(seen[0].read_bytes(), b"another writer\n")
-
-    def test_a_listed_file_in_a_folder_no_longer_named_stays_and_is_named(self) -> None:
-        self.set_claude(agents_dir=".claude/first")
-        self.ok("sync_agents")
-        self.set_claude(agents_dir=".claude/second")
-        rel = ".claude/first/builder.md"
-        self.assertIn(f"kept {rel}: no longer generated; its folder is not an output folder", self.ok("sync_agents"))
-        self.assertTrue((self.repo / rel).is_file())
-        self.assertNotIn(rel, self.listed())
-
-    def test_a_kept_file_is_named_with_the_reason_and_no_advice_to_delete(self) -> None:
-        rel = ".claude/agents/builder.md"
-        (self.repo / rel).write_bytes(b"edited by me\n")
-        self.move_and_link(".claude/skills", self.repo / "shared-skills")
-        self.set_claude(enabled=False)
-        lines = self.ok("sync_agents").splitlines()
-        self.assertIn(f"kept {rel}: no longer generated; edited since the last sync", lines)
-        self.assertIn("kept .claude/skills/review-work/SKILL.md: no longer generated; it is behind a linked folder", lines)
-        self.assertNotIn("delete", "\n".join(lines))
-
-    def test_a_manifest_that_is_not_valid_json_is_refused(self) -> None:
-        manifest = self.repo / "agents/adapters/manifest.json"
-        manifest.write_bytes(b"<<<<<<< ours\n" + manifest.read_bytes())
-        self.assert_destination_refused("agents/adapters/manifest.json")
-        self.assertIn("resolve it, or delete it to have it rebuilt", self.fails("sync_agents"))
-        manifest.unlink()
-        self.ok("sync_agents")
-        self.ok("sync_agents", "--check")
-
-    def test_enabled_must_be_true_or_false(self) -> None:
-        self.set_claude(enabled="false")
-        before = self.tree()
-        self.assertIn("`enabled` must be true or false", self.fails("sync_agents"))
-        self.assertEqual(self.tree(), before)
-
-    def test_a_link_with_the_same_content_that_is_not_listed_is_never_listed(self) -> None:
-        rel = ".claude/agents/builder.md"
-        manifest = self.repo / "agents/adapters/manifest.json"
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-        del data["files"][rel]
-        manifest.write_text(json.dumps(data), encoding="utf-8")
-        self.move_and_link(rel, self.repo.parent / "mine.md")
-        self.ok("sync_agents")
-        self.assertNotIn(rel, self.listed())
-        self.ok("sync_agents", "--check")
-        self.set_claude(enabled=False)
-        self.ok("sync_agents")
-        self.assertTrue((self.repo / rel).is_symlink())
-
-    def test_removal_is_refused_when_an_adapter_would_be_skipped(self) -> None:
-        self.need_modules("product")
-        rel = ".claude/agents/builder.md"
-        manifest = self.repo / "agents/adapters/manifest.json"
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-        del data["files"][rel]
-        manifest.write_text(json.dumps(data), encoding="utf-8")
-        (self.repo / rel).write_bytes(b"mine\n")
-        self.removal_refused("product", rel)
-
-    def test_no_output_is_added_to_a_linked_source_folder(self) -> None:
-        for source, rel in (("agents/roles/reviewer", "shared/reviewer"), ("agents/skills/review-work", "shared/work")):
-            with self.subTest(source=source):
-                self.move_and_link(source, self.repo / rel)
-                output = self.repo / ".claude/linked-agents"
-                output.symlink_to(f"../{rel}", target_is_directory=True)
-                self.set_claude(agents_dir=".claude/linked-agents")
-                first = min(path.name for path in (self.repo / "agents/roles").iterdir() if path.is_dir())
-                self.assert_destination_refused(f".claude/linked-agents/{first}.md")
-                output.unlink()
-                self.set_claude(agents_dir=".claude/agents")
-
-    def test_removal_takes_the_shim_of_a_folder_in_the_module_with_it(self) -> None:
-        self.need_modules("product")
-        (self.repo / "docs/product/AGENTS.md").write_text("# Product\n", encoding="utf-8")
-        self.ok("sync_agents")  # the shim is listed
-        self.ok("remove_module", "product", "--apply")
-        self.ok("sync_agents", "--check")
-
-    def test_removal_refuses_an_output_folder_under_a_linked_module_folder(self) -> None:
-        self.need_modules("infra")
-        self.set_claude(agents_dir="infra/agents")
-        self.move_and_link("infra", self.repo / "moved-infra")
-        self.ok("sync_agents")
-        first = min(rel for rel in self.listed() if rel.startswith("infra/agents/"))
-        self.removal_refused("infra", first)
-
-    def test_removal_refuses_a_destination_that_lies_inside_the_module(self) -> None:
-        self.need_modules("evals")
-        self.move_and_link(".claude/agents", self.repo / "agents/evals/subagents")
-        self.ok("sync_agents")
-        first = min(rel for rel in self.listed() if rel.startswith(".claude/agents/"))
-        self.removal_refused("evals", first)
-
-    def test_removal_refuses_an_output_folder_set_inside_the_module(self) -> None:
-        self.need_modules("infra")
-        self.set_claude(agents_dir="infra/agents")
-        self.ok("sync_agents")
-        first = min(rel for rel in self.listed() if rel.startswith("infra/agents/"))
-        self.removal_refused("infra", first)
-
-    def test_removal_refuses_a_manifest_that_lies_inside_the_module(self) -> None:
-        self.need_modules("evals")
-        self.move_and_link("agents/adapters", self.repo / "agents/evals/adapters")
-        self.ok("sync_agents")
-        self.removal_refused("evals", "agents/adapters/manifest.json")
-
-    def test_removal_refuses_a_settings_file_that_lies_inside_the_module(self) -> None:
-        self.need_modules("evals")
-        rel = "agents/adapters/targets.json"
-        self.move_and_link(rel, self.repo / "agents/evals/targets.json")
-        self.removal_refused("evals", rel)
-
-    def test_removal_refuses_a_link_that_reads_from_inside_the_module(self) -> None:
-        self.need_modules("evals")
-        rel = ".claude/agents/builder.md"
-        kept = self.repo / "agents/evals/builder.md"
-        kept.write_bytes((self.repo / rel).read_bytes())
-        (self.repo / rel).unlink()
-        (self.repo / rel).symlink_to(os.path.relpath(kept, (self.repo / rel).parent))
-        self.ok("sync_agents")  # the content is right: the link stays
-        self.removal_refused("evals", rel)
-
-    def test_a_manifest_that_cannot_be_read_is_refused_and_named(self) -> None:
-        (self.repo / "agents/adapters/manifest.json").write_bytes(b"\xff")
-        (self.repo / ".claude/agents/reviewer.md").unlink()  # pending work that must not be done
-        self.assert_destination_refused("agents/adapters/manifest.json")
-
-    def test_malformed_skill_metadata_stops_a_removal_before_it_starts(self) -> None:
-        self.need_modules("product")
-        skill = self.repo / "agents/skills/review-work/SKILL.md"
-        text = skill.read_text(encoding="utf-8")
-        skill.write_text(re.sub(r"\nmetadata:\n(?:  .*\n)+", "\nmetadata: user\n", text), encoding="utf-8")
-        self.assertIn("metadata: user", skill.read_text(encoding="utf-8"))
-        before = self.tree()
-        result = self.sh("remove_module", "product", "--apply")
-        out = result.stdout + result.stderr
-        self.assertEqual((result.returncode, len(out.splitlines())), (1, 1), out)
-        self.assertIn("agents/skills/review-work/SKILL.md", out)
-        self.assertEqual(self.tree(), before)
-
-    def test_a_skill_that_is_not_utf8_is_named(self) -> None:
-        (self.repo / "agents/skills/review-work/SKILL.md").write_bytes(b"\xff\xfe\n")
-        before = self.tree()
-        for call in (("sync_agents",), ("sync_agents", "--check"), ("check", "--strict")):
-            with self.subTest(call=call):
-                result = self.sh(*call)
-                out = result.stdout + result.stderr
-                self.assertEqual(result.returncode, 1, out)
-                if call[0] != "check":  # check.py reads every Markdown file itself and still ends in a traceback
-                    self.assertNotIn("Traceback", out)
-                self.assertIn("agents/skills/review-work/SKILL.md", out)
-                self.assertEqual(self.tree(), before)
-
-    def test_removal_refuses_an_index_that_is_not_generated_or_leads_outside(self) -> None:
-        self.need_modules("product")
-        for rel in ("docs/INDEX.md", "docs/notes/deeper/INDEX.md", "work/ACTIVE.md"):
-            with self.subTest(rel=rel):
-                path = self.repo / rel
-                original = path.read_bytes() if path.exists() else None
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(b"written by hand\n")
-                self.removal_refused("product", rel)
-                if original is None:
-                    shutil.rmtree(self.repo / "docs/notes")
-                else:
-                    path.write_bytes(original)
-        for folder, rel in (("work", "work/ACTIVE.md"), ("memory", "memory/MEMORY.md")):
-            if not (self.repo / rel).is_file():
-                continue
-            with self.subTest(folder=folder), tempfile.TemporaryDirectory() as tmp:
-                outside = Path(tmp) / folder
-                self.move_and_link(folder, outside)
-                theirs = (outside / Path(rel).name).read_bytes()  # a generated index of another project
-                self.removal_refused("product", rel)
-                self.assertEqual((outside / Path(rel).name).read_bytes(), theirs)
-                (self.repo / folder).unlink()
-                shutil.move(str(outside), str(self.repo / folder))
-                self.ok("sync_indexes")
-
-    def test_removal_refuses_paths_that_lead_outside_the_repository(self) -> None:
-        for name, folder, named in (("product", "docs", "docs/product"),
-                                    ("evals", "docs/dev", "docs/dev/reference/commands.md")):
-            if name not in _lib.load_modules(self.repo):
-                continue
-            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
-                outside = Path(tmp) / "moved"
-                self.move_and_link(folder, outside)
-                kept = {p: p.read_bytes() for p in outside.rglob("*") if p.is_file()}
-                self.removal_refused(name, named)
-                self.assertEqual({p: p.read_bytes() for p in outside.rglob("*") if p.is_file()}, kept)
-                (self.repo / folder).unlink()
-                shutil.move(str(outside), str(self.repo / folder))
-
-    def test_removal_refuses_an_answers_file_it_cannot_edit(self) -> None:
-        self.need_modules("product")
-        answers = self.repo / ".copier-answers.yml"
-        if not answers.is_file():
-            self.skipTest("no answers file")
-        self.move_and_link(".copier-answers.yml", self.repo / "kept-answers.yml")
-        self.removal_refused("product", ".copier-answers.yml")
-
-    def test_a_linked_module_folder_loses_only_the_link(self) -> None:
-        self.need_modules("product")
-        for target in (self.repo / "moved-product", self.repo.parent / "outside-product"):
-            with self.subTest(target=target.name):
-                if not (self.repo / "docs/product").exists():
-                    shutil.copytree(self.repo / "moved-product", self.repo / "docs/product")
-                self.move_and_link("docs/product", target)
-                kept = {p: p.read_bytes() for p in target.rglob("*") if p.is_file()}
-                self.ok("remove_module", "product", "--apply")
-                self.assertFalse(os.path.lexists(self.repo / "docs/product"))
-                self.assertEqual({p: p.read_bytes() for p in target.rglob("*") if p.is_file()}, kept)
-
-    def test_a_linked_parent_folder_of_module_files_stays(self) -> None:
-        self.need_modules("github")
-        self.move_and_link(".github", self.repo / "tools/github")
-        self.ok("sync_agents")
-        self.ok("remove_module", "github", "--apply")
-        self.assertTrue((self.repo / ".github").is_symlink())
-
-    def test_a_removal_that_stopped_can_be_repeated(self) -> None:
-        self.need_modules("product")
-        role = self.repo / ".claude/agents/builder.md"
-        role.write_text("edited\n", encoding="utf-8")  # the removal has to write here
-        role.parent.chmod(0o555)
-        try:
-            result = self.sh("remove_module", "product", "--apply")
-        finally:
-            role.parent.chmod(0o755)
-        out = result.stdout + result.stderr
-        self.assertEqual(result.returncode, 1, out)
-        self.assertNotIn("Traceback", out)
-        self.assertIn("run the same command again", out)
-        self.assertNotIn("- product", (self.repo / ".copier-answers.yml").read_text(encoding="utf-8"))
-        self.assertIn("profile: custom", (self.repo / ".copier-answers.yml").read_text(encoding="utf-8"))
-        self.assertFalse((self.repo / "docs/product").exists())
-        self.ok("remove_module", "product", "--apply")
-        self.ok("sync_agents", "--check")
-        self.ok("check", "--strict")
-
-    def test_a_shim_in_a_skill_folder_is_written_and_removed(self) -> None:
-        agents = self.repo / "agents/skills/review-work/AGENTS.md"
-        shim = agents.parent / "CLAUDE.md"
-        agents.write_text("# Notes\n", encoding="utf-8")
-        self.sh("sync_agents")
-        self.assertEqual(shim.read_bytes(), b"@AGENTS.md\n")
-        agents.unlink()
-        self.ok("sync_agents")
-        self.assertFalse(shim.exists())
-
-    def test_the_temporary_file_is_made_beside_the_destination(self) -> None:
-        import sync_agents
-        (self.repo / ".claude/agents/builder.md").write_bytes(b"edited\n")
-        real, seen = os.replace, []
-
-        def record(src: object, dst: object) -> None:
-            seen.append((Path(src).parent, Path(dst).parent))
-            real(src, dst)
-
-        with mock.patch("os.replace", side_effect=record):
-            sync_agents.sync(self.repo)
-        self.assertTrue(seen)
-        self.assertEqual([a for a, _ in seen], [b for _, b in seen])
-
-    def test_a_foreign_manifest_in_a_linked_folder_survives(self) -> None:
-        adapters = self.repo / "agents/adapters"
-        public = self.repo / "public"
-        adapters.rename(public)
-        adapters.symlink_to(os.path.relpath(public, adapters.parent), target_is_directory=True)
-        self.ok("sync_agents")  # this tool's own manifest in a linked folder stays usable
-        self.ok("sync_agents", "--check")
-        manifest = public / "manifest.json"
-        for foreign in (b'{"name": "app", "files": []}\n', b'["app"]\n', b"not json\n"):
-            manifest.write_bytes(foreign)
-            self.assert_destination_refused("agents/adapters/manifest.json")
-        # Nothing but the foreign file in the linked folder: check.py stops at the missing targets.json.
-        for path in public.iterdir():
-            if path != manifest:
-                shutil.rmtree(path) if path.is_dir() else path.unlink()
-        manifest.write_bytes(b'{"name": "app"}\n')
-        self.assert_destination_refused("agents/adapters/manifest.json", checked=False)
-        self.assertNotEqual(self.sh("check", "--strict").returncode, 0)
-        self.assertEqual(manifest.read_bytes(), b'{"name": "app"}\n')
-
-    def test_something_in_the_way_of_a_destination_changes_nothing(self) -> None:
-        kept = self.repo / "kept"
-        (self.repo / ".claude/agents/reviewer.md").unlink()  # pending work that must not be done
-
-        skills = self.repo / ".claude/skills"
-        skills.rename(kept)
-        skills.symlink_to("missing-folder", target_is_directory=True)
-        self.assert_destination_refused(".claude/skills")
-        skills.unlink()
-        kept.rename(skills)
-
-        folder = self.repo / ".claude/skills/review-work"
-        folder.rename(kept)
-        folder.write_bytes(b"keep\n")
-        self.assert_destination_refused(".claude/skills/review-work")
-        folder.unlink()
-        kept.rename(folder)
-
-        agent = self.repo / ".claude/agents/builder.md"
-        agent.rename(kept)
-        agent.mkdir()
-        self.assert_destination_refused(".claude/agents/builder.md")
-        agent.rmdir()
-        kept.rename(agent)
-        self.ok("sync_agents")
-
-    def test_a_link_far_above_a_destination_counts(self) -> None:
-        claude = self.repo / ".claude"
-        claude.rename(self.repo / "real-claude")
-        claude.symlink_to("real-claude", target_is_directory=True)
-        self.ok("sync_agents")
-        (self.repo / "real-claude/skills/review-work/SKILL.md").write_bytes(b"keep\n")
-        self.assert_destination_refused(".claude/skills/review-work/SKILL.md")
+            path.unlink()
+            path.symlink_to(outside)
+            try:
+                for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ("--strict",))):
+                    with self.subTest(rel=rel, tool=tool, args=args):
+                        outside.write_bytes(b"keep\n")
+                        result = self.sh(tool, *args)
+                        self.assertEqual(outside.read_bytes(), b"keep\n")
+                        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                        self.assertNotIn("Traceback", result.stdout + result.stderr)
+                        lines = (result.stdout + result.stderr).splitlines()
+                        if tool == "sync_agents":
+                            self.assertEqual(len(lines), 1, lines)
+                        problems = [line for line in lines if "agents/adapters/targets.json" in line]
+                        self.assertEqual(len(problems), 1, lines)
+                        self.assertIn(repr(rel), problems[0])
+            finally:
+                path.unlink()
+                path.write_bytes(original)
 
     def test_malformed_manifest_shapes_do_not_crash_sync(self) -> None:
         manifest = self.repo / "agents/adapters/manifest.json"
@@ -3737,7 +2972,8 @@ class AdapterTests(RepoTestCase):
         (self.repo / stale[2]).symlink_to("missing")
         manifest = self.repo / "agents/adapters/manifest.json"
         data = json.loads(manifest.read_text(encoding="utf-8"))
-        data["files"].update({rel: _lib.sha256_bytes(b"old\n") for rel in stale})
+        data["files"].update({rel: "old" for rel in stale})
+        data["files"][stale[0]] = _lib.sha256_bytes(b"old\n")  # only an unchanged file is removed
         manifest.write_text(json.dumps(data), encoding="utf-8")
         self.ok("sync_agents")
         for rel in stale:
@@ -3745,6 +2981,202 @@ class AdapterTests(RepoTestCase):
             self.assertFalse((self.repo / rel).is_symlink(), rel)
         self.assertEqual((target / "keep.txt").read_bytes(), b"keep\n")
         self.ok("sync_agents", "--check")
+
+    # --- what the sync keeps or skips ---
+    BUILDER = ".claude/agents/builder.md"
+
+    def manifest_files(self) -> dict:
+        return json.loads((self.repo / "agents/adapters/manifest.json").read_text(encoding="utf-8"))["files"]
+
+    def edit_role(self) -> None:
+        path = self.repo / "agents/roles/builder/ROLE.md"
+        path.write_text(path.read_text(encoding="utf-8") + "\nOne more line.\n", encoding="utf-8")
+
+    def move_and_link(self, rel: str, to: Path) -> None:
+        path = self.repo / rel
+        to.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(path), str(to))
+        path.symlink_to(os.path.relpath(to, path.parent), target_is_directory=to.is_dir())
+
+    def assert_skipped(self, rel: str, *args: str) -> str:
+        result = self.sh("sync_agents", *args)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        lines = [line for line in result.stdout.splitlines() if line.startswith(f"SKIPPED {rel}:")]
+        self.assertEqual(len(lines), 1, result.stdout + result.stderr)
+        return lines[0]
+
+    def test_another_name_of_a_hard_linked_output_keeps_its_content(self) -> None:
+        other = self.repo / "other.md"
+        os.link(self.repo / self.BUILDER, other)
+        before = other.read_bytes()
+        self.edit_role()
+        self.ok("sync_agents")
+        self.assertEqual(other.read_bytes(), before)
+        self.assertNotEqual((self.repo / self.BUILDER).read_bytes(), before)
+
+    def test_a_link_at_a_listed_place_is_replaced_and_its_target_left_alone(self) -> None:
+        other = self.repo / "other.md"
+        self.move_and_link(self.BUILDER, other)
+        before = other.read_bytes()
+        self.edit_role()
+        self.ok("sync_agents")
+        self.assertEqual(other.read_bytes(), before)
+        self.assertFalse((self.repo / self.BUILDER).is_symlink())
+
+    def test_a_broken_link_that_is_not_listed_is_skipped(self) -> None:
+        manifest = self.repo / "agents/adapters/manifest.json"
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        del data["files"][self.BUILDER]
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+        (self.repo / self.BUILDER).unlink()
+        (self.repo / self.BUILDER).symlink_to(self.repo / "nowhere.md")
+        self.assert_skipped(self.BUILDER)
+        self.assertTrue((self.repo / self.BUILDER).is_symlink())
+        self.assertFalse((self.repo / "nowhere.md").exists())
+
+    def test_a_replaced_file_keeps_its_mode(self) -> None:
+        (self.repo / self.BUILDER).write_bytes(b"edited\n")  # listed and not behind a link: repaired
+        (self.repo / self.BUILDER).chmod(0o600)
+        self.ok("sync_agents")
+        self.assertNotEqual((self.repo / self.BUILDER).read_bytes(), b"edited\n")
+        self.assertEqual((self.repo / self.BUILDER).stat().st_mode & 0o777, 0o600)
+
+    def test_a_failed_write_leaves_the_old_file_and_no_temporary_one(self) -> None:
+        target = self.repo / self.BUILDER
+        before = sorted(target.parent.iterdir()), target.read_bytes()
+        with mock.patch("os.replace", side_effect=OSError("disk full")), self.assertRaises(OSError):
+            _lib.write_bytes(target, b"new\n")
+        self.assertEqual((sorted(target.parent.iterdir()), target.read_bytes()), before)
+        # A file that already has the temporary name is not written and not removed.
+        taken = target.with_name(".tmp-" + "00" * 8)
+        taken.write_bytes(b"another writer\n")
+        with mock.patch("os.urandom", return_value=bytes(8)), self.assertRaises(FileExistsError):
+            _lib.write_bytes(target, b"new\n")
+        self.assertEqual(taken.read_bytes(), b"another writer\n")
+
+    def test_an_edited_file_that_is_no_longer_wanted_stays_and_is_named(self) -> None:
+        (self.repo / self.BUILDER).write_bytes(b"edited by me\n")
+        (self.repo / ".claude/agents/advisor.md").unlink()  # a listed file that is gone is not named
+        self.set_claude(enabled=False)
+        out = self.ok("sync_agents")
+        self.assertNotIn("advisor.md", out)
+        self.assertIn(f"kept {self.BUILDER}: no longer generated; edited since the last sync", out)
+        self.assertEqual((self.repo / self.BUILDER).read_bytes(), b"edited by me\n")
+        self.assertNotIn(self.BUILDER, self.manifest_files())
+        self.assertFalse((self.repo / ".claude/agents/reviewer.md").exists())
+
+    def test_an_unwanted_file_behind_a_linked_folder_stays_and_is_named(self) -> None:
+        self.move_and_link(".claude/agents", self.repo.parent / "shared-agents")
+        self.set_claude(enabled=False)
+        self.assertIn(f"kept {self.BUILDER}: no longer generated; behind a linked folder", self.ok("sync_agents"))
+        self.assertTrue((self.repo / self.BUILDER).is_file())
+
+    def test_a_listed_link_that_is_no_longer_wanted_is_removed_as_a_link(self) -> None:
+        other = self.repo / "other.md"
+        self.move_and_link(self.BUILDER, other)
+        other.write_bytes(b"mine\n")
+        self.set_claude(enabled=False)
+        self.ok("sync_agents")
+        self.assertFalse((self.repo / self.BUILDER).is_symlink())
+        self.assertEqual(other.read_bytes(), b"mine\n")
+
+    def test_an_unchanged_listed_file_outside_the_output_folders_stays_and_is_named(self) -> None:
+        self.set_claude(agents_dir=".claude/first")
+        self.ok("sync_agents")
+        self.set_claude(agents_dir=".claude/second")
+        out = self.ok("sync_agents")
+        self.assertIn("kept .claude/first/builder.md: no longer generated; not in an output folder", out)
+        self.assertTrue((self.repo / ".claude/first/builder.md").is_file())
+
+    def test_an_output_folder_with_a_trailing_slash_takes_an_edited_source_in_one_run(self) -> None:
+        self.edit_role()
+        self.set_claude(agents_dir=".claude/agents/")
+        self.ok("sync_agents")
+        self.assertIn("One more line.", (self.repo / self.BUILDER).read_text(encoding="utf-8"))
+
+    def test_a_skill_file_renamed_by_case_and_edited_is_written_in_one_run(self) -> None:
+        source = self.repo / "agents/skills/review-work"
+        (source / "Notes.txt").write_bytes(b"one\n")
+        self.ok("sync_agents")
+        (source / "Notes.txt").rename(source / "notes.txt")
+        (source / "notes.txt").write_bytes(b"two\n")
+        self.ok("sync_agents")
+        copy = self.repo / ".claude/skills/review-work"
+        self.assertEqual((copy / "notes.txt").read_bytes(), b"two\n")
+        self.assertIn("notes.txt", os.listdir(copy))
+
+    def test_a_file_whose_name_differs_only_in_case_is_not_overwritten(self) -> None:
+        if (self.repo / ".Claude").exists() or (self.repo / "agents/Roles").exists():
+            self.skipTest("needs a case-sensitive file system")
+        source, copy = self.repo / "agents/skills/review-work", self.repo / ".claude/skills/review-work"
+        (source / "Notes.txt").write_bytes(b"one\n")
+        self.ok("sync_agents")
+        (source / "Notes.txt").rename(source / "notes.txt")
+        (copy / "notes.txt").write_bytes(b"mine\n")
+        self.assert_skipped(".claude/skills/review-work/notes.txt")
+        self.assertEqual((copy / "notes.txt").read_bytes(), b"mine\n")
+
+    def test_a_skill_folder_linked_to_other_files_keeps_them(self) -> None:
+        rel = ".claude/skills/review-work/SKILL.md"
+        outside = self.repo / "shared/review-work"
+        self.move_and_link(".claude/skills/review-work", outside)
+        (outside / "SKILL.md").write_bytes(b"mine\n")
+        self.assertIn("remove the folder link, or move the file", self.assert_skipped(rel))
+        self.assertEqual((outside / "SKILL.md").read_bytes(), b"mine\n")
+        # It is no longer listed, and stays skipped.
+        self.assertIn("remove the folder link, or move the file", self.assert_skipped(rel))
+        (outside / "SKILL.md").unlink()
+        self.ok("sync_agents")  # a missing file is written
+        self.assertTrue((outside / "SKILL.md").is_file())
+
+    def test_a_linked_output_folder_still_takes_source_changes(self) -> None:
+        self.move_and_link(".claude/agents", self.repo / "shared-agents")
+        self.edit_role()
+        self.ok("sync_agents")
+        self.assertIn("One more line.", (self.repo / self.BUILDER).read_text(encoding="utf-8"))
+
+    def test_an_output_folder_linked_onto_a_source_folder_changes_no_source(self) -> None:
+        other = min(p.name for p in (self.repo / "agents/skills").iterdir() if p.is_dir() and p.name != "review-work")
+        skill = self.repo / "agents/skills/review-work/extra"
+        copy = self.repo / ".claude/skills/review-work/extra"
+        for where in ("agents/components", "agents/components/sample", "agents/roles/builder/sample", f"agents/skills/{other}/sample"):
+            with self.subTest(where=where):
+                source = self.repo / where
+                for folder in (source, skill):
+                    folder.mkdir(parents=True, exist_ok=True)
+                    (folder / "x.md").write_bytes(b"one\n")
+                self.ok("sync_agents")
+                shutil.rmtree(copy)
+                copy.symlink_to(os.path.relpath(source, copy.parent), target_is_directory=True)
+                (skill / "x.md").write_bytes(b"two\n")
+                self.assertIn("a source", self.assert_skipped(".claude/skills/review-work/extra/x.md"))
+                self.assertEqual((source / "x.md").read_bytes(), b"one\n")
+                copy.unlink()
+
+    def test_a_foreign_manifest_behind_a_linked_folder_is_skipped(self) -> None:
+        self.move_and_link("agents/adapters", self.repo / ".claude/shared-adapters")
+        manifest = self.repo / "agents/adapters/manifest.json"
+        other = json.dumps({"files": {self.BUILDER: _lib.sha256_bytes((self.repo / self.BUILDER).read_bytes())}})
+        manifest.write_text(other, encoding="utf-8")
+        self.set_claude(enabled=False)
+        self.assert_skipped("agents/adapters/manifest.json")
+        self.assertEqual(manifest.read_text(encoding="utf-8"), other)
+        self.assertTrue((self.repo / self.BUILDER).is_file())  # nothing counts as listed
+
+    def test_a_conflicted_manifest_is_rebuilt_also_behind_a_linked_folder(self) -> None:
+        manifest = self.repo / "agents/adapters/manifest.json"
+        # Without a link, any text that is not JSON is rebuilt.
+        manifest.write_bytes(b"not JSON\n")
+        self.ok("sync_agents")
+        self.ok("sync_agents", "--check")
+        for linked in (False, True):
+            with self.subTest(linked=linked):
+                if linked:
+                    self.move_and_link("agents/adapters", self.repo / ".claude/shared-adapters")
+                    self.ok("sync_agents")  # the owner list of one role follows the moved folder
+                manifest.write_bytes(b"<<<<<<< ours\n" + manifest.read_bytes())
+                self.ok("sync_agents")
+                self.ok("sync_agents", "--check")
 
     def test_unusable_claude_directories_do_not_traceback(self) -> None:
         (self.repo / ".claude/loop").symlink_to("loop", target_is_directory=True)
@@ -3776,9 +3208,8 @@ class AdapterTests(RepoTestCase):
                         with self.subTest(filename=filename, raw=raw[:10], tool=tool, args=args):
                             path.write_bytes(raw)
                             result = (self.sh if raw == b"\xff" else self.adapter_main)(tool, *args)
-                            # Deeply nested but valid JSON without a `files` object is rebuilt.
-                            rebuilt = filename == "manifest.json" and raw[:1] == b"[" and tool == "sync_agents" and not args
-                            self.assertEqual(result.returncode, 0 if rebuilt else 1, result.stdout + result.stderr)
+                            repairs_manifest = filename == "manifest.json" and tool == "sync_agents" and not args and raw != b"\xff"
+                            self.assertEqual(result.returncode, 0 if repairs_manifest else 1, result.stdout + result.stderr)
                             self.assertNotIn("Traceback", result.stdout + result.stderr)
                             if filename == "targets.json":
                                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)

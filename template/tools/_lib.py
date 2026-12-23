@@ -14,8 +14,6 @@ import hashlib
 import json
 import os
 import re
-import secrets
-import stat
 import subprocess
 import sys
 import time
@@ -120,33 +118,28 @@ def parse_date(value: Any) -> dt.date | None:
 
 # --------------------------------------------------------------------------- io
 def read_text(path: Path) -> str:
-    try:
-        return path.read_text(encoding="utf-8")
-    except UnicodeDecodeError as exc:  # say which file it is
-        exc.reason = f"{exc.reason} in {path}"
-        raise
+    return path.read_text(encoding="utf-8")
 
 
-def replace_bytes(path: Path, data: bytes) -> None:
-    """Give `path` this content in one step, never writing into the old file: a temporary file in the same
-    folder replaces it. An existing file keeps its mode; a new one gets the usual mode."""
+def write_bytes(path: Path, data: bytes) -> None:
+    """Replace `path` in one step and keep its mode. A link at `path` is replaced, not followed."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.parent / f".tmp-{secrets.token_hex(8)}"
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o666)
+    tmp = path.with_name(f".tmp-{os.urandom(8).hex()}")
+    fh = open(tmp, "xb")  # outside the try: a name that exists is not ours to remove
     try:
-        with os.fdopen(fd, "wb") as fh:
-            if path.is_file():
-                os.chmod(tmp, stat.S_IMODE(path.stat().st_mode))
+        with fh:
             fh.write(data)
+        if path.is_file():
+            tmp.chmod(path.stat().st_mode & 0o7777)
         os.replace(tmp, path)
-    except BaseException:  # after a replacement the name is no longer ours to remove
+    except BaseException:
         tmp.unlink(missing_ok=True)
         raise
 
 
 def write_text(path: Path, content: str) -> None:
-    """Atomic write of UTF-8 text with LF newlines."""
-    replace_bytes(path, content.encode("utf-8"))
+    """Atomic write with LF newlines."""
+    write_bytes(path, content.encode("utf-8"))
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -1364,8 +1357,6 @@ def targets_shape_problem(targets: Any) -> str | None:
     """
     if not isinstance(targets, dict) or any(not isinstance(cfg, dict) for cfg in targets.values()):
         return "must be an object mapping target names to config objects"
-    if any(not isinstance(cfg.get("enabled", False), bool) for cfg in targets.values()):
-        return "`enabled` must be true or false"
     return None
 
 

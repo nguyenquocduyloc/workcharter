@@ -10,8 +10,6 @@
 
 - The standalone `advisor-partner` now defaults to `long`. Install `advisor-associate` for everyday work and `normal`. Update saved invocations and remove the old standalone partner folder or replace it with `install_skills.py --force` in each configured skills directory. Keep existing private plans and point the new advisor at their paths when resuming.
 
-- `sync_agents.py` and `remove_module.py --apply` write over or remove only files the sync generated: an edited file that is no longer wanted stays and is named. A manifest that cannot be read or is not valid JSON, and an `enabled` value that is not `true` or `false`, are refused before any change. The full rule is in [what sync keeps](template/agents/adapters/README.md#the-manifest-what-sync-keeps).
-
 - Limited delegation via the `grant` skill is retired. Use `grant-authority` for a confirmed, time-bound plan. An empty irreversible-action list still permits eligible reversible merges under owner policy. Standalone users must manually remove the old `grant` folder from each skill install directory.
 
 ### Added
@@ -23,7 +21,7 @@
 
 ### Changed
 
-- Adapter files and other files these tools write are replaced in one step and keep their mode.
+- `sync_agents.py` replaces adapter files in one step and keeps their mode, and names each file it keeps or skips instead of removing or writing it: see [the manifest rules](template/agents/adapters/README.md#commands).
 - The health check groups notes by code, with a count and example location. Use `--verbose` for every note. Token and size findings remain notes.
 
 - Both advisors use one Markdown plan template with Resume first, a required weighted Todo, and byte-exact fenced answers. New plans use one private directory each, with plan.md and any attachments inside it. Each standalone advisor ships the checker and stdin recorder.
