@@ -1,5 +1,6 @@
 """orchestrate-work runs installed alone: its files, its two tool copies and its fail-closed rules."""
 
+import difflib
 import hashlib
 import json
 import re
@@ -36,8 +37,8 @@ import check  # noqa: E402
 import review_tier  # noqa: E402
 import sync_components  # noqa: E402
 sys.dont_write_bytecode = BYTECODE
-# Every skill line about posting a status, together. Review all of them before changing the digest.
-POSTING_LINES_SHA256 = "b0638f043383c4d400a3c00a4af4a6d0a8018a5d406b1243912d24f9602c4eaf"
+# Every skill line about posting a status, together. Review all of them before changing the fixture.
+POSTING_LINES = ROOT / "tests/fixtures/orchestrate-posting-lines.txt"
 
 
 def run(*command, cwd, status=0):
@@ -263,6 +264,12 @@ def test_only_the_synced_tools_are_left_out_of_the_path_warnings(pristine, tmp_p
     folder = project / "agents/skills/orchestrate-work"
     warned = {line.split(":")[0].split("orchestrate-work/")[1] for line in path_findings(project, folder)}
     assert warned == set(others)
+    # The exemption is this skill's alone: a tool of the same name in another skill still warns.
+    foreign = project / "agents/skills/other-skill"
+    (foreign / "scripts").mkdir(parents=True)
+    (foreign / "scripts/review_tier.py").write_bytes(edit)
+    assert {line.split(":")[0] for line in path_findings(project, foreign)} == {
+        "agents/skills/other-skill/scripts/review_tier.py"}
 
 
 def test_brief_templates_name_the_skill_files_by_placeholder():
@@ -305,7 +312,7 @@ def test_every_authority_and_fallback_clause_is_in_the_skill_folder():
 
 @pytest.mark.parametrize("name, rule", (
     ("SKILL.md", r"If no policy can be read there, post no status, merge nothing and hand back the verdict and head\."),
-    ("SKILL.md", r"if neither is available, merge nothing and hand back\."),
+    ("SKILL.md", r"Under either policy, if neither the project's merge guard nor `merge-work` is available, merge nothing and hand back\."),
     ("SKILL.md", r"Without `grant-authority`, every exception that depends on it is off\."),
     ("SKILL.md", r"A builder never merges or commits to the default branch\."),
     ("references/review-tiers.md",
@@ -339,7 +346,9 @@ def test_without_a_readable_policy_there_is_no_status_and_no_merge():
 def test_without_a_merge_route_nothing_merges_and_the_reviewer_may_still_post():
     assert ("- If neither the project's merge guard nor `merge-work` is available, merge nothing and hand back."
             ) in lines("references/standalone.md")
-    assert "if neither is available, merge nothing and hand back. If it needs" in text_of("SKILL.md")
+    # Before either policy's route, so it stops the grant holder too.
+    assert ("Under either policy, if neither the project's merge guard nor `merge-work` is available, merge nothing and hand back. "
+            "If no policy can be read there,") in text_of("SKILL.md")
     assert ("Post only here: under `agent` the reviewer's own verdict after its review, whatever the gate shows "
             "(`success` on a pass, `failure` on a block, as `briefs.md` says)") in text_of("references/review-tiers.md")
 
@@ -372,4 +381,7 @@ def test_no_other_line_of_the_skill_speaks_about_posting():
     spoken = re.compile(r"(?i)\bpost|`success`|`failure`|state=|\bstatus|manifest|reconcil")
     found = sorted(f"{path.relative_to(SKILL).as_posix()}: {line}" for path in SKILL.rglob("*.md")
                    for line in path.read_text(encoding="utf-8").splitlines() if spoken.search(line))
-    assert hashlib.sha256("\n".join(found).encode("utf-8")).hexdigest() == POSTING_LINES_SHA256
+    changes = difflib.unified_diff(POSTING_LINES.read_text(encoding="utf-8").splitlines(), found,
+                                   "fixture", "skill", n=0, lineterm="")
+    difference = "\n".join(changes)
+    assert not difference, difference

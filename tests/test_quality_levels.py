@@ -131,7 +131,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "4c5929298b3e46662ae854c041cd9323c0d940ecbd4d29bacf91994ffa8a1bb2",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "46c91cf0a4bb9342e040896d10a1da65fde236fe86d5c0e7492b308c8913e2dc",
+        "d2f9adbaa89ca9aae06de5061d6286d7315dc2b9ffa3e5a79db0ac10e7a7c0ac",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
