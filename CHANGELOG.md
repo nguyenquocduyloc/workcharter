@@ -26,7 +26,7 @@
 - The advisors now differ on purpose in how technical they get. `advisor-associate`, and `advisor-partner` at `long`, ask few technical questions. `advisor-partner` at `hardcore` and `extreme` asks as many as the work can use.
 - At `long`, `advisor-partner` sorts every open point before it asks. It does not ask what a checked source or an earlier answer settles, lists easily reversed technical choices for veto, and asks only what belongs to the user. A point that comes up later, also after Confirm, is treated the same way before a brief is delivered.
 - Both advisors ask before they replace or drop a tool, a way or an idea you named, even when the result looks the same.
-
+- `sync_agents.py` replaces adapter files in one step and keeps their mode, and names each file it keeps or skips instead of removing or writing it: see [the manifest rules](template/agents/adapters/README.md#commands).
 - The health check groups notes by code, with a count and example location. Use `--verbose` for every note. Token and size findings remain notes.
 
 - Both advisors use one Markdown plan template with Resume first, a required weighted Todo, and byte-exact fenced answers. New plans use one private directory each, with plan.md and any attachments inside it. Each standalone advisor ships the checker and stdin recorder.
