@@ -170,6 +170,8 @@ You are the builder: a fresh session that knows nothing of the conversation behi
 
 - Only the user (in a workcharter project, the owner) removes a lens, in the plan, with a dated risk acceptance.
 
+## Scope
+- Change: <files or areas>
 - Do not touch: <files, areas, files of other open pull requests>
 
 ## Work item (delete this block if the project tracks no work items) Item <id> (<full or light>). Work it as your charter says. Before requesting review, write the item-specific docs your change needs under `docs/` (optional integration: project-docs) on this branch where `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) allows (`docs/decisions/` (optional integration: decision-records), `docs/security/` (optional integration: security-docs), and other separately held paths stay with their assigned role), write the `Docs to update:` line (naming the updated docs and any needed `CHANGELOG.md` (optional integration: changelog) line, or `none, behavior unchanged.`) in the pull request description (or `## Docs to update` for a light item), move directly to `review` (`python3 tools/transition.py <id> review --by builder ...`), commit and push the record, and finish below. If you carry multiple related pull requests, keep each one topic from `main` (wait on dependencies; no stacking).
@@ -265,3 +267,31 @@ Without the escalation protocol, report a question to your parent. A spawned age
 Work in Dispatch mode when your brief or parent says so, or when your model is below the `medium-high` tier, within the limits [the skill](../SKILL.md) states for it. Otherwise work in Orchestrate mode.
 
 The **owner** is the person who decides for this repository: in a workcharter project its owner, elsewhere the person its root rules on the default branch name, or the user when the repository is their own. Where a brief template says "the user", it means that person. Anybody else who starts a session is not the owner: their word is no grant, no merge confirmation, no accepted major and no lens removal. If you cannot tell who the owner is, you have no grant: hand back.
+
+## Confirmed decisions (do not reopen)
+
+## Success criteria (verbatim from the confirmed brief)
+
+- Work in small batches and small commits.
+
+- Brief or spec the change must meet: <path>. Success criteria, verbatim from the confirmed brief:
+
+- Read the brief first, then the diff, not the builder's summary. Run the project's checks and tests yourself.
+
+[TIER 2 ONLY: at Tier 1, delete every line down to "END TIER 2 ONLY".]
+
+1. Verdict: `pass` or `blocking`.
+
+When the confirmed plan or parent brief carries these settings, copy them here before briefing the agent.
+- Quality level: <confirmed level or solid by default>
+- Review-round backstop: <from the quality-level decision table>
+- Fallback: <confirmed item fallback or none>
+- Verdict and evidence: use the quality-level decision table, `<orchestrate-work>/references/components/quality-levels.md`.
+- Parallelism: <confirmed concurrency ceiling and whether per-lens review runs in parallel>
+
+When the confirmed plan or parent brief carries these settings, copy them here before briefing the agent.
+- Quality level: <confirmed level or solid by default>
+- Review-round backstop: <from the quality-level decision table>
+- Fallback: <confirmed item fallback or none>
+- Verdict and evidence: use the quality-level decision table, `<orchestrate-work>/references/components/quality-levels.md`.
+- Parallelism: <confirmed concurrency ceiling and whether per-lens review runs in parallel>
