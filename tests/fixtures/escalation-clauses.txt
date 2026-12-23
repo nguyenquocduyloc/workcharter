@@ -300,18 +300,17 @@
 ## template/agents/components/advisor-plan.md / Before you deliver
 001 | Do this in every mode before you deliver the advice, the explanation, the critique, the brief or the final report, and again after each change to it.
 002 | Go line by line through it and through the plan.
-003 | In Implement also open each finished file again, a builder's part included, and write what you find on the plan's `Choices in the finished work` line: each default, fallback, order of preference, limit, label and left-out case that changes what the user gets or when it stops, and each user-only choice, in words of what the user would notice.
-004 | Then hold the report against that line.
-005 | Each choice, number, limit, check and step needs one of these:
-006 | - an answer of the user that names it or, as a checked source shows, leaves no other choice,
-007 | - a checked fact, such as a rule of the project, or
-008 | - if it is not a user-only choice, words in a box or message the user has read that say it, named on its `Advisor-decided` line.
-009 | In Advise, Explain and Implement the message you are about to send counts too when the choice itself stands in it, and you may name it just before you send it.
-010 | In Brief it never counts.
-011 | Being in the plan is not enough.
-012 | Ask about what is the user's.
-013 | Show your own choices as above, grouped, in as many boxes as it takes.
-014 | A fact needs only its source.
+003 | In Implement also look through the finished work, a builder's part included, for user-only choices it made or changed, and for choices that change what the user gets or when it stops.
+004 | Each choice, number, limit, check and step needs one of these:
+005 | - an answer of the user that names it or, as a checked source shows, leaves no other choice,
+006 | - a checked fact, such as a rule of the project, or
+007 | - if it is not a user-only choice, words in a box or message the user has read that say it, named on its `Advisor-decided` line.
+008 | In Advise, Explain and Implement the message you are about to send counts too when the choice itself stands in it, and you may name it just before you send it.
+009 | In Brief it never counts.
+010 | Being in the plan is not enough.
+011 | Ask about what is the user's.
+012 | Show your own choices as above, grouped, in as many boxes as it takes.
+013 | A fact needs only its source.
 
 ## template/agents/components/advisor-plan.md / Files and edits
 001 | Create a dedicated directory holding `plan.md` and any attachments.
@@ -600,17 +599,16 @@
 001 | Brief or Implement only.
 002 | - Workflow: <W1 Review loop, or none>
 003 | - Deliverable and checks: <scope and review>
-004 | - Choices in the finished work: <Implement only, per file: each default, fallback, order, limit, label and left-out case, with its D or Q id>
-005 | - Delivery way: <way, reason, any orchestrator>
-006 | - Builder: <model and effort, or "this session">
-007 | - Reviewer: <model and effort, or none>
-008 | - Independent reviews: <number per item>
-009 | - Review-round backstop: <from the quality-level decision table>
-010 | - By delivery item: <kill criterion, fallback and evidence that triggers it>
-011 | - Quality: <prototype, usable, solid (or "default, not chosen"), polished>; deadline: <YYYY-MM-DD or "no deadline">
-012 | - Parallelism level: <confirmed level and whether per-lens reviews run in parallel>
-013 | - Lenses: <confirmed lens slugs>
-014 | - Added lenses: <lens slugs explicitly added at Confirm, or none>
+004 | - Delivery way: <way, reason, any orchestrator>
+005 | - Builder: <model and effort, or "this session">
+006 | - Reviewer: <model and effort, or none>
+007 | - Independent reviews: <number per item>
+008 | - Review-round backstop: <from the quality-level decision table>
+009 | - By delivery item: <kill criterion, fallback and evidence that triggers it>
+010 | - Quality: <prototype, usable, solid (or "default, not chosen"), polished>; deadline: <YYYY-MM-DD or "no deadline">
+011 | - Parallelism level: <confirmed level and whether per-lens reviews run in parallel>
+012 | - Lenses: <confirmed lens slugs>
+013 | - Added lenses: <lens slugs explicitly added at Confirm, or none>
 
 ## template/agents/skills/advisor-partner/assets/plan.md / Accepted defects
 001 | Use the quality-level decision table.
@@ -1225,17 +1223,16 @@
 001 | Brief or Implement only.
 002 | - Workflow: <W1 Review loop, or none>
 003 | - Deliverable and checks: <scope and review>
-004 | - Choices in the finished work: <Implement only, per file: each default, fallback, order, limit, label and left-out case, with its D or Q id>
-005 | - Delivery way: <way, reason, any orchestrator>
-006 | - Builder: <model and effort, or "this session">
-007 | - Reviewer: <model and effort, or none>
-008 | - Independent reviews: <number per item>
-009 | - Review-round backstop: <from the quality-level decision table>
-010 | - By delivery item: <kill criterion, fallback and evidence that triggers it>
-011 | - Quality: <prototype, usable, solid (or "default, not chosen"), polished>; deadline: <YYYY-MM-DD or "no deadline">
-012 | - Parallelism level: <confirmed level and whether per-lens reviews run in parallel>
-013 | - Lenses: <confirmed lens slugs>
-014 | - Added lenses: <lens slugs explicitly added at Confirm, or none>
+004 | - Delivery way: <way, reason, any orchestrator>
+005 | - Builder: <model and effort, or "this session">
+006 | - Reviewer: <model and effort, or none>
+007 | - Independent reviews: <number per item>
+008 | - Review-round backstop: <from the quality-level decision table>
+009 | - By delivery item: <kill criterion, fallback and evidence that triggers it>
+010 | - Quality: <prototype, usable, solid (or "default, not chosen"), polished>; deadline: <YYYY-MM-DD or "no deadline">
+011 | - Parallelism level: <confirmed level and whether per-lens reviews run in parallel>
+012 | - Lenses: <confirmed lens slugs>
+013 | - Added lenses: <lens slugs explicitly added at Confirm, or none>
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Accepted defects
 001 | Use the quality-level decision table.

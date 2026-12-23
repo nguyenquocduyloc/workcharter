@@ -33,7 +33,7 @@ Only the words the user read count. A heading, a range of ids or a private log s
 
 ## Before you deliver
 
-Do this in every mode before you deliver the advice, the explanation, the critique, the brief or the final report, and again after each change to it. Go line by line through it and through the plan. In Implement also open each finished file again, a builder's part included, and write what you find on the plan's `Choices in the finished work` line: each default, fallback, order of preference, limit, label and left-out case that changes what the user gets or when it stops, and each user-only choice, in words of what the user would notice. Then hold the report against that line. Each choice, number, limit, check and step needs one of these:
+Do this in every mode before you deliver the advice, the explanation, the critique, the brief or the final report, and again after each change to it. Go line by line through it and through the plan. In Implement also look through the finished work, a builder's part included, for user-only choices it made or changed, and for choices that change what the user gets or when it stops. Each choice, number, limit, check and step needs one of these:
 
 - an answer of the user that names it or, as a checked source shows, leaves no other choice,
 - a checked fact, such as a rule of the project, or

@@ -49,7 +49,6 @@ Material cases or declined offer, sources with dates and versions, accepted risk
 Brief or Implement only.
 - Workflow: <W1 Review loop, or none>
 - Deliverable and checks: <scope and review>
-- Choices in the finished work: <Implement only, per file: each default, fallback, order, limit, label and left-out case, with its D or Q id>
 - Delivery way: <way, reason, any orchestrator>
 - Builder: <model and effort, or "this session">
 - Reviewer: <model and effort, or none>

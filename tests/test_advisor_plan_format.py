@@ -314,7 +314,6 @@ def test_a_brief_shows_no_choice_first_in_the_final_report(plan, shown, mode, ac
     """An associate noted "shown: final report" for limits it told only with the finished brief."""
     text = re.sub(r"^mode: .*$", f"mode: {mode}", plan.read_text(encoding="utf-8"), count=1, flags=re.M)
     text = text.replace("status: draft", "status: done")
-    text = text.replace("## Implementation\n", "## Implementation\n- Choices in the finished work: tool.py: newest first D1\n")
     plan.write_text(text.replace("## Advisor-decided\n", f"## Advisor-decided\n- D1 First — touches: nothing — shown: {shown}\n"), encoding="utf-8")
     result = run("check", plan)
     assert (result.returncode == 0) is accepted, result.stderr.decode()
@@ -341,26 +340,6 @@ def test_the_list_holds_no_user_only_choice_in_any_status(plan, line, accepted, 
     assert (result.returncode == 0) is accepted, result.stderr.decode()
     if not accepted:
         assert b"touches: nothing" in result.stderr
-
-
-@pytest.mark.parametrize(("line", "mode", "status", "accepted"), [
-    ("- Choices in the finished work: scan.py: digitized date when no camera date D7, videos left out D8", "implement", "done", True),
-    ("- Choices in the finished work: copy.py: place not chosen Q4", "implement", "done", True),
-    ("- Choices in the finished work: none", "implement", "done", False),
-    ("- Choices in the finished work: <per file, with its D1>", "implement", "done", False),
-    ("", "implement", "done", False),
-    ("", "implement", "confirmed", True),
-    ("", "brief", "done", True),
-])
-def test_a_done_implement_plan_lists_the_choices_in_the_work(plan, line, mode, status, accepted):
-    """Five sessions filed a scanned photo under its scan date and called it the camera's date."""
-    text = re.sub(r"^mode: .*$", f"mode: {mode}", plan.read_text(encoding="utf-8"), count=1, flags=re.M)
-    text = text.replace("status: draft", f"status: {status}")
-    plan.write_text(text.replace("## Implementation\n", f"## Implementation\n{line}\n"), encoding="utf-8")
-    result = run("check", plan)
-    assert (result.returncode == 0) is accepted, result.stderr.decode()
-    if not accepted:
-        assert b"open the files again" in result.stderr
 
 
 def test_recorder_handles_question_immediately_before_next_heading(plan):
