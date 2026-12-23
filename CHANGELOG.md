@@ -37,6 +37,7 @@
 - `archive_item.py` reports a failed move as one error and leaves the item whole where it was. A sweep that stops part way lists what it archived and updates the indexes.
 - `new_adr.py` leaves no new record and the older one unchanged when it fails, for example when the superseded record has broken front matter.
 - `eval_harness.py --cmd` refuses a quoted `{id}`, `{role}` or `{prompt}` when the quotes would break its value, and says to write it without quotes.
+- The Codex guide says how to turn on the question box outside Plan mode, and what happens without it.
 
 ### Changed
 
