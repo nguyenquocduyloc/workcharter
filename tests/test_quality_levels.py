@@ -107,13 +107,13 @@ def expected_action(level, severity, condition, at, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
-        "2bea8e58f26150d80cd6205440e748a5d4b7e74a5bad9776b9378c9d3030d79a",
+        "6c5f4e1820ff7e5ec793378f1b51dc65efdb6997a5b4a08833f22ef0356d8956",
     "template/agents/skills/orchestrate-work/references/split-work.md":
         "cd21381e7ce14aa86ba242da0021eda3f34d6988d7ccc3c86184e4e85a203ea9",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
         "335c375bc67544912cc3eafcfe30850e610846547de552ba63cc86e6d6728aba",
     "template/agents/skills/orchestrate-work/references/standalone.md":
-        "f185776f66e83df51035c697fe61ada5319ece2a51ab219077cc22d9a92b3749",
+        "216b7c0f624af2e1af5ec23d93d46e42b7ce8a466f8c8af93c340372a784fe60",
     "template/agents/skills/orchestrate-work/references/briefs.md":
         "abf66c6ada6765133bb609fbafae6bfc35b545bca064f3628e1fdd72d3d90f0e",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":

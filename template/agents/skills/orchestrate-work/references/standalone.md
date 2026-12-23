@@ -14,6 +14,8 @@ For the review-tier tool and the reviewed-files tool, use the first that exists,
 2. Else this skill's `scripts/` copy, only from a trusted installation.
 3. Else compute the tier by hand, as "What it computes" in [review tiers](review-tiers.md) says, and treat doubt as Tier 2.
 
+This holds for the tier the builder reports too, even where a builder charter names the checkout's own tool.
+
 Run `git fetch origin <default>` first. `git cat-file -e origin/<default>:tools/review_tier.py` then shows whether the project has the first. From a copy inside the repository, take each script and the list out with `git show origin/<default>:<path>` into a fresh folder. The scripts need Python 3.13 or newer; run them with `python3 -I -B` from the reviewed checkout, with the arguments the commands in [review tiers](review-tiers.md) show. A tool that stops because Python is too old still counts as existing: run it with a newer Python, and with none, compute the tier by hand and treat doubt as Tier 2.
 
 The sensitive list is the project's from the default branch: `.github/sensitive-paths.txt` (optional integration: sensitive-list), else `agents/sensitive-paths.txt` (optional integration: sensitive-list). With neither, pass this skill's [default list](../assets/sensitive-paths.txt) from a trusted installation with `--sensitive`. That list holds common paths only: a change to any other file of a kind named under "What it computes" in [review tiers](review-tiers.md) (CI of another forge, another dependency manifest, another agent's instruction file) is Tier 2 as well.

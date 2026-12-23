@@ -350,7 +350,7 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
         "separately held paths stay with their assigned role), write the `Docs to update:` line (naming the updated "
         "docs and any needed `CHANGELOG.md` (optional integration: changelog) line, or `none, behavior unchanged.`) in the pull request description "
         "(or `## Docs to update` for a light item), move directly to `review` (`python3 tools/transition.py <id> review "
-        "--by builder ...`), commit and push the record, and finish below. If you carry multiple related pull "
+        "--by builder ...` (optional integration: work-tracker)), commit and push the record, and finish below. If you carry multiple related pull "
         "requests, keep each one topic from `main` (wait on dependencies; no stacking).",
     ),
     (
