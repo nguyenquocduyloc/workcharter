@@ -253,7 +253,7 @@ Before you decide an open point yourself, look at what it does, not at how techn
 
 The safer option counts too: "computers cannot delete old backups" settles `access`. These do not count, each for its own name only: for `personal`, files on the user's own computer that only they can read; for `loss`, a start time, the work's own log, or a file it can make again from files that still exist. A backup copy counts.
 
-Ask once about each such choice, on its own. Put its limits, its exceptions and every case still open into the question, with the number you propose: how many changed files stop the erasing, which computers would hold a password. Only an answer of the user that names it or, when asked about it, hands it to you (then tell them what you chose), or a checked fact that leaves no choice, settles it. A pick of something else settles only what a checked source shows it leaves no choice about. Never put a user-only choice in the `📌` list or announce it as decided: neither silence nor words you showed settle it. Permission to act stays a separate question.
+Ask once about each such choice, on its own. Put its limits, its exceptions and every case still open into the question, with the number you propose: how many changed files stop the erasing, which computers would hold a password. Only an answer of the user that names it or, when asked about it, hands it to you, or a checked fact that leaves no choice, settles it. A pick of something else settles only what a checked source shows it leaves no choice about. Never put a user-only choice in the `📌` list: neither silence nor words you showed settle it. When the user hands you one, record your pick under `Decisions` with the answer id and tell them. Permission to act stays a separate question.
 
 Tell a spawned agent or the reader of a brief to bring every open user-only choice back to the user, or to you if you started them, and to list their own choices. Leave them other open details by name, never “whatever is left open”.
 
@@ -267,13 +267,13 @@ Only the words the user read count. A heading, a range of ids or a private log s
 
 ## Before you deliver
 
-Do this in every mode before you deliver anything, and again after each change to it. Go line by line through it and through the plan. In Implement also look through the finished work, a builder's part included, for user-only choices it made or changed, and for choices that change what the user gets or when it stops. Each choice, number, limit, check and step needs one of these:
+Do this in every mode before you deliver anything, and again after each change to it. Look at [what the answers do together](advisor-asking.md#what-the-answers-do-together), then go through it and the plan line by line. In Implement also look through the finished work, a builder's part included, for user-only choices it made or changed, and for choices that change what the user gets or when it stops. Each choice, number, limit, check and step needs one of these:
 
 - an answer of the user that names it or, as a checked source shows, leaves no other choice,
 - a checked fact, such as a rule of the project, or
-- if it is not a user-only choice, words in a box or message the user has read that say it, named on its `Advisor-decided` line. In Advise, Explain and Implement the message you are about to send counts too when the choice itself stands in it, and you may name it just before you send it. In Brief it never counts.
+- if it is not a user-only choice, words in a box or message the user has read that say it, named on its `Advisor-decided` line. Outside Brief the message you are about to send counts too, when the choice itself stands in it.
 
-Group your own choices in as many boxes as it takes."""
+Use as many boxes as it takes."""
 
 
 def test_a_choice_in_the_plan_is_no_proof_that_the_user_saw_it():
@@ -344,36 +344,30 @@ def test_who_decides_has_one_home_that_every_intensity_and_phase_reads():
 
 
 # Sentences outside `questions.md` that say who settles a choice. Each points there or names one moment.
-DECIDES = re.compile(r"(?i)^(?=.*\b(?:choice|detail|point|method|question|decision)s?\b)(?=.*\b(?:yours\b|the user's\b|decides? (?:it|them|a|each|every|any)\b|decides?\b[^.]{0,30}yourself|settles?\b[^.]{0,40}yourself|for (?:the user to )?veto|without asking))")
-KNOWN = {
-    "references/components/advisor-asking.md": 1,
-    "references/components/advisor-domain-design.md": 1,
-    "references/components/advisor-domain-marketing.md": 2,
-    "references/components/advisor-domain-product.md": 2,
-    "references/components/advisor-long.md": 3,
-    "references/components/advisor-plan.md": 2,
-    "references/extreme.md": 2,
-    "references/hardcore.md": 3,
-    "references/models.md": 1,
-    "references/modes.md": 5,
-    "references/spawning.md": 1,
-    "references/topic-advisors.md": 2,
-}
+DECIDES = re.compile(r"(?i)\b(?:decid|choos|chose|settl|pick|veto|reversible|without asking|yours\b|the user's\b)")
+WHO_DECIDES = ROOT / "tests/fixtures/advisor-who-decides.txt"
 
 
-def who_decides(name: str, text: str) -> int:
-    return sum(bool(DECIDES.match(line)) for line in re.split(r"(?<=[.:|])\s+|\n", text))
+def who_decides(texts: dict[str, str]) -> str:
+    """Every sentence of the partner's files that speaks of deciding, by file."""
+    return "".join(f"## {name}\n" + "".join(line.strip() + "\n" for line in lines) + "\n" for name, text in sorted(texts.items())
+                   if (lines := [line for line in re.split(r"(?<=[.:|])\s+|\n", text) if DECIDES.search(line)]))
 
 
 def test_no_other_partner_file_sorts_open_points():
-    """A reviewer put a contradictory copy into `models.md` and every test passed."""
+    """A reviewer put contradictory rules into `models.md` twice and every test passed. Reread the whole change
+    against `questions.md` before you update the fixture (print `who_decides(texts)` to it)."""
     folder = ROOT / SKILL
     texts = {path.relative_to(folder).as_posix(): path.read_text(encoding="utf-8") for path in folder.rglob("*.md")}
-    del texts["references/questions.md"]
-    assert {name: count for name, text in texts.items() if (count := who_decides(name, text))} == KNOWN
-    for copy in ("A technical choice is yours, at every intensity.", "Decide each reversible detail yourself.", "Decide any technical point without asking."):
+    pinned = WHO_DECIDES.read_text(encoding="utf-8")
+    assert who_decides(texts) == pinned
+    for copy in ("A technical choice is yours, at every intensity.", "Decide each reversible detail yourself.",
+                 "Decide any technical point without asking.", "At hardcore the advisor chooses all reversible technical details."):
         for name, text in texts.items():
-            assert who_decides(name, text + "\n" + copy + "\n") == KNOWN.get(name, 0) + 1, (name, copy)
+            assert who_decides({**texts, name: text + "\n" + copy + "\n"}) != pinned, (name, copy)
+    long = texts["references/components/advisor-long.md"]
+    swapped = long.replace("is the user's choice", "is the advisor's choice")
+    assert swapped != long and who_decides({**texts, "references/components/advisor-long.md": swapped}) != pinned
 
 
 def test_the_advisors_differ_in_how_technical_they_get():
@@ -437,7 +431,7 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (LONG_QUESTIONS, "After Confirm, ask before you rely on it.", "After Confirm, rely on it."),
     (PLAN_RULES, "The safer option counts too", "The safer option does not count"),
     (PLAN_RULES, "Before you write `nothing`, hold the line against the five names above.", "Write `nothing`."),
-    (PLAN_RULES, "Never put a user-only choice in the `📌` list or announce it as decided", "Put a user-only choice in the `📌` list"),
+    (PLAN_RULES, "Never put a user-only choice in the `📌` list", "Put a user-only choice in the `📌` list"),
     (PLAN_RULES, "Ask once about each such choice, on its own.", "Ask about none of them."),
     (PLAN_RULES, "Only an answer of the user that names it or, when asked about it, hands it to you", "Any answer of the user"),
     (PLAN_RULES, "neither silence nor words you showed settle it", "words you showed settle it"),
@@ -448,7 +442,12 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (LONG_QUESTIONS, "only when a source you checked shows that it leaves no other choice", "when it probably leaves no other choice"),
     (LONG_QUESTIONS, "What the user already answered about the detail stays until they change it.", "A later pick replaces it."),
     (SPAWNING, "and to list the choices it made itself", "and nothing about its own choices"),
-    (PLAN_RULES, "In Brief it never counts.", "In Brief it counts too."),
+    (PLAN_RULES, "Outside Brief the message you are about to send counts too", "The message you are about to send counts too"),
+    (PLAN_RULES, "record your pick under `Decisions` with the answer id and tell them", "pick what you like"),
+    (PLAN_RULES, "Look at [what the answers do together]", "Skip [what the answers do together]"),
+    (QUESTIONS, "Before Confirm, and again before you deliver, put the answers together", "If you have time, put the answers together"),
+    (QUESTIONS, "Ask on its own about each such effect that no answer names and that could make the user change an answer", "Decide each such effect yourself"),
+    (QUESTIONS, "What a question takes for granted or warns about in passing is no answer.", "What a question takes for granted is an answer."),
     (PLAN_RULES, "A backup copy counts.", "A backup copy does not count."),
     (PLAN_RULES, "or a file it can make again from files that still exist", "or a file it makes and replaces"),
     (PLAN_RULES, "words in a box or message the user has read that say it", "words in the plan that say it"),
@@ -463,7 +462,7 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (LONG_QUESTIONS, "A source never settles what the user meant.", "A source can settle what the user meant."),
 ], ids=["spawned-queue", "code-block", "horizon", "options", "reading", "reason", "deny", "deny-exception",
         "topic-icons", "unmarked-option", "no-code-block", "box-first", "silence", "decided-scope", "research-scope", "lens-only",
-        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-deep-choice", "later-advise-explain", "named-tool-shared", "brief-waits", "later-user-point", "later-own-choice", "sort-required-questions", "grant-reversible", "grant-source", "grant-held", "picked-method", "one-reading", "agent-reports-point", "own-effect-first", "own-access", "own-credentials", "own-personal", "own-money", "own-loss", "own-exceptions-per-name", "own-limits-in-question", "handoff-brings-back", "handoff-no-blank-cheque", "handoff-associate-brief", "one-reading-after-confirm", "own-safer-option", "own-check-nothing", "own-never-listed", "own-asked", "own-named", "own-not-by-showing", "own-delivery", "own-asking-list", "own-asking-grant", "deliver-finished-work", "pick-checked", "pick-keeps-answer", "agent-lists-choices", "brief-late-list", "own-loss-backup", "own-loss-remade", "deliver-seen", "deliver-again", "plan-no-proof", "plan-heading", "plan-short-line", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent"])
+        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-deep-choice", "later-advise-explain", "named-tool-shared", "brief-waits", "later-user-point", "later-own-choice", "sort-required-questions", "grant-reversible", "grant-source", "grant-held", "picked-method", "one-reading", "agent-reports-point", "own-effect-first", "own-access", "own-credentials", "own-personal", "own-money", "own-loss", "own-exceptions-per-name", "own-limits-in-question", "handoff-brings-back", "handoff-no-blank-cheque", "handoff-associate-brief", "one-reading-after-confirm", "own-safer-option", "own-check-nothing", "own-never-listed", "own-asked", "own-named", "own-not-by-showing", "own-delivery", "own-asking-list", "own-asking-grant", "deliver-finished-work", "pick-checked", "pick-keeps-answer", "agent-lists-choices", "brief-late-list", "own-handed-over", "deliver-together", "together-when", "together-ask", "together-no-premise", "own-loss-backup", "own-loss-remade", "deliver-seen", "deliver-again", "plan-no-proof", "plan-heading", "plan-short-line", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent"])
 def test_reviewer_rule_mutations_are_rejected(path, old, new):
     text = read(path)
     assert_document(text, path)

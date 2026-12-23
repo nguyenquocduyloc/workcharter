@@ -308,6 +308,13 @@ def test_a_done_plan_says_where_the_user_saw_each_choice(plan, line, status, acc
     ("nowhere", "implement", False),
     ("message with the 📌 list", "brief", True),
     ("message before the brief", "brief", True),
+    ("message 2 before delivery", "brief", True),
+    ("question H3", "brief", True),
+    ("never shown", "brief", False),
+    ("never shown", "implement", False),
+    ("box 3, not yet", "brief", False),
+    ("box 3 — shown: box 4", "brief", False),
+    ("somewhere", "implement", False),
     ("plan.md", "brief", False),
     ("in the plan", "brief", False),
     ("Plan box 3", "brief", True),
@@ -323,7 +330,7 @@ def test_a_brief_shows_no_choice_first_in_the_final_report(plan, shown, mode, ac
     result = run("check", plan)
     assert (result.returncode == 0) is accepted, result.stderr.decode()
     if not accepted:
-        assert b"where the user saw it" in result.stderr or b"before the brief was delivered" in result.stderr
+        assert any(words in result.stderr for words in (b"where the user saw it", b"before the brief was delivered", b"says once"))
 
 
 @pytest.mark.parametrize("status", ["draft", "confirmed", "done"])
@@ -335,6 +342,8 @@ def test_a_brief_shows_no_choice_first_in_the_final_report(plan, shown, mode, ac
     ("- D1 Versions go after 92 days — touches: loss — shown: box 2", False),
     ("- D1 No file names in the email — touches: nothing, personal — shown: box 2", False),
     ("- D1 Go — touches: <name> — shown: box 2", False),
+    ("- D1 Go — touches: access — touches: nothing — shown: box 2", False),
+    ("- D1 Go — touches: nothing — touches: loss — shown: box 2", False),
     ("- D1 Go — touches:  — shown: box 2", False),
 ])
 def test_the_list_holds_no_user_only_choice_in_any_status(plan, line, accepted, status):

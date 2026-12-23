@@ -16,7 +16,7 @@ Before you decide an open point yourself, look at what it does, not at how techn
 
 The safer option counts too: "computers cannot delete old backups" settles `access`. These do not count, each for its own name only: for `personal`, files on the user's own computer that only they can read; for `loss`, a start time, the work's own log, or a file it can make again from files that still exist. A backup copy counts.
 
-Ask once about each such choice, on its own. Put its limits, its exceptions and every case still open into the question, with the number you propose: how many changed files stop the erasing, which computers would hold a password. Only an answer of the user that names it or, when asked about it, hands it to you (then tell them what you chose), or a checked fact that leaves no choice, settles it. A pick of something else settles only what a checked source shows it leaves no choice about. Never put a user-only choice in the `📌` list or announce it as decided: neither silence nor words you showed settle it. Permission to act stays a separate question.
+Ask once about each such choice, on its own. Put its limits, its exceptions and every case still open into the question, with the number you propose: how many changed files stop the erasing, which computers would hold a password. Only an answer of the user that names it or, when asked about it, hands it to you, or a checked fact that leaves no choice, settles it. A pick of something else settles only what a checked source shows it leaves no choice about. Never put a user-only choice in the `📌` list: neither silence nor words you showed settle it. When the user hands you one, record your pick under `Decisions` with the answer id and tell them. Permission to act stays a separate question.
 
 Tell a spawned agent or the reader of a brief to bring every open user-only choice back to the user, or to you if you started them, and to list their own choices. Leave them other open details by name, never “whatever is left open”.
 
@@ -35,13 +35,13 @@ Only the words the user read count. A heading, a range of ids or a private log s
 
 ## Before you deliver
 
-Do this in every mode before you deliver anything, and again after each change to it. Go line by line through it and through the plan. In Implement also look through the finished work, a builder's part included, for user-only choices it made or changed, and for choices that change what the user gets or when it stops. Each choice, number, limit, check and step needs one of these:
+Do this in every mode before you deliver anything, and again after each change to it. Look at [what the answers do together](advisor-asking.md#what-the-answers-do-together), then go through it and the plan line by line. In Implement also look through the finished work, a builder's part included, for user-only choices it made or changed, and for choices that change what the user gets or when it stops. Each choice, number, limit, check and step needs one of these:
 
 - an answer of the user that names it or, as a checked source shows, leaves no other choice,
 - a checked fact, such as a rule of the project, or
-- if it is not a user-only choice, words in a box or message the user has read that say it, named on its `Advisor-decided` line. In Advise, Explain and Implement the message you are about to send counts too when the choice itself stands in it, and you may name it just before you send it. In Brief it never counts.
+- if it is not a user-only choice, words in a box or message the user has read that say it, named on its `Advisor-decided` line. Outside Brief the message you are about to send counts too, when the choice itself stands in it.
 
-Group your own choices in as many boxes as it takes.
+Use as many boxes as it takes.
 
 ## Files and edits
 
