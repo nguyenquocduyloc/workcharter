@@ -34,6 +34,8 @@
 
 - Standalone skill installs refuse source symlinks before replacing a skill.
 - Standalone skill installs also refuse symlinks in the destination path, including when replacing an existing bundle.
+- `archive_item.py` reports a failed move as one error and leaves the item whole where it was. A sweep that stops part way lists what it archived and updates the indexes.
+- `new_adr.py` leaves no new record and the older one unchanged when it fails, for example when the superseded record has broken front matter.
 
 ### Changed
 
