@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import atexit
 import contextlib
+import errno
 import io
 import json
 import os
@@ -1107,6 +1108,74 @@ class WorkLifecycleTests(RepoTestCase):
         item = self.setup_item("half-done")
         self.assertIn("only done or canceled items", self.fails("archive_item", item))
 
+    def _canceled(self, slug: str) -> str:
+        item = self.setup_item(slug)
+        self.ok("transition", item, "canceled", "--next", "dropped", "--by", "orchestrator")
+        return item
+
+    def _item_files(self, folder: Path) -> dict[str, bytes | None]:
+        return {p.relative_to(folder).as_posix(): p.read_bytes() if p.is_file() else None for p in folder.rglob("*")}
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root ignores folder permissions")
+    def test_a_failed_archive_move_is_one_error_and_leaves_the_item_whole(self) -> None:
+        item = self._canceled("locked-folder")
+        items = self.repo / "work" / "items"
+        before = self._item_files(items)
+        archived = self._item_files(self.repo / "work" / "archive")
+        items.chmod(0o555)
+        self.addCleanup(items.chmod, 0o755)
+        self.assertRegex(self.fails("archive_item", item), f"\\Aerror: could not archive {item}")
+        self.assertEqual(self._item_files(items), before)
+        self.assertEqual(self._item_files(self.repo / "work" / "archive"), archived)
+
+    def test_an_archive_copy_across_file_systems_is_whole_or_absent(self) -> None:
+        import archive_item
+        item = _lib.find_item(self.repo, self._canceled("other-disk"))
+        before = self._item_files(item.path)
+        archive_dir = self.repo / "work" / "archive"
+        archived = self._item_files(archive_dir)
+        real_copy = shutil.copytree
+
+        def half_copy(src, dest, **kwargs):
+            real_copy(src, dest, **kwargs)
+            raise OSError(errno.ENOSPC, "No space left on device")
+
+        with mock.patch("os.rename", side_effect=OSError(errno.EXDEV, "Cross-device link")):
+            with mock.patch("shutil.copytree", half_copy), self.assertRaisesRegex(OSError, "No space left"):
+                archive_item.archive(self.repo, item)
+            self.assertEqual(self._item_files(item.path), before)
+            self.assertEqual(self._item_files(archive_dir), archived)
+            archive_item.archive(self.repo, item)
+        self.assertFalse(item.path.exists())
+        self.assertEqual(self._item_files(next(archive_dir.glob(f"*/{item.id}"))), before)
+
+    def test_a_sweep_that_stops_reports_and_indexes_what_it_archived(self) -> None:
+        first, second = self._canceled("a-first"), self._canceled("b-second")
+        for item in (first, second):
+            self._age(item, _lib.DONE_ARCHIVE_DAYS + 1)
+        year = _lib.parse_date(self.record(second)["created"]).year
+        (self.repo / "work" / "archive" / str(year) / second).mkdir(parents=True)
+        out = self.fails("archive_item", "--sweep")
+        self.assertIn(f"archived {first}", out)
+        self.assertIn(f"{second} already exists", out)
+        self.assertTrue((self.repo / "work" / "items" / second / "brief.md").is_file())
+        self.ok("sync_indexes", "--check")
+
+    def test_an_archive_names_a_dangling_link_in_the_way_and_a_failed_index(self) -> None:
+        import archive_item
+        item = self._canceled("in-the-way")
+        link = self.repo / "work" / "archive" / item[:4] / item
+        link.parent.mkdir()
+        link.symlink_to("missing")
+        self.assertIn("already exists", self.fails("archive_item", item))
+        link.unlink()
+        out = io.StringIO()
+        with mock.patch.object(archive_item.sync_indexes, "write_outputs", side_effect=OSError("disk full")), \
+                mock.patch.dict(os.environ, {"REPO_ROOT": str(self.repo)}), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            self.assertEqual(archive_item.main([item]), 2)
+        self.assertRegex(out.getvalue(), f"archived {item}(.|\\n)*disk full.*run python3 tools/sync_indexes.py")
+
     def test_reviewer_sends_back_to_doing_or_todo_and_the_orchestrator_cancels(self) -> None:
         item = self.setup_item("bad-idea")
         self.advance(item, "review")
@@ -2124,6 +2193,35 @@ class AdrTests(RepoTestCase):
         for bad in ("abc5xyz", "ADR-3-and-4", "12345", "3x"):
             self.assertIn("invalid ADR number", self.fails("new_adr", "Switch", "--supersedes", bad))
         self.assertEqual(before, sorted(p.name for p in (self.repo / "docs" / "decisions").glob("0*.md")))
+
+    def _decisions(self) -> dict[str, bytes]:
+        return {p.name: p.read_bytes() for p in (self.repo / "docs" / "decisions").glob("*.md")}
+
+    def test_a_broken_superseded_record_leaves_no_new_record(self) -> None:
+        old = self.repo / self.ok("new_adr", "Use PostgreSQL")
+        text = old.read_bytes()
+        for broken in (text.replace(b"---\n", b"---\nnot a key\n", 1), b"# No front matter\n", text + b"\xff"):
+            old.write_bytes(broken)
+            before = self._decisions()
+            out = self.fails("new_adr", "Switch to SQLite", "--supersedes", old.name[:4])
+            self.assertIn(f"error: {old.name}: ", out)
+            self.assertEqual(self._decisions(), before)
+
+    def test_a_failure_after_the_first_write_takes_the_new_record_back(self) -> None:
+        import new_adr
+        old = self.repo / self.ok("new_adr", "Use PostgreSQL")
+        before = self._decisions()
+        args = (self.repo, "Switch to SQLite", "proposed", old.name[:4], "human")
+        for failure in (OSError("disk full"), KeyboardInterrupt()):
+            with mock.patch.object(new_adr.sync_indexes, "write_outputs", side_effect=[failure, None]), \
+                    self.assertRaises(type(failure)):
+                new_adr.create(*args)
+            self.assertEqual(self._decisions(), before)
+        with mock.patch.object(new_adr.sync_indexes, "write_outputs", side_effect=OSError("disk full")), \
+                mock.patch.object(new_adr, "write_bytes", side_effect=OSError("read-only")), \
+                self.assertRaisesRegex(OSError, f"read-only.*{old.name}.*delete .*switch-to-sqlite.md"):
+            new_adr.create(*args)
+        self.assertEqual(len(self._decisions()), len(before) + 1)  # the old record still points at the new one
 
     def test_parallel_agents_never_get_the_same_number(self) -> None:
         procs = [subprocess.Popen(

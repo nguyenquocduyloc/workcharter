@@ -39,6 +39,23 @@ This copies portable skills to the project's `.agents/skills/`. Use `--skill NAM
 
 Codex discovers `.agents/skills/` from its working directory up to the Git root. In the Codex CLI or IDE extension, use `/skills` to browse skills or type `$` and select a skill such as `$write-doc`. [Where Codex loads local skills](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills)
 
+### Turn on the question box
+
+The advisors ask in the client's question box when there is one. In Codex CLI 0.179.0 the box (the `request_user_input` tool) is on in Plan mode and off in Default mode. Either:
+
+- Type `/plan` to switch the chat to Plan mode. [Switch to plan mode](https://learn.chatgpt.com/docs/developer-commands?surface=cli#cli-switch-to-plan-mode-with-plan)
+- Turn it on for Default mode, then start a new session:
+
+  ```bash
+  codex features enable default_mode_request_user_input
+  ```
+
+  This saves the flag in `$CODEX_HOME/config.toml`; `codex features disable` with the same name undoes it. [Codex features commands](https://learn.chatgpt.com/docs/developer-commands?surface=cli#cli-codex-features)
+
+In 0.179.0 `codex features list` marks this flag as `under development`, and Codex warns that such features may behave unpredictably. The configuration reference does not list it, so check `codex features list` after a Codex update.
+
+Without the box nothing is lost: the advisors ask the same questions as plain text in the chat.
+
 ## Install portable skills into another project
 
 Run from this generated project's root. The destination project directory must already exist. Preview the paths, then copy the folders.
