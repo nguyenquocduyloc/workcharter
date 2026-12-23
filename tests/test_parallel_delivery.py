@@ -127,7 +127,7 @@ def test_l1_h1_parallel_work_protocol_sections_pin_complete_rules():
         "Several contributors inside one pull request are allowed only under one integrating builder who holds the work item (when tracked).",
         "Each contributor works in its own worktree on its own contributor branch or returns a patch, and contributes only (no work-item status moves and no pull request writes).",
         "Integrating-builder exclusivity covers the building phase and builder-owned paths only: during the building phase on builder-owned paths, only the integrating builder commits to the pull request's branch and writes shared or overlapping files (contributors supply changes to them as patches), integrates every contribution, and runs the full self-check before handing off to review.",
-        "The orchestrator's and reviewer's own record commits and hand-offs stay as `agents/protocols/lifecycle.md` and `agents/skills/orchestrate-work/references/review-tiers.md` specify.",
+        "The orchestrator's and reviewer's own record commits and hand-offs stay as `agents/protocols/lifecycle.md` and `agents/skills/orchestrate-work/references/finish-review.md` specify.",
         "Each normative rule has one home, written by one author in one pull request so two builders never write competing versions of the same rule; other files point to that home instead of restating it, while path ownership still decides who commits each file.",
         "Only work that depends on a contract or hand-maintained shared file waits for it to merge, or builds on its branch under [Dependent pull requests](#dependent-pull-requests); disjoint work may run beside it within the user's declared quota and concurrency limits in `agents/skills/orchestrate-work/SKILL.md` (step 2) and `agents/models.md`.",
         "Never overlap edits on the same file and hope to resolve conflicts at merge: overlapping files are sequenced, and hard or blocked work runs sequentially.",
@@ -191,7 +191,7 @@ DEPENDENT_AND_SESSION_RULES = [
      "either merge policy."),
     (PARALLEL_WORK, "The child first takes in the final target, then gets a new review."),
     (PARALLEL_WORK, "For retargets and advances on the same branch, apply the target check in "
-     "`agents/skills/orchestrate-work/references/review-tiers.md` before landing and immediately before merging."),
+     "`agents/skills/orchestrate-work/references/finish-review.md` before landing and immediately before merging."),
     (PARALLEL_WORK, "Between a parent and its child, this replaces the rules in this file that make later work wait "
      "for a merge, but only for disjoint source files. Regenerate shared outputs as above."),
     (PARALLEL_WORK, "It never lifts the order of overlapping edits, hand-maintained shared files or decision-record "
@@ -329,7 +329,7 @@ def test_a_chain_whose_child_targets_the_default_branch_at_once_fails(path):
         _check_required_rule(text.replace(rule, "The child pull request targets `main` immediately."), rule, path)
 
 
-REVIEW_TIERS = "template/agents/skills/orchestrate-work/references/review-tiers.md"
+FINISH_REVIEW = "template/agents/skills/orchestrate-work/references/finish-review.md"
 PARENT_CHECK = "git merge-base --is-ancestor <parent-merge-sha> <reviewed-sha>"
 
 
@@ -350,11 +350,11 @@ PARENT_CHECK = "git merge-base --is-ancestor <parent-merge-sha> <reviewed-sha>"
      f"`{PARENT_CHECK}` to exit 0.", "For a child, check only the branch name."),
 ], ids=["retarget", "return", "new-head", "replacement", "same-branch", "tip-evidence", "parent-merge"])
 def test_target_check_distinguishes_retarget_from_branch_advance(rule, reversed_rule):
-    landing = section(read(REVIEW_TIERS), "Land the record, then post the status").split("\n1. Pin", 1)[0]
-    _check_required_rule(landing, rule, REVIEW_TIERS)
+    landing = section(read(FINISH_REVIEW), "Land the record, then post the status").split("\n1. Pin", 1)[0]
+    _check_required_rule(landing, rule, FINISH_REVIEW)
     for change in ("", reversed_rule):
         with pytest.raises(AssertionError):
-            _check_required_rule(landing.replace(rule, change), rule, REVIEW_TIERS)
+            _check_required_rule(landing.replace(rule, change), rule, FINISH_REVIEW)
 
 
 def test_parent_merge_check_requires_the_landed_commit_but_not_a_later_tip(tmp_path):
@@ -408,12 +408,12 @@ def test_parent_merge_check_requires_the_landed_commit_but_not_a_later_tip(tmp_p
 
 
 @pytest.mark.parametrize(("path", "start", "end", "first", "through"), (
-    ("template/agents/skills/orchestrate-work/references/review-tiers.md",
+    ("template/agents/skills/orchestrate-work/references/finish-review.md",
      "\n## Land the record, then post the status\n", "\n1. Pin `<reviewed-sha>`",
      "Before reading the diff at any tier,", "or a light item's `## Review`."),
     ("template/agents/skills/merge-work/SKILL.md", "\n1. **Authority and floor.**", "\n2. **Item.**",
      "Under both policies, if the pull request does not target", "Never replace a required guard or skip its checks."),
-), ids=("review-tiers", "merge-work"))
+), ids=("finish-review", "merge-work"))
 def test_a_pull_request_with_another_target_stops_before_the_landing_steps_and_the_merge(path, start, end, first, through):
     step = read(path).split(start, 1)[1].split(end, 1)[0]
     contract = (ROOT / "tests/fixtures/review-handoff-clauses.md").read_text(encoding="utf-8")
@@ -476,7 +476,7 @@ def test_l3_split_work_reference_points_to_canonical_homes_has_procedure_dispatc
         "2. **Group cohesive work into vertical slices.** Plan code, tests, and docs together inside each topic pull request, assigning each normative rule to its single home and author as `agents/protocols/parallel-work.md` (\"Delivery shape and boundaries\") directs.",
         "3. **Plan waves, shared files, and record numbering.** Separate contracts, hand-maintained shared files, serialized decision-record restatements, and generated outputs from disjoint sources, and order their waves per `agents/protocols/parallel-work.md` (\"Delivery shape and boundaries\", \"What can run in parallel\", and \"What must not\"). When allocating numbers for serialized decision-record pull requests, check existing records and open pull requests immediately before building each pull request.",
         "4. **Schedule parallel and sequential dispatches.** Plan independent dispatches up to the concurrency and quota limits in `SKILL.md` step 2 (\"Plan\"), and sequence overlapping non-generated files or hard and blocked work per `agents/protocols/parallel-work.md` (\"What must not\", marking later tracked items `blocked` on the upstream merge; only dependent work on different files may go on earlier, where waiting would stall the work, as `SKILL.md` step 2 says).",
-        "5. **Plan multi-contributor splits inside one pull request.** Where one pull request uses several contributors, plan the integrating builder, contributor worktrees or patches, builder-phase path boundaries, and post-build hand-offs according to `agents/protocols/parallel-work.md` (\"Delivery shape and boundaries\" and \"What must not\"), `agents/protocols/lifecycle.md`, and `references/review-tiers.md`.",
+        "5. **Plan multi-contributor splits inside one pull request.** Where one pull request uses several contributors, plan the integrating builder, contributor worktrees or patches, builder-phase path boundaries, and post-build hand-offs according to `agents/protocols/parallel-work.md` (\"Delivery shape and boundaries\" and \"What must not\"), `agents/protocols/lifecycle.md`, `references/review-tiers.md`, and `references/finish-review.md`.",
     ]
     proc_lines = [line.strip() for line in proc.splitlines() if line.strip()]
     assert proc_lines == expected_procedure_steps
@@ -491,7 +491,7 @@ def test_l3_split_work_reference_points_to_canonical_homes_has_procedure_dispatc
         "Small cohesive change",
         "Plan one topic as one vertical slice",
         "Sequential (single builder)",
-        "Delivery and hand-offs per `parallel-work.md`, `lifecycle.md`, and `review-tiers.md`",
+        "Delivery and hand-offs per `parallel-work.md`, `lifecycle.md`, `review-tiers.md`, and `finish-review.md`",
     ]
     assert rows[1] == [
         "Contract or hand-maintained shared file plus consumers",
@@ -509,7 +509,7 @@ def test_l3_split_work_reference_points_to_canonical_homes_has_procedure_dispatc
         "One vertical pull request with several contributors",
         "Sequence contract/shared files, then disjoint contributor slices, then integration",
         "Contributors in own worktrees/branches or patches; shared/overlapping edits through integrating builder",
-        "Contributor limits, building-phase exclusivity, and orchestrator/reviewer hand-offs per `parallel-work.md`, `lifecycle.md`, and `review-tiers.md`",
+        "Contributor limits, building-phase exclusivity, and orchestrator/reviewer hand-offs per `parallel-work.md`, `lifecycle.md`, `review-tiers.md`, and `finish-review.md`",
     ]
     assert rows[4] == [
         "Overlapping non-generated files or hard/blocked work",
@@ -528,7 +528,7 @@ def test_l3_split_work_reference_points_to_canonical_homes_has_procedure_dispatc
     expected_example_bullets = [
         "- **Wave 1 (contract slice).** Plan PR 1 with the notification payload schema, contract tests, and reference docs; schedule unrelated slices beside Wave 1 per `parallel-work.md` (\"Delivery shape and boundaries\").",
         "- **Wave 2 (disjoint tracked slices).** Once Wave 1 merges, or earlier as dependent pull requests where waiting would stall the work (`SKILL.md` step 2), dispatch builder A (`email` item and vertical PR) and builder B (`webhook` item and vertical PR) in separate worktrees within `SKILL.md` step 2 limits; handle the shared generated `work/ACTIVE.md` updates by syncing with `main`, regenerating, and reviewing the regenerated head per `parallel-work.md`.",
-        "- **Internal multi-contributor plan (inside the `email` PR).** Assign one integrating builder and separate code and test contributors inside the `email` PR, isolating worktrees/patches, integrating builder-owned paths, and running orchestrator docs hand-offs and Tier 2 reviewer commits strictly per `parallel-work.md`, `lifecycle.md`, and `references/review-tiers.md`.",
+        "- **Internal multi-contributor plan (inside the `email` PR).** Assign one integrating builder and separate code and test contributors inside the `email` PR, isolating worktrees/patches, integrating builder-owned paths, and running orchestrator docs hand-offs and Tier 2 reviewer commits strictly per `parallel-work.md`, `lifecycle.md`, and `references/finish-review.md`.",
         "- **Single-home planning.** Assign the normative rule to one protocol home written by one author in Wave 1 and schedule pointer edits according to path ownership per `parallel-work.md` (\"Delivery shape and boundaries\").",
         "- **Serialized decision-record planning.** Place the two decision-record restatement pull requests into sequential waves editing the hand-maintained index, checking existing records and open pull requests right before building each wave per `parallel-work.md`.",
     ]

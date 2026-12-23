@@ -21,10 +21,10 @@ def step(text, number):
 
 
 def landing():
-    tiers = read(ORCHESTRATE + "references/review-tiers.md")
+    finish = read(ORCHESTRATE + "references/finish-review.md")
     heading = "## Land the record, then post the status\n"
-    assert heading in tiers, "the shared landing procedure is missing"
-    return tiers.split(heading, 1)[1].split("\n## The status", 1)[0]
+    assert heading in finish, "the shared landing procedure is missing"
+    return finish.split(heading, 1)[1].split("\n## The status", 1)[0]
 
 
 @pytest.mark.parametrize("policy", ["agent", "owner"])
@@ -106,8 +106,8 @@ def test_the_manifest_and_status_use_the_landed_head_in_that_order():
     rule(landed, r"post success.*same SHA")
     assert procedure.index(push) < procedure.index(landed)
     assert landed.index("reviewed_files.py manifest") < landed.index("reviewed_files.py reconcile") < landed.index("post success")
-    tiers = read(ORCHESTRATE + "references/review-tiers.md")
-    status = tiers.split("## The status", 1)[1]
+    finish = read(ORCHESTRATE + "references/finish-review.md")
+    status = finish.split("## The status", 1)[1]
     rule(status.split("\n```", 1)[0], r"`agent-review`.*exact landed head.*under `owner` only.*owner's own grant.*that write")
     rule(status, r"diff.*base.*landed head.*including.*record files")
     commands = re.findall(r"```bash\n(.*?)\n```", status, re.S)

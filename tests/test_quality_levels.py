@@ -107,21 +107,25 @@ def expected_action(level, severity, condition, at, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
-        "e7cf89941acce92d9bfafb491a9a1972698479771e1028b51dc9ff7c0876b691",
+        "4ece721ddf964f0c733fa884f1773f97effd21cd53099a5e1c702717eaf3018c",
     "template/agents/skills/orchestrate-work/references/split-work.md":
-        "759242c878a1f6004a24d14c65bb7326ba016bcaee3e004adb10ac68234c85f4",
+        "dca38b3c750352393c75219944fe5ff5a405513ebae56e5894f54ca88622fb64",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
-        "a18558b4b3bcd5a27dfa1dffab40faa4c95f1220203751527d1da130a616bb19",
+        "88ef7a64c0a63c1751a4022897d3510b6b5e0a4a405b1093502787ea9fc57a78",
+    "template/agents/skills/orchestrate-work/references/finish-review.md":
+        "2585b4a10399aae21bc96db40414f02102e046f1e27cda7b965c32ea6a04fda6",
+    "template/agents/skills/orchestrate-work/references/merge.md":
+        "ecbb044ef819b06c85c7eff814a147f2415beb070b63ca0266a7150d1cd578d7",
     "template/agents/skills/orchestrate-work/references/standalone.md":
-        "3dcf17f448f2516ffb2967797cb9ecacbfe45fe77e0bec0adfb07d7cc2a30457",
+        "94d78a810dbdb402c915a2366b860ed78c7fe3e85c3a88c5034149b413f1ccaf",
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "abf66c6ada6765133bb609fbafae6bfc35b545bca064f3628e1fdd72d3d90f0e",
+        "987e758837d696c3646150c8a65d8dad1d368b22850d34db3656a9d2c0dde1fd",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
-        "ab0b293bb2ff6ca016b7f1624d6aaa842c10d0870bd9ead26f0b79338f8443b0",
+        "5874e9e28d255055efc720eb107144474e6526962e841fa0ec83d46192636b5a",
     "template/agents/skills/review-work/SKILL.md":
-        "28ded2dfb8a0c3c41e55ab31eb22a75a2f3e6b056455586610665cfccff3f2a2",
+        "27abb50f0fa808851439353feb46cf7b4d206db2091cd0e45fd2c9cc8fbb417c",
     "template/agents/skills/merge-work/SKILL.md":
-        "499a9c557b7d2eff9c158c80817c2c9cddc32791348ec876e3e0bdf48b5bf6b4",
+        "1a4bc94ec03cf1e18adf62258174bcc34247df1d03a365b542468aa78a6b82e8",
     "docs/decisions/0058-quality-levels-and-fix-loops.md":
         "c95b9bd078c9932086d526500cd6434c8b9b7710ede57ab5a90943429e06d5ce",
     "docs/decisions/0070-advisor-method.md":
@@ -131,7 +135,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "4c5929298b3e46662ae854c041cd9323c0d940ecbd4d29bacf91994ffa8a1bb2",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "91f6a3fdd6390c2c76f7792620c76e5a6f3638c16a6df70f1a081720ed9fa437",
+        "743f9cdd0f49f46ddfa3ad0b2668f2a3b3cfbea08dca88e3afb48fa53cc4e83a",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
@@ -428,7 +432,7 @@ def test_fix_loop_keeps_contract_review_and_root_cause_trace():
         "Only for a genuinely disputed finding, Orchestrate mode may ask a fresh, qualified reviewer to adjudicate from the contract, head diff and finding.",
         "Withhold prior verdicts and arguments.",
         "Adjudication cannot buy another fix round.",
-        "For a fix, pin the new head, recompute the tier and re-review through the [landing procedure](review-tiers.md#land-the-record-then-post-the-status).",
+        "For a fix, pin the new head, recompute the tier and re-review through the [landing procedure](finish-review.md#land-the-record-then-post-the-status).",
         "with a short reference to the earlier thread or change",
         "If a fix regresses within a recurring thread, keep its thread id and record both tags when first reported. Preserve its introduction round on later recurrences",
         "Append one consolidated verdict per round to the same review record, including the pinned head, targeted thread ids and finding tags. Per-lens results feed that verdict.",

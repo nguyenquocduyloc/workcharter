@@ -43,9 +43,9 @@ def test_review_handoff_clause_survives_neither_deletion_nor_negation(path, clau
      "Apply the content-risk raise from root rule 4 to the pinned diff. "
      "Read the review record and PR text for reduced assurance and recorded user choices. "),
     ("template/agents/skills/merge-work/SKILL.md", "2. **Item.**", "3. **Scope.**", ""),
-    ("template/agents/skills/orchestrate-work/references/review-tiers.md",
-     "## Reviewer strength", "## Land the record, then post the status", ""),
-], ids=["adr", "runbook", "merge-work", "review-tiers"])
+    ("template/agents/skills/orchestrate-work/references/merge.md",
+     "## Owner confirmation", "## Merge the pull request", ""),
+], ids=["adr", "runbook", "merge-work", "merge"])
 def test_confirmation_is_required_in_the_merge_checks(path, start, end, prefix):
     clause = (
         "Before merging changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance, "

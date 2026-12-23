@@ -442,9 +442,9 @@ def test_a_chosen_review_is_never_finished_below_the_choice(path, rule, reversal
 
 def test_the_review_procedure_honors_a_briefed_tier():
     """The advisors rely on this: a tier in the brief is a floor the builder cannot go below."""
-    tiers = read(ROOT / "template/agents/skills/orchestrate-work/references/review-tiers.md")
-    assert "or the briefed tier) is above that review, push nothing, post nothing" in tiers
-    assert "The builder stops at `review` above Tier 0" in tiers
+    procedure = read(ROOT / "template/agents/skills/orchestrate-work/references/finish-review.md")
+    assert "or the briefed tier) is above that review, push nothing, post nothing" in procedure
+    assert "The builder stops at `review` above Tier 0" in procedure
 
 
 def test_the_associate_opens_with_a_plain_banner():
