@@ -179,7 +179,7 @@ def test_default_sensitive_list_covers_every_shipped_pattern():
             "composer.json", "setup.py", "GEMINI.md", "CODEOWNERS"} <= own
     # Nested manifest, pipeline and agent files count as well.
     assert {"**/AGENTS.md", "**/CLAUDE.md", "**/GEMINI.md", "**/CODEOWNERS", "**/Jenkinsfile",
-            "**/package.json", "**/pyproject.toml", "**/Gemfile", "**/pom.xml", "**/setup.py"} <= own
+            "**/package.json", "**/pyproject.toml", "**/Gemfile", "**/pom.xml", "**/setup.py", "**/composer.json"} <= own
 
 
 def test_the_default_sensitive_list_is_the_reviewed_one():
@@ -213,7 +213,7 @@ def test_without_the_skill_folder_and_manifest_entry_no_tool_copy_is_needed(tmp_
 
 @pytest.mark.parametrize("name", (
     "tools/x.py", "scripts/x.sh", "scripts/X.py", "assets/x.py", "x.py", "../x.md", "scripts/../x.py",
-    "references/x.md", "scripts/a/x.py", "x_y.md", "scripts/x_y.py", "assets/x.txt"))
+    "references/x.md", "scripts/a/x.py", "x_y.md", "scripts/x_y.py", "assets/x.txt", "tools/review_tier.py"))
 def test_the_manifest_rejects_these_names(tmp_path, name):
     with pytest.raises(ValueError, match="invalid component filename"):
         sync_components.pending_copies(sync_root(tmp_path, json.dumps({name: ["orchestrate-work"]})))
@@ -226,16 +226,23 @@ def test_the_skill_stays_a_consumer_of_the_capability_definitions():
 
 @pytest.mark.parametrize("name", COPIES)
 @pytest.mark.parametrize("side", ("tools", "agents/skills/orchestrate-work/scripts"), ids=("source", "copy"))
-def test_one_changed_byte_fails_check_and_names_the_copy(pristine, tmp_path, name, side):
+@pytest.mark.parametrize("change", ("replaced", "cut", "added"))
+def test_one_byte_replaced_cut_or_added_fails_check_and_names_the_copy(pristine, tmp_path, name, side, change):
     project = shutil.copytree(pristine, tmp_path / "project")
     path = project / side / name
     data = path.read_bytes()
     middle = len(data) // 2
     other = b"#" if data[middle:middle + 1] != b"#" else b" "
-    path.write_bytes(data[:middle] + other + data[middle + 1:])
+    # A middle byte replaced, the last byte cut, or one byte added at the end, on either side.
+    path.write_bytes({"replaced": data[:middle] + other + data[middle + 1:],
+                      "cut": data[:-1],
+                      "added": data + b"\n"}[change])
+    where = f"agents/skills/orchestrate-work/scripts/{name}"
+    sync = run(sys.executable, "-B", "tools/sync_components.py", "--check", cwd=project, status=1)
+    assert f"{where}: differs from tools/{name}" in sync.stderr
     result = run(sys.executable, "-B", "tools/check.py", "--strict", "--json", cwd=project, status=1)
     drift = [(f["where"], f["level"]) for f in json.loads(result.stdout) if f["code"] == "component-drift"]
-    assert drift == [(f"agents/skills/orchestrate-work/scripts/{name}", "error")]
+    assert drift == [(where, "error")]
 
 
 @pytest.mark.parametrize("name", COPIES)
@@ -353,12 +360,15 @@ def test_only_the_synced_tools_are_left_out_of_the_path_warnings(pristine, tmp_p
     folder = project / "agents/skills/orchestrate-work"
     warned = {line.split(":")[0].split("orchestrate-work/")[1] for line in path_findings(project, folder)}
     assert warned == set(others)
-    # The exemption is this skill's alone: a tool of the same name in another skill still warns.
-    foreign = project / "agents/skills/other-skill"
-    (foreign / "scripts").mkdir(parents=True)
-    (foreign / "scripts/review_tier.py").write_bytes(edit)
-    assert {line.split(":")[0] for line in path_findings(project, foreign)} == {
-        "agents/skills/other-skill/scripts/review_tier.py"}
+    # The exemption is this skill's alone: both tool names still warn in another skill, and in one whose name
+    # starts or ends with this skill's.
+    for skill in ("other-skill", "orchestrate-work-old", "old-orchestrate-work"):
+        foreign = project / "agents/skills" / skill
+        (foreign / "scripts").mkdir(parents=True)
+        for name in COPIES:
+            (foreign / "scripts" / name).write_bytes(edit)
+        assert {line.split(":")[0] for line in path_findings(project, foreign)} == {
+            f"agents/skills/{skill}/scripts/{name}" for name in COPIES}, skill
 
 
 def test_brief_templates_name_the_skill_files_by_placeholder():
@@ -488,7 +498,8 @@ def test_the_lines_with_the_posting_words_are_the_reviewed_ones():
 
 @pytest.mark.parametrize("added", (
     "Without a merge route, never write `agent-review`.",
-    "Without a merge route, the builder may write `agent-review`."), ids=("ban", "permission"))
+    "Without a merge route, the builder may write `agent-review`.",
+    "Without a merge route, the builder may write `Agent-Review`."), ids=("ban", "permission", "capitals"))
 def test_an_added_line_that_names_the_status_is_reported(tmp_path, added):
     folder = shutil.copytree(SKILL, tmp_path / "skill")
     with (folder / "references/standalone.md").open("a", encoding="utf-8") as handle:
