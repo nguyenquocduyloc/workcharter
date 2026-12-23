@@ -1,5 +1,6 @@
 """orchestrate-work runs installed alone: its files, its two tool copies and its fail-closed rules."""
 
+import hashlib
 import json
 import re
 import shutil
@@ -19,6 +20,13 @@ TOOLS = TEMPLATE / "tools"
 SKILL = TEMPLATE / "agents/skills/orchestrate-work"
 FIXTURE = ROOT / "tests/fixtures/orchestrate-authority-clauses.txt"
 COPIES = ("review_tier.py", "reviewed_files.py")
+FILES = {
+    "SKILL.md", "assets/builder-brief.md", "assets/reviewer-brief.md", "assets/sensitive-paths.txt",
+    "references/briefs.md", "references/components/advisor-model-capability.md",
+    "references/components/quality-levels.md", "references/review-tiers.md", "references/split-work.md",
+    "references/standalone.md", "scripts/review_tier.py", "scripts/reviewed_files.py"}
+# The reviewed default list. A change to it needs a new review and a new digest.
+DEFAULT_LIST_SHA256 = "4a60b3d2dbe38e3a5e6108705d950d0181218fd0d86dfd3510623b895f55ab66"
 
 sys.path.insert(0, str(TOOLS))
 # The template ships as it is on disk: importing its tools must leave no bytecode there.
@@ -75,6 +83,22 @@ def test_installed_alone_it_has_every_named_file_and_local_links(tmp_path):
     assert not [path for path in named if not path.is_file()]
     assert "requires" not in _lib.read_skill_fm(folder / "SKILL.md").get("metadata", {})
     assert path_findings(project, folder) == []
+
+
+def files(folder):
+    return {path.relative_to(folder).as_posix(): path.read_bytes() for path in folder.rglob("*")
+            if path.is_file() and "__pycache__" not in path.parts}
+
+
+def test_installed_alone_it_is_exactly_the_reviewed_folder_with_the_project_tools(tmp_path):
+    _, folder = install_alone(tmp_path)
+    installed = files(folder)
+    # The installer writes this one itself, for the user-invoked skill.
+    assert installed.pop("agents/openai.yaml")
+    assert set(installed) == FILES
+    assert installed == files(SKILL)
+    for name in COPIES:
+        assert installed[f"scripts/{name}"] == (TOOLS / name).read_bytes(), name
 
 
 def test_path_findings_are_empty_where_the_outside_files_exist(pristine):
@@ -152,6 +176,12 @@ def test_default_sensitive_list_covers_every_shipped_pattern():
     # Nested manifest, pipeline and agent files count as well.
     assert {"**/AGENTS.md", "**/CLAUDE.md", "**/GEMINI.md", "**/CODEOWNERS", "**/Jenkinsfile",
             "**/package.json", "**/pyproject.toml", "**/Gemfile", "**/pom.xml", "**/setup.py"} <= own
+
+
+def test_the_default_sensitive_list_is_the_reviewed_one():
+    text = (SKILL / "assets/sensitive-paths.txt").read_text(encoding="utf-8")
+    patterns = "\n".join(sorted(set(review_tier.parse_patterns(text))))
+    assert hashlib.sha256(patterns.encode("utf-8")).hexdigest() == DEFAULT_LIST_SHA256
 
 
 def test_the_synced_tools_are_exactly_these_two():
@@ -254,3 +284,31 @@ def test_every_authority_and_fallback_clause_is_in_the_skill_folder():
 def test_fail_closed_rules_are_on_the_normal_path(name, rule):
     text = flat((SKILL / name).read_text(encoding="utf-8"))
     assert_affirmative_match(text, rule)
+
+
+def lines(name):
+    return (SKILL / name).read_text(encoding="utf-8").splitlines()
+
+
+# The three cases differ in what a reviewer may still post. Whole lines are compared, so a clause added
+# to a case, or taken from it, fails.
+def test_without_a_readable_policy_there_is_no_status_and_no_merge():
+    assert ("- If no merge policy can be read from the default branch (its root rules name `agent` or `owner`), "
+            "post no status, merge nothing, and hand back the verdict and head.") in lines("references/standalone.md")
+
+
+def test_without_a_merge_route_nothing_merges_and_the_status_is_not_forbidden():
+    assert ("- If neither the project's merge guard nor `merge-work` is available, merge nothing and hand back."
+            ) in lines("references/standalone.md")
+    assert_affirmative_match(flat((SKILL / "SKILL.md").read_text(encoding="utf-8")),
+                             r"if neither is available, merge nothing and hand back\.")
+
+
+def test_without_the_reviewed_files_tool_there_is_no_success_and_a_failure_status_stays_possible():
+    assert ("The reviewed-files manifest has no by-hand route. Without the tool, post no `success`: hand back "
+            "the verdict and head.") in lines("references/standalone.md")
+    assert_affirmative_match(flat((SKILL / "references/review-tiers.md").read_text(encoding="utf-8")),
+                             r"and with neither post no `success` \(\[Running on its own\]")
+    assert_affirmative_match(flat((SKILL / "references/briefs.md").read_text(encoding="utf-8")),
+                             r"on `blocking`, post `state=failure` whenever this session has independent authority "
+                             r"for that failure write")
