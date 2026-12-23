@@ -4874,13 +4874,14 @@ class FloorTests(unittest.TestCase):
         tools = sorted((ROOT / "tools").glob("*.py"))
         self.assertGreater(len(tools), 10)
         for tool in tools:
-            code = (f"import sys, runpy; sys.version_info = {older!r}; sys.argv = [{tool.name!r}, '--help']; "
-                    f"sys.path.insert(0, {str(tool.parent)!r}); runpy.run_path({str(tool)!r}, run_name='__main__')")
-            r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=60)
-            with self.subTest(tool=tool.name):
-                self.assertEqual(r.returncode, 2, r.stderr)
-                self.assertEqual(len(r.stderr.strip().splitlines()), 1, r.stderr)
-                self.assertIn(f"need Python {_lib.MIN_PYTHON[0]}.{_lib.MIN_PYTHON[1]} or newer", r.stderr)
+            for older in versions:
+                code = (f"import sys, runpy; sys.version_info = {older!r}; sys.argv = [{tool.name!r}, '--help']; "
+                        f"sys.path.insert(0, {str(tool.parent)!r}); runpy.run_path({str(tool)!r}, run_name='__main__')")
+                r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=60)
+                with self.subTest(tool=tool.name, older=older[:2]):
+                    self.assertEqual(r.returncode, 2, r.stderr)
+                    self.assertEqual(len(r.stderr.strip().splitlines()), 1, r.stderr)
+                    self.assertIn(f"need Python {_lib.MIN_PYTHON[0]}.{_lib.MIN_PYTHON[1]} or newer", r.stderr)
 
 
 if __name__ == "__main__":
