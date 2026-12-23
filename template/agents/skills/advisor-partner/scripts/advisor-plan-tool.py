@@ -235,6 +235,7 @@ ENTRY = {
 
 
 SHOWN = re.compile(r"- D.* — shown: (.*)")
+REPORT = re.compile(r"(?:in )?(?:the )?final (?:report|message)\.?")
 UNSEEN = re.compile(r"(?:not\b|pending\b|none\b|no\b|later\b|todo\b|tbd\b|[<—–-]|$)")
 
 
@@ -305,6 +306,8 @@ def parse(data):
             value = shown[1].strip().casefold() if shown else ""
             require(UNSEEN.match(value) is None,
                     "A done plan names on each Advisor-decided line where the user saw it: — shown: <box or message>")
+            require("\nmode: brief\n" not in front[0] or REPORT.fullmatch(value) is None,
+                    "In Brief the user saw each Advisor-decided choice before the final report")
 
 
 def plan_path(candidate):

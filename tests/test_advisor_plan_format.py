@@ -298,6 +298,24 @@ def test_a_done_plan_says_where_the_user_saw_each_choice(plan, line, status, acc
         assert b"where the user saw it" in result.stderr
 
 
+@pytest.mark.parametrize(("shown", "mode", "accepted"), [
+    ("final report", "brief", False),
+    ("the final report.", "brief", False),
+    ("In the final message", "brief", False),
+    ("box 9, repeated in the final report", "brief", True),
+    ("final report", "implement", True),
+])
+def test_a_brief_shows_no_choice_first_in_the_final_report(plan, shown, mode, accepted):
+    """An associate noted "shown: final report" for limits it told only with the finished brief."""
+    text = re.sub(r"^mode: .*$", f"mode: {mode}", plan.read_text(encoding="utf-8"), count=1, flags=re.M)
+    text = text.replace("status: draft", "status: done")
+    plan.write_text(text.replace("## Advisor-decided\n", f"## Advisor-decided\n- D1 First — shown: {shown}\n"), encoding="utf-8")
+    result = run("check", plan)
+    assert (result.returncode == 0) is accepted, result.stderr.decode()
+    if not accepted:
+        assert b"before the final report" in result.stderr
+
+
 def test_recorder_handles_question_immediately_before_next_heading(plan):
     contents = plan.read_bytes()
     heading = b"## Todo\n"
