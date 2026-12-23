@@ -6,10 +6,10 @@ Several broad topics in one conversation blur together. The user can let you bri
 
 Do this before the first round, and again when an answer adds a topic. A session started from a brief below skips it, unless the user later widens its topic.
 
-1. List the topics from the request, a spec the user gives and, on resume, the plan. Read these first; they are not sources. A request for a whole product (an app, a game, a site) or a long spec holds several topics even when it names none. Split it into the parts that need decisions of their own, in the terms of its field, such as user experience, workflow, architecture, data, content or operations. A topic the plan already settles does not count.
+1. List the topics from the request, a spec the user gives and, on resume, the plan. Read these first. A folder of background documents is a source: count it and leave it closed for now. A request for a whole product (an app, a game, a site) or a long spec holds several topics even when it names none. Split it into the parts that need decisions of their own, in the terms of its field, such as user experience, workflow, architecture, data, content or operations. A topic the plan already settles does not count.
 2. Count the files related to each topic with a search over names and contents. Read no source yet. For something new there may be none: list the main open decisions of each topic instead.
 3. A topic is broad when it needs [broad research](grounding.md#before-you-recommend), or when it holds five or more decisions for the user. Many related files are a sign, and having no files is no sign that it is narrow. Split one very broad topic into parts and check those.
-4. With two or more broad topics, ask. Propose at most four at once and list the rest for later. When you check again, ask only about broad topics you have not asked about yet. Otherwise say in one line what you counted and work alone. The research subagent rule in [recommendation evidence](grounding.md#before-you-recommend) still applies.
+4. With two or more broad topics, ask. Propose at most four at once and list the rest for later. When you check again, ask only about broad topics you have not put to the user yet, older ones included. Otherwise say in one line what you counted and work alone. The research subagent rule in [recommendation evidence](grounding.md#before-you-recommend) still applies.
 
 ## Ask first
 

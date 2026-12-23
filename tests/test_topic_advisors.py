@@ -16,11 +16,12 @@ ADR = ROOT / "docs/decisions/0070-advisor-method.md"
 RULES = {
     "yes first": ("Neither starts without the user's yes.", "Both start on their own."),
     "whole product": ("A request for a whole product (an app, a game, a site) or a long spec holds several topics even when it names none.", "A request that names no topics holds one."),
+    "folder closed": ("A folder of background documents is a source: count it and leave it closed for now.", "Read every document first."),
     "count files": ("2. Count the files related to each topic with a search over names and contents. Read no source yet.", "2. Read the sources first."),
     "nothing there yet": ("For something new there may be none: list the main open decisions of each topic instead.", "With no files, the request is narrow."),
     "one meaning of broad": ("3. A topic is broad when it needs [broad research](grounding.md#before-you-recommend), or when it holds five or more decisions for the user.", "3. Every topic is broad."),
     "no files is no sign": ("having no files is no sign that it is narrow.", "having no files means that it is narrow."),
-    "ask when broad": ("4. With two or more broad topics, ask. Propose at most four at once and list the rest for later. When you check again, ask only about broad topics you have not asked about yet. Otherwise say in one line what you counted and work alone.", "4. Decide this yourself."),
+    "ask when broad": ("4. With two or more broad topics, ask. Propose at most four at once and list the rest for later. When you check again, ask only about broad topics you have not put to the user yet, older ones included. Otherwise say in one line what you counted and work alone.", "4. Decide this yourself."),
     "checked again": ("Do this before the first round, and again when an answer adds a topic.", "Do this at Confirm."),
     "no second split": ("A session started from a brief below skips it, unless the user later widens its topic.", "Every session offers the split again."),
     "ask first": ("Ask both questions in one box, before any other question except one you need to tell the topics apart.", "Ask when it fits."),

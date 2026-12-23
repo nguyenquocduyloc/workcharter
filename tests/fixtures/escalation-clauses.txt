@@ -162,24 +162,25 @@
 002 | A session started from a brief below skips it, unless the user later widens its topic.
 003 | 1.
 004 | List the topics from the request, a spec the user gives and, on resume, the plan.
-005 | Read these first; they are not sources.
-006 | A request for a whole product (an app, a game, a site) or a long spec holds several topics even when it names none.
-007 | Split it into the parts that need decisions of their own, in the terms of its field, such as user experience, workflow, architecture, data, content or operations.
-008 | A topic the plan already settles does not count.
-009 | 2.
-010 | Count the files related to each topic with a search over names and contents.
-011 | Read no source yet.
-012 | For something new there may be none: list the main open decisions of each topic instead.
-013 | 3.
-014 | A topic is broad when it needs [broad research](grounding.md#before-you-recommend), or when it holds five or more decisions for the user.
-015 | Many related files are a sign, and having no files is no sign that it is narrow.
-016 | Split one very broad topic into parts and check those.
-017 | 4.
-018 | With two or more broad topics, ask.
-019 | Propose at most four at once and list the rest for later.
-020 | When you check again, ask only about broad topics you have not asked about yet.
-021 | Otherwise say in one line what you counted and work alone.
-022 | The research subagent rule in [recommendation evidence](grounding.md#before-you-recommend) still applies.
+005 | Read these first.
+006 | A folder of background documents is a source: count it and leave it closed for now.
+007 | A request for a whole product (an app, a game, a site) or a long spec holds several topics even when it names none.
+008 | Split it into the parts that need decisions of their own, in the terms of its field, such as user experience, workflow, architecture, data, content or operations.
+009 | A topic the plan already settles does not count.
+010 | 2.
+011 | Count the files related to each topic with a search over names and contents.
+012 | Read no source yet.
+013 | For something new there may be none: list the main open decisions of each topic instead.
+014 | 3.
+015 | A topic is broad when it needs [broad research](grounding.md#before-you-recommend), or when it holds five or more decisions for the user.
+016 | Many related files are a sign, and having no files is no sign that it is narrow.
+017 | Split one very broad topic into parts and check those.
+018 | 4.
+019 | With two or more broad topics, ask.
+020 | Propose at most four at once and list the rest for later.
+021 | When you check again, ask only about broad topics you have not put to the user yet, older ones included.
+022 | Otherwise say in one line what you counted and work alone.
+023 | The research subagent rule in [recommendation evidence](grounding.md#before-you-recommend) still applies.
 
 ## template/agents/skills/advisor-partner/references/topic-advisors.md / Ask first
 001 | Ask both questions in one box, before any other question except one you need to tell the topics apart.
