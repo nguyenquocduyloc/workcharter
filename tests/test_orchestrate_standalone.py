@@ -149,6 +149,9 @@ def test_default_sensitive_list_covers_every_shipped_pattern():
     # Kinds that other forges, package managers and agents use.
     assert {".gitlab-ci.yml", ".circleci/", "Jenkinsfile", "azure-pipelines.yml", "Gemfile", "pom.xml",
             "composer.json", "setup.py", "GEMINI.md", "CODEOWNERS"} <= own
+    # Nested manifest, pipeline and agent files count as well.
+    assert {"**/AGENTS.md", "**/CLAUDE.md", "**/GEMINI.md", "**/CODEOWNERS", "**/Jenkinsfile",
+            "**/package.json", "**/pyproject.toml", "**/Gemfile", "**/pom.xml", "**/setup.py"} <= own
 
 
 def test_the_synced_tools_are_exactly_these_two():
@@ -177,10 +180,15 @@ def test_a_project_without_the_skill_needs_no_tool_copies(tmp_path):
 
 @pytest.mark.parametrize("name", (
     "tools/x.py", "scripts/x.sh", "scripts/X.py", "assets/x.py", "x.py", "../x.md", "scripts/../x.py",
-    "references/x.md", "scripts/a/x.py"))
+    "references/x.md", "scripts/a/x.py", "x_y.md", "scripts/x_y.py"))
 def test_the_manifest_accepts_no_other_names(tmp_path, name):
     with pytest.raises(ValueError, match="invalid component filename"):
         sync_components.pending_copies(sync_root(tmp_path, json.dumps({name: ["orchestrate-work"]})))
+
+
+def test_the_skill_stays_a_consumer_of_the_capability_definitions():
+    manifest = json.loads((TEMPLATE / "agents/components/manifest.json").read_text(encoding="utf-8"))
+    assert "orchestrate-work" in manifest["advisor-model-capability.md"]
 
 
 @pytest.mark.parametrize("name", COPIES)

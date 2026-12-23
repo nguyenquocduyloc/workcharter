@@ -21,7 +21,7 @@
 
 ### Changed
 
-- `orchestrate-work` now works when installed alone, so `install_skills.py --all` installs it again, with its own copies of the two review tools. If you edited `tools/review_tier.py` or `tools/reviewed_files.py`, run `python3 tools/sync_components.py` after updating: until then the health check fails with `component-drift`.
+- `orchestrate-work` now works when installed alone, so `install_skills.py --all` installs it again, with its own copies of the two review tools. If you edited `tools/review_tier.py` or `tools/reviewed_files.py`, run `python3 tools/sync_components.py` and then `python3 tools/sync_agents.py` after updating: until then the health check fails with `component-drift`.
 - The health check groups notes by code, with a count and example location. Use `--verbose` for every note. Token and size findings remain notes.
 
 - Both advisors use one Markdown plan template with Resume first, a required weighted Todo, and byte-exact fenced answers. New plans use one private directory each, with plan.md and any attachments inside it. Each standalone advisor ships the checker and stdin recorder.

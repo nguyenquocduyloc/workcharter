@@ -68,13 +68,13 @@ def test_every_finish_route_points_to_one_landing_procedure():
     intro = procedure.split("\n1. ", 1)[0]
     for pattern in (r"item's move.*once", r"(?:without|with no|no) work items.*initial tier check.*step 2",
                     r"skip only steps 3 to 6", r"Never record.*higher", r"push nothing.*post nothing",
-                    r"under `owner` only.*session.*grant for that write from the user \(in a workcharter project, the owner\) themselves", r"otherwise.*verdict without a status"):
+                    r"under `owner` only.*session.*owner's own grant", r"otherwise.*verdict without a status"):
         rule(intro, pattern)
     assert procedure.index("Initial tier check") < procedure.index(step(procedure, 3))
     assert procedure.index("Final tier check") < procedure.index(step(procedure, 6))
     rule(step(procedure, 3), r"Commit.*review notes only")
     rule(step(procedure, 6), r"push only.*linear extension")
-    rule(step(procedure, 7), r"Under `owner`.*post only.*grant for that write from the user \(in a workcharter project, the owner\) themselves")
+    rule(step(procedure, 7), r"Under `owner`.*post only.*owner's own grant.*that write")
 
 
 def test_acceptance_checks_every_commit_since_the_original_accepted_head():
@@ -108,7 +108,7 @@ def test_the_manifest_and_status_use_the_landed_head_in_that_order():
     assert landed.index("reviewed_files.py manifest") < landed.index("reviewed_files.py reconcile") < landed.index("post success")
     tiers = read(ORCHESTRATE + "references/review-tiers.md")
     status = tiers.split("## The status", 1)[1]
-    rule(status.split("\n```", 1)[0], r"`agent-review`.*exact landed head.*under `owner` only.*grant for that write from the user \(in a workcharter project, the owner\) themselves")
+    rule(status.split("\n```", 1)[0], r"`agent-review`.*exact landed head.*under `owner` only.*owner's own grant.*that write")
     rule(status, r"diff.*base.*landed head.*including.*record files")
     commands = re.findall(r"```bash\n(.*?)\n```", status, re.S)
     assert commands == [

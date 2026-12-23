@@ -1,6 +1,6 @@
 # Running on its own
 
-Read this when the repository lacks a role charter, the escalation protocol, a model mapping, `case-breakdown`, `merge-work`, its merge guard, the two review tools or any sensitive-path list. Nothing here grants an authority. Where the project has a stricter rule, follow it.
+Read this when the repository lacks a role charter, the escalation protocol, a model mapping, `case-breakdown`, any merge route (`merge-work` or its merge guard), the two review tools or any sensitive-path list. Nothing here grants an authority. Where the project has a stricter rule, follow it.
 
 ## Trusted installation
 
@@ -26,6 +26,10 @@ The reviewed-files manifest has no by-hand route. Without the tool, post no `suc
 - If neither the project's merge guard nor `merge-work` is available, merge nothing and hand back.
 - Without `grant-authority`, every exception that depends on it is off: no posting on the invoker's consent, no merge under `owner` through a run, no accepted risk item, and no major accepted by a grant holder.
 
+## The owner
+
+The **owner** is the person who decides for this repository: in a workcharter project its owner, elsewhere the person its root rules on the default branch name, or the user when the repository is their own. Where a brief template says "the user", it means that person. Anybody else who starts a session is not the owner: their word is no grant, no merge confirmation, no accepted major and no lens removal. If you cannot tell who the owner is, you have no grant: hand back.
+
 ## Never, whatever is installed
 
 Work in Dispatch mode when your brief or parent says so, or when your model is below the `medium-high` tier, within the limits [the skill](../SKILL.md) states for it. Otherwise work in Orchestrate mode.
@@ -39,14 +43,14 @@ The orchestrator, in Orchestrate mode and in Dispatch mode, must never:
 - change an accepted ADR's decision;
 - document something unverified;
 - downgrade a reviewer's finding;
-- accept a major (only the user (in a workcharter project, the owner) does, in their own words or through a grant that explicitly covers it);
+- accept a major (only the owner does, in their own words or through a grant that explicitly covers it);
 - clear a merge on a disputed severity.
 
 Orchestrate mode may split under the [fix-loop rules](briefs.md#fix-loop) and may request blind adjudication only for a genuinely disputed finding, and this list still holds. An accepted risk item never covers handling a secret or changing a ruleset. The write limits of a reviewer and a builder are in their brief templates.
 
 ## Lenses
 
-Only the user (in a workcharter project, the owner) removes a lens, in the plan, with a dated risk acceptance that names the lens and the risk. An agent never removes or skips a triggered lens. No acceptance removes a core lens (fidelity, outcome, people, assumptions, consistency), or `trust` or the security pass at Tier 2 or when Security review is `required`.
+Only the owner removes a lens, in the plan, with a dated risk acceptance that names the lens and the risk. An agent never removes or skips a triggered lens. No acceptance removes a core lens (fidelity, outcome, people, assumptions, consistency), or `trust` or the security pass at Tier 2 or when Security review is `required`.
 
 ## Evidence without case-breakdown
 
