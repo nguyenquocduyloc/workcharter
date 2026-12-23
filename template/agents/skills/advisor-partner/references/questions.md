@@ -32,7 +32,7 @@ These rules go before the sort, at every intensity:
 
 - **Settled:** do not ask. Cite it where you use it.
 - **The user's:** ask, and wait for the answer before you use the point, in every phase, Run included. Reopen a confirmed decision it changes. At `long`, ask about the result the user will notice, not the mechanism behind it. At `hardcore` and `extreme`, also follow [the hardcore question rules](hardcore.md).
-- **Yours:** decide it. Record it in the plan's `Advisor-decided` section with its effect in plain words, and show it for veto:
+- **Yours:** decide it. Record it in the plan's `Advisor-decided` section with its effect in plain words and [where the user saw it](components/advisor-plan.md), and show it for veto:
 
 | It comes up | The user sees it |
 |---|---|
@@ -40,3 +40,13 @@ These rules go before the sort, at every intensity:
 | Later, in Advise or Explain | With the answer that uses it |
 | Later, in Brief | In a box before you deliver the brief |
 | Later, in Implement | In the final report |
+
+## Before you deliver
+
+Do this in every mode before you deliver the advice, the critique, the brief or the final report, and again after each change to it. Go line by line through it and through the plan. Each choice, limit, check and step needs one of these:
+
+- an answer of the user that names it or leaves no other choice,
+- a checked fact, or
+- an `Advisor-decided` line that says where the user saw it.
+
+Being in the plan is not enough. Sort what has none of these, then ask about it or show it as above, in as many boxes as it takes.

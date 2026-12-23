@@ -27,7 +27,7 @@ Settled terms to carry to the orchestrator, who owns the glossary. One row per t
 <!-- One line each: - D1 <question and choice> — Rejected (why), Reasons, Lens, Confidence, Consequence. -->
 
 ## Advisor-decided
-<!-- One line each: - D2 <choice and reason, including any delegation>. Use the same decision id sequence. Show each to the user for veto. -->
+<!-- One line each: - D2 <choice and reason, including any delegation> — shown: <box or message, or not yet>. Use the same decision id sequence. Show each to the user for veto. -->
 
 ## Answers
 <!-- Use the stdin recorder. Cite answer ids for risks and acceptance. -->

@@ -253,17 +253,20 @@
 002 | Every mode creates a plan at the user's first answer and updates it before the next round.
 003 | Reread it after compaction or on resuming.
 004 | A plan starts `draft`, becomes `confirmed` after the required confirmations, and becomes `done` when the advice, critique, brief or work is delivered.
-005 | A draft confers no grant.
-006 | The advisor plan is separate from any tracked delivery plan.
-007 | For non-forge delivery treat a saved revision or versioned deliverable as the review head.
-008 | Apply the confirmed quality evidence and fallback to that revision.
-009 | Keep only decision-bearing user words verbatim.
-010 | Omit secrets and private personal data as `[omitted: <kind>]`.
-011 | Keep approvals and named-risk acceptances verbatim only in the private plan or original conversation.
-012 | On resume, reconcile the plan with available records and restate progress before the next question.
-013 | On request, refresh the plan's `Resume` section and hand off a path and a short kickoff naming the skills, next step and any pending questions.
-014 | Share a sanitized summary with recipients who cannot read the plan.
-015 | Never carry words verbatim into tracked artifacts.
+005 | A plan entry is no proof that the user saw it: end each `Advisor-decided` line with `— shown: not yet`, and name the box or message once that choice itself stood there.
+006 | A heading or a range of ids does not show a choice.
+007 | The checker refuses a `done` plan with a line not shown.
+008 | A draft confers no grant.
+009 | The advisor plan is separate from any tracked delivery plan.
+010 | For non-forge delivery treat a saved revision or versioned deliverable as the review head.
+011 | Apply the confirmed quality evidence and fallback to that revision.
+012 | Keep only decision-bearing user words verbatim.
+013 | Omit secrets and private personal data as `[omitted: <kind>]`.
+014 | Keep approvals and named-risk acceptances verbatim only in the private plan or original conversation.
+015 | On resume, reconcile the plan with available records and restate progress before the next question.
+016 | On request, refresh the plan's `Resume` section and hand off a path and a short kickoff naming the skills, next step and any pending questions.
+017 | Share a sanitized summary with recipients who cannot read the plan.
+018 | Never carry words verbatim into tracked artifacts.
 
 ## template/agents/components/advisor-plan.md / Files and edits
 001 | Create a dedicated directory holding `plan.md` and any attachments.
@@ -516,7 +519,7 @@
 002 | -->
 
 ## template/agents/skills/advisor-partner/assets/plan.md / Advisor-decided
-001 | <!-- One line each: - D2 <choice and reason, including any delegation>.
+001 | <!-- One line each: - D2 <choice and reason, including any delegation> — shown: <box or message, or not yet>.
 002 | Use the same decision id sequence.
 003 | Show each to the user for veto.
 004 | -->
@@ -614,13 +617,23 @@
 005 | At `long`, ask about the result the user will notice, not the mechanism behind it.
 006 | At `hardcore` and `extreme`, also follow [the hardcore question rules](hardcore.md).
 007 | - **Yours:** decide it.
-008 | Record it in the plan's `Advisor-decided` section with its effect in plain words, and show it for veto:
+008 | Record it in the plan's `Advisor-decided` section with its effect in plain words and [where the user saw it](components/advisor-plan.md), and show it for veto:
 009 | | It comes up | The user sees it |
 010 | |---|---|
 011 | | Before the user accepts | In the `📌` list at Confirm or, in Explain, beside the restated objective |
 012 | | Later, in Advise or Explain | With the answer that uses it |
 013 | | Later, in Brief | In a box before you deliver the brief |
 014 | | Later, in Implement | In the final report |
+
+## template/agents/skills/advisor-partner/references/questions.md / Before you deliver
+001 | Do this in every mode before you deliver the advice, the critique, the brief or the final report, and again after each change to it.
+002 | Go line by line through it and through the plan.
+003 | Each choice, limit, check and step needs one of these:
+004 | - an answer of the user that names it or leaves no other choice,
+005 | - a checked fact, or
+006 | - an `Advisor-decided` line that says where the user saw it.
+007 | Being in the plan is not enough.
+008 | Sort what has none of these, then ask about it or show it as above, in as many boxes as it takes.
 
 ## template/agents/skills/advisor-partner/references/modes.md / Opening
 001 | # Modes, phases and the Evaluation Lens
@@ -674,20 +687,19 @@
 029 | Keep the plan in draft until all required confirmations are accepted.
 030 | Implement starts no work and Brief writes no brief before acceptance.
 031 | **Write the brief (Brief).** Write the brief for the agreed agent from the confirmed plan, using [the brief contract](spawning.md#briefs); self-check it against the Definition of Done; list its risks.
-032 | Then compare it with the accepted plan line by line and list every choice, limit, check and step in it that the user has not seen.
-033 | Before you deliver the brief, sort each of them by [who decides](questions.md#who-decides-an-open-point): in one box, ask about those that are the user's, show yours for veto, and wait.
-034 | A list in the message that delivers the brief is too late.
-035 | Set the plan to `done`.
-036 | Spawn no builder: the user hands the brief on.
-037 | **Run (Implement).** After acceptance, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point).
-038 | Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current.
-039 | **Verify and report (Implement).** Check the finished work yourself against the success criteria and the Definition of Done; do not rely on an agent's claim.
-040 | If it falls short, send it back with specific fixes (or fix it under way 1), or ask the user when the gap needs a decision.
-041 | Then set the plan to `done` and report what was done, the evidence, deviations, risks, and what needs the user's decision.
-042 | **Explain.** Give a short plan, then explain or walk through the subject.
-043 | Stop and discuss until the user confirms they understand.
-044 | **Critique.** After that confirmation, critique the subject through the Lens.
-045 | End with a self-check against these phases and a list of risks.
+032 | Then go through [the check before you deliver](questions.md#before-you-deliver) and wait for the answers.
+033 | A list in the message that delivers the brief is too late.
+034 | Set the plan to `done`.
+035 | Spawn no builder: the user hands the brief on.
+036 | **Run (Implement).** After acceptance, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point).
+037 | Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current.
+038 | **Verify and report (Implement).** Check the finished work yourself against the success criteria and the Definition of Done; do not rely on an agent's claim.
+039 | If it falls short, send it back with specific fixes (or fix it under way 1), or ask the user when the gap needs a decision.
+040 | Then set the plan to `done` and report what was done, the evidence, deviations, risks, and what needs the user's decision.
+041 | **Explain.** Give a short plan, then explain or walk through the subject.
+042 | Stop and discuss until the user confirms they understand.
+043 | **Critique.** After that confirmation, critique the subject through the Lens.
+044 | End with a self-check against these phases and a list of risks.
 
 ## template/agents/skills/advisor-partner/references/modes.md / Stops
 001 | - In every phase, wait while a question or a statement to accept is with the user.
@@ -696,10 +708,11 @@
 004 | With none, go on to the next phase without waiting.
 
 ## template/agents/skills/advisor-partner/references/modes.md / Definition of Done
-001 | - Advise: the user has the advice and next steps, answered your questions and accepted the shared-understanding statement; the plan records it.
-002 | - Explain: the user confirmed the restated objective and that they understand; the critique is delivered with a self-check and risks; the advisor plan is `done`.
-003 | - Brief: as Advise, plus the self-checked brief and its risks.
-004 | - Implement: as Advise, plus the work is finished as the statement names, reviewed as its tier requires, checked against its success criteria, and reported to the user.
+001 | - Every mode: [the check before you deliver](questions.md#before-you-deliver) is done, and the plan passes its checker as `done`.
+002 | - Advise: the user has the advice and next steps, answered your questions and accepted the shared-understanding statement; the plan records it.
+003 | - Explain: the user confirmed the restated objective and that they understand; the critique is delivered with a self-check and risks; the advisor plan is `done`.
+004 | - Brief: as Advise, plus the self-checked brief and its risks.
+005 | - Implement: as Advise, plus the work is finished as the statement names, reviewed as its tier requires, checked against its success criteria, and reported to the user.
 
 ## template/agents/skills/advisor-partner/references/grounding.md / Opening
 001 | # Recommendation evidence
@@ -1143,7 +1156,7 @@
 002 | -->
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Advisor-decided
-001 | <!-- One line each: - D2 <choice and reason, including any delegation>.
+001 | <!-- One line each: - D2 <choice and reason, including any delegation> — shown: <box or message, or not yet>.
 002 | Use the same decision id sequence.
 003 | Show each to the user for veto.
 004 | -->

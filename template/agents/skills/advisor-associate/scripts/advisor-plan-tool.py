@@ -234,6 +234,10 @@ ENTRY = {
 }
 
 
+SHOWN = re.compile(r"- D.* — shown: (.*)")
+UNSEEN = ("", "not yet", "pending", "none", "-", "—", "–")
+
+
 def require(condition, message):
     if not condition:
         raise ValueError(message)
@@ -295,6 +299,12 @@ def parse(data):
             require(key not in seen, "Duplicate record id")
             seen.add(key)
     require(total == 100, "Todo weights must total 100")
+    if "\nstatus: done\n" in front[0]:
+        for line in entries(sections["Advisor-decided"]):
+            shown = SHOWN.fullmatch(line)
+            value = shown[1].strip().rstrip(".").casefold() if shown else ""
+            require(value not in UNSEEN and not value.startswith("<"),
+                    "A done plan names on each Advisor-decided line where the user saw it: — shown: <box or message>")
 
 
 def plan_path(candidate):

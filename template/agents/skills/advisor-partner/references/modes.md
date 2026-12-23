@@ -37,7 +37,7 @@ Before Confirm, use the [case gate](delivery.md#cases-before-confirm). For hardc
 
 **Confirm.** When the user has answered, write a concise shared-understanding statement of the objective, wording and intent; it restates the user's answers to the two open outcome questions. Advise, Brief and Implement list the confirmed decisions, the Advisor-decided choices (the user may veto any) and every `UNCONFIRMED` point; Brief and Implement also list scope and non-goals and success criteria. Brief and Implement add the Implementation block and the choices from [delivery](delivery.md#implementation-at-confirm). At hardcore or extreme, follow with [Method Confirm](hardcore.md#method-confirm). Keep the plan in draft until all required confirmations are accepted. Implement starts no work and Brief writes no brief before acceptance.
 
-**Write the brief (Brief).** Write the brief for the agreed agent from the confirmed plan, using [the brief contract](spawning.md#briefs); self-check it against the Definition of Done; list its risks. Then compare it with the accepted plan line by line and list every choice, limit, check and step in it that the user has not seen. Before you deliver the brief, sort each of them by [who decides](questions.md#who-decides-an-open-point): in one box, ask about those that are the user's, show yours for veto, and wait. A list in the message that delivers the brief is too late. Set the plan to `done`. Spawn no builder: the user hands the brief on.
+**Write the brief (Brief).** Write the brief for the agreed agent from the confirmed plan, using [the brief contract](spawning.md#briefs); self-check it against the Definition of Done; list its risks. Then go through [the check before you deliver](questions.md#before-you-deliver) and wait for the answers. A list in the message that delivers the brief is too late. Set the plan to `done`. Spawn no builder: the user hands the brief on.
 
 **Run (Implement).** After acceptance, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point). Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current.
 
@@ -54,6 +54,7 @@ Before Confirm, use the [case gate](delivery.md#cases-before-confirm). For hardc
 
 ## Definition of Done
 
+- Every mode: [the check before you deliver](questions.md#before-you-deliver) is done, and the plan passes its checker as `done`.
 - Advise: the user has the advice and next steps, answered your questions and accepted the shared-understanding statement; the plan records it.
 - Explain: the user confirmed the restated objective and that they understand; the critique is delivered with a self-check and risks; the advisor plan is `done`.
 - Brief: as Advise, plus the self-checked brief and its risks.
