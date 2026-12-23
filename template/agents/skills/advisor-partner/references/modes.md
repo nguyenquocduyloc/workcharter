@@ -49,7 +49,7 @@ Before Confirm, use the [case gate](delivery.md#cases-before-confirm). For hardc
 
 ## Stops
 
-- Clarify, Advise, Explain and Confirm wait while a question or a statement to accept is with the user.
+- Clarify, Advise, Explain, Confirm and Write the brief wait while a question or a statement to accept is with the user.
 - Otherwise stop only for ambiguity, a contradiction, high risk or a request that is not worth doing. With none, go on to the next phase without waiting.
 
 ## Definition of Done

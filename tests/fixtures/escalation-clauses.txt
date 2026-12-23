@@ -131,8 +131,9 @@
 012 | - End every box with one open question in it: “Anything else you want to say?” Offer “No, continue” and “Yes, I will type it”.
 013 | Users add ideas inside any answer.
 014 | Record each, then handle it or list it open.
-015 | If an answer covers only some ids, ask only the open ones again.
-016 | Silence never grants a permission.
+015 | Ask before you replace or drop a tool, a way or an idea the user named, even when the result looks the same.
+016 | If an answer covers only some ids, ask only the open ones again.
+017 | Silence never grants a permission.
 
 ## template/agents/components/advisor-asking.md / Stops and pushback
 001 | Even if asked to skip questions, ask about unresolved ambiguity, contradiction, logic errors, irreversible or costly actions, production, credentials, personal data, access changes, or an accepted decision that would be reversed.
@@ -594,10 +595,10 @@
 023 | The sort never removes a question another rule requires: the outcome questions, the case offer, the choices at Confirm, an acceptance and each permission.
 
 ## template/agents/skills/advisor-partner/references/questions.md / Points that come up later
-001 | At every intensity, treat a point that comes up later the same way, also after Confirm and while you write a brief.
+001 | A point can come up after the last round, after Confirm or while you write a brief.
 002 | If it is the user's, ask and wait before you use it, and reopen a confirmed decision it changes.
-003 | Show a new choice of yours for veto in a box before you hand on a brief.
-004 | During confirmed Implement work, list it in the final report.
+003 | At `hardcore` and `extreme` every later technical choice is the user's, during Implement too.
+004 | At `long`, sort it as above and show a new choice of yours for veto: in Advise and Explain before you rely on it, in Brief in a box before you hand the brief on, during confirmed Implement work in the final report.
 
 ## template/agents/skills/advisor-partner/references/modes.md / Opening
 001 | # Modes, phases and the Evaluation Lens
@@ -666,7 +667,7 @@
 045 | End with a self-check against these phases and a list of risks.
 
 ## template/agents/skills/advisor-partner/references/modes.md / Stops
-001 | - Clarify, Advise, Explain and Confirm wait while a question or a statement to accept is with the user.
+001 | - Clarify, Advise, Explain, Confirm and Write the brief wait while a question or a statement to accept is with the user.
 002 | - Otherwise stop only for ambiguity, a contradiction, high risk or a request that is not worth doing.
 003 | With none, go on to the next phase without waiting.
 
@@ -714,9 +715,11 @@
 009 | Ask as many questions as the work can use, technical ones included.
 010 | Never hold one back because it is small, technical or easy to reverse, and open another round rather than decide it yourself.
 011 | A technical choice belongs in a question, not in the `📌` list.
-012 | Before understanding Confirm, go through every technical point the sources and your design leave open, ask each one still unasked, and name those an earlier answer made pointless.
-013 | Explain each technical term where you use it.
-014 | Leave out only what the user already answered, and state a checked fact instead of asking for it.
+012 | Before understanding Confirm, go through every technical point the sources and your design leave open, and ask each one still unasked.
+013 | In the next box, tell the user which ones an earlier answer made pointless and why: a note in the plan is not enough.
+014 | This also holds for [points that come up later](questions.md#points-that-come-up-later).
+015 | Explain each technical term where you use it.
+016 | Leave out only what the user already answered, and state a checked fact instead of asking for it.
 
 ## template/agents/skills/advisor-partner/references/hardcore.md / Before understanding Confirm
 001 | For every decision to build something, include the option **Do not build, use what exists**.

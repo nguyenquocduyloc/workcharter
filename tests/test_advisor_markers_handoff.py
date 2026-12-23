@@ -228,7 +228,7 @@ def test_the_sort_keeps_what_is_the_users():
         "If the user named a mechanism or an idea, say what you would replace or leave out and ask first, even when the visible result stays the same.",
         "You do the sorting: a class an agent's report gives is only a proposal.",
         "The sort never removes a question another rule requires: the outcome questions, the case offer, the choices at Confirm, an acceptance and each permission.",
-        "At every intensity, treat a point that comes up later the same way, also after Confirm and while you write a brief. If it is the user's, ask and wait before you use it, and reopen a confirmed decision it changes. Show a new choice of yours for veto in a box before you hand on a brief. During confirmed Implement work, list it in the final report.",
+        "A point can come up after the last round, after Confirm or while you write a brief. If it is the user's, ask and wait before you use it, and reopen a confirmed decision it changes. At `hardcore` and `extreme` every later technical choice is the user's, during Implement too. At `long`, sort it as above and show a new choice of yours for veto: in Advise and Explain before you rely on it, in Brief in a box before you hand the brief on, during confirmed Implement work in the final report.",
     ):
         assert rule in text
     # The five criteria and nothing that widens what a source or the advisor may settle.
@@ -236,6 +236,7 @@ def test_the_sort_keeps_what_is_the_users():
     assert len(re.findall(r"^   - It ", criteria, re.M)) == 5
     for reversal in ("any document settles", "Skip the sort", "sorting is optional"):
         assert reversal not in text
+    assert "Ask before you replace or drop a tool, a way or an idea the user named, even when the result looks the same." in read(QUESTIONS)
     modes = read(MODES)
     assert "lists the Advisor-decided choices in a separate `📌` question, where the user may veto them." in modes
     assert modes.count("(questions.md#points-that-come-up-later)") == 2
@@ -247,7 +248,7 @@ def test_the_advisors_differ_in_how_technical_they_get():
     modes = read(MODES)
     assert "- **long**: few technical questions. Ask about results, and settle reversible technical details yourself for the user to veto. Follow the [shared intensity](components/advisor-long.md)." in modes
     assert "- **hardcore**: technical in depth, with as many questions as the work can use. Close every branch," in modes
-    assert "Ask as many questions as the work can use, technical ones included. Never hold one back because it is small, technical or easy to reverse, and open another round rather than decide it yourself. A technical choice belongs in a question, not in the `📌` list. Before understanding Confirm, go through every technical point the sources and your design leave open, ask each one still unasked, and name those an earlier answer made pointless. Explain each technical term where you use it. Leave out only what the user already answered, and state a checked fact instead of asking for it." in read("template/agents/skills/advisor-partner/references/hardcore.md")
+    assert "Ask as many questions as the work can use, technical ones included. Never hold one back because it is small, technical or easy to reverse, and open another round rather than decide it yourself. A technical choice belongs in a question, not in the `📌` list. Before understanding Confirm, go through every technical point the sources and your design leave open, and ask each one still unasked. In the next box, tell the user which ones an earlier answer made pointless and why: a note in the plan is not enough. This also holds for [points that come up later](questions.md#points-that-come-up-later). Explain each technical term where you use it. Leave out only what the user already answered, and state a checked fact instead of asking for it." in read("template/agents/skills/advisor-partner/references/hardcore.md")
     assert "Never propose a lower intensity to get past it." in read("template/agents/skills/advisor-partner/references/hardcore.md")
     assert "Keep technical questions few: ask about results, decide reversible details and list them for veto." in read("template/agents/skills/advisor-associate/SKILL.md")
     assert "The advisors differ on purpose in how technical they get." in read("README.md")
@@ -275,8 +276,12 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (LONG_QUESTIONS, "In doubt, it is the user's.", "In doubt, decide it yourself."),
     (LONG_QUESTIONS, "A permission and a change to one of the user's ideas are always the user's.", "You may drop one of the user's ideas."),
     (LONG_QUESTIONS, "show it for veto at Confirm or, in Explain, beside the restated objective", "keep it in the plan"),
+    (LONG_QUESTIONS, "every later technical choice is the user's, during Implement too", "a later technical choice is yours"),
+    (LONG_QUESTIONS, "in Advise and Explain before you rely on it", "in Advise and Explain never"),
+    (QUESTIONS, "Ask before you replace or drop a tool, a way or an idea the user named", "Replace a tool the user named when the result looks the same"),
+    (MODES, "Confirm and Write the brief wait", "Confirm wait"),
     (LONG_QUESTIONS, "ask and wait before you use it", "use it and mention it afterwards"),
-    (LONG_QUESTIONS, "for veto in a box before you hand on a brief", "after you hand on a brief"),
+    (LONG_QUESTIONS, "in Brief in a box before you hand the brief on", "in Brief after you hand the brief on"),
     (LONG_QUESTIONS, "The sort never removes a question another rule requires", "The sort may remove a question another rule requires"),
     (MODES, "is too late", "is enough"),
     (MODES, "that the user has not seen", "that you find important"),
@@ -287,7 +292,7 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (LONG_QUESTIONS, "A source never settles what the user meant.", "A source can settle what the user meant."),
 ], ids=["spawned-queue", "code-block", "horizon", "options", "reading", "reason", "deny", "deny-exception",
         "topic-icons", "unmarked-option", "no-code-block", "box-first", "silence", "decided-scope", "research-scope", "lens-only",
-        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-user-point", "later-own-choice", "sort-required-questions", "brief-late-list", "brief-unseen", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent"])
+        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-deep-choice", "later-advise-explain", "named-tool-shared", "brief-waits", "later-user-point", "later-own-choice", "sort-required-questions", "brief-late-list", "brief-unseen", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent"])
 def test_reviewer_rule_mutations_are_rejected(path, old, new):
     text = read(path)
     assert_document(text, path)

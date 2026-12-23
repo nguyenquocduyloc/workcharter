@@ -33,7 +33,7 @@ Ask every question in the harness's native question box whenever it has one. One
 - Give the advisor-decided question the options “Yes (default)” and “No, I will say what to change”.
 - End every box with one open question in it: “Anything else you want to say?” Offer “No, continue” and “Yes, I will type it”.
 
-Users add ideas inside any answer. Record each, then handle it or list it open. If an answer covers only some ids, ask only the open ones again. Silence never grants a permission.
+Users add ideas inside any answer. Record each, then handle it or list it open. Ask before you replace or drop a tool, a way or an idea the user named, even when the result looks the same. If an answer covers only some ids, ask only the open ones again. Silence never grants a permission.
 
 ## Stops and pushback
 
