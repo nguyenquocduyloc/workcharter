@@ -590,7 +590,7 @@
 012 | Count the files related to each with a search, without reading them, or its open decisions when there are few files.
 013 | Read the plan first on resume, and settle a request too unclear to tell the topics apart.
 014 | If two or more topics are broad, you must read [other advisors](references/topic-advisors.md) and ask the user whether to bring them in.
-015 | The rounds or the explanation start after the answer, at every intensity, even after a general "use your recommendation".
+015 | At every intensity the rounds or the explanation wait for a clear answer; a general "use your recommendation" is not one.
 016 | With fewer broad topics, give the counts in one line and go on.
 017 | Check again when an answer adds a topic.
 018 | 4.

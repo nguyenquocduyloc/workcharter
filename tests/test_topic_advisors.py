@@ -74,8 +74,8 @@ TRIGGER = (
     "even when it names none. Count the files related to each with a search, without reading them, or its open decisions when "
     "there are few files. Read the plan first on resume, and settle a request too unclear to tell the topics apart. "
     "If two or more topics are broad, you must read [other advisors](references/topic-advisors.md) and ask the user whether to "
-    "bring them in. The rounds or the explanation start after the answer, at every intensity, even after a general "
-    '"use your recommendation". With fewer broad topics, give the counts in one line and go on. Check again when an answer adds a topic.'
+    "bring them in. At every intensity the rounds or the explanation wait for a clear answer; a general "
+    '"use your recommendation" is not one. With fewer broad topics, give the counts in one line and go on. Check again when an answer adds a topic.'
 )
 
 
