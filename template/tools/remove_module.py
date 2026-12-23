@@ -126,7 +126,9 @@ def main(argv: list[str] | None = None) -> int:
     remaining = [n for n in installed if n != args.name]
     if update_answers(root, remaining):
         print("  updated .copier-answers.yml (profile: custom)")
-    sync_agents.sync(root)  # first: adapters can create or delete files the indexes describe
+    for line in sync_agents.sync(root):  # first: adapters can create or delete files the indexes describe
+        if line.startswith(("SKIPPED", "kept")):
+            print(f"  {line}")
     sync_indexes.write_outputs(root)
     check = root / "tools" / "check.py"
     result = subprocess.run([sys.executable, str(check)], cwd=root, env={**__import__("os").environ, "REPO_ROOT": str(root)})

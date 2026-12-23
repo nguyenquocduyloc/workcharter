@@ -123,13 +123,27 @@ def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def write_bytes(path: Path, data: bytes) -> None:
+    """Replace `path` in one step and keep its mode. A link at `path` is replaced, not followed."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".tmp-{os.urandom(8).hex()}")
+    fh = open(tmp, "xb")  # outside the try: a name that exists is not ours to remove
+    try:
+        with fh:
+            fh.write(data)
+        if path.is_file():
+            mode = path.stat().st_mode & 0o7777
+            if tmp.stat().st_mode & 0o7777 != mode:  # some file systems refuse chmod
+                tmp.chmod(mode)
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+
+
 def write_text(path: Path, content: str) -> None:
     """Atomic write with LF newlines."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f"{path.name}.tmp-{os.getpid()}")
-    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(content)
-    os.replace(tmp, path)
+    write_bytes(path, content.encode("utf-8"))
 
 
 def sha256_bytes(data: bytes) -> str:
