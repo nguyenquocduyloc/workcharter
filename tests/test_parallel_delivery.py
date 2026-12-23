@@ -122,7 +122,7 @@ def test_l1_h1_parallel_work_protocol_sections_pin_complete_rules():
         "Integrating-builder exclusivity covers the building phase and builder-owned paths only: during the building phase on builder-owned paths, only the integrating builder commits to the pull request's branch and writes shared or overlapping files (contributors supply changes to them as patches), integrates every contribution, and runs the full self-check before handing off to review.",
         "The orchestrator's and reviewer's own record commits and hand-offs stay as `agents/protocols/lifecycle.md` and `agents/skills/orchestrate-work/references/review-tiers.md` specify.",
         "Each normative rule has one home, written by one author in one pull request so two builders never write competing versions of the same rule; other files point to that home instead of restating it, while path ownership still decides who commits each file.",
-        "Only work that depends on a contract or hand-maintained shared file waits for it to merge; disjoint work may run beside it within the user's declared quota and concurrency limits in `agents/skills/orchestrate-work/SKILL.md` (step 2) and `agents/models.md`.",
+        "Only work that depends on a contract or hand-maintained shared file waits for it to merge, or builds on its branch under [Dependent pull requests](#dependent-pull-requests); disjoint work may run beside it within the user's declared quota and concurrency limits in `agents/skills/orchestrate-work/SKILL.md` (step 2) and `agents/models.md`.",
         "Never overlap edits on the same file and hope to resolve conflicts at merge: overlapping files are sequenced, and hard or blocked work runs sequentially.",
         "Serialization applies to hand-maintained shared files (shared indexes, changelogs, and decision-record index lines) and decision-record restatements: pull requests that restate decision records or edit the same hand-maintained shared file never run at once (each starts after the previous one merges), and record numbers are allocated only when each pull request is built after checking open pull requests and existing records.",
         "Generated outputs regenerated from disjoint sources (for example `work/ACTIVE.md`) do not serialize pull requests: after syncing with `main`, the later pull request regenerates them and its review covers the regenerated head.",
@@ -145,7 +145,7 @@ def test_l1_h1_parallel_work_protocol_sections_pin_complete_rules():
         "- Two contributors editing the same file inside one pull request, or a contributor other than the integrating builder committing builder-owned paths to the pull request's branch, making work-item moves, or writing to the pull request: during the building phase on builder-owned paths, only the integrating builder commits and writes shared or overlapping files, taking other contributors' changes as patches.",
         "- Hard or blocked work run in parallel with dependent work, or speculative parallel edits resolved at merge.",
         "- Anything touching generated files by hand. They are rebuilt from sources; run the sync tools after merging.",
-        "- Two agents editing `AGENTS.md` or `agents/` in parallel. Harness changes are serialized through the advisor and the human.",
+        "- Two agents editing the same file or the same rule in `AGENTS.md` or `agents/` in parallel. The advisor and the human set the order of such edits.",
     ])
 
 

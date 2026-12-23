@@ -85,7 +85,7 @@ Tier 1 defaults to a reviewer model at least as strong as the builder's and at l
 ## template/agents/roles/builder/ROLE.md
 
 One builder may carry several related pull requests sequentially or in parallel worktrees: keep each one topic from `main` and get a separate reviewer per pull request.
-Branch a dependent pull request from `main` only after the pull request it depends on has merged (no stacking).
+When a pull request depends on one that is not merged yet, choose how to go on under "Dependent pull requests" in `agents/protocols/parallel-work.md`.
 Pick the item up: `python3 tools/transition.py <id> doing --by builder --agent <provider>/<model> [--session <alias>] --next "<current step>"`.
 Write the item-specific docs on this branch under the ownership rules in `agents/protocols/parallel-work.md`.
 Write the `Docs to update:` line in the pull request description (naming the updated docs and any needed `CHANGELOG.md` line, or `none, behavior unchanged.`, `agents/protocols/lifecycle.md`), never edited afterwards.

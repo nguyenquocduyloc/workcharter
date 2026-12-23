@@ -187,12 +187,16 @@ REVIEW = AGENTS + "protocols/review.md"
 SKILL = AGENTS + "skills/orchestrate-work/SKILL.md"
 TIERS = AGENTS + "skills/orchestrate-work/references/review-tiers.md"
 MODEL_FILES = (AGENTS + "models.md", AGENTS + "skills/advisor-partner/references/models.md")
-ROLES_ADR = "docs/decisions/0060-roles.md"
+ROLES_ADR = "docs/decisions/0071-roles.md"
 PRIOR_ROLES_ADR = "docs/decisions/superseded/0051-roles.md"
 GOVERNANCE_ADR = "docs/decisions/0054-merge-gate-and-governance.md"
 FRESH_SESSION = "fresh session (a new session with no memory of the build)"
 DEPENDENCY_RULE = (
     "Branch a dependent pull request from `main` only after the pull request it depends on has merged (no stacking)."
+)
+DEPENDENCY_POINTER = (
+    'When a pull request depends on one that is not merged yet, choose how to go on under "Dependent pull requests" '
+    "in `agents/protocols/parallel-work.md`."
 )
 MAJOR_AUTHORITY = "only the owner does, in their own words or through a grant that explicitly covers it"
 DISPATCH_LIMITS = "never classify findings and never split."
@@ -575,8 +579,12 @@ def test_reversed_rules_fail_their_policy_checks(monkeypatch, probe, path, befor
                  id="tier-table-fresh-session"),
     pytest.param((REVIEW,), f"Tier 1 and Tier 2 both use a {FRESH_SESSION} in the reviewer role.",
                  "Tier 1 and Tier 2 both use a fresh context in the reviewer role.", id="review-protocol-fresh-session"),
-    pytest.param((BUILDER, ROLES_ADR, SKILL), DEPENDENCY_RULE,
+    pytest.param((SKILL,), DEPENDENCY_RULE,
                  "Dependent pull requests wait (no stacking).", id="dependent-branch-timing"),
+    pytest.param((BUILDER,), DEPENDENCY_POINTER, DEPENDENCY_RULE, id="dependent-choice-pointer"),
+    pytest.param((ROLES_ADR,), "When waiting for a merge would stall the work, a dependent pull request uses the "
+                 "GitHub stack where the project already uses stacks or its merge gate supports them, else the plain "
+                 "chain.", DEPENDENCY_RULE, id="adr-dependent-choice"),
 ])
 def test_cold_reader_rules(paths, required, mutation):
     for path in paths:

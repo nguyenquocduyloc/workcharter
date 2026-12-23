@@ -21,6 +21,7 @@
 
 ### Changed
 
+- A pull request that depends on an unmerged one no longer always waits. When waiting would stall the work, it uses a GitHub stack or a plain chain: see [parallel work](template/agents/protocols/parallel-work.md#dependent-pull-requests). Sessions on different topics each keep a draft pull request with a Coordination block, and two agents may edit `agents/` at once unless they touch the same file or rule.
 - `sync_agents.py` replaces adapter files in one step and keeps their mode, and names each file it keeps or skips instead of removing or writing it: see [the manifest rules](template/agents/adapters/README.md#commands).
 - The health check groups notes by code, with a count and example location. Use `--verbose` for every note. Token and size findings remain notes.
 

@@ -70,7 +70,7 @@ When a Tier 2 pull request is reviewed outside this class under ADR 0054's recor
 
 ## Harness
 
-[ADR 0060](../decisions/0060-roles.md) governs the four-role roster
+[ADR 0071](../decisions/0071-roles.md) governs the four-role roster
 (advisor, orchestrator, builder, reviewer), orchestrator orchestrate and dispatch modes (`medium-high`
 for judgment; minimum `medium` for dispatch with every surprise or disputed severity escalated), builder
 branch docs before review and multiple related pull requests, where the planner, scribe, architect,
@@ -82,7 +82,7 @@ superseded the eight-role roster of
 [ADR 0033](../decisions/0033-agent-harness.md) governs the flat skill library and checked lists,
 and separates charter routing from skill method.
 
-[ADR 0060](../decisions/0060-roles.md) lets the advisor run
+[ADR 0071](../decisions/0071-roles.md) lets the advisor run
 confirmed work one of three ways: do small work itself, orchestrate medium work itself, or delegate
 large work to an orchestrator. The earlier
 [ADR 0020](../decisions/superseded/0020-let-the-advisor-do-orchestrate-or-delegate.md) superseded only

@@ -26,10 +26,41 @@ Many agents at once is the normal case. Collisions are prevented by structure, n
 - **Vertical pull requests in waves.** Default to vertical pull requests (code, tests, and docs together in one pull request), delivered in waves. Contracts (interfaces, schemas) and hand-maintained shared files (hand-maintained indexes, manifests, changelogs, and serialized decision-record restatements) land in an earlier wave before work that depends on them; disjoint work may run beside them.
 - **One integrating builder per multi-contributor pull request.** Several contributors inside one pull request are allowed only under one integrating builder who holds the work item (when tracked). Each contributor works in its own worktree on its own contributor branch or returns a patch, and contributes only (no work-item status moves and no pull request writes). Integrating-builder exclusivity covers the building phase and builder-owned paths only: during the building phase on builder-owned paths, only the integrating builder commits to the pull request's branch and writes shared or overlapping files (contributors supply changes to them as patches), integrates every contribution, and runs the full self-check before handing off to review. The orchestrator's and reviewer's own record commits and hand-offs stay as `agents/protocols/lifecycle.md` and `agents/skills/orchestrate-work/references/review-tiers.md` specify.
 - **One author per normative rule across all files.** Each normative rule has one home, written by one author in one pull request so two builders never write competing versions of the same rule; other files point to that home instead of restating it, while path ownership still decides who commits each file.
-- **Split by declared boundary; sequence overlaps.** Only work that depends on a contract or hand-maintained shared file waits for it to merge; disjoint work may run beside it within the user's declared quota and concurrency limits in `agents/skills/orchestrate-work/SKILL.md` (step 2) and `agents/models.md`. Never overlap edits on the same file and hope to resolve conflicts at merge: overlapping files are sequenced, and hard or blocked work runs sequentially.
+- **Split by declared boundary; sequence overlaps.** Only work that depends on a contract or hand-maintained shared file waits for it to merge, or builds on its branch under [Dependent pull requests](#dependent-pull-requests); disjoint work may run beside it within the user's declared quota and concurrency limits in `agents/skills/orchestrate-work/SKILL.md` (step 2) and `agents/models.md`. Never overlap edits on the same file and hope to resolve conflicts at merge: overlapping files are sequenced, and hard or blocked work runs sequentially.
 - **Decision-record restatements, hand-maintained shared files, and generated outputs.** Serialization applies to hand-maintained shared files (shared indexes, changelogs, and decision-record index lines) and decision-record restatements: pull requests that restate decision records or edit the same hand-maintained shared file never run at once (each starts after the previous one merges), and record numbers are allocated only when each pull request is built after checking open pull requests and existing records. Generated outputs regenerated from disjoint sources (for example `work/ACTIVE.md`) do not serialize pull requests: after syncing with `main`, the later pull request regenerates them and its review covers the regenerated head.
 
 For the decomposition procedure, worked examples, and dispatch table, resolve `references/split-work.md` inside the installed `orchestrate-work` skill wherever it is installed (such as `agents/skills/orchestrate-work/references/split-work.md` or `.agents/skills/orchestrate-work/references/split-work.md`, or the default branch's canonical skill directory).
+
+## Dependent pull requests
+
+A child depends on a parent pull request that is not merged yet. Stricter project rules win over this section.
+
+1. **Default: independent.** Branch each pull request from the default branch. If one needs another, wait for that merge while other work can go on.
+2. **When waiting would stall the work,** build the child on the parent's branch in one of two ways, and read only the file for the way you pick:
+   - The GitHub stack ([rules](../components/dependent-prs-stack.md)), where the project already uses stacks or its merge gate supports them.
+   - Otherwise the plain chain ([rules](../components/dependent-prs-chain.md)).
+3. **Integration branch:** only where the project already has one.
+4. **Final review status:** post it only after the pull request targets the default branch and its diff holds only its own change. Review findings may come earlier.
+
+Between a parent and its child, this replaces the rules in this file that make later work wait for a merge. The child counts as sequenced after its parent, also for files both edit.
+
+## Parallel sessions
+
+Several sessions may work on different topics at once. They see each other only through what is pushed.
+
+- **At the start,** ask the user which other sessions are running and on what. A session is invisible before its first commit.
+- **One draft pull request per topic,** opened early, with this block in its description. Use the place the project's pull request template has for it, if any. Keep it current:
+  ```
+  ## Coordination
+  Topic: <one line>
+  Paths: <files and folders this topic edits>
+  Reserved ids: <decision record numbers and similar, or none>
+  Depends on: <pull request, or none>
+  State: <building, in review, ready or paused>, <YYYY-MM-DD>
+  ```
+- **Check open pull requests that touch your paths** at four points: at the start, before the plan is confirmed, before a review head is pinned, and before a merge. Compare the files with git (`git fetch origin`, then `git diff --name-only origin/<default>...origin/<branch>`). When git and a block disagree, git is right.
+- **Without a forge,** compare branches and worktrees (`git branch --all`, `git worktree list`) instead.
+- **On an overlap** in a file, a rule or a reserved id, settle who goes first before you edit. Ask the user when the blocks do not settle it. Never edit another session's branch.
 
 ## What can run in parallel
 
@@ -44,7 +75,7 @@ For the decomposition procedure, worked examples, and dispatch table, resolve `r
 - Two contributors editing the same file inside one pull request, or a contributor other than the integrating builder committing builder-owned paths to the pull request's branch, making work-item moves, or writing to the pull request: during the building phase on builder-owned paths, only the integrating builder commits and writes shared or overlapping files, taking other contributors' changes as patches.
 - Hard or blocked work run in parallel with dependent work, or speculative parallel edits resolved at merge.
 - Anything touching generated files by hand. They are rebuilt from sources; run the sync tools after merging.
-- Two agents editing `AGENTS.md` or `agents/` in parallel. Harness changes are serialized through the advisor and the human.
+- Two agents editing the same file or the same rule in `AGENTS.md` or `agents/` in parallel. The advisor and the human set the order of such edits.
 
 ## Merging
 

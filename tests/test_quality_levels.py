@@ -115,11 +115,11 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/merge-work/SKILL.md":
         "273fdc40a3f4650dc26244bc3b5fcc95d9511cd1fb49c498b7ce77d0b7c358f6",
     "docs/decisions/0058-quality-levels-and-fix-loops.md":
-        "107d62e4be9b5baab20d36f0119378aeb0c767fcfc0eee864550b9dc2a198041",
+        "c95b9bd078c9932086d526500cd6434c8b9b7710ede57ab5a90943429e06d5ce",
     "docs/decisions/0069-advisor-method.md":
         "20d471b7245d4eac84b9c41181e3f997234119aba2eecfc7fae9372e6a58d39a",
-    "docs/decisions/0060-roles.md":
-        "573a30be9b0a39392aae61f3e1215a53c0d3dbf58a8bc0231199ccce6da2138c",
+    "docs/decisions/0071-roles.md":
+        "65f36cd1c51b03a6170c964a5c7c60b1adce37c7bf23a3ec54ff51af9b9e6a6d",
     "docs/decisions/0061-review-method.md":
         "4c5929298b3e46662ae854c041cd9323c0d940ecbd4d29bacf91994ffa8a1bb2",
     "template/agents/skills/orchestrate-work/SKILL.md":
@@ -526,6 +526,7 @@ def test_cb21_decision_index_supersession():
         ("0064", "0067", "advisor-method", "advisor-method"),
         ("0067", "0069", "advisor-method", "advisor-method"),
         ("0051", "0060", "roles", "roles"),
+        ("0060", "0071", "roles", "roles"),
         ("0053", "0061", "review-method", "review-method"),
     ):
         assert not (DECISIONS / f"{old}-{slug}.md").exists()
@@ -535,7 +536,7 @@ def test_cb21_decision_index_supersession():
         assert f"[{old}](superseded/{old}-{slug}.md)" in superseded
     assert 'superseded_by: ["0059"]' in read_policy(DECISIONS / "superseded/0056-advisor-method.md")
     assert "Its fix-loop reference to ADR 0048 now resolves to this record." in read_policy(ADR)
-    assert "may request blind adjudication only for a genuinely disputed finding" in read_policy(DECISIONS / "0060-roles.md")
+    assert "may request blind adjudication only for a genuinely disputed finding" in read_policy(DECISIONS / "0071-roles.md")
     methods = read_policy(DECISIONS / "0061-review-method.md")
     assert "Store 19 small, flat method modules" in methods and "`tester`" in methods
     assert "hands over the remaining findings as open" in methods
