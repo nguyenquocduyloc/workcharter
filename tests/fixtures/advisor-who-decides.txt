@@ -13,6 +13,7 @@ At every intensity and in every phase, [asking the user](references/questions.md
 ## assets/plan.md
 Settled terms for the orchestrator, who owns the glossary:
 ## Advisor-decided
+Show each for veto.
 Cite answer ids for the user's words.
 At hardcore and extreme record candidate methods, baseline and comparative checks, results and Method Confirm picks.
 <level, or "default, not chosen">; deadline:

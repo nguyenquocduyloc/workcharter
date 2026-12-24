@@ -58,7 +58,7 @@ RULES = {
     "topic session brief": (PARTNER + "references/topic-sessions.md", "- the intensity, the topic, the objective,", "- the topic, the objective,"),
     "picked builder stays": (PARTNER + "references/spawning.md", "If that replaces a builder the user picked, ask first.", "Replace a builder the user picked without asking."),
     "picked reviewer stays": (PARTNER + "references/questions.md", "A method, builder or reviewer the user picked still changes only with their answer.", "Change a builder or reviewer the user picked and tell them."),
-    "unconfirmed shown": (PARTNER + "SKILL.md", "Label every unverified point `UNCONFIRMED`, show it at Confirm, and confirm it before work depends on it.", "Label every unverified point `UNCONFIRMED` and rely on it."),
+    "unconfirmed shown": (PARTNER + "SKILL.md", "Label each unverified point `UNCONFIRMED`, show it at Confirm, and confirm it before work depends on it.", "Label each unverified point `UNCONFIRMED` and rely on it."),
     # The associate's own block and a fault that blocks.
     "associate default level": (ASSOCIATE + "references/delivery.md", "When none is chosen, use the default level of the quality-level table and no deadline.", "When none is chosen, use `solid`."),
     "associate brief doer": (ASSOCIATE + "references/delivery.md", "In Brief the doer is the recipient, never this session.", "In Brief this session may do it."),

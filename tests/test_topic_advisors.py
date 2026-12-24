@@ -115,17 +115,17 @@ SESSION_RULES = {
 }
 FILES = {TOPICS: RULES, SESSIONS: SESSION_RULES}
 RESEARCH = (
-    '4. Still before the first question round, also in a session from a brief, count the independent questions sources can answer '
+    '4. Also before the first round, even in a session from a brief, count the independent questions sources can answer '
     'and the primary documents to compare, and whether you know where to look. If that is broad research and no other advisor does '
     'it, start a research subagent now and wait for its rows. Do it yourself only if none can start. Always put this line at the top of '
     "the next box's first question, or, without a box, in your message: `Research: <n> questions, <n> documents -> <id of the "
-    'subagent>`, or, instead of the id, the reason: not broad, other advisors do it, or no way to start one. Until then ask only '
+    'subagent>`, or, instead of the id, the reason: not broad, other advisors do it, or none can start. Until then ask only '
     'about other advisors and what you need to understand the request. Recount when the scope grows.'
 )
 TRIGGER = (
     "3. Before the first round, check how broad the request is, unless another advisor's brief started this session. List its "
-    'topics: a whole product or long spec holds several, even when it names none. Count the files on each by search, without '
-    'reading them, or its open decisions when files are few. Read the plan first on resume, and settle a request too unclear to '
+    'topics: a whole product or long spec holds several, even if it names none. Count the files on each by search, without '
+    'reading them, or its open decisions if files are few. Read the plan first on resume, and settle a request too unclear to '
     'split. A topic is broad when it needs [broad research](references/grounding.md#before-you-recommend) or holds five or more '
     'decisions for the user. If two or more are, you must read [other advisors](references/topic-advisors.md) and ask the user '
     'whether to bring them in. At every intensity the rounds or the explanation wait until that file says to go on; a general "use '
@@ -164,7 +164,7 @@ def test_research_is_counted_before_the_first_questions():
     assert lines[lines.index(RESEARCH) + 1].startswith("5. Run the [phases]")
     assert "The skill's Start says when: before the first question round." in read(PARTNER / "references/grounding.md")
     assert "A research subagent never opens an advisor plan, its attachments or an answer record." in read(PARTNER / "references/grounding.md")
-    for rule, reversal in (("Still before the first question round, also in a session from a brief", "Before you recommend"), ("start a research subagent now and wait for its rows", "consider a research subagent"),
+    for rule, reversal in (("Also before the first round, even in a session from a brief", "Before you recommend"), ("start a research subagent now and wait for its rows", "consider a research subagent"),
                            ("Do it yourself only if none can start.", ""), ("<id of the subagent>", "done"), ("Until then ask only about", "Ask freely, also about"),
                            ("Always put this line at the top of the next box's first question", "Print this line when it fits")):
         changed = text.replace(RESEARCH, RESEARCH.replace(rule, reversal))
@@ -183,8 +183,8 @@ def test_the_trigger_is_a_must_in_the_file_every_session_reads():
     text = read(SKILL)
     assert_document(text, SKILL.relative_to(ROOT).as_posix())
     assert TRIGGER in text.splitlines()
-    for rule, reversal in ((", unless another advisor's brief started this session", ""), ("without reading them", "and read them"), ("holds several, even when", "holds one when"),
-                           ("or its open decisions when files are few", "and call it narrow when there are none"), ("you must read", "you may read"), ("or holds five or more decisions for the user", ""),
+    for rule, reversal in ((", unless another advisor's brief started this session", ""), ("without reading them", "and read them"), ("holds several, even if", "holds one if"),
+                           ("or its open decisions if files are few", "and call it narrow when there are none"), ("you must read", "you may read"), ("or holds five or more decisions for the user", ""),
                            ("ask the user whether to bring them in", "bring them in"),
                            ("wait until that file says to go on", "need no answer"),
                            ("Recheck when an answer adds a topic.", "Check only once."),

@@ -22,7 +22,7 @@ CRITERIA = ("Size", "Hooks", "Audit flags", "License", "Scope")
 TOKENS = ("anthropic", "claude", "openai", "gpt", "gemini", "copilot", "cursor", "codex", "opencode",
           "sonnet", "opus", "haiku", ".claude", ".cursor", ".gemini", "figma", "sketch", "canva",
           "adobe", "hubspot", "mailchimp", "google", "meta ads", "semrush", "notion", "jira")
-ROUTING = re.compile(r"\*\*Domain\.\*\*.*product.*design.*marketing.*at most two", re.I)
+ROUTING = re.compile(r"\*\*Domain\.\*\*.*product.*design.*marketing", re.I)
 
 
 def read(name):
@@ -42,7 +42,7 @@ def missing_criteria(text):
 
 
 def has_routing(text):
-    return any(ROUTING.search(line) for line in text.splitlines())
+    return any(ROUTING.search(line) and "the closest one or two checklists" in line for line in text.splitlines())
 
 
 def vendor_tokens(text):

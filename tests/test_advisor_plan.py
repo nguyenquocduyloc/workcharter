@@ -62,7 +62,7 @@ def test_the_plan_template_records_the_outcome_picture_and_admits_explain():
     text = read(SKILL + "assets/plan.md")
     front = text.split("---", 2)[1]
     assert re.search(r"^mode: advise$", front, re.M)
-    has(text, r"## Objective and outcome.*Purpose and finished-result picture.*both outcome answers in the plan's `Answers` section")
+    has(text, r"## Objective and outcome.*For whom, what bothers them now, how success shows, and the picture\..*the outcome answers in the plan's `Answers` section")
     assert "explain" in read(COMPONENTS + "scripts/advisor-plan-tool.py")
 
 

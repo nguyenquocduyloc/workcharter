@@ -27,7 +27,7 @@ Settled terms for the orchestrator, who owns the glossary: one row each, meaning
 <!-- One line each: - D1 <question and choice> — Rejected (why), Reasons, Lens, Confidence, Consequence. -->
 
 ## Advisor-decided
-<!-- One line each: - D2 <choice and reason, including any delegation> — touches: nothing — shown: <not yet, then the place>. Use the same decision id sequence. -->
+<!-- One line each: - D2 <choice and reason, including any delegation> — touches: nothing — shown: <box 3 item 2, question Q7, message 4 or final report; until then not yet>. Use the same decision id sequence. Show each for veto. -->
 
 ## Answers
 <!-- Use the stdin recorder. Cite answer ids for risks and acceptance. -->

@@ -11,6 +11,7 @@ from tests._escalation_oracles import assert_document, assert_section
 ADR = ROOT / "docs/decisions/0072-advisor-method.md"
 DELIVERY = MODES.with_name("delivery.md")
 SPAWNING = MODES.with_name("spawning.md")
+RUNNING = MODES.with_name("running.md")
 SUPERSEDED = ROOT / "docs/decisions/superseded/0070-advisor-method.md"
 
 
@@ -203,6 +204,10 @@ CHOICE_RULES = {
     "the rest can be chosen one by one": ('If the user wants to choose, ask each as a question of its own:', 'If the user wants to choose, take one free-text answer for all:'),
     "default level by pointer": ('Default: the level the [quality-level table](components/quality-levels.md) uses when none is chosen.', 'Default `solid`.'),
     "faults to judge": ('| `Faults` | Only at `hardcore`: which faults the user judges | “Those that stop the merge” (default) or “Also the major ones”, each with a short example |', '| `Faults` | Which faults the advisor judges | “All” (default) |'),
+}
+
+# What happens with a fault that a review finds, in the file Implement reads before the work starts.
+FAULT_RULES = {
     "all faults at extreme": ('At `extreme` all do, and you do not ask `Faults`.', 'At `extreme` settle them yourself.'),
     "one fault per question": ('Ask the user to settle the severity, one fault per question, with all three in plain words.', 'Ask the user to settle all severities in one question.'),
     "the reviewer keeps the verdict": ('only the reviewer records it and gives the verdict.', 'record it yourself and give the verdict.'),
@@ -240,6 +245,20 @@ def test_reversing_a_start_of_work_rule_is_caught(name):
         assert_document(changed, DELIVERY.relative_to(ROOT).as_posix())
 
 
+@pytest.mark.parametrize("name", FAULT_RULES)
+def test_reversing_a_fault_rule_is_caught(name):
+    rule, reversal = FAULT_RULES[name]
+    text = read(RUNNING)
+    assert section_of_faults(text).count(rule) == 1
+    assert_document(text, RUNNING.relative_to(ROOT).as_posix())
+    with pytest.raises(AssertionError):
+        assert_document(text.replace(rule, reversal), RUNNING.relative_to(ROOT).as_posix())
+
+
+def section_of_faults(text: str) -> str:
+    return text.split("## Faults the user judges\n", 1)[1].split("\n## ", 1)[0]
+
+
 def test_start_of_work_choices_keep_their_order():
     text = read(DELIVERY)
     builder = next(line for line in text.splitlines() if line.startswith("| `Builder` |"))
@@ -274,7 +293,7 @@ def test_the_builder_and_reviewer_picks_decide_who_works():
     spawning = read(SPAWNING)
     assert "Do not spawn a builder for work you can do yourself, unless the user picks one at Confirm." in spawning
     assert "If that replaces a builder the user picked, ask first." in spawning
-    assert "Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current." in read(DELIVERY)
+    assert "Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current." in read(RUNNING)
 
 
 def test_the_partner_uses_the_case_gate_in_every_mode():
@@ -310,7 +329,7 @@ def test_work_starts_only_once_confirm_is_complete():
     assert (
         "Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, "
         "except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits."
-    ) in read(DELIVERY)
+    ) in read(RUNNING)
 
 
 ROUNDS = "template/agents/components/advisor-rounds.md"

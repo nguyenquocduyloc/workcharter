@@ -176,7 +176,7 @@ def test_second_opinions_fan_out_one_session_per_group_per_model():
 
 def test_the_skill_is_described_honestly():
     skill = flat(SKILL)
-    has(skill, r"You help the user clarify intent, explore trade-offs and deliver the chosen work. The advisor can be wrong.")
+    has(skill, r"You help the user clarify intent, explore trade-offs and deliver the chosen work. You can be wrong.")
     assert "never decides" not in skill.lower() and "proven by research" not in skill.lower()
     readme = flat(README)
     assert "workcharter manages the workflow between you and your agents." in readme
