@@ -27,11 +27,13 @@ The preview and `--apply` stop alike, with exit 2 and nothing changed:
 
 - **Another module requires this one.** It names the dependants; cut those first.
 - **Something here is not in the last commit as it is now.** It names what it found under the module's paths: a file added, changed or staged but not committed, an ignored file (`.DS_Store` or `.terraform/` too), or one marked `skip-worktree` or `assume-unchanged` (remove the mark first). A folder Git does not track is one line; past 20 lines, the rest is only counted. Move it out or delete it, or commit it unless it is ignored on purpose.
-- **A module folder holds another repository.** Move it away. For a submodule, `git submodule deinit <path>` empties it, ignored files included, so look first.
-- **The last commit does not hold this project,** for example inside a larger repository. Commit the project; if that repository ignores its folder, run `git init` in the project and commit there.
-- **A parent folder of a path it would remove or edit is a link.** It names the link. Put a real folder in its place.
+- **A whole module path is not in the last commit,** for example because the project is new inside a larger repository. Commit it (`git add -f` if it is ignored); moving or deleting it would leave the rest of the cut undone. If a larger repository ignores the project folder, you can instead run `git init` in the project and commit there.
+- **A folder inside a module is another repository.** Move it away. For a submodule, `git submodule deinit <path>` empties it, ignored files included, so look first.
+- **A module path is itself a repository.** For a submodule, deinit it as above. Otherwise move only its `.git` away (it stays yours), commit what is left and run again. If the commit holds the folder as a submodule link, run `git rm --cached <path>` before that commit.
+- **Not everything could be compared with the last commit,** for example a folder that cannot be read, a Git setting that points to another working tree, or a Git command that fails. It says what, with Git's error where there is one. Repair that and run again.
+- **A parent folder of a path it would remove or edit is a link.** It names the link. Put a real folder in its place and commit that.
 
-The files the tool edits are not checked: commit your changes to them first. With no commit to compare with (before the first one, without Git, or when Git cannot read the repository), it says so and `--apply` cuts.
+The files the tool edits are not checked: commit your changes to them first. With no commit to read (before the first one, without Git, or when Git refuses the repository), it says so and `--apply` cuts.
 
 If `--apply` is interrupted, run it again. If it then says the module is not installed, run `python3 tools/sync_indexes.py`, `python3 tools/sync_agents.py` and `python3 tools/check.py`.
 

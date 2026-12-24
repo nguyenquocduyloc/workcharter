@@ -21,7 +21,7 @@
 
 ### Changed
 
-- `remove_module.py` now refuses a cut, changing nothing, when Git cannot bring back something under the module's paths from the last commit (commit it, move it away or delete it) or when a parent folder of a path it would remove or edit is a link; with no commit to compare with it says so and cuts. See [Cut a module](template/docs/dev/how-to/cut-a-module.md).
+- `remove_module.py` now refuses a cut, changing nothing, when Git cannot bring back something under the module's paths from the last commit, when there is a commit and not everything could be compared with it, or when a parent folder of a path it would remove or edit is a link; with no commit to read it says so and cuts. See [Cut a module](template/docs/dev/how-to/cut-a-module.md).
 - `sync_agents.py` replaces adapter files in one step and keeps their mode, and names each file it keeps or skips instead of removing or writing it: see [the manifest rules](template/agents/adapters/README.md#commands).
 - The health check groups notes by code, with a count and example location. Use `--verbose` for every note. Token and size findings remain notes.
 
