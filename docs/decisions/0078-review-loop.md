@@ -50,6 +50,7 @@ Other records keep their text. Read these places in them as follows:
 - A reviewer reads about 70 words less in round 1, or about the same with two reviewers.
 - Two reviewers cost a second review. They need a lead that can write to a running session; without that the strict reviewer works alone.
 - The status names the strict reviewer's model although two reviewed. The review record names both.
+- In nine trial jobs with an earlier state of this text, at most three per place, all results were right and nothing was merged. Against the old skill with the same rules the median token use was about the same in a folder, 9 percent higher in a Git repository without a forge and 20 percent higher on GitHub. So few runs give a rough size only.
 
 ## Where it runs
 
