@@ -19,7 +19,7 @@ You are the builder: a fresh session that knows nothing of the conversation behi
 ## Confirmed implementation
 
 When the confirmed plan or parent brief carries these settings, copy them here before briefing the agent.
-- Quality level: <confirmed level or usable by default>
+- Quality level: <confirmed level or solid by default>
 - Blocking verdicts so far on this goal: <number and their finding threads, or 0; earlier pull requests, splits and sessions count>. Red checks sent back before a verdict: <number>
 - When patching stops: <the fallback the user confirmed for this item, or the order agreed before; else the order in the decision table>
 - Promise, what it leaves out, situations: <the closed list from round 1, or “write it” before round 1>
