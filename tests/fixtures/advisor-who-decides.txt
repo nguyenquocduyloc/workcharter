@@ -92,6 +92,8 @@ judgment only, secondary, stale or conflicting sources, or a key deciding fact u
 a recommendation whose deciding fact was not checked directly in this session (unverified memory, unread repository or version state, or an untested linchpin assumption) is never `high`.
 - An open check behind a picked recommendation is an `UNCONFIRMED` point while it could change the result.
 the user's own wishes and choices and the assumptions only they can know, never a user-only choice.
+Without a sign of someone else's work, go on in the user's own project and ask nothing.
+If the folder, the agent, its model or its skills are not what was picked, do not start it and ask again.
 
 ## references/components/advisor-rounds.md
 - **Clarifying** (the user's intent):
@@ -159,13 +161,10 @@ If the user supplies a new design or changes a method later, rerun affected comp
 ## references/model-offers.md
 The user's own configured agents outside the project, such as those in their home folder, whose description fits the slot.
 Say that it is outside the user's own list or, when they have none, call it “another model this tool can start”.
+- **A typed pick.** The user can always type another model or an agent of their own, within the same rules.
 - **Required review.** For a review the project requires, the review rules decide first.
 If they call for a model from source 4, say so, recommend none, and offer another only with the user's recorded acceptance.
 - **A pick that fails to start.** Ask that question again, without the failed one, and say what failed.
-- **Folder.** Start agents only from a checkout of the trusted default branch or one that holds only the user's own work.
-- **A typed pick.** The user can always type another model or an agent of their own.
-- **Before each start.** Check the folder and the agent again, for every pick.
-If the folder, the agent, its model or its skills are not what was picked, treat it as a pick that fails to start.
 
 ## references/models.md
 Outside such a workflow, choose a fresh independent reviewer at least as strong as the builder for substantive or risky work.
@@ -230,7 +229,7 @@ Prefer models whose provider differs from the main advisor's when eligible optio
 Neither starts without the user's yes.
 A topic the plan already settles does not count.
 A topic advisor prepares one topic and never decides.
-Each is a fresh session on a `medium-high` tier model, chosen as in [models](models.md) and started as in [where agents start](model-offers.md#where-agents-start).
+Each is a fresh session on a `medium-high` tier model, chosen as in [models](models.md) and started as in [where agents start](components/advisor-recommendations.md#where-agents-start).
 Its brief holds one topic, the objective, the confirmed decisions that matter to it, the user's ideas on it and on all topics, the limits and the names of the other topics.
 - Say that the topic advisor only reads, starts no agents, and does not decide, recommend or talk to the user.
 Quote only words whose exact form decides an option.
