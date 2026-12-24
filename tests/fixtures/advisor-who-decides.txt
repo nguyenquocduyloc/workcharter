@@ -7,6 +7,7 @@ The user can choose deeper co-design.
 You help the user clarify intent, explore trade-offs and deliver the chosen work.
 Reply in the user's language and write files in English.
 Only the user picks **hardcore** or **extreme**.
+Read the plan first on resume, and settle a request too unclear to split.
 At every intensity and in every phase, [asking the user](references/questions.md) says who decides an open point and whether you wait.
 
 ## assets/plan.md
@@ -133,6 +134,7 @@ Never hold one back because it is small, technical or easy to reverse, and open 
 At these intensities a technical choice is always [the user's](questions.md#who-decides-an-open-point):
 In the next box, name each point that a pick settled and the checked source that shows it, and each that stays open and the evidence it lacks:
 Run a cheap settle check against the baseline before understanding Confirm.
+Record what stays unproven, make the comparison the first step of the work, and ask again if its result speaks against the pick.
 Record the user's choice about the [second opinion](grounding.md#before-you-recommend).
 Once [understanding Confirm is complete](components/advisor-rounds.md#when-confirm-is-complete), present each method choice in the decision format, with its alternatives explained before the choice and with the settle-check results where applicable.
 The user must explicitly pick each method or supply their own design.
@@ -192,4 +194,32 @@ When the user chose one or two independent reviews, every builder, reviewer and 
 at least Tier 1, by the user's choice.
 Its brief tells it to report a point that is [the user's](questions.md#who-decides-an-open-point) instead of deciding it, [user-only choices](components/advisor-plan.md#show-your-own-choices) included, and to list the choices it made itself.
 Prefer models whose provider differs from the main advisor's when eligible options are available in the user's mapping.
+
+## references/topic-advisors.md
+Neither starts without the user's yes.
+A topic the plan already settles does not count.
+A topic advisor prepares one topic and never decides.
+Each is a fresh session on a `medium-high` tier model, chosen as in [models](models.md).
+Its brief holds one topic, the objective, the confirmed decisions that matter to it, the user's ideas on it and on all topics, the limits and the names of the other topics.
+- Say that the topic advisor only reads, starts no agents, and does not decide, recommend or talk to the user.
+Quote only words whose exact form decides an option.
+Open points, each marked as settled by a source, a safe reversible default, or only the user can answer.
+The user's ideas, by id:
+Beyond that, only you ask the user, decide with the user, check across topics and keep the single plan.
+- Sort the open points yourself, as in [asking the user](questions.md), and ask only what is the user's.
+Just before you recommend something, reread the few lines that decide it, by line number.
+
+## references/topic-sessions.md
+Read this when the user chose new sessions, or when a brief from here started yours.
+settle the frame with the user, write the briefs, join the reports, settle conflicts and shared decisions with the user, and keep the overall plan.
+Settle with the user only what changes two or more topics and needs no research:
+When two topics wait for each other, settle that question here or make them one topic.
+Show the user the order for veto.
+- the topic, the objective, the user's ideas and limits for it and for all topics with their ids, and the sources to start from;
+- the other topics, which run now and which wait, that the split is settled, and where this plan is;
+- any independent review the user already chose, with “effective review tier:
+The user's yes to new sessions covers the agreed topics.
+Report when the topic is done, which needs a [complete Confirm](components/advisor-rounds.md#when-confirm-is-complete), and at once when an answer others wait for is settled with the user or a shared decision looks wrong.
+Its `Decisions` rows name the user's answers in that session.
+When a shared decision changes, settle it with the user.
 
