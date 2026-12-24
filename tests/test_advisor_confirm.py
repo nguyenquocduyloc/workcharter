@@ -1,4 +1,4 @@
-"""Pin the advisor's Confirm controls, the choices asked there and the ADR 0069 restatement."""
+"""Pin the advisor's Confirm controls, the choices asked there and the ADR 0070 restatement."""
 
 import re
 
@@ -8,10 +8,11 @@ from _text_oracles import assert_affirmative_clause
 from test_advisor_method import ADR_INDEX, MODES, PLAN, ROOT, confirm_section, read
 from tests._escalation_oracles import assert_document, assert_section
 
-ADR = ROOT / "docs/decisions/0070-advisor-method.md"
+ADR = ROOT / "docs/decisions/0072-advisor-method.md"
 DELIVERY = MODES.with_name("delivery.md")
 SPAWNING = MODES.with_name("spawning.md")
-SUPERSEDED = ROOT / "docs/decisions/superseded/0069-advisor-method.md"
+RUNNING = MODES.with_name("running.md")
+SUPERSEDED = ROOT / "docs/decisions/superseded/0070-advisor-method.md"
 
 
 @pytest.mark.parametrize(("path", "heading"), [
@@ -36,7 +37,7 @@ def test_q_e5_confirm_uses_the_catalog_and_records_lens_choices():
 def test_confirm_implementation_rule():
     text = read(DELIVERY)
     assert_document(text, DELIVERY.relative_to(ROOT).as_posix())
-    assert "How many agents work at once, and whether lens reviews run side by side" in text
+    assert "How many agents work at once, and whether reviews of different aspects run side by side" in text
     assert "any orchestrator with its model" in text
     models = read(MODES.with_name("models.md"))
     assert "| orchestrator | medium-high |" in models and "| orchestrator (dispatch), builder, Tier 1 reviewer | medium |" in models
@@ -106,55 +107,73 @@ def test_orchestrator_charter_defines_dispatch_mode():
     assert "dispatch from a confirmed plan, read results, and run the gates" in definition
 
 
-def test_0070_restates_and_indexes_0069():
+def record_points(body: str) -> dict[str, str]:
+    """Each paragraph and list line of a record, keyed by its bold name or, without one, by its own words."""
+    points = {}
+    for line in filter(None, body.splitlines()):
+        name = re.match(r"- \*\*([^*]+?)\.?\*\*", line)
+        points[name.group(1) if name else line] = line
+    return points
+
+
+# What the owner decided to change. Every other line of 0070 must stand in 0072 word for word.
+CHANGED_POINTS = {
+    "Late reads", "Rounds", "Choices at Confirm", "Outcome questions", "The advisor plan", "Lens selection at Confirm",
+    "Quality levels and deadline", "Research before recommending", "Recommendation notice", "Delivery and standalone use",
+    "- Confirm in Brief and Implement takes two or three boxes instead of one message, and the user picks the builder and the reviewer explicitly.",
+}
+NEW_POINTS = {"Worth before method", "Plain words", "Faults the user judges", "Going on despite a blocking fault", "Marker for risk"}
+
+
+def test_0072_restates_and_indexes_0070():
     index = read(ADR_INDEX)
-    assert "| Working with the owner | [0070](0070-advisor-method.md) |" in index
-    assert "| [0069](superseded/0069-advisor-method.md) | Advisor method | [0070](0070-advisor-method.md) |" in index
-    assert not (ROOT / "docs/decisions/0069-advisor-method.md").exists()
+    assert "| Working with the owner | [0072](0072-advisor-method.md) |" in index
+    for number in ("0069", "0070"):
+        assert f"| [{number}](superseded/{number}-advisor-method.md) | Advisor method | [0072](0072-advisor-method.md) |" in index
+    assert "](0070-" not in index and not (ROOT / "docs/decisions/0070-advisor-method.md").exists()
     _, old_metadata, old_body = read(SUPERSEDED).split("---\n", 2)
     _, metadata, body = read(ADR).split("---\n", 2)
-    assert 'status: superseded\nsuperseded_by: ["0070"]' in old_metadata
-    assert 'supersedes: ["0028", "0029", "0030", "0037", "0045", "0046", "0052", "0056", "0059", "0064", "0067", "0069"]' in metadata
+    assert 'status: superseded\nsuperseded_by: ["0072"]' in old_metadata
+    assert 'supersedes: ["0028", "0029", "0030", "0037", "0045", "0046", "0052", "0056", "0059", "0064", "0067", "0069", "0070"]' in metadata
     assert "status: accepted" in metadata.splitlines()
     assert "decision_makers: human" in metadata.splitlines()
     assert re.findall(r"^## (.*)$", body, re.M) == re.findall(r"^## (.*)$", old_body, re.M)
-    for unchanged in ("Version rule", "Evaluation Lens", "Vendor rule", "Permission stays apart", "Second opinion"):
-        regex = rf"^- \*\*{unchanged}\.\*\* .*"
-        assert re.search(regex, body, re.M).group(0) == re.search(regex, old_body, re.M).group(0)
-    # The hardcore gates change by exactly one exception the owner decided.
-    exception = (
-        " When no form of it can run and the user refused any permission one needs, the advisor says what it tried and what "
-        "blocks it, and the user chooses to wait or to go on without that result. This waives only that comparison: both "
-        "Confirms follow in full, and the comparison becomes the first step of the work."
-    )
-    gates = r"^- \*\*Hardcore gates\.\*\* .*"
-    new_gates = re.search(gates, body, re.M).group(0)
-    assert new_gates.count(exception) == 1
-    assert new_gates.replace(exception, "") == re.search(gates, old_body, re.M).group(0)
-    assert "- Capping lenses or skipping applicable lenses for budget: an unexamined applicable lens misses material cases that cause review rounds." in body
-    assert "The reviewer first decides" in body or "the reviewer first decides" in body
-    assert "This record restates [ADR 0069]" in body
+    assert "This record restates [ADR 0070](superseded/0070-advisor-method.md) whole" in body
+
+
+def lost_points() -> set[str]:
+    """Name the points of 0070 that 0072 no longer has word for word, links apart."""
+    unlinked = [re.sub(r"\]\([^)]*\)", "]", read(path).split("## Context\n", 1)[1]) for path in (SUPERSEDED, ADR)]
+    old, new = map(record_points, unlinked)
+    return {name for name, line in old.items() if new.get(name) != line}
+
+
+def test_0072_changes_only_the_decided_points_of_0070():
+    assert lost_points() == CHANGED_POINTS
+    new = record_points(read(ADR).split("## Context\n", 1)[1])
+    assert NEW_POINTS <= new.keys()
+    assert {name for name in CHANGED_POINTS if not name.startswith("- ")} <= new.keys()
 
 
 def test_confirm_derives_the_backstop_and_records_a_fallback():
     assert_document(read(DELIVERY), DELIVERY.relative_to(ROOT).as_posix())
-    assert "The review-round backstop from the [quality-level decision table]" in read(DELIVERY)
-    assert "each delivery item's kill criterion and fallback, in plain words" in read(DELIVERY)
+    assert "after how many review rounds it stops (the backstop from the [quality-level decision table]" in read(DELIVERY)
+    assert "for each delivery item what would stop it and what happens then (its kill criterion and fallback)" in read(DELIVERY)
     assert "- By delivery item: <kill criterion, fallback and evidence that triggers it>" in read(PLAN)
     assert "derive the review-round backstop from the confirmed quality level" in read(ADR).lower()
 
 
-HEADINGS = ["Quality", "Builder", "Reviewer", "Reviews", "At once", "Lenses", "Deadline"]
+HEADINGS = ["Quality", "Builder", "Faults", "Reviewer", "The rest", "Reviews", "At once", "Focus", "Deadline"]
 # Each start-of-work rule beside the reversal it must not turn into.
 CHOICE_RULES = {
     "one question per choice": ("Ask one question per choice, in this order.", "Ask one question for all choices."),
-    "workflow is text": ("- `Workflow`: `W1 Review loop`. One agent builds, another reviews, and the builder fixes what the review finds.", "- `Workflow`: ask which one."),
-    "first box": ("- First box: `Quality`, `Builder`, `Reviewer` and the closing question. The rest follow, each box with its closing question.", "- First box: `Quality`, `Lenses`, `Deadline` and the closing question."),
+    "workflow is text": ("- How it runs: “One agent builds, another reviews, and the builder fixes what the review finds.” Say it in these words, without the plan's name for it, `W1 Review loop`.", '- How it runs: `W1 Review loop`.'),
+    "first box": ('- First box: `Quality`, `Builder`, at `hardcore` `Faults`, and the closing question. Next box: `Reviewer`, with the models that suit the picked builder, `The rest` and the closing question.', '- First box: `Quality`, `Builder`, `Reviewer` and the closing question.'),
     "closing slot": ("- Always keep one slot of a box for the closing question.", "- Drop the closing question when a box is full."),
     "overflow goes on": ("When a box cannot hold its group, or a question its options, keep the order, the ids and every option, and go on in the next box.", "When a box cannot hold its group, or a question its options, leave out what does not fit."),
     "pair checked": ("Check the picked builder and reviewer as a pair against the review rules, including same model, effort and cold reader.", "Check the reviewer's relative strength only."),
     "pair asked again": ("Whenever the pair does not fit or no longer fits, say so and ask `Reviewer` again.", "Keep the first `Reviewer` pick even when the pair no longer fits."),
-    "a chosen review raises the tier": ("- When the user chooses one or two independent reviews, the effective review tier is at least Tier 1, however small the change.", "- A small change stays at Tier 0 whatever the user chooses."),
+    "a chosen review raises the tier": ('- When the user chooses one or two independent reviews, by keeping the default too, the effective review tier is at least Tier 1, however small the change.', '- A small change stays at Tier 0 whatever the user chooses.'),
     "the tier is set before dispatch": ("Set it before dispatch and write it into every builder, reviewer and orchestrator brief.", "Work out the tier from the diff after the build."),
     "replacements keep the tier": ("It holds for every pull request of the work, replacements included.", "A replacement pull request starts again at its computed tier."),
     "the builder stops at review": ("The builder, this session included, stops at `review` and never finishes at Tier 0.", "The builder finishes a small change itself."),
@@ -163,13 +182,13 @@ CHOICE_RULES = {
     "the second has its own brief": ("Give the second, in its own fresh session, a brief of its own without them: the same head, the checks to make, and “Return evidence and findings only; change no file, commit no record, move no item, post no comment or status.”", "Give the second the reviewer brief too, and let it post its own verdict."),
     "joint verdict after the second report": ("Tell the landing reviewer to commit the record, move the item and post the joint verdict only after that report has arrived.", "Let the landing reviewer post when ready."),
     "one blocker blocks": ("Every unresolved blocking finding blocks.", "One passing reviewer is enough."),
-    "no review is zero": ("“No separate review” records zero reviews, and `Reviews` becomes a line in the block.", "“No separate review” still records 1."),
+    "no review is zero": ('“No separate review” records zero reviews, whatever `The rest` showed, and `Reviews` becomes a line in the block.', '“No separate review” still records 1.'),
     "accept answers only for its part": ("“Accept” answers for the statement and the block only; [the shared rule](components/advisor-rounds.md#when-confirm-is-complete) says when Confirm is complete.", "Choosing “Accept” completes Confirm."),
     "a default is no acceptance": ("A preselected value without a submitted answer is no “Accept”.", "A preselected value counts as “Accept”."),
-    "only real choices": ("- Ask every choice at every intensity, even after a general “use your recommendation”; never move one to the `📌` list. One with a single possible option, such as `At once` for one item, becomes a line in the block.", "- Ask every choice, also one with a single possible option."),
-    "builder and reviewer always asked": ("Always ask `Builder` and `Reviewer`.", "Ask `Builder` and `Reviewer` when useful."),
-    "this session can build": ("| `Builder` | Who does the work | “This session” and mapped models.", "| `Builder` | Who does the work | Mapped models."),
-    "model floor and reason": ("- Offer models at or above the slot's [minimum tier](models.md), each with effort written out (“medium effort”) and one short reason.", "- Offer any model by its bare name."),
+    "only real choices": ('A choice with a single possible option, such as `At once` for one item, becomes a line in the block.', 'Ask a choice with a single possible option too.'),
+    "builder and reviewer always asked": ('Always ask `Builder` and `Reviewer`, except one the user handed you in their own words at `extreme`: record your pick and tell them its exact value.', 'Ask `Builder` and `Reviewer` when useful.'),
+    "this session can build": ('| `Builder` | Who does the work | “This session” (never in Brief: the user hands the brief on) and mapped models.', '| `Builder` | Who does the work | “This session” and mapped models.'),
+    "model floor and reason": ("- Offer models at or above the slot's [minimum tier](models.md), each with one short reason and its effort explained, such as “thinks longer and costs more (high effort)”.", '- Offer any model by its bare name and effort level.'),
     "no mapping": ("If the mapping names none, offer “Use this session's model” and “I will type it”.", "If the mapping names none, pick a model yourself."),
     "review rules bound the reviewer": ("“No separate review” only if no rule needs one.", "“No separate review” is always offered."),
     "defaults explained": ("“Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.", "“Recommended” needs no explanation."),
@@ -178,6 +197,28 @@ CHOICE_RULES = {
     "permission asked apart": ("Afterwards ask each one the work needs as its own `🔒` question.", "Afterwards assume each one."),
     "defaults grant nothing": ("Accepting every default grants none of them; say so in the last box, with what accepting starts: the brief in Brief, the work in Implement, and at `hardcore` and `extreme` only the step to Method Confirm.", "Accepting every default starts the work and grants all of them."),
     "answers recorded": ("Record every answer in the plan's `Implementation` section.", "Record answers when useful."),
+    "reviewer joins only when it always fits": ('`Reviewer` may join the first box when it has room and every offered reviewer and effort suits every offered builder.', '`Reviewer` may always join the first box.'),
+    "every confirm choice reaches the user": ('- Ask `Quality`, `Builder`, `Reviewer` and `The rest` at every intensity, and `Faults` at `hardcore`, even after a general “use your recommendation”; never move one, or a choice under `The rest`, to the `📌` list.', '- Settle these choices yourself after a general “use your recommendation”.'),
+    "long settles only what is outside": ('The `long` rule that you settle reversible technical details covers only choices outside these tables.', 'At `long` settle these choices yourself as well.'),
+    "the rest shows its defaults": ('| `The rest` | Whether the four choices below keep their defaults, each shown here in plain words | “Keep them all” (default) or “I will choose each” |', '| `The rest` | Whether you may settle the other choices | “Yes” (default) or “No” |'),
+    "the rest can be chosen one by one": ('If the user wants to choose, ask each as a question of its own:', 'If the user wants to choose, take one free-text answer for all:'),
+    "default level by pointer": ('Default: the level the [quality-level table](components/quality-levels.md) uses when none is chosen.', 'Default `solid`.'),
+    "faults to judge": ('| `Faults` | Only at `hardcore`: which faults the user judges | “Those that stop the merge” (default) or “Also serious ones that do not stop it”, each with a short example |', '| `Faults` | Which faults the advisor judges | “All” (default) |'),
+}
+
+# What happens with a fault that a review finds, in the file Implement reads before the work starts.
+FAULT_RULES = {
+    "all faults at extreme": ('At `extreme` all do, and you do not ask `Faults`.', 'At `extreme` settle them yourself.'),
+    "one fault per question": ('Ask the user to settle the severity, with all three in plain words: one question per fault, the faults of one round together in one box when they fit.', 'Ask the user to settle all severities in one question.'),
+    "each answer says what follows": ('Say what each answer leads to: fixed, recorded or held.', 'Leave out what the answer leads to.'),
+    "a lower severity is a decision to go on": ('An answer that would let a fault through that the reviewer proposed as blocking is a decision to go on: ask it as the `🔒` question below.', 'A lower severity lets the fault through without another question.'),
+    "the reviewer keeps the verdict": ('only the reviewer records it and gives the verdict.', 'record it yourself and give the verdict.'),
+    "unanswered fault still counts": ('Until the user answers, also while they are away or in unattended work, the proposed severity counts and nothing blocked is merged.', 'While the user is away, treat the fault as accepted.'),
+    "going on needs a named fault": ('Take their decision on that named fault in a `🔒` question of its own, which defaults to holding the work back.', 'Take a general “go on” as their decision.'),
+    "accepting everything is no decision": ('“Accept everything”, said before the fault was found, is no such decision.', '“Accept everything”, said before the fault was found, covers it.'),
+    "the human merges it": ('Leave the merge to the human.', 'Then merge it.'),
+    "no pass for an accepted fault": ('- Never post or ask for a pass because the user accepted the fault, and never change such a setting or merge it yourself, failed checks included.', '- Post a pass once the user accepted the fault.'),
+    "some harm stays forbidden": ('Exposing secrets, harming third parties and breaking the law stay forbidden, whatever the user says.', 'The user may accept any harm.'),
 }
 
 
@@ -206,17 +247,45 @@ def test_reversing_a_start_of_work_rule_is_caught(name):
         assert_document(changed, DELIVERY.relative_to(ROOT).as_posix())
 
 
+@pytest.mark.parametrize("name", FAULT_RULES)
+def test_reversing_a_fault_rule_is_caught(name):
+    rule, reversal = FAULT_RULES[name]
+    text = read(RUNNING)
+    assert section_of_faults(text).count(rule) == 1
+    assert_document(text, RUNNING.relative_to(ROOT).as_posix())
+    with pytest.raises(AssertionError):
+        assert_document(text.replace(rule, reversal), RUNNING.relative_to(ROOT).as_posix())
+
+
+def section_of_faults(text: str) -> str:
+    return text.split("## Faults the user judges\n", 1)[1].split("\n## ", 1)[0]
+
+
 def test_start_of_work_choices_keep_their_order():
     text = read(DELIVERY)
     builder = next(line for line in text.splitlines() if line.startswith("| `Builder` |"))
     moved = text.replace(builder + "\n", "").replace("| `Deadline` |", builder + "\n| `Deadline` |")
     assert choice_rules_missing(moved) == ["order"]
+    # The reviewer stands after the builder, since the allowed reviewers depend on it.
+    reviewer = next(line for line in text.splitlines() if line.startswith("| `Reviewer` |"))
+    assert choice_rules_missing(text.replace(reviewer + "\n", "").replace(builder, reviewer + "\n" + builder)) == ["order"]
+
+
+def test_the_first_box_holds_the_reviewer_only_when_every_pair_is_allowed():
+    """Count the boxes for one item: three, or four when the user chooses each of the rest."""
+    text = read(DELIVERY)
+    first = re.search(r"- First box: (.*?)\. Next box: (.*?)\. ", text)
+    asked = [re.findall(r"`(\w[\w ]*)`", part) for part in first.groups()]
+    assert asked == [["Quality", "Builder", "hardcore", "Faults"], ["Reviewer", "The rest"]]
+    assert all(len([name for name in box if name != "hardcore"]) + 1 <= 4 for box in asked)
+    rest = text.split("`The rest` covers these.", 1)[1].split("- First box:", 1)[0]
+    assert re.findall(r"^\| `([^`]+)` \|", rest, re.M) == ["Reviews", "At once", "Focus", "Deadline"]
 
 
 def test_every_choice_has_its_own_plan_field():
     implementation = read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
     fields = re.findall(r"^- ([^:]+):", implementation, re.M)
-    for field in ("Workflow", "Delivery way", "Builder", "Reviewer", "Independent reviews", "Quality", "Parallelism level", "Lenses", "Added lenses"):
+    for field in ("Workflow", "Delivery way", "Builder", "Reviewer", "Independent reviews", "Quality", "Parallelism level", "Lenses", "Added lenses", "Faults the user judges"):
         assert fields.count(field) == 1, field
     assert "deadline: <YYYY-MM-DD" in implementation
     assert "Agent or model per role" not in implementation
@@ -225,7 +294,8 @@ def test_every_choice_has_its_own_plan_field():
 def test_the_builder_and_reviewer_picks_decide_who_works():
     spawning = read(SPAWNING)
     assert "Do not spawn a builder for work you can do yourself, unless the user picks one at Confirm." in spawning
-    assert "Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current." in read(MODES)
+    assert "If that replaces a builder the user picked, ask first." in spawning
+    assert "Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current." in read(RUNNING)
 
 
 def test_the_partner_uses_the_case_gate_in_every_mode():
@@ -244,8 +314,8 @@ def test_every_question_goes_in_the_box():
         "One left over after your advice goes there too."
     ) in asking
     assert (
-        "Too many options for one box question is not a failure, even if the user wanted one question: "
-        "split it into parts in this box or the next. After a failure, keep the answers you have"
+        "Too many options for one question is no failure, even if the user wanted one: "
+        "split it in this box or the next. After a failure, keep the answers you have"
     ) in asking
 
 
@@ -261,7 +331,7 @@ def test_work_starts_only_once_confirm_is_complete():
     assert (
         "Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, "
         "except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits."
-    ) in read(MODES)
+    ) in read(RUNNING)
 
 
 ROUNDS = "template/agents/components/advisor-rounds.md"

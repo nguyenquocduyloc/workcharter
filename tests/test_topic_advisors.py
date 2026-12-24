@@ -11,7 +11,7 @@ SKILL = PARTNER / "SKILL.md"
 TOPICS = PARTNER / "references/topic-advisors.md"
 SESSIONS = PARTNER / "references/topic-sessions.md"
 SPAWNING = PARTNER / "references/spawning.md"
-ADR = ROOT / "docs/decisions/0070-advisor-method.md"
+ADR = ROOT / "docs/decisions/0072-advisor-method.md"
 
 # Each rule beside the reversal it must not turn into.
 RULES = {
@@ -77,7 +77,7 @@ SESSION_RULES = {
     "order shown": ("Show the user the order for veto.", "Keep the order to yourself."),
     "waiting topics kept": ("Record each waiting topic in the plan's `Cases and evidence` section, with its ideas and what it waits for.", "Remember the waiting topics."),
     "brief just in time": ("Write it when its session is about to start, as `brief.md` in a folder of its own for that topic, inside this plan's private directory.", "Write every brief first and commit it."),
-    "brief ideas": ("- the topic, the objective, the user's ideas and limits for it and for all topics with their ids, and the sources to start from;", "- the topic;"),
+    "brief ideas": ("- the intensity, the topic, the objective, the user's ideas and limits for it and for all topics with their ids, and the sources to start from;", "- the topic;"),
     "parallel known": ("- the other topics, which run now and which wait, that the split is settled, and where this plan is;", "- nothing about the others;"),
     "one owner of shared decisions": ("and that only the coordinator changes a shared decision;", "and that every session may change a shared decision;"),
     "waited-for answers named": ("- which answers other topics wait for;", "- nothing about waiting topics;"),
@@ -115,17 +115,17 @@ SESSION_RULES = {
 }
 FILES = {TOPICS: RULES, SESSIONS: SESSION_RULES}
 RESEARCH = (
-    '4. Still before the first question round, also in a session from a brief, count the independent questions sources can answer '
+    '4. Also before the first round, even in a session from a brief, count the independent questions sources can answer '
     'and the primary documents to compare, and whether you know where to look. If that is broad research and no other advisor does '
     'it, start a research subagent now and wait for its rows. Do it yourself only if none can start. Always put this line at the top of '
     "the next box's first question, or, without a box, in your message: `Research: <n> questions, <n> documents -> <id of the "
-    'subagent>`, or, instead of the id, the reason: not broad, other advisors do it, or no way to start one. Until then ask only '
+    'subagent>`, or, instead of the id, the reason: not broad, other advisors do it, or none can start. Until then ask only '
     'about other advisors and what you need to understand the request. Recount when the scope grows.'
 )
 TRIGGER = (
     "3. Before the first round, check how broad the request is, unless another advisor's brief started this session. List its "
-    'topics: a whole product or long spec holds several, even when it names none. Count the files on each by search, without '
-    'reading them, or its open decisions when files are few. Read the plan first on resume, and settle a request too unclear to '
+    'topics: a whole product or long spec holds several, even if it names none. Count the files on each by search, without '
+    'reading them, or its open decisions if files are few. Read the plan first on resume, and settle a request too unclear to '
     'split. A topic is broad when it needs [broad research](references/grounding.md#before-you-recommend) or holds five or more '
     'decisions for the user. If two or more are, you must read [other advisors](references/topic-advisors.md) and ask the user '
     'whether to bring them in. At every intensity the rounds or the explanation wait until that file says to go on; a general "use '
@@ -164,7 +164,7 @@ def test_research_is_counted_before_the_first_questions():
     assert lines[lines.index(RESEARCH) + 1].startswith("5. Run the [phases]")
     assert "The skill's Start says when: before the first question round." in read(PARTNER / "references/grounding.md")
     assert "A research subagent never opens an advisor plan, its attachments or an answer record." in read(PARTNER / "references/grounding.md")
-    for rule, reversal in (("Still before the first question round, also in a session from a brief", "Before you recommend"), ("start a research subagent now and wait for its rows", "consider a research subagent"),
+    for rule, reversal in (("Also before the first round, even in a session from a brief", "Before you recommend"), ("start a research subagent now and wait for its rows", "consider a research subagent"),
                            ("Do it yourself only if none can start.", ""), ("<id of the subagent>", "done"), ("Until then ask only about", "Ask freely, also about"),
                            ("Always put this line at the top of the next box's first question", "Print this line when it fits")):
         changed = text.replace(RESEARCH, RESEARCH.replace(rule, reversal))
@@ -183,8 +183,8 @@ def test_the_trigger_is_a_must_in_the_file_every_session_reads():
     text = read(SKILL)
     assert_document(text, SKILL.relative_to(ROOT).as_posix())
     assert TRIGGER in text.splitlines()
-    for rule, reversal in ((", unless another advisor's brief started this session", ""), ("without reading them", "and read them"), ("holds several, even when", "holds one when"),
-                           ("or its open decisions when files are few", "and call it narrow when there are none"), ("you must read", "you may read"), ("or holds five or more decisions for the user", ""),
+    for rule, reversal in ((", unless another advisor's brief started this session", ""), ("without reading them", "and read them"), ("holds several, even if", "holds one if"),
+                           ("or its open decisions if files are few", "and call it narrow when there are none"), ("you must read", "you may read"), ("or holds five or more decisions for the user", ""),
                            ("ask the user whether to bring them in", "bring them in"),
                            ("wait until that file says to go on", "need no answer"),
                            ("Recheck when an answer adds a topic.", "Check only once."),

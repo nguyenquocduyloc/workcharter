@@ -28,6 +28,8 @@ The advisor is built for strong models and warns when it runs on a weaker one.
 
 The advisors differ on purpose in how technical they get. `advisor-associate`, and `advisor-partner` at its default intensity `long`, ask few technical questions: they ask about the result, settle reversible technical details themselves and list them for you to veto. `advisor-partner` at `hardcore` or `extreme` is the opposite: technical in depth, with as many questions as the work can use.
 
+AI needs your direction most on the big choices: what to use, how to do it, and what the result should be like.
+
 workcharter is built from replaceable modules with declared boundaries and no hidden coupling ([ADR 0032](docs/decisions/0032-repository-shape-and-modularity.md)). A part that collects exceptions is rebuilt whole rather than patched. Parts are kept port-ready, so they can move to a new repository. The decision records follow the same rule: one current record per topic, restated whole when a decision changes ([ADR 0031](docs/decisions/0031-decision-records.md)).
 
 ## Quick start

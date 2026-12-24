@@ -90,7 +90,9 @@ def exact_path(candidate):
             mode = entry.lstat().st_mode
         except FileNotFoundError:
             break
-        if stat.S_ISLNK(mode) or os.fsencode(entry.name) not in os.listdir(os.fsencode(entry.parent)):
+        if stat.S_ISLNK(mode):
+            raise OSError(f"{entry} is a symlink; use the real path {os.path.realpath(path)}")
+        if os.fsencode(entry.name) not in os.listdir(os.fsencode(entry.parent)):
             raise OSError("filesystem alias")
     return path.resolve()
 
@@ -147,7 +149,8 @@ def write(path, payload, digest, *, tracker_root=None, outside_git=False):
         try:
             lock.mkdir(mode=0o700)
         except FileExistsError as error:
-            raise PlanBusy("Plan directory has an active write guard") from error
+            raise PlanBusy("Plan directory has an active write guard. If an interrupted update left an empty "
+                           f"{WRITE_GUARD} directory, remove it only once the writer has stopped") from error
     temporary = None
     try:
         with NamedTemporaryFile(dir=path.parent, suffix=path.suffix, delete=False) as file:
@@ -280,7 +283,9 @@ def parse(data):
     require(not re.search(r"^ {0,3}(?:`{3,}|~{3,})", outline, re.M),
             "Answers require intact fenced blocks; other fenced content belongs in attachments")
     front = FRONT.match(outline)
-    require(front is not None, "Invalid format-1 front matter")
+    require(front is not None, "Invalid format-1 front matter. Continue a loose plan in its original format. To migrate it, "
+            "verify a private destination, move the old file into its own directory as plan.md, then convert its "
+            "sections while preserving every stored answer byte")
     intensities = {"associate": ("normal", "long"), "partner": ("long", "hardcore", "extreme")}
     require(front[2] in intensities[front[1]], "Intensity does not belong to the selected advisor")
     headings = list(re.finditer(r"^ {0,3}## ([^\n]+)(?:\n|\Z)", outline, re.M))

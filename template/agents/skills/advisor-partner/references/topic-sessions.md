@@ -18,7 +18,7 @@ Check yourself, for each pair of topics, whether an answer in one could overturn
 
 Write it when its session is about to start, as `brief.md` in a folder of its own for that topic, inside this plan's private directory. The draft plan is enough, because the brief starts an advisor, not a delivery. It holds:
 
-- the topic, the objective, the user's ideas and limits for it and for all topics with their ids, and the sources to start from;
+- the intensity, the topic, the objective, the user's ideas and limits for it and for all topics with their ids, and the sources to start from;
 - the other topics, which run now and which wait, that the split is settled, and where this plan is;
 - the shared decisions with their answer ids in this plan, which files each session may change, and that only the coordinator changes a shared decision;
 - which answers other topics wait for;

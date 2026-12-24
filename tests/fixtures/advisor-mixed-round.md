@@ -76,9 +76,9 @@
 - ✅ **a) (Đề xuất, cao)** Kênh nội bộ để cả nhóm có cùng thông tin.
 - b) Trong cuộc họp tháng
 
-**📌 D1. Cố vấn đã quyết định:** Bạn có chấp nhận danh sách này không? (mặc định là có)
+**📌 D1. Lựa chọn của tôi:** Bạn có chấp nhận danh sách này không? (mặc định là có)
 - Dùng cùng một cách viết tên nhóm xuyên suốt tài liệu.
 
 **Bạn còn muốn nói gì khác không?**
 
-**AI thường nghiêng về câu trả lời an toàn, phổ biến. Hãy nói ý của bạn và tự kiểm tra khuyến nghị trước khi chấp nhận.**
+**AI thường nghiêng về câu trả lời an toàn, phổ biến. Hãy nói ý của bạn và tự kiểm tra khuyến nghị trước khi chấp nhận.** Ý kiến của bạn quan trọng nhất ở việc hướng dẫn nói về điều gì, trình bày ra sao và đọc lên như thế nào.

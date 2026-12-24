@@ -62,7 +62,7 @@ def test_the_plan_template_records_the_outcome_picture_and_admits_explain():
     text = read(SKILL + "assets/plan.md")
     front = text.split("---", 2)[1]
     assert re.search(r"^mode: advise$", front, re.M)
-    has(text, r"## Objective and outcome.*Purpose and finished-result picture.*both outcome answers in the plan's `Answers` section")
+    has(text, r"## Objective and outcome.*For whom, what bothers them now, how success shows, and the picture\..*the outcome answers in the plan's `Answers` section")
     assert "explain" in read(COMPONENTS + "scripts/advisor-plan-tool.py")
 
 
@@ -153,23 +153,22 @@ def test_the_skill_states_the_rounds_the_two_kinds_and_the_plan():
     assert_document(read(SKILL + "references/modes.md"), SKILL + "references/modes.md")
     rounds = flat(ROUND_RULES)
     has(rounds, r"3 topics x 6 questions = 18")
-    has(rounds, r"frontier.*prerequisites are settled.*depends on another still-open question waits")
+    has(rounds, r"frontier.*prerequisites are settled.*the others wait")
     has(rounds, r"ids are unique across the session.*topic letter plus a number.*never reuse a letter")
     has(rounds, r"I read it as b.*without reasons.*Give no recommendation")
     has(rounds, r"at most 4 when single-choice.*at most 6.*takes letters.*recommended option.*Evaluation Lens.*future impact")
     has(rounds, r"Split a question the box cannot hold, or whose multi-select it lacks\.")
-    has(rounds, r"have a model make small samples first\. Show them in the box preview or in chat, then ask\.")
+    has(flat(COMPONENTS + "advisor-asking.md"), r"have a model make small samples first\. Show them in the box preview or in chat, then ask\.")
     has(flat(SKILL + "references/modes.md"), r"b\. Questions with recommendations.*c\. Conclusion: your overall conclusion only")
 
 
-def test_the_advisor_asks_the_two_open_outcome_questions_at_their_moments():
+def test_the_advisor_asks_the_outcome_questions_at_their_moments():
     assert_document(read(ROUND_RULES), ROUND_RULES)
     rounds = flat(ROUND_RULES)
-    has(rounds, r"two fixed questions about the outcome.*no readings and no recommendation")
-    has(rounds, r"reserved ids `O1` \(purpose\) and `O2` \(picture\).*record the user's answers verbatim")
-    has(rounds, r"purpose question.*what will you use it for, and what tells you it succeeded\?.*first Clarify round")
-    has(rounds, r"picture question.*what does the finished result look like to you\?.*once the understanding decisions are closed and before Confirm")
-    has(rounds, r"in Explain, `O1` then `O2`, before the Explain phase.*Every mode asks both\..*Topic letters never use `O`")
+    has(rounds, r"the `⭐` outcome questions, without readings or a recommendation.*Record the answers verbatim\. Topic letters never use `O`")
+    has(rounds, r"First box, with the closing question: `O1a` For whom.*`O1b` Pain.*`O1c` Success")
+    has(rounds, r"Every session in every mode asks all three, but outside `hardcore` and `extreme`,")
+    has(rounds, r"`O2` Picture, once the understanding decisions are closed and before Confirm, in Explain after the first three")
 
 
 def test_every_mode_keeps_a_plan_and_explain_has_its_own_two_moments():
@@ -190,10 +189,10 @@ def test_the_skill_says_the_method_is_not_overhead_and_confirm_is_the_one_gate()
     has(modes, r"At hardcore or extreme, follow with \[Method Confirm\].*Keep the plan in draft until all required confirmations are accepted")
 
 
-def test_confirm_restates_both_outcome_answers():
+def test_confirm_restates_the_outcome_answers():
     modes = flat(SKILL + "references/modes.md")
     confirm = modes.split("**Confirm.**", 1)[1].split("**Write the brief", 1)[0]
-    has(confirm, r"restates the user's answers to the two open outcome questions")
+    has(confirm, r"restates the user's answers to the outcome questions")
 
 
 def test_the_spawning_reference_moves_the_way_to_the_confirm_statement_and_cuts_briefs_from_the_plan():
@@ -335,7 +334,7 @@ def test_the_escalation_path_owns_the_upgrade_suggestion():
 def test_outcome_questions_live_only_in_the_advisor():
     protocol = read("template/agents/protocols/escalation.md")
     assert "## Two kinds of question" not in protocol and "outcome questions" not in protocol and "⭐" not in protocol
-    assert "two fixed questions about the outcome" in read(ROUND_RULES)
+    assert "the `⭐` outcome questions" in read(ROUND_RULES)
 
 
 def test_sensitive_answers_are_never_copied_and_every_copy_point_points_to_the_recording_rule():
@@ -509,4 +508,4 @@ def test_adr_0029_records_the_whole_batch():
         title = re.search(r"^title: (.*)$", record.read_text(encoding="utf-8").split("---", 2)[1], re.M).group(1)
         row = next(line for line in index.splitlines() if line.startswith(f"| [{number}]"))
         assert row.startswith(f"| [{number}](superseded/{record.name}) | {title} |"), row
-        assert "[0066](0066-asking-and-authority.md)" in row and "[0070](0070-advisor-method.md)" in row, row
+        assert "[0066](0066-asking-and-authority.md)" in row and "[0072](0072-advisor-method.md)" in row, row
