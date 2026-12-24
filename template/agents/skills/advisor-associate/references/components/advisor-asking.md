@@ -24,7 +24,7 @@ Localize every label, including “Recommended”, “pick any”, Purpose and P
 
 ## Question box
 
-Ask every question in the harness's native question box whenever it has one. One left over after your advice goes there too. Read and follow [questions in chat](advisor-chat-questions.md) only when there is no box or the box fails: its call returns an error or no answer. Too many options for one box question is not a failure, even if the user wanted one question: split it into parts in the same box. Keep the answers you have, ask the open ids in chat, and try the box again next round.
+Ask every question in the harness's native question box whenever it has one. One left over after your advice goes there too. Read and follow [questions in chat](advisor-chat-questions.md) only when there is no box or the box fails: its call returns an error or no answer. While answers can still come, the call is pending, not failed: wait. Too many options for one box question is not a failure, even if the user wanted one question: split it into parts, in this box or the next. Keep the answers you have, ask the open ids in chat, and try the box again next round.
 
 - Fill the box by importance up to its limits and ask the rest in the next box.
 - A box can hide the message before it, so each question stands alone.

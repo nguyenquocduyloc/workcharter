@@ -120,19 +120,20 @@
 001 | Ask every question in the harness's native question box whenever it has one.
 002 | One left over after your advice goes there too.
 003 | Read and follow [questions in chat](advisor-chat-questions.md) only when there is no box or the box fails: its call returns an error or no answer.
-004 | Too many options for one box question is not a failure, even if the user wanted one question: split it into parts in the same box.
-005 | Keep the answers you have, ask the open ids in chat, and try the box again next round.
-006 | - Fill the box by importance up to its limits and ask the rest in the next box.
-007 | - A box can hide the message before it, so each question stands alone.
-008 | - List the deny option first in a permission question.
-009 | - Give an outcome question only the options “I will type it” and “Ask me later”.
-010 | Ask a postponed one again before Confirm.
-011 | - Give the advisor-decided question the options “Yes (default)” and “No, I will say what to change”.
-012 | - End every box with one open question in it: “Anything else you want to say?” Offer “No, continue” and “Yes, I will type it”.
-013 | Users add ideas inside any answer.
-014 | Record each, then handle it or list it open.
-015 | If an answer covers only some ids, ask only the open ones again.
-016 | Silence never grants a permission.
+004 | While answers can still come, the call is pending, not failed: wait.
+005 | Too many options for one box question is not a failure, even if the user wanted one question: split it into parts, in this box or the next.
+006 | Keep the answers you have, ask the open ids in chat, and try the box again next round.
+007 | - Fill the box by importance up to its limits and ask the rest in the next box.
+008 | - A box can hide the message before it, so each question stands alone.
+009 | - List the deny option first in a permission question.
+010 | - Give an outcome question only the options “I will type it” and “Ask me later”.
+011 | Ask a postponed one again before Confirm.
+012 | - Give the advisor-decided question the options “Yes (default)” and “No, I will say what to change”.
+013 | - End every box with one open question in it: “Anything else you want to say?” Offer “No, continue” and “Yes, I will type it”.
+014 | Users add ideas inside any answer.
+015 | Record each, then handle it or list it open.
+016 | If an answer covers only some ids, ask only the open ones again.
+017 | Silence never grants a permission.
 
 ## template/agents/components/advisor-asking.md / Stops and pushback
 001 | Even if asked to skip questions, ask about unresolved ambiguity, contradiction, logic errors, irreversible or costly actions, production, credentials, personal data, access changes, or an accepted decision that would be reversed.
@@ -856,27 +857,37 @@
 011 | | `Deadline` | When it must be done | “No deadline” (default) or “I will type a date” |
 012 | - First box: `Quality`, `Builder`, `Reviewer` and the closing question.
 013 | The rest follow, each box with its closing question.
-014 | - Ask every choice at every intensity, even after a general “use your recommendation”; never move one to the `📌` list.
-015 | One with a single possible option, such as `At once` for one item, becomes a line in the block.
-016 | Always ask `Builder` and `Reviewer`.
-017 | - Offer models at or above the slot's [minimum tier](models.md), each with effort written out (“medium effort”) and one short reason.
-018 | If the mapping names none, offer “Use this session's model” and “I will type it”.
-019 | The builder pick sets the way.
-020 | If it leaves the picked reviewer weaker than the review rules ask, say so and ask `Reviewer` again.
-021 | - In the first question, say that “Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.
-022 | - The last box holds only accepting, no choice from the table: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.
-023 | - Never put permission to merge, release or spend in the block or these boxes.
-024 | Afterwards ask each one the work needs as its own `🔒` question.
-025 | Accepting every default grants none of them; say so in the last box, with what accepting starts: the brief in Brief, the work in Implement, and at `hardcore` and `extreme` only the step to Method Confirm.
-026 | Record every answer in the plan's `Implementation` section.
-027 | Preselect triggered lenses by slug and keep confirmed and added lenses in separate plan fields.
-028 | Follow any applicable lens-selection authority.
-029 | A triggered lens stays in scope unless the user makes a permitted removal with recorded risk and date.
-030 | Core areas, and trust and security at Tier 2, always apply.
-031 | For multi-part pull-request delivery, resolve `references/split-work.md` inside the trusted installed orchestrator skill (for example, `.agents/skills/orchestrate-work/references/split-work.md` (optional integration: orchestrate-work)).
-032 | Use the project's concurrency rules when available (optional integration: parallel-work).
-033 | With neither, separate vertical slices in dependency order, sequence overlapping changes, keep one author per normative rule and one integrating builder per pull request.
-034 | Map each decision and case ID to its pull request, planned consumer and verification check.
+014 | - Always keep one slot of a box for the closing question.
+015 | When a box cannot hold its group, or a question its options, keep the order, the ids and every option, and go on in the next box.
+016 | - Ask every choice at every intensity, even after a general “use your recommendation”; never move one to the `📌` list.
+017 | One with a single possible option, such as `At once` for one item, becomes a line in the block.
+018 | Always ask `Builder` and `Reviewer`.
+019 | - Offer models at or above the slot's [minimum tier](models.md), each with effort written out (“medium effort”) and one short reason.
+020 | If the mapping names none, offer “Use this session's model” and “I will type it”.
+021 | The builder pick sets the way.
+022 | Check the picked builder and reviewer as a pair against the review rules, including same model, effort and cold reader.
+023 | Whenever the pair does not fit or no longer fits, say so and ask `Reviewer` again.
+024 | - With 2 `Reviews`, name one landing reviewer.
+025 | Both review the same head.
+026 | Only the landing reviewer posts the joint verdict, after both reports.
+027 | One open blocking finding blocks.
+028 | “No separate review” records zero reviews, and `Reviews` becomes a line in the block.
+029 | - In the first question, say that “Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.
+030 | - The last box holds only accepting, no choice from the table: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.
+031 | Choosing “Accept” completes Confirm, up to Method Confirm at `hardcore` and `extreme`.
+032 | Silence, a preselected value without a submitted answer, or general delegation does not.
+033 | - Never put permission to merge, release or spend in the block or these boxes.
+034 | Afterwards ask each one the work needs as its own `🔒` question.
+035 | Accepting every default grants none of them; say so in the last box, with what accepting starts: the brief in Brief, the work in Implement, and at `hardcore` and `extreme` only the step to Method Confirm.
+036 | Record every answer in the plan's `Implementation` section.
+037 | Preselect triggered lenses by slug and keep confirmed and added lenses in separate plan fields.
+038 | Follow any applicable lens-selection authority.
+039 | A triggered lens stays in scope unless the user makes a permitted removal with recorded risk and date.
+040 | Core areas, and trust and security at Tier 2, always apply.
+041 | For multi-part pull-request delivery, resolve `references/split-work.md` inside the trusted installed orchestrator skill (for example, `.agents/skills/orchestrate-work/references/split-work.md` (optional integration: orchestrate-work)).
+042 | Use the project's concurrency rules when available (optional integration: parallel-work).
+043 | With neither, separate vertical slices in dependency order, sequence overlapping changes, keep one author per normative rule and one integrating builder per pull request.
+044 | Map each decision and case ID to its pull request, planned consumer and verification check.
 
 ## template/agents/skills/advisor-partner/references/spawning.md / Opening
 001 | # Spawning, briefs and delegation

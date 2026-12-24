@@ -140,6 +140,17 @@ CHOICE_RULES = {
     "one question per choice": ("Ask one question per choice, in this order.", "Ask one question for all choices."),
     "workflow is text": ("- `Workflow`: `W1 Review loop`. One agent builds, another reviews, and the builder fixes what the review finds.", "- `Workflow`: ask which one."),
     "first box": ("- First box: `Quality`, `Builder`, `Reviewer` and the closing question. The rest follow, each box with its closing question.", "- First box: `Quality`, `Lenses`, `Deadline` and the closing question."),
+    "closing slot": ("- Always keep one slot of a box for the closing question.", "- Drop the closing question when a box is full."),
+    "overflow goes on": ("When a box cannot hold its group, or a question its options, keep the order, the ids and every option, and go on in the next box.", "When a box cannot hold its group, or a question its options, leave out what does not fit."),
+    "pair checked": ("Check the picked builder and reviewer as a pair against the review rules, including same model, effort and cold reader.", "Check the reviewer's relative strength only."),
+    "pair asked again": ("Whenever the pair does not fit or no longer fits, say so and ask `Reviewer` again.", "Keep the first `Reviewer` pick even when the pair no longer fits."),
+    "one landing reviewer": ("- With 2 `Reviews`, name one landing reviewer.", "- With 2 `Reviews`, each reviewer lands its own record."),
+    "same head": ("Both review the same head.", "Each may review a different head."),
+    "joint verdict after both": ("Only the landing reviewer posts the joint verdict, after both reports.", "Either reviewer posts a verdict when ready."),
+    "one blocker blocks": ("One open blocking finding blocks.", "One passing reviewer is enough."),
+    "no review is zero": ("“No separate review” records zero reviews, and `Reviews` becomes a line in the block.", "“No separate review” still records 1."),
+    "accept completes confirm": ("Choosing “Accept” completes Confirm, up to Method Confirm at `hardcore` and `extreme`.", "Choosing “Accept” does not complete Confirm."),
+    "silence is no acceptance": ("Silence, a preselected value without a submitted answer, or general delegation does not.", "Silence, a preselected value without a submitted answer, or general delegation does too."),
     "only real choices": ("- Ask every choice at every intensity, even after a general “use your recommendation”; never move one to the `📌` list. One with a single possible option, such as `At once` for one item, becomes a line in the block.", "- Ask every choice, also one with a single possible option."),
     "builder and reviewer always asked": ("Always ask `Builder` and `Reviewer`.", "Ask `Builder` and `Reviewer` when useful."),
     "this session can build": ("| `Builder` | Who does the work | “This session” and mapped models.", "| `Builder` | Who does the work | Mapped models."),
@@ -219,8 +230,25 @@ def test_every_question_goes_in_the_box():
     ) in asking
     assert (
         "Too many options for one box question is not a failure, even if the user wanted one question: "
-        "split it into parts in the same box."
+        "split it into parts, in this box or the next."
     ) in asking
+
+
+def test_a_pending_box_call_is_not_a_failed_one():
+    asking = read(ROOT / "template/agents/components/advisor-asking.md")
+    assert (
+        "or the box fails: its call returns an error or no answer. "
+        "While answers can still come, the call is pending, not failed: wait."
+    ) in asking
+
+
+def test_the_advisor_charter_takes_accept_in_the_box_as_acceptance():
+    charter = read(ROOT / "template/agents/roles/advisor/ROLE.md")
+    done_when = next(line for line in charter.splitlines() if line.startswith("done_when: "))
+    assert done_when.startswith(
+        "done_when: the owner has explicitly accepted the shared understanding, "
+        "by choosing “Accept” in the question box or in their own words, and the confirmed work is delivered"
+    )
 
 
 def test_the_decision_record_keeps_permission_out_of_the_choices():
