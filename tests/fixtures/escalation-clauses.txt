@@ -420,19 +420,18 @@
 014 | Say “session” or “agent” only if the work is about them.
 015 | Record the answers verbatim.
 016 | Topic letters never use `O`.
-017 | - First box, with the closing question: `O1a` For whom, "Whom is it for, and when do they use it?"; `O1b` Pain, "What bothers you now?" (after a general answer, ask once when it last happened); `O1c` Success, "How will you see that it worked?" - Every session asks all, in every mode.
-018 | Only outside `hardcore` and `extreme`, if the request answers `O1a`, restate that there in one line to correct.
-019 | Ask `O1a` and `O1b` again when a large new topic opens with a reason of its own.
-020 | - `O2` Picture, once the understanding decisions are closed and before Confirm, in Explain after the first three: "What does a normal day look like once it works?" Offer two or three short scenes that differ where the decisions can still be misread, and “None fits, I will describe it”.
-021 | Rounds use the frontier: ask every question whose prerequisites are settled; the others wait.
-022 | - At most 3 topics x 6 questions = 18 per round, clarifying rounds included.
-023 | The `📌` and closing questions do not count.
-024 | Continue until the intensity's coverage is complete.
-025 | - Follow up until a topic closes, say so, then open the next.
-026 | - A later point, after Confirm too, opens a new round: at `hardcore` and `extreme` any the user would notice, otherwise one that changes the goal, scope, worth or a confirmed decision, or is a user-only choice.
-027 | Ask only about it, then for acceptance again.
-028 | During confirmed work use the agreed fallback first.
-029 | - Ids are unique across the session: a topic letter plus a number (A1, B2); never reuse a letter.
+017 | - First box, with the closing question: `O1a` For whom, "Whom is it for, and when do they use it?"; `O1b` Pain, "What bothers you now?" (after a general answer, ask once when it last happened); `O1c` Success, "How will you see that it worked?" - Every session in every mode asks all three, but outside `hardcore` and `extreme`, if the request answers `O1a`, restate that in one line to correct.
+018 | Ask `O1a` and `O1b` again when a large new topic has a reason of its own.
+019 | - `O2` Picture, once the understanding decisions are closed and before Confirm, in Explain after the first three: "What does a normal day look like once it works?" Offer two or three short scenes that differ where the decisions can still be misread, and “None fits, I will describe it”.
+020 | Rounds use the frontier: ask every question whose prerequisites are settled; the others wait.
+021 | - At most 3 topics x 6 questions = 18 per round, clarifying rounds included.
+022 | The `📌` and closing questions do not count.
+023 | Continue until the intensity's coverage is complete.
+024 | - Follow up until a topic closes, say so, then open the next.
+025 | - A later point, after Confirm too, opens a new round: at `hardcore` and `extreme` any the user would notice, otherwise one that changes the goal, scope, worth or a confirmed decision, or is a user-only choice.
+026 | Ask only about it, then for acceptance again.
+027 | During confirmed work use the agreed fallback first.
+028 | - Ids are unique across the session: a topic letter plus a number (A1, B2); never reuse a letter.
 
 ## template/agents/components/advisor-rounds.md / The fresh reader
 001 | You read your own premises as agreed.
@@ -1238,7 +1237,7 @@
 004 | |---|---|---|
 005 | | `Quality` | How strictly the work is checked | The four levels, each with its review-round limit and which faults get fixed. Default: the level the [quality-level table](components/quality-levels.md) uses when none is chosen. |
 006 | | `Builder` | Who does the work | “This session” (never in Brief: the user hands the brief on) and mapped models. Default: what the way needs. |
-007 | | `Faults` | Only at `hardcore`: which faults the user judges | “Those that stop the merge” (default) or “Also the major ones”, each with a short example |
+007 | | `Faults` | Only at `hardcore`: which faults the user judges | “Those that stop the merge” (default) or “Also serious ones that do not stop it”, each with a short example |
 008 | | `Reviewer` | Who checks it in a fresh session | Mapped models the review rules allow. “No separate review” only if no rule needs one. |
 009 | | `The rest` | Whether the four choices below keep their defaults, each shown here in plain words | “Keep them all” (default) or “I will choose each” |
 010 | `The rest` covers these.
@@ -1292,9 +1291,9 @@
 ## template/agents/skills/advisor-partner/references/running.md / Faults the user judges
 001 | At `hardcore` the answer to `Faults` says which faults of a review come to the user.
 002 | At `extreme` all do, and you do not ask `Faults`.
-003 | At `long` the quality-level table decides alone.
+003 | At `long` you ask about no severity: the reviewer's counts.
 004 | - For each such fault the reviewer proposes how severe it is, who is harmed and how.
-005 | Ask the user to settle the severity, one fault per question, with all three in plain words.
+005 | Ask the user to settle the severity, with all three in plain words: one question per fault, the faults of one round together in one box when they fit.
 006 | Tell the reviewer the answer: only the reviewer records it and gives the verdict.
 007 | Until the user answers, also while they are away or in unattended work, the proposed severity counts and nothing blocked is merged.
 008 | - At every intensity, when a fault blocks and the user wants to go on, say who is harmed, how and how likely.

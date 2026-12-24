@@ -167,7 +167,7 @@ def test_the_advisor_asks_the_outcome_questions_at_their_moments():
     rounds = flat(ROUND_RULES)
     has(rounds, r"the `⭐` outcome questions, without readings or a recommendation.*Record the answers verbatim\. Topic letters never use `O`")
     has(rounds, r"First box, with the closing question: `O1a` For whom.*`O1b` Pain.*`O1c` Success")
-    has(rounds, r"Every session asks all, in every mode\.")
+    has(rounds, r"Every session in every mode asks all three, but outside `hardcore` and `extreme`,")
     has(rounds, r"`O2` Picture, once the understanding decisions are closed and before Confirm, in Explain after the first three")
 
 

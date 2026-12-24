@@ -203,13 +203,13 @@ CHOICE_RULES = {
     "the rest shows its defaults": ('| `The rest` | Whether the four choices below keep their defaults, each shown here in plain words | “Keep them all” (default) or “I will choose each” |', '| `The rest` | Whether you may settle the other choices | “Yes” (default) or “No” |'),
     "the rest can be chosen one by one": ('If the user wants to choose, ask each as a question of its own:', 'If the user wants to choose, take one free-text answer for all:'),
     "default level by pointer": ('Default: the level the [quality-level table](components/quality-levels.md) uses when none is chosen.', 'Default `solid`.'),
-    "faults to judge": ('| `Faults` | Only at `hardcore`: which faults the user judges | “Those that stop the merge” (default) or “Also the major ones”, each with a short example |', '| `Faults` | Which faults the advisor judges | “All” (default) |'),
+    "faults to judge": ('| `Faults` | Only at `hardcore`: which faults the user judges | “Those that stop the merge” (default) or “Also serious ones that do not stop it”, each with a short example |', '| `Faults` | Which faults the advisor judges | “All” (default) |'),
 }
 
 # What happens with a fault that a review finds, in the file Implement reads before the work starts.
 FAULT_RULES = {
     "all faults at extreme": ('At `extreme` all do, and you do not ask `Faults`.', 'At `extreme` settle them yourself.'),
-    "one fault per question": ('Ask the user to settle the severity, one fault per question, with all three in plain words.', 'Ask the user to settle all severities in one question.'),
+    "one fault per question": ('Ask the user to settle the severity, with all three in plain words: one question per fault, the faults of one round together in one box when they fit.', 'Ask the user to settle all severities in one question.'),
     "the reviewer keeps the verdict": ('only the reviewer records it and gives the verdict.', 'record it yourself and give the verdict.'),
     "unanswered fault still counts": ('Until the user answers, also while they are away or in unattended work, the proposed severity counts and nothing blocked is merged.', 'While the user is away, treat the fault as accepted.'),
     "going on needs a named fault": ('Take their decision on that named fault in a `🔒` question of its own, which defaults to holding the work back.', 'Take a general “go on” as their decision.'),

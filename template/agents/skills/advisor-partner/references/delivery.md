@@ -25,7 +25,7 @@ Ask one question per choice, in this order. Label it with the heading, say plain
 |---|---|---|
 | `Quality` | How strictly the work is checked | The four levels, each with its review-round limit and which faults get fixed. Default: the level the [quality-level table](components/quality-levels.md) uses when none is chosen. |
 | `Builder` | Who does the work | “This session” (never in Brief: the user hands the brief on) and mapped models. Default: what the way needs. |
-| `Faults` | Only at `hardcore`: which faults the user judges | “Those that stop the merge” (default) or “Also the major ones”, each with a short example |
+| `Faults` | Only at `hardcore`: which faults the user judges | “Those that stop the merge” (default) or “Also serious ones that do not stop it”, each with a short example |
 | `Reviewer` | Who checks it in a fresh session | Mapped models the review rules allow. “No separate review” only if no rule needs one. |
 | `The rest` | Whether the four choices below keep their defaults, each shown here in plain words | “Keep them all” (default) or “I will choose each” |
 

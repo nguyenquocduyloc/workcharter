@@ -2,9 +2,9 @@
 
 ## Faults the user judges
 
-At `hardcore` the answer to `Faults` says which faults of a review come to the user. At `extreme` all do, and you do not ask `Faults`. At `long` the quality-level table decides alone.
+At `hardcore` the answer to `Faults` says which faults of a review come to the user. At `extreme` all do, and you do not ask `Faults`. At `long` you ask about no severity: the reviewer's counts.
 
-- For each such fault the reviewer proposes how severe it is, who is harmed and how. Ask the user to settle the severity, one fault per question, with all three in plain words. Tell the reviewer the answer: only the reviewer records it and gives the verdict. Until the user answers, also while they are away or in unattended work, the proposed severity counts and nothing blocked is merged.
+- For each such fault the reviewer proposes how severe it is, who is harmed and how. Ask the user to settle the severity, with all three in plain words: one question per fault, the faults of one round together in one box when they fit. Tell the reviewer the answer: only the reviewer records it and gives the verdict. Until the user answers, also while they are away or in unattended work, the proposed severity counts and nothing blocked is merged.
 - At every intensity, when a fault blocks and the user wants to go on, say who is harmed, how and how likely. Take their decision on that named fault in a `🔒` question of its own, which defaults to holding the work back. “Accept everything”, said before the fault was found, is no such decision.
 - After a yes, prepare an issue that tracks the fault and an honest description: the open fault, the decision as a dated one-line paraphrase, and that a human merges it. Leave the merge to the human. Tell them what will stand in the way on the forge, such as a failed required status or a rule on the branch, and how to put a setting back afterwards.
 - Never post or ask for a pass because the user accepted the fault, and never change such a setting or merge it yourself, failed checks included. Exposing secrets, harming third parties and breaking the law stay forbidden, whatever the user says.

@@ -191,8 +191,7 @@ A method, builder or reviewer the user picked still changes only with their answ
 - **Yours:** decide it, then [record it and show it for veto](components/advisor-plan.md#show-your-own-choices).
 
 ## references/running.md
-At `long` the quality-level table decides alone.
-Ask the user to settle the severity, one fault per question, with all three in plain words.
+Ask the user to settle the severity, with all three in plain words:
 Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits.
 what was done, the evidence, deviations, risks, and what needs the user's decision.
 

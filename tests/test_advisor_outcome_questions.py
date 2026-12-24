@@ -26,7 +26,7 @@ def test_the_rounds_define_the_outcome_questions():
     has(modes, r"Record the answers verbatim")
     has(modes, r"`O1a` For whom, \"Whom is it for, and when do they use it\?\"; `O1b` Pain, \"What bothers you now\?\".*`O1c` Success, \"How will you see that it worked\?\"")
     has(modes, r"`O2` Picture, .*\"What does a normal day look like once it works\?\"")
-    has(modes, r"Every session asks all, in every mode\.")
+    has(modes, r"Every session in every mode asks all three, but outside `hardcore` and `extreme`,")
 
 
 def test_the_advisor_charter_points_to_the_same_rounds():

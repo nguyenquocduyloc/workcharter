@@ -121,7 +121,7 @@ def test_open_outcome_questions_use_the_star_form_without_a_topic_letter():
                 r"Record the answers verbatim\. Topic letters never use `O`\.")
     has(ROOT / "template/agents/components/advisor-asking.md", r"reserved ids `O1a`, `O1b`, `O1c` and `O2`")
     has(rounds, r"in Explain after the first three")
-    has(rounds, r"Every session asks all, in every mode\.")
+    has(rounds, r"Every session in every mode asks all three, but outside `hardcore` and `extreme`,")
 
 
 def test_research_is_delegated_only_when_broad_and_returns_evidence_rows():
