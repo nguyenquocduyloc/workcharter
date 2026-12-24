@@ -17,7 +17,7 @@ Is a stronger, more expensive model worth it as the builder of a small, well-des
 
 1. **On clear tasks of this size, all six models deliver.** With a brief, each passed at least 241 of 247 hidden tests. *Confidence: medium.*
 2. **Sonnet 5.6 reached the same test results as Opus 5.6 for about half to three quarters of the list price** with our brief (66% over five tasks), and for half over the three tasks with the issue text alone. It needed about as long on the three small public tasks and at least about twice as long on the three larger ones. *Confidence: medium for the result, low for the exact ratios.*
-3. **An incomplete statement in a brief may do more harm than a cheaper model does.** One brief allowed for two forms of a client library's result. The installed version returns only one, and the brief left out that its content needs the library's own conversion. All six builders opened the library. Opus and Sonnet ran its real response type, noticed the gap and built a working change; Hy4 tried, but its test object was rejected. The four others, Hy4 included, used a helper already in the repository, and three of four real-client cases failed. With the issue text alone, those four passed three or four. *Confidence: low; one task, and the helper may be part of the cause.*
+3. **An incomplete statement in a brief may do more harm than a cheaper model does.** One brief allowed for two forms of a client library's result. The installed version returns only one, and the brief left out that its content needs the library's own conversion. All six builders opened the library. Opus and Sonnet ran its real response type, noticed the gap and built a change that passed all four real-client cases; Hy4 tried, but its test object was rejected. The four others, Hy4 included, used a helper already in the repository, and three of four real-client cases failed. With the issue text alone, those four passed three or four. *Confidence: low; one task, and the helper may be part of the cause.*
 
 **What we recommend:**
 
@@ -25,7 +25,7 @@ Is a stronger, more expensive model worth it as the builder of a small, well-des
 - Use Opus where time counts.
 - Where access, network and cost allow, test once against the real library instead of a stand-in. Opening the library was not enough for four builders; a run with a real response can show the gap.
 
-**Would a rule for brief writers help?** Six new Claude Opus 5.6 sessions wrote a brief for this task: three with the instructions in pull request #210 at commit b3d0c30, three with a rule on facts about outside tools and a stricter heading for decisions added. All six ran the library first and named the gap, so the trial could not show a benefit, and no rule was added. A blind grader (also Opus) found other false or overstated claims in one brief without the rule and in two with it. Limits: one task, and it named the installed library.
+**Would a rule for brief writers help?** Six new Claude Opus 5.6 sessions wrote a brief for this task: three with the instructions in pull request #210 at commit b3d0c30, three with a rule on facts about outside tools and a stricter heading for decisions added. All six ran the library first and named the gap, so the trial could not show a benefit, and no rule was added. A blind grader (also Opus) found one false and one overstated claim in one brief without the rule, and one overstated claim in each of two briefs with it. Limits: one task, and it named the installed library.
 
 *What would change this:* repeated runs in which Sonnet fails where Opus passes, or harder tasks that separate the models. For point 3: several tasks with a planted gap or false statement, run several times.
 
@@ -67,7 +67,7 @@ Gaps: Sonnet and Haiku reached the time limit on the largest task. Their work pa
 
 **What was wrong with our own measure**
 
-- The hidden tests of the any-llm task shared the brief's gap: a stand-in that returns a plain dict replaced the client library's method. With the brief, all six models passed them, including the four whose change fails on the real client. With the issue text only, they failed Haiku and Sonnet, whose changes work but do not fit the stand-in. The seven faulty tests are still in the 247.
+- The hidden tests of the any-llm task shared the brief's gap: a stand-in that returns a plain dict replaced the client library's method. With the brief, all six models passed them, including the four whose change fails on the real client. With the issue text only, they failed Haiku and Sonnet, whose changes pass the real-client cases but do not fit the stand-in. The seven faulty tests are still in the 247.
 - We planted faults to see whether each builder's own tests catch them. On some tasks those tests were cut off or did not run as intended, so we report no counts.
 - Two to four runs shared the machine, so times depend on the load.
 
