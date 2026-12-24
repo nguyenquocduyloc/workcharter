@@ -14,7 +14,7 @@ The hard rules, six-item never-list and merge gate always apply. Before starting
 
 ## Older defects
 
-An older defect fails alike on the default branch, and the change neither widens, exposes nor relies on it; otherwise the change's quality rules apply. If chosen, open an issue or, inside the plan's area and this grant's limits, a separate fix pull request. In other cases give one closing-chat line. For data-loss, security or authority defects, keep details private, change nothing without in-session consent to that defect and list them first.
+An older defect fails alike on the default branch. If the change widens, exposes or relies on it, the change's quality rules apply. Issue chosen: open one. Pull request chosen: fix it separately, inside the plan's area and this grant's limits. No choice, or a fix outside these: one closing-chat line. For data-loss, security or authority defects, keep details private, change nothing without defect-specific in-session consent and open closing chat with them.
 
 ## Fixed never-list
 
