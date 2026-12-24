@@ -46,10 +46,13 @@ RULES = {
                  [("After one", "After two"), ("start no further", "start a further")]),
     "orchestrator": (SKILL, r"This covers what is open before the build; the builder goes on from there at the moments in \[Look it up\]",
                      [("the builder goes on", "the builder does not go on")]),
+    # Named, not linked: the charter has to stand in a project that removed the skill.
+    "reviewer-charter": ("roles/reviewer/ROLE.md", r"The \"Look it up\" rule in `review-work` binds you as well as the builder\.",
+                         [("binds you", "does not bind you")]),
     "review-pass": (REVIEW_WORK, r"First decide from the change and the history of findings where a moment in \[Look it up\]\(references/components/look-it-up\.md\) applied, then open the source that decides it, for your findings and for what you let pass\.",
                     [("First decide", "Do not first decide"), ("and for what you let pass", "")]),
 }
-LINKS = (SKILL, FIX_LOOP, REVIEW_WORK, "roles/builder/ROLE.md", "roles/reviewer/ROLE.md")
+LINKS = (SKILL, FIX_LOOP, REVIEW_WORK, "roles/builder/ROLE.md")
 
 
 @pytest.mark.parametrize("name", RULES)
