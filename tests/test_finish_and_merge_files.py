@@ -18,28 +18,34 @@ READERS = {
     MERGE: "Whoever merges under this skill, or holds the grant for it, reads this before any merge, and when a merge broke the default branch.",
 }
 SECTIONS = {FINISH: [LAND, STATUS], MERGE: [CONFIRM, MERGING, REVERT]}
-# What binds the orchestrator, who opens finish-review.md only after a stop. It stays in review-tiers.md, and only there.
-ORCHESTRATOR_RULES = (
-    "You never post it for a reviewer.",
-    "The dispatching session states it only for an eligible pull request.",
-    "A push to the branch makes the status stale. Recompute the tier on the new diff, have the delta re-reviewed "
-    "and have the status posted again on the new head.",
-)
+# What binds only the orchestrator. It stays in review-tiers.md, and only there.
+ORCHESTRATOR_RULE = "You never post it for a reviewer."
+# The dispatching session needs this from step 6 on, long before it opens merge.md.
+IRREVERSIBLE = "Never do an irreversible action yourself:"
+GRANT_RULE = "Without `grant-authority`, every exception that depends on it is off."
+# Whoever posts the status reads both here. The orchestrator gets a pointer to each.
+ELIGIBLE = "The dispatching session states it only for an eligible pull request."
+STALE = ("A push to the branch makes the status stale. Recompute the tier on the new diff, have the delta re-reviewed "
+         "and have the status posted again on the new head.")
+CONSENT_POINTER = ("- For the invoker's consent of a `grant-authority` run to the pass-status write, and for which pull "
+                   "requests you may state it, see the first bullet of [The status](finish-review.md#the-status).")
+STALE_POINTER = ("- For what a push to the branch does to the status, see the last bullet of "
+                 "[The status](finish-review.md#the-status).")
 STATUS_POINTER = "This section is now in [Finish a review](finish-review.md#the-status)."
 # The old places, with all that each keeps. The first also sends its readers on before the diff and after a stop.
 BEFORE_THE_DIFF = "Read what to record, and the target check, there before you read the diff, at any tier."
 AFTER_A_STOP = "When that check stops a review or a merge, what the dispatcher and the builder do next is there too."
+TRUSTED_COPY = "Read that file from the same source as step 3 of [the skill](../SKILL.md) says; hold if it is missing."
 OLD_HEADINGS = {
     LAND: ("This section is now in [Finish a review](finish-review.md#land-the-record-then-post-the-status).\n\n"
-           f"{BEFORE_THE_DIFF} {AFTER_A_STOP}"),
+           f"{BEFORE_THE_DIFF} {AFTER_A_STOP} {TRUSTED_COPY}"),
     STATUS: f"""{STATUS_POINTER}
 
 For the orchestrator, about the `agent-review` status:
 
-- {ORCHESTRATOR_RULES[0]}
-- For the invoker's consent of a `grant-authority` run to the pass-status write, see the first bullet of \
-[The status](finish-review.md#the-status). {ORCHESTRATOR_RULES[1]}
-- {ORCHESTRATOR_RULES[2]}""",
+- {ORCHESTRATOR_RULE}
+{CONSENT_POINTER}
+{STALE_POINTER}""",
 }
 CONFIRM_POINTER = "The owner's confirmation before a merge is in [Merge](merge.md#owner-confirmation)."
 STEPS = {
@@ -54,6 +60,7 @@ RULES = (
     (FINISH, LAND, "**Target check.** Verify the branch name against any brief."),
     (FINISH, LAND, "If the live target name differs from the record,"),
     (FINISH, LAND, "On a stop, push nothing."),
+    (FINISH, LAND, "the [content-risk check](review-tiers.md#tiers)"),
     (FINISH, LAND, "**Initial tier check, with or without a tracker.**"),
     (FINISH, LAND, "**Final tier check.**"),
     (FINISH, LAND, "**Whole-range check.**"),
@@ -61,12 +68,13 @@ RULES = (
     (FINISH, LAND, "Push nothing after the status."),
     (FINISH, STATUS, "Only the one who did the review posts it, and names its own provider and model."),
     (FINISH, STATUS, "The consent is used up by its first `success` write:"),
-    *((TIERS, STATUS, rule) for rule in ORCHESTRATOR_RULES),
+    (TIERS, STATUS, ORCHESTRATOR_RULE),
     (FINISH, STATUS, 'reviewed_files.py" manifest --base'),
     (FINISH, STATUS, 'reviewed_files.py" reconcile --repo'),
     (MERGE, CONFIRM, "Until the owner confirms, stop before invoking the guard or merging by another route."),
     (MERGE, CONFIRM, "Any head change invalidates this confirmation."),
     (MERGE, MERGING, "Immediately before any merge in step 8 of [the skill](../SKILL.md), even through a guard alone,"),
+    (MERGE, MERGING, "read from the same source as step 3 of the skill says; hold if it is missing."),
     (MERGE, MERGING, "Hold if unverified."),
     (MERGE, MERGING, "If no policy can be read there, post no status, merge nothing and hand back the verdict and head."),
     (MERGE, MERGING, "Never bypass branch protection, force-push or approve."),
@@ -112,9 +120,16 @@ def problems(files):
     for name, heading, rule in RULES:
         if rule not in flat(sections(files.get(name, "")).get(heading, "")):
             found.append(f"rule left its section: {rule}")
-    for rule in ORCHESTRATOR_RULES:
+    for rule in (ORCHESTRATOR_RULE, GRANT_RULE):
         if sum(flat(text).count(rule) for text in files.values()) != 1:
             found.append(f"orchestrator rule does not stand in exactly one place: {rule}")
+    if [line.endswith(f" {GRANT_RULE}") for line in files[CORE].splitlines() if line.startswith(IRREVERSIBLE)] != [True]:
+        found.append("the paragraph on irreversible actions does not end with the grant rule")
+    bullets = [line for line in sections(files.get(FINISH, "")).get(STATUS, "").splitlines() if line.startswith("- ")]
+    if not bullets or not bullets[0].endswith(f" {ELIGIBLE}"):
+        found.append("the bullet on the invoker's consent does not end with its limit")
+    if not bullets or bullets[-1] != f"- {STALE}":
+        found.append("the last point of the status is not the stale rule")
     old = sections(files[TIERS])
     for heading, pointer in OLD_HEADINGS.items():
         if old.get(heading) != pointer:
@@ -166,9 +181,19 @@ def remove(name):
     (drop(TIERS, AFTER_A_STOP), "old heading changed: Land"),
     (drop(TIERS, STATUS_POINTER), "old heading changed: The status"),
     (drop(TIERS, f"## {STATUS}\n"), "old heading changed: The status"),
-    *((drop(TIERS, rule), f"rule left its section: {rule}") for rule in ORCHESTRATOR_RULES),
-    *((copy_back(TIERS, rule, FINISH), f"orchestrator rule does not stand in exactly one place: {rule}")
-      for rule in ORCHESTRATOR_RULES),
+    (drop(TIERS, TRUSTED_COPY), "old heading changed: Land"),
+    (drop(TIERS, CONSENT_POINTER), "old heading changed: The status"),
+    (drop(TIERS, STALE_POINTER), "old heading changed: The status"),
+    (drop(TIERS, ORCHESTRATOR_RULE), f"rule left its section: {ORCHESTRATOR_RULE}"),
+    (copy_back(TIERS, ORCHESTRATOR_RULE, FINISH), "orchestrator rule does not stand in exactly one place"),
+    (drop(CORE, GRANT_RULE), "the paragraph on irreversible actions"),
+    (copy_back(CORE, GRANT_RULE, MERGE), "orchestrator rule does not stand in exactly one place"),
+    (drop(FINISH, ELIGIBLE), "the bullet on the invoker's consent"),
+    (copy_back(FINISH, ELIGIBLE, TIERS), "stands in more than one place"),
+    (drop(FINISH, f"- {STALE}\n"), "the last point of the status"),
+    (copy_back(FINISH, STALE, TIERS), "stands in more than one place"),
+    (drop(FINISH, "(review-tiers.md#tiers)"), "rule left its section"),
+    (drop(MERGE, ", read from the same source as step 3 of the skill says; hold if it is missing"), "rule left its section"),
     (drop(TIERS, CONFIRM_POINTER), "review-tiers.md does not point"),
     (drop(CORE, STEPS["8"]), "step 8"),
     (drop(CORE, " Without that file, merge nothing and hand back."), "step 8"),

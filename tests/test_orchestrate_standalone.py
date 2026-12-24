@@ -461,18 +461,31 @@ def test_every_clause_in_the_fixture_is_in_the_skill_folder():
     assert not changed, "\n\n".join("\n".join(block) for block in changed)
 
 
+def normal_path():
+    declared = re.findall(r"^Normal-path read: `([^`]+)`$", (SKILL / "SKILL.md").read_text(encoding="utf-8"), re.M)
+    return {"SKILL.md", *declared}
+
+
 @pytest.mark.parametrize("name, rule", (
-    ("references/merge.md", r"If no policy can be read there, post no status, merge nothing and hand back the verdict and head\."),
-    ("references/merge.md", r"Under either policy, if neither the project's merge guard nor `merge-work` is available, merge nothing and hand back\."),
-    ("references/merge.md", r"Without `grant-authority`, every exception that depends on it is off\."),
     ("SKILL.md", r"Without that file, merge nothing and hand back\."),
+    ("SKILL.md", r"Without `grant-authority`, every exception that depends on it is off\."),
     ("SKILL.md", r"A builder never merges or commits to the default branch\."),
-    ("references/finish-review.md",
-     r"if it cannot be read, post nothing, merge nothing and hand back the verdict and head\."),
     ("references/review-tiers.md", r"never from the checkout under review\."),
-    ("references/finish-review.md", r"and with neither, or no Python for it, post no `success`"),
 ))
-def test_fail_closed_rules_stand_where_the_reader_acts(name, rule):
+def test_fail_closed_rules_are_on_the_normal_path(name, rule):
+    assert name in normal_path()
+    text = flat((SKILL / name).read_text(encoding="utf-8"))
+    assert_affirmative_match(text, rule)
+
+
+@pytest.mark.parametrize("step, name, rule", (
+    (8, "references/merge.md", r"If no policy can be read there, post no status, merge nothing and hand back the verdict and head\."),
+    (8, "references/merge.md", r"Under either policy, if neither the project's merge guard nor `merge-work` is available, merge nothing and hand back\."),
+    (6, "references/finish-review.md", r"if it cannot be read, post nothing, merge nothing and hand back the verdict and head\."),
+    (6, "references/finish-review.md", r"and with neither, or no Python for it, post no `success`"),
+))
+def test_fail_closed_rules_of_one_step_stand_in_the_file_that_step_names(step, name, rule):
+    assert [f"`{name}`" in line for line in lines("SKILL.md") if line.startswith(f"{step}. ")] == [True]
     text = flat((SKILL / name).read_text(encoding="utf-8"))
     assert_affirmative_match(text, rule)
 

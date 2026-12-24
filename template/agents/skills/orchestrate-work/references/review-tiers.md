@@ -62,7 +62,7 @@ The owner's confirmation before a merge is in [Merge](merge.md#owner-confirmatio
 
 This section is now in [Finish a review](finish-review.md#land-the-record-then-post-the-status).
 
-Read what to record, and the target check, there before you read the diff, at any tier. When that check stops a review or a merge, what the dispatcher and the builder do next is there too.
+Read what to record, and the target check, there before you read the diff, at any tier. When that check stops a review or a merge, what the dispatcher and the builder do next is there too. Read that file from the same source as step 3 of [the skill](../SKILL.md) says; hold if it is missing.
 
 ## The status
 
@@ -71,5 +71,5 @@ This section is now in [Finish a review](finish-review.md#the-status).
 For the orchestrator, about the `agent-review` status:
 
 - You never post it for a reviewer.
-- For the invoker's consent of a `grant-authority` run to the pass-status write, see the first bullet of [The status](finish-review.md#the-status). The dispatching session states it only for an eligible pull request.
-- A push to the branch makes the status stale. Recompute the tier on the new diff, have the delta re-reviewed and have the status posted again on the new head.
+- For the invoker's consent of a `grant-authority` run to the pass-status write, and for which pull requests you may state it, see the first bullet of [The status](finish-review.md#the-status).
+- For what a push to the branch does to the status, see the last bullet of [The status](finish-review.md#the-status).

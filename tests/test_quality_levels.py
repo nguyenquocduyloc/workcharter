@@ -111,11 +111,11 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/split-work.md":
         "dca38b3c750352393c75219944fe5ff5a405513ebae56e5894f54ca88622fb64",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
-        "d6751abb5921546740205b4453247bf2b95539d292591587608302149ec48d9d",
+        "f85edf6a31d280e4c27d9adb86c1e42996c8528e30d2712b7f8414def4867d89",
     "template/agents/skills/orchestrate-work/references/finish-review.md":
-        "d5930b1bfb055d1d253e00b4d9bf5d69dd5590dec8ce8231f2d0e560d31263d6",
+        "a4f07fb6fa7efa583427ce8aea67d7586a50a141c6965d54e211e0e2fd23f535",
     "template/agents/skills/orchestrate-work/references/merge.md":
-        "03af4277ebfc6e3a9f0f916dc74b54611c30604ebd554cf89a990be2225c4e5b",
+        "cc3ba5c2d50397cf6b367d7a959abaeb69abb5796a269a48fbff03dd86fbfb6a",
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "94d78a810dbdb402c915a2366b860ed78c7fe3e85c3a88c5034149b413f1ccaf",
     "template/agents/skills/orchestrate-work/references/briefs.md":
@@ -125,7 +125,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/review-work/SKILL.md":
         "27abb50f0fa808851439353feb46cf7b4d206db2091cd0e45fd2c9cc8fbb417c",
     "template/agents/skills/merge-work/SKILL.md":
-        "1a4bc94ec03cf1e18adf62258174bcc34247df1d03a365b542468aa78a6b82e8",
+        "789488bd5cea24fd15c92ec98afc75cd5540330474632c3f68f7ef9380809c53",
     "docs/decisions/0058-quality-levels-and-fix-loops.md":
         "c95b9bd078c9932086d526500cd6434c8b9b7710ede57ab5a90943429e06d5ce",
     "docs/decisions/0070-advisor-method.md":
@@ -135,7 +135,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "4c5929298b3e46662ae854c041cd9323c0d940ecbd4d29bacf91994ffa8a1bb2",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "7c52c7066b90c4ab6661c3fdaa22451a3e4763fe8dab98dbb56731c1eb10ea28",
+        "091d9a0433a5cd2ed291ddad506e9b7c12918b28da688ffea4c390f502f2fd87",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
