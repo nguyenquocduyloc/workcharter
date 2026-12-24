@@ -92,8 +92,9 @@ judgment only, secondary, stale or conflicting sources, or a key deciding fact u
 a recommendation whose deciding fact was not checked directly in this session (unverified memory, unread repository or version state, or an untested linchpin assumption) is never `high`.
 - An open check behind a picked recommendation is an `UNCONFIRMED` point while it could change the result.
 the user's own wishes and choices and the assumptions only they can know, never a user-only choice.
-Without a sign of such work, go on unasked in the user's own project, linked worktrees too.
-- **Before each start** check again; if folder, agent, model or skills are not as picked, ask again.
+- **Ordinary work** in the user's own project, linked worktrees too, goes on without a question.
+Name the user's own default branch when cloning and check which branch opened:
+If a typed name leads to another agent, or folder, agent, model or skills are not as picked, do not start it, ask again.
 
 ## references/components/advisor-rounds.md
 - **Clarifying** (the user's intent):
