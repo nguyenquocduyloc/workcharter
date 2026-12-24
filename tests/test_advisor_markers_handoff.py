@@ -149,6 +149,14 @@ DECIDE, PICK_ANY = "Quyết định", "Quyết định (chọn nhiều)"
 EXPECTED_TYPES = {f"{topic}{n}": DECIDE for topic in "ABC" for n in range(1, 7)}
 EXPECTED_TYPES |= {"A1": "❓ Làm rõ", "A4": "🔒 Xin phép", "C3": "🔒 Xin phép"}
 EXPECTED_TYPES |= {"A3": PICK_ANY, "B2": PICK_ANY, "B5": PICK_ANY}
+EXPECTED_PERMISSIONS = {
+    "A4": "**🔒 A4. Xin phép:** Tôi có thể gửi bản nháp cho nhóm hỗ trợ không?",
+    "C3": "**🔒 C3. Xin phép:** Tôi có thể công bố bản hướng dẫn trên trang nội bộ không?",
+}
+EXPECTED_DECIDED = [
+    "Bạn có chấp nhận danh sách này không? (mặc định là có)",
+    "- Dùng cùng một cách viết tên nhóm xuyên suốt tài liệu.",
+]
 
 
 def check_mixed_round(fixture):
@@ -159,7 +167,7 @@ def check_mixed_round(fixture):
     parts = decided.split("\n\n")
     assert len(parts) == 3, "missing the closing open question or notice"
     listed, closing, notice = parts
-    assert listed.splitlines()[1].startswith("- ") and not EMOJI.search(listed)
+    assert listed.splitlines() == EXPECTED_DECIDED, "only the exact reversible details"
     assert closing == "**Bạn còn muốn nói gì khác không?**"
     assert re.fullmatch(r"\*\*AI [^*\n]+\*\*\n", notice), "missing the closing notice"
     question = re.compile(r"\*\*(?:(❓|🔒) )?([ABC][1-6])\. ([^:]+):\*\* .+")
@@ -175,6 +183,7 @@ def check_mixed_round(fixture):
         assert (f"{marker} " if marker else "") + label == EXPECTED_TYPES[qid], qid
         assert len(lines) == 3, qid
         if marker == "🔒":
+            assert lines[0] == EXPECTED_PERMISSIONS[qid], qid
             assert lines[1:] == ["- a) Giữ lại (mặc định)", "- b) Cho phép"], qid
         elif marker == "❓":
             assert all(re.fullmatch(r"- [ab]\) .+", line) for line in lines[1:]), qid
@@ -330,7 +339,7 @@ def test_who_decides_has_one_home_that_every_intensity_and_phase_reads():
     verify = next(line for line in modes.splitlines() if line.startswith("**Verify and report"))
     assert "Then go through [the check before you deliver](components/advisor-plan.md#before-you-deliver). When the last item" in verify
     assert "Keep the plan `confirmed` while work is held. Otherwise set it to `done`. Send that report in the words the reader last read: what was done," in verify
-    assert "without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point)." in phase["Run"]
+    assert "without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits." in phase["Run"]
     assert "At these intensities a technical choice is always [the user's](questions.md#who-decides-an-open-point): ask it in a question, before or after Confirm, and never put it in the `📌` list." in hardcore
     assert "lists the Advisor-decided choices in a separate `📌` question, where the user may veto them." in modes
     # Waiting holds in every phase, so no list of phases can leave one out.
@@ -614,8 +623,13 @@ def test_reviewer_rule_mutations_are_rejected(path, old, new):
     ("### Độc giả", "```text\n### Độc giả"),
     ("\n**Bạn còn muốn nói gì khác không?**\n", ""),
     ("\n\n**AI thường nghiêng về", "\n\nAI thường nghiêng về"),
+    ("cho nhóm hỗ trợ không?", "cho nhóm hỗ trợ không? Tôi khuyên bạn cho phép."),
+    ("trên trang nội bộ không?", "trên trang nội bộ không? (Đề xuất, cao)"),
+    ("- Dùng cùng một cách viết tên nhóm xuyên suốt tài liệu.", "- Công bố bản hướng dẫn trên trang nội bộ."),
+    ("xuyên suốt tài liệu.\n", "xuyên suốt tài liệu.\n- Gửi bản nháp cho nhóm hỗ trợ.\n"),
 ], ids=["send-type", "publish-type", "recommendation-language", "default-language", "deny-first",
-        "retired-icon", "code-block", "open-question", "bold-notice"])
+        "retired-icon", "code-block", "open-question", "bold-notice",
+        "recommended-permission", "permission-confidence", "decided-permission", "decided-extra-permission"])
 def test_mixed_round_reviewer_mutations_are_rejected(old, new):
     assert_section(read(QUESTIONS), QUESTIONS, "Question markers")
     fixture = read(MIXED_ROUND)

@@ -37,6 +37,10 @@ def test_a1_01_confidence_scoped_to_recommended_decision_options_only():
     modes = read(MODES)
     decision_bullet = next(line for line in modes.splitlines() if line.startswith("- **Decision**"))
     assert re.search(r"Judge each recommended option .* and put \"\(Recommended, high\)\" .* on its label", decision_bullet)
+    assert (
+        "Give confidence only on recommended decision options, never on readings, outcome questions, "
+        "permissions or acceptance questions."
+    ) in decision_bullet
     clarifying = next(line for line in modes.splitlines() if line.startswith("- **Clarifying**"))
     assert "Give no recommendation." in clarifying
     clarify_block = read(CHAT).split("❓ A1. Clarify:** Which draft", 1)[1].split("**B1. Decide:** Where should", 1)[0]

@@ -16,6 +16,7 @@
 
 ### Added
 
+- A `grant-authority` run now asks, as part of its fallback question, what to do with a defect that failed the same way on the default branch before the run (a closing-chat line, an issue, or a separate pull request inside the plan's area and the grant's limits); data-loss, security or authority details stay private, and such an older defect is changed only with consent to that defect.
 - The confirmed quality level sets the review verdict, review-round backstop and fallback. From usable up, a fresh tester compares the result with the old workflow on real tasks.
 
 - Shared skill components can ship as byte-identical copies inside each consuming skill. The generated project's health check detects drift.
@@ -41,6 +42,9 @@
 
 ### Fixed
 
+- Both advisors complete Confirm only when every question of the round is answered, across boxes and chat, and ask for acceptance again when an answer changes what was accepted. Leaving out the advisor-decided list in a reply accepts it. Both also wait for a pending box, and give confidence only on recommended decision options.
+- `advisor-partner` moves questions that do not fit to the next box and checks the builder and reviewer as a pair. With two reviews, only the landing reviewer gets the reviewer role and posts, after the second has returned its findings.
+- When the user chooses an independent review, both advisors set the review tier to at least Tier 1, so a small change cannot finish on the builder's own check. A brief from `advisor-associate` also carries the confirmed quality level and any chosen reviewer.
 - `tools/sync_indexes.py` keeps a `docs/<folder>/INDEX.md` it did not generate as it is, and lists that folder's docs in `docs/INDEX.md` without splitting it.
 - Standalone skill installs refuse source symlinks before replacing a skill.
 - Standalone skill installs also refuse symlinks in the destination path, including when replacing an existing bundle.

@@ -101,13 +101,17 @@ Write one line for each thing that settles one of the five names, repeats left o
 what was picked there |
 Note what is settled with its answer id or source, and narrow a line under `Decisions` that says more than its answer.
 every line of point 3 goes into it in the user's words, or into the plan with the reason why the user would misread nothing.
+If any answer, a veto in the `📌` list or the closing question included, changes the statement, the block or the list, restate what changed and ask for acceptance again.
+If the user withdraws or postpones the change, so that all three stay exactly as accepted, say so and go on without asking again.
+The statement and the block always need the user's own answer.
 
 ## references/delivery.md
 Label it with the heading, say plainly what it decides, and list the recommended default first.
 Decides |
 What reviewers look at closely (pick any) |
 The builder pick sets the way.
-If it leaves the picked reviewer weaker than the review rules ask, say so and ask `Reviewer` again.
+Check the picked builder and reviewer as a pair against the review rules, including same model, effort and cold reader.
+- When the user chooses one or two independent reviews, the effective review tier is at least Tier 1, however small the change.
 - In the first question, say that “Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.
 
 ## references/extreme.md
@@ -130,7 +134,7 @@ At these intensities a technical choice is always [the user's](questions.md#who-
 In the next box, name each point that a pick settled and the checked source that shows it, and each that stays open and the evidence it lacks:
 Run a cheap settle check against the baseline before understanding Confirm.
 Record the user's choice about the [second opinion](grounding.md#before-you-recommend).
-After the user accepts the shared understanding, present each method choice in the decision format, with its alternatives explained before the choice and with the settle-check results where applicable.
+Once [understanding Confirm is complete](components/advisor-rounds.md#when-confirm-is-complete), present each method choice in the decision format, with its alternatives explained before the choice and with the settle-check results where applicable.
 The user must explicitly pick each method or supply their own design.
 Validate a pick against the offered options or the user's stated design.
 Wait for the user's explicit pick at Method Confirm.
@@ -152,7 +156,7 @@ Explain restates the objective, scope and success criteria in your own words and
 Apply the same pre-Confirm gates, then wait for the user's acceptance and, at hardcore or extreme, Method Confirm.
 **Confirm.** When the user has answered, write a concise shared-understanding statement of the objective, wording and intent; it restates the user's answers to the two open outcome questions.
 Advise, Brief and Implement list the confirmed decisions, the Advisor-decided choices (the user may veto any) and every `UNCONFIRMED` point; Brief and Implement also list scope and non-goals and success criteria.
-**Run (Implement).** After acceptance, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point).
+**Run (Implement).** Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits.
 what was done, the evidence, deviations, risks, and what needs the user's decision.
 
 ## references/question-families.md
@@ -182,7 +186,10 @@ A method the user picked still changes only with their answer.
 **Do it yourself.** Build bounded work with settled design and few dependencies.
 Do not spawn a builder for work you can do yourself, unless the user picks one at Confirm.
 Any move down needs the user's agreement.
+Outside a governed workflow, get fresh independent verification for substantive or risky work, and always when the user chose a review, and report any check you could not obtain.
 Include the objective and outcome picture, scope and non-goals, settled terms from the plan's `Terms` section, decisions and rationale, constraints, risks, acceptance checks, dependencies, role and authority, escalation route, and stop condition.
+When the user chose one or two independent reviews, every builder, reviewer and orchestrator brief says:
+at least Tier 1, by the user's choice.
 Its brief tells it to report a point that is [the user's](questions.md#who-decides-an-open-point) instead of deciding it, [user-only choices](components/advisor-plan.md#show-your-own-choices) included, and to list the choices it made itself.
 Prefer models whose provider differs from the main advisor's when eligible options are available in the user's mapping.
 
