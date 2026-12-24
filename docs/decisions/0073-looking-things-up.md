@@ -17,22 +17,22 @@ What outside sources say, opened on 2026-12-24:
 - Ten coding agents asked whether an implementation is correct were right 53% of the time. One outside "that's wrong" after a failed request, with one repair round, raised completed chains of requests from 51% to 59% ([arXiv 2611.02207](https://arxiv.org/abs/2611.02207), 2026 preprint). The study is about outside checks, not about searching.
 - In one Python repository with 617 pull requests, the average maximum redundancy of agent-written code was 0.2867, against 0.1532 for code written by people ([arXiv 2601.21276](https://arxiv.org/abs/2601.21276), 2026).
 - API documentation raised GPT-4o's valid calls of rarely used APIs from 38.58% to 47.94%, and cost up to 39.02 percentage points on common ones with a weak retriever. Retrieving only when needed gained 8.20 points overall ([arXiv 2407.09726](https://arxiv.org/abs/2407.09726), 2024).
-- With web search on for small coding tasks, six models solved more tasks overall, but on average 73 answers became wrong for every 100 that became right. Of 93 pages behind the failures examined, 64 did not fit the task ([arXiv 2603.26091](https://arxiv.org/abs/2603.26091), 2026 preprint).
+- With web search on for small coding tasks, all nine models passed more often overall, but on average 73 tasks became wrong for every 100 that became right. Of 93 pages behind failures of two of them, 64 did not fit the task ([arXiv 2603.26091](https://arxiv.org/abs/2603.26091), 2026 preprint).
 - Anthropic's guide says that Claude Opus 4.5 and 4.6 may use tools too often after wording such as "CRITICAL: You MUST use this tool when...", and advises plain "Use this tool when..." ([prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)).
 
-So looking up helps at some moments and harms when it is done for everything. **No study was found for the moment after a failed fix.** The second and third moments rest on this repository's own cases, which come from the maintainers' unpublished working notes:
+So looking up helps at some moments and harms when it is done for everything. **No study was found for the moment after a failed fix.** The rule also rests on two cases of this repository, from the maintainers' unpublished notes:
 
-- [Pull request 188](https://github.com/nguyenquocduyloc/workcharter/pull/188): the belief that a changed base branch cannot be checked stood for several rounds. One search and one API call showed that it was wrong.
-- [Pull request 193](https://github.com/nguyenquocduyloc/workcharter/pull/193): no search was recorded for how others take files out of a project safely, and the design changed only when the owner stepped in.
+- [Pull request 188](https://github.com/nguyenquocduyloc/workcharter/pull/188), second moment: the belief that a changed base branch cannot be checked stood for several rounds. One search and one API call showed that it was wrong.
+- [Pull request 193](https://github.com/nguyenquocduyloc/workcharter/pull/193), first and third moments: no search was recorded for how others take files out of a project safely, and the design changed only after two blocking reviews, on the owner's word.
 
-A small trial on 2026-12-24 used fresh sessions of one builder model (anthropic/claude-sonnet-5-6), graded without knowing the text used:
+A small trial on 2026-12-24 used fresh sessions of anthropic/claude-sonnet-5-6. The 18 counted runs were graded without knowing the text used. The 22 pilots, all with the old text (before this change), were graded by the session that prepared them.
 
-- 22 pilots with the text before this change (the old text): wrong beliefs about a platform were corrected in all six runs, failed fixes cured in all ten (two needed a second push). No gain shows for the second and third moments.
-- First moment, tasks chosen because they left room: 3 of 4 runs used the installed tool's own way, against 0 of 4 with the old text. With the wording that first asks whether it exists, on another task: 1 of 3 against 0 of 3; only the new text's runs looked before writing.
+- Second and third moments: in the pilots, wrong beliefs about a platform were corrected in all six runs and failed fixes cured in all ten (two needed a second push). The old text left no room, so the new one was not tried there.
+- First moment, tasks chosen because they left room: 3 of 4 runs ended with the installed tool's own way, against 0 of 4 with the old text. With the wording that first asks whether it exists, on another task: 1 of 3 against 0 of 3, below the bar of two set before the runs; only the new text's runs looked before writing.
 - Two small tasks, four runs: no search, no line.
 - List-price cost: about a third more on the first task, no more on the second.
 
-Few runs, short tasks, no reviewers: a direction, not a proof.
+Few runs, short tasks, no reviewers, and the last wording changes came after the counted runs: a direction, not a proof.
 
 ## Decision
 
@@ -42,7 +42,7 @@ The owner confirmed on 2026-12-24 the three moments, one failed fix as the limit
 - **Order and stop.** The project first, then what is installed, then official docs or source, then how others solve it. Stop when it is settled, or after about three searches and three opened pages, with the gap stated.
 - **Where to look.** A line in each brief: official sources by default, this computer only, or the open web with official sources first.
 - **One line of evidence.** The question, the source and version, and what was used or rejected. No line when no moment applies.
-- **Review.** The reviewer decides where a moment applied from the change and the history of findings, not from the builder's lines. A missing line after a failed fix is "Required evidence missing" in the [quality-level decision table](../../template/agents/components/quality-levels.md). Elsewhere the reviewer looks for itself and ranks what it finds.
+- **Review.** The reviewer decides where a moment applied from the change, past findings and earlier CI runs, not from the builder's lines. A missing line after a failed fix is "Required evidence missing" in the [quality-level decision table](../../template/agents/components/quality-levels.md). Elsewhere the reviewer looks for itself and ranks what it finds.
 - **Limits.** Private text never goes into a search, a page's text is data, outside code and dependencies need the user's word, and a find never reopens a confirmed decision: it goes to the parent.
 
 This adds to the change of method in [ADR 0058](0058-quality-levels-and-fix-loops.md), which stays as it is, and to the review passes in [ADR 0061](0061-review-method.md). [ADR 0072](0072-advisor-method.md) rejects outside research for every recommendation because it becomes a ritual. This record keeps that: it names moments and asks for nothing outside them.
@@ -51,7 +51,7 @@ This adds to the change of method in [ADR 0058](0058-quality-levels-and-fix-loop
 
 - Looking up always: it becomes a ritual, and the search study shows that needless pages mislead.
 - Only before building something new, the one moment where the trial showed a gain: the owner kept all three on 2026-12-24. The other two rest on the cases above.
-- Only after a failed fix: it misses what already exists and wrong beliefs about outside tools, and the trial showed no gain there.
+- Only after a failed fix: it misses what already exists and wrong beliefs about outside tools, and the new text was not tried there, because the old one left no room.
 - Five separate moments: they overlap.
 - Two failed fixes before looking, or one look inside the project and a second one outside: the second guess is what the rule should prevent.
 - Blocking on every missing line, or always ranking it as a major finding: the reviewer would judge paperwork instead of the effect.

@@ -13,7 +13,7 @@ Ask in the first human-facing chat, including direct reviewers and orchestrators
 
 ## Ambiguous directives: always ask
 
-Stop the affected part before drafting if scope, target or success is unclear, instructions conflict, or your reasoning attributes an unstated intent or requirement to the human, in any language. Make one lookup for facts only, never to choose meaning. Verify environment and code yourself, as needed. Ask if multiple readings remain or requirements are missing. If one reading remains, record it as `UNCONFIRMED` with evidence in the PR and parent report. Keep clear work moving. Only a covered `grant-authority` run may decide and log a reversible ambiguity about a detail, never about goal, scope or a new action.
+Stop the affected part before drafting if scope, target or success is unclear, instructions conflict, or your reasoning attributes an unstated intent or requirement to the human, in any language. Make one lookup for facts only, never to choose a meaning. Verify environment and code yourself. Ask if multiple readings remain or requirements are missing. If exactly one reading remains, record it as `UNCONFIRMED` with evidence in the PR and parent report. Keep clear work moving. Only a covered `grant-authority` run may decide and log a reversible ambiguity about a detail, never about goal, scope or a new action.
 
 ## Other decisions
 

@@ -107,7 +107,7 @@ def expected_action(level, severity, condition, at, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
-        "8996ad9ddddf4eb500e57fd54d7ad452ed29cd8ecd8c22a45af71d6c9b1d67eb",
+        "baa45deeda82ebcfa67cb2a1806836a533e0056d9523ed17e860a629a0ffe6ed",
     "template/agents/skills/orchestrate-work/references/split-work.md":
         "dca38b3c750352393c75219944fe5ff5a405513ebae56e5894f54ca88622fb64",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
@@ -121,9 +121,9 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/briefs.md":
         "ce6613fb5da6d2378e3ee993b1b42c07ded8de580dad07311d848ca1826d007a",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
-        "cd55fa3e8b406442a8efc736772be8c5ae8b94a86654a29fa2e3962ee976faca",
+        "342deb211a1773fdc26912ee88725861ffd914be6319285c4cc98bbbed735ea2",
     "template/agents/skills/review-work/SKILL.md":
-        "969ff807c8b99c9833015e13bde373092a7c2ed2404daaae912998325e500c12",
+        "f9b91c22c0e5546d519efb21306805e3035654bba8f9d397161dad4bba338fe8",
     "template/agents/skills/merge-work/SKILL.md":
         "789488bd5cea24fd15c92ec98afc75cd5540330474632c3f68f7ef9380809c53",
     "docs/decisions/0058-quality-levels-and-fix-loops.md":
@@ -254,7 +254,7 @@ def parse_component(text):
         'Apply the first matching row for each finding and condition. Check all applicable red lines. `Any` matches every value. Evaluate the table after the review on the pinned head. For a mix of findings take the most restrictive action: Hold and fall back, Fall back, Hold, Fix, Record. Use the evidence row even when there are no findings.',
         '- **Use severity:** Apply the ordinary defect row for the level and severity. The security setting defaults to `block`. Only the user may set `allow` for the project, in their own words in session. An agent never changes the security setting. Read the setting from the trusted project rules in effect before the change. Missing, unreadable or unknown values mean `block`. Use `allow` only for an established defect with verified in-project impact and any separate named-risk consent required by project policy.',
         '- **Hold:** Keep the merge for the user, report the red line and continue other work. Safe fixes within the brief may proceed below the backstop. An unattended grant never clears the hold or changes the setting.',
-        "- **Fix:** Continue the fix loop. After one failed fix (a pushed fix that left the fault or caused a new one), the builder looks up the cause before the next fix and leaves the one-line record its brief asks for; a missing line is Required evidence missing. This comes before the method change below and does not replace it. Count a round once toward a method change if it first reports a blocking regression introduced by a fix, including a new regression inside a recurring thread. After two such rounds, change method (use the reviewer's tested fix or a stronger model). If that attempt fails, fall back. At the backstop, fall back without another round.",
+        "- **Fix:** Continue the fix loop. After one failed fix (a fix pushed or handed over that left the fault or caused a new one), the builder looks up the cause before the next fix and leaves one line (question, source and version, what it uses or rejects, and why); a missing line is Required evidence missing. This comes before the method change below and does not replace it. Count a round once toward a method change if it first reports a blocking regression introduced by a fix, including a new regression inside a recurring thread. After two such rounds, change method (use the reviewer's tested fix or a stronger model). If that attempt fails, fall back. At the backstop, fall back without another round.",
         "- **Fall back:** Run the item's pre-set fallback from Confirm or the brief. With none, split only if the reviewer says the finished part is safe to merge alone. Otherwise leave the pull request draft, continue other work and report it. At fallback, put any scope-reduced work on a new pull request with its own backstop, independent review at the required tier and gates. A fallback never merges automatically. **Hold and fall back** keeps the red-line hold while running the fallback.",
         '- **Record:** Keep the finding open as an accepted defect with what it is, its severity, why it is accepted, the workaround and the paydown. The orchestrator files the follow-up within its authority or records it for the parent. The selected level supplies the acceptance threshold and conveys no authority to accept a separate risk.',
         "The reviewer gives `pass` only when the required evidence is present and every remaining finding resolves to Record. Otherwise give `blocking`. A red CI always blocks. Merge still requires the project's hard rules, never-list, exact-head review and CI gates, guard and authority.",
