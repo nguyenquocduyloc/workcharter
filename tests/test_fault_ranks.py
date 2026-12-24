@@ -22,12 +22,11 @@ def read(path: Path) -> str:
 def test_the_person_settles_a_rank_and_never_opens_a_merge_with_it(copy):
     rule = markdown_section(read(copy), "Who ranks a fault")
     for sentence in (
-        "those that block (default), or majors too.",
-        "For these the reviewer proposes a rank and says who is harmed and how.",
-        "The person settles it: one question for each, a round's faults in one box.",
-        "The answer may raise a fault, or settle it among faults that do not block.",
-        "An answer that lets through a fault proposed as blocking is a decision over a block.",
-        "Until then the proposed rank counts.",
+        # Ordinary faults only: a security fault, a secret or a red check is never the person's to rank.
+        "At `hardcore` the person settles the ordinary faults chosen at Confirm: those that block (default), or majors too.",
+        "The reviewer proposes a rank, which counts until the answer, and says who is harmed and how.",
+        "The answer, one question for each, may raise a fault or settle it among faults that do not block.",
+        "Letting through a fault proposed as blocking is a decision over a block.",
     ):
         assert_affirmative_match(rule, re.escape(sentence))
 
@@ -41,9 +40,10 @@ def test_the_orchestrator_and_the_advisor_say_the_same():
     severity = flat(markdown_section(read(ORCHESTRATE / "references/briefs.md"), "Severity and verdict"))
     assert ("At `hardcore` and `extreme` the user settles ranks as "
             "[Who ranks a fault](components/quality-levels.md#who-ranks-a-fault) says.") in severity
-    # Only a fix or a step after the stop leads to the verdict that closes a blocking finding; a rank does not.
-    assert ("A blocking finding is closed only by the reviewer's next verdict: after a fix, or after a step that "
-            "[When patching stops](components/quality-levels.md#when-patching-stops) allows.") in severity
+    # Only a fix or a new version leads to the verdict that closes a blocking finding; a rank does not.
+    assert ("A blocking finding is closed only by the reviewer's next verdict: on a new head after a fix that removes it, "
+            "or on the new version that [When patching stops](components/quality-levels.md#when-patching-stops) "
+            "asks for.") in severity
 
 
 def test_both_briefs_carry_the_intensity_and_the_choice():

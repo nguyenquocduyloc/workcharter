@@ -322,7 +322,7 @@ def test_special_cases_are_asked_once_each_with_a_default_that_acts_least():
     cases = special_cases()
     assert cases and all(re.search(r" \([^()]+\)\.$", case) for case in cases), "each case names its default"
     defaults = [re.search(r"\(([^()]+)\)\.$", case)[1] for case in cases]
-    assert defaults == ["the first that keeps goal and success criteria", "other work", "other work", "list",
+    assert defaults == ["first that keeps goal and success criteria", "other work", "other work", "list",
                         "draft, one question", "no wait", "note", "hold", "hold"]
 
 
@@ -330,8 +330,8 @@ def test_special_cases_ask_only_what_no_rule_settles_and_keep_the_revert_with_th
     clause(read(SPECIAL), "a settled question is not asked",
            r"ask only what can occur and no plan or rule settles \(defaults bracketed\)")
     text = "\n".join(special_cases())
-    assert ("When patching stops: cut, promise less, another method "
-            "(the first that keeps goal and success criteria).") in text
+    assert ("When patching stops: cut or promise less in new pull requests, another method "
+            "(first that keeps goal and success criteria).") in text
     assert "Reverting the run's own merge that broke the default branch (hold)." in text
 
 

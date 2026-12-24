@@ -26,13 +26,12 @@ def read(path: Path) -> str:
 def test_the_count_follows_the_goal_in_every_copy(copy):
     rule = markdown_section(read(copy), "When patching stops")
     for clause in (
-        "The count follows the goal: a new pull request, a split, a new session or another reviewer does not start it again, "
-        "and a split item keeps its origin's count.",
-        "The goal is one item of the confirmed plan, whichever pull requests carry it; without a plan, what the user asked for.",
-        "Every `blocking` verdict counts, whatever blocks: a finding, a red check or missing evidence.",
+        "The count follows the goal: a new pull request, split, session or reviewer does not start it again.",
+        "The goal is one item of the confirmed plan; without a plan, what the user asked for.",
+        "Every `blocking` verdict counts, also for a red check or missing evidence.",
         "Patching stops at the third `blocking` verdict on the same goal.",
-        "After any choice at most two more verdicts follow, on the same review tier and gates.",
-        "The rest stays a draft with its open findings, and only the person extends it.",
+        "After any choice at most two more verdicts follow, each an independent review at the required tier and gates.",
+        "The rest stays a draft with its open findings; only the person extends it.",
     ):
         assert_affirmative_match(rule, re.escape(clause))
 
@@ -61,22 +60,22 @@ def test_with_nobody_there_the_lead_chooses_and_never_waits():
     assert_affirmative_match(rule, r"A fallback in the brief may give up a criterion when the user confirmed exactly that\.")
     assert_affirmative_match(rule, r"Whoever notices a missed stop stops then\.")
     assert_affirmative_match(
-        rule, r"The lead leaves one clear question, in the project's queue where the escalation protocol names one, "
-              r"linked from the draft, else on the draft\.")
-    assert_affirmative_match(rule, r"goes on with other work, never waits idle and never asks twice\.")
+        rule, r"The lead leaves and reports one clear question, in the project's queue if there is one \(linked from the draft\), "
+              r"else on the draft\.")
+    assert_affirmative_match(rule, r"It goes on with other work and never asks twice\.")
     # A spawned lead queues nothing itself: the question has one place and one hand.
     assert_affirmative_match(
         read(ORCHESTRATE / "references/briefs.md"), r"When you were spawned, your parent places the question it asks for\.")
-    assert_affirmative_match(rule, r"A hold stays: no choice hands over the held part or merges anything by itself\.")
+    assert_affirmative_match(rule, r"No choice hands over a held part or merges anything by itself\.")
 
 
 def test_the_list_of_situations_closes_after_round_one():
     rule = flat(markdown_section(read(COMPONENT), "What is enough"))
     assert "at most ten situations to handle" in rule
-    assert "The reviewer may add in round 1 and has the last word on it. Then it is closed; " \
+    assert "The reviewer may add in round 1 and has the last word. Then it is closed; " \
            "the builder never narrows it." in rule
     assert "After round 1 a new situation blocks only when it breaks the promise or touches a red line." in rule
-    assert "take the choice that can be undone, else stop and report." in rule
+    assert "what can be undone, else stop and report." in rule
 
 
 @pytest.mark.parametrize("copy", COPIES, ids=lambda path: path.relative_to(AGENTS).parts[1])
@@ -84,8 +83,8 @@ def test_a_short_promise_or_a_bad_fix_hides_nothing(copy):
     """The builder writes the promise, so it cannot leave out a confirmed criterion or the damage of a fix."""
     rule = flat(markdown_section(read(copy), "What is enough"))
     assert "states its promise (every confirmed success criterion included)" in rule
-    assert_affirmative_match(rule, r"A fault that a fix caused is never a new situation\.")
-    assert_affirmative_match(rule, r"The reviewer records others as known limits; they start no round\.")
+    assert_affirmative_match(rule, r"A fault that blocked before, or that a fix caused, is never a new situation\.")
+    assert_affirmative_match(rule, r"Others become known limits and start no round\.")
 
 
 def test_a_check_makes_no_round_by_itself():
@@ -94,12 +93,14 @@ def test_a_check_makes_no_round_by_itself():
         rule = markdown_section(read(copy), "When patching stops")
         for clause in (
             "The reviewer gives no verdict while a required check (never `agent-review`) still runs, "
-            "and first sends a red one back to the builder, which is no round.",
-            "The second time any is red when the verdict is asked for, the same or another, it blocks and counts.",
-            "If a check outlasts the time the brief sets, the reviewer reports without a verdict "
-            "and the lead goes on with other work.",
+            "and reports without one when the brief's time is over.",
+            "The first red one goes back to the builder, which is no round.",
+            "The second time any is red, it blocks and counts.",
         ):
             assert_affirmative_match(rule, re.escape(clause))
+    assert_affirmative_match(
+        read(ORCHESTRATE / "references/briefs.md"),
+        r"When a check does not end in time and the reviewer reports without a verdict, go on with other work\.")
     brief = read(ORCHESTRATE / "assets/reviewer-brief.md")
     assert "Give no verdict, whatever the merge policy, while the project's required CI checks" in brief
     assert "makes your verdict `blocking` at once" not in brief
@@ -112,7 +113,9 @@ def test_a_check_makes_no_round_by_itself():
 
 
 # The advisor session owns these files. Exactly these lines may keep the old words until it changes them.
+# The first line is the rule itself: it names the old field in order to switch it off.
 ELSEWHERE = {
+    ("components/quality-levels.md", 'A "Review-round backstop" filled in from a table is no such limit: the stop below holds.'),
     ("assets/plan.md", "- Review-round backstop: <from the quality-level decision table>"),
     ("advisor-partner/references/delivery.md", "(the backstop from the [quality-level decision table]"),
     ("advisor-partner/references/delivery.md", "| The four levels, each with its review-round limit and which faults get fixed."),
@@ -134,10 +137,12 @@ def test_no_shipped_text_names_the_old_limits_or_a_chosen_fallback():
     assert not found, found
 
 
-def test_only_what_a_brief_names_itself_outlives_an_edition():
-    """An empty or copied field is no limit of its own, so no old number and no old default stand here."""
-    text = read(COMPONENT)
-    assert ("A limit or level that the confirmed brief names itself stands. If the level is omitted, use `solid`. "
-            "List the effective level in the pull request body. The rest follows this edition, "
-            "also for work that has started.") in text
-    assert not re.search(r"(?i)old work|older edition|backstop|2, 3, 6", text)
+@pytest.mark.parametrize("copy", COPIES, ids=lambda path: path.relative_to(AGENTS).parts[1])
+def test_only_what_the_user_set_in_a_brief_outlives_an_edition(copy):
+    """Older templates told people to fill the backstop field from the table: that number is nobody's choice."""
+    text = read(copy)
+    assert ("A level the confirmed brief names stands, and so does a limit the user set there. "
+            'A "Review-round backstop" filled in from a table is no such limit: the stop below holds. ') in text
+    assert "The rest follows this edition, in started work too." in text
+    assert "A limit or level that the confirmed brief names itself stands" not in text
+    assert text.count("ackstop") == 1 and not re.search(r"(?i)old work|older edition|2, 3, 6", text)

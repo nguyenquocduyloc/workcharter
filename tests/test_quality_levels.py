@@ -105,7 +105,7 @@ def expected_action(level, severity, condition, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
-        "4d238b24260c8eb3717d735eeb662c5510ade1665b13c4af40e517e4cfe5c7cf",
+        "177665110fcea8bc866fb1d153b716307897ef88554e7907dbaf1b66fdb13208",
     "template/agents/skills/orchestrate-work/references/split-work.md":
         "dca38b3c750352393c75219944fe5ff5a405513ebae56e5894f54ca88622fb64",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
@@ -117,7 +117,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "00958f1b530c58062cf4a840c58bbbe4c87db6dace3e6fbeda00cdb65c5d0a4f",
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "5f6de25aed926f4120bea1e31aa540b72cf73613a760a4e2028bf14e789cb485",
+        "fd58eae4bdbc905f29ffcefb9c2fe65604d5a90b17652837813734a6ed96e65c",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
         "ca355ea3c38c62ff1baf5bb06d48d5103b3098dfeba67e332b9c58955fe9fabb",
     "template/agents/skills/review-work/SKILL.md":
@@ -125,7 +125,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/merge-work/SKILL.md":
         "382d9c0fd814ded9367b1ea755797397280efa06308467e1a10e1d17f9ef9a80",
     "docs/decisions/0074-quality-levels-and-fix-loops.md":
-        "b8a56a517ab8272dd2ae0e1a3f97da602ee89243323b36eda6f55aa8c80250d7",
+        "cb2deb273b6f1bdd51488f4a52cb941675148a06c7021279fd7e7fa434c53716",
     "docs/decisions/0072-advisor-method.md":
         "9fa5747e6f29467c68f8f9d6d32dfe0f3d55a59a4c7f00709c9c20d83b40ed97",
     "docs/decisions/0071-roles.md":
@@ -249,8 +249,8 @@ def parse_component(text):
     """
     expected = [
         '# Quality levels',
-        'A limit or level that the confirmed brief names itself stands. If the level is omitted, use `solid`. List the effective level in the pull request body. The rest follows this edition, also for work that has started.',
-        'The hand-back and the pull request name every open ordinary major first, in plain words. Without a forge, a saved revision (a copy with its SHA-256 or date) stands in for the pinned head, and the hand-back carries what this file puts into a pull request or an issue.',
+        'A level the confirmed brief names stands, and so does a limit the user set there. A "Review-round backstop" filled in from a table is no such limit: the stop below holds. If the level is omitted, use `solid`. List the effective level in the pull request body. The rest follows this edition, in started work too.',
+        'The hand-back and the pull request name every open major first, in plain words, security details never in public. Without a forge, a saved revision (a commit, or a copy with its SHA-256 or date) stands in for the pinned head, and the hand-back for the pull request or issue.',
         'Apply the first matching row for each finding and condition. Check all applicable red lines. `Any` matches every value. Evaluate the table after the review on the pinned head. For a mix of findings take the most restrictive action: Hold, Fix, Record. Use the evidence row even when there are no findings.',
         '- **Use severity:** Apply the ordinary defect row for the level and severity. The security setting defaults to `block`. Only the user may set `allow` for the project, in their own words in session. An agent never changes the security setting. Read the setting from the trusted project rules in effect before the change. Missing, unreadable or unknown values mean `block`. Use `allow` only for an established defect with verified in-project impact and any separate named-risk consent required by project policy.',
         '- **Hold:** Keep the merge for the user, report the red line and continue other work. Safe fixes within the brief may proceed until patching stops. An unattended grant never clears the hold or changes the setting.',
@@ -278,7 +278,9 @@ def test_component_action_prose_rejects_conflicting_instructions():
     text = read_policy(COMPONENT)
     parse_component(text)
     for mutation in (
-        text.replace("no choice hands over the held part", "a choice hands over the held part"),
+        text.replace("No choice hands over a held part", "A choice hands over a held part"),
+        text.replace("always makes a new version", "needs no new version"),
+        text.replace("keeps its verdict for good", "keeps its verdict until its text changes"),
         text.replace("no agent merges a version that is blocked or red", "an agent merges a version that is blocked or red"),
         text.replace("does not start it again", "starts it again"),
         text.replace("An unattended grant never clears the hold", "An unattended grant can clear the hold"),
@@ -361,13 +363,13 @@ def test_cb02_one_stop_for_every_level_and_replay_145():
     parse_component(text)
     assert stop_rule(text) == (3, 2, 2)
     for clause in (
-        "One round is one consolidated review verdict on one pinned head, regardless of parallel lens reviewers.",
-        "Every `blocking` verdict counts, whatever blocks: a finding, a red check or missing evidence.",
-        "first sends a red one back to the builder, which is no round.",
-        "The count follows the goal: a new pull request, a split, a new session or another reviewer does not start it again, and a split item keeps its origin's count.",
+        "One round is one consolidated review verdict on one pinned head.",
+        "Every `blocking` verdict counts, also for a red check or missing evidence.",
+        "The first red one goes back to the builder, which is no round.",
+        "The count follows the goal: a new pull request, split, session or reviewer does not start it again.",
         "**Cut** the failing part, when the reviewer says the rest can stand alone.",
-        "goes on with other work, never waits idle and never asks twice.",
-        "A hold stays: no choice hands over the held part or merges anything by itself.",
+        "goes on with other work and never asks twice.",
+        "No choice hands over a held part or merges anything by itself.",
     ):
         assert_affirmative_match(text, re.escape(clause))
     assert [next_step(n, False, 0, None) for n in (1, 2, 3)] == ["Fix", "Fix", "Stop and choose"]
@@ -615,3 +617,8 @@ def test_a_stopped_item_has_a_disposition_and_an_independent_replacement_review(
         "Send a scope-reduced replacement through its own review and gates; it goes on with the goal's count.",
     ):
         assert_affirmative_match(guide, re.escape(clause))
+    for clause in (
+        "always makes a new version on a new pull request (without a forge a new branch, in a folder a new copy), reviewed whole.",
+        "each an independent review at the required tier and gates.",
+    ):
+        assert_affirmative_match(component, re.escape(clause))

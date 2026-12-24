@@ -144,7 +144,7 @@ Use the table's verdict. Posting follows the landing procedure's policy gate. Wh
 
 3. Only for a genuinely disputed finding, Orchestrate mode may ask a fresh, qualified reviewer to adjudicate from the contract, head diff and finding. Withhold prior verdicts and arguments. The landing reviewer reads the whole record. In Dispatch mode, report the dispute to your parent. Adjudication cannot buy another fix round.
 
-4. For a fix, pin the new head, recompute the tier and re-review through the [landing procedure](finish-review.md#land-the-record-then-post-the-status). When patching stops, you are the lead that [When patching stops](components/quality-levels.md#when-patching-stops) names: apply it within the brief and your role's authority, and carry the count into every new brief. When you were spawned, your parent places the question it asks for. In Dispatch mode, escalate the stalled work to your parent or the user.
+4. For a fix, pin the new head, recompute the tier and re-review through the [landing procedure](finish-review.md#land-the-record-then-post-the-status). When patching stops, you are the lead that [When patching stops](components/quality-levels.md#when-patching-stops) names: apply it within the brief and your role's authority, and carry the count into every new brief. When a check does not end in time and the reviewer reports without a verdict, go on with other work. When you were spawned, your parent places the question it asks for. In Dispatch mode, escalate the stalled work to your parent or the user.
 
 - Inter-role delivery boundaries, vertical wave order, integrating-builder scoping, single-home rule authoring, and the generated-output exception are governed by `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) ("Delivery shape and boundaries", "What can run in parallel", and "What must not").
 
@@ -325,7 +325,7 @@ When the confirmed plan or parent brief carries these settings, copy them here b
 
 1. Verdict: `pass` or `blocking`, and the number of `blocking` verdicts on this goal with this one. Open ordinary majors first, in plain words.
 
-A blocking finding is closed only by the reviewer's next verdict: after a fix, or after a step that [When patching stops](components/quality-levels.md#when-patching-stops) allows. What the user may do instead is in [When the person decides over a block](components/quality-levels.md#when-the-person-decides-over-a-block).
+A blocking finding is closed only by the reviewer's next verdict: on a new head after a fix that removes it, or on the new version that [When patching stops](components/quality-levels.md#when-patching-stops) asks for. The few cases in which a verdict changes on the same head stand there too. What the user may do instead is in [When the person decides over a block](components/quality-levels.md#when-the-person-decides-over-a-block).
 
 Read this when the person who decides for the project wants a version merged although its verdict is `blocking` or a check is red. The four cases that [the quality levels](quality-levels.md) never allow stay out. A secret is replaced first; then work goes on in a new branch without that commit, and nobody rewrites a shared one.
 
