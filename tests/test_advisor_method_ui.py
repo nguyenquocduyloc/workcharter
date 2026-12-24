@@ -19,7 +19,7 @@ SPAWNING = ADVISOR / "references/spawning.md"
 SECOND = ROOT / "template/agents/skills/second-opinion/SKILL.md"
 RESEARCH = ROOT / "template/agents/skills/research-question/SKILL.md"
 EVAL = ROOT / "template/agents/evals/tasks/shared-research.md"
-ADR = ROOT / "docs/decisions/0072-advisor-method.md"
+ADR = ROOT / "docs/decisions/0075-advisor-method.md"
 OLD_ADR = ROOT / "docs/decisions/superseded/0052-advisor-method.md"
 INDEX = ROOT / "docs/decisions/README.md"
 README = ROOT / "README.md"
@@ -108,8 +108,7 @@ def test_the_bold_notice_stands_by_the_banner_and_every_recommendation():
         r"Add one short sentence: the user's direction counts most on the big choices, .*what the result should be like\. In chat, put it beside the model banner in your first message, "
         r"and as the last line of each later message that carries a recommendation \(a decision question, the Advise conclusion, "
         r"Confirm or a Critique recommendation\)\. With a question box, put it only inside the box, as the last line of the first "
-        r"question\. In the first box, put the model banner there "
-        r"too\. Show it once per turn\.")
+        r"question\. Show it once per turn\. Print the skill name, model check, mode and intensity as text, never in a box\.")
     assert not EMOJI.search(quoted(RECOMMENDATIONS, REMINDER_START))
 
 
@@ -206,10 +205,10 @@ def test_adr_0056_restates_0052_and_links_follow_the_move():
     index = read(INDEX)
     current = index.split("## Current", 1)[1].split("## Superseded", 1)[0]
     assert "0052-advisor-method.md" not in current
-    assert "[0072](0072-advisor-method.md)" in current
-    assert "| [0052](superseded/0052-advisor-method.md) | Advisor method | [0072](0072-advisor-method.md) |" in index
+    assert "[0075](0075-advisor-method.md)" in current
+    assert "| [0052](superseded/0052-advisor-method.md) | Advisor method | [0075](0075-advisor-method.md) |" in index
     assert [path.name for path in sorted((ROOT / "docs/decisions").glob("*-advisor-method.md"))] == [
-        "0072-advisor-method.md"
+        "0075-advisor-method.md"
     ]
     for path in sorted((ROOT / "docs").rglob("*.md")):
         rel = path.relative_to(ROOT).as_posix()

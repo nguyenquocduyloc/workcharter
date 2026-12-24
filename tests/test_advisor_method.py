@@ -15,7 +15,7 @@ PLAN = ROOT / "template/agents/skills/advisor-partner/assets/plan.md"
 REVIEW_WORK = ROOT / "template/agents/skills/review-work/SKILL.md"
 DELIVERY = MODES.with_name("delivery.md")
 ASSOCIATE = ROOT / "template/agents/skills/advisor-associate/SKILL.md"
-ADR_0056 = ROOT / "docs/decisions/0072-advisor-method.md"
+ADR_0056 = ROOT / "docs/decisions/0075-advisor-method.md"
 ADR_0046 = ROOT / "docs/decisions/superseded/0046-advisor-method.md"
 ADR_0045 = ROOT / "docs/decisions/superseded/0045-advisor-method.md"
 ADR_0037_SUPERSEDED = ROOT / "docs/decisions/superseded/0037-advisor-method.md"
@@ -265,10 +265,10 @@ def test_a2_10_no_live_links_to_0037():
     assert "status: superseded" in adr37 and 'superseded_by: ["0045"]' in adr37
 
     index = read(ADR_INDEX)
-    assert "| Working with the owner | [0072](0072-advisor-method.md) |" in index
-    assert "| [0037](superseded/0037-advisor-method.md) | Advisor method | [0072](0072-advisor-method.md) |" in index
-    assert "| [0045](superseded/0045-advisor-method.md) | Advisor method | [0072](0072-advisor-method.md) |" in index
-    assert "| [0052](superseded/0052-advisor-method.md) | Advisor method | [0072](0072-advisor-method.md) |" in index
+    assert "| Working with the owner | [0075](0075-advisor-method.md) |" in index
+    assert "| [0037](superseded/0037-advisor-method.md) | Advisor method | [0075](0075-advisor-method.md) |" in index
+    assert "| [0045](superseded/0045-advisor-method.md) | Advisor method | [0075](0075-advisor-method.md) |" in index
+    assert "| [0052](superseded/0052-advisor-method.md) | Advisor method | [0075](0075-advisor-method.md) |" in index
 
     for folder in (ROOT / "docs", ROOT / "template", ROOT / "tests", ROOT / "work/research"):
         for path in sorted(folder.rglob("*")):

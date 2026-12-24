@@ -173,7 +173,7 @@ def test_the_advisor_asks_the_outcome_questions_at_their_moments():
 
 def test_every_mode_keeps_a_plan_and_explain_has_its_own_two_moments():
     assert_document(read(STORAGE), STORAGE)
-    has(flat(STORAGE), r"Every mode creates a plan at the user's first answer and updates it before the next round")
+    has(flat(STORAGE), r"Every mode creates a plan by the user's first answer and updates it before the next round")
     has(flat(STORAGE), r"becomes `confirmed` after the required confirmations, and becomes `done` when the advice, critique, brief or work is delivered")
     modes = flat(SKILL + "references/modes.md")
     has(modes, r"Explain restates the objective, scope and success criteria.*wait for the user's acceptance and, at hardcore or extreme, Method Confirm")
@@ -354,7 +354,7 @@ def test_stops_and_confirm_let_the_draft_plan_exist_before_confirm_and_list_unco
     assert "Implement starts no work and Brief writes no brief before acceptance." in modes
     has(modes, r"Advise, Brief and Implement list the confirmed decisions, the Advisor-decided choices.*every `UNCONFIRMED` point")
     assert "Brief and Implement also list scope and non-goals and success criteria" in modes
-    assert "Every mode creates a plan at the user's first answer" in read(STORAGE)
+    assert "Every mode creates a plan by the user's first answer" in read(STORAGE)
 
 
 def test_adr_0028_records_the_rework():
@@ -508,4 +508,4 @@ def test_adr_0029_records_the_whole_batch():
         title = re.search(r"^title: (.*)$", record.read_text(encoding="utf-8").split("---", 2)[1], re.M).group(1)
         row = next(line for line in index.splitlines() if line.startswith(f"| [{number}]"))
         assert row.startswith(f"| [{number}](superseded/{record.name}) | {title} |"), row
-        assert "[0066](0066-asking-and-authority.md)" in row and "[0072](0072-advisor-method.md)" in row, row
+        assert "[0066](0066-asking-and-authority.md)" in row and "[0075](0075-advisor-method.md)" in row, row

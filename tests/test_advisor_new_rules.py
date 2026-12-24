@@ -1,4 +1,4 @@
-"""Pin the rules ADR 0072 added to the advisors outside the choices at Confirm, each beside the reversal it must not turn into.
+"""Pin the rules ADR 0072 and ADR 0075 added to the advisors outside the choices at Confirm, each beside the reversal it must not turn into.
 
 The choices at Confirm have the same pairs in `tests/test_advisor_confirm.py`. Reads the template directly; generates nothing.
 """
@@ -15,6 +15,7 @@ COMPONENTS = "template/agents/components/"
 PARTNER = "template/agents/skills/advisor-partner/"
 ASSOCIATE = "template/agents/skills/advisor-associate/"
 ASKING, ROUNDS, PLAN_RULES = COMPONENTS + "advisor-asking.md", COMPONENTS + "advisor-rounds.md", COMPONENTS + "advisor-plan.md"
+HARDCORE = PARTNER + "references/hardcore.md"
 RECOMMENDATIONS, CHAT = COMPONENTS + "advisor-recommendations.md", COMPONENTS + "advisor-chat-questions.md"
 
 RULES = {
@@ -51,7 +52,33 @@ RULES = {
     "big choices": (RECOMMENDATIONS, "Add one short sentence: the user's direction counts most on the big choices, named in the terms of the work", "Add one short sentence: the advisor settles the big choices, named in the terms of the work"),
     "big choices when unsure": (RECOMMENDATIONS, "or, when unsure, as what to use, how to do it and what the result should be like.", "or leave it out when unsure."),
     "confidence is not worth": (RECOMMENDATIONS, "not how sure you feel, nor how good the idea is", "how good the idea is"),
-    "what would settle it": (ROUNDS, 'also says in plain words what would settle it ("surer once …") on the same option.', "stands without a reason."),
+    "what would settle it": (HARDCORE, 'also says in plain words what would settle it ("surer once …") on the same option.', "stands without a reason."),
+    # Labels up to `long`, and the deeper intensities that keep theirs.
+    "plain label": (ROUNDS, 'put "(Recommended)" on its label, with the main reason only.', 'put "(Recommended, high)" on its label.'),
+    "needs your thought": (ROUNDS, 'If a wrong answer is hard to undo or your confidence is not `high`, put a line above the id: "🚨 Needs your thought: <why>".', "Ask every question in the same way."),
+    "deeper label stays": (HARDCORE, 'Put "(Recommended, high)" (or `medium` or `low`, in the user\'s language) on the label of every recommended option,', 'Put "(Recommended)" on the label of every recommended option,'),
+    "deeper last box stays": (HARDCORE, "The last box shows the full statement and, in Brief and Implement, the full block,", "The last box asks two short questions,"),
+    "confidence in the plan": (RECOMMENDATIONS, "record the confidence (high, medium or low) in the plan from the evidence behind it", "leave the confidence out"),
+    "banner outside the box": (RECOMMENDATIONS, "Print the skill name, model check, mode and intensity as text, never in a box.", "In the first box, put the model banner there too."),
+    "a question stands alone": (ASKING, "- A box can hide the message before it, so each question stands alone.", "- A question may rely on the message before it."),
+    # The last box up to `long`.
+    "full text in the plan": (RECOMMENDATIONS, "write the full statement and block in the plan and link it (without a file, print them first).", "leave the full statement and block out."),
+    "short last box": (RECOMMENDATIONS, "Ask two questions of about six lines, each with “Yes (default)” and “No, I will say what to change”:", "Show the full statement and block in the box:"),
+    "first closing question": (RECOMMENDATIONS, "What is done, what is not, done when, and each `UNCONFIRMED` point after `🚨`.", "What is done."),
+    "a yes confirms the user's points": (RECOMMENDATIONS, "A yes confirms the user's own points (a wish, a choice, their situation), never a user-only choice.", "A yes confirms everything in the box."),
+    "a tool fact stays open": (RECOMMENDATIONS, "A tool fact nobody checked reads “not checked yet, the builder checks it first” and stays open after the yes.", "A yes also settles a tool fact nobody checked."),
+    "second closing question": (RECOMMENDATIONS, "- **Start like this?** In Brief and Implement: who builds, who reviews and when it stops, as delivery says.", "- **May I merge?**"),
+    "nothing dropped for length": (RECOMMENDATIONS, "Never drop an `UNCONFIRMED` point, a limit or a risk to people, money or data to keep it short.", "Drop what does not fit in six lines."),
+    "associate last box": (ASSOCIATE + "references/delivery.md", "its question says, all in plain words, who does it, who reviews, the quality, the deadline, when the work stops and what happens then, without a number of rounds, and that a yes is no permission to merge, release or spend.", "its question says who does it."),
+    "facts to check reach the builder": (PARTNER + "references/spawning.md", "risks, facts to check first, acceptance checks,", "risks, acceptance checks,"),
+    "facts to check reach the reader": (ASSOCIATE + "references/delivery.md", "risks, facts to check first, the confirmed quality level", "risks, the confirmed quality level"),
+    # A model that does not start, and saving the picks.
+    "picked model is never swapped": (PARTNER + "references/models.md", "Never swap one the user picked: ask again.", "Swap one the user picked when it does not start."),
+    "floor risk in the question": (PARTNER + "references/models.md", "Ask whether to continue, with that risk in the question.", "Ask whether to continue."),
+    "saving is a permission": (PARTNER + "references/running.md", "offer once to save it to `~/.agents/models.md` (optional integration: model-mapping), as a `🔒` question.", "save it to `~/.agents/models.md`."),
+    "saving needs a yes": (PARTNER + "references/running.md", "Write only on a yes, and only the rows of the picked slots.", "Write the whole mapping."),
+    "a new mapping keeps the project's rows": (PARTNER + "references/running.md", "A new file replaces the project's mapping, so start it as a copy of that one, without the strict-reviewer row.", "A new file holds only the picks."),
+    "nothing saved unattended": (PARTNER + "references/running.md", "With nobody there, write nothing.", "With nobody there, write it."),
     # Private data, briefs, picked builder.
     "private data named": (PLAN_RULES, "A question about where something is stored or sent names the private data in it and asks outright, without a recommendation, whether it may leave the user's devices or reach an outside service.", "A question about where something is stored need not mention private data."),
     "every brief names the intensity": (PARTNER + "references/spawning.md", "Every brief names the intensity, and at `hardcore` and `extreme` which [faults the user judges](running.md#faults-the-user-judges), so that the receiver knows what comes back to the user.", "Leave the intensity out of a brief."),

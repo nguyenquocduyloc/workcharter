@@ -14,6 +14,7 @@ ADR_0066 = "docs/decisions/0066-asking-and-authority.md"
 ADR_0042_SUPERSEDED = "docs/decisions/superseded/0042-asking-and-authority.md"
 MODES = "template/agents/components/advisor-rounds.md"
 CHAT = "template/agents/components/advisor-chat-questions.md"
+HARDCORE = "template/agents/skills/advisor-partner/references/hardcore.md"
 RECOMMENDATIONS = "template/agents/components/advisor-recommendations.md"
 PROTOCOL = "template/agents/protocols/escalation.md"
 ROOT_TEMPLATE = "template/AGENTS.md.jinja"
@@ -36,7 +37,7 @@ def flat(text: str) -> str:
 def test_a1_01_confidence_scoped_to_recommended_decision_options_only():
     modes = read(MODES)
     decision_bullet = next(line for line in modes.splitlines() if line.startswith("- **Decision**"))
-    assert re.search(r"Judge each recommended option .* and put \"\(Recommended, high\)\" .* on its label", decision_bullet)
+    assert re.search(r"Judge each recommended option .* and put \"\(Recommended\)\" on its label", decision_bullet)
     recommendations = read(ROOT / "template/agents/components/advisor-recommendations.md")
     assert (
         "- **Confidence.** Give it only on recommended decision options, never on readings, outcome questions, "
@@ -57,8 +58,8 @@ def test_a1_01_confidence_scoped_to_recommended_decision_options_only():
 
 def test_confidence_format_lives_with_the_advisor():
     modes = flat(read(MODES))
-    assert re.search(r"Judge each recommended option through the Evaluation Lens and its future impact, and put \"\(Recommended, high\)\"", modes)
-    for path in (ROOT_TEMPLATE, PROTOCOL):
+    assert re.search(r"Judge each recommended option through the Evaluation Lens and its future impact, and put \"\(Recommended\)\" on its label", modes)
+    for path in (ROOT_TEMPLATE, PROTOCOL, MODES):
         text = flat(read(path))
         assert "(Recommended, high)" not in text
         assert "adds confidence inside" not in text
@@ -98,17 +99,15 @@ def test_a1_03_adr_0044_is_byte_identical_to_0042_outside_front_matter_change_se
 
 
 def test_a1_04_settling_check_required_for_medium_and_low_and_shown_in_example():
-    modes = read(MODES)
-    flat_modes = flat(modes)
     assert re.search(
         r"`medium` or `low` recommendation also says in plain words what would settle it \(\"surer once …\"\) on the same option",
-        flat_modes,
+        flat(read(HARDCORE)),
     )
     assert re.search(r"for `medium` or `low`, what would settle it:", flat(read(RECOMMENDATIONS)))
     medium_lines = [line for line in read(CHAT).splitlines() if "(Recommended, medium)" in line]
-    assert medium_lines, "expected a medium recommendation example in the chat form"
+    assert medium_lines, "expected the deeper label in the chat form"
     for line in medium_lines:
-        assert "surer once" in line.lower(), line
+        assert "At partner `hardcore` and `extreme`" in line and "surer once" in line.lower(), line
 
 
 def test_a1_05_evidence_rubric_and_hard_ceiling():
@@ -125,14 +124,12 @@ def test_a1_05_evidence_rubric_and_hard_ceiling():
     )
 
 
-def test_a1_06_multi_select_example_carries_confidence_on_every_recommended_option():
+def test_a1_06_the_example_marks_every_recommended_option_without_a_confidence_word():
     b2_block = read(CHAT).split("B2. Decide (pick any):** Which checks", 1)[1].split("❌", 1)[0]
     rec_lines = [line for line in b2_block.splitlines() if line.startswith("- ✅ ")]
     assert len(rec_lines) >= 2, rec_lines
     for line in rec_lines:
-        assert re.match(r"^- ✅ \*\*[a-z]\) \(Recommended, (?:high|medium|low)\) ", line), line
-        if "(Recommended, medium)" in line or "(Recommended, low)" in line:
-            assert "surer once" in line.lower(), line
+        assert re.match(r"^- ✅ \*\*[a-z]\) \(Recommended\) ", line), line
 
 
 def test_a1_07_no_live_link_points_to_0042_and_index_points_to_0055():
@@ -165,7 +162,7 @@ def test_a1_10_no_vendor_or_model_names_in_touched_template_files():
 def test_a1_11_marker_stays_one_line_at_option_start_in_users_language():
     chat = read(CHAT)
     questions = flat(read("template/agents/components/advisor-asking.md"))
-    assert "Put `✅` and the confidence at the start of the recommended option, on one line." in chat
+    assert "Put `✅` and “(Recommended)” at the start of the recommended option, on one line." in chat
     assert "in the user's language" in questions and "Localize every label" in questions
     for line in chat.splitlines():
         if "✅" in line and "`✅" not in line:

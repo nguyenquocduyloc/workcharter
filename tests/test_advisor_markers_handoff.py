@@ -94,7 +94,7 @@ def test_the_box_comes_first_and_ends_with_an_open_question():
     has(box, r"Ask a postponed one again before Confirm")
     has(box, r"advisor-decided question the options “Yes \(default\)” and “No, I will say what to change”")
     has(box, r"Fill the box by importance up to its limits and ask the rest in the next box\.")
-    has(read("template/agents/components/advisor-rounds.md"), r"put \"\(Recommended, high\)\" .* on its label")
+    has(read("template/agents/components/advisor-rounds.md"), r"put \"\(Recommended\)\" on its label")
     has(box, r"List the deny option first in a permission question")
     has(box, r"End every box with one open question in it")
     has(box, r"Users add ideas inside any answer\. Record each, then handle it or list it open")
@@ -129,13 +129,14 @@ def check_chat_example(modes):
         "**B1. Decide:** Where should references live?",
         "**B2. Decide (pick any):** ",
         "**🔒 B3. Permission:** ",
-        "- ✅ **a) (Recommended, high) One list at the end",
+        "- ✅ **a) (Recommended) One list at the end",
+        "🚨 Needs your thought: ",
         "❌ Advise against: ",
         "**📌 B4. My own choices:** ",
         "- a) Hold publication (default)",
     ):
         assert any(line.startswith(line_start) for line in modes.splitlines()), line_start
-    assert re.search(r"^- ✅ \*\*c\) \(Recommended, medium\) .*Surer once ", modes, re.M)
+    assert re.search(r"^🚨 Needs your thought: .+\n\n\*\*B2\. Decide", modes, re.M), "the reason stands above its question"
     assert not re.search(r"✅ \**b\)", modes)
     closing, notice = modes.rstrip().split("\n\n")[-2:]
     assert closing == "**Anything else you want to say?**"

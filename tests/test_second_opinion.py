@@ -232,4 +232,4 @@ def test_adr_0030_records_the_decision_and_is_indexed():
     row = next(line for line in index.splitlines() if line.startswith("| [0030]"))
     title = re.search(r"^title: (.*)$", front, re.M).group(1)
     assert row.startswith(f"| [0030](superseded/{adrs[0].name}) | {title} |"), row
-    assert "[0072](0072-advisor-method.md)" in row, "the superseded table names the record that holds the decision"
+    assert "[0075](0075-advisor-method.md)" in row, "the superseded table names the record that holds the decision"

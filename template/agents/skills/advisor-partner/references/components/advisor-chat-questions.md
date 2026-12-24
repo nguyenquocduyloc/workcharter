@@ -3,8 +3,8 @@
 Use this form only when the harness has no native question box or the box fails. Follow the [markers](advisor-asking.md#question-markers).
 
 - Write ordinary Markdown: a bold question line, one list item per option, and a blank line between questions. Never put a question in a code block, table or quote.
-- Keep the round short. Open with at most two sentences. Write an option in at most 12 words and a recommended option in at most 25, including what would settle it. Leave out what you will do later.
-- Put `✅` and the confidence at the start of the recommended option, on one line.
+- Keep the round short. Open with at most two sentences. Write an option in at most 12 words and a recommended option in at most 25, including anything that would settle it. Leave out what you will do later.
+- Put `✅` and “(Recommended)” at the start of the recommended option, on one line. At partner `hardcore` and `extreme` it reads `✅ **a) (Recommended, medium) …** Surer once …`.
 - Put a `---` line before the outcome questions. The user answers `O1a: a, <text>`.
 - Close with “Anything else you want to say?” as the last question. Only the notice may follow it.
 
@@ -15,13 +15,15 @@ A short round:
 - b) The workshop handout
 
 **B1. Decide:** Where should references live?
-- ✅ **a) (Recommended, high) One list at the end.** There is one place to edit.
+- ✅ **a) (Recommended) One list at the end.** There is one place to edit.
 - b) One list per section. A shared source is edited twice.
 
+🚨 Needs your thought: nobody has tried the guide on a reader yet.
+
 **B2. Decide (pick any):** Which checks should we run?
-- ✅ **a) (Recommended, high) Verify citations.** Readers need the original sources.
+- ✅ **a) (Recommended) Verify citations.** Readers need the original sources.
 - b) Proofread spelling.
-- ✅ **c) (Recommended, medium) Try one sample with a reader.** Surer once they follow it unaided.
+- ✅ **c) (Recommended) Try one sample with a reader.** It shows where they get stuck.
 
 ❌ Advise against: a full pilot for each small edit.
 
