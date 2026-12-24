@@ -119,7 +119,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0069-advisor-method.md":
         "20d471b7245d4eac84b9c41181e3f997234119aba2eecfc7fae9372e6a58d39a",
     "docs/decisions/0071-roles.md":
-        "c30a41052475f6975d5c22bcfdb738f3160b6ba2f0afe098308a584888c7016c",
+        "8663d0f38aa44671feb0ed7d2c1e227aaa317495d59148f39685a1348a3447f7",
     "docs/decisions/0061-review-method.md":
         "4c5929298b3e46662ae854c041cd9323c0d940ecbd4d29bacf91994ffa8a1bb2",
     "template/agents/skills/orchestrate-work/SKILL.md":
