@@ -47,14 +47,14 @@ def run(*command, cwd, status=0):
     return result
 
 
-def install_alone(tmp_path):
+def install_alone(tmp_path, target="agents", select=("--skill", "orchestrate-work")):
     project = tmp_path / "empty"
     project.mkdir()
     run("git", "init", "-q", cwd=project)
-    result = run(sys.executable, "-B", TOOLS / "install_skills.py", "--root", TEMPLATE, "--target", "agents",
-                 "--skill", "orchestrate-work", "--project", project, cwd=project)
+    result = run(sys.executable, "-B", TOOLS / "install_skills.py", "--root", TEMPLATE, "--target", target,
+                 *select, "--project", project, cwd=project)
     assert not result.stderr, result.stderr
-    return project, project / ".agents/skills/orchestrate-work"
+    return project, project / f".{target}/skills/orchestrate-work"
 
 
 def path_findings(root, folder):
@@ -93,13 +93,18 @@ def files(folder):
             if path.is_file() and "__pycache__" not in path.parts}
 
 
-def test_installed_alone_it_is_exactly_the_reviewed_folder_with_the_project_tools(tmp_path):
-    _, folder = install_alone(tmp_path)
-    installed = files(folder)
-    # The installer writes this one itself, for the user-invoked skill.
-    assert installed.pop("agents/openai.yaml")
-    assert set(installed) == FILES
-    assert installed == files(SKILL)
+@pytest.mark.parametrize("select", (("--skill", "orchestrate-work"), ("--all",)), ids=("skill", "all"))
+@pytest.mark.parametrize("target", ("agents", "claude", "opencode"))
+def test_installed_it_is_exactly_the_reviewed_folder_with_the_project_tools(tmp_path, target, select):
+    _, folder = install_alone(tmp_path, target, select)
+    installed, expected = files(folder), files(SKILL)
+    assert set(expected) == FILES
+    # The installer adds the user-invoked flag itself, in each target's own form.
+    if target == "agents":
+        assert installed.pop("agents/openai.yaml")
+    if target == "claude":
+        expected["SKILL.md"] = _lib.claude_skill_text(expected["SKILL.md"].decode("utf-8")).encode("utf-8")
+    assert installed == expected
     for name in COPIES:
         assert installed[f"scripts/{name}"] == (TOOLS / name).read_bytes(), name
 
@@ -219,6 +224,16 @@ def test_the_manifest_rejects_these_names(tmp_path, name):
         sync_components.pending_copies(sync_root(tmp_path, json.dumps({name: ["orchestrate-work"]})))
 
 
+def test_the_manifest_rejects_the_path_of_every_file_in_a_lean_project(pristine, tmp_path):
+    root = sync_root(tmp_path)
+    paths = sorted(files(pristine))
+    assert set(sync_components.TOOL_COPIES) < set(paths)
+    for path in paths:
+        (root / "agents/components/manifest.json").write_text(json.dumps({path: ["orchestrate-work"]}), encoding="utf-8")
+        with pytest.raises(ValueError, match="invalid component filename"):
+            sync_components.pending_copies(root)
+
+
 def test_the_skill_stays_a_consumer_of_the_capability_definitions():
     manifest = json.loads((TEMPLATE / "agents/components/manifest.json").read_text(encoding="utf-8"))
     assert "orchestrate-work" in manifest["advisor-model-capability.md"]
@@ -239,23 +254,25 @@ def test_one_byte_replaced_cut_or_added_fails_check_and_names_the_copy(pristine,
                       "added": data + b"\n"}[change])
     where = f"agents/skills/orchestrate-work/scripts/{name}"
     sync = run(sys.executable, "-B", "tools/sync_components.py", "--check", cwd=project, status=1)
-    assert f"{where}: differs from tools/{name}" in sync.stderr
+    assert sync.stderr == f"{where}: differs from tools/{name}; run tools/sync_components.py\n"
     result = run(sys.executable, "-B", "tools/check.py", "--strict", "--json", cwd=project, status=1)
     drift = [(f["where"], f["level"]) for f in json.loads(result.stdout) if f["code"] == "component-drift"]
     assert drift == [(where, "error")]
 
 
 @pytest.mark.parametrize("name", COPIES)
-def test_an_absent_copy_is_named_and_restored(pristine, tmp_path, name):
+def test_an_absent_copy_is_named_and_restored_and_no_other_file_changes(pristine, tmp_path, name):
     project = shutil.copytree(pristine, tmp_path / "project")
+    before = files(project)
     where = f"agents/skills/orchestrate-work/scripts/{name}"
     (project / where).unlink()
     sync = (sys.executable, "-B", "tools/sync_components.py")
-    assert where in run(*sync, "--check", cwd=project, status=1).stderr
+    assert (run(*sync, "--check", cwd=project, status=1).stderr
+            == f"{where}: differs from tools/{name}; run tools/sync_components.py\n")
     result = run(sys.executable, "-B", "tools/check.py", "--json", cwd=project, status=1)
     assert [f["where"] for f in json.loads(result.stdout) if f["code"] == "component-drift"] == [where]
     run(*sync, cwd=project)
-    assert (project / where).read_bytes() == (project / "tools" / name).read_bytes()
+    assert files(project) == before
     run(*sync, "--check", cwd=project)
 
 
@@ -303,7 +320,7 @@ def folder_as_destination(project, name, outside):
         (link_destination, "agents/skills/orchestrate-work/scripts/{name} uses a symlink", COPIES),
         (folder_as_destination, "agents/skills/orchestrate-work/scripts/{name}: expected a regular file", COPIES))
     for name in names])
-def test_a_tool_path_that_is_a_link_or_a_folder_is_refused_and_no_copy_changes(
+def test_a_tool_path_that_is_a_link_or_a_folder_is_refused_and_no_file_changes(
         pristine, tmp_path, name, damage, message):
     project = shutil.copytree(pristine, tmp_path / "project")
     scripts = project / "agents/skills/orchestrate-work/scripts"
@@ -315,13 +332,14 @@ def test_a_tool_path_that_is_a_link_or_a_folder_is_refused_and_no_copy_changes(
     source = (project / "tools" / name).read_bytes()
     outside = tmp_path / "outside.py"
     damage(project, name, outside)
-    before = files(scripts), outside.read_bytes() if outside.exists() else None
+    before = files(project), outside.read_bytes() if outside.exists() else None
     sync = (sys.executable, "-B", "tools/sync_components.py")
     for command in (sync, (*sync, "--check")):
-        assert message in run(*command, cwd=project, status=1).stderr
+        assert run(*command, cwd=project, status=1).stderr == f"{sync_components.MANIFEST}: {message}\n"
     result = run(sys.executable, "-B", "tools/check.py", "--strict", "--json", cwd=project, status=1)
-    assert any(message in found["msg"] for found in json.loads(result.stdout)), result.stdout
-    assert (files(scripts), outside.read_bytes() if outside.exists() else None) == before
+    assert [(f["code"], f["level"], f["msg"]) for f in json.loads(result.stdout)
+            if f["code"].startswith("component-")] == [("component-manifest", "error", message)]
+    assert (files(project), outside.read_bytes() if outside.exists() else None) == before
     for tool in set(COPIES) - ({name} if damage in (link_destination, folder_as_destination) else set()):
         assert (scripts / tool).read_bytes() == original[tool], tool
 
@@ -342,33 +360,37 @@ def test_a_tool_path_that_is_a_link_or_a_folder_is_refused_and_no_copy_changes(
 
 def test_only_the_synced_tools_are_left_out_of_the_path_warnings(pristine, tmp_path):
     project = shutil.copytree(pristine, tmp_path / "project")
-    edit = b'\n# Skips docs/dev/reference/commands.md.\nSKIPPED = "tools/tests/"  # see `agents/roles/ROLE.md`\n'
+    line = b"# Skips docs/dev/reference/commands.md, see `agents/roles/ROLE.md`."
     for name in COPIES:
-        (project / "tools" / name).write_bytes((project / "tools" / name).read_bytes() + edit)
+        with (project / "tools" / name).open("ab") as handle:
+            handle.write(b"\n" + line + b"\n")
     run(sys.executable, "-B", "tools/sync_components.py", cwd=project)
     run(sys.executable, "-B", "tools/sync_agents.py", cwd=project)
     run(sys.executable, "-B", "tools/check.py", "--strict", cwd=project)
-    # The same text still warns in these other places of the skill, files of the same name included.
-    near = ("review_notes", "review_tier2", "reviewed_files_old")
-    others = ("scripts/other.py", "references/review_tier.py", "assets/review_tier.py", "scripts/sub/review_tier.py",
-              # Names next to the two exempt ones.
-              "scripts/old_review_tier.py", "scripts/review_tier.md", "scripts/reviewed_files.md",
-              *(f"scripts/{stem}.{suffix}" for stem in near for suffix in ("py", "md")))
-    (project / "agents/skills/orchestrate-work/scripts/sub").mkdir()
-    for other in others:
-        (project / "agents/skills/orchestrate-work" / other).write_bytes(edit)
-    folder = project / "agents/skills/orchestrate-work"
-    warned = {line.split(":")[0].split("orchestrate-work/")[1] for line in path_findings(project, folder)}
-    assert warned == set(others)
-    # The exemption is this skill's alone: both tool names still warn in another skill, and in one whose name
-    # starts or ends with this skill's.
-    for skill in ("other-skill", "orchestrate-work-old", "old-orchestrate-work"):
-        foreign = project / "agents/skills" / skill
-        (foreign / "scripts").mkdir(parents=True)
-        for name in COPIES:
-            (foreign / "scripts" / name).write_bytes(edit)
-        assert {line.split(":")[0] for line in path_findings(project, foreign)} == {
-            f"agents/skills/{skill}/scripts/{name}" for name in COPIES}, skill
+    skill = project / "agents/skills/orchestrate-work"
+    copies = {skill / "scripts" / name for name in COPIES}
+    # In every folder of the skill and a new one: the two names and names next to them, with four endings.
+    (skill / "scripts/sub").mkdir()
+    for folder in (skill, *(path for path in skill.rglob("*") if path.is_dir())):
+        for stem in ("review_tier", "reviewed_files", "review_notes", "review_tier2", "reviewed_files_old", "old_review_tier"):
+            for suffix in (".py", ".md", ".txt", ""):
+                (folder / (stem + suffix)).touch()
+    # The same files under names next to the skill's own: nothing is left out there.
+    others = [shutil.copytree(skill, skill.with_name(name))
+              for name in ("other-skill", "orchestrate-work-old", "old-orchestrate-work")]
+    expected = Counter()
+    for path in (path for folder in (skill, *others) for path in folder.rglob("*") if path.is_file()):
+        if path not in copies:
+            # The tools name project paths of their own, so files with their names hold only the line.
+            text = (b"" if path.name in COPIES else path.read_bytes()) + b"\n" + line + b"\n"
+            path.write_bytes(text)
+            where = f"{path.relative_to(project).as_posix()}:{len(text.splitlines())}"
+            expected.update((where, "warn", code) for code in ("skill-bare-path", "skill-outside-path"))
+    # The copied skills also carry a wrong name, so the check fails; only the two codes are compared.
+    result = run(sys.executable, "-B", "tools/check.py", "--json", cwd=project, status=1)
+    found = Counter((f["where"], f["level"], f["code"]) for f in json.loads(result.stdout)
+                    if f["code"] in ("skill-bare-path", "skill-outside-path"))
+    assert found == expected
 
 
 def test_brief_templates_name_the_skill_files_by_placeholder():
