@@ -15,10 +15,10 @@ intensity: normal
 - If/then: <next branch>
 
 ## Objective and outcome
-Purpose and finished-result picture. Record both outcome answers in the plan's `Answers` section. Include scope, non-goals, success criteria and UNCONFIRMED points.
+For whom, what bothers them now, how success shows, and the picture. Record the outcome answers in the plan's `Answers` section. Include scope, non-goals, success criteria and UNCONFIRMED points.
 
 ## Terms
-Settled terms to carry to the orchestrator, who owns the glossary. One row per term; meanings only, no implementation detail.
+Settled terms for the orchestrator, who owns the glossary: one row each, meanings only, no implementation detail.
 
 | Term | Meaning | Source answer id |
 |---|---|---|
@@ -27,7 +27,7 @@ Settled terms to carry to the orchestrator, who owns the glossary. One row per t
 <!-- One line each: - D1 <question and choice> — Rejected (why), Reasons, Lens, Confidence, Consequence. -->
 
 ## Advisor-decided
-<!-- One line each: - D2 <choice and reason, including any delegation> — touches: nothing — shown: <box 3 item 2, question Q7, message 4 or final report; until then not yet>. A line that touches access, credentials, personal, money or loss is the user's: ask. Use the same decision id sequence. Show each to the user for veto. -->
+<!-- One line each: - D2 <choice and reason, including any delegation> — touches: nothing — shown: <not yet, then the place>. Use the same decision id sequence. -->
 
 ## Answers
 <!-- Use the stdin recorder. Cite answer ids for risks and acceptance. -->
@@ -48,15 +48,16 @@ Material cases or declined offer, sources with dates and versions, accepted risk
 
 ## Implementation
 Brief or Implement only.
-- Workflow: <W1 Review loop, or none>
+- Workflow: <one agent builds, another reviews, the builder fixes what it finds; or none>
 - Deliverable and checks: <scope and review>
 - Delivery way: <way, reason, any orchestrator>
-- Builder: <model and effort, or "this session">
+- Builder: <model and effort or, never in Brief, "this session">
 - Reviewer: <model and effort, or none>
 - Independent reviews: <number per item>
 - Review-round backstop: <from the quality-level decision table>
 - By delivery item: <kill criterion, fallback and evidence that triggers it>
-- Quality: <prototype, usable, solid (or "default, not chosen"), polished>; deadline: <YYYY-MM-DD or "no deadline">
+- Quality: <level, or "default, not chosen">; deadline: <YYYY-MM-DD or "no deadline">
+- Faults the user judges: <those agreed, or none>
 - Parallelism level: <confirmed level and whether per-lens reviews run in parallel>
 - Lenses: <confirmed lens slugs>
 - Added lenses: <lens slugs explicitly added at Confirm, or none>

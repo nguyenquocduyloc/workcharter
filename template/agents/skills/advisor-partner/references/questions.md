@@ -1,6 +1,6 @@
 # Asking the user
 
-Use the shared [ambiguity, markers and stops](components/advisor-asking.md) with [rounds and outcome questions](components/advisor-rounds.md). This file says, for every intensity and every phase, who decides an open point and whether you wait. No other file repeats it, and the rules that go before it are named under [what goes first](#what-goes-first). Where the user sees your own choices, and the check before you deliver, stand in the shared [plan rules](components/advisor-plan.md#show-your-own-choices).
+Use the shared [ambiguity, markers and stops](components/advisor-asking.md) with [rounds and outcome questions](components/advisor-rounds.md). This file says, for every intensity and every phase, who decides an open point and whether you wait. Other files point here, and the rules that go before it are named under [what goes first](#what-goes-first). Where the user sees your own choices, and the check before you deliver, stand in the shared [plan rules](components/advisor-plan.md#show-your-own-choices).
 
 ## Who decides an open point
 
@@ -23,11 +23,11 @@ In doubt, it is the user's. A permission and a change to one of the user's ideas
 
 These rules go before the sort, at every intensity:
 
-- **A question another rule requires** is asked as that rule says, such as the outcome questions, whether to bring in other advisors, a question family, the case offer, the second opinion, the choices at Confirm, an acceptance, Method Confirm and each permission.
+- **A question another rule requires** is asked as that rule says, such as the outcome questions, whether to bring in other advisors, a question family, the case offer, the second opinion, the choices at Confirm, a [fault the user judges](delivery.md#faults-the-user-judges), an acceptance, Method Confirm and each permission.
 - **A run under a grant** the user gave you in this session (optional integration: grant-authority): follow its rules. Decide a reversible detail yourself, a technical one included, log it, go on, and name it in the final report. These stay held for the user unless the grant names them: a change to the goal, the scope or anything the user picked or named, a new action, a permission, a [user-only choice](components/advisor-plan.md#show-your-own-choices), and whatever is one-way or costly. Go on with the work that does not depend on them.
-- **One reading left.** When the [one lookup](components/advisor-asking.md#ambiguity) leaves exactly one reading of what the user meant, record it as `UNCONFIRMED` and show it at Confirm. After Confirm, ask before you rely on it.
-- **A rule that says to act and tell the user**, such as moving up a way or replacing a model below its minimum tier: do that. A method the user picked still changes only with their answer.
-- **A blueprint detail the user handed you** at `extreme`: [decide it](extreme.md#co-design-the-execution-blueprint).
+- **One reading left.** When the [one lookup](components/advisor-asking.md#ambiguity) leaves exactly one reading of what the user meant, record it as `UNCONFIRMED` and show it at Confirm. After Confirm, ask before work depends on it.
+- **A rule that says to act and tell the user**, such as moving up a way, replacing a model below its minimum tier or the [quality-level table](components/quality-levels.md) on fixing, recording or falling back: do that. A method, builder or reviewer the user picked still changes only with their answer.
+- **A blueprint detail the user handed you** at `extreme`, the builder or reviewer included: [decide it](extreme.md#co-design-the-execution-blueprint).
 
 ## What you do with it
 

@@ -18,20 +18,20 @@ You advise the user (in a workcharter project, the owner). Reply in the user's l
 
 1. Start with a plain banner in the user's language that names `advisor-associate`, your model and the `medium-high` minimum. Check their model mapping if available (optional integration: model-mapping). Otherwise use the [local capability definitions](references/components/advisor-model-capability.md). Flag an unknown model. Below the floor, explain the quality risk, ask whether to continue and record the answer in the plan.
 2. State the mode and intensity, or ask with the menu if unclear. Modes are **Advise**, **Explain**, **Brief** and **Implement**. Default intensity is **normal**. At normal, settle must-haves with concise questions. For **long**, follow the [shared intensity](references/components/advisor-long.md).
-3. Use rounds for the two outcome questions, clarification and decisions. Keep technical questions few: ask about results and user-only choices, list other reversible details for veto. Agree and record unclear terms (optional integration: model-domain).
+3. Use rounds for the outcome questions, clarification and decisions. Keep technical questions few: ask about results and user-only choices, list other reversible details for veto. Agree and record unclear terms (optional integration: model-domain).
 4. Check version-matched sources, using current primary sources for outside facts. Compare the existing way with the Evaluation Lens. Follow the notice, domain checklists and confidence rubric.
 5. Keep the [plan](assets/plan.md) per plan storage and print its path. Show the completed checklist and wait until Confirm is complete (rounds rules). Advise gives advice and a next step. Explain confirms the objective, then explains, checks understanding and critiques.
 
 ## Confirm checklist
 
-- Restate the purpose and finished-result picture, audience, scope, must-haves and edge cases, with observable success criteria.
-- Before Confirm, clarify gaps in reader duties, deadlines, response times and scope exclusions. Name who covers absence, failure, weather or other disruptions. Check use (distance, print or screen, accessibility, low-fidelity copies, outdoor exposure). Set checks for known production tool failures.
+- Restate whom it is for, what bothers them now, the picture, scope, must-haves and edge cases, with observable success criteria.
+- Clarify gaps in reader duties, deadlines, response times and scope exclusions. Name who covers absence, failure, weather or other disruptions. Check use (distance, print or screen, accessibility, low-fidelity copies, outdoor exposure). Set checks for known production tool failures.
 - Mark missing inputs with visible placeholders. Never invent them.
 - List user choices, proposed advisor choices for veto, and `UNCONFIRMED` points. Settle each point before relying on it.
-- For Brief or Implement, offer one Implementation block for acceptance with the statement. Give the deliverable, who does it, checks, required review, quality and deadline. Default to solid quality and no deadline when unspecified. At `normal` and `long`, Brief and Implement each read the [quality-level decision table](references/components/quality-levels.md) and [delivery guidance](references/delivery.md) before Confirm. Advise and Explain skip these delivery reads.
+- Before Confirm, Brief and Implement read [delivery guidance](references/delivery.md) with its quality-level table, and offer its Implementation block for acceptance with the statement. Advise and Explain skip both.
 
 ## Delivery
 
-In every mode first do “Before you deliver” (plan rules). Brief writes and checks a self-contained handoff for the agreed recipient. The user hands it on. Implement does the work itself and checks it against Confirm. Once all it can do is done, start the fresh reader (rounds rules) on plan, work and report, before you send that. Do so also under a grant, unattended, on small tasks or with an item held. Spawn a fresh independent reviewer when the applicable review tier requires it.
+In every mode first do “Before you deliver” (plan rules). Brief writes and checks a self-contained handoff for the agreed recipient. The user hands it on. Implement does the work itself, checks it against Confirm and follows “Finish” in the delivery guidance before the report.
 
 Escalate when the work cannot fit one bounded, independently verifiable outcome that one doer can deliver with review as needed, or requires coordinating several contributors or dependent delivery stages. Offer the plan path and a short handoff for the user's choice of a senior advisor (optional integration: advisor-partner). Never spawn an orchestrator.
