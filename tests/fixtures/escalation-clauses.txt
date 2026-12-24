@@ -388,7 +388,7 @@
 023 | - ✅ **a) (Recommended) One list at the end.** There is one place to edit.
 024 | - b) One list per section.
 025 | A shared source is edited twice.
-026 | 🚨 Needs your thought: once the guide is printed, a mistake stays in it.
+026 | 🚨 Needs your thought: a mistake found after printing means paying for the print again.
 027 | **B2.
 028 | Decide (pick any):** Which checks should we run?
 029 | - ✅ **a) (Recommended) Verify citations.** Readers need the original sources.
@@ -412,34 +412,35 @@
 
 ## template/agents/components/advisor-rounds.md / Questions and rounds
 001 | Use the [asking rules, markers and question box](advisor-asking.md) in each round.
-002 | - **Clarifying** (the user's intent): list possible readings as a), b), c), never numbered.
+002 | - **Clarifying** (the user's intent): list possible readings as a), b), c).
 003 | You may add "I read it as b" without reasons.
 004 | Give no recommendation.
-005 | Ask as soon as ambiguity shows, after [the one lookup](advisor-asking.md#ambiguity).
-006 | - **Decision** (a choice between trade-offs): a plain list of lettered options, never numbered, at most 4 when single-choice.
-007 | At every intensity, a question about building or adding something offers not doing it.
-008 | A multi-select question says `Decide (pick any)`, offers at most 6, and takes letters ("B2 a,c").
-009 | Split a question the box cannot hold, or whose multi-select it lacks.
-010 | Judge each recommended option through the Evaluation Lens and its future impact, and put "(Recommended)" on its label, with the main reason only.
-011 | If a wrong answer is hard to undo, also without a recommendation, or your confidence is `low`, put a line above the id, never on a `🔒` question: "🚨 Needs your thought: <why>".
-012 | A "do not do this" verdict reads `❌ Advise against:`.
-013 | - **Open** (advisor only): the `⭐` outcome questions, without readings or a recommendation.
-014 | Offer two to four guesses from the work at hand, marked as guesses: the user picks any or types.
-015 | Say “session” or “agent” only if the work is about them.
-016 | Record the answers verbatim.
-017 | Topic letters never use `O`.
-018 | - First box, with the closing question: `O1a` For whom, "Whom is it for, and when do they use it?"; `O1b` Pain, "What bothers you now?" (after a general answer, ask once when it last happened); `O1c` Success, "How will you see that it worked?" - Every session in every mode asks all three, but outside `hardcore` and `extreme`, if the request answers `O1a`, restate that in one line to correct.
-019 | Ask `O1a` and `O1b` again when a large new topic has a reason of its own.
-020 | - `O2` Picture, once the understanding decisions are closed and before Confirm, in Explain after the first three: "What does a normal day look like once it works?" Offer two or three short scenes that differ where the decisions can still be misread, and “None fits, I will describe it”.
-021 | Rounds use the frontier: ask every question whose prerequisites are settled; the others wait.
-022 | - At most 3 topics x 6 questions = 18 per round, clarifying rounds included.
-023 | The `📌` and closing questions do not count.
-024 | Continue until the intensity's coverage is complete.
-025 | - Follow up until a topic closes, say so, then open the next.
-026 | - A later point, after Confirm too, opens a new round: at `hardcore` and `extreme` any the user would notice, otherwise one that changes the goal, scope, worth or a confirmed decision, or is a user-only choice.
-027 | Ask only about it, then for acceptance again.
-028 | During confirmed work use the agreed fallback first.
-029 | - Ids are unique across the session: a topic letter plus a number (A1, B2); never reuse a letter.
+005 | - **Decision** (a choice between trade-offs): lettered options, at most 4 when single-choice.
+006 | At every intensity, a question about building or adding something offers not doing it.
+007 | A multi-select question offers at most 6 and takes letters ("B2 a,c").
+008 | Split a question the box cannot hold, or whose multi-select it lacks.
+009 | Judge each recommended option through the Evaluation Lens and its future impact, and put "(Recommended)" on its label, with the main reason only.
+010 | At most one question per box, recommended or not, never a `🔒`, has above its id "🚨 Needs your thought: <why>": the one that would lose most, if a wrong pick cannot be undone, or only with real loss (money paid, data, trust), or confidence is `low`.
+011 | Importance, cost or a new goal is no reason.
+012 | Others name risks in their text.
+013 | A "do not do this" verdict reads `❌ Advise against:`.
+014 | - **Open** (advisor only): the `⭐` outcome questions, without readings or a recommendation.
+015 | Offer two to four guesses from the work at hand, marked as guesses: the user picks any or types.
+016 | Say “session” or “agent” only if the work is about them.
+017 | Record the answers verbatim.
+018 | Topic letters never use `O`.
+019 | - First box, with the closing question: `O1a` For whom, "Whom is it for, and when do they use it?"; `O1b` Pain, "What bothers you now?" (after a general answer, ask once when it last happened); `O1c` Success, "How will you see that it worked?" - Every session in every mode asks all three, but outside `hardcore` and `extreme`, if the request answers `O1a`, restate that in one line to correct.
+020 | Ask `O1a` and `O1b` again when a large new topic has a reason of its own.
+021 | - `O2` Picture, once the understanding decisions are closed and before Confirm, in Explain after the first three: "What does a normal day look like once it works?" Offer two or three short scenes that differ where the decisions can still be misread, and “None fits, I will describe it”.
+022 | Rounds use the frontier: ask every question whose prerequisites are settled; the others wait.
+023 | - At most 3 topics x 6 questions = 18 per round, clarifying rounds included.
+024 | The `📌` and closing questions do not count.
+025 | Continue until the intensity's coverage is complete.
+026 | - Follow up until a topic closes, say so, then open the next.
+027 | - A later point, after Confirm too, opens a new round: at `hardcore` and `extreme` any the user would notice, otherwise one that changes the goal, scope, worth or a confirmed decision, or is a user-only choice.
+028 | Ask only about it, then for acceptance again.
+029 | During confirmed work use the agreed fallback first.
+030 | - Ids are unique across the session: a topic letter plus a number (A1, B2); never reuse a letter.
 
 ## template/agents/components/advisor-rounds.md / The fresh reader
 001 | You read your own premises as agreed.

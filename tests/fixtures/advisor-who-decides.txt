@@ -94,7 +94,7 @@ A yes confirms the user's own wishes and choices, and an assumption the box show
 
 ## references/components/advisor-rounds.md
 - **Clarifying** (the user's intent):
-A multi-select question says `Decide (pick any)`, offers at most 6, and takes letters ("B2 a,c").
+the one that would lose most, if a wrong pick cannot be undone, or only with real loss (money paid, data, trust), or confidence is `low`.
 the user picks any or types.
 ask every question whose prerequisites are settled; the others wait.
 - every question as you asked it, with its options and the full answer in the user's words, in order, unanswered ones marked, and what a rule, a checked source or a choice handed to you settled,
