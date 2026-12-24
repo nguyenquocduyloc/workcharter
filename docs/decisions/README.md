@@ -13,7 +13,7 @@ A generated project has its own [decision directory](../../template/docs/decisio
 | Harness | [0033](0033-agent-harness.md) | Portable, tool-neutral harness under `agents/`: flat skills, checked charter lists, routing in charters and method in skills, Claude Code adapters plus the open-standard paths. |
 | Harness | [0034](0034-skill-distribution.md) | Skills run alone or declare the work-tracker dependency, third-party imports keep provenance, and a generated mirror publishes the skills. |
 | Skill components | [0068](0068-shared-skill-components-and-explicit-paths.md) | Ship checked local copies of shared rules and two review tools, enforce explicit paths in portable skills and report estimated context load. |
-| Harness | [0060](0060-roles.md) | Four roles chosen by an admission test, orchestrator dispatch and orchestrate modes, builder branch docs and multiple related pull requests, independence by role and fresh session (different vendor optional), and a role landing its own record on its item branch. |
+| Harness | [0071](0071-roles.md) | Four roles chosen by an admission test, orchestrator dispatch and orchestrate modes, builder branch docs and multiple related pull requests, a plain chain or GitHub stack for dependent ones when waiting would stall the work, independence by role and fresh session (different vendor optional), and a role landing its own record on its item branch. |
 | Quality levels and fix loops | [0058](0058-quality-levels-and-fix-loops.md) | Shared decision table for verdicts, red lines, review-round backstops, fallback and tester evidence. |
 | Review method | [0061](0061-review-method.md) | Canonical lens catalog and trigger-gated method modules in `case-breakdown` (with owner-only lens removal by recorded risk acceptance), three ordered review passes in one session, evidence bar with `refute-or-promote`, explicit security pass, cold reader, and bounded builder self-review. |
 | Working with the owner | [0070](0070-advisor-method.md) | Standalone associate and partner, private plans, frontier rounds, other advisors for broad requests after the user's yes, delivery Confirm, and explicit method selection after a baseline check at deeper intensities. |
@@ -34,7 +34,7 @@ The old records keep their original text; only their front matter marks them sup
 | [0003](superseded/0003-separate-docs-work-and-harness.md) | Separate docs, work and harness | [0032](0032-repository-shape-and-modularity.md) |
 | [0004](superseded/0004-organize-docs-by-audience-and-type.md) | Organize docs by audience and type | [0032](0032-repository-shape-and-modularity.md) |
 | [0005](superseded/0005-keep-the-harness-tool-neutral.md) | Keep the harness tool-neutral | [0033](0033-agent-harness.md) |
-| [0006](superseded/0006-keep-the-role-roster-and-admission-test.md) | Keep the role roster and admission test | [0060](0060-roles.md) |
+| [0006](superseded/0006-keep-the-role-roster-and-admission-test.md) | Keep the role roster and admission test | [0071](0071-roles.md) |
 | [0007](superseded/0007-use-flat-skills-and-charter-skill-lists.md) | Use flat skills and charter skill lists | [0033](0033-agent-harness.md) |
 | [0008](superseded/0008-separate-charter-routing-from-skill-method.md) | Separate charter routing from skill method | [0033](0033-agent-harness.md) |
 | [0009](superseded/0009-declare-skill-dependencies-for-standalone-installation.md) | Declare skill dependencies for standalone installation | [0034](0034-skill-distribution.md) |
@@ -46,20 +46,20 @@ The old records keep their original text; only their front matter marks them sup
 | [0015](superseded/0015-delegate-merges-under-a-guard.md) | Delegate merges to the orchestrator under a guard | [0054](0054-merge-gate-and-governance.md) |
 | [0016](superseded/0016-delegate-authority-by-grant.md) | Delegate authority by grant | [0066](0066-asking-and-authority.md) |
 | [0017](superseded/0017-agent-review-replaces-owner-approval.md) | Agent review replaces owner approval for merges | [0054](0054-merge-gate-and-governance.md) |
-| [0018](superseded/0018-fold-the-harness-into-four-roles.md) | Fold the harness into four roles | [0060](0060-roles.md), [0054](0054-merge-gate-and-governance.md) |
+| [0018](superseded/0018-fold-the-harness-into-four-roles.md) | Fold the harness into four roles | [0071](0071-roles.md), [0054](0054-merge-gate-and-governance.md) |
 | [0019](superseded/0019-retire-the-migration-promise-and-add-a-merge-policy.md) | Retire the migration promise and add a merge policy question | [0039](0039-generated-merge-policy.md), [0040](0040-releases-and-versions.md) |
-| [0020](superseded/0020-let-the-advisor-do-orchestrate-or-delegate.md) | Let the advisor do, orchestrate or delegate the work | [0060](0060-roles.md) |
+| [0020](superseded/0020-let-the-advisor-do-orchestrate-or-delegate.md) | Let the advisor do, orchestrate or delegate the work | [0071](0071-roles.md) |
 | [0021](superseded/0021-ship-a-merge-guard-to-generated-projects.md) | Ship a merge guard to generated projects | [0039](0039-generated-merge-policy.md) |
 | [0022](superseded/0022-route-agent-merges-through-the-shipped-guard.md) | Route agent merges through the shipped guard | [0039](0039-generated-merge-policy.md) |
 | [0023](superseded/0023-define-who-asks-the-owner.md) | Define who asks the owner | [0066](0066-asking-and-authority.md) |
-| [0024](superseded/0024-let-a-role-land-its-own-record.md) | Let a role land its own record on the item branch | [0060](0060-roles.md) |
+| [0024](superseded/0024-let-a-role-land-its-own-record.md) | Let a role land its own record on the item branch | [0071](0071-roles.md) |
 | [0025](superseded/0025-move-the-repository-to-the-owners-personal-account.md) | Move the repository to the owner's personal account | [0054](0054-merge-gate-and-governance.md) |
 | [0026](superseded/0026-default-to-owner-merges-and-the-standard-profile-and-drop-unmaintained-adapters.md) | Default to owner merges and the standard profile, and drop unmaintained adapters | [0032](0032-repository-shape-and-modularity.md), [0033](0033-agent-harness.md), [0039](0039-generated-merge-policy.md) |
 | [0027](superseded/0027-publish-the-skills-through-a-generated-mirror-repository.md) | Publish the skills through a generated mirror repository | [0034](0034-skill-distribution.md) |
 | [0028](superseded/0028-ask-clarifying-and-decision-questions-and-keep-an-advisor-plan.md) | Ask clarifying and decision questions and keep an advisor plan | [0070](0070-advisor-method.md), [0066](0066-asking-and-authority.md) |
 | [0029](superseded/0029-ground-and-judge-the-advisors-recommendations.md) | Ground and judge the advisor's recommendations | [0070](0070-advisor-method.md), [0066](0066-asking-and-authority.md) |
 | [0030](superseded/0030-add-second-opinion-skill-and-drop-delegated-mode.md) | Add a second-opinion skill and drop delegated mode | [0070](0070-advisor-method.md) |
-| [0035](superseded/0035-roles.md) | Roles | [0060](0060-roles.md) |
+| [0035](superseded/0035-roles.md) | Roles | [0071](0071-roles.md) |
 | [0036](superseded/0036-asking-and-authority.md) | Asking the owner and authority | [0066](0066-asking-and-authority.md) |
 | [0037](superseded/0037-advisor-method.md) | Advisor method | [0070](0070-advisor-method.md) |
 | [0038](superseded/0038-merge-gate-and-governance.md) | This repository's merge gate and governance | [0054](0054-merge-gate-and-governance.md) |
@@ -73,13 +73,14 @@ The old records keep their original text; only their front matter marks them sup
 | [0048](superseded/0048-fix-loops.md) | Fix loops | [0058](0058-quality-levels-and-fix-loops.md) |
 | [0049](superseded/0049-asking-and-authority.md) | Asking the human and authority | [0066](0066-asking-and-authority.md) |
 | [0050](superseded/0050-merge-gate-and-governance.md) | This repository's merge gate and governance | [0054](0054-merge-gate-and-governance.md) |
-| [0051](superseded/0051-roles.md) | Roles | [0060](0060-roles.md) |
+| [0051](superseded/0051-roles.md) | Roles | [0071](0071-roles.md) |
 | [0052](superseded/0052-advisor-method.md) | Advisor method | [0070](0070-advisor-method.md) |
 | [0053](superseded/0053-review-method.md) | Review method | [0061](0061-review-method.md) |
 | [0055](superseded/0055-asking-and-authority.md) | Asking the human and authority | [0066](0066-asking-and-authority.md) |
 | [0056](superseded/0056-advisor-method.md) | Advisor method | [0070](0070-advisor-method.md) |
 | [0057](superseded/0057-shared-skill-components.md) | Shared skill components and skill load checks | [0068](0068-shared-skill-components-and-explicit-paths.md) |
 | [0059](superseded/0059-advisor-method.md) | Advisor method | [0070](0070-advisor-method.md) |
+| [0060](superseded/0060-roles.md) | Roles | [0071](0071-roles.md) |
 | [0062](superseded/0062-asking-and-authority.md) | Asking the human and authority | [0066](0066-asking-and-authority.md) |
 | [0063](superseded/0063-asking-and-authority.md) | Asking the human and authority | [0066](0066-asking-and-authority.md) |
 | [0064](superseded/0064-advisor-method.md) | Advisor method | [0070](0070-advisor-method.md) |

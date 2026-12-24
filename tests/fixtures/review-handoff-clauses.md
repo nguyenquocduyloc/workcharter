@@ -36,8 +36,10 @@ When the orchestrator charter is absent, Dispatch mode may only dispatch from a 
 In Dispatch mode, never classify findings, downgrade findings, split work, accept a major or clear a disputed merge.
 Escalate to your parent or the user on any request outside these limits, surprise or severity dispute.
 **Plan.** Keep one topic per pull request, follow `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) for delivery boundaries and integrating builders, and in Orchestrate mode read `references/split-work.md` on demand to split into pull requests and waves.
-One builder may carry several related pull requests sequentially or in parallel worktrees, each one topic from `main` with a separate reviewer per pull request.
-Branch a dependent pull request from `main` only after the pull request it depends on has merged (no stacking).
+One builder may carry several related pull requests sequentially or in parallel worktrees, each one topic, normally from the default branch, with a separate reviewer per pull request.
+When a pull request depends on one that is not merged yet, follow "Dependent pull requests" in `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol).
+Without that file, wait for the merge while other work can go on; only when waiting would stall the work (nobody in this run or team has other work that can go on; a builder takes that from its brief or asks), use the [GitHub stack](references/components/dependent-prs-stack.md) where the project already uses stacks or its merge gate supports them, but never where merges must go through the shipped `merge_guarded.py`; else the [plain chain](references/components/dependent-prs-chain.md). Without a forge, with a head on a fork, or where pull requests land by squash or rebase, always wait. Edits that overlap the parent's, hand-maintained shared files and decision-record restatements always wait too.
+Send the target branch and head before review at every tier, including to the builder at Tier 0. Immediately before any merge in step 8, even through a guard alone, match the live branch name and landed head to the reviewer's report and apply the target check in `references/review-tiers.md`. Hold if unverified.
 `plan-work` is the plan inside one item (`plan.md`); this step splits the brief only in Orchestrate mode.
 **Prepare and pin the review head.** Land orchestrator-owned edits, including any changelog and cross-PR docs, before pinning the head.
 In Dispatch mode escalate if these edits are needed.
@@ -48,6 +50,10 @@ A Tier 2 review needs an independent reviewer in a fresh session (a new session 
 
 ## template/agents/skills/orchestrate-work/references/review-tiers.md
 
+Before reading the diff at any tier, record the target branch, remote tip and head in review notes or Tier 0 evidence. Report these and the landed head. Review, tier and reconcile against that base with trusted default-branch tools and rules. Keep any higher default-branch floor.
+**Target check.** Verify the branch name against any brief. Match the live name to the record immediately before the move, push, status and merge. For a child, verify the parent merged into that branch before review and require `git merge-base --is-ancestor <parent-merge-sha> <reviewed-sha>` to exit 0. Use the commit that landed the parent. If the pull request does not target the default or an existing integration branch the gate accepts, carries other work or fails verification, stop: no `done`, no `success`, no merge.
+If the live target name differs from the record, the review, any acceptance, the status and any `done` are void. Stop landing and merging under either policy. Only a pushed `done` needs a linked replacement item on a new branch and pull request. The builder syncs the new target, including the landed parent for a child. If HEAD is unchanged, make an empty commit or stop. Push the new head for fresh CI and review. A switch away and back between checks preserves the diff if the head and merge base are unchanged. If the recorded branch advances, even during the switch, follow `merge-work` step 5 or the project's guard. The recorded tip is evidence only. Its movement alone never stops landing, voids review or replaces the item.
+On a stop, push nothing. Replace success with failure only under step 7. Undo only your own verified unpushed records. Never reset a dirty tree. If unsure, isolate the checkout. Return findings privately to the dispatcher. For items still in `review`, it leaves passes there and returns blocks to `doing` (`todo` for rejection). It forwards notes to the builder and next reviewer for `review.md` or a light item's `## Review`.
 Apply this content check before reviewing and at the two landing tier checks below.
 At either tier check, if any floor (the trusted tool's, the builder's in the evidence, the content-risk check, or the briefed tier) is above that review, push nothing, post nothing and report that a higher-tier review is needed.
 **Initial tier check, with or without a tracker.** Compute the floor on `<reviewed-sha>` with the trusted tool and list ("Compute it"). Apply the tier rule above before a verdict or any move.
@@ -84,8 +90,8 @@ Tier 1 defaults to a reviewer model at least as strong as the builder's and at l
 
 ## template/agents/roles/builder/ROLE.md
 
-One builder may carry several related pull requests sequentially or in parallel worktrees: keep each one topic from `main` and get a separate reviewer per pull request.
-Branch a dependent pull request from `main` only after the pull request it depends on has merged (no stacking).
+One builder may carry several related pull requests sequentially or in parallel worktrees: keep each one topic, normally from the default branch, and get a separate reviewer per pull request.
+When a pull request depends on one that is not merged yet, choose how to go on under "Dependent pull requests" in `agents/protocols/parallel-work.md`.
 Pick the item up: `python3 tools/transition.py <id> doing --by builder --agent <provider>/<model> [--session <alias>] --next "<current step>"`.
 Write the item-specific docs on this branch under the ownership rules in `agents/protocols/parallel-work.md`.
 Write the `Docs to update:` line in the pull request description (naming the updated docs and any needed `CHANGELOG.md` line, or `none, behavior unchanged.`, `agents/protocols/lifecycle.md`), never edited afterwards.
@@ -184,6 +190,7 @@ A model id is the full `<provider>/<model>` pair. The provider is the namespace 
 
 ## template/agents/skills/merge-work/SKILL.md
 
+Under both policies, if the pull request does not target the default branch or an existing integration branch accepted by every required gate, stop: no `done`, no status, no merge. Now and immediately before step 8's merge command, match the live target branch name and head to the reviewer's report for the landed head (`gh pr view <number> --json baseRefName,headRefOid` on GitHub). Apply the target check in `orchestrate-work`'s `references/review-tiers.md`. Stop on missing evidence or a mismatch. A grant cannot supply missing review evidence. For an integration branch also audit and tier the actual target diff and keep the higher floor. For a native stack, only the direct merge call in step 8 changes. Use `agents/components/dependent-prs-stack.md` from the trusted default branch. Never replace a required guard or skip its checks.
 Under both policies, apply the content-risk and reviewer-strength rules from `agents/skills/orchestrate-work/references/review-tiers.md` to the reviewed head, including PRs without an item.
 Read the review record and PR text for reduced assurance and recorded user choices.
 Any head change invalidates this confirmation. Obtain a fresh review of the new head. Require fresh owner confirmation only if the new head changes authority-bearing rule text and its fresh review is Tier 2 with reduced assurance.

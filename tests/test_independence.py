@@ -54,7 +54,7 @@ def test_role_duties_g2_and_l4_across_charters_and_protocols():
     _check_required_rule(
         builder,
         "One builder may carry several related pull requests sequentially or in parallel worktrees: keep each one "
-        "topic from `main` and get a separate reviewer per pull request.",
+        "topic, normally from the default branch, and get a separate reviewer per pull request.",
         BUILDER,
     )
     for path, clause in (
@@ -66,7 +66,7 @@ def test_role_duties_g2_and_l4_across_charters_and_protocols():
         (LIFECYCLE, LIFECYCLE_DOCS),
         (LIFECYCLE, "Never supply a private session ID."),
         (SKILL, "One builder may carry several related pull requests sequentially or in parallel worktrees, "
-                "each one topic from `main` with a separate reviewer per pull request."),
+                "each one topic, normally from the default branch, with a separate reviewer per pull request."),
         (LIFECYCLE, PRE_PIN_DOCS),
         (ORCHESTRATOR, "Before pinning the review head, read `Docs to update:` and land your edits on the item branch, "
                        "including the user-visible `CHANGELOG.md` line under `[Unreleased]` and any cross-PR docs."),
@@ -188,12 +188,16 @@ REVIEW = AGENTS + "protocols/review.md"
 SKILL = AGENTS + "skills/orchestrate-work/SKILL.md"
 TIERS = AGENTS + "skills/orchestrate-work/references/review-tiers.md"
 MODEL_FILES = (AGENTS + "models.md", AGENTS + "skills/advisor-partner/references/models.md")
-ROLES_ADR = "docs/decisions/0060-roles.md"
+ROLES_ADR = "docs/decisions/0071-roles.md"
 PRIOR_ROLES_ADR = "docs/decisions/superseded/0051-roles.md"
 GOVERNANCE_ADR = "docs/decisions/0054-merge-gate-and-governance.md"
 FRESH_SESSION = "fresh session (a new session with no memory of the build)"
 DEPENDENCY_RULE = (
     "Branch a dependent pull request from `main` only after the pull request it depends on has merged (no stacking)."
+)
+DEPENDENCY_POINTER = (
+    'When a pull request depends on one that is not merged yet, choose how to go on under "Dependent pull requests" '
+    "in `agents/protocols/parallel-work.md`."
 )
 MAJOR_AUTHORITY = "only the owner does, in their own words or through a grant that explicitly covers it"
 DISPATCH_LIMITS = "never classify findings and never split."
@@ -350,8 +354,12 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
         "separately held paths stay with their assigned role), write the `Docs to update:` line (naming the updated "
         "docs and any needed `CHANGELOG.md` (optional integration: changelog) line, or `none, behavior unchanged.`) in the pull request description "
         "(or `## Docs to update` for a light item), move directly to `review` (`python3 tools/transition.py <id> review "
-        "--by builder ...` (optional integration: work-tracker)), commit and push the record, and finish below. If you carry multiple related pull "
-        "requests, keep each one topic from `main` (wait on dependencies; no stacking).",
+        "--by builder ...` (optional integration: work-tracker)), commit and push the record, and finish below. Keep each pull request to one "
+        "topic, normally from the default branch.",
+    ),
+    (
+        BUILDER_BRIEF,
+        "- For an unmerged dependency, follow \"Dependent pull requests\" in `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) or, without that file, step 2 of `<orchestrate-work>/SKILL.md`.",
     ),
     (
         REVIEWER_BRIEF,
@@ -577,8 +585,38 @@ def test_reversed_rules_fail_their_policy_checks(monkeypatch, probe, path, befor
                  id="tier-table-fresh-session"),
     pytest.param((REVIEW,), f"Tier 1 and Tier 2 both use a {FRESH_SESSION} in the reviewer role.",
                  "Tier 1 and Tier 2 both use a fresh context in the reviewer role.", id="review-protocol-fresh-session"),
-    pytest.param((BUILDER, ROLES_ADR, SKILL), DEPENDENCY_RULE,
-                 "Dependent pull requests wait (no stacking).", id="dependent-branch-timing"),
+    pytest.param((SKILL,), 'When a pull request depends on one that is not merged yet, follow "Dependent pull requests" '
+                 "in `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol).",
+                 DEPENDENCY_RULE, id="skill-dependent-choice-pointer"),
+    pytest.param((SKILL,), "Without that file, wait for the merge while other work can go on; only when waiting would "
+                 "stall the work (nobody in this run or team has other work that can go on; a builder takes that from its "
+                 "brief or asks), use the [GitHub stack](references/components/dependent-prs-stack.md) where the project "
+                 "already uses stacks or its merge gate supports them, but never where merges must go through the shipped "
+                 "`merge_guarded.py`; else the "
+                 "[plain chain](references/components/dependent-prs-chain.md).", DEPENDENCY_RULE,
+                 id="skill-dependent-choice-alone"),
+    pytest.param((SKILL,), "Without a forge, with a head on a fork, or where pull requests land by squash or rebase, always wait.",
+                 "Without a forge, with a head on a fork, or where pull requests land by squash or rebase, use the plain chain.", id="skill-dependent-always-wait"),
+    pytest.param((SKILL,), "Edits that overlap the parent's, hand-maintained shared files and decision-record "
+                 "restatements always wait too.", "Edits that overlap the parent's go on in the child.",
+                 id="skill-overlapping-edits-wait"),
+    pytest.param((BUILDER,), DEPENDENCY_POINTER, DEPENDENCY_RULE, id="dependent-choice-pointer"),
+    pytest.param((ROLES_ADR,), "When waiting for a merge would stall the work, a dependent pull request uses the "
+                 "GitHub stack where the project already uses stacks or its merge gate supports them, but never "
+                 "where merges must go through the shipped guard; else the plain chain.", DEPENDENCY_RULE, id="adr-dependent-choice"),
+    *(pytest.param((ROLES_ADR,), rule, reversal, id=name) for name, rule, reversal in (
+        ("adr-different-files", "This covers work on different files only: overlapping edits, hand-maintained shared "
+         "files and decision-record restatements still wait for the merge.", "This covers every kind of work."),
+        ("adr-no-merge-no-done", "Until then the pull request is not merged and its item is not `done`, under either "
+         "merge policy.", "Until then the pull request may be merged and its item may be `done`."),
+        ("adr-one-target-one-head", "Compare the reviewed branch name and landed head with the live ones "
+         "immediately before merging.", "A review covers one head, whatever the target."),
+        ("adr-target-check", "For live target mismatches and branch advances, follow the "
+         "[target check](../../template/agents/skills/orchestrate-work/references/review-tiers.md"
+         "#land-the-record-then-post-the-status).", "Treat every advance as a retarget."),
+        ("adr-rejected-parent", "The children of a rejected parent are rebuilt from the default branch, so that none "
+         "of its commits stay in their history.", "The children of a rejected parent revert its commits."),
+    )),
 ])
 def test_cold_reader_rules(paths, required, mutation):
     for path in paths:

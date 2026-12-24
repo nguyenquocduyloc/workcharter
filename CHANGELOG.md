@@ -24,6 +24,7 @@
 
 ### Changed
 
+- A pull request that depends on an unmerged one no longer always waits. When waiting would stall the work and the two edit different files, it uses a GitHub stack or a plain chain: see [parallel work](template/agents/protocols/parallel-work.md#dependent-pull-requests). Sessions on different topics each keep a draft pull request with a Coordination block, and two agents may edit `agents/` at once unless they touch the same file or rule.
 - `orchestrate-work` now works when installed alone, so `install_skills.py --all` installs it again, with its own copies of the two review tools. If you edited `tools/review_tier.py` or `tools/reviewed_files.py`, run `python3 tools/sync_components.py` and then `python3 tools/sync_agents.py` after updating; the health check reports `component-drift` until you run the first.
 - The advisors now differ on purpose in how technical they get. `advisor-associate`, and `advisor-partner` at `long`, ask few technical questions. `advisor-partner` at `hardcore` and `extreme` asks as many as the work can use.
 - At `long`, `advisor-partner` sorts every open point before it asks. It does not ask what a checked source or an earlier answer settles, lists easily reversed technical choices for veto, and asks only what belongs to the user. A point that comes up later, also after Confirm, is treated the same way before a brief is delivered.

@@ -338,8 +338,8 @@ def _find_retired_term_hits(root: Path = ROOT) -> list[str]:
                                     '".git/objects/pack"', '"pack-*.bitmap"',
                                     "pack.writeBitmapHashCache", "pack.writeBitmapLookupTable"):
                         checked = checked.replace(literal, "")
-                # ADR 0060 preserves the earlier advisor-way description. ADR 0054 governs reviewer selection.
-                if slug == "superseded-reviewer-strength" and rel == "docs/decisions/0060-roles.md":
+                # ADR 0071 preserves the earlier advisor-way description. ADR 0054 governs reviewer selection.
+                if slug == "superseded-reviewer-strength" and rel == "docs/decisions/0071-roles.md":
                     checked = checked.replace(
                         "in the reviewer role using the strongest review model available and at least the builder's,",
                         "in the reviewer role,",

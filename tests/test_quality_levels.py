@@ -107,11 +107,11 @@ def expected_action(level, severity, condition, at, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
-        "6c5f4e1820ff7e5ec793378f1b51dc65efdb6997a5b4a08833f22ef0356d8956",
+        "e7cf89941acce92d9bfafb491a9a1972698479771e1028b51dc9ff7c0876b691",
     "template/agents/skills/orchestrate-work/references/split-work.md":
-        "cd21381e7ce14aa86ba242da0021eda3f34d6988d7ccc3c86184e4e85a203ea9",
+        "759242c878a1f6004a24d14c65bb7326ba016bcaee3e004adb10ac68234c85f4",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
-        "335c375bc67544912cc3eafcfe30850e610846547de552ba63cc86e6d6728aba",
+        "a18558b4b3bcd5a27dfa1dffab40faa4c95f1220203751527d1da130a616bb19",
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "3dcf17f448f2516ffb2967797cb9ecacbfe45fe77e0bec0adfb07d7cc2a30457",
     "template/agents/skills/orchestrate-work/references/briefs.md":
@@ -121,17 +121,17 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/review-work/SKILL.md":
         "28ded2dfb8a0c3c41e55ab31eb22a75a2f3e6b056455586610665cfccff3f2a2",
     "template/agents/skills/merge-work/SKILL.md":
-        "273fdc40a3f4650dc26244bc3b5fcc95d9511cd1fb49c498b7ce77d0b7c358f6",
+        "499a9c557b7d2eff9c158c80817c2c9cddc32791348ec876e3e0bdf48b5bf6b4",
     "docs/decisions/0058-quality-levels-and-fix-loops.md":
-        "107d62e4be9b5baab20d36f0119378aeb0c767fcfc0eee864550b9dc2a198041",
+        "c95b9bd078c9932086d526500cd6434c8b9b7710ede57ab5a90943429e06d5ce",
     "docs/decisions/0070-advisor-method.md":
         "0084f20c0b11a20cfba3ac6700593294e75af90dacdd26cb1193a1b6db9f0dca",
-    "docs/decisions/0060-roles.md":
-        "573a30be9b0a39392aae61f3e1215a53c0d3dbf58a8bc0231199ccce6da2138c",
+    "docs/decisions/0071-roles.md":
+        "76a999d8405ee9ab1cd82b34c5a0bec84878638654a0cf87459c3e800578a5fb",
     "docs/decisions/0061-review-method.md":
         "4c5929298b3e46662ae854c041cd9323c0d940ecbd4d29bacf91994ffa8a1bb2",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "d2f9adbaa89ca9aae06de5061d6286d7315dc2b9ffa3e5a79db0ac10e7a7c0ac",
+        "91f6a3fdd6390c2c76f7792620c76e5a6f3638c16a6df70f1a081720ed9fa437",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
@@ -535,6 +535,7 @@ def test_cb21_decision_index_supersession():
         ("0067", "0069", "advisor-method", "advisor-method"),
         ("0069", "0070", "advisor-method", "advisor-method"),
         ("0051", "0060", "roles", "roles"),
+        ("0060", "0071", "roles", "roles"),
         ("0053", "0061", "review-method", "review-method"),
     ):
         assert not (DECISIONS / f"{old}-{slug}.md").exists()
@@ -544,7 +545,7 @@ def test_cb21_decision_index_supersession():
         assert f"[{old}](superseded/{old}-{slug}.md)" in superseded
     assert 'superseded_by: ["0059"]' in read_policy(DECISIONS / "superseded/0056-advisor-method.md")
     assert "Its fix-loop reference to ADR 0048 now resolves to this record." in read_policy(ADR)
-    assert "may request blind adjudication only for a genuinely disputed finding" in read_policy(DECISIONS / "0060-roles.md")
+    assert "may request blind adjudication only for a genuinely disputed finding" in read_policy(DECISIONS / "0071-roles.md")
     methods = read_policy(DECISIONS / "0061-review-method.md")
     assert "Store 19 small, flat method modules" in methods and "`tester`" in methods
     assert "hands over the remaining findings as open" in methods
