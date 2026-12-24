@@ -158,6 +158,7 @@ def test_l1_h1_parallel_work_protocol_sections_pin_complete_rules():
 
 CHAIN = "template/agents/components/dependent-prs-chain.md"
 STACK = "template/agents/components/dependent-prs-stack.md"
+COPIES = "template/agents/skills/orchestrate-work/references/components/"
 # Exact text whose loss or rewording can lose a review, close a pull request, merge the wrong diff or
 # hide another session. The pin catches a changed or negated rule, not a contradicting sentence elsewhere.
 DEPENDENT_AND_SESSION_RULES = [
@@ -179,14 +180,21 @@ DEPENDENT_AND_SESSION_RULES = [
      "project already uses, and its diff holds only its own change."),
     (PARALLEL_WORK, "While a child targets its parent, never merge it and never move its item to `done`, under "
      "either merge policy."),
-    (PARALLEL_WORK, "A reviewer reports the findings and posts no status while it still targets its parent, or when "
+    (PARALLEL_WORK, "A reviewer reports the findings and posts no `success` while it still targets its parent, or when "
      "its target changed after the review head was pinned: the head may stay the same after the retarget, and "
      "the status would then vouch for a diff nobody reviewed."),
     (PARALLEL_WORK, "The child first takes in the default branch, then gets a new review."),
-    (PARALLEL_WORK, "A later base change voids a posted status: push a new head and review again."),
+    (PARALLEL_WORK, "A review covers one target and one head (the one its record landed on), and the reviewer "
+     "reports both."),
+    (PARALLEL_WORK, "Immediately before the merge, under either merge policy, whoever merges compares the live target "
+     "and head with them."),
+    (PARALLEL_WORK, "A changed target voids the review and a posted status even when the head is the same: stop, push "
+     "a new head and review again."),
+    (PARALLEL_WORK, "An item that is already `done` cannot go back: it needs a replacement item."),
     (PARALLEL_WORK, "Between a parent and its child, this replaces the rules in this file that make later work wait "
-     "for a merge."),
-    (PARALLEL_WORK, "The child counts as sequenced after its parent, also for files both edit."),
+     "for a merge, but only for files the parent does not edit."),
+    (PARALLEL_WORK, "It never lifts the order of overlapping edits, hand-maintained shared files or decision-record "
+     "restatements: those edits still wait for the parent's merge."),
     (PARALLEL_WORK, "Merge only a pull request that targets the default branch, or the integration branch the "
      "project already uses."),
     (PARALLEL_WORK, "Before a branch is deleted by hand, retarget every open pull request that targets it."),
@@ -205,72 +213,104 @@ DEPENDENT_AND_SESSION_RULES = [
      "instead."),
     (PARALLEL_WORK, "settle who goes first before you edit."),
     (PARALLEL_WORK, "Never edit another session's branch."),
-    (CHAIN, "Never retarget the child while it carries unmerged parent code"),
-    (CHAIN, "With automatic deletion of merged branches (the shipped guard needs it), do nothing: GitHub "
-     "retargets the child."),
+    (CHAIN, "The child pull request targets the parent's branch."),
+    (CHAIN, 'If the project uses an integration branch, read "default branch" as that branch.'),
+    (CHAIN, "Never retarget the child while it carries unmerged parent code: it could reach the default "
+     "branch."),
+    (CHAIN, "When the parent merges:"),
+    (CHAIN, "With automatic deletion of merged branches (the shipped guard needs it), do nothing:"),
+    (CHAIN, "GitHub retargets the child."),
     (CHAIN, "Without it, retarget the child after the merge and before anyone deletes the parent's branch."),
     (CHAIN, "Deleting it through the API, `git push --delete` or `gh pr merge --delete-branch` closes the "
-     "child, which then cannot be retargeted."),
-    (CHAIN, "restore the branch at its old head, reopen the child, retarget it."),
-    (CHAIN, "After the retarget, whatever the merge method, merge the default branch into the child and "
-     "push."),
+     "child."),
+    (CHAIN, "To recover, restore the branch at its old head, reopen and retarget the child."),
+    (CHAIN, "After the retarget, whatever the merge method, merge the default branch into the child and push."),
     (CHAIN, "If there is nothing to merge, close and reopen the child: a base change alone starts no CI run."),
-    (CHAIN, "Run CI and the final review once. An earlier review does not count: `merge-work` step 5 "
-     "requires the default branch's head in the child."),
-    (CHAIN, "When the parent gets a fix, merge the parent's branch into the child."),
-    (CHAIN, "When the parent is rejected, revert its commits on the child, push, retarget the child, then "
-     "follow rule 2."),
-    (CHAIN, "Only then may the parent's branch be deleted."),
-    (CHAIN, "Every open child that reverted it reverts that revert."),
-    (CHAIN, "If a revert reached the default branch, first merge the default branch into the parent's branch "
-     "and revert that revert there."),
+    (CHAIN, "Run CI and the final review once."),
+    (CHAIN, "An earlier review does not count: it covered another target."),
+    (CHAIN, "When the parent gets a fix, merge its branch into the child."),
+    (CHAIN, "When the parent is rejected, never revert it on the child: its commits would stay in history."),
+    (CHAIN, "Rebuild each open child and what builds on it:"),
+    (CHAIN, "On a fresh branch from the default branch, cherry-pick only the child's own commits (`git "
+     "rev-list --reverse --no-merges <parent>..<child>`)."),
+    (CHAIN, "`git merge-base --is-ancestor <rejected head> HEAD` must exit 1."),
+    (CHAIN, "Open a new pull request with its own review, then close the old child."),
+    (CHAIN, "Only then may the parent's branch go."),
+    (CHAIN, "A parent that comes back is like any other pull request."),
     (CHAIN, "Merge the child and post its final review status only when it targets the default branch and "
      "its diff holds only its own change."),
-    (CHAIN, 'read "default branch" as that branch.'),
-    (STACK, "Use it only when every branch is in the same repository (no forks)"),
+    (STACK, "Each pull request (a layer) targets the one below."),
+    (STACK, 'If the project uses an integration branch, read "default branch" as that branch.'),
+    (STACK, "Paths follow `gh api repos/{owner}/{repo}`."),
+    (STACK, "Use it only when every branch is in the same repository (no forks) and the project already uses "
+     "stacks or its merge gate supports them."),
     (STACK, "Never where merges must go through the shipped `merge_guarded.py`: it cannot merge one."),
-    (STACK, "The normal merge endpoint answers 403."),
-    (STACK, "with the reviewed head as `sha`, never with `bypass_rules`, and poll its result."),
+    (STACK, "Targeting alone makes a plain chain."),
+    (STACK, "Create the stack:"),
+    (STACK, "`POST /stacks` with `pull_requests`, bottom first."),
+    (STACK, "Go on only when `GET /stacks/{number}` lists every layer in that order."),
+    (STACK, "Merge the bottom layer alone: a merge takes every open layer below with it."),
+    (STACK, "The normal endpoint answers 403."),
+    (STACK, "Use `PUT /pulls/{number}/merge-async` with the reviewed head as `sha`, never with "
+     "`bypass_rules`."),
     (STACK, "Never go around a required gate."),
-    (STACK, "Merging a layer also merges every open layer below it, so merge the bottom layer alone."),
-    (STACK, "A squash, or a layer that does not contain the whole layer below, also gives the layers above "
-     "new heads."),
-    (STACK, "Whatever the merge method, merge the default branch into that next layer unless already "
-     "contained, and push."),
-    (STACK, "Before you merge that layer, merge it upward through every layer above."),
+    (STACK, "Poll `GET /pulls/{number}/merge-async/{uuid}` while `status` is `pending`."),
+    (STACK, "`enqueued` is not merged: go on only when the bottom pull request has `merged: true` and the "
+     "next layer targets the default branch."),
+    (STACK, "Fetch (upper layers may have new heads), merge the default branch into that next layer and push."),
     (STACK, "Run CI and the final review once: an earlier review does not count."),
-    (STACK, "After any push to a lower layer, merge it upward too"),
+    (STACK, "After any push to a lower layer, merge it upward through every layer above, or rebase if "
+     "force-push is allowed."),
     (STACK, "Until then upper layers look mergeable but fail to merge."),
-    (STACK, "Closing the bottom layer blocks the rest. Reopen it, or dissolve the stack, "),
-    (STACK, "revert the closed layer's commits on the next layer, push and retarget it to the default "
-     "branch."),
-    (STACK, "Keep its branch until then: deleting it closes the next layer."),
+    (STACK, "Closing the bottom layer blocks the rest: reopen it."),
+    (STACK, "If rejected, dissolve the stack (`POST /stacks/{number}/unstack`) and rebuild the layers above "
+     "by rule 4 of the [plain chain](dependent-prs-chain.md)."),
     (STACK, "Merge a layer and post its final review status only when it targets the default branch and its "
      "diff holds only its own change."),
-    (STACK, 'read "default branch" as that branch.'),
 ]
 
 
 @pytest.mark.parametrize(("path", "rule"), DEPENDENT_AND_SESSION_RULES)
 def test_dependent_pull_request_and_session_rules_keep_their_exact_text(path, rule):
+    copies = [COPIES + Path(path).name] if path in (CHAIN, STACK) else []
+    for source in (path, *copies):
+        text = flat(read(source))
+        assert text.count(rule) == 1, (source, rule)
+        _check_required_rule(text, rule, source)
+
+
+@pytest.mark.parametrize("path", (CHAIN, COPIES + Path(CHAIN).name))
+def test_a_chain_whose_child_targets_the_default_branch_at_once_fails(path):
+    rule = "The child pull request targets the parent's branch."
     text = flat(read(path))
-    assert text.count(rule) == 1, rule
-    _check_required_rule(text, rule, path)
+    assert text.startswith(f"# Plain chain {rule} ")
+    with pytest.raises(AssertionError):
+        _check_required_rule(text.replace(rule, "The child pull request targets `main` immediately."), rule, path)
 
 
 @pytest.mark.parametrize(("path", "start", "end", "rule"), (
     ("template/agents/skills/orchestrate-work/references/review-tiers.md",
      "\n## Land the record, then post the status\n", "\n1. Pin `<reviewed-sha>`",
-     "Check when you pin the head, and again before the item's move, the push and the status: if the pull request "
-     "does not target the default branch, or the integration branch the project already uses, or if its target "
-     "changed after the head was pinned, stop: no `done`, no status, no merge. After such a change it first takes in "
-     "its new target branch, then gets a new review. When you stop, push nothing and return the verdict and your "
-     "review notes to whoever dispatched the review. That session leaves a passed item in `review`. On a blocking "
-     "verdict it moves the item to `doing` (`todo` for a `reject`) and gives the notes to the builder and to the next "
-     "reviewer, who records them in `review.md`."),
+     "When you pin the head, record the pull request's target with it in your review notes (at Tier 0, in the "
+     "item's evidence) and your report. Check the target then, and again before the item's move, the push and the "
+     "status: if the pull request does not target the default branch, or the integration branch the project "
+     "already uses if its merge gate accepts that branch, or if its target changed after the head was pinned, "
+     "stop: no `done`, no `success`, no merge. A `failure` that step 7 allows may still replace an earlier "
+     "`success`. After such a change it first takes in its new target branch, then gets a new review. When you "
+     "stop, push nothing, save your notes outside the checkout and drop your own unpushed record commits (`git "
+     "reset --hard <reviewed-sha>`). Return the verdict and the notes to whoever dispatched the review. That "
+     "session leaves a passed item in `review`. On a blocking verdict it moves the item to `doing` (`todo` for a "
+     "`reject`) and gives the notes to the builder and to the next reviewer, who records them in `review.md` (a "
+     "light item: its `## Review` section)."),
     ("template/agents/skills/merge-work/SKILL.md", "\n1. **Authority and floor.**", "\n2. **Item.**",
      "Under both policies, if the pull request does not target the default branch, or the integration branch the "
-     "project already uses if its merge gate accepts that branch, stop: no `done`, no status, no merge."),
+     "project already uses if its merge gate accepts that branch, stop: no `done`, no status, no merge. "
+     "The review covers one target and the one head its record landed on, as the reviewer's record or report, "
+     "or the owner's grant, names them; if none names the target, stop. Repeat this check right before step 8's "
+     "merge command, under both policies: compare the live target and head (on GitHub `gh pr view <number> "
+     "--json baseRefName,headRefOid`) with the reviewed ones. If either differs, the review is void, even when "
+     'only the target changed: stop and get a new review, for a `done` item as "Land the record, then post the '
+     "status\" in `orchestrate-work`'s `references/review-tiers.md` says."),
 ), ids=("review-tiers", "merge-work"))
 def test_a_pull_request_with_another_target_stops_before_the_landing_steps_and_the_merge(path, start, end, rule):
     text = read(path)
@@ -329,7 +369,7 @@ def test_l3_split_work_reference_points_to_canonical_homes_has_procedure_dispatc
         "1. **Build the Confirm decision-to-PR plan.** Map each confirmed decision and case id in the Confirm pull request plan to its pull request and planned consumer files, seeding **the orchestrator's task coverage map** (`SKILL.md` step 2).",
         "2. **Group cohesive work into vertical slices.** Plan code, tests, and docs together inside each topic pull request, assigning each normative rule to its single home and author as `agents/protocols/parallel-work.md` (\"Delivery shape and boundaries\") directs.",
         "3. **Plan waves, shared files, and record numbering.** Separate contracts, hand-maintained shared files, serialized decision-record restatements, and generated outputs from disjoint sources, and order their waves per `agents/protocols/parallel-work.md` (\"Delivery shape and boundaries\", \"What can run in parallel\", and \"What must not\"). When allocating numbers for serialized decision-record pull requests, check existing records and open pull requests immediately before building each pull request.",
-        "4. **Schedule parallel and sequential dispatches.** Plan independent dispatches up to the concurrency and quota limits in `SKILL.md` step 2 (\"Plan\"), and sequence overlapping non-generated files or hard and blocked work per `agents/protocols/parallel-work.md` (\"What must not\", marking later tracked items `blocked` on the upstream merge, unless waiting would stall the work: then `SKILL.md` step 2 says how to go on).",
+        "4. **Schedule parallel and sequential dispatches.** Plan independent dispatches up to the concurrency and quota limits in `SKILL.md` step 2 (\"Plan\"), and sequence overlapping non-generated files or hard and blocked work per `agents/protocols/parallel-work.md` (\"What must not\", marking later tracked items `blocked` on the upstream merge; only dependent work on different files may go on earlier, where waiting would stall the work, as `SKILL.md` step 2 says).",
         "5. **Plan multi-contributor splits inside one pull request.** Where one pull request uses several contributors, plan the integrating builder, contributor worktrees or patches, builder-phase path boundaries, and post-build hand-offs according to `agents/protocols/parallel-work.md` (\"Delivery shape and boundaries\" and \"What must not\"), `agents/protocols/lifecycle.md`, and `references/review-tiers.md`.",
     ]
     proc_lines = [line.strip() for line in proc.splitlines() if line.strip()]
@@ -350,7 +390,7 @@ def test_l3_split_work_reference_points_to_canonical_homes_has_procedure_dispatc
     assert rows[1] == [
         "Contract or hand-maintained shared file plus consumers",
         "Wave 1: contract or shared file; Wave 2+: dependent slices; disjoint slices beside Wave 1",
-        "Dependent slices wait on Wave 1 merge, unless waiting would stall the work (dependent pull requests, `SKILL.md` step 2); disjoint slices beside Wave 1",
+        "Dependent slices wait on Wave 1 merge, unless they edit different files and waiting would stall the work (dependent pull requests, `SKILL.md` step 2); disjoint slices beside Wave 1",
         "Dependencies, generated outputs, and regenerated-head review per `parallel-work.md`; concurrency per `SKILL.md` step 2",
     ]
     assert rows[2] == [
@@ -369,7 +409,7 @@ def test_l3_split_work_reference_points_to_canonical_homes_has_procedure_dispatc
         "Overlapping non-generated files or hard/blocked work",
         "Put upstream slice ahead of dependent slice",
         "Sequential",
-        "Mark later tracked work `blocked` on upstream merge per `parallel-work.md`, unless waiting would stall the work (dependent pull requests, `SKILL.md` step 2)",
+        "Mark later tracked work `blocked` on upstream merge per `parallel-work.md`. Overlapping files always wait; other dependent work may go on where waiting would stall the work (dependent pull requests, `SKILL.md` step 2)",
     ]
     assert rows[5] == [
         "Independent pull requests at different stages",

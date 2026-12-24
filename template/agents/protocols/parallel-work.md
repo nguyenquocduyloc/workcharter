@@ -44,9 +44,11 @@ A child depends on a parent pull request that is not merged yet. Stricter projec
 
    Two cases still wait until the parent is in the default branch: a project without a forge, and a parent or child whose head is on a fork (the stack and the shipped `tools/merge_guarded.py` refuse forks).
 3. **Integration branch:** only where the project already has one and its merge gate accepts it. The shipped guard accepts only the default branch.
-4. **Final review status:** post it only after the pull request targets the default branch, or the integration branch the project already uses, and its diff holds only its own change. While a child targets its parent, never merge it and never move its item to `done`, under either merge policy. A reviewer reports the findings and posts no status while it still targets its parent, or when its target changed after the review head was pinned: the head may stay the same after the retarget, and the status would then vouch for a diff nobody reviewed. The child first takes in the default branch, then gets a new review. A later base change voids a posted status: push a new head and review again.
+4. **Final review status:** post it only after the pull request targets the default branch, or the integration branch the project already uses, and its diff holds only its own change. While a child targets its parent, never merge it and never move its item to `done`, under either merge policy. A reviewer reports the findings and posts no `success` while it still targets its parent, or when its target changed after the review head was pinned: the head may stay the same after the retarget, and the status would then vouch for a diff nobody reviewed. The child first takes in the default branch, then gets a new review.
 
-Between a parent and its child, this replaces the rules in this file that make later work wait for a merge. The child counts as sequenced after its parent, also for files both edit.
+   A review covers one target and one head (the one its record landed on), and the reviewer reports both. Immediately before the merge, under either merge policy, whoever merges compares the live target and head with them. A changed target voids the review and a posted status even when the head is the same: stop, push a new head and review again. An item that is already `done` cannot go back: it needs a replacement item.
+
+Between a parent and its child, this replaces the rules in this file that make later work wait for a merge, but only for files the parent does not edit. It never lifts the order of overlapping edits, hand-maintained shared files or decision-record restatements: those edits still wait for the parent's merge.
 
 ## Parallel sessions
 

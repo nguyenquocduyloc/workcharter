@@ -595,10 +595,26 @@ def test_reversed_rules_fail_their_policy_checks(monkeypatch, probe, path, befor
                  id="skill-dependent-choice-alone"),
     pytest.param((SKILL,), "Without a forge, or with a head on a fork, always wait.",
                  "Without a forge, or with a head on a fork, use the plain chain.", id="skill-dependent-always-wait"),
+    pytest.param((SKILL,), "Edits that overlap the parent's, hand-maintained shared files and decision-record "
+                 "restatements always wait too.", "Edits that overlap the parent's go on in the child.",
+                 id="skill-overlapping-edits-wait"),
     pytest.param((BUILDER,), DEPENDENCY_POINTER, DEPENDENCY_RULE, id="dependent-choice-pointer"),
     pytest.param((ROLES_ADR,), "When waiting for a merge would stall the work, a dependent pull request uses the "
                  "GitHub stack where the project already uses stacks or its merge gate supports them, but never "
                  "where merges must go through the shipped guard; else the plain chain.", DEPENDENCY_RULE, id="adr-dependent-choice"),
+    *(pytest.param((ROLES_ADR,), rule, reversal, id=name) for name, rule, reversal in (
+        ("adr-different-files", "This covers work on different files only: overlapping edits, hand-maintained shared "
+         "files and decision-record restatements still wait for the merge.", "This covers every kind of work."),
+        ("adr-no-merge-no-done", "Until then the pull request is not merged and its item is not `done`, under either "
+         "merge policy.", "Until then the pull request may be merged and its item may be `done`."),
+        ("adr-one-target-one-head", "A review covers one target and one head, compared with the live ones immediately "
+         "before the merge.", "A review covers one head, whatever the target."),
+        ("adr-target-change-voids", "A later base change voids the review and a posted status, even with the same "
+         "head, and an item that is already `done` then needs a replacement.",
+         "A later base change keeps the review and a posted status."),
+        ("adr-rejected-parent", "The children of a rejected parent are rebuilt from the default branch, so that none "
+         "of its commits stay in their history.", "The children of a rejected parent revert its commits."),
+    )),
 ])
 def test_cold_reader_rules(paths, required, mutation):
     for path in paths:
