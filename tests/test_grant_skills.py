@@ -324,13 +324,18 @@ def older_defect_rule() -> str:
 
 def test_older_defect_means_unchanged_by_this_work():
     clause(older_defect_rule(), "older means the same failure on the default branch",
-           r"^an older defect fails alike on the default branch\. if the change")
+           r"^an older defect failed alike on the default branch ")
+
+
+def test_a_fault_this_run_merged_is_not_older():
+    clause(older_defect_rule(), "the comparison is with the default branch before the run",
+           r"^an older defect failed alike on the default branch before this run\.")
 
 
 def test_defect_the_change_touches_follows_the_quality_rules():
     rule = older_defect_rule()
     clause(rule, "a widened, exposed or relied-on defect is judged as the change's own",
-           r"\. if the change widens, exposes or relies on it, the change.s quality rules apply\.")
+           r"\. if the change widens, exposes or relies on it, the change.s quality rules apply instead\.")
     missing(rule, "rank and level decide, so a fix is not forced", r"always fix")
 
 
@@ -343,14 +348,19 @@ def test_chosen_issue_or_separate_fix_has_its_own_scope():
 
 
 def test_older_defect_otherwise_gets_only_a_closing_line():
-    clause(older_defect_rule(), "no choice, or a fix outside the area or limits, gives one line and no issue",
-           r"\. no choice, or a fix outside these: one closing-chat line\.")
+    clause(older_defect_rule(), "a note, no choice, or a fix outside the bounds gives one line and no issue",
+           r"\. otherwise: one closing-chat line\.")
 
 
-def test_sensitive_older_defect_needs_its_own_consent_and_stays_private():
-    clause(older_defect_rule(), "a choice made beforehand neither publishes nor changes a sensitive defect",
-           r"\. for data-loss, security or authority defects, keep details private, "
-           r"change nothing without defect-specific in-session consent and open closing chat with them\.$")
+def test_sensitive_details_stay_private_for_every_defect():
+    clause(older_defect_rule(), "privacy also covers a fault the change itself exposes",
+           r"\. keep data-loss, security or authority details private\.")
+
+
+def test_only_an_older_sensitive_defect_needs_its_own_consent():
+    clause(older_defect_rule(), "the consent rule leaves the change's own fault to the quality rules",
+           r"\. change such older defects only with defect-specific in-session consent "
+           r"and open closing chat with them\.$")
 
 
 def test_cloud_grants_dependencies_and_existing_prs_preserve_scope():
