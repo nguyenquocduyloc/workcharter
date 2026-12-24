@@ -151,3 +151,13 @@ def test_only_what_the_user_set_in_a_brief_outlives_an_edition(copy):
     assert "The rest follows this edition, in started work too." in text
     assert "A limit or level that the confirmed brief names itself stands" not in text
     assert text.count("ackstop") == 1 and not re.search(r"(?i)old work|older edition|2, 3, 6", text)
+
+
+KINDS = ("the case that caused it, the normal one, the likeliest misreading, a clash with another rule, "
+         "an unattended run")
+
+
+@pytest.mark.parametrize("path", ["orchestrate-work/assets/builder-brief.md", "orchestrate-work/assets/reviewer-brief.md",
+                                  "review-work/SKILL.md"])
+def test_who_writes_and_who_closes_the_list_know_its_kinds(path):
+    assert KINDS in flat(read(AGENTS / "skills" / path))

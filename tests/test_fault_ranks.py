@@ -38,7 +38,7 @@ def test_the_orchestrator_and_the_advisor_say_the_same():
                                       r"is a decision to go on")
     assert_affirmative_match(running, r"Never post or ask for a pass because the user accepted the fault")
     severity = flat(markdown_section(read(ORCHESTRATE / "references/briefs.md"), "Severity and verdict"))
-    assert ("At `hardcore` and `extreme` the user settles ranks as "
+    assert ("At `hardcore` and `extreme` the user settles the ranks of ordinary faults as "
             "[Who ranks a fault](components/quality-levels.md#who-ranks-a-fault) says.") in severity
     # Only a fix or a new version leads to the verdict that closes a blocking finding; a rank does not.
     assert ("A blocking finding is closed only by the reviewer's next verdict. A fault in the files needs changed files: "
@@ -47,7 +47,7 @@ def test_the_orchestrator_and_the_advisor_say_the_same():
 
 
 def test_both_briefs_carry_the_intensity_and_the_choice():
-    line = ("- Intensity and the faults whose rank the user decides: <`hardcore`: those that block, or majors too; "
+    line = ("- Intensity and the ordinary faults whose rank the user decides: <`hardcore`: those that block, or majors too; "
             "`extreme`: all; any other intensity: none>")
     for role in ("builder", "reviewer"):
         assert line in read(ORCHESTRATE / f"assets/{role}-brief.md").splitlines(), role

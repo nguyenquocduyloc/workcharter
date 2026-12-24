@@ -32,7 +32,7 @@ An item whose builder wrote `Docs to update: none, behavior unchanged.` and whos
 ## For full items
 
 - [ ] At Tier 1 and 2, `review.md` exists, written by a role other than the builder, with a verdict and per-criterion evidence. At Tier 0 the builder's self-check stands in, and no `review.md` is required.
-- [ ] The review meets the quality-level decision table in `review-work`.
+- [ ] The review meets the quality-level decision table in `review-work`, or the human merged the version over a block and the item ends as `agents/protocols/lifecycle.md` says.
 - [ ] A required security review exists and its findings are routed by that table.
 
 A light item has no `review.md`: the reviewer writes the verdict and evidence in its `## Review` section.

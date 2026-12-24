@@ -203,3 +203,17 @@ def test_only_the_person_who_decides_for_the_project_merges_over_a_block():
                  read(AGENTS / "components/merge-over-a-block.md"), read(SKILLS / "merge-work/SKILL.md")):
         assert "person who decides for the project" in flat(text)
         assert not re.search(r"person who decides (?!for the project)", flat(text))
+
+
+@pytest.mark.parametrize("path", ["skills/orchestrate-work/assets/reviewer-brief.md", "skills/review-work/SKILL.md"])
+def test_the_reviewer_names_every_open_major_first(path):
+    text = flat(read(AGENTS / path)).lower()
+    assert "open majors first, in plain words" in text and "ordinary majors" not in text
+
+
+@pytest.mark.parametrize("path", ["agents/README.md", "CONTRIBUTING.md", "agents/roles/reviewer/ROLE.md",
+                                  "agents/protocols/definition-of-done.md"])
+def test_every_place_that_explains_done_knows_the_human_merge(path):
+    text = flat(read(ROOT / "template" / path))
+    assert re.search(r"human's own merge over a block|human merged the version over a block|merged by the human over a block", text)
+    assert "protocols/lifecycle.md" in text

@@ -134,7 +134,7 @@ Set `REPO` to `owner/repo` and `MANIFEST` to the file just printed. Reconcile ch
 
 - During a `grant-authority` run, put the run's pinned forge account in every delegate's brief; any session making a forge write in the run first compares its own logged-in account with the pinned one and stops, writing nothing to the forge, on a mismatch or a failed lookup.
 
-Rank each finding by its impact and tag each blocking finding by finding thread judged by root cause (`new` with thread id `Tn` and introduction round `r`, `recurrence of thread Tn`, or `introduced by fix round r` with a short reference to the earlier thread or change. If a fix regresses within a recurring thread, keep its thread id and record both tags when first reported. Preserve its introduction round on later recurrences); a security finding is ranked like any other. A finding's rank is the reviewer's, and the orchestrator never downgrades a major to a minor (it may escalate, request adjudication under the blind adjudication rule, or split). At `hardcore` and `extreme` the user settles ranks as [Who ranks a fault](components/quality-levels.md#who-ranks-a-fault) says.
+Rank each finding by its impact and tag each blocking finding by finding thread judged by root cause (`new` with thread id `Tn` and introduction round `r`, `recurrence of thread Tn`, or `introduced by fix round r` with a short reference to the earlier thread or change. If a fix regresses within a recurring thread, keep its thread id and record both tags when first reported. Preserve its introduction round on later recurrences); a security finding is ranked like any other. A finding's rank is the reviewer's, and the orchestrator never downgrades a major to a minor (it may escalate, request adjudication under the blind adjudication rule, or split). At `hardcore` and `extreme` the user settles the ranks of ordinary faults as [Who ranks a fault](components/quality-levels.md#who-ranks-a-fault) says.
 
 Use the table's verdict. Posting follows the landing procedure's policy gate. When it permits a status, success requires `pass`; on `blocking`, post `state=failure` whenever this session has independent authority for that failure write, and if a `state=success` is already on that head (an earlier pass), post `state=failure`, never silence. The one exception: under `owner`, when the reviewer holds only a `grant-authority` run's consent (one pass-status write, no failure write, and none once that write is used on an earlier head), and the reviewed head already carries an `agent-review` success, it writes nothing and reports the finding to the grant holder, who does not merge and hands the pull request back, naming the stale success and the open finding; the status must be replaced or the head changed before anyone merges (a changed head clears that success, not the finding). When that head carries no success, the reviewer likewise writes nothing and reports the finding, and the run continues the normal fix loop: there is no stale success to name, and nothing is handed back for it.
 
@@ -289,7 +289,7 @@ When the confirmed plan or parent brief carries these settings, copy them here b
 - Blocking verdicts so far on this goal: <number and their finding threads, or 0; earlier pull requests, splits and sessions count>. Red checks sent back before a verdict: <number>
 - When patching stops: <the fallback the user confirmed for this item, or the order agreed before; else the order in the decision table>
 - Promise, what it leaves out, situations: <the closed list from round 1, or “write it” before round 1>
-- Intensity and the faults whose rank the user decides: <`hardcore`: those that block, or majors too; `extreme`: all; any other intensity: none>
+- Intensity and the ordinary faults whose rank the user decides: <`hardcore`: those that block, or majors too; `extreme`: all; any other intensity: none>
 - Verdict and evidence: use the quality-level decision table, `<orchestrate-work>/references/components/quality-levels.md`.
 - Parallelism: <confirmed concurrency ceiling and whether per-lens review runs in parallel>
 
@@ -317,13 +317,13 @@ When the confirmed plan or parent brief carries these settings, copy them here b
 - When patching stops: <the fallback the user confirmed for this item, or the order agreed before; else the order in the decision table>
 - Wait for required checks at most: <time; when none is named, report at once>
 - Promise, what it leaves out, situations: <the pull request description in round 1; later the closed list>
-- Intensity and the faults whose rank the user decides: <`hardcore`: those that block, or majors too; `extreme`: all; any other intensity: none>
+- Intensity and the ordinary faults whose rank the user decides: <`hardcore`: those that block, or majors too; `extreme`: all; any other intensity: none>
 - Verdict and evidence: use the quality-level decision table, `<orchestrate-work>/references/components/quality-levels.md`.
 - Parallelism: <confirmed concurrency ceiling and whether per-lens review runs in parallel>
 
 - Report material gaps and minor findings. In round 1 add the situations that are missing from the change's list, then close it (“What is enough” in the quality-level decision table). Rank each finding and give the verdict by "Severity and verdict" in `<orchestrate-work>/references/briefs.md`. Where the user settles ranks, say who is harmed and how.
 
-1. Verdict: `pass` or `blocking`, and the number of `blocking` verdicts on this goal with this one. Open ordinary majors first, in plain words.
+1. Verdict: `pass` or `blocking`, and the number of `blocking` verdicts on this goal with this one. Open majors first, in plain words.
 
 A blocking finding is closed only by the reviewer's next verdict. A fault in the files needs changed files: a fix that removes it, or the new version that [When patching stops](components/quality-levels.md#when-patching-stops) asks for. The same files in a new commit, branch, copy or pull request lift nothing. When all that blocked was missing outside the files, the next verdict on the same version may pass once it is there: evidence, a green check, a required line, or a consent that a rule asks for before the work, such as for a paid service. “I accept this defect” is no such consent. What the user may do instead is in [When the person decides over a block](components/quality-levels.md#when-the-person-decides-over-a-block).
 
