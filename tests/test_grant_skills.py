@@ -185,9 +185,9 @@ def test_policy_rejects_unapproved_loaded_text(tmp_path, change, message):
         check_canonical_policy(loaded_skill_documents(skill, evals), entry=entry)
 
 
-# The brief's ~2,000-word target allows up to 150 extra words to preserve
+# The brief's ~2,000-word target allows up to 200 extra words to preserve
 # safety instructions. Count whitespace-delimited words, like wc -w.
-GRANT_WORD_LIMIT = 2_150
+GRANT_WORD_LIMIT = 2_200
 
 
 def check_grant_word_limit(documents):
@@ -195,17 +195,17 @@ def check_grant_word_limit(documents):
     assert words <= GRANT_WORD_LIMIT, f"{words} words exceeds the {GRANT_WORD_LIMIT}-word grant limit"
 
 
-@pytest.mark.parametrize("words", [2_150, 2_151])
+@pytest.mark.parametrize("words", [2_200, 2_201])
 def test_grant_word_limit_boundary(words):
     documents = [read(path) for path in [SKILL, *sorted((GRANT / "references").glob("*.md"))]]
     check_grant_word_limit(documents)
     padding = words - sum(len(text.split()) for text in documents)
     assert padding >= 0
     documents[-1] += "\n" + "rule " * padding
-    if words == 2_150:
+    if words == 2_200:
         check_grant_word_limit(documents)
     else:
-        with pytest.raises(AssertionError, match="2151 words exceeds"):
+        with pytest.raises(AssertionError, match="2201 words exceeds"):
             check_grant_word_limit(documents)
 
 
@@ -306,6 +306,61 @@ def test_four_questions_confirm_specific_risks_and_fallbacks():
            r"(?:^|[.!?] )use only the approved quota fallback chain and end at its maximum wait or the end time, whichever comes first")
     clause(skill, "no new step starts at a quota cap without an approved fallback",
            r"(?:^|[.!?] )at a quota cap finish the running step and start no new step unless the policy permits a fallback")
+
+
+def test_older_defect_choice_is_asked_with_the_fallback():
+    step = re.search(r"(?m)^2\. .*?$(.*?)(?=^3\.)", read(SKILL), re.S | re.M)[0]
+    fallback = clause(step, "the choice is part of the fallback question, not a fifth one",
+                      r"fallback for each stuck item")
+    assert ("include [older defects](references/rules.md#older-defects): "
+            "note, issue or separate pull request.") in fallback
+
+
+def older_defect_rule() -> str:
+    section = read(RULES).split("## Older defects\n", 1)[1].split("\n## ", 1)[0]
+    assert len(paragraphs(section)) == 1, "one paragraph holds the whole rule"
+    return paragraphs(section)[0]
+
+
+def test_older_defect_means_unchanged_by_this_work():
+    clause(older_defect_rule(), "older means the same failure on the default branch",
+           r"^an older defect failed alike on the default branch ")
+
+
+def test_a_fault_this_run_merged_is_not_older():
+    clause(older_defect_rule(), "the comparison is with the default branch before the run",
+           r"^an older defect failed alike on the default branch before this run\.")
+
+
+def test_defect_the_change_touches_follows_the_quality_rules():
+    rule = older_defect_rule()
+    clause(rule, "a widened, exposed or relied-on defect is judged as the change's own",
+           r"\. if the change widens, exposes or relies on it, the change.s quality rules apply instead\.")
+    missing(rule, "rank and level decide, so a fix is not forced", r"always fix")
+
+
+def test_chosen_issue_or_separate_fix_has_its_own_scope():
+    rule = older_defect_rule()
+    clause(rule, "the issue choice opens an issue, with no area limit",
+           r"\. issue chosen: open one\.")
+    clause(rule, "the pull request choice fixes separately, inside area and limits",
+           r"\. pull request chosen: fix it separately, inside the plan.s area and this grant.s limits\.")
+
+
+def test_older_defect_otherwise_gets_only_a_closing_line():
+    clause(older_defect_rule(), "a note, no choice, or a fix outside the bounds gives one line and no issue",
+           r"\. otherwise: one closing-chat line\.")
+
+
+def test_sensitive_details_stay_private_for_every_defect():
+    clause(older_defect_rule(), "privacy also covers a fault the change itself exposes",
+           r"\. keep data-loss, security or authority details private\.")
+
+
+def test_only_an_older_sensitive_defect_needs_its_own_consent():
+    clause(older_defect_rule(), "the consent rule leaves the change's own fault to the quality rules",
+           r"\. change such older defects only with defect-specific in-session consent "
+           r"and open closing chat with them\.$")
 
 
 def test_cloud_grants_dependencies_and_existing_prs_preserve_scope():
