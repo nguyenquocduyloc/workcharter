@@ -105,7 +105,7 @@ def expected_action(level, severity, condition, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
-        "22652174a7f424df2d288229578092e712aefd6205db94b5dec635799f779f3c",
+        "4d58dcd4b9e13aeb1b7c7533884a9a2b397854182ea4841354d96f3608413143",
     "template/agents/skills/orchestrate-work/references/split-work.md":
         "dca38b3c750352393c75219944fe5ff5a405513ebae56e5894f54ca88622fb64",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
@@ -119,13 +119,13 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/briefs.md":
         "00b55986c02b57d28845df45907edff9314b76b9c14a9b68ec3ec5b0a10e9197",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
-        "c9f9baae90de63fe5442f071f0b58cf5b10f31ab1420cffa85c21a8fc1e613df",
+        "440699d37432ec21583b667f6ec329a74e46161ab28da1e057963c63d75bc943",
     "template/agents/skills/review-work/SKILL.md":
         "1c2623ad21ead681b7a45de64bd5f5dd36844c7172d1951fdbf01faa106daacd",
     "template/agents/skills/merge-work/SKILL.md":
         "25817c361bfac084cb0438aca5e4ba7c98177b4dcae1b88cc175d2ab372567c0",
     "docs/decisions/0074-quality-levels-and-fix-loops.md":
-        "3f796de8a0fa39ca4293c25992d9477f7c4551bb8f4abc27f83e46e04157b7b2",
+        "3c1a41c6fa12e64048a79cfc230fa12960bf15795d08d81207637d002992f0d8",
     "docs/decisions/0072-advisor-method.md":
         "9fa5747e6f29467c68f8f9d6d32dfe0f3d55a59a4c7f00709c9c20d83b40ed97",
     "docs/decisions/0071-roles.md":
@@ -249,7 +249,7 @@ def parse_component(text):
     """
     expected = [
         '# Quality levels',
-        'A level the confirmed brief names stands, and so does a limit the user set there. A "Review-round backstop" filled in from a table is no such limit: the stop below holds. If the level is omitted, use `solid`. List the effective level in the pull request body. The rest follows this edition, in started work too.',
+        'A level the confirmed brief names stands, and so does a limit the user set there. A "Review-round backstop" filled in from a table is no such limit: the stop below holds. If the level is omitted, use `usable`. List the effective level in the pull request body. The rest follows this edition, in started work too.',
         'The hand-back and the pull request name every open major first, in plain words, security details never in public. Without a forge, a saved revision (a commit, or a copy with its SHA-256 or date) stands in for the pinned head, and the hand-back for the pull request or issue.',
         'Apply the first matching row for each finding and condition. Check all applicable red lines. Evaluate the table after the review on the pinned head. For a mix of findings take the most restrictive action: Hold, Fix, Record. Use the evidence row even when there are no findings.',
         '- **Use severity:** Apply the ordinary defect row for the level and severity. The security setting defaults to `block`. Only the user may set `allow` for the project, in their own words in session. An agent never changes the security setting. Read the setting from the trusted project rules in effect before the change. Missing, unreadable or unknown values mean `block`. Use `allow` only for an established defect with verified in-project impact and any separate named-risk consent required by project policy.',
@@ -315,8 +315,8 @@ def test_component_copies_and_evidence():
     assert [level for level, _ in rows] == list(LEVELS)
     assert [evidence for _, evidence in rows] == [
         "The intended function works.",
-        "The intended function works. A fresh tester compares it with the old way on real tasks.",
-        "Usable evidence and a reasonable measurement of the intended result. Cold reader for changes to rules, documentation or skill text.",
+        "The intended function works. A fresh tester compares it with the old way on real tasks. Cold reader for changes to rules, documentation or skill text.",
+        "Usable evidence and a reasonable measurement of the intended result.",
         "Solid evidence with testers on at least two models.",
     ]
     for skill in CONSUMERS:
@@ -462,7 +462,7 @@ def test_fix_loop_keeps_contract_review_and_root_cause_trace():
 def test_verdict_and_exact_head_gate_follow_the_table():
     text = read_policy(COMPONENT)
     for clause in (
-        "If the level is omitted, use `solid`. List the effective level in the pull request body.",
+        "If the level is omitted, use `usable`. List the effective level in the pull request body.",
         "Apply the first matching row for each finding and condition. Check all applicable red lines.",
         "For a mix of findings take the most restrictive action: Hold, Fix, Record.",
         "Use the evidence row even when there are no findings.",
