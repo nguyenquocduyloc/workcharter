@@ -1,14 +1,14 @@
 # Quality levels
 
-A limit or level that the confirmed brief names itself stands. If the level is omitted, use `solid`. List the effective level in the pull request body. The rest follows this edition, also for work that has started.
+A limit or level that the confirmed brief names itself stands. If the level is omitted, use `usable`. List the effective level in the pull request body. The rest follows this edition, also for work that has started.
 
 The hand-back and the pull request name every open ordinary major first, in plain words. Without a forge, a saved revision (a copy with its SHA-256 or date) stands in for the pinned head, and the hand-back carries what this file puts into a pull request or an issue.
 
 | Level | Evidence before pass |
 | --- | --- |
 | prototype | The intended function works. |
-| usable | The intended function works. A fresh tester compares it with the old way on real tasks. |
-| solid | Usable evidence and a reasonable measurement of the intended result. Cold reader for changes to rules, documentation or skill text. |
+| usable | The intended function works. A fresh tester compares it with the old way on real tasks. Cold reader for changes to rules, documentation or skill text. |
+| solid | Usable evidence and a reasonable measurement of the intended result. |
 | polished | Solid evidence with testers on at least two models. |
 
 Apply the first matching row for each finding and condition. Check all applicable red lines. `Any` matches every value. Evaluate the table after the review on the pinned head. For a mix of findings take the most restrictive action: Hold, Fix, Record. Use the evidence row even when there are no findings.

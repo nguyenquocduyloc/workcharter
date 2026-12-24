@@ -137,7 +137,7 @@ def test_no_shipped_text_names_the_old_limits_or_a_chosen_fallback():
 def test_only_what_a_brief_names_itself_outlives_an_edition():
     """An empty or copied field is no limit of its own, so no old number and no old default stand here."""
     text = read(COMPONENT)
-    assert ("A limit or level that the confirmed brief names itself stands. If the level is omitted, use `solid`. "
+    assert ("A limit or level that the confirmed brief names itself stands. If the level is omitted, use `usable`. "
             "List the effective level in the pull request body. The rest follows this edition, "
             "also for work that has started.") in text
     assert not re.search(r"(?i)old work|older edition|backstop|2, 3, 6", text)
