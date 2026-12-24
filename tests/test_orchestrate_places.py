@@ -96,7 +96,7 @@ def test_target_tip_and_manifest_path_reach_whoever_merges(name, rule):
 
 # Each of these rules is needed by somebody who does not open the file that holds it, so a pointer stands where they read.
 MET_BY_ITS_READER = (
-    ("references/findings.md", r"A lead that holds a grant reads it at every `blocking` verdict:"),
+    ("references/fix-loop.md", r"A lead that holds a grant reads it at every `blocking` verdict:"),
     ("assets/builder-brief.md", r"Outside GitHub, do not solve an unmerged dependency yourself: report it, and the lead decides\."),
     ("../../roles/builder/ROLE.md", r"or the higher one as \"Tools\" in `agents/skills/orchestrate-work/references/review-tiers\.md` says\."),
     ("assets/reviewer-brief.md", r"With a policy, finish through `<orchestrate-work>/references/finish-review\.md` \(\"Land the record, then post the status\"\) under either policy \(`agent` or `owner`\), with or without an item:"),

@@ -106,13 +106,13 @@ def expected_action(level, severity, condition, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
-        "d8f36935ed8addb5c710f3a9fd054fd9360b9564bd11efe9723bc5b2f71f43cd",
+        "2e98fff29dedbc42d2db68042c72eb437c70d8f440646e84ec2ac42442d6da93",
     "template/agents/skills/orchestrate-work/assets/tier-0-finish.md":
         "bfef4f7ce1f3b455160d9fb05a613ccaab020e986a0d71cb5d1835e8b038ba11",
     "template/agents/skills/orchestrate-work/references/findings.md":
-        "36a746cabb51f79887fc9e4f094356149da0ce72a36de52190dcd29fd18926f4",
+        "88ee60e521d5e5dd0097a43b10f5294076baa22cb0bb9cedcea6d24a93b3e608",
     "template/agents/skills/orchestrate-work/references/fix-loop.md":
-        "787e4451a95a6735f3d78898932735da0e8e42fcd1e342a674462e9bd363fc6b",
+        "f5d1525eeb42b52564034767855131277dc76e67add714ab04a8c02981f5d860",
     "template/agents/skills/orchestrate-work/references/tier-0.md":
         "1d6a85568647a1c32daefe8818f58331a57bbfe1f0db6a41e8147fd8686ef279",
     "template/agents/skills/orchestrate-work/references/reviewer-strength.md":
@@ -120,7 +120,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/tier-by-hand.md":
         "06d3950df901b6b632ae66ea57046d17a05fadfde23bc0ff8a34b30189926606",
     "template/agents/skills/orchestrate-work/references/request-review.md":
-        "876de9a7d35f249b9cff26475f708d970a8e532e4b944fda76fb8131ab3e6068",
+        "d7ec5c6618610c08402a48be0582924f883b2af6e937160b3c9240efdb3c3c52",
     "template/agents/skills/orchestrate-work/references/places/folder.md":
         "89a52a55b5bff3d60623b46bcc02390d46a1618b43f505975afa081d2b01ce33",
     "template/agents/skills/orchestrate-work/references/places/git.md":
@@ -140,7 +140,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/briefs.md":
         "627f8843904b1d822db4c7ca0aa59cc160f6f7dfd3660c1c115d14a58afb38f9",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
-        "5192e30db7cbac53093c4ca6f3e82bc59fd5ec67d6f86df7cb357bd3e32449a2",
+        "65b2f02ba39328f3ae498d880621429444487488a418818bccc74c0a0374cd60",
     "template/agents/skills/review-work/SKILL.md":
         "1c2623ad21ead681b7a45de64bd5f5dd36844c7172d1951fdbf01faa106daacd",
     "template/agents/skills/merge-work/SKILL.md":
@@ -278,7 +278,7 @@ def parse_component(text):
         '- **Hold:** Keep the merge for the user, report the red line and continue other work. Safe fixes within the brief may proceed until patching stops. An unattended grant never clears the hold or changes the setting.',
         '- **Fix:** Continue the fix loop until patching stops. After one failed fix (`look-it-up.md`) the builder looks up the cause before the next fix and leaves one line; a missing one is Required evidence missing. This comes before the method change below, not instead of it.',
         '- **Record:** Keep the finding open as an accepted defect with what it is, severity, why accepted, workaround and paydown. The orchestrator files the follow-up if it may, else records it for the parent. The level sets this threshold and gives no authority to accept a separate risk.',
-        "The reviewer gives `pass` only when the required evidence is present and every remaining finding resolves to Record. Otherwise give `blocking`. A red CI always blocks. Merge still requires the project's hard rules, never-list, exact-head review and CI gates, guard and authority.",
+        "The reviewer gives `pass` only when the required evidence is present and every remaining finding resolves to Record. Otherwise give `blocking`. A red CI always blocks. Older faults, a hold's end: `findings.md` and `fix-loop.md` in `orchestrate-work`. Merge still requires the project's hard rules, never-list, exact-head review and CI gates, guard and authority.",
     ]
     top, marker, rest = text.partition("\n\n## ")
     assert marker + rest == "\n\n" + read_policy(SECTIONS), "a section after the table changed"

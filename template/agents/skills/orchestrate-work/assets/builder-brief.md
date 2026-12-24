@@ -43,7 +43,7 @@ Copy these settings from the confirmed plan or parent brief.
 ## Constraints
 - <a rule it must follow, for example no new dependency>
 - Work in small batches and small commits.
-- Rerun a required check that fails now and then once, on the same head. If it fails again, it is red: fix it.
+- Rerun a required check that fails now and then once, on the same head. If it fails again, it is red: fix it, unless it fails the same way on the base: then report it once.
 - Before round 1, write the change's promise, what it leaves out and its situations (the case that caused it, the normal one, the likeliest misreading, a clash with another rule, an unattended run) into the pull request description, or into your report where there is none, as “What is enough” in `<orchestrate-work>/references/components/quality-levels.md` says. Rule text says what to do in uncovered cases: take the choice that can be undone, else stop and report.
 - Outside GitHub, do not solve an unmerged dependency yourself: report it, and the lead decides.
 

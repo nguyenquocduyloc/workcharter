@@ -42,10 +42,11 @@ def test_the_count_travels_with_the_work():
     for role in ("builder", "reviewer"):
         lines = read(ORCHESTRATE / f"assets/{role}-brief.md").splitlines()
         assert COUNT_LINE in lines and AGREED_LINE in lines, role
-    findings = read(ORCHESTRATE / "references/findings.md")
+    record = read(ORCHESTRATE / "references/request-review.md")
     assert_affirmative_match(read(ORCHESTRATE / "references/fix-loop.md"), r"carry the count into every new brief\.")
     assert_affirmative_match(
-        findings, r"Record the effective level and the number of `blocking` verdicts so far on this goal in the PR body\.")
+        record, r"The pull request description, or without one the record and the hand-back, also carries the effective level, "
+                r"the number of `blocking` verdicts so far on this goal, and the change's promise and situations\.")
     assert_affirmative_match(
         read(ORCHESTRATE / "SKILL.md"),
         r"Send a scope-reduced replacement through its own review and gates; it goes on with the goal's count\.")

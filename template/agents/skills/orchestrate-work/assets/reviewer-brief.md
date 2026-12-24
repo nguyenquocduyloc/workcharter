@@ -59,7 +59,7 @@ Report to me, without ranks: result per criterion, command and output for each f
 - When the result rests on sources, check the main claims and figures against them, and list what you did not check.
 - Extra checks this brief asks for: <an independent repetition, approval of the method before the work, a trial with real users; or none>
 - Run `refute-or-promote` before reporting: every blocker or major carries a concrete reproduction (input, failing mutation, or scenario) or static proof when execution is unsafe, after checking no other guard closes it; an unresolved credible safety or data-loss concern is never retracted or downgraded and is routed by the quality-level decision table.
-- Give no verdict, whatever the merge policy, while the project's required CI checks (never `agent-review`, which is yours) still run on that head. A `pass` needs them green. For a red one, or one that does not end in time, follow “When patching stops” in the quality-level decision table. Where there is no CI, run the checks named above on that exact version yourself, and say that there is no CI.
+- Give no verdict, whatever the merge policy, while the project's required CI checks (never `agent-review`, which is yours) still run on that head. A `pass` needs them green or older (“Severity and verdict”). For a red one, or one that does not end in time, follow “When patching stops” in the quality-level decision table. Where there is no CI, run the checks named above on that exact version yourself, and say that there is no CI.
 - Report material gaps and minor findings. In round 1 add the situations that are missing from the change's list, then close it (“What is enough” in the quality-level decision table). Rank each finding and give the verdict by "Severity and verdict" in `<orchestrate-work>/references/findings.md`. Where the user settles ranks, say who is harmed and how.
 - The change's list covers the case that caused it, the normal one, the likeliest misreading, a clash with another rule, an unattended run.
 - Rule text says what to do in uncovered cases: take the choice that can be undone, else stop and report.
@@ -71,11 +71,6 @@ Report to me, without ranks: result per criterion, command and output for each f
 - Sweep `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown) once before review passes (before reading any case table or its lens dispositions), load triggered and added lenses and their methods (applying and recording any added lens per `selection.md`), and run `review-work`'s three ordered passes with the tester and cold-reader triggers in that selection reference.
 - Without `case-breakdown`, apply every lens this brief adds and arrange the tester and cold reader as "Tester and cold reader" says.
 - Skip and record only a removal that the plan's recorded risk acceptance permits per `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown) (covering only the change the acceptance describes); reject any listed removal that lacks a recorded acceptance, names a core lens (fidelity, outcome, people, assumptions, consistency), or names `trust` or `review-security` at Tier 2 or when Security review is `required`, and apply that lens.
-[END]
-
-[ONLY IN A RE-REVIEW]
-- Findings still open: <thread ids>. Finding <id> has come back: look for the whole class, not only the known cases. States to try: <...>. What you find there blocks only as “What is enough” in the quality-level decision table allows.
-- The version changed, so compute the tier again: in Git as "Compute it" in `<orchestrate-work>/references/review-tiers.md` says, in a folder by the harm if the result is wrong.
 [END]
 
 [ONLY AT TIER 2]
@@ -110,6 +105,6 @@ Never ask the human unless they started this session; otherwise report to your p
 
 ## Report back (your final message is all I receive)
 1. Verdict: `pass` or `blocking`, and the number of `blocking` verdicts on this goal with this one. Open majors first, in plain words. Then the exact version it covers, the tier, in Git the target branch and the tip you recorded, and the path of the record or the entry itself.
-2. Findings, ranked blocker, major or minor, each with file and line, thread tag (`new`, `recurrence of thread Tn`, or `introduced by fix round r` judged by root cause), both tags for a fix regression within a recurring thread, a short recurrence reference for fix-introduced findings, thread id and introduction round, why it matters, whether it is on a red line, and a recommended fix.
+2. Findings, ranked blocker, major or minor, each with file and line, thread tag, thread id and introduction round, why it matters, whether it is on a red line, and a recommended fix.
 3. Evidence for each criterion, and the commands you ran. What you did not check. Where you ranked a remark of the tester lower than the tester did, say why.
 4. Any reduced assurance and recorded user choice, with the wording to carry into the PR text or the record.

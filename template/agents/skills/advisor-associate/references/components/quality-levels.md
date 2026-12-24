@@ -39,7 +39,7 @@ Apply the first matching row for each finding and condition. Check all applicabl
 - **Fix:** Continue the fix loop until patching stops. After one failed fix (`look-it-up.md`) the builder looks up the cause before the next fix and leaves one line; a missing one is Required evidence missing. This comes before the method change below, not instead of it.
 - **Record:** Keep the finding open as an accepted defect with what it is, severity, why accepted, workaround and paydown. The orchestrator files the follow-up if it may, else records it for the parent. The level sets this threshold and gives no authority to accept a separate risk.
 
-The reviewer gives `pass` only when the required evidence is present and every remaining finding resolves to Record. Otherwise give `blocking`. A red CI always blocks. Merge still requires the project's hard rules, never-list, exact-head review and CI gates, guard and authority.
+The reviewer gives `pass` only when the required evidence is present and every remaining finding resolves to Record. Otherwise give `blocking`. A red CI always blocks. Older faults, a hold's end: `findings.md` and `fix-loop.md` in `orchestrate-work`. Merge still requires the project's hard rules, never-list, exact-head review and CI gates, guard and authority.
 
 ## What is enough
 
