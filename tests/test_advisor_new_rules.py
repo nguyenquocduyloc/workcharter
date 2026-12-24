@@ -55,7 +55,7 @@ RULES = {
     "what would settle it": (HARDCORE, 'also says in plain words what would settle it ("surer once …") on the same option.', "stands without a reason."),
     # Labels up to `long`, and the deeper intensities that keep theirs.
     "plain label": (ROUNDS, 'put "(Recommended)" on its label, with the main reason only.', 'put "(Recommended, high)" on its label.'),
-    "needs your thought": (ROUNDS, 'If a wrong answer is hard to undo or your confidence is not `high`, put a line above the id: "🚨 Needs your thought: <why>".', "Ask every question in the same way."),
+    "needs your thought": (ROUNDS, 'If a wrong answer is hard to undo or your confidence is `low`, put a line above the id: "🚨 Needs your thought: <why>".', 'If your confidence is not `high`, put a line above the id: "🚨 Needs your thought: <why>".'),
     "deeper label stays": (HARDCORE, 'Put "(Recommended, high)" (or `medium` or `low`, in the user\'s language) on the label of every recommended option,', 'Put "(Recommended)" on the label of every recommended option,'),
     "deeper last box stays": (HARDCORE, "The last box shows the full statement and, in Brief and Implement, the full block,", "The last box asks two short questions,"),
     "confidence in the plan": (RECOMMENDATIONS, "record the confidence (high, medium or low) in the plan from the evidence behind it", "leave the confidence out"),
@@ -75,7 +75,7 @@ RULES = {
     "facts to check reach the reader": (ASSOCIATE + "references/delivery.md", "risks, facts to check first, the confirmed quality level", "risks, the confirmed quality level"),
     # A model that does not start, and saving the picks.
     "picked model is never swapped": (PARTNER + "references/models.md", "Never swap one the user picked: ask again.", "Swap one the user picked when it does not start."),
-    "floor risk in the question": (PARTNER + "references/models.md", "Ask whether to continue, with that risk in the question.", "Ask whether to continue."),
+    "floor risk in the question": (PARTNER + "references/models.md", "ask whether to continue, and say in the question that quality may drop and which tier to use.", "ask whether to continue."),
     "saving is a permission": (PARTNER + "references/running.md", "offer once to save it to `~/.agents/models.md` (optional integration: model-mapping), as a `🔒` question.", "save it to `~/.agents/models.md`."),
     "saving needs a yes": (PARTNER + "references/running.md", "Write only on a yes, and only the rows of the picked slots.", "Write the whole mapping."),
     "a new mapping keeps the project's rows": (PARTNER + "references/running.md", "A new file replaces the project's mapping, so start it as a copy of that one, without the strict-reviewer row.", "A new file holds only the picks."),

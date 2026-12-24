@@ -387,7 +387,7 @@
 023 | - ✅ **a) (Recommended) One list at the end.** There is one place to edit.
 024 | - b) One list per section.
 025 | A shared source is edited twice.
-026 | 🚨 Needs your thought: nobody has tried the guide on a reader yet.
+026 | 🚨 Needs your thought: once the guide is printed, a mistake stays in it.
 027 | **B2.
 028 | Decide (pick any):** Which checks should we run?
 029 | - ✅ **a) (Recommended) Verify citations.** Readers need the original sources.
@@ -420,7 +420,7 @@
 008 | A multi-select question says `Decide (pick any)`, offers at most 6, and takes letters ("B2 a,c").
 009 | Split a question the box cannot hold, or whose multi-select it lacks.
 010 | Judge each recommended option through the Evaluation Lens and its future impact, and put "(Recommended)" on its label, with the main reason only.
-011 | If a wrong answer is hard to undo or your confidence is not `high`, put a line above the id: "🚨 Needs your thought: <why>".
+011 | If a wrong answer is hard to undo or your confidence is `low`, put a line above the id: "🚨 Needs your thought: <why>".
 012 | Partner `hardcore` and `extreme` have other labels.
 013 | A "do not do this" verdict reads `❌ Advise against:`.
 014 | - **Open** (advisor only): the `⭐` outcome questions, without readings or a recommendation.
@@ -1260,7 +1260,7 @@
 002 | Label it with the heading, say plainly what it decides, and list the recommended default first.
 003 | | Heading | Decides | Options |
 004 | |---|---|---|
-005 | | `Quality` | How strictly the work is checked | The four levels, each with its review-round limit and which faults get fixed. Default: the level the [quality-level table](components/quality-levels.md) uses when none is chosen. |
+005 | | `Quality` | How strictly the work is checked | The four levels, each with what it checks and which faults get fixed. Default: the level the [quality-level table](components/quality-levels.md) uses when none is chosen. |
 006 | | `Builder` | Who does the work | “This session” (never in Brief: the user hands the brief on) and the [model offers](model-offers.md). Default: what the way needs. |
 007 | | `Faults` | Only at `hardcore`: which faults the user judges | “Those that stop the merge” (default) or “Also serious ones that do not stop it”, each with a short example |
 008 | | `Reviewer` | Who checks it in a fresh session | The offers that the review rules allow. “No separate review” only if no rule needs one. |
@@ -1472,19 +1472,18 @@
 ## template/agents/skills/advisor-partner/references/models.md / Using it
 001 | - At session start, open your first message with the plain banner, translated into the user's language, with no glyph or decoration: "This is advisor-partner, built for high-tier models.
 002 | Please check your model before continuing." Name your model from your context and compare it with the model mapping; if it is not in the mapping, add one short warning to the banner.
-003 | - Below the advisor's minimum tier, say so plainly: quality may drop; name the tier to use.
-004 | Ask whether to continue, with that risk in the question.
-005 | Follow [plan storage](components/advisor-plan.md) to record the answer verbatim in the plan's `Answers` section via stdin.
-006 | Cite its Q-id with the model risk in the plan's `Cases and evidence` section.
-007 | Wait for the user's choice.
-008 | - For reviewers, apply the review tiers reference above, including its fallback and user-choice rule.
-009 | The remaining slot rules here apply only to agents other than reviewers.
-010 | - When you start an agent, if its model is below the slot's minimum tier, use a stronger one and say so in your report.
-011 | - If a slot has no row, judge by tier.
-012 | An older advisor row can supply a model for the partner if it meets the floor.
-013 | - If your tool cannot start the model, use the closest that meets the minimum; if none does, stop and ask.
-014 | Never swap one the user picked: ask again.
-015 | - Never choose an agent's model below its slot's minimum to save cost.
+003 | - Below the advisor's minimum tier, ask whether to continue, and say in the question that quality may drop and which tier to use.
+004 | Follow [plan storage](components/advisor-plan.md) to record the answer verbatim in the plan's `Answers` section via stdin.
+005 | Cite its Q-id with the model risk in the plan's `Cases and evidence` section.
+006 | Wait for the user's choice.
+007 | - For reviewers, apply the review tiers reference above, including its fallback and user-choice rule.
+008 | The remaining slot rules here apply only to agents other than reviewers.
+009 | - When you start an agent, if its model is below the slot's minimum tier, use a stronger one and say so in your report.
+010 | - If a slot has no row, judge by tier.
+011 | An older advisor row can supply a model for the partner if it meets the floor.
+012 | - If your tool cannot start the model, use the closest that meets the minimum; if none does, stop and ask.
+013 | Never swap one the user picked: ask again.
+014 | - Never choose an agent's model below its slot's minimum to save cost.
 
 ## template/agents/skills/advisor-associate/SKILL.md / Opening
 001 | --- name: advisor-associate description: Light advisor for everyday work in any field, such as writing, image briefs and small updates.

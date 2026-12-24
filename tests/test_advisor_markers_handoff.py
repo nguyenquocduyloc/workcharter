@@ -759,8 +759,8 @@ def test_the_advisor_checks_its_own_model_softly_at_session_start():
     has(models, r"Name your model from your context and compare it with the model mapping; "
                 r"if it is not in the mapping, add one short warning to the banner\.")
     assert "look up its tier" not in models and "release date" not in models
-    has(models, r"Below the advisor's minimum tier, say so plainly: quality may drop; name the tier to use.*"
-                r"Ask whether to continue.*record the answer verbatim in the plan's `Answers` section via stdin.*"
+    has(models, r"Below the advisor's minimum tier, ask whether to continue, and say in the question that quality may drop and which tier to use\..*"
+                r"record the answer verbatim in the plan's `Answers` section via stdin.*"
                 r"Cite its Q-id with the model risk in the plan's `Cases and evidence` section.*the user's choice")
     has(models, r"When you start an agent, if its model is below the slot's minimum tier, use a stronger one")
 

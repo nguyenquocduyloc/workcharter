@@ -18,7 +18,7 @@ A short round:
 - ✅ **a) (Recommended) One list at the end.** There is one place to edit.
 - b) One list per section. A shared source is edited twice.
 
-🚨 Needs your thought: nobody has tried the guide on a reader yet.
+🚨 Needs your thought: once the guide is printed, a mistake stays in it.
 
 **B2. Decide (pick any):** Which checks should we run?
 - ✅ **a) (Recommended) Verify citations.** Readers need the original sources.
