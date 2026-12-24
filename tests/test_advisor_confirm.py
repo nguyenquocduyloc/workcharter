@@ -52,7 +52,7 @@ def test_confirm_resolves_authoritative_references_before_dispatch():
 
 def test_confirmed_implementation_reaches_each_brief():
     assert_document(read(SPAWNING), SPAWNING.relative_to(ROOT).as_posix())
-    assert "Include workflow, quality level, number of independent reviews and, with 2, the landing reviewer and [the rule for 2 `Reviews`](delivery.md#choices-at-confirm) copied in full, review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant." in read(SPAWNING)
+    assert "Include workflow, quality level, the confirmed builder and reviewer, number of independent reviews and, with 2, the landing reviewer and [the rule for 2 `Reviews`](delivery.md#choices-at-confirm) copied in full, review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant." in read(SPAWNING)
     associate_delivery = ROOT / "template/agents/skills/advisor-associate/references/delivery.md"
     assert "each item's measurable kill criterion and fallback into the handoff" in read(associate_delivery)
     for role in ("builder", "reviewer"):
@@ -144,10 +144,14 @@ CHOICE_RULES = {
     "overflow goes on": ("When a box cannot hold its group, or a question its options, keep the order, the ids and every option, and go on in the next box.", "When a box cannot hold its group, or a question its options, leave out what does not fit."),
     "pair checked": ("Check the picked builder and reviewer as a pair against the review rules, including same model, effort and cold reader.", "Check the reviewer's relative strength only."),
     "pair asked again": ("Whenever the pair does not fit or no longer fits, say so and ask `Reviewer` again.", "Keep the first `Reviewer` pick even when the pair no longer fits."),
+    "a chosen review raises the tier": ("- When the user chooses one or two independent reviews, the effective review tier is at least Tier 1, however small the change.", "- A small change stays at Tier 0 whatever the user chooses."),
+    "the tier is set before dispatch": ("Set it before dispatch and write it into every builder, reviewer and orchestrator brief.", "Work out the tier from the diff after the build."),
+    "replacements keep the tier": ("It holds for every pull request of the work, replacements included.", "A replacement pull request starts again at its computed tier."),
+    "the builder stops at review": ("The builder, this session included, stops at `review` and never finishes at Tier 0.", "The builder finishes a small change itself."),
     "one landing reviewer": ("- With 2 `Reviews`, name one landing reviewer, who meets the tier's reviewer rules.", "- With 2 `Reviews`, each reviewer lands its own record."),
     "only the landing one is dispatched as reviewer": ("Dispatch only that one in the reviewer role, with the reviewer brief and the landing procedure.", "Dispatch both in the reviewer role, with the reviewer brief and the landing procedure."),
     "the second has its own brief": ("Give the second, in its own fresh session, a brief of its own without them: the same head, the checks to make, and “Return evidence and findings only; change no file, commit no record, move no item, post no comment or status.”", "Give the second the reviewer brief too, and let it post its own verdict."),
-    "joint verdict after the second report": ("Tell the landing reviewer to post the joint verdict only after that report has arrived.", "Let the landing reviewer post when ready."),
+    "joint verdict after the second report": ("Tell the landing reviewer to commit the record, move the item and post the joint verdict only after that report has arrived.", "Let the landing reviewer post when ready."),
     "one blocker blocks": ("Every unresolved blocking finding blocks.", "One passing reviewer is enough."),
     "no review is zero": ("“No separate review” records zero reviews, and `Reviews` becomes a line in the block.", "“No separate review” still records 1."),
     "accept answers only for its part": ("“Accept” answers for the statement and the block only; [the shared rule](components/advisor-rounds.md#when-confirm-is-complete) says when Confirm is complete.", "Choosing “Accept” completes Confirm."),
@@ -279,11 +283,19 @@ def confirm_state(section: str, steps: list[dict[str, str]], intensity: str = "l
     # A rule tied to one box cannot see the answers given in the next one or in chat.
     seen = steps if "every mode, box and chat" in on else [step for step in steps if "accept" in step][:1]
     answers = {question: answer for step in seen for question, answer in step.items()}
+    # Each box has its own closing question, so a later answer never settles an earlier box's change.
+    outstanding: list[str] = []
+    for step in seen:
+        if step.get("accept") == "accept":
+            outstanding = []  # Accepting again covers every change made before it.
+        taken_back = [question for question, answer in step.items() if answer == "withdrawn"]
+        outstanding = [question for question in outstanding if question not in taken_back]
+        outstanding += [question for question, answer in step.items() if answer == "change"]
     if answers.get("accept") == "delegate" and "delegation is no answer" not in on:
         answers["accept"] = "accept"
     if answers.get("accept") != "accept" and "own answer needed" in on:
         return "wait"
-    if "a changed answer reopens" in on and "change" in answers.values():
+    if "a changed answer reopens" in on and outstanding:
         return "ask again"
     if "withdrawn" in answers.values() and "a withdrawn change asks nothing" not in on:
         return "ask again"
@@ -299,11 +311,11 @@ def confirm_state(section: str, steps: list[dict[str, str]], intensity: str = "l
     return "complete"
 
 
-def box_steps(size: int, veto: str, closing: str) -> list[dict[str, str]]:
+def box_steps(size: int, veto: str, closing: str, first_closing: str = "") -> list[dict[str, str]]:
     """Lay the last group out in boxes that each keep one slot for a closing question."""
     questions = [("accept", "accept"), ("list", veto)]
     boxes = [dict(questions[at:at + size - 1]) for at in range(0, len(questions), size - 1)]
-    return [box | {"closing": closing if box is boxes[-1] else ""} for box in boxes]
+    return [box | {"closing": closing if box is boxes[-1] else first_closing} for box in boxes]
 
 
 CHAT = [{"accept": "accept", "list": "open", "closing": "open"}]  # The box failed after “Accept”.
@@ -321,6 +333,18 @@ def test_a_changed_answer_reopens_confirm_at_every_box_size(size):
     assert confirm_state(section, box_steps(size, "ok", "ok"), "hardcore") == "method confirm"
     rule, reversal = COMPLETE_RULES["a changed answer reopens"]
     assert confirm_state(section.replace(rule, reversal), box_steps(size, "change", "")) == "complete"
+
+
+def test_a_change_in_the_first_box_outlives_the_next_closing_answer():
+    section = complete_section(read(ROOT / ROUNDS))
+    for later in ("", "ok"):
+        steps = box_steps(2, "ok", later, first_closing="change")
+        assert [step["closing"] for step in steps] == ["change", later]
+        assert confirm_state(section, steps) == "ask again"
+        assert confirm_state(section, [*steps, {"accept": "accept"}]) == "complete"
+        assert confirm_state(section, [*steps, {"closing": "withdrawn"}]) == "complete"
+    rule, reversal = COMPLETE_RULES["a changed answer reopens"]
+    assert confirm_state(section.replace(rule, reversal), box_steps(2, "ok", "ok", first_closing="change")) == "complete"
 
 
 def test_an_answer_moved_to_chat_still_counts():
@@ -375,6 +399,46 @@ def test_both_advisors_point_to_the_one_completion_rule():
     assert f"Once [understanding Confirm is complete]({COMPLETE}), present each method choice" in read(MODES.with_name("hardcore.md"))
     for path in ("advisor-associate/SKILL.md", "advisor-partner/references/delivery.md", "advisor-partner/references/modes.md"):
         assert "ask for acceptance again" not in read(ROOT / "template/agents/skills" / path)
+
+
+CHOSEN_REVIEW_RULES = [
+    (SPAWNING, "When the user chose one or two independent reviews, every builder, reviewer and orchestrator brief says: “Effective review tier: at least Tier 1, by the user's choice. The builder stops at `review`; nobody confirms or finishes this work at Tier 0.”",
+     "Give each brief the tier computed from the diff."),
+    (SPAWNING, "The fresh independent reviewer (with 2, only the landing one) posts the required status where applicable.",
+     "Each reviewer posts the required status."),
+    (ROOT / "template/agents/skills/advisor-associate/references/delivery.md",
+     "When the user wants an independent review, the effective review tier is at least Tier 1, however small the change: set it before work starts and write it into the brief. The builder, this session included, stops at `review`; only the reviewer records and posts the verdict.",
+     "A small change stays at Tier 0 even when the user wants a review."),
+    (SPAWNING, "Outside a governed workflow, get fresh independent verification for substantive or risky work, and always when the user chose a review, and report any check you could not obtain.",
+     "Outside a governed workflow, get fresh independent verification only for substantive or risky work."),
+    (ROOT / "template/agents/skills/advisor-partner/references/modes.md",
+     "reviewed as its effective tier and every review choice at Confirm require,", "reviewed as its computed tier requires,"),
+    (ROOT / "template/agents/skills/advisor-associate/references/delivery.md",
+     "the confirmed quality level, any review or reviewer the user chose, and each item's measurable kill criterion and fallback into the handoff.",
+     "and each item's measurable kill criterion and fallback into the handoff; the recipient picks the quality level and the reviewer."),
+]
+
+
+@pytest.mark.parametrize(("path", "rule", "reversal"), CHOSEN_REVIEW_RULES, ids=[
+    "partner-briefs", "partner-status", "associate", "partner-ungoverned", "partner-done", "associate-brief"])
+def test_a_chosen_review_is_never_finished_below_the_choice(path, rule, reversal):
+    text, name = read(path), path.relative_to(ROOT).as_posix()
+    assert text.count(rule) == 1
+    assert_document(text, name)
+    for changed in (text.replace(rule, ""), text.replace(rule, reversal)):
+        with pytest.raises(AssertionError):
+            assert_document(changed, name)
+
+
+def test_the_review_procedure_honors_a_briefed_tier():
+    """The advisors rely on this: a tier in the brief is a floor the builder cannot go below."""
+    tiers = read(ROOT / "template/agents/skills/orchestrate-work/references/review-tiers.md")
+    assert "or the briefed tier) is above that review, push nothing, post nothing" in tiers
+    assert "The builder stops at `review` above Tier 0" in tiers
+
+
+def test_the_associate_opens_with_a_plain_banner():
+    assert "1. Start with a plain banner in the user's language" in read(ROOT / "template/agents/skills/advisor-associate/SKILL.md")
 
 
 def test_the_advisor_charter_takes_accept_in_the_box_as_acceptance():

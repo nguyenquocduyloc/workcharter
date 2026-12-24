@@ -57,4 +57,4 @@ Before Confirm, use the [case gate](delivery.md#cases-before-confirm). For hardc
 - Advise: the user has the advice and next steps, answered your questions and accepted the shared-understanding statement; the plan records it.
 - Explain: the user confirmed the restated objective and that they understand; the critique is delivered with a self-check and risks; the advisor plan is `done`.
 - Brief: as Advise, plus the self-checked brief and its risks.
-- Implement: as Advise, plus the work is finished as the statement names, reviewed as its tier requires, checked against its success criteria, and reported to the user.
+- Implement: as Advise, plus the work is finished as the statement names, reviewed as its effective tier and every review choice at Confirm require, checked against its success criteria, and reported to the user.

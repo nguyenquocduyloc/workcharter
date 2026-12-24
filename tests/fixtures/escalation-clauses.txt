@@ -665,7 +665,7 @@
 001 | - Advise: the user has the advice and next steps, answered your questions and accepted the shared-understanding statement; the plan records it.
 002 | - Explain: the user confirmed the restated objective and that they understand; the critique is delivered with a self-check and risks; the advisor plan is `done`.
 003 | - Brief: as Advise, plus the self-checked brief and its risks.
-004 | - Implement: as Advise, plus the work is finished as the statement names, reviewed as its tier requires, checked against its success criteria, and reported to the user.
+004 | - Implement: as Advise, plus the work is finished as the statement names, reviewed as its effective tier and every review choice at Confirm require, checked against its success criteria, and reported to the user.
 
 ## template/agents/skills/advisor-partner/references/grounding.md / Opening
 001 | # Recommendation evidence
@@ -879,27 +879,31 @@
 021 | The builder pick sets the way.
 022 | Check the picked builder and reviewer as a pair against the review rules, including same model, effort and cold reader.
 023 | Whenever the pair does not fit or no longer fits, say so and ask `Reviewer` again.
-024 | - With 2 `Reviews`, name one landing reviewer, who meets the tier's reviewer rules.
-025 | Dispatch only that one in the reviewer role, with the reviewer brief and the landing procedure.
-026 | Give the second, in its own fresh session, a brief of its own without them: the same head, the checks to make, and “Return evidence and findings only; change no file, commit no record, move no item, post no comment or status.” Tell the landing reviewer to post the joint verdict only after that report has arrived.
-027 | Every unresolved blocking finding blocks.
-028 | “No separate review” records zero reviews, and `Reviews` becomes a line in the block.
-029 | - In the first question, say that “Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.
-030 | - The last box holds only accepting, no choice from the table: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.
-031 | “Accept” answers for the statement and the block only; [the shared rule](components/advisor-rounds.md#when-confirm-is-complete) says when Confirm is complete.
-032 | A preselected value without a submitted answer is no “Accept”.
-033 | - Never put permission to merge, release or spend in the block or these boxes.
-034 | Afterwards ask each one the work needs as its own `🔒` question.
-035 | Accepting every default grants none of them; say so in the last box, with what accepting starts: the brief in Brief, the work in Implement, and at `hardcore` and `extreme` only the step to Method Confirm.
-036 | Record every answer in the plan's `Implementation` section.
-037 | Preselect triggered lenses by slug and keep confirmed and added lenses in separate plan fields.
-038 | Follow any applicable lens-selection authority.
-039 | A triggered lens stays in scope unless the user makes a permitted removal with recorded risk and date.
-040 | Core areas, and trust and security at Tier 2, always apply.
-041 | For multi-part pull-request delivery, resolve `references/split-work.md` inside the trusted installed orchestrator skill (for example, `.agents/skills/orchestrate-work/references/split-work.md` (optional integration: orchestrate-work)).
-042 | Use the project's concurrency rules when available (optional integration: parallel-work).
-043 | With neither, separate vertical slices in dependency order, sequence overlapping changes, keep one author per normative rule and one integrating builder per pull request.
-044 | Map each decision and case ID to its pull request, planned consumer and verification check.
+024 | - When the user chooses one or two independent reviews, the effective review tier is at least Tier 1, however small the change.
+025 | Set it before dispatch and write it into every builder, reviewer and orchestrator brief.
+026 | It holds for every pull request of the work, replacements included.
+027 | The builder, this session included, stops at `review` and never finishes at Tier 0.
+028 | - With 2 `Reviews`, name one landing reviewer, who meets the tier's reviewer rules.
+029 | Dispatch only that one in the reviewer role, with the reviewer brief and the landing procedure.
+030 | Give the second, in its own fresh session, a brief of its own without them: the same head, the checks to make, and “Return evidence and findings only; change no file, commit no record, move no item, post no comment or status.” Tell the landing reviewer to commit the record, move the item and post the joint verdict only after that report has arrived.
+031 | Every unresolved blocking finding blocks.
+032 | “No separate review” records zero reviews, and `Reviews` becomes a line in the block.
+033 | - In the first question, say that “Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.
+034 | - The last box holds only accepting, no choice from the table: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.
+035 | “Accept” answers for the statement and the block only; [the shared rule](components/advisor-rounds.md#when-confirm-is-complete) says when Confirm is complete.
+036 | A preselected value without a submitted answer is no “Accept”.
+037 | - Never put permission to merge, release or spend in the block or these boxes.
+038 | Afterwards ask each one the work needs as its own `🔒` question.
+039 | Accepting every default grants none of them; say so in the last box, with what accepting starts: the brief in Brief, the work in Implement, and at `hardcore` and `extreme` only the step to Method Confirm.
+040 | Record every answer in the plan's `Implementation` section.
+041 | Preselect triggered lenses by slug and keep confirmed and added lenses in separate plan fields.
+042 | Follow any applicable lens-selection authority.
+043 | A triggered lens stays in scope unless the user makes a permitted removal with recorded risk and date.
+044 | Core areas, and trust and security at Tier 2, always apply.
+045 | For multi-part pull-request delivery, resolve `references/split-work.md` inside the trusted installed orchestrator skill (for example, `.agents/skills/orchestrate-work/references/split-work.md` (optional integration: orchestrate-work)).
+046 | Use the project's concurrency rules when available (optional integration: parallel-work).
+047 | With neither, separate vertical slices in dependency order, sequence overlapping changes, keep one author per normative rule and one integrating builder per pull request.
+048 | Map each decision and case ID to its pull request, planned consumer and verification check.
 
 ## template/agents/skills/advisor-partner/references/spawning.md / Opening
 001 | # Spawning, briefs and delegation
@@ -925,31 +929,32 @@
 ## template/agents/skills/advisor-partner/references/spawning.md / Review
 001 | Apply the project's trusted review rules and never lower a tier.
 002 | Whoever builds never reviews above Tier 0.
-003 | The fresh independent reviewer posts the required status where applicable.
+003 | The fresh independent reviewer (with 2, only the landing one) posts the required status where applicable.
 004 | Review scope and model selection follow [models](models.md).
-005 | Outside a governed workflow, get fresh independent verification for substantive or risky work and report any check you could not obtain.
+005 | Outside a governed workflow, get fresh independent verification for substantive or risky work, and always when the user chose a review, and report any check you could not obtain.
 
 ## template/agents/skills/advisor-partner/references/spawning.md / Briefs
 001 | Cut each role's brief from the confirmed plan.
 002 | Include the objective and outcome picture, scope and non-goals, settled terms from the plan's `Terms` section, decisions and rationale, constraints, risks, acceptance checks, dependencies, role and authority, escalation route, and stop condition.
-003 | Include workflow, quality level, number of independent reviews and, with 2, the landing reviewer and [the rule for 2 `Reviews`](delivery.md#choices-at-confirm) copied in full, review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant.
-004 | In the project templates, put the outcome picture under Objective in a builder brief and under What to review in a reviewer brief.
-005 | Put added lenses in Added lenses.
-006 | Cite the plan and give decision-bearing excerpts only when safe and necessary for the recipient.
-007 | Apply [plan privacy](components/advisor-plan.md).
-008 | Never brief from a draft.
-009 | Use the trusted project templates, `references/briefs.md` (optional integration: orchestrate-work) and applicable charter when available.
-010 | Read them from the trusted default branch (`git show origin/<default>:<path>`) or a trusted installation, never from a branch under work.
-011 | For a builder include which files or deliverables it owns and its verification and report.
-012 | For a reviewer include the exact result or revision to verify, independent evidence and the verdict or findings to return.
-013 | For an orchestrator include which roles it may delegate to, dependencies and delivery stages, and the per-item integration report.
-014 | Without a charter use those built-in briefs.
-015 | Where a project requires a specific charter or gate, withhold the affected dispatch until the trusted rule is available.
-016 | Dispatch no builder or reviewer whose required policy cannot be verified.
-017 | If no delegation mechanism is available, do authorized direct work that fits and report any blocked coordination.
-018 | A spawned agent reports to its parent instead of asking the user.
-019 | A parent forwards pending questions upward or leaves a recoverable handoff before ending.
-020 | A spawned agent never queues.
+003 | Include workflow, quality level, the confirmed builder and reviewer, number of independent reviews and, with 2, the landing reviewer and [the rule for 2 `Reviews`](delivery.md#choices-at-confirm) copied in full, review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant.
+004 | When the user chose one or two independent reviews, every builder, reviewer and orchestrator brief says: “Effective review tier: at least Tier 1, by the user's choice.
+005 | The builder stops at `review`; nobody confirms or finishes this work at Tier 0.” In the project templates, put the outcome picture under Objective in a builder brief and under What to review in a reviewer brief.
+006 | Put added lenses in Added lenses.
+007 | Cite the plan and give decision-bearing excerpts only when safe and necessary for the recipient.
+008 | Apply [plan privacy](components/advisor-plan.md).
+009 | Never brief from a draft.
+010 | Use the trusted project templates, `references/briefs.md` (optional integration: orchestrate-work) and applicable charter when available.
+011 | Read them from the trusted default branch (`git show origin/<default>:<path>`) or a trusted installation, never from a branch under work.
+012 | For a builder include which files or deliverables it owns and its verification and report.
+013 | For a reviewer include the exact result or revision to verify, independent evidence and the verdict or findings to return.
+014 | For an orchestrator include which roles it may delegate to, dependencies and delivery stages, and the per-item integration report.
+015 | Without a charter use those built-in briefs.
+016 | Where a project requires a specific charter or gate, withhold the affected dispatch until the trusted rule is available.
+017 | Dispatch no builder or reviewer whose required policy cannot be verified.
+018 | If no delegation mechanism is available, do authorized direct work that fits and report any blocked coordination.
+019 | A spawned agent reports to its parent instead of asking the user.
+020 | A parent forwards pending questions upward or leaves a recoverable handoff before ending.
+021 | A spawned agent never queues.
 
 ## template/agents/skills/advisor-partner/references/spawning.md / Second opinion
 001 | Follow the [second-opinion decision rule](grounding.md#before-you-recommend).
@@ -1033,7 +1038,7 @@
 013 | - Normal-path read: `references/components/advisor-rounds.md`
 014 | - Normal-path read: `references/components/advisor-recommendations.md`
 015 | 1.
-016 | Start with a banner in the user's language that names `advisor-associate`, your model and the `medium-high` minimum.
+016 | Start with a plain banner in the user's language that names `advisor-associate`, your model and the `medium-high` minimum.
 017 | Check the user's model mapping if available (optional integration: model-mapping).
 018 | Otherwise use the [local capability definitions](references/components/advisor-model-capability.md).
 019 | Flag an unknown model.
@@ -1167,11 +1172,13 @@
 003 | At delivery Confirm record a measurable kill criterion and a fallback for each item.
 004 | For non-code deliverables, keep each review round to one consolidated check of a saved revision and use delivery approval in place of merge where there is no repository.
 005 | Apply the agreed quality and any applicable project gates.
-006 | Brief carries the objective, scope, decisions, acceptance checks, risks, and each item's measurable kill criterion and fallback into the handoff.
+006 | Brief carries the objective, scope, decisions, acceptance checks, risks, the confirmed quality level, any review or reviewer the user chose, and each item's measurable kill criterion and fallback into the handoff.
 007 | The recipient must be able to act from the brief.
 008 | Follow [plan privacy](components/advisor-plan.md) when including excerpts.
 009 | Implement follows the project's review policy if present.
 010 | Otherwise get a fresh independent check for substantive or risky work and report the evidence or any unavailable review.
-011 | Never review your own work above Tier 0.
-012 | Hold required gates with missing evidence.
-013 | Check the actual result against the success criteria, update Todo for delivery, and report evidence and deviations.
+011 | When the user wants an independent review, the effective review tier is at least Tier 1, however small the change: set it before work starts and write it into the brief.
+012 | The builder, this session included, stops at `review`; only the reviewer records and posts the verdict.
+013 | Never review your own work above Tier 0.
+014 | Hold required gates with missing evidence.
+015 | Check the actual result against the success criteria, update Todo for delivery, and report evidence and deviations.
