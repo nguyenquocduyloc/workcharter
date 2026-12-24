@@ -92,8 +92,8 @@ judgment only, secondary, stale or conflicting sources, or a key deciding fact u
 a recommendation whose deciding fact was not checked directly in this session (unverified memory, unread repository or version state, or an untested linchpin assumption) is never `high`.
 - An open check behind a picked recommendation is an `UNCONFIRMED` point while it could change the result.
 the user's own wishes and choices and the assumptions only they can know, never a user-only choice.
-Without a sign of someone else's work, go on in the user's own project and ask nothing.
-If the folder, the agent, its model or its skills are not what was picked, do not start it and ask again.
+Without a sign of such work, go on unasked in the user's own project, linked worktrees too.
+- **Before each start** check again; if folder, agent, model or skills are not as picked, ask again.
 
 ## references/components/advisor-rounds.md
 - **Clarifying** (the user's intent):
@@ -212,6 +212,7 @@ what was done, the evidence, deviations, risks, and what needs the user's decisi
 After that report, if the user picked a model or agent that is not in the mapping, offer once to save it to `~/.agents/models.md` (optional integration:
 If the file exists, change only the rows of the picked slots.
 copy that one first, as the trusted default branch holds it, without the strict-reviewer row and any agent of the project, then set the picked rows.
+With no project mapping either, create the table with the picked rows only.
 
 ## references/spawning.md
 **Do it yourself.** Build bounded work with settled design and few dependencies.
