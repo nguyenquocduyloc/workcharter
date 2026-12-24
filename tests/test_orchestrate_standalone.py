@@ -25,8 +25,10 @@ FILES = {
     "SKILL.md", "assets/builder-brief.md", "assets/reviewer-brief.md", "assets/sensitive-paths.txt",
     "references/briefs.md", "references/components/advisor-model-capability.md",
     "references/components/dependent-prs-chain.md", "references/components/dependent-prs-stack.md",
-    "references/components/look-it-up.md", "references/components/quality-levels.md", "references/review-tiers.md", "references/split-work.md",
-    "references/standalone.md", "scripts/review_tier.py", "scripts/reviewed_files.py"}
+    "references/components/look-it-up.md", "references/components/quality-levels.md",
+    "references/finish-review.md", "references/merge.md",
+    "references/review-tiers.md", "references/split-work.md", "references/standalone.md", "scripts/review_tier.py",
+    "scripts/reviewed_files.py"}
 # The reviewed default list, header included. A change to it needs a new review and a new digest.
 DEFAULT_LIST_SHA256 = "c827c803cd403b9b03a69933e912dfce14831c91511c95d3b5aa4bb42185bc23"
 
@@ -460,17 +462,31 @@ def test_every_clause_in_the_fixture_is_in_the_skill_folder():
     assert not changed, "\n\n".join("\n".join(block) for block in changed)
 
 
+def normal_path():
+    declared = re.findall(r"^Normal-path read: `([^`]+)`$", (SKILL / "SKILL.md").read_text(encoding="utf-8"), re.M)
+    return {"SKILL.md", *declared}
+
+
 @pytest.mark.parametrize("name, rule", (
-    ("SKILL.md", r"If no policy can be read there, post no status, merge nothing and hand back the verdict and head\."),
-    ("SKILL.md", r"Under either policy, if neither the project's merge guard nor `merge-work` is available, merge nothing and hand back\."),
+    ("SKILL.md", r"Without that file, merge nothing and hand back\."),
     ("SKILL.md", r"Without `grant-authority`, every exception that depends on it is off\."),
     ("SKILL.md", r"A builder never merges or commits to the default branch\."),
-    ("references/review-tiers.md",
-     r"if it cannot be read, post nothing, merge nothing and hand back the verdict and head\."),
     ("references/review-tiers.md", r"never from the checkout under review\."),
-    ("references/review-tiers.md", r"and with neither, or no Python for it, post no `success`"),
 ))
 def test_fail_closed_rules_are_on_the_normal_path(name, rule):
+    assert name in normal_path()
+    text = flat((SKILL / name).read_text(encoding="utf-8"))
+    assert_affirmative_match(text, rule)
+
+
+@pytest.mark.parametrize("step, name, rule", (
+    (8, "references/merge.md", r"If no policy can be read there, post no status, merge nothing and hand back the verdict and head\."),
+    (8, "references/merge.md", r"Under either policy, if neither the project's merge guard nor `merge-work` is available, merge nothing and hand back\."),
+    (6, "references/finish-review.md", r"if it cannot be read, post nothing, merge nothing and hand back the verdict and head\."),
+    (6, "references/finish-review.md", r"and with neither, or no Python for it, post no `success`"),
+))
+def test_fail_closed_rules_of_one_step_stand_in_the_file_that_step_names(step, name, rule):
+    assert [f"`{name}`" in line for line in lines("SKILL.md") if line.startswith(f"{step}. ")] == [True]
     text = flat((SKILL / name).read_text(encoding="utf-8"))
     assert_affirmative_match(text, rule)
 
@@ -489,9 +505,9 @@ def test_the_no_policy_sentences_stand_where_they_are_read():
     assert ("- If no merge policy can be read from the default branch (its root rules name `agent` or `owner`), "
             "post no status, merge nothing, and hand back the verdict and head.") in lines("references/standalone.md")
     assert ("If no policy can be read there, post no status, merge nothing and hand back the verdict and head. "
-            "If it delegates merges to agents") in text_of("SKILL.md")
+            "If it delegates merges to agents") in text_of("references/merge.md")
     assert ("if it cannot be read, post nothing, merge nothing and hand back the verdict and head. "
-            "Post only here:") in text_of("references/review-tiers.md")
+            "Post only here:") in text_of("references/finish-review.md")
 
 
 def test_without_a_merge_route_nothing_merges_and_the_reviewer_may_still_post():
@@ -499,18 +515,19 @@ def test_without_a_merge_route_nothing_merges_and_the_reviewer_may_still_post():
             ) in lines("references/standalone.md")
     # Before either policy's route, so it stops the grant holder too.
     assert ("Under either policy, if neither the project's merge guard nor `merge-work` is available, merge nothing and hand back. "
-            "If no policy can be read there,") in text_of("SKILL.md")
+            "If no policy can be read there,") in text_of("references/merge.md")
     assert ("Post only here: under `agent` the reviewer's own verdict after its review, whatever the gate shows "
-            "(`success` on a pass, `failure` on a block, as `briefs.md` says)") in text_of("references/review-tiers.md")
+            "(`success` on a pass, `failure` on a block, as `briefs.md` says)") in text_of("references/finish-review.md")
 
 
 def test_without_the_reviewed_files_tool_there_is_no_success_and_a_failure_status_stays_possible():
     assert ("The reviewed-files manifest has no by-hand route. When no trusted copy of the tool can run (it is "
             "missing, or there is no Python for it), post no `success`: hand back the verdict and head, and say in "
             "the handback that the changed files were not reconciled. Step 7 of \"Land the record, then post the "
-            "status\" in [review tiers](review-tiers.md) says when a `failure` may still be posted."
+            "status\" in [Finish a review](finish-review.md#land-the-record-then-post-the-status) says when a `failure` "
+            "may still be posted."
             ) in lines("references/standalone.md")
-    step = [line for line in lines("references/review-tiers.md") if line.startswith("7. ")]
+    step = [line for line in lines("references/finish-review.md") if line.startswith("7. ")]
     assert len(step) == 1 and step[0].startswith(
         "7. When no trusted copy of the reviewed-files tool can run (it is missing, or there is no Python for it), "
         "skip both commands below and post no `success`. Post the `failure` of a `blocking` verdict only when this "
@@ -519,7 +536,7 @@ def test_without_the_reviewed_files_tool_there_is_no_success_and_a_failure_statu
         "reconciled. A tool that runs and reports a difference keeps the stop in \"The status\", and no readable "
         "merge policy still means no post at all. Otherwise, on the landed head (`git rev-parse HEAD`), run "
         "`reviewed_files.py manifest` and `reviewed_files.py reconcile`")
-    status = text_of("references/review-tiers.md")
+    status = text_of("references/finish-review.md")
     assert "the reviewed-files manifest (step 7 says what to do when the tool cannot run)" in status
     assert ("and with neither, or no Python for it, post no `success` and take step 7's branch "
             "([Running on its own](standalone.md#tools)).") in status
