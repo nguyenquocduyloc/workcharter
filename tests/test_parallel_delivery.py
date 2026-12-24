@@ -284,14 +284,14 @@ PARENT_CHECK = "git merge-base --is-ancestor <parent-merge-sha> <reviewed-sha>"
 @pytest.mark.parametrize(("rule", "reversed_rule"), [
     ("If the live target name differs from the record, the review, any acceptance, the status and any `done` "
      "are void.", "Keep the review when the live target differs."),
-    ("A switch away and back between checks leaves the reviewed diff intact on the same head.",
+    ("A switch away and back between checks preserves the diff if the head and merge base are unchanged.",
      "Any intervening switch voids the review."),
     (f"The builder syncs the new target, including the landed parent for a child. {NEW_HEAD}",
      "Repeat CI and review on the unchanged head."),
     ("Only a pushed `done` needs a linked replacement item on a new branch and pull request.",
      "Every retarget needs a replacement item."),
-    ("If the same branch advances, follow `merge-work` step 5 or the project's guard.",
-     "Treat any advance as a retarget."),
+    ("If the recorded branch advances, even during the switch, follow `merge-work` step 5 or the project's guard.",
+     "Ignore advances during a switch."),
     ("The recorded tip is evidence only. Its movement alone never stops landing, voids review or replaces the item.",
      "Stop on any tip mismatch and replace the item."),
     ("For a child, verify the parent merged into that branch before review and require "
@@ -336,13 +336,23 @@ def test_parent_merge_check_requires_the_landed_commit_but_not_a_later_tip(tmp_p
     assert git(tmp_path, "rev-parse", "HEAD") == before
     git(tmp_path, "commit", "--allow-empty", "-m", "new head after retarget")
     assert git(tmp_path, "rev-parse", "HEAD") != before
+    git(tmp_path, "branch", "partial")
+    commit("second.txt")
+    head = git(tmp_path, "rev-parse", "child")
     reviewed = git(tmp_path, "diff", "main...child")
+    assert git(tmp_path, "diff", "--name-only", "main...child").splitlines() == ["child.txt", "second.txt"]
     assert git(tmp_path, "diff", "base-away...child") != reviewed
     assert git(tmp_path, "diff", "main...child") == reviewed
     git(tmp_path, "switch", "main")
     commit("unrelated.txt")
     git(tmp_path, "merge-base", "--is-ancestor", landed, "child")
-    assert git(tmp_path, "diff", "--name-only", "main...child").splitlines() == ["child.txt"]
+    assert git(tmp_path, "diff", "main...child") == reviewed
+    # While the PR targets another branch, main can take part of the child.
+    git(tmp_path, "merge", "--no-ff", "partial", "-m", "land first change separately")
+    assert git(tmp_path, "rev-parse", "child") == head
+    git(tmp_path, "merge-base", "--is-ancestor", landed, "child")
+    assert git(tmp_path, "merge-base", "main", "child") == git(tmp_path, "rev-parse", "partial")
+    assert git(tmp_path, "diff", "--name-only", "main...child").splitlines() == ["second.txt"]
 
 
 @pytest.mark.parametrize(("path", "start", "end", "first", "through"), (
