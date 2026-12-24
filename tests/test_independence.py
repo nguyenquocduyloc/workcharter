@@ -595,8 +595,8 @@ def test_reversed_rules_fail_their_policy_checks(monkeypatch, probe, path, befor
                  "`merge_guarded.py`; else the "
                  "[plain chain](references/components/dependent-prs-chain.md).", DEPENDENCY_RULE,
                  id="skill-dependent-choice-alone"),
-    pytest.param((SKILL,), "Without a forge, or with a head on a fork, always wait.",
-                 "Without a forge, or with a head on a fork, use the plain chain.", id="skill-dependent-always-wait"),
+    pytest.param((SKILL,), "Without a forge, with a head on a fork, or where pull requests land by squash or rebase, always wait.",
+                 "Without a forge, with a head on a fork, or where pull requests land by squash or rebase, use the plain chain.", id="skill-dependent-always-wait"),
     pytest.param((SKILL,), "Edits that overlap the parent's, hand-maintained shared files and decision-record "
                  "restatements always wait too.", "Edits that overlap the parent's go on in the child.",
                  id="skill-overlapping-edits-wait"),

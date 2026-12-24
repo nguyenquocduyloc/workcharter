@@ -178,8 +178,11 @@ DEPENDENT_AND_SESSION_RULES = [
     (PARALLEL_WORK, "Otherwise the plain chain"),
     (PARALLEL_WORK, "Waiting stalls the work only when nobody in this run or team has other work that can go on."),
     (PARALLEL_WORK, "A builder with a single item takes that from its brief or asks, and never chains by itself."),
-    (PARALLEL_WORK, "Two cases still wait until the parent is in the default branch: a project without a forge, and "
-     "a parent or child whose head is on a fork"),
+    (PARALLEL_WORK, "Three cases still wait until the parent is in the default branch: a project without a forge, "
+     "a parent or child whose head is on a fork (the stack and the shipped `tools/merge_guarded.py` refuse "
+     "forks), and a project that lands pull requests by squash or rebase."),
+    (PARALLEL_WORK, "Only merge commits are supported here: after a squash the child can silently undo a change on "
+     "the default branch."),
     (PARALLEL_WORK, "**Integration branch:** only where the project already has one and its merge gate accepts it. "
      "The shipped guard accepts only the default branch."),
     (PARALLEL_WORK, "post it only after the pull request targets the default branch, or the integration branch the "
@@ -215,14 +218,16 @@ DEPENDENT_AND_SESSION_RULES = [
      "<base-sha>...<head-sha>` for each pull request)"),
     (PARALLEL_WORK, "Before the first push, other sessions may not see the work."),
     (CHAIN, "The child pull request targets the parent's branch. Use the existing integration branch as default "
-     "only if the gate accepts it. Keep all project gates. Get authority before changing shared state."),
+     "only if the gate accepts it. Keep all project gates. Only where pull requests land by merge commit. "
+     "Get authority before changing shared state."),
     (CHAIN, "1. Never retarget the child before the parent merges."),
     (CHAIN, "- With automatic branch deletion (required by the shipped guard), verify GitHub retargeted the child "
      "to the default branch."),
     (CHAIN, "- Otherwise retarget every child after the merge and before manual deletion. API deletion, `git push "
      "--delete` and `gh pr merge --delete-branch` closed children in the trial. To recover, restore the "
      "branch at its old head, reopen and retarget the child."),
-    (CHAIN, "2. After retargeting, fetch and merge the default branch. Verify the child contains the landed "
+    (CHAIN, "2. If the parent landed by squash or rebase, rebuild by rule 4. "
+     "After retargeting, fetch and merge the default branch. Verify the child contains the landed "
      f"parent. {NEW_HEAD} A base change alone started no run in the trial."),
     (CHAIN, "3. When the parent gets a fix, merge its branch into the child and push."),
     (CHAIN, "4. If the parent is rejected, keep the branches. Never revert it on the child. Its commits would stay "
@@ -246,7 +251,8 @@ DEPENDENT_AND_SESSION_RULES = [
     (STACK, "3. Before each merge verify membership and order with `GET /stacks/{number}`. Merge the bottom "
      "unmerged layer alone, only when open and ready. A higher one takes those below with it. The normal "
      "endpoint returned 403. Use `PUT /pulls/{number}/merge-async` with the reviewed head as `sha`, never "
-     "`bypass_rules`. For direct merges set the project's `merge_method`."),
+     "`bypass_rules`. Set `merge_method` to `merge`: with squash or rebase, wait for the parent instead of "
+     "stacking."),
     (STACK, "4. While pending, poll `GET /pulls/{number}/merge-async/{uuid}`. Stop on failure. `enqueued` is not "
      "merged. Verify `merged: true`, the reviewed head and the default target."),
     (STACK, "5. Fetch heads. On the next layer, if any, verify and merge the default target. Require the landed "
@@ -257,6 +263,52 @@ DEPENDENT_AND_SESSION_RULES = [
      "`POST /stacks/{number}/unstack`. Verify removal before rebuilding by [chain rule "
      "4](dependent-prs-chain.md). Reopen only if closed by mistake."),
 ]
+
+
+def test_a_squashed_parent_makes_its_old_child_undo_a_later_change(tmp_path):
+    """Why only merge commits: the diff of the child shows nothing, the merge takes a change back."""
+    def result(method: str) -> tuple[str, str]:
+        repo = tmp_path / method
+        repo.mkdir()
+
+        def git(*args: str) -> str:
+            done = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+                                  cwd=repo, capture_output=True, text=True, check=True)
+            return done.stdout.strip()
+
+        def commit(name: str, text: str) -> str:
+            (repo / name).write_text(text, encoding="utf-8")
+            git("add", name)
+            git("commit", "-qm", name)
+            return git("rev-parse", "HEAD")
+
+        git("init", "-q", "-b", "main")
+        commit("price", "100\n")
+        git("switch", "-qc", "parent")
+        rise = commit("price", "120\n")
+        git("revert", "--no-edit", rise)
+        commit("feature", "a\n")
+        git("switch", "-qc", "child")
+        commit("label", "b\n")
+        git("switch", "-q", "main")
+        if method == "squash":
+            git("merge", "-q", "--squash", "parent")
+            git("commit", "-qm", "parent")
+        else:
+            git("merge", "-q", "--no-ff", "-m", "parent", "parent")
+        git("switch", "-q", "child")
+        git("merge", "-q", "-m", "sync", "main")
+        git("switch", "-q", "main")
+        if method == "squash":
+            git("merge", "-q", "--no-ff", "-m", "the rise lands on its own", rise)
+        else:
+            git("cherry-pick", rise)
+        shown = git("diff", "--name-only", "main...child")
+        git("merge", "-q", "--no-ff", "-m", "child", "child")
+        return shown, (repo / "price").read_text(encoding="utf-8").strip()
+
+    assert result("squash") == ("label", "100"), "Git no longer does this: the limit to merge commits can go"
+    assert result("merge") == ("label", "120")
 
 
 @pytest.mark.parametrize(("path", "rule"), DEPENDENT_AND_SESSION_RULES)
@@ -388,7 +440,7 @@ def test_the_choice_links_each_way_and_each_way_says_what_was_not_tried():
     assert re.findall(r"\]\(([^)]+)\)", choice) == [
         "../components/dependent-prs-stack.md", "../components/dependent-prs-chain.md"]
     for path in (CHAIN, STACK):
-        assert len((ROOT / path).read_bytes()) <= 2000, path
+        assert len((ROOT / path).read_bytes()) <= 2100, path
         assert re.search(r"\*\*Not tried:\*\* .*rulesets, required checks, merge queues, forks", read(path)), path
 
 

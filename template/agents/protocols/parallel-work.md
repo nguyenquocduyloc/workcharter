@@ -42,7 +42,7 @@ A child depends on a parent pull request that is not merged yet. Stricter projec
 
    Waiting stalls the work only when nobody in this run or team has other work that can go on. A builder with a single item takes that from its brief or asks, and never chains by itself.
 
-   Two cases still wait until the parent is in the default branch: a project without a forge, and a parent or child whose head is on a fork (the stack and the shipped `tools/merge_guarded.py` refuse forks).
+   Three cases still wait until the parent is in the default branch: a project without a forge, a parent or child whose head is on a fork (the stack and the shipped `tools/merge_guarded.py` refuse forks), and a project that lands pull requests by squash or rebase. Only merge commits are supported here: after a squash the child can silently undo a change on the default branch.
 3. **Integration branch:** only where the project already has one and its merge gate accepts it. The shipped guard accepts only the default branch.
 4. **Final review status:** post it only after the pull request targets the default branch, or the integration branch the project already uses, and its diff holds only its own change. While a child targets its parent, never merge it and never move its item to `done`, under either merge policy. The child first takes in the final target, then gets a new review. For retargets and advances on the same branch, apply the target check in `agents/skills/orchestrate-work/references/review-tiers.md` before landing and immediately before merging.
 

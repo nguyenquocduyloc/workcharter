@@ -124,14 +124,14 @@ APPROVED_CONSUMERS = {
         "499a9c557b7d2eff9c158c80817c2c9cddc32791348ec876e3e0bdf48b5bf6b4",
     "docs/decisions/0058-quality-levels-and-fix-loops.md":
         "c95b9bd078c9932086d526500cd6434c8b9b7710ede57ab5a90943429e06d5ce",
-    "docs/decisions/0069-advisor-method.md":
-        "20d471b7245d4eac84b9c41181e3f997234119aba2eecfc7fae9372e6a58d39a",
+    "docs/decisions/0070-advisor-method.md":
+        "0084f20c0b11a20cfba3ac6700593294e75af90dacdd26cb1193a1b6db9f0dca",
     "docs/decisions/0071-roles.md":
-        "6ab2034accd4aa1da0b2145c2b4e6b937ed3192ed6f15ef68849ec66313285e7",
+        "76a999d8405ee9ab1cd82b34c5a0bec84878638654a0cf87459c3e800578a5fb",
     "docs/decisions/0061-review-method.md":
         "4c5929298b3e46662ae854c041cd9323c0d940ecbd4d29bacf91994ffa8a1bb2",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "f80be4a07e98ebb8450604f84fcf9401250e2ad27a940de35281541b3842a373",
+        "91f6a3fdd6390c2c76f7792620c76e5a6f3638c16a6df70f1a081720ed9fa437",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
@@ -533,6 +533,7 @@ def test_cb21_decision_index_supersession():
         ("0048", "0058", "fix-loops", "quality-levels-and-fix-loops"),
         ("0064", "0067", "advisor-method", "advisor-method"),
         ("0067", "0069", "advisor-method", "advisor-method"),
+        ("0069", "0070", "advisor-method", "advisor-method"),
         ("0051", "0060", "roles", "roles"),
         ("0060", "0071", "roles", "roles"),
         ("0053", "0061", "review-method", "review-method"),

@@ -90,10 +90,17 @@ the advisor's rule of [ADR 0018](../decisions/superseded/0018-fold-the-harness-i
 it builds nothing and merges nothing. The review tiers, the guard and the permissions do not change:
 whoever builds never reviews their own work above Tier 0, the advisor included.
 
-[ADR 0069](../decisions/0069-advisor-method.md) applies those routes to `advisor-partner`.
+[ADR 0070](../decisions/0070-advisor-method.md) applies those routes to `advisor-partner`.
 The standalone `advisor-associate` takes everyday work directly. Partner hardcore and extreme
 compare a build proposal with the current way before Confirm and wait for the user's
 explicit method choice before delivery.
+
+**How technical the advisors are** (owner's direction, 2026-12-23). `advisor-associate`, and
+`advisor-partner` at `long`, ask few technical questions: they ask about the result and settle
+reversible technical details for the user to veto. Partner `hardcore` and `extreme` go deep into the
+technical side and ask as many questions as the work can use. Judge every change to advisor text
+against the side it touches: a change that makes the light side more technical, or the deep side ask
+less, needs the owner's word.
 
 [ADR 0019](../decisions/superseded/0019-retire-the-migration-promise-and-add-a-merge-policy.md)
 introduced the question and

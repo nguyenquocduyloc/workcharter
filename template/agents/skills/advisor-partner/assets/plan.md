@@ -27,7 +27,7 @@ Settled terms to carry to the orchestrator, who owns the glossary. One row per t
 <!-- One line each: - D1 <question and choice> — Rejected (why), Reasons, Lens, Confidence, Consequence. -->
 
 ## Advisor-decided
-<!-- One line each: - D2 <choice and reason, including any delegation>. Use the same decision id sequence. List these for veto at Confirm. -->
+<!-- One line each: - D2 <choice and reason, including any delegation> — touches: nothing — shown: <box 3 item 2, question Q7, message 4 or final report; until then not yet>. A line that touches access, credentials, personal, money or loss is the user's: ask. Use the same decision id sequence. Show each to the user for veto. -->
 
 ## Answers
 <!-- Use the stdin recorder. Cite answer ids for risks and acceptance. -->
@@ -43,6 +43,7 @@ Settled terms to carry to the orchestrator, who owns the glossary. One row per t
 <!-- One line per PR: - PR1 <pointer and status>. -->
 
 ## Cases and evidence
+<!-- Brief and Implement: - Fresh reader: <model, each finding and what became of it, or why none ran>. -->
 Material cases or declined offer, sources with dates and versions, accepted risks and dates. Cite answer ids for the user's words. At hardcore and extreme record candidate methods, baseline and comparative checks, results and Method Confirm picks. At extreme add the blueprint and adversarial stress-test result.
 
 ## Implementation
