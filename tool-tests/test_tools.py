@@ -2586,8 +2586,9 @@ class ModuleTests(RepoTestCase):
         self.assertEqual(len(blocks), 4)
         self.assertIn("MODULE=infra\n", blocks[0])
         script = "\n".join([blocks[0].replace("MODULE=infra\n", f"MODULE={name}\n"), *blocks[first - 1:last]])
-        r = subprocess.run(["bash", "-c", script], cwd=self.repo, capture_output=True, text=True, timeout=120,
-                           env={**os.environ, "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ['PATH']}"})
+        env = {k: v for k, v in os.environ.items() if k != "REPO_ROOT"}  # a reader's shell does not name another project
+        env["PATH"] = f"{Path(sys.executable).parent}{os.pathsep}{os.environ['PATH']}"
+        r = subprocess.run(["bash", "-c", script], cwd=self.repo, capture_output=True, text=True, timeout=120, env=env)
         self.assertNotIn("STOP", r.stdout)
         if last == 4:
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
