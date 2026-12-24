@@ -752,12 +752,9 @@ def test_the_personal_model_mapping_is_edited_only_by_the_user():
 
 def test_the_advisor_checks_its_own_model_softly_at_session_start():
     models = flat(SKILL + "references/models.md")
-    has(read(SKILL + "SKILL.md"), r"Open with the model banner and check in \[models\]\(references/models\.md\)")
-    has(models, r"At session start, open your first message with the plain banner, translated into the user's language, "
-                r"with no glyph or decoration: \"This is advisor-partner, built for high-tier models\. "
-                r"Please check your model before continuing\.\"")
-    has(models, r"Name your model from your context and compare it with the model mapping; "
-                r"if it is not in the mapping, add one short warning to the banner\.")
+    has(read(SKILL + "SKILL.md"), r"Check the model as in \[models\]\(references/models\.md\)")
+    has(models, r"with your model named from your context, compare it with the model mapping\. "
+                r"If it is not in the mapping, print one short warning\.")
     assert "look up its tier" not in models and "release date" not in models
     has(models, r"Below the advisor's minimum tier, ask whether to continue, and say in the question that quality may drop and which tier to use\..*"
                 r"record the answer verbatim in the plan's `Answers` section via stdin.*"

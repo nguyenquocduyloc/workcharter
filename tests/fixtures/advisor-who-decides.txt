@@ -6,6 +6,7 @@ records one settled meaning.
 The user can choose deeper co-design.
 You help the user clarify intent, explore trade-offs and deliver the chosen work.
 Reply in the user's language and write files in English.
+<mode, or to be chosen>.
 Only the user picks **hardcore** or **extreme**.
 Read the plan first on resume, and settle a request too unclear to split.
 At every intensity and in every phase, [asking the user](references/questions.md) says who decides an open point and whether you wait.
@@ -89,7 +90,7 @@ It is no source, never replaces them and never changes who decides.
 When the uncertainty cannot be removed, record the confidence (high, medium or low) in the plan from the evidence behind it—not how sure you feel, nor how good the idea is—and, for `medium` or `low`, what would settle it:
 judgment only, secondary, stale or conflicting sources, or a key deciding fact unknown; do not act irreversibly yet, and name the blocking check.
 a recommendation whose deciding fact was not checked directly in this session (unverified memory, unread repository or version state, or an untested linchpin assumption) is never `high`.
-A yes confirms the user's own points (a wish, a choice, their situation), never a user-only choice.
+A yes confirms the user's own wishes and choices and each assumption of yours about their situation that the box showed, never a user-only choice.
 
 ## references/components/advisor-rounds.md
 - **Clarifying** (the user's intent):
@@ -155,14 +156,15 @@ If the user supplies a new design or changes a method later, rerun affected comp
 
 ## references/model-offers.md
 The user's own configured agents whose description fits the slot.
+Say that it is outside the user's own list and may cost more.
 - **A pick that fails to start.** Ask that question again, without the failed one, and say what failed.
 
 ## references/models.md
 Outside such a workflow, choose a fresh independent reviewer at least as strong as the builder for substantive or risky work.
 model-mapping), the user's personal file, never committed; the user edits it to change models in every project.
-- At session start, open your first message with the plain banner, translated into the user's language, with no glyph or decoration:
 Wait for the user's choice.
-Never swap one the user picked:
+- If your tool cannot start a model you chose yourself, use the closest that meets the minimum; if none does, stop and ask.
+If it cannot start a model the user picked, ask the user again and use no other.
 - Never choose an agent's model below its slot's minimum to save cost.
 
 ## references/modes.md
@@ -201,7 +203,8 @@ Ask the user to settle the severity, with all three in plain words:
 Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits.
 what was done, the evidence, deviations, risks, and what needs the user's decision.
 After that report, if the user picked a model or agent that is not in the mapping, offer once to save it to `~/.agents/models.md` (optional integration:
-Write only on a yes, and only the rows of the picked slots.
+If the file exists, change only the rows of the picked slots.
+copy that one first, without the strict-reviewer row, then set the picked rows.
 
 ## references/spawning.md
 **Do it yourself.** Build bounded work with settled design and few dependencies.

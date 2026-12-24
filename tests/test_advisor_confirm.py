@@ -214,11 +214,13 @@ OFFER_RULES = {
     "then the user's agents": ("2. The user's own configured agents whose description fits the slot.", "2. “I will type it”."),
     "no mapping and no agents": ("3. A fresh agent on this session's model, which starts without this conversation. With no mapping and no agents, this one is enough.", "3. With no mapping and no agents, ask the user to write a mapping first."),
     "a tool without agents": ("When your tool can start none, offer a new session that the user opens.", "When your tool can start none, stop."),
+    "another listed model comes last": ("4. Any other model that the tool lists, only as the last option. Say that it is outside the user's own list and may cost more. Never recommend it.", "4. Any other model that the tool lists. Recommend it when it is stronger."),
+    "recommended first, then in order": ("Show the one you recommend first and the rest in this order.", "Show them in any order."),
     "look only in the tool": ("Only in the listing or the agent folders of the tool that would start it, never in your memory.", "Name the models you remember."),
     "model and effort shown": ("Show the model and the effort of each. When an agent names no model, say so and count it as this session's.", "Show the name of each."),
     "unlisted model left out": ("Leave out a mapped model that the tool does not list, and say so in one line.", "Offer every mapped model."),
-    "another model reviews first": ("Put first one whose model differs from the builder's and that the review rules allow. Compare the models that will run, not the names of the agents.", "Put the cheapest first."),
-    "same model is named": ("When only the builder's model is left, say on that option that it may miss the same mistakes.", "Say nothing when only the builder's model is left."),
+    "another model reviews first": ("Recommend one from sources 1 to 3 whose model differs from the builder's and that the review rules allow. Compare the models that will run, not the names of the agents.", "Put the cheapest first."),
+    "same model is named": ("When those sources leave only the builder's model, recommend that and say on that option that it may miss the same mistakes.", "Say nothing when only the builder's model is left."),
     "governed review trusts main": ("Where the project's rules require a review, offer an agent kept in the project only as its file stands on the trusted default branch. Leave out one that the branch under work adds or changes.", "Offer every agent in the checkout."),
     "a failed pick is asked again": ("Ask that question again, without the failed one, and say what failed. Never swap it for another yourself.", "Use the closest model instead."),
     "a failed pick waits": ("With nobody there, hold that part and go on with the rest.", "With nobody there, take another model."),
@@ -278,8 +280,8 @@ def test_reversing_a_model_offer_rule_is_caught(name):
 
 def test_the_offers_come_from_the_mapping_then_the_users_agents_then_a_fresh_one():
     steps = re.findall(r"^\d\. (.+)$", read(OFFERS), re.M)
-    assert [word for step, word in zip(steps, ("mapping", "own configured agents", "fresh agent"), strict=True) if word in step] == [
-        "mapping", "own configured agents", "fresh agent"]
+    assert [word for step, word in zip(steps, ("mapping", "own configured agents", "fresh agent", "Any other model"), strict=True) if word in step] == [
+        "mapping", "own configured agents", "fresh agent", "Any other model"]
 
 
 @pytest.mark.parametrize("name", FAULT_RULES)
@@ -553,7 +555,8 @@ def test_the_review_procedure_honors_a_briefed_tier():
 
 
 def test_the_associate_opens_with_a_plain_banner():
-    assert "1. Start with a plain banner in the user's language" in read(ROOT / "template/agents/skills/advisor-associate/SKILL.md")
+    skill = read(ROOT / "template/agents/skills/advisor-associate/SKILL.md")
+    assert "“This is advisor-associate, for models at medium-high or above. Please check your model before continuing. Running on: <your model>.”" in skill
 
 
 def test_the_advisor_charter_takes_accept_in_the_box_as_acceptance():

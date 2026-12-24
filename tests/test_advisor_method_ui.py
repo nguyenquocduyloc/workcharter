@@ -44,12 +44,12 @@ def has(text, pattern: str) -> None:
     assert_affirmative_match(read(text) if isinstance(text, Path) else text, pattern)
 
 
-def quoted(path: Path, start: str) -> str:
+def quoted(path: Path, start: str, end: str = '"') -> str:
     """The shipped quotation that begins with `start`, taken from the file itself."""
     text = flat(path)
     assert start in text, f"{path.name} carries {start!r}"
     begin = text.index(start)
-    return text[begin:text.index('"', begin)]
+    return text[begin:text.index(end, begin)]
 
 
 def first_menu_paragraph() -> str:
@@ -77,18 +77,18 @@ def section(path: Path, heading: str) -> str:
 
 
 def test_the_model_banner_is_plain_translated_and_checks_the_mapping():
-    has(SKILL, r"Open with the model banner and check in \[models\]\(references/models\.md\)")
-    has(SKILL, r"State the mode and intensity in one line, or show the menu if unclear\.")
+    skill = flat(SKILL)
+    assert "“This is advisor-partner, built for high-tier models. Please check your model before continuing. Running on: <your model>.”" in skill
+    assert "“Mode: <mode, or to be chosen>. Intensity: <intensity>.”" in skill
+    has(SKILL, r"Check the model as in \[models\]\(references/models\.md\)\. Mode unclear\? Show the menu:")
     models = flat(MODELS)
-    has(models, r"At session start, open your first message with the plain banner, translated into the user's language, "
-                r"with no glyph or decoration: \"This is advisor-partner, built for high-tier models\. "
-                r"Please check your model before continuing\.\"")
-    has(models, r"Please check your model before continuing\.\" Name your model from your context and compare it with "
-                r"the model mapping; if it is not in the mapping, add one short warning to the banner")
-    assert not EMOJI.search(quoted(MODELS, BANNER_START))
+    assert BANNER_START not in models, "the wording has one home, step 1 of the skill"
+    has(models, r"Once the opening lines of the \[skill's Start\]\(\.\./SKILL\.md#start\) are printed, with your model named from "
+                r"your context, compare it with the model mapping\. If it is not in the mapping, print one short warning")
+    assert not EMOJI.search(quoted(SKILL, BANNER_START, "”"))
     assert "small subagent" not in models and "compare it with the model mapping" in models
     assert ("look up its tier" not in models and "release date" not in models
-            and "Name your model from your context" in models)
+            and "your model named from your context" in models)
 
 
 def test_the_banner_and_check_fit_the_token_budget():
@@ -96,7 +96,7 @@ def test_the_banner_and_check_fit_the_token_budget():
     menu = first_menu_paragraph()
     bullet = first_using_it_bullet()
     added = len(menu.split()) + len(bullet.split()) - BASE_SKILL_LINE_WORDS - BASE_FIRST_BULLET_WORDS
-    assert "model banner" in menu and "plain banner" in bullet and added * 1.35 <= 30, (
+    assert BANNER_START in menu and "opening lines" in bullet and added * 1.35 <= 30, (
         f"{added} words added ({added * 1.35:.1f} tokens): ship the banner only"
     )
 
@@ -108,7 +108,7 @@ def test_the_bold_notice_stands_by_the_banner_and_every_recommendation():
         r"Add one short sentence: the user's direction counts most on the big choices, .*what the result should be like\. In chat, put it beside the model banner in your first message, "
         r"and as the last line of each later message that carries a recommendation \(a decision question, the Advise conclusion, "
         r"Confirm or a Critique recommendation\)\. With a question box, put it only inside the box, as the last line of the first "
-        r"question\. Show it once per turn\. Print the skill name, model check, mode and intensity as text, never in a box\.")
+        r"question\. Show it once per turn\.")
     assert not EMOJI.search(quoted(RECOMMENDATIONS, REMINDER_START))
 
 
@@ -218,3 +218,22 @@ def test_adr_0056_restates_0052_and_links_follow_the_move():
         for match in re.finditer(r"\]\(([^)]*0052-advisor-method\.md)\)", text):
             assert "superseded/0052-advisor-method.md" in match.group(1), (rel, match.group(1))
         assert "docs/decisions/0052-advisor-method.md" not in text, rel
+
+
+def opens_before_everything(skill: str) -> bool:
+    """Step 1 prints the two lines before another file is opened and before any box."""
+    head, name, mode = skill.split("\n1. ", 1)[1].splitlines()[:3]
+    return (head == "Before you open another file, print these two lines, translated and filled in, as text and never in a box. No box before them:"
+            and name.startswith("   - “This is advisor-") and "Running on: <your model>.”" in name
+            and mode == "   - “Mode: <mode, or to be chosen>. Intensity: <intensity>.”")
+
+
+def test_the_opening_lines_come_first_in_both_skills():
+    """In six trials the skill name, model, mode and intensity were never shown, because no step held the lines."""
+    for name in ("advisor-partner", "advisor-associate"):
+        skill = read(ROOT / "template/agents/skills" / name / "SKILL.md")
+        assert opens_before_everything(skill), name
+        for rule, reversal in (("Before you open another file, print", "After you read the files, print"), ("No box before them:", "A box may come first:"),
+                               ("as text and never in a box", "in the first box"), ("   - “Mode: <mode, or to be chosen>. Intensity: <intensity>.”\n", "")):
+            assert skill.count(rule) == 1
+            assert not opens_before_everything(skill.replace(rule, reversal)), (name, rule)

@@ -1,6 +1,6 @@
 # Advisor recommendation evidence
 
-Show this notice as one bold line, translated into the user's language: "AI leans toward safe, common answers. Say your own ideas, and check a recommendation before you accept it." Add one short sentence: the user's direction counts most on the big choices, named in the terms of the work (app: tools, libraries, architecture; game: engine, play, look) or, when unsure, as what to use, how to do it and what the result should be like. In chat, put it beside the model banner in your first message, and as the last line of each later message that carries a recommendation (a decision question, the Advise conclusion, Confirm or a Critique recommendation). With a question box, put it only inside the box, as the last line of the first question. Show it once per turn. Print the skill name, model check, mode and intensity as text, never in a box.
+Show this notice as one bold line, translated into the user's language: "AI leans toward safe, common answers. Say your own ideas, and check a recommendation before you accept it." Add one short sentence: the user's direction counts most on the big choices, named in the terms of the work (app: tools, libraries, architecture; game: engine, play, look) or, when unsure, as what to use, how to do it and what the result should be like. In chat, put it beside the model banner in your first message, and as the last line of each later message that carries a recommendation (a decision question, the Advise conclusion, Confirm or a Critique recommendation). With a question box, put it only inside the box, as the last line of the first question. Show it once per turn.
 
 - **Domain.** When the objective falls in product, design and UX, or marketing, load the closest one or two checklists ([product](advisor-domain-product.md), [design](advisor-domain-design.md), [marketing](advisor-domain-marketing.md)); if a third field also applies, still check its red lines. A checklist prompts research and questions. It is no source, never replaces them and never changes who decides.
 
@@ -12,9 +12,9 @@ Show this notice as one bold line, translated into the user's language: "AI lean
 
 ## The last box
 
-Up to `long`, write the full statement and block in the plan and link it (without a file, print them first). Ask two questions of about six lines, each with “Yes (default)” and “No, I will say what to change”:
+Up to `long`, write the full statement and block in the plan. The box asks “Is this what you want?” and, only in Brief and Implement, “Start like this?”, each in about six lines with “Yes (default)” and “No, I will say what to change”. The `📌` list and the closing question stand in this box too, as questions of their own.
 
-- **Is this what you want?** What is done, what is not, done when, and each `UNCONFIRMED` point after `🚨`. A yes confirms the user's own points (a wish, a choice, their situation), never a user-only choice. A tool fact nobody checked reads “not checked yet, the builder checks it first” and stays open after the yes.
-- **Start like this?** In Brief and Implement: who builds, who reviews and when it stops, as delivery says.
+- **Is this what you want?** What is done, what is not, done when, each `UNCONFIRMED` point after `🚨`, and the path of the plan (without a file, print the full text first). A yes confirms the user's own wishes and choices and each assumption of yours about their situation that the box showed, never a user-only choice. A tool fact nobody checked reads “not checked yet, the builder checks it first” and stays open after the yes.
+- **Start like this?** Who builds, who reviews and when it stops, as delivery says.
 
-Never drop an `UNCONFIRMED` point, a limit or a risk to people, money or data to keep it short. The `📌` list stays a question of its own.
+Never drop an `UNCONFIRMED` point, a money or time limit, another limit, or a risk to people, money or data to keep it short.
