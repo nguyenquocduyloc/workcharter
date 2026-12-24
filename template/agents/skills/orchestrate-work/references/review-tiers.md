@@ -62,6 +62,8 @@ The owner's confirmation before a merge is in [Merge](merge.md#owner-confirmatio
 
 This section is now in [Finish a review](finish-review.md#land-the-record-then-post-the-status).
 
+Read what to record, and the target check, there before you read the diff, at any tier. When that check stops a review or a merge, what the dispatcher and the builder do next is there too.
+
 ## The status
 
 This section is now in [Finish a review](finish-review.md#the-status).

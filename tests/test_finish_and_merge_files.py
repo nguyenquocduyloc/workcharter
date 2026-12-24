@@ -13,11 +13,12 @@ LAND, STATUS = "Land the record, then post the status", "The status"
 CONFIRM, MERGING, REVERT = "Owner confirmation", "Merge the pull request", "Revert a broken merge"
 
 READERS = {
-    FINISH: "The reviewer, or the builder at Tier 0, reads this to finish a review.",
+    FINISH: ("The reviewer, or the builder at Tier 0, reads this to finish a review, and its target check already before the diff. "
+             "Whoever merges, and the orchestrator after a stop, read that check here too."),
     MERGE: "Whoever merges under this skill, or holds the grant for it, reads this before any merge, and when a merge broke the default branch.",
 }
 SECTIONS = {FINISH: [LAND, STATUS], MERGE: [CONFIRM, MERGING, REVERT]}
-# What binds the orchestrator, who does not open finish-review.md. It stays in review-tiers.md, and only there.
+# What binds the orchestrator, who opens finish-review.md only after a stop. It stays in review-tiers.md, and only there.
 ORCHESTRATOR_RULES = (
     "You never post it for a reviewer.",
     "The dispatching session states it only for an eligible pull request.",
@@ -25,9 +26,12 @@ ORCHESTRATOR_RULES = (
     "and have the status posted again on the new head.",
 )
 STATUS_POINTER = "This section is now in [Finish a review](finish-review.md#the-status)."
-# The old places, with all that each keeps.
+# The old places, with all that each keeps. The first also sends its readers on before the diff and after a stop.
+BEFORE_THE_DIFF = "Read what to record, and the target check, there before you read the diff, at any tier."
+AFTER_A_STOP = "When that check stops a review or a merge, what the dispatcher and the builder do next is there too."
 OLD_HEADINGS = {
-    LAND: "This section is now in [Finish a review](finish-review.md#land-the-record-then-post-the-status).",
+    LAND: ("This section is now in [Finish a review](finish-review.md#land-the-record-then-post-the-status).\n\n"
+           f"{BEFORE_THE_DIFF} {AFTER_A_STOP}"),
     STATUS: f"""{STATUS_POINTER}
 
 For the orchestrator, about the `agent-review` status:
@@ -46,6 +50,10 @@ STEPS = {
 RULES = (
     (FINISH, LAND, "if it cannot be read, post nothing, merge nothing and hand back the verdict and head."),
     (FINISH, LAND, "Never record a higher one."),
+    (FINISH, LAND, "Before reading the diff at any tier, record the target branch, remote tip and head"),
+    (FINISH, LAND, "**Target check.** Verify the branch name against any brief."),
+    (FINISH, LAND, "If the live target name differs from the record,"),
+    (FINISH, LAND, "On a stop, push nothing."),
     (FINISH, LAND, "**Initial tier check, with or without a tracker.**"),
     (FINISH, LAND, "**Final tier check.**"),
     (FINISH, LAND, "**Whole-range check.**"),
@@ -58,6 +66,8 @@ RULES = (
     (FINISH, STATUS, 'reviewed_files.py" reconcile --repo'),
     (MERGE, CONFIRM, "Until the owner confirms, stop before invoking the guard or merging by another route."),
     (MERGE, CONFIRM, "Any head change invalidates this confirmation."),
+    (MERGE, MERGING, "Immediately before any merge in step 8 of [the skill](../SKILL.md), even through a guard alone,"),
+    (MERGE, MERGING, "Hold if unverified."),
     (MERGE, MERGING, "If no policy can be read there, post no status, merge nothing and hand back the verdict and head."),
     (MERGE, MERGING, "Never bypass branch protection, force-push or approve."),
     (MERGE, MERGING, "If a permission system blocks the merge, stop and report."),
@@ -152,6 +162,8 @@ def remove(name):
     (remove(MERGE), f"missing file: {MERGE}"),
     (remove(FINISH), f"missing file: {FINISH}"),
     (drop(TIERS, OLD_HEADINGS[LAND]), "old heading changed: Land"),
+    (drop(TIERS, BEFORE_THE_DIFF), "old heading changed: Land"),
+    (drop(TIERS, AFTER_A_STOP), "old heading changed: Land"),
     (drop(TIERS, STATUS_POINTER), "old heading changed: The status"),
     (drop(TIERS, f"## {STATUS}\n"), "old heading changed: The status"),
     *((drop(TIERS, rule), f"rule left its section: {rule}") for rule in ORCHESTRATOR_RULES),
@@ -166,8 +178,10 @@ def remove(name):
     (drop(FINISH, f"## {STATUS}\n"), "wrong sections"),
     (drop(MERGE, f"## {CONFIRM}\n"), "wrong sections"),
     (drop(MERGE, READERS[MERGE]), "does not say who reads it"),
+    (drop(MERGE, " Hold if unverified."), "rule left its section"),
     (drop(FINISH, "Push nothing after the status."), "rule left its section"),
     (copy_back(FINISH, "Never record a higher one.", TIERS), "stands in more than one place"),
+    (copy_back(FINISH, "Use the commit that landed the parent.", MERGE), "stands in more than one place"),
     (copy_back(FINISH, "Push the new head for fresh CI and review.", TIERS), "stands in more than one place"),
     (copy_back(MERGE, "Any head change invalidates this confirmation.", TIERS), "stands in more than one place"),
     (copy_back(MERGE, "Never bypass branch protection, force-push or approve.", CORE), "stands in more than one place"),

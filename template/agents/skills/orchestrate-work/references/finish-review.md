@@ -1,6 +1,6 @@
 # Finish a review
 
-The reviewer, or the builder at Tier 0, reads this to finish a review.
+The reviewer, or the builder at Tier 0, reads this to finish a review, and its target check already before the diff. Whoever merges, and the orchestrator after a stop, read that check here too.
 
 ## Land the record, then post the status
 

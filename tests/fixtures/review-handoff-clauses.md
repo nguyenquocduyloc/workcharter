@@ -38,7 +38,7 @@ Escalate to your parent or the user on any request outside these limits, surpris
 One builder may carry several related pull requests sequentially or in parallel worktrees, each one topic, normally from the default branch, with a separate reviewer per pull request.
 When a pull request depends on one that is not merged yet, follow "Dependent pull requests" in `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol).
 Without that file, wait for the merge while other work can go on; only when waiting would stall the work (nobody in this run or team has other work that can go on; a builder takes that from its brief or asks), use the [GitHub stack](references/components/dependent-prs-stack.md) where the project already uses stacks or its merge gate supports them, but never where merges must go through the shipped `merge_guarded.py`; else the [plain chain](references/components/dependent-prs-chain.md). Without a forge, with a head on a fork, or where pull requests land by squash or rebase, always wait. Edits that overlap the parent's, hand-maintained shared files and decision-record restatements always wait too.
-Send the target branch and head before review at every tier, including to the builder at Tier 0. Immediately before any merge in step 8, even through a guard alone, match the live branch name and landed head to the reviewer's report and apply the target check in `references/finish-review.md`. Hold if unverified.
+Send the target branch and head before review at every tier, including to the builder at Tier 0.
 `plan-work` is the plan inside one item (`plan.md`); this step splits the brief only in Orchestrate mode.
 **Prepare and pin the review head.** Land orchestrator-owned edits, including any changelog and cross-PR docs, before pinning the head.
 In Dispatch mode escalate if these edits are needed.
@@ -89,6 +89,7 @@ The `agent-review` description is `tier=<n> reviewer=<provider>/<model> verdict=
 ## template/agents/skills/orchestrate-work/references/merge.md
 
 **Merge** after checking the owner-confirmation rule in "Owner confirmation" above.
+Immediately before any merge in step 8 of [the skill](../SKILL.md), even through a guard alone, match the live branch name and landed head to the reviewer's report and apply the target check in [Finish a review](finish-review.md#land-the-record-then-post-the-status). Hold if unverified.
 Apply this under both merge policies, including a user-chosen reviewer or a `grant-authority` run. Choosing a reviewer does not confirm the merge.
 Before merging changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance, obtain the owner's confirmation for the exact reviewed head.
 Read the owner's confirmation in your own session or in a record the owner wrote. Record a one-line dated English paraphrase in the pull request text naming the reviewed head. Keep the verbatim words private.
