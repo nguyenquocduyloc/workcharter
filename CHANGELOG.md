@@ -22,7 +22,7 @@
 
 ### Changed
 
-- `remove_module.py` moves a module to a new folder in `<project folder>-removed-modules/` beside the project (or in the folder given with `--keep-in`) instead of deleting it, and refuses when a parent folder of a path it would move or edit, or a file it would edit, is a link. See [Cut a module](template/docs/dev/how-to/cut-a-module.md).
+- `remove_module.py` moves a module to a new folder in `<project folder>-removed-modules/` beside the project (or in the folder given with `--keep-in`) instead of deleting it, puts it back with `--undo <folder>`, and refuses when a parent folder of a path it would move, or a file it would edit, is a link. See [Cut a module](template/docs/dev/how-to/cut-a-module.md).
 - `orchestrate-work` now works when installed alone, so `install_skills.py --all` installs it again, with its own copies of the two review tools. If you edited `tools/review_tier.py` or `tools/reviewed_files.py`, run `python3 tools/sync_components.py` and then `python3 tools/sync_agents.py` after updating; the health check reports `component-drift` until you run the first.
 - `sync_agents.py` replaces adapter files in one step and keeps their mode, and names each file it keeps or skips instead of removing or writing it: see [the manifest rules](template/agents/adapters/README.md#commands).
 - The health check groups notes by code, with a count and example location. Use `--verbose` for every note. Token and size findings remain notes.
