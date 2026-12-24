@@ -23,6 +23,7 @@ Working space for this repository's research notes: sourced comparisons, prior-a
 
 - [K3 reviewer replay](2026-12-20-k3-reviewer-replay.md) records four rounds of blinded review on historical pull requests and planted faults.
 - [Grep vs BM25 search benchmark](2026-12-21-grep-vs-search-benchmark.md) compares grep-style search with an optional Markdown search tool across five models and 15 questions.
+- [Builder model benchmark, stage 1](2026-12-24-builder-model-benchmark.md) compares six models as builders on six small tasks, with a full brief and with the issue text only.
 
 ## Promotion to durable docs
 
