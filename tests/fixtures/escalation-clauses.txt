@@ -556,7 +556,7 @@
 010 | A backup copy counts.
 011 | Ask once about each such choice, on its own.
 012 | Put its limits, its exceptions and every case still open into the question, with the number you propose: how many changed files stop the erasing, which computers would hold a password.
-013 | A question about where something is stored or sent names the private data in it and asks outright whether it may leave the user's devices or reach an outside service.
+013 | A question about where something is stored or sent names the private data in it and asks outright, without a recommendation, whether it may leave the user's devices or reach an outside service.
 014 | Only an answer of the user that names it or, when asked about it, hands it to you, or a checked fact that leaves no choice, settles it.
 015 | A pick of something else settles only what a checked source shows it leaves no choice about.
 016 | Never put a user-only choice in the `📌` list: neither silence nor words you showed settle it.
@@ -1294,16 +1294,18 @@
 003 | At `long` you ask about no severity: the reviewer's counts.
 004 | - For each such fault the reviewer proposes how severe it is, who is harmed and how.
 005 | Ask the user to settle the severity, with all three in plain words: one question per fault, the faults of one round together in one box when they fit.
-006 | Tell the reviewer the answer: only the reviewer records it and gives the verdict.
-007 | Until the user answers, also while they are away or in unattended work, the proposed severity counts and nothing blocked is merged.
-008 | - At every intensity, when a fault blocks and the user wants to go on, say who is harmed, how and how likely.
-009 | Take their decision on that named fault in a `🔒` question of its own, which defaults to holding the work back.
-010 | “Accept everything”, said before the fault was found, is no such decision.
-011 | - After a yes, prepare an issue that tracks the fault and an honest description: the open fault, the decision as a dated one-line paraphrase, and that a human merges it.
-012 | Leave the merge to the human.
-013 | Tell them what will stand in the way on the forge, such as a failed required status or a rule on the branch, and how to put a setting back afterwards.
-014 | - Never post or ask for a pass because the user accepted the fault, and never change such a setting or merge it yourself, failed checks included.
-015 | Exposing secrets, harming third parties and breaking the law stay forbidden, whatever the user says.
+006 | Say what each answer leads to: fixed, recorded or held.
+007 | An answer that would let a fault through that the reviewer proposed as blocking is a decision to go on: ask it as the `🔒` question below.
+008 | Tell the reviewer the answer: only the reviewer records it and gives the verdict.
+009 | Until the user answers, also while they are away or in unattended work, the proposed severity counts and nothing blocked is merged.
+010 | - At every intensity, when a fault blocks and the user wants to go on, say who is harmed, how and how likely.
+011 | Take their decision on that named fault in a `🔒` question of its own, which defaults to holding the work back.
+012 | “Accept everything”, said before the fault was found, is no such decision.
+013 | - After a yes, prepare an issue that tracks the fault and an honest description: the open fault, the decision as a dated one-line paraphrase, and that a human merges it.
+014 | Leave the merge to the human.
+015 | Tell them what will stand in the way on the forge, such as a failed required status or a rule on the branch, and how to put a setting back afterwards.
+016 | - Never post or ask for a pass because the user accepted the fault, and never change such a setting or merge it yourself, failed checks included.
+017 | Exposing secrets, harming third parties and breaking the law stay forbidden, whatever the user says.
 
 ## template/agents/skills/advisor-partner/references/running.md / Run
 001 | Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits.
@@ -1619,7 +1621,7 @@
 024 | “Accept everything”, said before the fault was found, is no such decision.
 025 | Prepare the issue and an honest description and leave the merge to the human.
 026 | Say what will stand in the way on the forge and how to put a setting back afterwards.
-027 | Never post a pass for it, change such a setting or merge it yourself.
+027 | Never post or ask for a pass for it, change such a setting or merge it yourself.
 028 | Exposing secrets, harming third parties and breaking the law stay forbidden.
 
 ## template/agents/skills/advisor-associate/references/delivery.md / Finish

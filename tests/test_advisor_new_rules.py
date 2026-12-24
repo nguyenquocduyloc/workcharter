@@ -53,7 +53,7 @@ RULES = {
     "confidence is not worth": (RECOMMENDATIONS, "not how sure you feel, nor how good the idea is", "how good the idea is"),
     "what would settle it": (ROUNDS, 'also says in plain words what would settle it ("surer once …") on the same option.', "stands without a reason."),
     # Private data, briefs, picked builder.
-    "private data named": (PLAN_RULES, "A question about where something is stored or sent names the private data in it and asks outright whether it may leave the user's devices or reach an outside service.", "A question about where something is stored need not mention private data."),
+    "private data named": (PLAN_RULES, "A question about where something is stored or sent names the private data in it and asks outright, without a recommendation, whether it may leave the user's devices or reach an outside service.", "A question about where something is stored need not mention private data."),
     "every brief names the intensity": (PARTNER + "references/spawning.md", "Every brief names the intensity, and at `hardcore` and `extreme` which [faults the user judges](running.md#faults-the-user-judges), so that the receiver knows what comes back to the user.", "Leave the intensity out of a brief."),
     "topic session brief": (PARTNER + "references/topic-sessions.md", "- the intensity, the topic, the objective,", "- the topic, the objective,"),
     "picked builder stays": (PARTNER + "references/spawning.md", "If that replaces a builder the user picked, ask first.", "Replace a builder the user picked without asking."),
@@ -63,7 +63,7 @@ RULES = {
     "associate default level": (ASSOCIATE + "references/delivery.md", "When none is chosen, use the default level of the quality-level table and no deadline.", "When none is chosen, use `solid`."),
     "associate brief doer": (ASSOCIATE + "references/delivery.md", "In Brief the doer is the recipient, never this session.", "In Brief this session may do it."),
     "associate named fault": (ASSOCIATE + "references/delivery.md", "take their decision on that named fault in a `🔒` question of its own, which defaults to holding the work back.", "go on."),
-    "associate no pass": (ASSOCIATE + "references/delivery.md", "Never post a pass for it, change such a setting or merge it yourself.", "Post a pass for it and merge it yourself."),
+    "associate no pass": (ASSOCIATE + "references/delivery.md", "Never post or ask for a pass for it, change such a setting or merge it yourself.", "Post a pass for it and merge it yourself."),
 }
 
 

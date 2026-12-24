@@ -541,9 +541,9 @@ class TrustedSourceTests(GuardTestCase):
     def test_the_help_and_the_reviewers_tool_use_the_same_git_diff(self):
         # The help describes the manifest on its own (see test_the_help_stands_alone); the reviewer's tool must write
         # the format the help describes, from the same git command.
-        tiers = ROOT / "agents" / "skills" / "orchestrate-work" / "references" / "review-tiers.md"
+        tiers = ROOT / "agents" / "skills" / "orchestrate-work" / "references" / "finish-review.md"
         if not tiers.is_file():
-            self.skipTest("this project has no review-tiers reference")
+            self.skipTest("this project has no finish-review reference")
         code, out, err, fake = self.guard(args=["--help"])
         self.assertEqual(code, 0, err)
         self.assertIn("`git diff --name-only -z <base>...<head>`", out)

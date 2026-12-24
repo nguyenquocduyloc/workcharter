@@ -10,7 +10,7 @@ Implement follows the project's review policy if present. Otherwise get a fresh 
 
 A choice that comes up after Confirm: ask about it when it is a user-only choice or changes the goal, scope, worth or a confirmed decision. Settle another reversible detail yourself, record it and show it as the plan rules say.
 
-When a fault blocks and the user wants to go on, say who is harmed, how and how likely, and take their decision on that named fault in a `🔒` question of its own, which defaults to holding the work back. “Accept everything”, said before the fault was found, is no such decision. Prepare the issue and an honest description and leave the merge to the human. Say what will stand in the way on the forge and how to put a setting back afterwards. Never post a pass for it, change such a setting or merge it yourself. Exposing secrets, harming third parties and breaking the law stay forbidden.
+When a fault blocks and the user wants to go on, say who is harmed, how and how likely, and take their decision on that named fault in a `🔒` question of its own, which defaults to holding the work back. “Accept everything”, said before the fault was found, is no such decision. Prepare the issue and an honest description and leave the merge to the human. Say what will stand in the way on the forge and how to put a setting back afterwards. Never post or ask for a pass for it, change such a setting or merge it yourself. Exposing secrets, harming third parties and breaking the law stay forbidden.
 
 ## Finish
 

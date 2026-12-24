@@ -680,7 +680,7 @@ def _reviewed_files_command(tiers: str, subcommand: str) -> str:
 
 def _run_manifest(project: Path, repo: Path, base: str, head: str, out_dir: Path | None = None, **env: str):
     """Run the documented manifest command and return its result and printed path."""
-    tiers = (project / "agents/skills/orchestrate-work/references/review-tiers.md").read_text(encoding="utf-8")
+    tiers = (project / "agents/skills/orchestrate-work/references/finish-review.md").read_text(encoding="utf-8")
     command = _reviewed_files_command(tiers, "manifest")
     out_dir = out_dir or repo.parent / "reviewer-owned"
     out_dir.mkdir(exist_ok=True)
@@ -750,7 +750,7 @@ def test_each_review_writes_its_manifest_into_its_own_private_folder(agent_proje
         assert (manifest.parent.stat().st_mode & 0o777) == 0o700, oct(manifest.parent.stat().st_mode)
         assert manifest.read_text() == "c.md\n"
     # Without --directory the folder goes under TMPDIR, still private and fresh.
-    tiers = (agent_project / "agents/skills/orchestrate-work/references/review-tiers.md").read_text(encoding="utf-8")
+    tiers = (agent_project / "agents/skills/orchestrate-work/references/finish-review.md").read_text(encoding="utf-8")
     repo = tmp_path / "repo"
     r = subprocess.run(
         ["bash", "-c", _reviewed_files_command(tiers, "manifest")],
@@ -764,7 +764,7 @@ def test_each_review_writes_its_manifest_into_its_own_private_folder(agent_proje
 
 
 def test_the_manifest_command_isolates_python():
-    tiers = (TEMPLATE / "template/agents/skills/orchestrate-work/references/review-tiers.md").read_text(encoding="utf-8")
+    tiers = (TEMPLATE / "template/agents/skills/orchestrate-work/references/finish-review.md").read_text(encoding="utf-8")
     assert _reviewed_files_command(tiers, "manifest") == (
         'python3 -I -B "$tmp/tools/reviewed_files.py" manifest --base "$BASE" --head "$HEAD" --pr "$N"'
     )
@@ -828,7 +828,7 @@ RECONCILE_CASES = {
 def test_the_reconcile_step_matches_only_a_complete_live_list(agent_project, tmp_path, case):
     page1, page2, manifest_text, counts, heads, ok, needle = RECONCILE_CASES[case]
     heads = heads or (REVIEWED_HEAD, REVIEWED_HEAD)
-    tiers = (agent_project / "agents/skills/orchestrate-work/references/review-tiers.md").read_text(encoding="utf-8")
+    tiers = (agent_project / "agents/skills/orchestrate-work/references/finish-review.md").read_text(encoding="utf-8")
     command = _reviewed_files_command(tiers, "reconcile")
     bin_dir, fake = tmp_path / "bin", tmp_path / "fake"
     bin_dir.mkdir()
@@ -1286,7 +1286,7 @@ def test_the_bootstrap_and_the_recipe_use_the_fetched_commit(agent_project, tmp_
 
 
 def test_the_reviewer_records_the_manifest_on_the_landed_head(agent_project):
-    tiers = (agent_project / "agents/skills/orchestrate-work/references/review-tiers.md").read_text(encoding="utf-8")
+    tiers = (agent_project / "agents/skills/orchestrate-work/references/finish-review.md").read_text(encoding="utf-8")
     _anchor(tiers, r"reviewer.*records.*reviewed-files manifest.*command below")
     _anchor(tiers, r"reconcile step.*only use.*live list.*never.*manifest")
     _reviewed_files_command(tiers, "reconcile")
@@ -1297,7 +1297,7 @@ def test_the_reviewer_records_the_manifest_on_the_landed_head(agent_project):
     _anchor(tiers, r"differ.*read fails.*reviews.*difference first.*does not post")
     _anchor(tiers, r"nobody.*merge time")
     review = (agent_project / "agents/skills/review-work/SKILL.md").read_text(encoding="utf-8")
-    _anchor(review, r"landing procedure.*Land the record, then post the status.*`orchestrate-work`.*`references/review-tiers\.md`.*reviewed-files manifest.*landed head.*live list.*`agent-review`")
+    _anchor(review, r"landing procedure.*Land the record, then post the status.*`orchestrate-work`.*`references/finish-review\.md`.*reviewed-files manifest.*landed head.*live list.*`agent-review`")
     _anchor(review, r"do neither here")
 
 

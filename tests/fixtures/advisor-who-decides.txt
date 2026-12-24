@@ -71,7 +71,7 @@ who or which device can read, change, delete or decrypt the user's data,
 which of the user's own files, versions or records are deleted or overwritten for good, or when.
 "computers cannot delete old backups" settles `access`.
 for `personal`, files on the user's own computer that only they can read; for `loss`, a start time, the work's own log, or a file it can make again from files that still exist.
-A question about where something is stored or sent names the private data in it and asks outright whether it may leave the user's devices or reach an outside service.
+A question about where something is stored or sent names the private data in it and asks outright, without a recommendation, whether it may leave the user's devices or reach an outside service.
 Only an answer of the user that names it or, when asked about it, hands it to you, or a checked fact that leaves no choice, settles it.
 A pick of something else settles only what a checked source shows it leaves no choice about.
 neither silence nor words you showed settle it.
