@@ -39,7 +39,7 @@ Before Confirm, use the [case gate](delivery.md#cases-before-confirm). For hardc
 
 **Write the brief (Brief).** Write the brief for the agreed agent from the confirmed plan, using [the brief contract](spawning.md#briefs); self-check it against the Definition of Done; list its risks. Set the plan to `done`. Spawn no builder: the user hands the brief on.
 
-**Run (Implement).** After acceptance, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission. Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current.
+**Run (Implement).** Once Confirm is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission or a `Reviewer` that no longer fits. Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current.
 
 **Verify and report (Implement).** Check the finished work yourself against the success criteria and the Definition of Done; do not rely on an agent's claim. If it falls short, send it back with specific fixes (or fix it under way 1), or ask the user when the gap needs a decision. Then set the plan to `done` and report what was done, the evidence, deviations, risks, and what needs the user's decision.
 

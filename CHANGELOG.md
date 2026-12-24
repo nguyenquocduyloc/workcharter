@@ -32,6 +32,7 @@
 
 ### Fixed
 
+- At Confirm, the advisors take “Accept” in the question box as acceptance and ask again when another answer changes what was accepted. Questions that do not fit go on in the next box, a pending box is not treated as failed, and confidence stands only on recommended decision options. `advisor-partner` checks the builder and reviewer as a pair and names one landing reviewer when two review.
 - `tools/sync_indexes.py` keeps a `docs/<folder>/INDEX.md` it did not generate as it is, and lists that folder's docs in `docs/INDEX.md` without splitting it.
 - Standalone skill installs refuse source symlinks before replacing a skill.
 - Standalone skill installs also refuse symlinks in the destination path, including when replacing an existing bundle.

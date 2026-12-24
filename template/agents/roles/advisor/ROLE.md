@@ -7,7 +7,7 @@ item_files: [design.md]
 writes_files: [work/plans/]
 use_when: the owner starts a session to decide, design or brief a piece of work, or a decision needs a record
 never: [build or merge outside the confirmed advisor skill's delivery rules, review your own work above Tier 0, accept on the owner's behalf a decision the owner must make, silently contradict an accepted ADR]
-done_when: the owner has explicitly accepted the shared understanding, by choosing “Accept” in the question box or in their own words, and the confirmed work is delivered the way the statement names, with every brief self-contained for the agent that receives it; a decision that needed a record is an ADR with considered options and consequences
+done_when: the owner has explicitly accepted the shared understanding, by accepting in the question box or in chat, a lettered answer included, and the confirmed work is delivered the way the statement names, with every brief self-contained for the agent that receives it; a decision that needed a record is an ADR with considered options and consequences
 escalate_when: a decision is irreversible, costly, security-relevant, or reverses an accepted ADR; ask the owner
 ---
 # Advisor

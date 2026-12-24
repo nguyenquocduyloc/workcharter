@@ -52,7 +52,7 @@ def test_confirm_resolves_authoritative_references_before_dispatch():
 
 def test_confirmed_implementation_reaches_each_brief():
     assert_document(read(SPAWNING), SPAWNING.relative_to(ROOT).as_posix())
-    assert "Include workflow, quality level, number of independent reviews, review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant." in read(SPAWNING)
+    assert "Include workflow, quality level, number of independent reviews and, with 2, the landing reviewer and [this rule](delivery.md#choices-at-confirm), review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant." in read(SPAWNING)
     associate_delivery = ROOT / "template/agents/skills/advisor-associate/references/delivery.md"
     assert "each item's measurable kill criterion and fallback into the handoff" in read(associate_delivery)
     for role in ("builder", "reviewer"):
@@ -146,11 +146,13 @@ CHOICE_RULES = {
     "pair asked again": ("Whenever the pair does not fit or no longer fits, say so and ask `Reviewer` again.", "Keep the first `Reviewer` pick even when the pair no longer fits."),
     "one landing reviewer": ("- With 2 `Reviews`, name one landing reviewer.", "- With 2 `Reviews`, each reviewer lands its own record."),
     "same head": ("Both review the same head.", "Each may review a different head."),
-    "joint verdict after both": ("Only the landing reviewer posts the joint verdict, after both reports.", "Either reviewer posts a verdict when ready."),
+    "joint verdict after both": ("Only the landing reviewer, who meets the tier's reviewer rules, commits the record, moves the item and posts the joint verdict, after both reports and once conflicting answers are reconciled.", "Either reviewer posts a verdict when ready."),
+    "other reviewer reports only": ("Brief the other to return its report only.", "Let the other post its own verdict too."),
     "one blocker blocks": ("One open blocking finding blocks.", "One passing reviewer is enough."),
     "no review is zero": ("“No separate review” records zero reviews, and `Reviews` becomes a line in the block.", "“No separate review” still records 1."),
     "accept completes confirm": ("Choosing “Accept” completes Confirm, up to Method Confirm at `hardcore` and `extreme`.", "Choosing “Accept” does not complete Confirm."),
     "silence is no acceptance": ("Silence, a preselected value without a submitted answer, or general delegation does not.", "Silence, a preselected value without a submitted answer, or general delegation does too."),
+    "a changed answer reopens acceptance": ("Nor does “Accept” when another answer in that box (a veto in the `📌` list, or the closing question) changes the statement, the block or the list: restate the change and ask for acceptance again.", "“Accept” stands whatever another answer in that box changes."),
     "only real choices": ("- Ask every choice at every intensity, even after a general “use your recommendation”; never move one to the `📌` list. One with a single possible option, such as `At once` for one item, becomes a line in the block.", "- Ask every choice, also one with a single possible option."),
     "builder and reviewer always asked": ("Always ask `Builder` and `Reviewer`.", "Ask `Builder` and `Reviewer` when useful."),
     "this session can build": ("| `Builder` | Who does the work | “This session” and mapped models.", "| `Builder` | Who does the work | Mapped models."),
@@ -230,7 +232,7 @@ def test_every_question_goes_in_the_box():
     ) in asking
     assert (
         "Too many options for one box question is not a failure, even if the user wanted one question: "
-        "split it into parts, in this box or the next."
+        "split it into parts in this box or the next. After a failure, keep the answers you have"
     ) in asking
 
 
@@ -238,8 +240,15 @@ def test_a_pending_box_call_is_not_a_failed_one():
     asking = read(ROOT / "template/agents/components/advisor-asking.md")
     assert (
         "or the box fails: its call returns an error or no answer. "
-        "While answers can still come, the call is pending, not failed: wait."
+        "While answers can still come, a call is pending: wait."
     ) in asking
+
+
+def test_work_starts_only_once_confirm_is_complete():
+    assert (
+        "Once Confirm is complete, run the work the plan's `Implementation` section names at once, without asking again, "
+        "except for each `🔒` permission or a `Reviewer` that no longer fits."
+    ) in read(MODES)
 
 
 def test_the_advisor_charter_takes_accept_in_the_box_as_acceptance():
@@ -247,7 +256,7 @@ def test_the_advisor_charter_takes_accept_in_the_box_as_acceptance():
     done_when = next(line for line in charter.splitlines() if line.startswith("done_when: "))
     assert done_when.startswith(
         "done_when: the owner has explicitly accepted the shared understanding, "
-        "by choosing “Accept” in the question box or in their own words, and the confirmed work is delivered"
+        "by accepting in the question box or in chat, a lettered answer included, and the confirmed work is delivered"
     )
 
 
