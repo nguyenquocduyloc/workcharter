@@ -113,7 +113,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/finish-review.md":
         "111dff747da5ea8ebd1e296beea33a8e7521dab97bbd9c9ae1656bdb64e23c5b",
     "template/agents/skills/orchestrate-work/references/merge.md":
-        "4d042d94cfa34922d5da4d15de041105109da332bd233415b64b59cfb6c17831",
+        "68a0067f053d21e24be5d44bf80638aa29b519443d1b2e63f3ff08547aaefd0e",
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "00958f1b530c58062cf4a840c58bbbe4c87db6dace3e6fbeda00cdb65c5d0a4f",
     "template/agents/skills/orchestrate-work/references/briefs.md":
@@ -125,7 +125,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/merge-work/SKILL.md":
         "382d9c0fd814ded9367b1ea755797397280efa06308467e1a10e1d17f9ef9a80",
     "docs/decisions/0074-quality-levels-and-fix-loops.md":
-        "cb2deb273b6f1bdd51488f4a52cb941675148a06c7021279fd7e7fa434c53716",
+        "52de6944ff0a42fdf3b4f1a06fdb02bcb9af39b06d014e7d6197a381f696e002",
     "docs/decisions/0072-advisor-method.md":
         "9fa5747e6f29467c68f8f9d6d32dfe0f3d55a59a4c7f00709c9c20d83b40ed97",
     "docs/decisions/0071-roles.md":

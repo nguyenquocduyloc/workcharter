@@ -14,4 +14,4 @@ Immediately before any merge in step 8 of [the skill](../SKILL.md), even through
 
 ## Revert a broken merge
 
-**If a merge breaks the default branch,** revert it: `git revert -m 1 <merge-sha>` on a new branch, then take the revert through steps 5 to 8 of [the skill](../SKILL.md). A revert is an ordinary change. During a granted run, apply its scope rules first; ask or queue an uncovered revert.
+**If a merge breaks the default branch,** revert it: `git revert -m 1 <merge-sha>` on a new branch, then take the revert through steps 5 to 8 of [the skill](../SKILL.md). A revert is an ordinary change. During a granted run, apply its scope rules first; ask or queue an uncovered revert. After the person's own merge over a block, prepare the revert and tell the person, who merges it.

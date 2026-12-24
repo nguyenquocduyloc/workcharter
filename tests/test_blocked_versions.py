@@ -78,7 +78,7 @@ def test_the_agent_prepares_names_the_obstacles_and_stops():
         "On a later head the reviewer judges whether the facts are unchanged; if not, ask again.",
         "For a red check, missing evidence, security or data loss, ask first or wait until the person says so.",
         "Change no setting yourself. Then stop, and do not try again.",
-        "If the default branch breaks, stop the dependent work and tell the person.",
+        "If the default branch breaks, stop the dependent work, prepare the revert and tell the person, who merges it.",
     ):
         assert_affirmative_match(rule, re.escape(sentence))
     for skill in ("merge-work", "orchestrate-work"):
@@ -129,6 +129,29 @@ def test_the_other_places_do_not_reopen_the_same_head():
     default = next(line for line in read(SKILLS / "grant-authority/references/special-cases.md").splitlines()
                    if line.startswith("- When patching stops:"))
     assert "cut or promise less in new pull requests" in default
+
+
+def test_the_person_merges_the_revert_of_their_own_merge():
+    words = "prepare the revert and tell the person, who merges it."
+    merge = flat(markdown_section(read(SKILLS / "orchestrate-work/references/merge.md"), "Revert a broken merge"))
+    assert words in flat(read(AGENTS / "components/merge-over-a-block.md"))
+    assert f"After the person's own merge over a block, {words}" in merge
+    # Every other merge keeps its rule.
+    assert "then take the revert through steps 5 to 8 of [the skill](../SKILL.md). A revert is an ordinary change." in merge
+
+
+def test_an_item_the_person_merged_over_a_block_has_a_true_end():
+    lifecycle = flat(read(AGENTS / "protocols/lifecycle.md"))
+    for sentence in (
+        "Only after the human says that they merged it, and the merged pull request or "
+        "`git merge-base --is-ancestor <head> origin/<default>` shows it, does the reviewer move the item",
+        '`--evidence "merged by the human over <fault>, <head>"`',
+        "The verdict in the review record stays `blocking`, and nobody posts `agent-review`.",
+        "This way does not exist for a version that nobody merged: that item stays `blocked` or goes back to `doing`.",
+    ):
+        assert sentence in lifecycle, sentence
+    assert "`agents/protocols/lifecycle.md` (optional integration: lifecycle-protocol)" in read(
+        AGENTS / "components/merge-over-a-block.md")
 
 
 @pytest.mark.parametrize("copy", COPIES, ids=lambda path: path.relative_to(AGENTS).parts[1])
