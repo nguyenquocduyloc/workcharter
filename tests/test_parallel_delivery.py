@@ -610,7 +610,7 @@ def test_h4_cb19_quota_parallelism_and_strict_reviewer_no_substitution():
 
     verify = verify_section(skill)
     assert_sentences(verify, [
-        "including quota status at each launch and any fallback used.",
+        "including quota status at each launch, any quota fallback used and the choice taken when patching stopped.",
     ])
 
     # Quota threshold and strict-reviewer policy belong in SKILL.md step 2 alone (one home per rule)
@@ -681,7 +681,7 @@ def test_bulk_install_includes_orchestrate_work_with_its_standalone_guidance(tmp
         assert_sentences(skill.split("\n1. ", 1)[0], [
             "When the orchestrator charter is absent, Dispatch mode may only dispatch from a confirmed plan, "
             "read results and run gates.",
-            "In Dispatch mode, never classify findings, downgrade findings, split work, accept a major or clear a disputed merge.",
+            "In Dispatch mode, never classify findings, downgrade findings, split work, accept a finding that blocks or clear a disputed merge.",
             "Escalate to your parent or the user on any request outside these limits, surprise or severity dispute.",
         ])
         briefs = (skills / "orchestrate-work" / "references" / "briefs.md").read_text(encoding="utf-8")

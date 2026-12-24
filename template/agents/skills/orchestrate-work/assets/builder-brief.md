@@ -20,8 +20,10 @@ You are the builder: a fresh session that knows nothing of the conversation behi
 
 When the confirmed plan or parent brief carries these settings, copy them here before briefing the agent.
 - Quality level: <confirmed level or solid by default>
-- Review-round backstop: <from the quality-level decision table>
-- Fallback: <confirmed item fallback or none>
+- Blocking verdicts so far on this goal: <number and their finding threads, or 0; earlier pull requests, splits and sessions count>. Red checks sent back before a verdict: <number>
+- When patching stops: <the fallback the user confirmed for this item, or the order agreed before; else the order in the decision table>
+- Promise, what it leaves out, situations: <the closed list from round 1, or “write it” before round 1>
+- Intensity and the faults whose rank the user decides: <`hardcore`: those that block, or majors too; `extreme`: all; any other intensity: none>
 - Verdict and evidence: use the quality-level decision table, `<orchestrate-work>/references/components/quality-levels.md`.
 - Parallelism: <confirmed concurrency ceiling and whether per-lens review runs in parallel>
 
@@ -36,6 +38,8 @@ When the confirmed plan or parent brief carries these settings, copy them here b
 ## Constraints
 - <a rule it must follow, for example no new dependency>
 - Work in small batches and small commits.
+- Rerun a required check that fails now and then once, on the same head. If it fails again, it is red: fix it.
+- Before round 1, write the change's promise, what it leaves out and its situations into the pull request description, as “What is enough” in the quality-level decision table says.
 - For an unmerged dependency, follow "Dependent pull requests" in `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) or, without that file, step 2 of `<orchestrate-work>/SKILL.md`.
 - Push your branch, never with a force-push, and open its pull request if it has none. In its description, write a `Docs to update:` line naming the updated docs and any needed changelog line, or `none, behavior unchanged.` (a light item: its `## Docs to update` section). A contributor to another builder's pull request instead pushes its own branch or returns a patch, opens no pull request and writes to none.
 

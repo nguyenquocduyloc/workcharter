@@ -26,7 +26,7 @@ Independent review is the main quality gate in a repo with no human in the loop 
 
 ## Findings
 
-The severity scale (blocker, major, minor), which findings block, who closes a major and the `pass` / `blocking` verdict names are defined once, in "Severity and verdict" in `agents/skills/orchestrate-work/references/briefs.md`. Use the quality-level decision table linked there for each finding.
+The severity scale (blocker, major, minor), which findings block, what closes them and the `pass` / `blocking` verdict names are defined once, in "Severity and verdict" in `agents/skills/orchestrate-work/references/briefs.md`. Use the quality-level decision table linked there for each finding.
 
 Each finding states: what, where (file and line), why it matters, and a recommended fix. Do not inflate a style preference into a blocker, and do not soften a data-loss risk into a minor.
 
@@ -36,7 +36,7 @@ Each finding states: what, where (file and line), why it matters, and a recommen
 - **changes requested**: move back to `doing` with the builder as owner and `--next "fix findings in review.md"`.
 - **reject**: the approach is wrong; move to `blocked`, `todo` (to re-plan), or `canceled` (to drop it) with an explanation in `--next`.
 
-Re-review each fix batch on its new head within the quality-level backstop.
+Re-review each fix batch on its new head until patching stops. That point, what is enough, who ranks a fault and what the human may decide over a block are in the quality-level decision table's file.
 
 ## Routing
 

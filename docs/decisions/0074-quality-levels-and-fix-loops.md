@@ -1,0 +1,59 @@
+---
+title: Quality levels and fix loops
+type: decision
+status: accepted
+summary: The quality level sets the verdict, patching stops at the third blocking verdict on one goal, a change states what is enough before round 1, and only the person may merge over a block, with their own hands.
+date: 2026-12-24
+decision_makers: human
+supersedes: ["0058"]
+---
+# 0074: Quality levels and fix loops
+
+## What changed and why
+
+This record restates [ADR 0058](superseded/0058-quality-levels-and-fix-loops.md) whole. That record gave each level its own number of review rounds (2, 3, 6 or 10), a fallback chosen in advance for each item, a change of method after two fixes that broke something, and a way to accept a major finding so that an agent could pass and merge it. In use, a long limit bought more rounds of the same patching. Rule text never ran out of new situations to find. An accepted major looked like a pass to everybody who read the status later.
+
+The owner decided the points below. This record takes effect when it is merged.
+
+## Decision
+
+The rules stand once, in the shared component [Quality levels](../../template/agents/components/quality-levels.md). Everything else points to it. The steps for the person's own merge over a block stand in [a second component](../../template/agents/components/merge-over-a-block.md), which only the merging skills carry.
+
+- **Levels.** Four levels set the evidence and which findings block. A decision table names the action for each finding: Fix, Hold or Record. A limit or level that a confirmed brief names itself stands. What the brief leaves open follows this edition, also for work that has started.
+- **When patching stops.** One stop for all levels: the third `blocking` verdict on the same goal, or earlier when a cause returns or a fix creates a new blocking finding for the second time. The lead then changes the method and asks, with one recommendation: cut, promise less, or one different method. At most two more verdicts follow. With nobody there the lead takes the first choice that keeps the goal, in this order or the one agreed before, and never waits idle. A fallback the user confirmed for an item counts as agreed before, the brief carries it, and it may give up a criterion when the user confirmed exactly that. The question for the person has one place: the project's queue, linked from the draft, or the draft where there is no queue. A held part is never handed over. No verdict is given while a required check runs, and `agent-review` is never one of these checks. The first red one goes back to the builder; the second time any is red, it blocks and counts. After the time the brief sets for a check, the reviewer reports without a verdict and other work goes on. The goal is one item of the confirmed plan, or without a plan what the user asked for. The count follows it through new pull requests, splits, sessions and reviewers.
+- **What is enough.** Before round 1 the change states its promise, what it leaves out and at most ten situations. The promise includes every confirmed success criterion. The reviewer closes the list in round 1. Later a new situation blocks only when it breaks the promise or touches a red line. A fault that a fix caused is never a new situation.
+- **A block stays a block.** No acceptance, by the person or a grant holder, turns it into a pass, and no agent merges a blocked or red version. The person may merge it with their own hands, one named fault at a time. The agent prepares the text, names the obstacles and changes no setting. Four cases are never prepared: an exposed secret, harm to others, a breach of the law, a false statement of fact.
+- **Who ranks.** The reviewer ranks. At `hardcore` and `extreme` the person settles how severe a fault is, after the reviewer has proposed a rank and said who is harmed and how. The answer may raise a fault, or settle it among faults that do not block. An answer that lets through a fault proposed as blocking is a decision over a block: the verdict stays, and only the person merges. So no rank opens a merge, as [ADR 0072](0072-advisor-method.md) already says for the advisors. The proposal counts until the answer comes.
+- **Unattended runs.** A `grant-authority` run follows the same rules for an absent person. It asks once at its start, each with a default, what an agent cannot settle well alone and no rule settles. One answer can take all defaults. The answers belong to the confirmed grant, and none lifts a rule.
+
+The look-up after one failed fix ([ADR 0073](0073-looking-things-up.md)) comes before the stop and stays as it is. The project's security setting ships as `block`, and only the user sets `allow`. The merge guards and the review tiers in [ADR 0054](0054-merge-gate-and-governance.md) stay as strict as they are.
+
+Other records keep their text. Read these places in them as follows:
+
+- Where [ADR 0054](0054-merge-gate-and-governance.md), [ADR 0061](0061-review-method.md), [ADR 0066](0066-asking-and-authority.md), [ADR 0072](0072-advisor-method.md), [ADR 0071](0071-roles.md) and ADR 0073 name ADR 0048 or ADR 0058, this record holds.
+- The review-round backstop and the fallback chosen for each item, in ADR 0066 and ADR 0072, are now the stop and its three choices. A fallback that the user confirms says which choice comes first.
+- The owner's or a grant's acceptance of a major, and its carry-forward, in ADR 0071, are gone.
+
+## Considered and rejected
+
+- A round limit for each level: more rounds of the same method do not find another method.
+- Letting an agent merge once the person has accepted the fault: the status would say that a review passed which did not.
+- One acceptance for everything in advance: it would cover faults that nobody has seen.
+- Starting the count again after a split or with a new reviewer: that hides how often the goal has failed.
+- An open list of situations: a reader of rule text can always think of one more.
+- Letting a lower rank from the person turn a block into a pass: an agent could then merge what the reviewer proposed to stop.
+- Keeping the old limits for work that has started: a brief copied from an older plan would bring them back.
+
+## Consequences
+
+- Hard work reaches the person sooner, after three failed verdicts at the latest.
+- A person who wants to merge over a block needs the rights to do so, and may have to change a ruleset and put it back.
+- Known limits and open faults stay visible in the pull request, the hand-back or an issue instead of starting rounds.
+- At `hardcore` and `extreme` a person who finds a blocking fault harmless still has to merge with their own hands.
+- The stop, the ten situations and the two further verdicts are local policy choices, not measured values.
+
+## Where it runs
+
+- [Orchestrator briefs and fix loop](../../template/agents/skills/orchestrate-work/references/briefs.md) and [Merge](../../template/agents/skills/orchestrate-work/references/merge.md)
+- [Review work](../../template/agents/skills/review-work/SKILL.md), [merge work](../../template/agents/skills/merge-work/SKILL.md) and the [grant rules](../../template/agents/skills/grant-authority/references/rules.md)
+- [Tests](../../tests/test_quality_levels.py)

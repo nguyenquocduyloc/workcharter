@@ -527,7 +527,7 @@ def test_unattended_quality_and_close_are_lean():
     policy = read(AGENTS / "components" / "quality-levels.md")
     for condition in ("Security, allow", "Data loss, allow"):
         row = next(line for line in policy.splitlines() if f"| {condition} |" in line)
-        assert [cell.strip() for cell in row.strip("|").split("|")][-2:] == ["Hold", "Hold and fall back"]
+        assert [cell.strip() for cell in row.strip("|").split("|")][-2:] == ["Use severity", "Hold"]
     clause(skill, "closing summary is chat, with completion evidence and no report",
            r"ten lines in chat", r"delivered files or merge and ci evidence",
            r"no report file", r"hourly log", r"progress or quota table")

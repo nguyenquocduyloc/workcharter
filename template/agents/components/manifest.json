@@ -58,6 +58,10 @@
     "orchestrate-work",
     "review-work"
   ],
+  "merge-over-a-block.md": [
+    "merge-work",
+    "orchestrate-work"
+  ],
   "quality-levels.md": [
     "advisor-associate",
     "advisor-partner",

@@ -1,39 +1,76 @@
 # Quality levels
 
-Use the level in the confirmed brief. If it is omitted, use `solid` and list the effective level in the pull request body. Count from 1. One round is one consolidated review verdict on one pinned head, regardless of parallel lens reviewers. Fix batches and reviewer changes carry the count forward.
+A limit or level that the confirmed brief names itself stands. If the level is omitted, use `solid`. List the effective level in the pull request body. The rest follows this edition, also for work that has started.
 
-| Level | Review-round backstop | Evidence before pass |
-| --- | --- | --- |
-| prototype | 2 | The intended function works. |
-| usable | 3 | The intended function works. A fresh tester compares it with the old way on real tasks. |
-| solid | 6 | Usable evidence and a reasonable measurement of the intended result. Cold reader for changes to rules, documentation or skill text. |
-| polished | 10 | Solid evidence with testers on at least two models. |
+The hand-back and the pull request name every open ordinary major first, in plain words. Without a forge, a saved revision (a copy with its SHA-256 or date) stands in for the pinned head, and the hand-back carries what this file puts into a pull request or an issue.
 
-Apply the first matching row for each finding and condition. Check all applicable red lines. `Any` matches every value. Evaluate the table after the review on the pinned head. For a mix of findings take the most restrictive action: Hold and fall back, Fall back, Hold, Fix, Record. Use the evidence row even when there are no findings.
+| Level | Evidence before pass |
+| --- | --- |
+| prototype | The intended function works. |
+| usable | The intended function works. A fresh tester compares it with the old way on real tasks. |
+| solid | Usable evidence and a reasonable measurement of the intended result. Cold reader for changes to rules, documentation or skill text. |
+| polished | Solid evidence with testers on at least two models. |
 
-| Level | Severity | Condition | Below backstop | At backstop | Unattended grant-authority, below | Unattended grant-authority, at |
-| --- | --- | --- | --- | --- | --- | --- |
-| Any | Any | Red CI | Fix | Fall back | Fix | Fall back |
-| Any | Any | Harm beyond project | Hold | Hold and fall back | Hold | Hold and fall back |
-| Any | Any | Secrets | Hold | Hold and fall back | Hold | Hold and fall back |
-| Any | Any | Hard rule | Hold | Hold and fall back | Hold | Hold and fall back |
-| Any | Any | Safety scope or required consent unresolved | Hold | Hold and fall back | Hold | Hold and fall back |
-| Any | Any | Security, block | Hold | Hold and fall back | Hold | Hold and fall back |
-| Any | Any | Data loss, block | Hold | Hold and fall back | Hold | Hold and fall back |
-| Any | Any | Security, allow | Use severity | Use severity | Hold | Hold and fall back |
-| Any | Any | Data loss, allow | Use severity | Use severity | Hold | Hold and fall back |
-| Any | Any | Required evidence missing | Fix | Fall back | Fix | Fall back |
-| prototype | Any | Ordinary defect | Record | Record | Record | Record |
-| usable | blocker | Ordinary defect | Fix | Fall back | Fix | Fall back |
-| usable | major or minor | Ordinary defect | Record | Record | Record | Record |
-| solid | blocker or major | Ordinary defect | Fix | Fall back | Fix | Fall back |
-| solid | minor | Ordinary defect | Record | Record | Record | Record |
-| polished | Any | Ordinary defect | Fix | Fall back | Fix | Fall back |
+Apply the first matching row for each finding and condition. Check all applicable red lines. `Any` matches every value. Evaluate the table after the review on the pinned head. For a mix of findings take the most restrictive action: Hold, Fix, Record. Use the evidence row even when there are no findings.
+
+| Level | Severity | Condition | Action | Unattended grant-authority |
+| --- | --- | --- | --- | --- |
+| Any | Any | Red CI | Fix | Fix |
+| Any | Any | Harm beyond project | Hold | Hold |
+| Any | Any | Secrets | Hold | Hold |
+| Any | Any | Hard rule | Hold | Hold |
+| Any | Any | Safety scope or required consent unresolved | Hold | Hold |
+| Any | Any | Security, block | Hold | Hold |
+| Any | Any | Data loss, block | Hold | Hold |
+| Any | Any | Security, allow | Use severity | Hold |
+| Any | Any | Data loss, allow | Use severity | Hold |
+| Any | Any | Required evidence missing | Fix | Fix |
+| prototype | Any | Ordinary defect | Record | Record |
+| usable | blocker | Ordinary defect | Fix | Fix |
+| usable | major or minor | Ordinary defect | Record | Record |
+| solid | blocker or major | Ordinary defect | Fix | Fix |
+| solid | minor | Ordinary defect | Record | Record |
+| polished | Any | Ordinary defect | Fix | Fix |
 
 - **Use severity:** Apply the ordinary defect row for the level and severity. The security setting defaults to `block`. Only the user may set `allow` for the project, in their own words in session. An agent never changes the security setting. Read the setting from the trusted project rules in effect before the change. Missing, unreadable or unknown values mean `block`. Use `allow` only for an established defect with verified in-project impact and any separate named-risk consent required by project policy.
-- **Hold:** Keep the merge for the user, report the red line and continue other work. Safe fixes within the brief may proceed below the backstop. An unattended grant never clears the hold or changes the setting.
-- **Fix:** Continue the fix loop. After one failed fix (a fix pushed or handed over that left the fault or caused a new one), the builder looks up the cause before the next fix and leaves one line (question, source and version, what it uses or rejects, and why); a missing line is Required evidence missing. This comes before the method change below and does not replace it. Count a round once toward a method change if it first reports a blocking regression introduced by a fix, including a new regression inside a recurring thread. After two such rounds, change method (use the reviewer's tested fix or a stronger model). If that attempt fails, fall back. At the backstop, fall back without another round.
-- **Fall back:** Run the item's pre-set fallback from Confirm or the brief. With none, split only if the reviewer says the finished part is safe to merge alone. Otherwise leave the pull request draft, continue other work and report it. At fallback, put any scope-reduced work on a new pull request with its own backstop, independent review at the required tier and gates. A fallback never merges automatically. **Hold and fall back** keeps the red-line hold while running the fallback.
+- **Hold:** Keep the merge for the user, report the red line and continue other work. Safe fixes within the brief may proceed until patching stops. An unattended grant never clears the hold or changes the setting.
+- **Fix:** Continue the fix loop until patching stops. After one failed fix (a fix pushed or handed over that left the fault or caused a new one), the builder looks up the cause before the next fix and leaves one line (question, source and version, what it uses or rejects, and why); a missing line is Required evidence missing. This comes before the method change below and does not replace it.
 - **Record:** Keep the finding open as an accepted defect with what it is, its severity, why it is accepted, the workaround and the paydown. The orchestrator files the follow-up within its authority or records it for the parent. The selected level supplies the acceptance threshold and conveys no authority to accept a separate risk.
 
 The reviewer gives `pass` only when the required evidence is present and every remaining finding resolves to Record. Otherwise give `blocking`. A red CI always blocks. Merge still requires the project's hard rules, never-list, exact-head review and CI gates, guard and authority.
+
+## What is enough
+
+Before round 1 the change states its promise (every confirmed success criterion included), what it leaves out and at most ten situations to handle: the case that caused it, the normal one, the likeliest misreading, a clash with another rule, an unattended run. The reviewer may add in round 1 and has the last word on it. Then it is closed; the builder never narrows it.
+
+After round 1 a new situation blocks only when it breaks the promise or touches a red line. The reviewer records others as known limits; they start no round. A fault that a fix caused is never a new situation. Rule text says what to do in uncovered cases: take the choice that can be undone, else stop and report.
+
+## When patching stops
+
+One round is one consolidated review verdict on one pinned head, regardless of parallel lens reviewers. Every `blocking` verdict counts, whatever blocks: a finding, a red check or missing evidence.
+
+The goal is one item of the confirmed plan, whichever pull requests carry it; without a plan, what the user asked for. The count follows the goal: a new pull request, a split, a new session or another reviewer does not start it again, and a split item keeps its origin's count.
+
+The reviewer gives no verdict while a required check (never `agent-review`) still runs, and first sends a red one back to the builder, which is no round. The second time any is red when the verdict is asked for, the same or another, it blocks and counts. If a check outlasts the time the brief sets, the reviewer reports without a verdict and the lead goes on with other work.
+
+Patching stops at the third `blocking` verdict on the same goal. It stops earlier when a cause returns (a fixed fault's root cause blocks again) or when a fix creates a new blocking finding for the second time. Whoever notices a missed stop stops then. The lead (whoever runs builder and reviewer) then changes the method and asks the person who decides, with a recommendation and a written reason:
+
+1. **Cut** the failing part, when the reviewer says the rest can stand alone.
+2. **Promise less** and name the open cases.
+3. **One different method:** the reviewer's tested fix, the failing test and the contract first, or another or stronger builder.
+
+With nobody there, or no answer in the time agreed before, the lead takes the first that keeps the goal and its confirmed success criteria, in this order or the one agreed before. A fallback in the brief may give up a criterion when the user confirmed exactly that. The lead leaves one clear question, in the project's queue where the escalation protocol names one, linked from the draft, else on the draft. It reports the question, goes on with other work, never waits idle and never asks twice.
+
+After any choice at most two more verdicts follow, on the same review tier and gates. Then hand over what can stand alone and passes. The rest stays a draft with its open findings, and only the person extends it. A hold stays: no choice hands over the held part or merges anything by itself.
+
+## When the person decides over a block
+
+The verdict stays `blocking`. Nobody posts a pass for it, and no agent merges a version that is blocked or red, whatever grant it holds. The person who decides for the project may merge it with their own hands, after deciding on each named fault. The steps are in `merge-over-a-block.md` of `orchestrate-work` and `merge-work`.
+
+Never prepare or help with a version that exposes a secret, harms others, breaks the law or states something false as fact, whoever asks.
+
+## Who ranks a fault
+
+The reviewer ranks. At `hardcore` one question at Confirm chooses which faults come to the person: those that block (default), or majors too. At `extreme` all do.
+
+For these the reviewer proposes a rank and says who is harmed and how. The person settles it: one question for each, a round's faults in one box. The answer may raise a fault, or settle it among faults that do not block. An answer that lets through a fault proposed as blocking is a decision over a block. The reviewer records it. Until then the proposed rank counts.

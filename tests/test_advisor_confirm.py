@@ -59,8 +59,9 @@ def test_confirmed_implementation_reaches_each_brief():
     for role in ("builder", "reviewer"):
         brief = read(MODES.parents[2] / f"orchestrate-work/assets/{role}-brief.md").split("## Confirmed implementation\n", 1)[1].split("\n## ", 1)[0]
         assert "- Quality level: <confirmed level or solid by default>" in brief
-        assert "- Review-round backstop: <from the quality-level decision table>" in brief
-        assert "- Fallback: <confirmed item fallback or none>" in brief
+        assert "- Blocking verdicts so far on this goal: <number and their finding threads, or 0; earlier pull requests, splits and sessions count>" in brief
+        assert "- Promise, what it leaves out, situations: <" in brief
+        assert "- Intensity and the faults whose rank the user decides: <`hardcore`: those that block, or majors too; `extreme`: all; any other intensity: none>" in brief
         assert "- Parallelism: <confirmed concurrency ceiling and whether per-lens review runs in parallel>" in brief
 
 
