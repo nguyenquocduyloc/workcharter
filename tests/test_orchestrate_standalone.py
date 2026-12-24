@@ -478,7 +478,7 @@ def normal_path():
     ("SKILL.md", r"Without that file, merge nothing and hand back\. Where your place file says that nothing is merged, hand back\."),
     ("assets/builder-brief.md", r"With or without a charter, you never merge, never mark your own work done above Tier 0"),
     ("assets/builder-brief.md", r"Never commit to the default branch\."),
-    ("assets/builder-brief.md", r"Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0\."),
+    ("assets/builder-brief.md", r"Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0, or a line above allows that in advance\."),
 ))
 def test_fail_closed_rules_are_on_the_normal_path(name, rule):
     assert name in normal_path()

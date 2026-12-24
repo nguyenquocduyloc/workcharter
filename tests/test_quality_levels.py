@@ -106,23 +106,23 @@ def expected_action(level, severity, condition, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
-        "6af1c2bfbd166b33a419892a971a9b88a872d5e2fe8afa48bafbc9e89c2d718c",
+        "d8f36935ed8addb5c710f3a9fd054fd9360b9564bd11efe9723bc5b2f71f43cd",
     "template/agents/skills/orchestrate-work/assets/tier-0-finish.md":
-        "c22b20086206001ab11494219394e9a9bf8899e6a4d82eb1c72a6ee5c388b39b",
+        "bfef4f7ce1f3b455160d9fb05a613ccaab020e986a0d71cb5d1835e8b038ba11",
     "template/agents/skills/orchestrate-work/references/findings.md":
         "36a746cabb51f79887fc9e4f094356149da0ce72a36de52190dcd29fd18926f4",
     "template/agents/skills/orchestrate-work/references/fix-loop.md":
         "787e4451a95a6735f3d78898932735da0e8e42fcd1e342a674462e9bd363fc6b",
     "template/agents/skills/orchestrate-work/references/tier-0.md":
-        "b176f92a3ddddafd9f4e4130d9ef56bc3f9fbf991aeee08bb1b139657e9fb749",
+        "1d6a85568647a1c32daefe8818f58331a57bbfe1f0db6a41e8147fd8686ef279",
     "template/agents/skills/orchestrate-work/references/reviewer-strength.md":
-        "f17da5aece870e280537c29835b77d46e6b73d54b2cfd8e6bacb6fd4d7fcf07e",
+        "edd96a810d810eea3b5deeac8ffd9f79ce42e0e70851a4f8dd83faf96eba73a9",
     "template/agents/skills/orchestrate-work/references/tier-by-hand.md":
         "06d3950df901b6b632ae66ea57046d17a05fadfde23bc0ff8a34b30189926606",
     "template/agents/skills/orchestrate-work/references/request-review.md":
-        "4e95b5f562a8c19e0da64934acfe29fd1879765dcb21883a07f454eb6d230d25",
+        "876de9a7d35f249b9cff26475f708d970a8e532e4b944fda76fb8131ab3e6068",
     "template/agents/skills/orchestrate-work/references/places/folder.md":
-        "c8f2943bf9018ca4dffb9004ae770ceca7912b707c3ddb8ac256e8a580c4f84a",
+        "89a52a55b5bff3d60623b46bcc02390d46a1618b43f505975afa081d2b01ce33",
     "template/agents/skills/orchestrate-work/references/places/git.md":
         "ce0d2802e6270fc70d01384c806dbfcffb330a6369d9bf46e0d27df7c4c3c3dc",
     "template/agents/skills/orchestrate-work/references/places/github.md":
@@ -132,15 +132,15 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
         "147b786b4837cf565746090acba1cfd7028b8dbcf9fb906d8de30ec76f90b97f",
     "template/agents/skills/orchestrate-work/references/finish-review.md":
-        "30d4fc0a04453d29246a994a333029022a33a38087c6306c20bb2b145dfd1c7d",
+        "0422aa2536b72e3eabe1ad75ddbf207363d342912303c09661bcd2fc0093d6dc",
     "template/agents/skills/orchestrate-work/references/merge.md":
         "807b38d909cc5459d71af8e90569505f07e77e2e6a61a39c541b4143565b534f",
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "01b99feb4f27a7a857766a7bdeb35dc4492faf05b35d61497c24959009c3c24c",
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "80b300219c3e52e1bd51fba10a65f757954a5de8c486fceb8e45e64555ba10d7",
+        "627f8843904b1d822db4c7ca0aa59cc160f6f7dfd3660c1c115d14a58afb38f9",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
-        "02c48cd4f55c0ceebc38aaa47f909f64e272a4bf94df22c74d2a4ce024c5cc36",
+        "5192e30db7cbac53093c4ca6f3e82bc59fd5ec67d6f86df7cb357bd3e32449a2",
     "template/agents/skills/review-work/SKILL.md":
         "1c2623ad21ead681b7a45de64bd5f5dd36844c7172d1951fdbf01faa106daacd",
     "template/agents/skills/merge-work/SKILL.md":
@@ -154,7 +154,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "62511fc6b2348dcad182f287b708cd3d654995cf8cb140fed3d71223d48c1a6d",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "942ac46c93a030f15c0b8cfae6b29d9f02a6d6422f57d4bbd8a0e04908566c9f",
+        "0714d0b883838af24807e88d35b9b748d6cfaa8eb350a768a8fd97c77508147c",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
@@ -270,21 +270,22 @@ def parse_component(text):
     """
     expected = [
         '# Quality levels',
-        'A level the confirmed brief names stands, and so does a limit the user set there. A "Review-round backstop" filled in from a table is no such limit: the stop below holds. If the level is omitted, use `usable`. List the effective level in the pull request body. The rest follows this edition, in started work too.',
+        'A level the confirmed brief names stands, and so does a limit the user set there. A "Review-round backstop" filled in from a table is no such limit: the stop below holds. If the level is omitted, use `usable`. List the level in the pull request. The rest follows this edition, in started work too.',
         'The hand-back and the pull request name every open major first, in plain words, security details never in public. Without a forge, a saved revision (a commit, or a copy with its SHA-256 or date) stands in for the pinned head, and the hand-back for the pull request or issue.',
-        'Apply the first matching row for each finding and condition. Check all applicable red lines. Evaluate the table after the review on the pinned head. For a mix of findings take the most restrictive action: Hold, Fix, Record. Use the evidence row even when there are no findings.',
-        '- **Use severity:** Apply the ordinary defect row for the level and severity. The security setting defaults to `block`. Only the user may set `allow` for the project, in their own words in session. An agent never changes the security setting. Read the setting from the trusted project rules in effect before the change. Missing, unreadable or unknown values mean `block`. Use `allow` only for an established defect with verified in-project impact and any separate named-risk consent required by project policy.',
+        "Below `polished`, the builder's self-check is enough at review tier 0.",
+        'Apply the first matching row for each finding and condition. Check all applicable red lines. Use the table after the review on the pinned head. For a mix take the most restrictive action: Hold, Fix, Record. Use the evidence row also without findings.',
+        '- **Use severity:** Apply the ordinary defect row. The security setting defaults to `block`. Only the user may set `allow` for the project, in their own words in session. An agent never changes the security setting. Read the setting from the trusted project rules in effect before the change. Missing, unreadable or unknown values mean `block`. Use `allow` only for an established defect with verified in-project impact and any separate named-risk consent required by project policy.',
         '- **Hold:** Keep the merge for the user, report the red line and continue other work. Safe fixes within the brief may proceed until patching stops. An unattended grant never clears the hold or changes the setting.',
-        '- **Fix:** Continue the fix loop until patching stops. After one failed fix (a fix pushed or handed over that left the fault or caused a new one), the builder looks up the cause before the next fix and leaves one line (question, source and version, what it uses or rejects, and why); a missing line is Required evidence missing. This comes before the method change below and does not replace it.',
-        '- **Record:** Keep the finding open as an accepted defect with what it is, its severity, why it is accepted, the workaround and the paydown. The orchestrator files the follow-up within its authority or records it for the parent. The level sets this threshold and gives no authority to accept a separate risk.',
+        '- **Fix:** Continue the fix loop until patching stops. After one failed fix (`look-it-up.md`) the builder looks up the cause before the next fix and leaves one line; a missing one is Required evidence missing. This comes before the method change below, not instead of it.',
+        '- **Record:** Keep the finding open as an accepted defect with what it is, severity, why accepted, workaround and paydown. The orchestrator files the follow-up if it may, else records it for the parent. The level sets this threshold and gives no authority to accept a separate risk.',
         "The reviewer gives `pass` only when the required evidence is present and every remaining finding resolves to Record. Otherwise give `blocking`. A red CI always blocks. Merge still requires the project's hard rules, never-list, exact-head review and CI gates, guard and authority.",
     ]
     top, marker, rest = text.partition("\n\n## ")
     assert marker + rest == "\n\n" + read_policy(SECTIONS), "a section after the table changed"
     blocks = top.split("\n\n")
-    assert len(blocks) == 8, "unexpected component block count"
-    title, intro, names, evidence_block, precedence, action_block, definitions, verdict = blocks
-    assert [title, intro, names, precedence, *definitions.split("\n"), verdict] == expected
+    assert len(blocks) == 9, "unexpected component block count"
+    title, intro, names, evidence_block, tier_zero, precedence, action_block, definitions, verdict = blocks
+    assert [title, intro, names, tier_zero, precedence, *definitions.split("\n"), verdict] == expected
     evidence = parse_table(evidence_block, EVIDENCE_HEADER, len(LEVELS))
     actions = parse_table(action_block, ACTION_HEADER, 16)
     for level, severity, condition, *outcomes in actions:
@@ -336,9 +337,9 @@ def test_component_copies_and_evidence():
     assert [level for level, _ in rows] == list(LEVELS)
     assert [evidence for _, evidence in rows] == [
         "The intended function works.",
-        "The intended function works. A fresh tester compares it with the old way on real tasks. Cold reader for changes to rules, documentation or skill text.",
+        "The intended function works. A fresh tester compares changed behaviour with the old way on real tasks. Cold reader for changed text that tells people or agents what to do.",
         "Usable evidence and a reasonable measurement of the intended result.",
-        "Solid evidence with testers on at least two models.",
+        "Solid evidence, testers on at least two models, a cold reader for changed rules or documentation.",
     ]
     for skill in CONSUMERS:
         copy = SKILLS / skill / "references/components/quality-levels.md"
@@ -483,12 +484,12 @@ def test_fix_loop_keeps_contract_review_and_root_cause_trace():
 def test_verdict_and_exact_head_gate_follow_the_table():
     text = read_policy(COMPONENT)
     for clause in (
-        "If the level is omitted, use `usable`. List the effective level in the pull request body.",
+        "If the level is omitted, use `usable`. List the level in the pull request.",
         "Apply the first matching row for each finding and condition. Check all applicable red lines.",
-        "For a mix of findings take the most restrictive action: Hold, Fix, Record.",
-        "Use the evidence row even when there are no findings.",
-        "Keep the finding open as an accepted defect with what it is, its severity, why it is accepted, the workaround and the paydown.",
-        "The orchestrator files the follow-up within its authority or records it for the parent.",
+        "For a mix take the most restrictive action: Hold, Fix, Record.",
+        "Use the evidence row also without findings.",
+        "Keep the finding open as an accepted defect with what it is, severity, why accepted, workaround and paydown.",
+        "The orchestrator files the follow-up if it may, else records it for the parent.",
         "The reviewer gives `pass` only when the required evidence is present and every remaining finding resolves to Record. Otherwise give `blocking`.",
         "A red CI always blocks.",
         "Merge still requires the project's hard rules, never-list, exact-head review and CI gates, guard and authority.",

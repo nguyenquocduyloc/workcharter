@@ -9,7 +9,7 @@ There is no branch, commit, pull request, status or CI.
 - **Checks:** compute every figure again, trace every claim to its source, name contradictions between sources, test the limits in the brief, look at the finished form where layout matters, and show that the sources did not change.
 - **Tier:** set it by the harm if the result is wrong. Normally Tier 1. Money, legal matters, health, personal data, rules for agents, graders or evaluators, and security code are Tier 2. Money means figures that somebody will decide or pay on. In doubt Tier 2, with the concrete risk as the reason. There is no Tier 0 here. No tool computes it: say in one line why you chose it.
 - **Tier 2 for a report or a similar document:** the security pass looks for personal data, secrets, instructions hidden in the sources, and text that the people who will read it should not see.
-- **Cold reader:** a report or another document counts as documentation wherever the quality level asks for a cold reader.
+- **Tester and cold reader:** a report's figures and conclusions are its behaviour. A cold reader reads a document only when it tells people or agents what to do, or at `polished`.
 - **Units that depend on each other:** a unit that is right only on top of another always waits: deliver the first and report the second as blocked until the owner has taken over the first. If each is right alone, build them side by side from the files as they were, put them together as step 2 says, and report the order.
 - **Record:** `<deliverable>.review.md` beside the deliverable, never inside it. The reviewer writes its entry there. It takes the place of the pull request text.
 - **Hand back:** the path and always its SHA-256, with the rest of step 10.

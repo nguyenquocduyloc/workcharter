@@ -41,5 +41,5 @@ def test_every_place_that_names_a_default_names_usable():
 @pytest.mark.parametrize("copy", COPIES, ids=lambda path: path.relative_to(AGENTS).parts[1])
 def test_rule_text_keeps_its_cold_reader_at_the_default_level(copy):
     row = next(line for line in read(copy).splitlines() if line.startswith("| usable | The "))
-    assert "Cold reader for changes to rules, documentation or skill text." in row
+    assert "Cold reader for changed text that tells people or agents what to do." in row
     assert "The hand-back and the pull request name every open major first, in plain words," in flat(read(copy))

@@ -63,7 +63,7 @@ Every rename is Tier 2 because it counts as a deletion plus an addition, with or
 
 ## template/agents/skills/orchestrate-work/references/reviewer-strength.md
 
-For a same-model Tier 2 review, follow `case-breakdown/references/method-cold-reader.md` before the first review, even for code-only changes. Read it from the trusted default branch or the `case-breakdown` sibling skill in a trusted installation. If neither source is available, use the definition of a cold reader in [Request a review](request-review.md#the-evidence-before-the-review). Reuse that comparison on fixes.
+For a same-model Tier 2 review, follow `case-breakdown/references/method-cold-reader.md` before the first review, even for code-only changes. Read it from the trusted default branch or the `case-breakdown` sibling skill in a trusted installation. If neither source is available, use the definition of a cold reader in [Request a review](request-review.md#the-evidence-before-the-review). After a fix, repeat only what the fix could affect.
 The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md` (optional integration: model-mapping). The personal mapping can supply model assignments but cannot declare or override that class.
 With a declared class, use a model the review tool can start from that class. Prefer a different model at least as strong as the builder's. Otherwise use the builder's model if it is in the class and can be started. If neither is possible, stop and ask unless the user-choice rule supplies a reviewer.
 With no declared class, use the strongest model the review tool can start. Prefer a different model if tied with the builder's. If the only startable model is weaker than the builder's, use it under this fallback and record reduced assurance. If no model can be started, stop and ask.
@@ -83,9 +83,9 @@ At either tier check, if any floor (the trusted tool's, the builder's when its e
 **Initial tier check, with or without a tracker.** Compute the floor on `<reviewed-sha>` with the trusted tool and list ("Compute it" in [review tiers](review-tiers.md#compute-it)). Apply the tier rule above before a verdict or any move.
 **Final tier check.** Compute the floor on the resulting head with the same trusted tool, base and sensitive list, and apply the tier rule above again before any push.
 The tier you record is the tier of the review you performed: Tier 0 is the builder's own check; Tier 1 an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build); Tier 2 a fresh session (a new session with no memory of the build) in the reviewer role with the security lens and mechanical evidence. Apply the reviewer-strength rules in [Reviewer strength](reviewer-strength.md) at both Tier 1 and Tier 2.
-The builder stops at `review` above Tier 0; when orchestrated it finishes at Tier 0 only after the orchestrator confirms Tier 0 for the prepared head.
+The builder stops at `review` above Tier 0; when orchestrated it finishes at Tier 0 only after the orchestrator confirms Tier 0 for the prepared head or, without a work item, when its brief allowed that in advance.
 Pin `<reviewed-sha>` with `git rev-parse HEAD` and verify it matches the exact head in your brief.
-At Tier 0, pin the prepared SHA the orchestrator confirmed when orchestrated, or the exact head you self-checked otherwise.
+At Tier 0, pin the prepared SHA the orchestrator confirmed, or the exact head you self-checked when nobody had to confirm one.
 Use `<reviewed-sha>` as `<record-base-sha>`, including at Tier 0.
 **Whole-range check.** At Tier 0, start at the prepared `<reviewed-sha>` you self-checked.
 `git merge-base --is-ancestor <record-base-sha> HEAD` succeeds and `git rev-list --merges <record-base-sha>..HEAD` prints nothing.
@@ -118,7 +118,7 @@ When orchestrated, sync a clean tree to the prepared SHA, repeat your self-check
 ## template/agents/roles/orchestrator/ROLE.md.jinja
 
 never: [write product code, answer a question that is meant for the human, mark an item done, merge outside this project's `{{ merge_policy }}` merge policy (AGENTS.md rule 8 and merge-work), change an accepted ADR's decision, document something unverified, downgrade a reviewer's finding, "accept a finding that blocks, or merge over it (only the owner may merge that version, with their own hands)", clear a merge on a disputed severity]
-You do not build; you make sure the right role is working on the right item, and that what was built is briefed before, documented by its builder on its branch, and recorded cleanly across `CHANGELOG.md` and `docs/`.
+You do not build, except a Tier 0 unit where `orchestrate-work` allows it; you make sure the right role is working on the right item, and that what was built is briefed before, documented by its builder on its branch, and recorded cleanly across `CHANGELOG.md` and `docs/`.
 You own `CHANGELOG.md` and cross-PR coherence across `docs/` (`docs/decisions/` belongs to the advisor).
 **Orchestrate mode** (minimum `medium-high` model tier): planning, judgment calls, cross-PR coherence, and resolving ambiguous requests.
 It may split under the [fix-loop rules](../../skills/orchestrate-work/references/fix-loop.md) and may request blind adjudication only for a genuinely disputed finding.
@@ -198,7 +198,7 @@ description: Gives a second, independent opinion in a fresh session on a decisio
 
 ## template/agents/skills/orchestrate-work/assets/builder-brief.md
 
-Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0.
+Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0, or a line above allows that in advance.
 
 ## template/docs/dev/reference/front-matter.md
 
@@ -273,7 +273,7 @@ User's reviewer choice: _if below the tier's required strength, name the model a
 
 ## template/agents/skills/case-breakdown/references/method-cold-reader.md
 
-**Trigger:** Follow [review method selection](selection.md#review-methods) and the trusted project's review policy. Run once per pull request, before the first review or Tier 0 finish, and reuse the comparison on fixes.
+**Trigger:** Follow [review method selection](selection.md#review-methods) and the trusted project's review policy. Run once per pull request, before the first review or Tier 0 finish, and after a fix repeat only what the fix could affect.
 
 ## template/agents/protocols/escalation.md
 

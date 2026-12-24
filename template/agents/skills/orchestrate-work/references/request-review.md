@@ -12,12 +12,12 @@ At Tier 0, when the content check raised nothing, go on with [Tier 0](tier-0.md)
 
 ## The evidence before the review
 
-The evidence table in the [quality levels](components/quality-levels.md) says which evidence a pass needs, at every tier. At Tier 0 the builder arranges it, above Tier 0 the reviewer does.
+The evidence table in the [quality levels](components/quality-levels.md) says which evidence a pass needs: above Tier 0 a tester when behaviour changes, a cold reader when text changes that tells people or agents what to do.
 
 - A **tester** is a fresh session that does the same real tasks with the result and with the old way, or by hand when there is none, and records what happened. It neither built nor reviews.
 - A **cold reader** is a fresh session that gets only the changed files and says what they require; a difference from the brief is a finding.
 
-Above Tier 0 you start none of them, wait for no report and pass none on. Write into the reviewer's brief what the level asks for here, the real tasks and the old way. Only when a reviewer says that it cannot start a session, start it yourself with the block in that brief, and send the report to the reviewer unedited.
+Above Tier 0 you start none of them, wait for no report and pass none on. Write into the reviewer's brief what the level and the change ask for here, the real tasks and the old way. Only when a reviewer says that it cannot start a session, start it yourself with the block in that brief, and send the report to the reviewer unedited.
 
 The reviewer's own comparison does not count as the tester's. Without the evidence that the level asks for, the verdict is `blocking`, never `pass`. Name who tested, for each unit, in the record and the hand-back.
 

@@ -586,7 +586,7 @@ def test_d5_rf_cb01_orchestrator_task_coverage_map():
 
     verify = verify_section(skill)
     assert_sentences(verify, [
-        "- Every confirmed decision and case id has its unit and its evidence before the last hand-back. With more than one unit, the orchestrator's task coverage map covers each of them with its unit, consumer file(s), and evidence, each reviewer brief carried the map, the final unit or closeout sweep passed the full plan-vs-all-units check, and any unmapped decision fails the final check.",
+        "- Every confirmed decision and case id has its unit and its evidence before the last hand-back. With more than one unit, the orchestrator's task coverage map covers each of them, each reviewer brief carried the map, and the final unit or closeout sweep passed the full plan-vs-all-units check.",
     ])
 
 
@@ -614,7 +614,7 @@ def test_h4_cb19_quota_parallelism_and_strict_reviewer_no_substitution():
 
     verify = verify_section(skill)
     assert_sentences(verify, [
-        "The report to your parent carries every item in step 10, any quota fallback used and the choice taken when patching stopped.",
+        "The report to your parent carries every item in step 10 and any quota fallback used.",
     ])
 
     # Quota threshold and strict-reviewer policy belong in SKILL.md step 2 alone (one home per rule)

@@ -343,7 +343,7 @@ def test_mutation_gating_cold_reader_cadence_safety_hold_and_security_single_hom
     # Finding 4 & round 2b Finding 1: cold-reader cadence across Tiers 0, 1, and 2 in one home
     cr = flat(read(REFS / "method-cold-reader.md"))
     assert re.search(
-        r"Run once per pull request, before the first review or Tier 0 finish, and reuse the comparison on fixes",
+        r"Run once per pull request, before the first review or Tier 0 finish, and after a fix repeat only what the fix could affect",
         cr,
         re.I,
     )

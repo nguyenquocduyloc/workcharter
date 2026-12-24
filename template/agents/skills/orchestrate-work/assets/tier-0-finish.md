@@ -2,10 +2,12 @@
 
 The lead sends this to the builder at step 6, only when it has computed Tier 0 on the prepared version, from a trusted copy of the tool or by hand with doubt as Tier 2, and the content check raised nothing.
 
+**Without this message:** when the builder's brief allows the finish in advance and there is no work item, the builder opens this file itself, read from the default branch or a trusted installation. It computes the tier of its final version from a trusted copy of the tool, or by hand with doubt as Tier 2, and makes the content check (`<orchestrate-work>/references/review-tiers.md`). Only if both leave Tier 0 does it follow the lines below, with that version as the prepared SHA. Otherwise it posts nothing and hands over for a review.
+
 Prepared SHA: <full SHA>, Tier 0 computed <with the trusted tool, or by hand>. Target branch: <name>.
 
 - Start with a clean tree and sync to the prepared SHA. If you handed over that same SHA, this message confirms Tier 0 for it: finish the work yourself. If you handed over another one, nothing is confirmed yet: repeat your self-check on the prepared SHA, report its evidence and tier (`<orchestrate-work>/references/review-tiers.md`), and finish only after a new message from me confirms Tier 0 for that exact SHA.
-- Quality level: <level>. Evidence it asks for here: <from the evidence table: nobody else, a tester, a cold reader>. Arrange it before you finish. If you cannot start a session, tell me and I start it. The brief for it is the block at the end of this message.
+- Quality level: <level>. Evidence it asks for here: <your self-check; only at `polished` also the testers and the cold reader of the evidence table>. Arrange it before you finish. If you cannot start a session, tell me and I start it. The brief for it is the block at the end of this message.
 - At Tier 0, run the review methods selected by `case-breakdown/references/selection.md` before finishing.
 - At confirmed Tier 0, apply the quality-level decision table (`<orchestrate-work>/references/components/quality-levels.md`) and fix loop (`<orchestrate-work>/references/fix-loop.md`), including polished minors. Require a pass on the prepared SHA.
 - Work item: <id, or none>. Forge: <GitHub, or none>. Merge policy on the default branch: <agent, owner, or none that can be read>.
