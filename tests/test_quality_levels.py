@@ -111,7 +111,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/split-work.md":
         "759242c878a1f6004a24d14c65bb7326ba016bcaee3e004adb10ac68234c85f4",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
-        "356435edb1780ff3481f25bc76aa4e09106d9ecbcc476732d15f26d850291c22",
+        "0d0ab9f2c198dc42536777a997939e0046cc1aab0bc4754f1dfc24c6614f42bb",
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "3dcf17f448f2516ffb2967797cb9ecacbfe45fe77e0bec0adfb07d7cc2a30457",
     "template/agents/skills/orchestrate-work/references/briefs.md":
@@ -121,17 +121,17 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/review-work/SKILL.md":
         "28ded2dfb8a0c3c41e55ab31eb22a75a2f3e6b056455586610665cfccff3f2a2",
     "template/agents/skills/merge-work/SKILL.md":
-        "5faa7dcdae48643df11ccc65f09f9441770d0caf97ae8b7eb17e10592b7b471a",
+        "499a9c557b7d2eff9c158c80817c2c9cddc32791348ec876e3e0bdf48b5bf6b4",
     "docs/decisions/0058-quality-levels-and-fix-loops.md":
         "c95b9bd078c9932086d526500cd6434c8b9b7710ede57ab5a90943429e06d5ce",
     "docs/decisions/0069-advisor-method.md":
         "20d471b7245d4eac84b9c41181e3f997234119aba2eecfc7fae9372e6a58d39a",
     "docs/decisions/0071-roles.md":
-        "8a780e231ae079a636394a9b78a481a0c07aeef751f1db754a39bac98e558168",
+        "483585cff519033cbce02b53c6ed7f4b2405d5b37b1479f672d29c9c6062f6f0",
     "docs/decisions/0061-review-method.md":
         "4c5929298b3e46662ae854c041cd9323c0d940ecbd4d29bacf91994ffa8a1bb2",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "edaa13fc5b6c4432b5e7d196368378b0e1ec2305805aa189320d0b20f9b4df12",
+        "f80be4a07e98ebb8450604f84fcf9401250e2ad27a940de35281541b3842a373",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":

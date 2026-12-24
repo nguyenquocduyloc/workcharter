@@ -180,17 +180,9 @@ DEPENDENT_AND_SESSION_RULES = [
      "project already uses, and its diff holds only its own change."),
     (PARALLEL_WORK, "While a child targets its parent, never merge it and never move its item to `done`, under "
      "either merge policy."),
-    (PARALLEL_WORK, "A reviewer reports the findings and posts no `success` while it still targets its parent, or when "
-     "its target changed after the review head was pinned: the head may stay the same after the retarget, and "
-     "the status would then vouch for a diff nobody reviewed."),
     (PARALLEL_WORK, "The child first takes in the final target, then gets a new review."),
-    (PARALLEL_WORK, "A review covers one target (branch and SHA) and one head (the one its record landed on), and the reviewer "
-     "reports both."),
-    (PARALLEL_WORK, "Immediately before the merge, under either merge policy, whoever merges compares the live target "
-     "and head with them."),
-    (PARALLEL_WORK, "A changed target voids the review and a posted status even when the head is the same: stop, push "
-     "a new head and review again."),
-    (PARALLEL_WORK, "An item that is already `done` cannot go back: it needs a replacement item."),
+    (PARALLEL_WORK, "For retargets and advances on the same branch, apply the target check in "
+     "`agents/skills/orchestrate-work/references/review-tiers.md` before landing and immediately before merging."),
     (PARALLEL_WORK, "Between a parent and its child, this replaces the rules in this file that make later work wait "
      "for a merge, but only for disjoint source files. Regenerate shared outputs as above."),
     (PARALLEL_WORK, "It never lifts the order of overlapping edits, hand-maintained shared files or decision-record "
@@ -280,10 +272,64 @@ def test_a_chain_whose_child_targets_the_default_branch_at_once_fails(path):
         _check_required_rule(text.replace(rule, "The child pull request targets `main` immediately."), rule, path)
 
 
+REVIEW_TIERS = "template/agents/skills/orchestrate-work/references/review-tiers.md"
+PARENT_CHECK = "git merge-base --is-ancestor <parent-merge-sha> <reviewed-sha>"
+
+
+@pytest.mark.parametrize(("rule", "reversed_rule"), [
+    ("A retarget by GitHub or a person voids the review, any acceptance, the status and any `done`, "
+     "even on the same head.", "A retarget preserves the review on the same head."),
+    ("Only a pushed `done` needs a linked replacement item on a new branch and pull request.",
+     "Every retarget needs a replacement item."),
+    ("If the same branch advances, follow `merge-work` step 5 or the project's guard.",
+     "Treat any advance as a retarget."),
+    ("The recorded tip is evidence only. Its movement alone never stops landing, voids review or replaces the item.",
+     "Stop on any tip mismatch and replace the item."),
+    ("For a child, verify the parent merged into that branch before review and require "
+     f"`{PARENT_CHECK}` to exit 0.", "For a child, check only the branch name."),
+], ids=["retarget", "replacement", "same-branch", "tip-evidence", "parent-merge"])
+def test_target_check_distinguishes_retarget_from_branch_advance(rule, reversed_rule):
+    landing = section(read(REVIEW_TIERS), "Land the record, then post the status").split("\n1. Pin", 1)[0]
+    _check_required_rule(landing, rule, REVIEW_TIERS)
+    for change in ("", reversed_rule):
+        with pytest.raises(AssertionError):
+            _check_required_rule(landing.replace(rule, change), rule, REVIEW_TIERS)
+
+
+def test_parent_merge_check_requires_the_landed_commit_but_not_a_later_tip(tmp_path):
+    from tests.test_template import git
+
+    def commit(name):
+        (tmp_path / name).write_text(name, encoding="utf-8")
+        git(tmp_path, "add", name)
+        git(tmp_path, "commit", "-qm", name)
+
+    git(tmp_path, "init", "-q", "-b", "main")
+    commit("base")
+    git(tmp_path, "switch", "-c", "parent")
+    commit("parent.txt")
+    git(tmp_path, "switch", "-c", "child")
+    commit("child.txt")
+    assert git(tmp_path, "diff", "--name-only", "main...child").splitlines() == ["child.txt", "parent.txt"]
+    git(tmp_path, "switch", "main")
+    git(tmp_path, "merge", "--no-ff", "parent", "-m", "land parent")
+    landed = git(tmp_path, "rev-parse", "HEAD").strip()
+    assert git(tmp_path, "diff", "--name-only", "main...child").splitlines() == ["child.txt"]
+    # The unchanged child contains the parent's head, but lacks its merge.
+    git(tmp_path, "merge-base", "--is-ancestor", "parent", "child")
+    assert subprocess.run(["git", "merge-base", "--is-ancestor", landed, "child"], cwd=tmp_path).returncode == 1
+    git(tmp_path, "switch", "child")
+    git(tmp_path, "merge", "main", "-m", "sync child")
+    git(tmp_path, "switch", "main")
+    commit("unrelated.txt")
+    git(tmp_path, "merge-base", "--is-ancestor", landed, "child")
+    assert git(tmp_path, "diff", "--name-only", "main...child").splitlines() == ["child.txt"]
+
+
 @pytest.mark.parametrize(("path", "start", "end", "first", "through"), (
     ("template/agents/skills/orchestrate-work/references/review-tiers.md",
      "\n## Land the record, then post the status\n", "\n1. Pin `<reviewed-sha>`",
-     "Before reading the diff at any tier,", "fresh CI and review on a new head."),
+     "Before reading the diff at any tier,", "or a light item's `## Review`."),
     ("template/agents/skills/merge-work/SKILL.md", "\n1. **Authority and floor.**", "\n2. **Item.**",
      "Under both policies, if the pull request does not target", "Never replace a required guard or skip its checks."),
 ), ids=("review-tiers", "merge-work"))

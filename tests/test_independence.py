@@ -609,11 +609,11 @@ def test_reversed_rules_fail_their_policy_checks(monkeypatch, probe, path, befor
          "files and decision-record restatements still wait for the merge.", "This covers every kind of work."),
         ("adr-no-merge-no-done", "Until then the pull request is not merged and its item is not `done`, under either "
          "merge policy.", "Until then the pull request may be merged and its item may be `done`."),
-        ("adr-one-target-one-head", "A review covers one target and one head, compared with the live ones immediately "
-         "before the merge.", "A review covers one head, whatever the target."),
-        ("adr-target-change-voids", "A later base change voids the review and a posted status, even with the same "
-         "head, and an item that is already `done` then needs a replacement.",
-         "A later base change keeps the review and a posted status."),
+        ("adr-one-target-one-head", "Compare the reviewed branch name and landed head with the live ones "
+         "immediately before merging.", "A review covers one head, whatever the target."),
+        ("adr-target-check", "For retargets and advances on the same branch, follow the "
+         "[target check](../../template/agents/skills/orchestrate-work/references/review-tiers.md"
+         "#land-the-record-then-post-the-status).", "Treat every advance as a retarget."),
         ("adr-rejected-parent", "The children of a rejected parent are rebuilt from the default branch, so that none "
          "of its commits stay in their history.", "The children of a rejected parent revert its commits."),
     )),
