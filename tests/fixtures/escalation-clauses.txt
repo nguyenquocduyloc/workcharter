@@ -120,19 +120,20 @@
 001 | Ask every question in the harness's native question box whenever it has one.
 002 | One left over after your advice goes there too.
 003 | Read and follow [questions in chat](advisor-chat-questions.md) only when there is no box or the box fails: its call returns an error or no answer.
-004 | Too many options for one box question is not a failure, even if the user wanted one question: split it into parts in the same box.
-005 | Keep the answers you have, ask the open ids in chat, and try the box again next round.
-006 | - Fill the box by importance up to its limits and ask the rest in the next box.
-007 | - A box can hide the message before it, so each question stands alone.
-008 | - List the deny option first in a permission question.
-009 | - Give an outcome question only the options “I will type it” and “Ask me later”.
-010 | Ask a postponed one again before Confirm.
-011 | - Give the advisor-decided question the options “Yes (default)” and “No, I will say what to change”.
-012 | - End every box with one open question in it: “Anything else you want to say?” Offer “No, continue” and “Yes, I will type it”.
-013 | Users add ideas inside any answer.
-014 | Record each, then handle it or list it open.
-015 | If an answer covers only some ids, ask only the open ones again.
-016 | Silence never grants a permission.
+004 | While answers can still come, a call is pending: wait.
+005 | Too many options for one box question is not a failure, even if the user wanted one question: split it into parts in this box or the next.
+006 | After a failure, keep the answers you have, ask the open ids in chat, and try the box again next round.
+007 | - Fill the box by importance up to its limits and ask the rest in the next box.
+008 | - A box can hide the message before it, so each question stands alone.
+009 | - List the deny option first in a permission question.
+010 | - Give an outcome question only the options “I will type it” and “Ask me later”.
+011 | Ask a postponed one again before Confirm.
+012 | - Give the advisor-decided question the options “Yes (default)” and “No, I will say what to change”.
+013 | - End every box with one open question in it: “Anything else you want to say?” Offer “No, continue” and “Yes, I will type it”.
+014 | Users add ideas inside any answer.
+015 | Record each, then handle it or list it open.
+016 | If an answer covers only some ids, ask only the open ones again.
+017 | Silence never grants a permission.
 
 ## template/agents/components/advisor-asking.md / Stops and pushback
 001 | Even if asked to skip questions, ask about unresolved ambiguity, contradiction, logic errors, irreversible or costly actions, production, credentials, personal data, access changes, or an accepted decision that would be reversed.
@@ -206,21 +207,33 @@
 007 | A multi-select question says `Decide (pick any)`, offers at most 6, and takes letters ("B2 a,c").
 008 | Split a question the box cannot hold, or whose multi-select it lacks.
 009 | Judge each recommended option through the Evaluation Lens and its future impact, and put "(Recommended, high)" (or `medium` or `low`, in the user's language) on its label, with the main reason only; a `medium` or `low` recommendation also states what would settle it ("settles if …") on the same option.
-010 | A "do not do this" verdict reads `❌ Advise against:`.
-011 | - **Open** (advisor only): two fixed questions about the outcome, with no readings and no recommendation, using the [`⭐` marker](advisor-asking.md#question-markers): reserved ids `O1` (purpose) and `O2` (picture); record the user's answers verbatim.
-012 | Ask the purpose question, "When this is done, what will you use it for, and what tells you it succeeded?", in the first Clarify round.
-013 | Ask the picture question, "Now that the decisions are made, what does the finished result look like to you?", once the understanding decisions are closed and before Confirm; in Explain, `O1` then `O2`, before the Explain phase.
-014 | Every mode asks both.
-015 | Topic letters never use `O`.
-016 | - **Show before asking.** When a choice is about how something looks or is laid out, have a model make small samples first.
-017 | Show them in the box preview or in chat, then ask.
-018 | Rounds use the frontier: ask every question whose prerequisites are settled; one that depends on another still-open question waits.
-019 | - At most 3 topics x 6 questions = 18 per round, clarifying rounds included.
-020 | The advisor-decided and closing questions do not count.
-021 | Continue in additional rounds until the intensity's coverage is complete.
-022 | - Follow up until a topic closes, say so, then open the next.
-023 | - Ids are unique across the session: a topic letter plus a number (A1, B2, D2); never reuse a letter.
-024 | - Order by importance.
+010 | Give confidence only on recommended decision options, never on readings, outcome questions, permissions or acceptance questions.
+011 | A "do not do this" verdict reads `❌ Advise against:`.
+012 | - **Open** (advisor only): two fixed questions about the outcome, with no readings and no recommendation, using the [`⭐` marker](advisor-asking.md#question-markers): reserved ids `O1` (purpose) and `O2` (picture); record the user's answers verbatim.
+013 | Ask the purpose question, "When this is done, what will you use it for, and what tells you it succeeded?", in the first Clarify round.
+014 | Ask the picture question, "Now that the decisions are made, what does the finished result look like to you?", once the understanding decisions are closed and before Confirm; in Explain, `O1` then `O2`, before the Explain phase.
+015 | Every mode asks both.
+016 | Topic letters never use `O`.
+017 | - **Show before asking.** When a choice is about how something looks or is laid out, have a model make small samples first.
+018 | Show them in the box preview or in chat, then ask.
+019 | Rounds use the frontier: ask every question whose prerequisites are settled; one that depends on another still-open question waits.
+020 | - At most 3 topics x 6 questions = 18 per round, clarifying rounds included.
+021 | The advisor-decided and closing questions do not count.
+022 | Continue in additional rounds until the intensity's coverage is complete.
+023 | - Follow up until a topic closes, say so, then open the next.
+024 | - Ids are unique across the session: a topic letter plus a number (A1, B2, D2); never reuse a letter.
+025 | - Order by importance.
+
+## template/agents/components/advisor-rounds.md / When Confirm is complete
+001 | In every mode, across boxes and chat: Confirm (in Explain, accepting the restated objective) is complete only when every question of the round is answered.
+002 | If any answer, a veto in the `📌` list or the closing question included, changes the statement, the block or the list, restate what changed and ask for acceptance again.
+003 | If the user withdraws or postpones the change, so that all three stay exactly as accepted, say so and go on without asking again.
+004 | Required Method Confirm still follows.
+005 | No brief or work starts before that.
+006 | The statement and the block always need the user's own answer.
+007 | A general delegation (“do what you think best”) is no such answer.
+008 | The `📌` list and the closing question count as answered when the user has seen them and replies without naming them: the list is accepted and nothing is added.
+009 | While either is still to be shown, or its box is still open, it is unanswered.
 
 ## template/agents/components/advisor-long.md / Opening
 001 | # Long intensity
@@ -627,20 +640,21 @@
 026 | Advise, Brief and Implement list the confirmed decisions, the Advisor-decided choices (the user may veto any) and every `UNCONFIRMED` point; Brief and Implement also list scope and non-goals and success criteria.
 027 | Brief and Implement add the Implementation block and the choices from [delivery](delivery.md#implementation-at-confirm).
 028 | At hardcore or extreme, follow with [Method Confirm](hardcore.md#method-confirm).
-029 | Keep the plan in draft until all required confirmations are accepted.
-030 | Implement starts no work and Brief writes no brief before acceptance.
-031 | **Write the brief (Brief).** Write the brief for the agreed agent from the confirmed plan, using [the brief contract](spawning.md#briefs); self-check it against the Definition of Done; list its risks.
-032 | Set the plan to `done`.
-033 | Spawn no builder: the user hands the brief on.
-034 | **Run (Implement).** After acceptance, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission.
-035 | Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current.
-036 | **Verify and report (Implement).** Check the finished work yourself against the success criteria and the Definition of Done; do not rely on an agent's claim.
-037 | If it falls short, send it back with specific fixes (or fix it under way 1), or ask the user when the gap needs a decision.
-038 | Then set the plan to `done` and report what was done, the evidence, deviations, risks, and what needs the user's decision.
-039 | **Explain.** Give a short plan, then explain or walk through the subject.
-040 | Stop and discuss until the user confirms they understand.
-041 | **Critique.** After that confirmation, critique the subject through the Lens.
-042 | End with a self-check against these phases and a list of risks.
+029 | In every mode, Explain included, [the shared rule](components/advisor-rounds.md#when-confirm-is-complete) says when acceptance is complete.
+030 | Keep the plan in draft until all required confirmations are accepted.
+031 | Implement starts no work and Brief writes no brief before acceptance.
+032 | **Write the brief (Brief).** Write the brief for the agreed agent from the confirmed plan, using [the brief contract](spawning.md#briefs); self-check it against the Definition of Done; list its risks.
+033 | Set the plan to `done`.
+034 | Spawn no builder: the user hands the brief on.
+035 | **Run (Implement).** Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission or a `Reviewer` that no longer fits.
+036 | Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current.
+037 | **Verify and report (Implement).** Check the finished work yourself against the success criteria and the Definition of Done; do not rely on an agent's claim.
+038 | If it falls short, send it back with specific fixes (or fix it under way 1), or ask the user when the gap needs a decision.
+039 | Then set the plan to `done` and report what was done, the evidence, deviations, risks, and what needs the user's decision.
+040 | **Explain.** Give a short plan, then explain or walk through the subject.
+041 | Stop and discuss until the user confirms they understand.
+042 | **Critique.** After that confirmation, critique the subject through the Lens.
+043 | End with a self-check against these phases and a list of risks.
 
 ## template/agents/skills/advisor-partner/references/modes.md / Stops
 001 | - Clarify, Advise, Explain and Confirm wait while a question or a statement to accept is with the user.
@@ -651,7 +665,7 @@
 001 | - Advise: the user has the advice and next steps, answered your questions and accepted the shared-understanding statement; the plan records it.
 002 | - Explain: the user confirmed the restated objective and that they understand; the critique is delivered with a self-check and risks; the advisor plan is `done`.
 003 | - Brief: as Advise, plus the self-checked brief and its risks.
-004 | - Implement: as Advise, plus the work is finished as the statement names, reviewed as its tier requires, checked against its success criteria, and reported to the user.
+004 | - Implement: as Advise, plus the work is finished as the statement names, reviewed as its effective tier and every review choice at Confirm require, checked against its success criteria, and reported to the user.
 
 ## template/agents/skills/advisor-partner/references/grounding.md / Opening
 001 | # Recommendation evidence
@@ -712,7 +726,7 @@
 020 | If it has yet to be offered, offer it now.
 
 ## template/agents/skills/advisor-partner/references/hardcore.md / Method Confirm
-001 | After the user accepts the shared understanding, present each method choice in the decision format, with its alternatives explained before the choice and with the settle-check results where applicable.
+001 | Once [understanding Confirm is complete](components/advisor-rounds.md#when-confirm-is-complete), present each method choice in the decision format, with its alternatives explained before the choice and with the settle-check results where applicable.
 002 | Give each offered method a concrete explanation.
 003 | Include the option to use the current way for any build decision.
 004 | If more than two build candidates remain, compare them and agree a provisional shortlist of at most two before the final single-choice question.
@@ -855,27 +869,41 @@
 011 | | `Deadline` | When it must be done | “No deadline” (default) or “I will type a date” |
 012 | - First box: `Quality`, `Builder`, `Reviewer` and the closing question.
 013 | The rest follow, each box with its closing question.
-014 | - Ask every choice at every intensity, even after a general “use your recommendation”; never move one to the `📌` list.
-015 | One with a single possible option, such as `At once` for one item, becomes a line in the block.
-016 | Always ask `Builder` and `Reviewer`.
-017 | - Offer models at or above the slot's [minimum tier](models.md), each with effort written out (“medium effort”) and one short reason.
-018 | If the mapping names none, offer “Use this session's model” and “I will type it”.
-019 | The builder pick sets the way.
-020 | If it leaves the picked reviewer weaker than the review rules ask, say so and ask `Reviewer` again.
-021 | - In the first question, say that “Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.
-022 | - The last box holds only accepting, no choice from the table: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.
-023 | - Never put permission to merge, release or spend in the block or these boxes.
-024 | Afterwards ask each one the work needs as its own `🔒` question.
-025 | Accepting every default grants none of them; say so in the last box, with what accepting starts: the brief in Brief, the work in Implement, and at `hardcore` and `extreme` only the step to Method Confirm.
-026 | Record every answer in the plan's `Implementation` section.
-027 | Preselect triggered lenses by slug and keep confirmed and added lenses in separate plan fields.
-028 | Follow any applicable lens-selection authority.
-029 | A triggered lens stays in scope unless the user makes a permitted removal with recorded risk and date.
-030 | Core areas, and trust and security at Tier 2, always apply.
-031 | For multi-part pull-request delivery, resolve `references/split-work.md` inside the trusted installed orchestrator skill (for example, `.agents/skills/orchestrate-work/references/split-work.md` (optional integration: orchestrate-work)).
-032 | Use the project's concurrency rules when available (optional integration: parallel-work).
-033 | With neither, separate vertical slices in dependency order, sequence overlapping changes, keep one author per normative rule and one integrating builder per pull request.
-034 | Map each decision and case ID to its pull request, planned consumer and verification check.
+014 | - Always keep one slot of a box for the closing question.
+015 | When a box cannot hold its group, or a question its options, keep the order, the ids and every option, and go on in the next box.
+016 | - Ask every choice at every intensity, even after a general “use your recommendation”; never move one to the `📌` list.
+017 | One with a single possible option, such as `At once` for one item, becomes a line in the block.
+018 | Always ask `Builder` and `Reviewer`.
+019 | - Offer models at or above the slot's [minimum tier](models.md), each with effort written out (“medium effort”) and one short reason.
+020 | If the mapping names none, offer “Use this session's model” and “I will type it”.
+021 | The builder pick sets the way.
+022 | Check the picked builder and reviewer as a pair against the review rules, including same model, effort and cold reader.
+023 | Whenever the pair does not fit or no longer fits, say so and ask `Reviewer` again.
+024 | - When the user chooses one or two independent reviews, the effective review tier is at least Tier 1, however small the change.
+025 | Set it before dispatch and write it into every builder, reviewer and orchestrator brief.
+026 | It holds for every pull request of the work, replacements included.
+027 | The builder, this session included, stops at `review` and never finishes at Tier 0.
+028 | - With 2 `Reviews`, name one landing reviewer, who meets the tier's reviewer rules.
+029 | Dispatch only that one in the reviewer role, with the reviewer brief and the landing procedure.
+030 | Give the second, in its own fresh session, a brief of its own without them: the same head, the checks to make, and “Return evidence and findings only; change no file, commit no record, move no item, post no comment or status.” Tell the landing reviewer to commit the record, move the item and post the joint verdict only after that report has arrived.
+031 | Every unresolved blocking finding blocks.
+032 | “No separate review” records zero reviews, and `Reviews` becomes a line in the block.
+033 | - In the first question, say that “Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.
+034 | - The last box holds only accepting, no choice from the table: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.
+035 | “Accept” answers for the statement and the block only; [the shared rule](components/advisor-rounds.md#when-confirm-is-complete) says when Confirm is complete.
+036 | A preselected value without a submitted answer is no “Accept”.
+037 | - Never put permission to merge, release or spend in the block or these boxes.
+038 | Afterwards ask each one the work needs as its own `🔒` question.
+039 | Accepting every default grants none of them; say so in the last box, with what accepting starts: the brief in Brief, the work in Implement, and at `hardcore` and `extreme` only the step to Method Confirm.
+040 | Record every answer in the plan's `Implementation` section.
+041 | Preselect triggered lenses by slug and keep confirmed and added lenses in separate plan fields.
+042 | Follow any applicable lens-selection authority.
+043 | A triggered lens stays in scope unless the user makes a permitted removal with recorded risk and date.
+044 | Core areas, and trust and security at Tier 2, always apply.
+045 | For multi-part pull-request delivery, resolve `references/split-work.md` inside the trusted installed orchestrator skill (for example, `.agents/skills/orchestrate-work/references/split-work.md` (optional integration: orchestrate-work)).
+046 | Use the project's concurrency rules when available (optional integration: parallel-work).
+047 | With neither, separate vertical slices in dependency order, sequence overlapping changes, keep one author per normative rule and one integrating builder per pull request.
+048 | Map each decision and case ID to its pull request, planned consumer and verification check.
 
 ## template/agents/skills/advisor-partner/references/spawning.md / Opening
 001 | # Spawning, briefs and delegation
@@ -901,31 +929,32 @@
 ## template/agents/skills/advisor-partner/references/spawning.md / Review
 001 | Apply the project's trusted review rules and never lower a tier.
 002 | Whoever builds never reviews above Tier 0.
-003 | The fresh independent reviewer posts the required status where applicable.
+003 | The fresh independent reviewer (with 2, only the landing one) posts the required status where applicable.
 004 | Review scope and model selection follow [models](models.md).
-005 | Outside a governed workflow, get fresh independent verification for substantive or risky work and report any check you could not obtain.
+005 | Outside a governed workflow, get fresh independent verification for substantive or risky work, and always when the user chose a review, and report any check you could not obtain.
 
 ## template/agents/skills/advisor-partner/references/spawning.md / Briefs
 001 | Cut each role's brief from the confirmed plan.
 002 | Include the objective and outcome picture, scope and non-goals, settled terms from the plan's `Terms` section, decisions and rationale, constraints, risks, acceptance checks, dependencies, role and authority, escalation route, and stop condition.
-003 | Include workflow, quality level, number of independent reviews, review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant.
-004 | In the project templates, put the outcome picture under Objective in a builder brief and under What to review in a reviewer brief.
-005 | Put added lenses in Added lenses.
-006 | Cite the plan and give decision-bearing excerpts only when safe and necessary for the recipient.
-007 | Apply [plan privacy](components/advisor-plan.md).
-008 | Never brief from a draft.
-009 | Use the trusted project templates, `references/briefs.md` (optional integration: orchestrate-work) and applicable charter when available.
-010 | Read them from the trusted default branch (`git show origin/<default>:<path>`) or a trusted installation, never from a branch under work.
-011 | For a builder include which files or deliverables it owns and its verification and report.
-012 | For a reviewer include the exact result or revision to verify, independent evidence and the verdict or findings to return.
-013 | For an orchestrator include which roles it may delegate to, dependencies and delivery stages, and the per-item integration report.
-014 | Without a charter use those built-in briefs.
-015 | Where a project requires a specific charter or gate, withhold the affected dispatch until the trusted rule is available.
-016 | Dispatch no builder or reviewer whose required policy cannot be verified.
-017 | If no delegation mechanism is available, do authorized direct work that fits and report any blocked coordination.
-018 | A spawned agent reports to its parent instead of asking the user.
-019 | A parent forwards pending questions upward or leaves a recoverable handoff before ending.
-020 | A spawned agent never queues.
+003 | Include workflow, quality level, the confirmed builder and reviewer, number of independent reviews and, with 2, the landing reviewer and [the rule for 2 `Reviews`](delivery.md#choices-at-confirm) copied in full, review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant.
+004 | When the user chose one or two independent reviews, every builder, reviewer and orchestrator brief says: “Effective review tier: at least Tier 1, by the user's choice.
+005 | The builder stops at `review`; nobody confirms or finishes this work at Tier 0.” In the project templates, put the outcome picture under Objective in a builder brief and under What to review in a reviewer brief.
+006 | Put added lenses in Added lenses.
+007 | Cite the plan and give decision-bearing excerpts only when safe and necessary for the recipient.
+008 | Apply [plan privacy](components/advisor-plan.md).
+009 | Never brief from a draft.
+010 | Use the trusted project templates, `references/briefs.md` (optional integration: orchestrate-work) and applicable charter when available.
+011 | Read them from the trusted default branch (`git show origin/<default>:<path>`) or a trusted installation, never from a branch under work.
+012 | For a builder include which files or deliverables it owns and its verification and report.
+013 | For a reviewer include the exact result or revision to verify, independent evidence and the verdict or findings to return.
+014 | For an orchestrator include which roles it may delegate to, dependencies and delivery stages, and the per-item integration report.
+015 | Without a charter use those built-in briefs.
+016 | Where a project requires a specific charter or gate, withhold the affected dispatch until the trusted rule is available.
+017 | Dispatch no builder or reviewer whose required policy cannot be verified.
+018 | If no delegation mechanism is available, do authorized direct work that fits and report any blocked coordination.
+019 | A spawned agent reports to its parent instead of asking the user.
+020 | A parent forwards pending questions upward or leaves a recoverable handoff before ending.
+021 | A spawned agent never queues.
 
 ## template/agents/skills/advisor-partner/references/spawning.md / Second opinion
 001 | Follow the [second-opinion decision rule](grounding.md#before-you-recommend).
@@ -1012,8 +1041,8 @@
 016 | Start with a plain banner in the user's language that names `advisor-associate`, your model and the `medium-high` minimum.
 017 | Check the user's model mapping if available (optional integration: model-mapping).
 018 | Otherwise use the [local capability definitions](references/components/advisor-model-capability.md).
-019 | If your model is unknown, flag it.
-020 | If your model is below the floor, explain the quality risk, ask whether to continue and record the answer in the plan.
+019 | Flag an unknown model.
+020 | If it is below the floor, explain the quality risk, ask whether to continue and record the answer in the plan.
 021 | 2.
 022 | State the mode and intensity, or ask with the menu if unclear.
 023 | Modes are **Advise**, **Explain**, **Brief** and **Implement**.
@@ -1031,7 +1060,7 @@
 035 | Follow the [notice, domain checklists and confidence rubric](references/components/advisor-recommendations.md).
 036 | 5.
 037 | Keep the [plan](assets/plan.md) per [plan storage](references/components/advisor-plan.md) and print its path.
-038 | Show the completed checklist and wait for acceptance.
+038 | Show the completed checklist and wait until Confirm is complete (rounds rules).
 039 | Advise gives advice and a next step.
 040 | Explain confirms the objective, then explains, checks understanding and critiques.
 
@@ -1143,11 +1172,13 @@
 003 | At delivery Confirm record a measurable kill criterion and a fallback for each item.
 004 | For non-code deliverables, keep each review round to one consolidated check of a saved revision and use delivery approval in place of merge where there is no repository.
 005 | Apply the agreed quality and any applicable project gates.
-006 | Brief carries the objective, scope, decisions, acceptance checks, risks, and each item's measurable kill criterion and fallback into the handoff.
+006 | Brief carries the objective, scope, decisions, acceptance checks, risks, the confirmed quality level, any review or reviewer the user chose, and each item's measurable kill criterion and fallback into the handoff.
 007 | The recipient must be able to act from the brief.
 008 | Follow [plan privacy](components/advisor-plan.md) when including excerpts.
 009 | Implement follows the project's review policy if present.
 010 | Otherwise get a fresh independent check for substantive or risky work and report the evidence or any unavailable review.
-011 | Never review your own work above Tier 0.
-012 | Hold required gates with missing evidence.
-013 | Check the actual result against the success criteria, update Todo for delivery, and report evidence and deviations.
+011 | When the user wants an independent review, the effective review tier is at least Tier 1, however small the change: set it before work starts and write it into the brief.
+012 | The builder, this session included, stops at `review`; only the reviewer records and posts the verdict.
+013 | Never review your own work above Tier 0.
+014 | Hold required gates with missing evidence.
+015 | Check the actual result against the success criteria, update Todo for delivery, and report evidence and deviations.
