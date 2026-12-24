@@ -21,7 +21,7 @@ def test_extreme_keeps_hardcore_and_limits_execution_preparation_to_delivery():
     ("co-decide the stages, dependencies, milestones, review gates and who or which model runs each stage", "choose a work order yourself"),
     ("Explain the candidate ways to organize the work before asking for choices.", "Ask without explaining alternatives."),
     ("Co-design and confirmation confer no new spending, access or account authority.", "Co-design grants authority."),
-    ("retain every method choice at Method Confirm", "delegate all method choices"),
+    ("Every method choice stays the user's at Method Confirm", "The advisor may take every method choice at Method Confirm"),
     ("Before understanding Confirm, run a separate adversarial stress test", "After delivery, optionally run a stress test"),
     ("Otherwise perform the adversarial pass yourself.", "Otherwise skip the test."),
     ("settle blocking cases before Confirm", "settle blockers after delivery"),
