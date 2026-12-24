@@ -41,6 +41,8 @@ sample. The follow-up shard rebalance gives the eval harness and catch-all small
   dedicated health, module/worktree, skills, review-tier and front-matter class shards, and a
   catch-all for every other class. A discovery-only item uses the same runner and verifies every
   discovered unittest ID belongs to exactly one nonempty shard.
+  More buckets cannot split one test: a check that is slow over several tasks gets one unittest ID per
+  task (`_one_test_per_task` in `tool-tests/test_eval_harness.py`).
 - The lean, full-discovery and cut-evals tests use `unittest.TestLoader` to check test discovery.
   Discovery catches missing cases or import errors; the thirty shard items execute the cases against
   a seeded project. Profile tests run `check.py --strict` across layouts and profiles, including lean.
