@@ -355,7 +355,9 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
         "docs and any needed `CHANGELOG.md` (optional integration: changelog) line, or `none, behavior unchanged.`) in the pull request description "
         "(or `## Docs to update` for a light item), move directly to `review` (`python3 tools/transition.py <id> review "
         "--by builder ...` (optional integration: work-tracker)), commit and push the record, and finish below. If you carry multiple related pull "
-        "requests, keep each one topic from `main` (wait on dependencies; no stacking).",
+        "requests, keep each one topic from `main`. When one depends on a pull request that is not merged yet, follow "
+        '"Dependent pull requests" in `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) '
+        "or, without that file, step 2 of `<orchestrate-work>/SKILL.md`.",
     ),
     (
         REVIEWER_BRIEF,
@@ -581,8 +583,16 @@ def test_reversed_rules_fail_their_policy_checks(monkeypatch, probe, path, befor
                  id="tier-table-fresh-session"),
     pytest.param((REVIEW,), f"Tier 1 and Tier 2 both use a {FRESH_SESSION} in the reviewer role.",
                  "Tier 1 and Tier 2 both use a fresh context in the reviewer role.", id="review-protocol-fresh-session"),
-    pytest.param((SKILL,), DEPENDENCY_RULE,
-                 "Dependent pull requests wait (no stacking).", id="dependent-branch-timing"),
+    pytest.param((SKILL,), 'When a pull request depends on one that is not merged yet, follow "Dependent pull requests" '
+                 "in `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol).",
+                 DEPENDENCY_RULE, id="skill-dependent-choice-pointer"),
+    pytest.param((SKILL,), "Without that file, wait for the merge while other work can go on; when waiting would stall "
+                 "the work, use the [GitHub stack](references/components/dependent-prs-stack.md) where the project "
+                 "already uses stacks or its merge gate supports them, else the "
+                 "[plain chain](references/components/dependent-prs-chain.md).", DEPENDENCY_RULE,
+                 id="skill-dependent-choice-alone"),
+    pytest.param((SKILL,), "Without a forge, or with a head on a fork, always wait.",
+                 "Without a forge, or with a head on a fork, use the plain chain.", id="skill-dependent-always-wait"),
     pytest.param((BUILDER,), DEPENDENCY_POINTER, DEPENDENCY_RULE, id="dependent-choice-pointer"),
     pytest.param((ROLES_ADR,), "When waiting for a merge would stall the work, a dependent pull request uses the "
                  "GitHub stack where the project already uses stacks or its merge gate supports them, else the plain "

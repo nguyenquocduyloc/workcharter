@@ -37,7 +37,8 @@ In Dispatch mode, never classify findings, downgrade findings, split work, accep
 Escalate to your parent or the user on any request outside these limits, surprise or severity dispute.
 **Plan.** Keep one topic per pull request, follow `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) for delivery boundaries and integrating builders, and in Orchestrate mode read `references/split-work.md` on demand to split into pull requests and waves.
 One builder may carry several related pull requests sequentially or in parallel worktrees, each one topic from `main` with a separate reviewer per pull request.
-Branch a dependent pull request from `main` only after the pull request it depends on has merged (no stacking).
+When a pull request depends on one that is not merged yet, follow "Dependent pull requests" in `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol).
+Without that file, wait for the merge while other work can go on; when waiting would stall the work, use the [GitHub stack](references/components/dependent-prs-stack.md) where the project already uses stacks or its merge gate supports them, else the [plain chain](references/components/dependent-prs-chain.md). Without a forge, or with a head on a fork, always wait.
 `plan-work` is the plan inside one item (`plan.md`); this step splits the brief only in Orchestrate mode.
 **Prepare and pin the review head.** Land orchestrator-owned edits, including any changelog and cross-PR docs, before pinning the head.
 In Dispatch mode escalate if these edits are needed.
@@ -48,6 +49,7 @@ A Tier 2 review needs an independent reviewer in a fresh session (a new session 
 
 ## template/agents/skills/orchestrate-work/references/review-tiers.md
 
+If the pull request does not target the default branch, or the integration branch the project already uses, stop: no `done`, no status, no merge. Return the findings to whoever dispatched the review.
 Apply this content check before reviewing and at the two landing tier checks below.
 At either tier check, if any floor (the trusted tool's, the builder's in the evidence, the content-risk check, or the briefed tier) is above that review, push nothing, post nothing and report that a higher-tier review is needed.
 **Initial tier check, with or without a tracker.** Compute the floor on `<reviewed-sha>` with the trusted tool and list ("Compute it"). Apply the tier rule above before a verdict or any move.
@@ -184,6 +186,7 @@ A model id is the full `<provider>/<model>` pair. The provider is the namespace 
 
 ## template/agents/skills/merge-work/SKILL.md
 
+Under both policies, if the pull request does not target the default branch, or the integration branch the project already uses, stop: no `done`, no status, no merge.
 Under both policies, apply the content-risk and reviewer-strength rules from `agents/skills/orchestrate-work/references/review-tiers.md` to the reviewed head, including PRs without an item.
 Read the review record and PR text for reduced assurance and recorded user choices.
 Any head change invalidates this confirmation. Obtain a fresh review of the new head. Require fresh owner confirmation only if the new head changes authority-bearing rule text and its fresh review is Tier 2 with reduced assurance.
