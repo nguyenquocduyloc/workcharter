@@ -210,6 +210,22 @@ def test_save_stops_on_active_guard_before_using_fallback(plan, monkeypatch):
     assert plan.read_bytes() == original
 
 
+def test_a_path_through_a_symlink_is_refused_with_the_link_and_the_real_path(plan):
+    """The refusal stays; the message says what is wrong and which path works."""
+    original = plan.read_bytes()
+    real = plan.parent / "real"
+    real.mkdir()
+    (real / "plan.md").write_bytes(original)
+    link = plan.parent / "link"
+    link.symlink_to(real, target_is_directory=True)
+    message = f"{link} is a symlink; use the real path {(real / 'plan.md').resolve()}".encode()
+    for args in (("check", link / "plan.md"), ("record", link / "plan.md", "Q1")):
+        result = run(*args, input=b"An answer")
+        assert result.returncode == 1 and message in result.stderr, result.stderr
+    assert (real / "plan.md").read_bytes() == original
+    assert run("check", (real / "plan.md").resolve()).returncode == 0
+
+
 def test_check_rejects_non_plan_basename(plan):
     renamed = plan.rename(plan.with_name("other.md"))
     result = run("check", renamed)

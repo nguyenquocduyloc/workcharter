@@ -11,36 +11,36 @@ Read the plan first on resume, and settle a request too unclear to split.
 At every intensity and in every phase, [asking the user](references/questions.md) says who decides an open point and whether you wait.
 
 ## assets/plan.md
-Settled terms to carry to the orchestrator, who owns the glossary.
+Settled terms for the orchestrator, who owns the glossary:
 ## Advisor-decided
-A line that touches access, credentials, personal, money or loss is the user's:
-Show each to the user for veto.
+Show each for veto.
 Cite answer ids for the user's words.
 At hardcore and extreme record candidate methods, baseline and comparative checks, results and Method Confirm picks.
-<prototype, usable, solid (or "default, not chosen"), polished>; deadline:
+<level, or "default, not chosen">; deadline:
 
 ## references/components/advisor-asking.md
 An assumption about the environment or code is yours to verify.
-It cannot grant authority or settle the user's intent.
+Memory can answer a factual question, never grant authority or settle the user's intent.
 If you cannot verify the user's choice, ask.
 A covered `grant-authority` run may decide and log a reversible detail, never a user-only choice or a change of goal, scope or action.
 Start each question with its marker, its id and a plain type label in the user's language, in a box or in chat.
 its label says “Decide” or “Decide (pick any)”.
 One question that asks the user to accept the advisor-decided list.
-Localize every label, including “Recommended”, “pick any”, Purpose and Picture.
+Localize every label, including “Recommended”, “pick any” and those of the outcome questions.
+“Advisor-decided” (say “My own choices”), “lenses”, “blocker”, “major”, “cold reader” or an effort level.
 The advisor-decided list holds reversible details only, never a permission or a [user-only choice](advisor-plan.md#show-your-own-choices), and at `hardcore` or `extreme` never a method choice.
 - Give the advisor-decided question the options “Yes (default)” and “No, I will say what to change”.
 Beside each, put the ids of the answers that settle its questions below.
 - **Every place that keeps something of the user's**, copies that already exist included:
-Restate the user's reason.
+Before you ask how to do something, judge whether it is worth doing, the user's own ideas and late wishes included.
+Record the idea and the reason; the user decides.
+Give reasons against the current way of working, restate the user's reason and continue independent work.
 If the user still chooses the work after hearing the reasons, record the disagreement and proceed within applicable rules.
 
 ## references/components/advisor-chat-questions.md
 Write an option in at most 12 words and a recommended option in at most 25, including what would settle it.
 Decide:** Where should references live?
 Decide (pick any):** Which checks should we run?
-- ✅ **c) (Recommended, medium) Try one sample with a reader.** Settles if they can follow it unaided.
-Advisor-decided:** Do you accept this list? (default yes)
 
 ## references/components/advisor-domain-design.md
 ## Key questions to settle
@@ -71,6 +71,7 @@ who or which device can read, change, delete or decrypt the user's data,
 which of the user's own files, versions or records are deleted or overwritten for good, or when.
 "computers cannot delete old backups" settles `access`.
 for `personal`, files on the user's own computer that only they can read; for `loss`, a start time, the work's own log, or a file it can make again from files that still exist.
+A question about where something is stored or sent names the private data in it and asks outright, without a recommendation, whether it may leave the user's devices or reach an outside service.
 Only an answer of the user that names it or, when asked about it, hands it to you, or a checked fact that leaves no choice, settles it.
 A pick of something else settles only what a checked source shows it leaves no choice about.
 neither silence nor words you showed settle it.
@@ -83,18 +84,18 @@ an answer settles no more than that, and a line under `Decisions` that cites it 
 
 ## references/components/advisor-recommendations.md
 Show this notice as one bold line, translated into the user's language:
-A checklist feeds the research and the questions; it never replaces them or changes who decides, and it is a prompt for research, not a source.
-When the uncertainty cannot be removed, state the confidence (high, medium or low) from the evidence behind it—not how sure you feel—and what would settle it ("settles if …" for `medium` or `low`):
+the user's direction counts most on the big choices, named in the terms of the work (app:
+It is no source, never replaces them and never changes who decides.
+When the uncertainty cannot be removed, state the confidence (high, medium or low) from the evidence behind it—not how sure you feel, nor how good the idea is—and, for `medium` or `low`, what would settle it:
 judgment only, secondary, stale or conflicting sources, or a key deciding fact unknown; do not act irreversibly yet, and name the blocking check.
 a recommendation whose deciding fact was not checked directly in this session (unverified memory, unread repository or version state, or an untested linchpin assumption) is never `high`.
 
 ## references/components/advisor-rounds.md
 - **Clarifying** (the user's intent):
 A multi-select question says `Decide (pick any)`, offers at most 6, and takes letters ("B2 a,c").
-Judge each recommended option through the Evaluation Lens and its future impact, and put "(Recommended, high)" (or `medium` or `low`, in the user's language) on its label, with the main reason only; a `medium` or `low` recommendation also states what would settle it ("settles if …") on the same option.
-reserved ids `O1` (purpose) and `O2` (picture); record the user's answers verbatim.
-ask every question whose prerequisites are settled; one that depends on another still-open question waits.
-The advisor-decided and closing questions do not count.
+Judge each recommended option through the Evaluation Lens and its future impact, and put "(Recommended, high)" (or `medium` or `low`, in the user's language) on its label, with the main reason only; a `medium` or `low` recommendation also says in plain words what would settle it ("surer once …") on the same option.
+the user picks any or types.
+ask every question whose prerequisites are settled; the others wait.
 - every question as you asked it, with its options and the full answer in the user's words, in order, unanswered ones marked, and what a rule, a checked source or a choice handed to you settled,
 Read nothing else, start no agents, decide nothing.
 A sentence can settle several things:
@@ -109,10 +110,17 @@ The statement and the block always need the user's own answer.
 ## references/delivery.md
 Label it with the heading, say plainly what it decides, and list the recommended default first.
 Decides |
+the level the [quality-level table](components/quality-levels.md) uses when none is chosen.
+“Keep them all” (default) or “I will choose each” |
+If the user wants to choose, ask each as a question of its own:
+Decides |
 What reviewers look at closely (pick any) |
+`Reviewer`, with the models that suit the picked builder, `The rest` and the closing question.
+The `long` rule that you settle reversible technical details covers only choices outside these tables.
+record your pick and tell them its exact value.
 The builder pick sets the way.
 Check the picked builder and reviewer as a pair against the review rules, including same model, effort and cold reader.
-- When the user chooses one or two independent reviews, the effective review tier is at least Tier 1, however small the change.
+- When the user chooses one or two independent reviews, by keeping the default too, the effective review tier is at least Tier 1, however small the change.
 - In the first question, say that “Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.
 
 ## references/extreme.md
@@ -120,7 +128,7 @@ Load only at `extreme`, when the user picks it.
 Keep all [hardcore gates](hardcore.md), including the user's explicit Method Confirm.
 When delivery is in scope, co-decide the stages, dependencies, milestones, review gates and who or which model runs each stage.
 Choose models from the user's mapping or live catalog within [the model floors](models.md).
-The user can hand a blueprint detail to the advisor in their own words, which settles who decides that detail.
+The user can hand a blueprint detail, the builder or reviewer included, to the advisor in their own words, which settles who decides that detail.
 Every method choice stays the user's at Method Confirm.
 Bring findings to the user and settle blocking cases before Confirm.
 If the method picked later changes what the test covered, repeat the affected checks and obtain acceptance of the changed understanding or blueprint before completing Method Confirm.
@@ -131,7 +139,7 @@ Reread the evidence that decides the recommendation before you recommend.
 ## references/hardcore.md
 Here the user chooses the method.
 Never hold one back because it is small, technical or easy to reverse, and open another round rather than decide it yourself.
-At these intensities a technical choice is always [the user's](questions.md#who-decides-an-open-point):
+Sort a technical choice as in [asking the user](questions.md#who-decides-an-open-point), ask it in a question, before or after Confirm, and never put it in the `📌` list.
 In the next box, name each point that a pick settled and the checked source that shows it, and each that stays open and the evidence it lacks:
 Run a cheap settle check against the baseline before understanding Confirm.
 Record what stays unproven, make the comparison the first step of the work, and ask again if its result speaks against the pick.
@@ -156,10 +164,8 @@ Ask about results and user-only choices, and settle other reversible technical d
 When the user's term is vague or conflicts with the glossary, agree one meaning and record it in the plan's `Terms` section (optional integration:
 Explain restates the objective, scope and success criteria in your own words and lists the Advisor-decided choices in a separate `📌` question, where the user may veto them.
 Apply the same pre-Confirm gates, then wait for the user's acceptance and, at hardcore or extreme, Method Confirm.
-**Confirm.** When the user has answered, write a concise shared-understanding statement of the objective, wording and intent; it restates the user's answers to the two open outcome questions.
+**Confirm.** When the user has answered, write a concise shared-understanding statement of the objective, wording and intent; it restates the user's answers to the outcome questions.
 Advise, Brief and Implement list the confirmed decisions, the Advisor-decided choices (the user may veto any) and every `UNCONFIRMED` point; Brief and Implement also list scope and non-goals and success criteria.
-**Run (Implement).** Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits.
-what was done, the evidence, deviations, risks, and what needs the user's decision.
 
 ## references/question-families.md
 Adapt each example to the user's field.
@@ -178,15 +184,21 @@ In doubt, it is the user's.
 A permission and a change to one of the user's ideas are always the user's.
 Decide a reversible detail yourself, a technical one included, log it, go on, and name it in the final report.
 a change to the goal, the scope or anything the user picked or named, a new action, a permission, a [user-only choice](components/advisor-plan.md#show-your-own-choices), and whatever is one-way or costly.
-A method the user picked still changes only with their answer.
+A method, builder or reviewer the user picked still changes only with their answer.
 [decide it](extreme.md#co-design-the-execution-blueprint).
 - **Settled:** do not ask.
 - **The user's:** ask, and wait for the answer before you use the point, in every phase, Run included.
 - **Yours:** decide it, then [record it and show it for veto](components/advisor-plan.md#show-your-own-choices).
 
+## references/running.md
+Ask the user to settle the severity, with all three in plain words:
+Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits.
+what was done, the evidence, deviations, risks, and what needs the user's decision.
+
 ## references/spawning.md
 **Do it yourself.** Build bounded work with settled design and few dependencies.
 Do not spawn a builder for work you can do yourself, unless the user picks one at Confirm.
+If that replaces a builder the user picked, ask first.
 Any move down needs the user's agreement.
 Outside a governed workflow, get fresh independent verification for substantive or risky work, and always when the user chose a review, and report any check you could not obtain.
 Include the objective and outcome picture, scope and non-goals, settled terms from the plan's `Terms` section, decisions and rationale, constraints, risks, acceptance checks, dependencies, role and authority, escalation route, and stop condition.
@@ -215,7 +227,7 @@ settle the frame with the user, write the briefs, join the reports, settle confl
 Settle with the user only what changes two or more topics and needs no research:
 When two topics wait for each other, settle that question here or make them one topic.
 Show the user the order for veto.
-- the topic, the objective, the user's ideas and limits for it and for all topics with their ids, and the sources to start from;
+- the intensity, the topic, the objective, the user's ideas and limits for it and for all topics with their ids, and the sources to start from;
 - the other topics, which run now and which wait, that the split is settled, and where this plan is;
 - any independent review the user already chose, with “effective review tier:
 The user's yes to new sessions covers the agreed topics.
