@@ -25,7 +25,7 @@ FILES = {
     "SKILL.md", "assets/builder-brief.md", "assets/reviewer-brief.md", "assets/sensitive-paths.txt",
     "references/briefs.md", "references/components/advisor-model-capability.md",
     "references/components/dependent-prs-chain.md", "references/components/dependent-prs-stack.md",
-    "references/components/quality-levels.md", "references/review-tiers.md", "references/split-work.md",
+    "references/components/look-it-up.md", "references/components/quality-levels.md", "references/review-tiers.md", "references/split-work.md",
     "references/standalone.md", "scripts/review_tier.py", "scripts/reviewed_files.py"}
 # The reviewed default list, header included. A change to it needs a new review and a new digest.
 DEFAULT_LIST_SHA256 = "c827c803cd403b9b03a69933e912dfce14831c91511c95d3b5aa4bb42185bc23"

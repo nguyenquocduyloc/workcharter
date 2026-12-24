@@ -14,10 +14,10 @@
 
 ## template/agents/protocols/escalation.md / Ambiguous directives: always ask
 001 | Stop the affected part before drafting if scope, target or success is unclear, instructions conflict, or your reasoning attributes an unstated intent or requirement to the human, in any language.
-002 | Make one lookup for facts only, never to choose a meaning.
-003 | Verify environment and code yourself.
+002 | Make one lookup for facts only, never to choose meaning.
+003 | Verify environment and code yourself, as needed.
 004 | Ask if multiple readings remain or requirements are missing.
-005 | If exactly one reading remains, record it as `UNCONFIRMED` with evidence in the PR and parent report.
+005 | If one reading remains, record it as `UNCONFIRMED` with evidence in the PR and parent report.
 006 | Keep clear work moving.
 007 | Only a covered `grant-authority` run may decide and log a reversible ambiguity about a detail, never about goal, scope or a new action.
 
