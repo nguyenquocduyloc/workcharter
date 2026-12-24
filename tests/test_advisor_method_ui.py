@@ -83,7 +83,7 @@ def test_the_model_banner_is_plain_translated_and_checks_the_mapping():
     has(SKILL, r"Check the model as in \[models\]\(references/models\.md\)\. Mode unclear\? Show the menu:")
     models = flat(MODELS)
     assert BANNER_START not in models, "the wording has one home, step 1 of the skill"
-    has(models, r"Once the opening lines of the \[skill's Start\]\(\.\./SKILL\.md#start\) are printed, with your model named from "
+    has(models, r"After the \[opening lines\]\(\.\./SKILL\.md#start\), with your model named from "
                 r"your context, compare it with the model mapping\. If it is not in the mapping, print one short warning")
     assert not EMOJI.search(quoted(SKILL, BANNER_START, "”"))
     assert "small subagent" not in models and "compare it with the model mapping" in models

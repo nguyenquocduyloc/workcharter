@@ -25,7 +25,7 @@ Write it when its session is about to start, as `brief.md` in a folder of its ow
 - any independent review the user already chose, with “effective review tier: at least Tier 1”;
 - that it follows [the report](#the-report) and counts its research before it asks, as in the skill's Start.
 
-Omit secrets and private data. The user's yes to new sessions covers the agreed topics. Open each session yourself when your tool can open one that the user can talk to. Otherwise give the user a short text to paste. Both name the skill, the mode (Advise, unless the user wants that topic delivered on its own), the intensity and the path of the brief. Record every session in the plan.
+Omit secrets and private data. The user's yes to new sessions covers the agreed topics. Open each session yourself when your tool can open one that the user can talk to. Otherwise give the user a short text to paste. Open it only [where agents may start](model-offers.md#where-agents-start). Both name the skill, the mode (Advise, unless the user wants that topic delivered on its own), the intensity and the path of the brief. Record every session in the plan.
 
 ## The report
 

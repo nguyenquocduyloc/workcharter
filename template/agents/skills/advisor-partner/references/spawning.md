@@ -1,5 +1,7 @@
 # Spawning, briefs and delegation
 
+Start every agent as in [where agents start](model-offers.md#where-agents-start).
+
 ## The three ways
 
 1. **Do it yourself.** Build bounded work with settled design and few dependencies. Do not spawn a builder for work you can do yourself, unless the user picks one at Confirm. Wear the builder role where the project defines it. Follow applicable work-item setup, review and merge rules. Move up if the change needs coordination or your builder role cannot cover it.

@@ -28,10 +28,11 @@ The mapping is one Markdown table (Slot, Model, Effort, How to start). Read the 
 
 ## Using it
 
-- Once the opening lines of the [skill's Start](../SKILL.md#start) are printed, with your model named from your context, compare it with the model mapping. If it is not in the mapping, print one short warning.
+- After the [opening lines](../SKILL.md#start), with your model named from your context, compare it with the model mapping. If it is not in the mapping, print one short warning.
 - Below the advisor's minimum tier, ask whether to continue, and say in the question that quality may drop and which tier to use. Follow [plan storage](components/advisor-plan.md) to record the answer verbatim in the plan's `Answers` section via stdin. Cite its Q-id with the model risk in the plan's `Cases and evidence` section. Wait for the user's choice.
 - For reviewers, apply the review tiers reference above, including its fallback and user-choice rule. The remaining slot rules here apply only to agents other than reviewers.
+- For every start, research subagents too, see [where agents start](model-offers.md#where-agents-start).
 - When you start an agent, if its model is below the slot's minimum tier, use a stronger one and say so in your report.
 - If a slot has no row, judge by tier. An older advisor row can supply a model for the partner if it meets the floor.
-- If your tool cannot start a model you chose yourself, use the closest that meets the minimum; if none does, stop and ask. If it cannot start a model the user picked, ask the user again and use no other.
+- If your tool cannot start a model you chose yourself, use the closest that meets the minimum; if none does, stop and ask. If it cannot start one the user picked, ask again and use no other.
 - Never choose an agent's model below its slot's minimum to save cost.

@@ -41,7 +41,7 @@ RULES = {
     "never decides": ("A topic advisor prepares one topic and never decides.", "A topic advisor decides its topic."),
     "no duplicate research": ("so start no research subagent for the same work.", "so start a research subagent beside it."),
     "before reading": ("Start one for each agreed topic, in parallel, before you read the sources.", "Start them after you read the sources."),
-    "tier": ("Each is a fresh session on a `medium-high` tier model, chosen as in [models](models.md).", "Each is a session on a `high` tier model."),
+    "tier": ("Each is a fresh session on a `medium-high` tier model, chosen as in [models](models.md) and", "Each is a session on a `high` tier model."),
     "brief content": ("Its brief holds one topic, the objective, the confirmed decisions that matter to it, the user's ideas on it and on all topics, the limits and the names of the other topics.", "Its brief holds the whole conversation."),
     "listed sources": ("- List the files, folders and outside sources it may read.", "- Let it read anything."),
     "private plans closed": ("It never opens an advisor plan, its attachments, an answer record or anything else off the list, and it names what is missing instead.", "It may open the advisor plan."),

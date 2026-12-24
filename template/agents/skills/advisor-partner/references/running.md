@@ -11,7 +11,7 @@ At `hardcore` the answer to `Faults` says which faults of a review come to the u
 
 ## Run
 
-Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits. Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current. Before each start of an agent, make [the check for it](model-offers.md).
+Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits. Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current. Before each start of an agent, check [where agents start](model-offers.md#where-agents-start).
 
 ## Verify and report
 
