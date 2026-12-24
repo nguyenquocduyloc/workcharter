@@ -22,9 +22,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterator
 
-# The one place the minimum Python is declared. Every tool imports this module before it does anything else, so a
-# too-old interpreter stops here with one clear line. tests/test_supported_versions.py checks the CI matrix and the
-# docs against this value; tool-tests/test_tools.py checks that every tool stops here.
+# Where the minimum Python is declared. Every other tool imports this module before it does anything else, so a too-old
+# interpreter stops there with one clear line. review_tier.py and reviewed_files.py repeat the value and the check
+# instead, so that they run on their own; a test ties their number to this one.
+# tests/test_supported_versions.py checks the CI matrix and the
+# docs against this value; tool-tests/test_tools.py checks that every tool stops.
 MIN_PYTHON = (3, 13)
 if sys.version_info < MIN_PYTHON:
     sys.stderr.write(
