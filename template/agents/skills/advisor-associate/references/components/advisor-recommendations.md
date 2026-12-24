@@ -17,4 +17,4 @@ Up to `long`, write the full statement and block in the plan and link it (withou
 - **Is this what you want?** What is done, what is not, done when, and each `UNCONFIRMED` point after `🚨`. A yes confirms the user's own points (a wish, a choice, their situation), never a user-only choice. A tool fact nobody checked reads “not checked yet, the builder checks it first” and stays open after the yes.
 - **Start like this?** In Brief and Implement: who builds, who reviews and when it stops, as delivery says.
 
-Never drop an `UNCONFIRMED` point, a limit or a risk to people, money or data to keep it short.
+Never drop an `UNCONFIRMED` point, a limit or a risk to people, money or data to keep it short. The `📌` list stays a question of its own.

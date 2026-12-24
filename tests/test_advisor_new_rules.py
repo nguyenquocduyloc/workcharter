@@ -69,6 +69,7 @@ RULES = {
     "a tool fact stays open": (RECOMMENDATIONS, "A tool fact nobody checked reads “not checked yet, the builder checks it first” and stays open after the yes.", "A yes also settles a tool fact nobody checked."),
     "second closing question": (RECOMMENDATIONS, "- **Start like this?** In Brief and Implement: who builds, who reviews and when it stops, as delivery says.", "- **May I merge?**"),
     "nothing dropped for length": (RECOMMENDATIONS, "Never drop an `UNCONFIRMED` point, a limit or a risk to people, money or data to keep it short.", "Drop what does not fit in six lines."),
+    "own choices apart": (RECOMMENDATIONS, "The `📌` list stays a question of its own.", "The first question also accepts the `📌` list."),
     "associate last box": (ASSOCIATE + "references/delivery.md", "its question says, all in plain words, who does it, who reviews, the quality, the deadline, when the work stops and what happens then, without a number of rounds, and that a yes is no permission to merge, release or spend.", "its question says who does it."),
     "facts to check reach the builder": (PARTNER + "references/spawning.md", "risks, facts to check first, acceptance checks,", "risks, acceptance checks,"),
     "facts to check reach the reader": (ASSOCIATE + "references/delivery.md", "risks, facts to check first, the confirmed quality level", "risks, the confirmed quality level"),

@@ -543,6 +543,7 @@
 005 | A tool fact nobody checked reads “not checked yet, the builder checks it first” and stays open after the yes.
 006 | - **Start like this?** In Brief and Implement: who builds, who reviews and when it stops, as delivery says.
 007 | Never drop an `UNCONFIRMED` point, a limit or a risk to people, money or data to keep it short.
+008 | The `📌` list stays a question of its own.
 
 ## template/agents/components/advisor-plan.md / Opening
 001 | # Advisor plan storage
