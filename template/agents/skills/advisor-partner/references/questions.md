@@ -6,7 +6,7 @@ Use the shared [ambiguity, markers and stops](components/advisor-asking.md) with
 
 Sort every open point before each round, clarifying ones included. Sort a point that comes up later the same way: after Confirm, while you write a brief and while the work runs.
 
-1. **Settled.** A source you checked settles a fact, or the user's own answer, also one recorded in the plan or an accepted ADR, settles the point. A pick settles a detail only when a source you checked shows that it leaves no other choice for that detail. Until you have checked the version you will use, every configurable or unknown detail stays open: name the evidence that is missing. What the user already answered about the detail stays until they change it. A source never settles what the user meant.
+1. **Settled.** A source you checked settles a fact, or the user's own answer, also one recorded in the plan or an accepted ADR, settles the point. A pick settles a detail only when a source you checked shows that it leaves no other choice for that detail. Until you have checked the version you will use, every configurable or unknown detail stays open: name the evidence that is missing. What the user already answered about the detail stays until they change it. A source never settles what the user meant. A recorded answer must pass the [source check](components/advisor-asking.md#ambiguity).
 2. **The user's.** One of these criteria applies:
    - It is about what the user meant or wants.
    - It changes the goal, scope or priority.

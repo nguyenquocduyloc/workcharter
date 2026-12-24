@@ -21,6 +21,7 @@ At hardcore and extreme record candidate methods, baseline and comparative check
 ## references/components/advisor-asking.md
 An assumption about the environment or code is yours to verify.
 It cannot grant authority or settle the user's intent.
+If you cannot verify the user's choice, ask.
 A covered `grant-authority` run may decide and log a reversible detail, never a user-only choice or a change of goal, scope or action.
 Start each question with its marker, its id and a plain type label in the user's language, in a box or in chat.
 its label says “Decide” or “Decide (pick any)”.

@@ -236,9 +236,9 @@ ENTRY = {
 
 
 # One choice, one classification and one place per line: "- D2 <choice> — touches: nothing — shown: box 3 item 2, question Q7".
-FIELD = re.compile(r"\s[—–-]+\s*(touches|shown)\s*:", re.I)
+FIELD = re.compile(r"[—–-]\s*(touches|shown)\s*:", re.I)
 # A place the user read has a number or an id: free text such as "unsent message" is no reference.
-REFERENCE = re.compile(r"(?:(?P<place>box|question|message)(?:es|s)? )?(?P<id>[a-z]{0,2}[1-9][0-9]*)"
+REFERENCE = re.compile(r"(?:(?P<place>box|question|message)(?:es|s)? (?:no\. )?)?(?P<id>[a-z]{0,2}[1-9][0-9]*)"
                        r"(?: items? [1-9][0-9]*(?:[-–][1-9][0-9]*)?)?")
 LAST_MESSAGE = ("final report", "final message")
 
@@ -338,7 +338,7 @@ def parse(data):
         require(not (done and brief) or any(place not in LAST_MESSAGE for place in places),
                 "In Brief the user saw each Advisor-decided choice before the brief was delivered: name the box")
     require(not done or not re.search("\nmode: (?:brief|implement)\n", front[0])
-            or any(re.match(r"- Fresh reader: (?!not yet|<)\S", line) for line in entries(sections["Cases and evidence"])),
+            or any(re.match(r"- Fresh reader: (?!(?:finished work, )?(?:not yet|<))\S", line, re.I) for line in entries(sections["Cases and evidence"])),
             "A done Brief or Implement plan says in Cases and evidence what the fresh reader found: "
             "- Fresh reader: <model, each finding and what became of it, or why none ran>")
     return front[0], sections
