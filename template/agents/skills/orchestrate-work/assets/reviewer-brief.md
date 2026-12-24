@@ -8,6 +8,7 @@ You are the reviewer in a fresh session (a new session with no memory of the bui
   2. <criterion>
 - Pull request <number or branch>, base <base>. Builder: <provider>/<model>.
 - Exact head to review: <full 40-character SHA>. If the head you find differs, stop and report that this brief is stale.
+- Where to look: <official sources (what the tool's makers publish), also when the plan says nothing; or this computer only; or the open web, official sources first>
 - Added lenses: <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown); or none>
 - Removed lenses (risk acceptance): <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown); or none>
 - Only the user (in a workcharter project, the owner) removes a lens, in the plan, with a dated risk acceptance.
@@ -26,6 +27,7 @@ When the confirmed plan or parent brief carries these settings, copy them here b
 - Record evidence for each criterion: a command and its output, or a file path.
 - Check what the criteria leave out: files the brief did not mention, unintended deletions, secrets, leftover placeholders, and the `Docs to update:` line against the diff, verifying docs and `CHANGELOG.md` (optional integration: changelog) on the pinned review head.
 - Check that the new or changed tests fail when run against the base commit.
+- Decide yourself where a moment in `<orchestrate-work>/references/components/look-it-up.md` applied, from the change, past findings and earlier CI runs, not from the builder's look-up lines: something new was built, outside behavior was relied on that neither the project's own use nor a run shows, a cause was not shown, or one fix had failed. Open the source that decides it, as `Where to look` allows, for what you report and for what you let pass, and write your own line in the review. The builder's line may stand in the pull request or the report handed over. A missing line after a failed fix is "Required evidence missing" and blocks. Elsewhere look for yourself and rank what you find.
 - Sweep `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown) once before review passes (before reading any case table or its lens dispositions), load triggered and added lenses and their methods (applying and recording any added lens per `selection.md`), and run `review-work`'s three ordered passes with the tester and cold-reader triggers in that selection reference.
 - Without `case-breakdown`, apply every lens this brief adds and arrange the tester and cold reader as `<orchestrate-work>/references/standalone.md` ("Evidence without case-breakdown") says.
 - Skip and record only a removal that the plan's recorded risk acceptance permits per `agents/skills/case-breakdown/references/selection.md` (optional integration: case-breakdown) (covering only the change the acceptance describes); reject any listed removal that lacks a recorded acceptance, names a core lens, or names `trust` or `review-security` at Tier 2 or when Security review is `required`, and apply that lens.

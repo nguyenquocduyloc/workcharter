@@ -107,7 +107,7 @@ def expected_action(level, severity, condition, at, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
-        "4ece721ddf964f0c733fa884f1773f97effd21cd53099a5e1c702717eaf3018c",
+        "6879fd09e0853e7b081d74cd9a293f1a706297117a0cebdca5d3b7efc4e2bfc4",
     "template/agents/skills/orchestrate-work/references/split-work.md":
         "dca38b3c750352393c75219944fe5ff5a405513ebae56e5894f54ca88622fb64",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
@@ -119,11 +119,11 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "94d78a810dbdb402c915a2366b860ed78c7fe3e85c3a88c5034149b413f1ccaf",
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "987e758837d696c3646150c8a65d8dad1d368b22850d34db3656a9d2c0dde1fd",
+        "ce6613fb5da6d2378e3ee993b1b42c07ded8de580dad07311d848ca1826d007a",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
-        "5874e9e28d255055efc720eb107144474e6526962e841fa0ec83d46192636b5a",
+        "342deb211a1773fdc26912ee88725861ffd914be6319285c4cc98bbbed735ea2",
     "template/agents/skills/review-work/SKILL.md":
-        "27abb50f0fa808851439353feb46cf7b4d206db2091cd0e45fd2c9cc8fbb417c",
+        "f9b91c22c0e5546d519efb21306805e3035654bba8f9d397161dad4bba338fe8",
     "template/agents/skills/merge-work/SKILL.md":
         "789488bd5cea24fd15c92ec98afc75cd5540330474632c3f68f7ef9380809c53",
     "docs/decisions/0058-quality-levels-and-fix-loops.md":
@@ -135,7 +135,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "4c5929298b3e46662ae854c041cd9323c0d940ecbd4d29bacf91994ffa8a1bb2",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "091d9a0433a5cd2ed291ddad506e9b7c12918b28da688ffea4c390f502f2fd87",
+        "89f4c90da7858b1d04ba1369891ed085d31ad9aea9adffc44270490f31d1f68d",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
@@ -254,7 +254,7 @@ def parse_component(text):
         'Apply the first matching row for each finding and condition. Check all applicable red lines. `Any` matches every value. Evaluate the table after the review on the pinned head. For a mix of findings take the most restrictive action: Hold and fall back, Fall back, Hold, Fix, Record. Use the evidence row even when there are no findings.',
         '- **Use severity:** Apply the ordinary defect row for the level and severity. The security setting defaults to `block`. Only the user may set `allow` for the project, in their own words in session. An agent never changes the security setting. Read the setting from the trusted project rules in effect before the change. Missing, unreadable or unknown values mean `block`. Use `allow` only for an established defect with verified in-project impact and any separate named-risk consent required by project policy.',
         '- **Hold:** Keep the merge for the user, report the red line and continue other work. Safe fixes within the brief may proceed below the backstop. An unattended grant never clears the hold or changes the setting.',
-        "- **Fix:** Continue the fix loop. Count a round once toward a method change if it first reports a blocking regression introduced by a fix, including a new regression inside a recurring thread. After two such rounds, change method (use the reviewer's tested fix or a stronger model). If that attempt fails, fall back. At the backstop, fall back without another round.",
+        "- **Fix:** Continue the fix loop. After one failed fix (a fix pushed or handed over that left the fault or caused a new one), the builder looks up the cause before the next fix and leaves one line (question, source and version, what it uses or rejects, and why); a missing line is Required evidence missing. This comes before the method change below and does not replace it. Count a round once toward a method change if it first reports a blocking regression introduced by a fix, including a new regression inside a recurring thread. After two such rounds, change method (use the reviewer's tested fix or a stronger model). If that attempt fails, fall back. At the backstop, fall back without another round.",
         "- **Fall back:** Run the item's pre-set fallback from Confirm or the brief. With none, split only if the reviewer says the finished part is safe to merge alone. Otherwise leave the pull request draft, continue other work and report it. At fallback, put any scope-reduced work on a new pull request with its own backstop, independent review at the required tier and gates. A fallback never merges automatically. **Hold and fall back** keeps the red-line hold while running the fallback.",
         '- **Record:** Keep the finding open as an accepted defect with what it is, its severity, why it is accepted, the workaround and the paydown. The orchestrator files the follow-up within its authority or records it for the parent. The selected level supplies the acceptance threshold and conveys no authority to accept a separate risk.',
         "The reviewer gives `pass` only when the required evidence is present and every remaining finding resolves to Record. Otherwise give `blocking`. A red CI always blocks. Merge still requires the project's hard rules, never-list, exact-head review and CI gates, guard and authority.",

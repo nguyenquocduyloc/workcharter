@@ -54,6 +54,10 @@
   "dependent-prs-stack.md": [
     "orchestrate-work"
   ],
+  "look-it-up.md": [
+    "orchestrate-work",
+    "review-work"
+  ],
   "quality-levels.md": [
     "advisor-associate",
     "advisor-partner",

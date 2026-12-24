@@ -25,7 +25,8 @@ FILES = {
     "SKILL.md", "assets/builder-brief.md", "assets/reviewer-brief.md", "assets/sensitive-paths.txt",
     "references/briefs.md", "references/components/advisor-model-capability.md",
     "references/components/dependent-prs-chain.md", "references/components/dependent-prs-stack.md",
-    "references/components/quality-levels.md", "references/finish-review.md", "references/merge.md",
+    "references/components/look-it-up.md", "references/components/quality-levels.md",
+    "references/finish-review.md", "references/merge.md",
     "references/review-tiers.md", "references/split-work.md", "references/standalone.md", "scripts/review_tier.py",
     "scripts/reviewed_files.py"}
 # The reviewed default list, header included. A change to it needs a new review and a new digest.
