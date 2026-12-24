@@ -109,7 +109,7 @@ SESSION_RULES = {
     "waiting for each other": ("When two topics wait for each other, settle that question here or make them one topic.", "When two topics wait for each other, start both."),
     "launch text": ("Both name the skill, the mode", "Neither names the skill, the mode"),
     "launch intensity": ("the intensity and the path of the brief.", "and the path of the brief."),
-    "sessions awaited": ("Before Confirm, wait for every topic, also one whose session has not started, or ask the user to defer it.", "Ignore the other sessions."),
+    "sessions awaited": ("Before your own Confirm on the whole, wait for every topic, also one whose session has not started, or ask the user to defer it.", "Ignore the other sessions."),
     "effects across topics": ("Then, and again before you deliver, join the sessions' lists and check [what the answers do together](components/advisor-asking.md#what-the-answers-do-together) across all topics.", "Each topic's own check is enough."),
     "who runs the fresh reader": ("Whoever delivers runs [the fresh reader](components/advisor-rounds.md#the-fresh-reader): a topic session on its own brief or work, you on the joined one, with the questions, options and answers from every session's plan beside your own.", "The topic sessions' own checks replace the fresh reader."),
 }
@@ -117,7 +117,7 @@ FILES = {TOPICS: RULES, SESSIONS: SESSION_RULES}
 RESEARCH = (
     '4. Still before the first question round, also in a session from a brief, count the independent questions sources can answer '
     'and the primary documents to compare, and whether you know where to look. If that is broad research and no other advisor does '
-    'it, start a research subagent now and wait for its rows. Do not do that research yourself. Always put this line at the top of '
+    'it, start a research subagent now and wait for its rows. Do it yourself only if none can start. Always put this line at the top of '
     "the next box's first question, or, without a box, in your message: `Research: <n> questions, <n> documents -> <id of the "
     'subagent>`, or, instead of the id, the reason: not broad, other advisors do it, or no way to start one. Until then ask only '
     'about other advisors and what you need to understand the request. Recount when the scope grows.'
@@ -165,7 +165,7 @@ def test_research_is_counted_before_the_first_questions():
     assert "The skill's Start says when: before the first question round." in read(PARTNER / "references/grounding.md")
     assert "A research subagent never opens an advisor plan, its attachments or an answer record." in read(PARTNER / "references/grounding.md")
     for rule, reversal in (("Still before the first question round, also in a session from a brief", "Before you recommend"), ("start a research subagent now and wait for its rows", "consider a research subagent"),
-                           ("Do not do that research yourself.", ""), ("<id of the subagent>", "done"), ("Until then ask only about", "Ask freely, also about"),
+                           ("Do it yourself only if none can start.", ""), ("<id of the subagent>", "done"), ("Until then ask only about", "Ask freely, also about"),
                            ("Always put this line at the top of the next box's first question", "Print this line when it fits")):
         changed = text.replace(RESEARCH, RESEARCH.replace(rule, reversal))
         assert changed != text

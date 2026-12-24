@@ -245,7 +245,7 @@
 007 | An idea without a row, or a file without its last line, goes back to its session.
 008 | When a shared decision changes, settle it with the user.
 009 | When it changes or an idea arrives for another topic, update the briefs it touches and tell those sessions to reread theirs, also one that is done.
-010 | Before Confirm, wait for every topic, also one whose session has not started, or ask the user to defer it.
+010 | Before your own Confirm on the whole, wait for every topic, also one whose session has not started, or ask the user to defer it.
 011 | Then, and again before you deliver, join the sessions' lists and check [what the answers do together](components/advisor-asking.md#what-the-answers-do-together) across all topics.
 012 | Whoever delivers runs [the fresh reader](components/advisor-rounds.md#the-fresh-reader): a topic session on its own brief or work, you on the joined one, with the questions, options and answers from every session's plan beside your own.
 013 | For several pull requests at once, follow the project's rules (optional integration: parallel-work).
@@ -796,7 +796,7 @@
 019 | 4.
 020 | Still before the first question round, also in a session from a brief, count the independent questions sources can answer and the primary documents to compare, and whether you know where to look.
 021 | If that is broad research and no other advisor does it, start a research subagent now and wait for its rows.
-022 | Do not do that research yourself.
+022 | Do it yourself only if none can start.
 023 | Always put this line at the top of the next box's first question, or, without a box, in your message: `Research: <n> questions, <n> documents -> <id of the subagent>`, or, instead of the id, the reason: not broad, other advisors do it, or no way to start one.
 024 | Until then ask only about other advisors and what you need to understand the request.
 025 | Recount when the scope grows.
