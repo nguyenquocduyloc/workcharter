@@ -285,7 +285,7 @@ The **owner** is the person who decides for this repository: in a workcharter pr
 [TIER 2 ONLY: at Tier 1, delete every line down to "END TIER 2 ONLY".]
 
 When the confirmed plan or parent brief carries these settings, copy them here before briefing the agent.
-- Quality level: <confirmed level or solid by default>
+- Quality level: <confirmed level or usable by default>
 - Blocking verdicts so far on this goal: <number and their finding threads, or 0; earlier pull requests, splits and sessions count>. Red checks sent back before a verdict: <number>
 - When patching stops: <the fallback the user confirmed for this item, or the order agreed before; else the order in the decision table>
 - Promise, what it leaves out, situations: <the closed list from round 1, or “write it” before round 1>
@@ -312,7 +312,7 @@ For the orchestrator, about the `agent-review` status:
 - For what a push to the branch does to the status, see the last bullet of [The status](finish-review.md#the-status).
 
 When the confirmed plan or parent brief carries these settings, copy them here before briefing the agent.
-- Quality level: <confirmed level or solid by default>
+- Quality level: <confirmed level or usable by default>
 - Blocking verdicts so far on this goal: <number and their finding threads, or 0; earlier pull requests, splits and sessions count>. Red checks sent back before a verdict: <number>
 - When patching stops: <the fallback the user confirmed for this item, or the order agreed before; else the order in the decision table>
 - Wait for required checks at most: <time; when none is named, report at once>
