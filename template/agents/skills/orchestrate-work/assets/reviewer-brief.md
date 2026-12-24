@@ -16,7 +16,7 @@ You are the reviewer in a fresh session (a new session with no memory of the bui
 ## Confirmed implementation
 
 When the confirmed plan or parent brief carries these settings, copy them here before briefing the agent.
-- Quality level: <confirmed level or usable by default>
+- Quality level: <confirmed level or solid by default>
 - Blocking verdicts so far on this goal: <number and their finding threads, or 0; earlier pull requests, splits and sessions count>. Red checks sent back before a verdict: <number>
 - When patching stops: <the fallback the user confirmed for this item, or the order agreed before; else the order in the decision table>
 - Wait for required checks at most: <time; when none is named, report at once>
