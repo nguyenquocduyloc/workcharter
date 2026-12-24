@@ -2,8 +2,8 @@
 
 Look things up at three moments instead of relying on memory:
 
-1. **Before you build something new:** a helper other code will use, a check, a format or a workaround this project has no pattern for. Look before you write: first ask whether something does this already (this project, the options of what is installed, then official docs), and only then how to build it.
-2. **Before you rely on, or state, how an outside tool, library or platform behaves,** also that something is impossible, unless this project's own use or a run here already shows it (one failed try proves nothing impossible); or before you act on a fault whose cause no error or local run shows.
+1. **Before you build something new:** a helper of more than a few lines, a check, a format or a workaround this project has no pattern for. Look before you write: first ask whether something does this already (this project, the options of what is installed, then official docs), and only then how to build it.
+2. **Before you rely on, or state, how an outside tool, library or platform behaves,** also that something is impossible, unless this project's own use or a run here already shows it (one failed try does not prove that something is impossible); or before you act on a fault whose cause no error or local run shows.
 3. **Before the next fix, after one failed fix:** a fix pushed or handed over after which CI or a reviewer still sees the fault, or a new one it caused. Local tries and known flakes do not count.
 
 Look in this order until settled: this project's code, pull requests, issues and decisions; what is installed; official docs or source for the version in use; how others solve it. The brief's `Where to look` line sets the limit. Without one, use only official outside sources.
