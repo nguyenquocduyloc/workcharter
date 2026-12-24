@@ -224,9 +224,10 @@ def test_the_manifest_rejects_these_names(tmp_path, name):
         sync_components.pending_copies(sync_root(tmp_path, json.dumps({name: ["orchestrate-work"]})))
 
 
-def test_the_manifest_rejects_the_path_of_every_file_in_a_lean_project(pristine, tmp_path):
+def test_the_manifest_rejects_every_lean_project_file_in_a_folder_other_than_assets_and_scripts(pristine, tmp_path):
     root = sync_root(tmp_path)
-    paths = sorted(files(pristine))
+    # A top-level file, or one in assets/ or scripts/, may have the shape of a component name: the list above tries those.
+    paths = sorted(path for path in files(pristine) if "/" in path and path.split("/")[0] not in ("assets", "scripts"))
     assert set(sync_components.TOOL_COPIES) < set(paths)
     for path in paths:
         (root / "agents/components/manifest.json").write_text(json.dumps({path: ["orchestrate-work"]}), encoding="utf-8")
@@ -358,35 +359,63 @@ def test_a_tool_path_that_is_a_link_or_a_folder_is_refused_and_no_file_changes(
     run(*sync, "--check", cwd=project)
 
 
+def paths_named(project, text):
+    """The warnings a tool's text calls for, read from the text: a path that starts at the project's root (or `/`)
+    warns as outside in backticks and as bare without them."""
+    for number, line in enumerate(text.decode("utf-8").splitlines(), 1):
+        for value in re.findall(r"`([^`]+)`", line):
+            if "/" in value and (project / value.split("/")[0]).exists():
+                yield number, "skill-outside-path"
+        for value in re.findall(r"[\w.-]+(?:/[\w.-]+)*/[\w-]+\.\w+", re.sub(r"`[^`]+`", " ", line)):
+            if (project / value.split("/")[0]).is_dir():
+                yield number, "skill-bare-path"
+
+
 def test_only_the_synced_tools_are_left_out_of_the_path_warnings(pristine, tmp_path):
     project = shutil.copytree(pristine, tmp_path / "project")
-    line = b"# Skips docs/dev/reference/commands.md, see `agents/roles/ROLE.md`."
+    line = b"\n# Skips docs/dev/reference/commands.md, see `agents/roles/ROLE.md`.\n"
     for name in COPIES:
         with (project / "tools" / name).open("ab") as handle:
-            handle.write(b"\n" + line + b"\n")
+            handle.write(line)
     run(sys.executable, "-B", "tools/sync_components.py", cwd=project)
     run(sys.executable, "-B", "tools/sync_agents.py", cwd=project)
     run(sys.executable, "-B", "tools/check.py", "--strict", cwd=project)
+    tier, manifest = tools = [(project / "tools" / name).read_bytes() for name in COPIES]
     skill = project / "agents/skills/orchestrate-work"
-    copies = {skill / "scripts" / name for name in COPIES}
-    # In every folder of the skill and a new one: the two names and names next to them, with four endings.
-    (skill / "scripts/sub").mkdir()
-    for folder in (skill, *(path for path in skill.rglob("*") if path.is_dir())):
-        for stem in ("review_tier", "reviewed_files", "review_notes", "review_tier2", "reviewed_files_old", "old_review_tier"):
-            for suffix in (".py", ".md", ".txt", ""):
-                (folder / (stem + suffix)).touch()
-    # The same files under names next to the skill's own: nothing is left out there.
-    others = [shutil.copytree(skill, skill.with_name(name))
-              for name in ("other-skill", "orchestrate-work-old", "old-orchestrate-work")]
-    expected = Counter()
-    for path in (path for folder in (skill, *others) for path in folder.rglob("*") if path.is_file()):
+    copies = [skill / "scripts" / name for name in COPIES]
+    for path in skill.rglob("*"):
+        if path.is_file() and path not in copies:
+            path.write_bytes(path.read_bytes() + line)
+    # In every folder of the skill and two new ones, with five endings: byte-equal copies of the tools under their own
+    # and another name, and files with only the line under names next to theirs.
+    (skill / "scripts/sub/deep").mkdir(parents=True)
+    folders = [skill, *(path for path in skill.rglob("*") if path.is_dir())]
+    for path, data in ((folder / (stem + suffix), data) for folder in folders for stem, data in (
+            ("review_tier", tier), ("reviewed_files", manifest), ("review_notes", tier),
+            ("review_tier2", line), ("reviewed_files_old", line), ("old_review_tier", line))
+            for suffix in (".py", ".md", ".txt", ".sh", "")):
         if path not in copies:
-            # The tools name project paths of their own, so files with their names hold only the line.
-            text = (b"" if path.name in COPIES else path.read_bytes()) + b"\n" + line + b"\n"
-            path.write_bytes(text)
-            where = f"{path.relative_to(project).as_posix()}:{len(text.splitlines())}"
-            expected.update((where, "warn", code) for code in ("skill-bare-path", "skill-outside-path"))
-    # The copied skills also carry a wrong name, so the check fails; only the two codes are compared.
+            path.write_bytes(data)
+    # The same files under names next to the skill's own, and the two tools in every other portable skill.
+    for name in ("other-skill", "orchestrate-work-old", "old-orchestrate-work"):
+        shutil.copytree(skill, skill.with_name(name))
+    for other in skill.parent.iterdir():
+        if other.is_dir() and "requires" not in _lib.read_skill_fm(other / "SKILL.md").get("metadata", {}):
+            (other / "scripts").mkdir(exist_ok=True)
+            for name, data in zip(COPIES, tools):
+                (other / "scripts" / name).write_bytes(data)
+    # A link to a left-out copy is not left out. A copy that differs from its tool still is.
+    for folder in folders:
+        (folder / "linked.py").symlink_to(copies[0])
+    copies[1].write_bytes(manifest + line)
+    expected = Counter()
+    for path in skill.parent.rglob("*"):
+        if path.is_file() and path not in copies:
+            text = path.read_bytes()
+            found = paths_named(project, text) if text in tools else (
+                (len(text.splitlines()), code) for code in ("skill-bare-path", "skill-outside-path") if text.endswith(line))
+            expected.update((f"{path.relative_to(project).as_posix()}:{number}", "warn", code) for number, code in found)
+    # Wrong skill names and the changed copy fail the check too; only the two codes are compared.
     result = run(sys.executable, "-B", "tools/check.py", "--json", cwd=project, status=1)
     found = Counter((f["where"], f["level"], f["code"]) for f in json.loads(result.stdout)
                     if f["code"] in ("skill-bare-path", "skill-outside-path"))
