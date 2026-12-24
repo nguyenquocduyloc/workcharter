@@ -234,12 +234,27 @@ ENTRY = {
 }
 
 
-# One classification and one place per line: "- D2 <choice> — touches: nothing — shown: box 3".
-OWN = re.compile(r"- D(?:(?! — (?:touches|shown):).)* — touches: (?P<touches>(?:(?! — (?:touches|shown):).)*)"
-                 r"(?: — shown: (?P<shown>(?:(?! — (?:touches|shown):).)*))?")
-PLACE = re.compile(r"\b(?:box|question|message|report)\b")
-UNSEEN = re.compile(r"[<>]|\b(?:not|never|nowhere|pending|none|no|later|todo|tbd)\b")
-AFTER_BRIEF = re.compile(r"\b(?:report|brief|final|deliver\w*)\b")
+# One choice, one classification and one place per line: "- D2 <choice> — touches: nothing — shown: box 3 item 2, question Q7".
+FIELD = re.compile(r"\s[—–-]+\s*(touches|shown)\s*:", re.I)
+# A place the user read has a number or an id: free text such as "unsent message" is no reference.
+REFERENCE = re.compile(r"(?:(?P<place>box|question|message)(?:es|s)? )?(?P<id>[a-z]{0,2}[1-9][0-9]*)"
+                       r"(?: items? [1-9][0-9]*(?:[-–][1-9][0-9]*)?)?")
+LAST_MESSAGE = ("final report", "final message")
+
+
+def references(value, known):
+    """Return the places a `shown` value names, or None when it is not a list of references."""
+    found, place = [], None
+    for part in re.split(r"\s*[,;]\s*(?:and )?|\s+and\s+", value.strip().casefold()):
+        if part in LAST_MESSAGE:
+            found.append(part)
+            continue
+        match = REFERENCE.fullmatch(part)
+        place = match and (match["place"] or place)
+        if not place or (re.fullmatch(r"q[0-9]+", match["id"]) and match["id"].upper() not in known):
+            return None
+        found.append(f"{place} {match['id']}")
+    return found
 
 
 def require(condition, message):
@@ -305,15 +320,26 @@ def parse(data):
     require(total == 100, "Todo weights must total 100")
     done, brief = "\nstatus: done\n" in front[0], "\nmode: brief\n" in front[0]
     for line in entries(sections["Advisor-decided"]):
-        own = OWN.fullmatch(line)
-        require(own is not None and own["touches"].strip().casefold() == "nothing",
+        # The choice, then name and value of each field in turn.
+        choice, *fields = FIELD.split(line)
+        names, values = [name.casefold() for name in fields[::2]], [value.strip() for value in fields[1::2]]
+        choice = choice.split(" ", 2)[2:]
+        require(choice and re.search(r"\w", re.sub(r"<[^>]*>", "", choice[0])) is not None,
+                "Each Advisor-decided line names its choice in words before — touches: nothing")
+        require(names in (["touches"], ["touches", "shown"]) and values[0].casefold() == "nothing",
                 "Each Advisor-decided line says once — touches: nothing. A choice that touches access, credentials, personal, "
                 "money or loss is the user's: ask it under Open questions, or cite the answer that settled it under Decisions")
-        shown = (own["shown"] or "").casefold()
-        require(not done or (PLACE.search(shown) and not UNSEEN.search(shown)),
-                "A done plan names on each Advisor-decided line where the user saw it: — shown: <box, question, message or report>")
-        require(not (done and brief) or re.search(r"\b(?:box|question|before)\b", shown) or not AFTER_BRIEF.search(shown),
+        shown = values[1] if len(values) == 2 else "not yet"
+        places = [] if shown.casefold() == "not yet" else references(shown, seen)
+        require(places is not None and (places or not done),
+                "Each Advisor-decided line names where the user saw it, in a done plan always: — shown: <references>, such as "
+                "box 3 item 2, question Q7 (an id of this plan), message 4 or final report. Until then: — shown: not yet")
+        require(not (done and brief) or any(place not in LAST_MESSAGE for place in places),
                 "In Brief the user saw each Advisor-decided choice before the brief was delivered: name the box")
+    require(not done or not re.search("\nmode: (?:brief|implement)\n", front[0])
+            or any(re.match(r"- Fresh reader: (?!not yet|<)\S", line) for line in entries(sections["Cases and evidence"])),
+            "A done Brief or Implement plan says in Cases and evidence what the fresh reader found: "
+            "- Fresh reader: <model, each finding and what became of it, or why none ran>")
 
 
 def plan_path(candidate):

@@ -28,6 +28,7 @@ One question that asks the user to accept the advisor-decided list.
 Localize every label, including “Recommended”, “pick any”, Purpose and Picture.
 The advisor-decided list holds reversible details only, never a permission or a [user-only choice](advisor-plan.md#show-your-own-choices), and at `hardcore` or `extreme` never a method choice.
 - Give the advisor-decided question the options “Yes (default)” and “No, I will say what to change”.
+- **Every place that keeps something of the user's**, copies that already exist included:
 Restate the user's reason.
 If the user still chooses the work after hearing the reasons, record the disagreement and proceed within applicable rules.
 
@@ -70,12 +71,12 @@ for `personal`, files on the user's own computer that only they can read; for `l
 Only an answer of the user that names it or, when asked about it, hands it to you, or a checked fact that leaves no choice, settles it.
 A pick of something else settles only what a checked source shows it leaves no choice about.
 neither silence nor words you showed settle it.
-When the user hands you one, record your pick under `Decisions` with the answer id and tell them.
+When the user hands you one, record your pick under `Decisions` with the answer id and tell them its exact value.
 Record each other choice you made yourself in the plan's `Advisor-decided` section, with its effect in plain words, and show it to the user for veto:
 If one fits, ask the user, or cite the answer that settled it under `Decisions`.
 - if it is not a user-only choice, words in a box or message the user has read that say it, named on its `Advisor-decided` line.
 Try the user's explicit directory, then `work/plans/` (optional integration:
-The helper chooses a tilde fence longer than any tilde run in the answer.
+an answer settles no more than that, and a line under `Decisions` that cites it says no more.
 
 ## references/components/advisor-recommendations.md
 Show this notice as one bold line, translated into the user's language:
@@ -91,6 +92,12 @@ Judge each recommended option through the Evaluation Lens and its future impact,
 reserved ids `O1` (purpose) and `O2` (picture); record the user's answers verbatim.
 ask every question whose prerequisites are settled; one that depends on another still-open question waits.
 The advisor-decided and closing questions do not count.
+- every question as you asked it, with its options and the full answer in the user's words, in order, unanswered ones marked, and what a rule, a checked source or a choice handed to you settled,
+Read nothing else, start no agents, decide nothing.
+A sentence can settle several things:
+Write one line for each thing that settles one of the five names, repeats left out:
+what was picked there |
+Note what is settled with its answer id or source, and narrow a line under `Decisions` that says more than its answer.
 
 ## references/delivery.md
 Label it with the heading, say plainly what it decides, and list the recommended default first.
@@ -117,7 +124,7 @@ Reread the evidence that decides the recommendation before you recommend.
 Here the user chooses the method.
 Never hold one back because it is small, technical or easy to reverse, and open another round rather than decide it yourself.
 At these intensities a technical choice is always [the user's](questions.md#who-decides-an-open-point):
-In the next box, name each point that a pick settled and say why:
+In the next box, name each point that a pick settled and the checked source that shows it, and each that stays open and the evidence it lacks:
 Run a cheap settle check against the baseline before understanding Confirm.
 Record the user's choice about the [second opinion](grounding.md#before-you-recommend).
 After the user accepts the shared understanding, present each method choice in the decision format, with its alternatives explained before the choice and with the settle-check results where applicable.
