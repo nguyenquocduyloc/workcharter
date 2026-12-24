@@ -10,7 +10,7 @@ decision_makers: human
 
 ## Context
 
-Until now a builder had no duty to look anything up during the build. The orchestrator researched open facts and outside tools before it, advisors used primary sources, and reviewers traced every stated claim to its source. New are the builder's own duty, for reviewers the assumptions nobody stated and what exists already, and the look before the next fix. Three things go wrong from memory: something that exists is built again, a claim about an outside tool is wrong, and a fix that failed is followed by a second guess.
+Until now no rule named a moment during the build at which a builder had to look for an existing solution or open an outside source. The orchestrator researched open facts and outside tools before it, advisors used primary sources, and reviewers traced stated claims, examined assumptions and checked for duplicated logic. New are the fixed moments for both, the builder's duty to open the source that decides, the look before the next fix, and the line. Three things go wrong from memory: something that exists is built again, a claim about an outside tool is wrong, and a fix that failed is followed by a second guess.
 
 What outside sources say, opened on 2026-12-24:
 
@@ -20,7 +20,7 @@ What outside sources say, opened on 2026-12-24:
 - With web search on for small coding tasks, all nine models passed more often overall, but on average 73 tasks became wrong for every 100 that became right. Of 93 pages behind failures of two of them, 64 did not fit the task ([arXiv 2603.26091](https://arxiv.org/abs/2603.26091), 2026 preprint).
 - Anthropic's guide says that Claude Opus 4.5 and 4.6 may use tools too often after wording such as "CRITICAL: You MUST use this tool when...", and advises plain "Use this tool when..." ([prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)).
 
-So looking up helps at some moments and harms when it is done for everything. **No study was found for the moment after a failed fix.** The rule also rests on two cases of this repository, from the maintainers' unpublished notes:
+So looking up helps at some moments and can do harm when it is done every time. **No study was found for the moment after a failed fix.** The rule also rests on two cases of this repository, from the maintainers' unpublished notes:
 
 - [Pull request 188](https://github.com/nguyenquocduyloc/workcharter/pull/188), second moment: the belief that a changed base branch cannot be checked stood for several rounds. One search and one API call showed that it was wrong.
 - [Pull request 193](https://github.com/nguyenquocduyloc/workcharter/pull/193), first and third moments: no search was recorded for how others take files out of a project safely, and the design changed only after two blocking reviews, on the owner's word.
@@ -62,7 +62,7 @@ This adds to the change of method in [ADR 0058](0058-quality-levels-and-fix-loop
 
 - Builders and reviewers spend a few searches at these moments, and some work costs more. Small work that meets no moment needs no search and no line.
 - A gain is shown only for the first moment, in few runs. Whether the rule helps reviewers was not tried.
-- A second fix without the line gets a `blocking` verdict.
+- The next fix after a failed one gets a `blocking` verdict when the line is missing.
 - The rule depends on the reviewer to notice a moment that the builder missed. No tool checks it.
 - The brief templates carry a short form, because a builder may have neither a charter nor the skill. A change to the component needs a look at both templates.
 
