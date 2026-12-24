@@ -117,7 +117,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "00958f1b530c58062cf4a840c58bbbe4c87db6dace3e6fbeda00cdb65c5d0a4f",
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "00b55986c02b57d28845df45907edff9314b76b9c14a9b68ec3ec5b0a10e9197",
+        "f453601f793e2ce6a0344bca0d4a88be4ea2a7ffda1c69a3afaf3bca89f5f21d",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
         "c9f9baae90de63fe5442f071f0b58cf5b10f31ab1420cffa85c21a8fc1e613df",
     "template/agents/skills/review-work/SKILL.md":
@@ -141,7 +141,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/review-security/SKILL.md":
         "d4dd73d3d6e83df7c2f356d7c2fc7ba5862907353ecc4fde391cbbc59a6ec706",
     "template/docs/dev/explanation/ownership-and-handoffs.md":
-        "d3b4f1ced00416b2cc40a16a64cbbb0bc4f139a8ab0c12f9d5899f0bbdacd466",
+        "a715b7db739a6c564a8087acc8560deb3bc2efde66b6770a607965b64f6d1d11",
 }
 
 
@@ -347,7 +347,7 @@ def stop_rule(text):
     limit, new_findings = re.search(
         r"Patching stops at the (\w+) `blocking` verdict on one goal, and earlier when a cause returns "
         r"\([^)]*\) or a fix creates a new blocking finding for the (\w+) time\.", text).groups()
-    more = re.search(r"After any choice at most (\w+) more verdicts follow", text)[1]
+    more = re.search(r"After any choice at most (\w+) more verdicts, each", text)[1]
     return ORDINALS[limit], ORDINALS[new_findings], CARDINALS[more]
 
 
@@ -619,7 +619,7 @@ def test_a_stopped_item_has_a_disposition_and_an_independent_replacement_review(
     ):
         assert_affirmative_match(guide, re.escape(clause))
     for clause in (
-        "always makes a new version on a new pull request (without a forge a new branch or copy), reviewed whole, with every old fault ranked again.",
+        "always makes a new version on a new pull request (without a forge a new branch or copy), reviewed whole, every old fault ranked again.",
         "each an independent review at the required tier and gates.",
     ):
         assert_affirmative_match(component, re.escape(clause))

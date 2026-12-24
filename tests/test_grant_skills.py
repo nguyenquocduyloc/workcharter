@@ -539,7 +539,7 @@ def test_owner_pass_consent_is_a_one_use_write_and_stale_success_holds():
     clause(rules, "only pass consent cannot replace a stale success with failure",
            r"(?:^|[.!?] )with only this consent, a blocking verdict writes nothing",
            r"stale success", r"hold the merge",
-           r"status replacement or a changed head", r"otherwise continue the fix loop")
+           r"status replacement or a repaired head", r"otherwise continue the fix loop")
     clause(rules, "genuine forge approval and reviewer provenance",
            r"reviewer model and session", r"genuine owner approval read from the forge",
            r"agent.s approval or a claimed approval never counts")

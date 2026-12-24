@@ -94,7 +94,7 @@ STATUS-11 | If either check fails, write nothing.
 STATUS-12 | Consent is used up by its first success, expires with the run, and cannot carry to a later head.
 STATUS-13 | Without authority, return the verdict and hand the merge back.
 STATUS-14 | With only this consent, a blocking verdict writes nothing.
-STATUS-15 | If a success already exists on that head, report the stale success and finding, hold the merge, and require status replacement or a changed head.
+STATUS-15 | If a success already exists on that head, report the stale success and finding, hold the merge, and require status replacement or a repaired head.
 STATUS-16 | Otherwise continue the fix loop.
 STATUS-17 | Record the reviewer model and session for a relied-on status.
 STATUS-21 | A shared forge token does not change who reviews or posts.

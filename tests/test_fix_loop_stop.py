@@ -31,7 +31,7 @@ def test_the_count_follows_the_goal_in_every_copy(copy):
         "The goal is one item of the confirmed plan; without a plan, what the user asked for.",
         "Every `blocking` one counts, also for a red check or missing evidence.",
         "Patching stops at the third `blocking` verdict on one goal,",
-        "After any choice at most two more verdicts follow, each an independent review at the required tier and gates.",
+        "After any choice at most two more verdicts, each an independent review at the required tier and gates.",
         "The rest stays a draft with its open findings; only the person extends it.",
     ):
         assert_affirmative_match(rule, re.escape(clause))
@@ -86,7 +86,7 @@ def test_the_list_of_situations_closes_after_round_one():
 def test_a_short_promise_or_a_bad_fix_hides_nothing(copy):
     """The builder writes the promise, so it cannot leave out a confirmed criterion or the damage of a fix."""
     rule = flat(markdown_section(read(copy), "What is enough"))
-    assert "states its promise (every confirmed success criterion included)" in rule
+    assert "states its promise (with every confirmed success criterion)" in rule
     assert_affirmative_match(rule, r"A fault that blocked before, or that a fix caused, is never new\.")
     assert_affirmative_match(rule, r"The reviewer records others as known limits; they start no round\.")
 

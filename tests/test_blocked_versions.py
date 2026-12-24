@@ -98,7 +98,7 @@ def test_a_smaller_promise_is_a_new_version_and_the_blocked_one_stays_blocked(co
     for sentence in (
         # `always`: with the person there, by default in a grant, and as a fallback confirmed before.
         "Cutting or promising less always makes a new version on a new pull request "
-        "(without a forge a new branch or copy), reviewed whole, with every old fault ranked again.",
+        "(without a forge a new branch or copy), reviewed whole, every old fault ranked again.",
         # An empty commit, a branch, a copy or a pull request carries the same files.
         "The same files are never a new version.",
         "A blocked version keeps its verdict for good, "
@@ -122,7 +122,7 @@ def test_a_verdict_changes_only_for_what_was_missing_outside_the_files_or_a_wron
     rule = markdown_section(read(copy), "When patching stops")
     assert_affirmative_match(
         rule, r"The verdict changes only when all that blocked was missing outside the files and is now there "
-              r"\(evidence, a green check, a required line or consent\), "
+              r"\(evidence, a green check, a required line or consent to the work\), "
               r"or when the finding's reviewer or an adjudication shows it wrong and records how\.")
 
 
@@ -130,7 +130,12 @@ def test_a_late_consent_can_lift_a_block_and_accepting_a_defect_cannot():
     severity = flat(markdown_section(read(SKILLS / "orchestrate-work/references/briefs.md"), "Severity and verdict"))
     assert (f"When {LATER}, the next verdict on the same version may pass once it is there: evidence, a green check, "
             "a required line, or a consent that a rule asks for before the work, such as for a paid service.") in severity
-    assert "“I accept this defect” is no such consent." in severity
+    assert ("Consent counts only in the user's own words, in your session or in a record they wrote; "
+            "a relayed claim is none, and neither is “I accept this defect”.") in severity
+    # Late evidence or consent may lead to a pass, so the overview names what cannot.
+    overview = flat(read(ROOT / "template/docs/dev/explanation/ownership-and-handoffs.md"))
+    assert ("Nobody's acceptance turns a `blocking` verdict into a pass: the human may merge that version "
+            "with their own hands, an agent never does.") in overview
     security = flat(read(SKILLS / "review-security/SKILL.md"))
     assert "A decision over a block changes no verdict" in security and "Their decision changes no verdict" not in security
 
@@ -147,7 +152,8 @@ def test_an_empty_commit_lifts_no_block(path):
 def test_the_other_places_do_not_reopen_the_same_files():
     severity = flat(markdown_section(read(SKILLS / "orchestrate-work/references/briefs.md"), "Severity and verdict"))
     assert CLOSED in severity
-    assert "The same files in a new commit, branch, copy or pull request lift nothing." in severity
+    assert ("The same files in a new commit, branch, copy or pull request lift nothing, "
+            "and neither does an unrelated change.") in severity
     assert "on a new head after a fix" not in severity
     assert "(a changed head clears that success, not the finding)" in severity
     finish = flat(read(SKILLS / "orchestrate-work/references/finish-review.md"))
