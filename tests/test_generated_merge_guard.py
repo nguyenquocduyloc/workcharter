@@ -1337,7 +1337,7 @@ def test_a_project_without_the_github_module_has_no_guard(tmp_path, answers):
 def test_cutting_the_github_module_removes_the_guard_and_its_rows(agent_project, tmp_path):
     project = shutil.copytree(agent_project, tmp_path / "p")
     dry = py(project, "tools/remove_module.py", "github")
-    assert "would remove: tools/merge_guarded.py" in dry.stdout, dry.stdout
+    assert "would move: tools/merge_guarded.py" in dry.stdout, dry.stdout
     r = py(project, "tools/remove_module.py", "github", "--apply")
     assert r.returncode == 0, r.stdout + r.stderr
     assert "no longer contains the marker" not in r.stdout, r.stdout

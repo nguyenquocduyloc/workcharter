@@ -2,47 +2,108 @@
 title: Cut a module
 type: how-to
 status: active
-summary: Remove an optional module (docs, infra, evals, CI...) cleanly, and make sure template updates do not bring it back.
+summary: Move an optional module (docs, infra, evals, CI...) out of the project, undo a cut, and make sure template updates do not bring it back.
+related_code: [tools/remove_module.py]
 ---
 # Cut a module
 
-Goal: remove a part of the repo you do not need without leaving dangling references.
+Goal: take a part you do not need out of the project without leaving dangling references. The tool moves the module to a holding folder beside the project. Run every command from the project folder, in bash or zsh.
 
-## Steps
+## Cut
 
-1. List modules and what is installed: `python3 tools/remove_module.py`.
-2. Commit your work. In a new project, make the first commit (`git init` first if there is no repository): without it there is no way back through Git.
-3. Preview the cut (a dry run): `python3 tools/remove_module.py <name>`. It prints what it would remove and edit, and any removal note, or why it will not cut (below).
-4. Apply it: `python3 tools/remove_module.py <name> --apply`. The tool then:
-   - edits the files the module lists, if it lists any,
-   - sets `profile: custom` in `.copier-answers.yml` with the remaining modules, so `copier update` will not resurrect the module,
-   - deletes the module's paths,
-   - regenerates the indexes and adapters,
-   - runs `python3 tools/check.py` and reports problems.
-5. Fix anything `check.py` reports (usually a stray mention in a file you wrote), then commit, before you cut the next module.
+1. List the modules, then name the one to cut:
 
-## When the tool stops
+   ```bash
+   python3 tools/remove_module.py
+   MODULE=infra
+   ```
 
-The preview and `--apply` stop alike, with exit 2 and nothing changed:
+2. Preview: the paths it would move, the files it may edit, and the holding place.
 
-- **Another module requires this one.** It names the dependants; cut those first.
-- **Something here is not in the last commit as it is now.** It names what it found under the module's paths: a file added, changed or staged but not committed, an ignored file (`.DS_Store` or `.terraform/` too), or one marked `skip-worktree` or `assume-unchanged` (remove the mark and run again). A folder Git does not track is one line; past 20 lines, the rest is only counted. Move it out or delete it, or commit it unless it is ignored on purpose.
-- **A whole module path is not in the last commit.** Commit it, then run again. If a larger repository ignores the project, run `git init` in the project and commit there; the tool then names what the project itself ignores. If you ignore a module folder on purpose, move what is in it away, leave the empty folder and run again. Moving or deleting the whole path can leave the rest of the cut undone.
-- **A folder inside a module is another repository.** Move it away. For a submodule, `git submodule deinit <path>` empties it, ignored files included, so look first.
-- **A module path is itself a repository.** For a submodule, deinit it as above. Otherwise move only its `.git` away (it stays yours), commit what is left and run again. If the commit holds the folder as a submodule link, run `git rm --cached <path>` before that commit.
-- **Not everything could be compared with the last commit,** for example a folder that cannot be read, a Git setting that points to another working tree, or a Git command that fails. It says what, with Git's error where there is one. Repair that and run again.
-- **A parent folder of a path it would remove or edit is a link.** It names the link. Put a real folder in its place and commit that.
+   ```bash
+   python3 tools/remove_module.py "$MODULE"
+   ```
 
-The files the tool edits are not checked: commit your changes to them first. With no commit to read (before the first one, without Git, or when Git refuses the repository), it says so and `--apply` cuts.
+3. Cut. This also takes the module's lines out of files that name it, sets `profile: custom` with the remaining modules in `.copier-answers.yml` (so `copier update` leaves the module out), writes the indexes and adapters again, and runs the check.
 
-If `--apply` is interrupted, run it again. If it then says the module is not installed, run `python3 tools/sync_indexes.py`, `python3 tools/sync_agents.py` and `python3 tools/check.py`.
+   ```bash
+   python3 tools/remove_module.py "$MODULE" --apply
+   ```
 
-## Undo a cut
+4. Fix what the check reports (usually a mention in a file you wrote), look at `git status`, and commit.
 
-`git revert` the cut's commit (commit the cut first if you have not), then run `python3 tools/sync_indexes.py`, `python3 tools/sync_agents.py` and `python3 tools/check.py`. To undo only an older cut, revert the cuts newest first down to that one, run the same three, cut the newer modules again and commit.
+The module now lies in `<project folder>-removed-modules/<module>-<date>-<time>-<random>/`, outside the project: `moved/` holds its paths, `edited/` the files as they were before the tool edited them. To choose another place outside the project, add `--keep-in DIR`.
 
-## If something goes wrong
+## Undo
 
+This works before and after a commit, with other modules cut since, and after a template update.
+
+1. Find the holding folder (this takes the newest one for the module; with `--keep-in`, set `HELD` to the path the tool printed):
+
+   ```bash
+   MODULE=infra
+   HELD=$(ls -d "../$(basename "$(pwd -P)")-removed-modules/$MODULE"-2* | tail -n 1); echo "$HELD"
+   ```
+
+2. Copy the module back, only where nothing is in its place:
+
+   ```bash
+   if python3 tools/remove_module.py "$MODULE" | grep "is not installed"; then
+     cp -Rp "$HELD/moved/." .
+   else
+     echo "STOP: some of the module's paths exist. Move them away, then repeat this step."
+   fi
+   ```
+
+3. See which lines the tool took out of other files. No output means there are none.
+
+   ```bash
+   (cd "$HELD/edited" && find . -type f ! -name .copier-answers.yml) | while read -r f; do
+     diff -u "$f" "$HELD/edited/$f"
+   done
+   ```
+
+   Put back by hand the `+` lines that belong to this module (they name its files). In a line that only changed, put back only this module's entry. Leave all other differences: they are your later edits or another cut.
+
+4. Record the module as installed, write the generated files again, and check. Do not copy the old `.copier-answers.yml` back: it also holds the old template version and the old list of modules.
+
+   ```bash
+   python3 -c 'import sys; sys.path.insert(0, "tools"); import _lib, remove_module; root = _lib.repo_root(); remove_module.update_answers(root, list(_lib.load_modules(root)))'
+   python3 tools/sync_agents.py
+   python3 tools/sync_indexes.py
+   python3 tools/check.py --strict
+   ```
+
+## Delete the held folder
+
+When you no longer need it. Look first: it can hold private or uncommitted files, and this deletes them.
+
+```bash
+find "$HELD" -type f | head -n 50
+rm -rf "$HELD"
+```
+
+## What stops the tool
+
+It exits with code 2 and says why:
+
+| Reason | What to do |
+|---|---|
+| Another installed module requires this one | Cut that one first |
+| A parent folder of a path, or a file to edit, is a link | Replace the link with the real folder or file |
+| A path cannot be examined | Fix its permissions |
+| The holding place is a link, not a folder, or inside the project | Choose another with `--keep-in DIR` |
+| A path cannot be moved, for example to another disk | Read the message, then use `--keep-in DIR` with a folder on the project's disk |
+
+If a move or edit fails, or you press Ctrl-C, the tool puts back what it moved and edited, and names whatever it could not put back. If it was killed instead, run the cut again. If the tool says that the module is out or not installed and commands are left, run the last three commands of [Undo](#undo). After a killed run there can be two holding folders for one cut: `moved/` is split between them, and the older `edited/` has the original files.
+
+## Good to know
+
+- The held files stay as they were at the cut. After a template update they are the old version.
+- A relative link inside the held folder can point nowhere until it is back. A submodule may not work there either, and Git still lists it until you commit.
+- What was staged under the module's paths stays in Git's index; the holding folder has only the files as they were on disk.
+- The syncs overwrite hand edits in generated files.
+- Cut one module at a time.
 - `module-coupling` errors from `check.py` mean a core file links into a module. Replace the link with a backticked path (core must not depend on optional modules).
 
 Which modules exist and their paths: `python3 tools/remove_module.py`, or the generated `docs/dev/reference/modules.md`.

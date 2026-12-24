@@ -942,6 +942,9 @@ def test_copier_update_merges_improvements_and_respects_cuts(tmp_path):
     git(proj, "commit", "-qam", "local edit")
     r = py(proj, "tools/remove_module.py", "evals", "--apply")
     assert r.returncode == 0, r.stdout + r.stderr
+    held, = (tmp_path / "proj-removed-modules").iterdir()
+    held_files = {p.relative_to(held): p.read_bytes() for p in held.rglob("*") if p.is_file()}
+    assert Path("moved/agents/evals/README.md") in held_files
     git(proj, "add", "-A")
     git(proj, "commit", "-qm", "cut evals")
     assert "profile: custom" in (proj / ".copier-answers.yml").read_text()
@@ -993,6 +996,18 @@ def test_copier_update_merges_improvements_and_respects_cuts(tmp_path):
     assert_no_conflict_markers(proj)
     r = py(proj, "tools/check.py", "--strict")
     assert r.returncode == 0, r.stdout
+    assert {p.relative_to(held): p.read_bytes() for p in held.rglob("*") if p.is_file()} == held_files
+
+    # 6. put the module back after the updates, with the commands of the how-to page (its by-hand step 3 left out)
+    page = (proj / "docs/dev/how-to/cut-a-module.md").read_text(encoding="utf-8").split("\n## Undo\n")[1].split("\n## ")[0]
+    find, copy_back, _, record = re.findall(r"(?ms)^ +```bash\n(.*?)^ +```", page)
+    r = subprocess.run(["bash", "-c", find.replace("MODULE=infra\n", "MODULE=evals\n") + copy_back + record], cwd=proj,
+                       env={**os.environ, "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ['PATH']}"},
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    answers = (proj / ".copier-answers.yml").read_text(encoding="utf-8")
+    assert "_commit: v0.2.0" in answers and "\n- evals\n" in answers, answers
+    assert (proj / "agents/evals/README.md").read_bytes() == held_files[Path("moved/agents/evals/README.md")]
 
 
 def assert_no_conflict_markers(project: Path) -> None:

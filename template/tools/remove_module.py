@@ -3,40 +3,126 @@
 
 Usage:
   python3 tools/remove_module.py                 list modules (installed / not)
-  python3 tools/remove_module.py <name>          preview what would be removed (dry run)
-  python3 tools/remove_module.py <name> --apply  remove it, then re-sync indexes/adapters and run the checks
+  python3 tools/remove_module.py <name>          preview the cut (dry run)
+  python3 tools/remove_module.py <name> --apply  move it out, then re-sync indexes/adapters and run the checks
+
+The module is moved, not deleted: it goes to a new folder in <project folder>-removed-modules/ beside the
+project, or in the folder given with --keep-in. docs/dev/how-to/cut-a-module.md says how to undo a cut.
 
 Afterwards, if the repo came from the Copier template, .copier-answers.yml is updated
 (profile: custom, custom_modules: what remains) so `copier update` does not bring the module back.
-
-The preview and --apply refuse alike (exit 2, nothing changed) when:
-  - another installed module requires this one,
-  - something under the module's paths is not in the last commit as it is now (this covers another repository
-    inside a module, and a project that the last commit does not hold),
-  - a parent folder of a path it would remove or edit is a link,
-  - there is a commit, and not everything could be compared with it (it says what).
-With no commit to read (before the first one, without Git, or when Git refuses the repository) it says so and
-does not compare. What to do then: docs/dev/how-to/cut-a-module.md.
 """
 from __future__ import annotations
 
 import argparse
-import errno
+import contextlib
+import datetime as dt
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sync_agents  # noqa: E402
 import sync_indexes  # noqa: E402
-from _lib import load_catalog, load_modules, module_present, read_text, repo_root, write_text  # noqa: E402
+from _lib import load_catalog, load_modules, module_present, read_text, repo_root, write_bytes, write_text  # noqa: E402
+
+ANSWERS = ".copier-answers.yml"
+SYNCS = "python3 tools/sync_agents.py, python3 tools/sync_indexes.py, python3 tools/check.py --strict"
+
+
+class Refused(Exception):
+    """The cut did not happen; the message says why."""
+
+
+def present(root: Path, rel: str) -> bool:
+    """Whether something is at `rel`, a dangling link included. A path that cannot be examined is not "absent"."""
+    try:
+        (root / rel).lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except OSError as e:
+        raise Refused(f"cannot examine {rel}: {e}") from e
+    return True
+
+
+def check_places(root: Path, targets: list[str], edited: list[str], base: Path) -> None:
+    for rel in [*targets, *edited]:
+        for part in [*([Path(rel)] if rel in edited else []), *list(Path(rel).parents)[:-1]]:
+            if (root / part).is_symlink():
+                raise Refused(f"{part.as_posix()} is a link; {rel} is not moved or edited through a link")
+    try:
+        real = base.resolve()
+        inside = any(p.exists() and p.samefile(root) for p in (real, *real.parents))  # samefile: letter case may differ
+        if inside or base.is_symlink() or (base.exists() and not base.is_dir()):
+            raise Refused(f"the holding place {base} is {'inside the project' if inside else 'a link or not a folder'}; "
+                          "choose another with --keep-in DIR")
+    except OSError as e:
+        raise Refused(f"cannot examine the holding place {base}: {e}") from e
+
+
+def _same(a: Path, b: Path) -> bool:
+    try:
+        return a.read_bytes() == b.read_bytes()
+    except OSError:
+        return False
+
+
+def move_out(root: Path, name: str, targets: list[str], edits: list[dict], edited: list[str],
+             remaining: list[str], base: Path) -> Path:
+    """Copy the files to edit, edit them, then move the module's paths. A stop on the way puts things back."""
+    try:
+        base.mkdir(exist_ok=True)
+        hold = Path(tempfile.mkdtemp(prefix=f"{name}-{dt.datetime.now():%Y%m%d-%H%M%S}-", dir=base))
+    except OSError as e:
+        raise Refused(f"cannot make a holding folder: {e}; choose another place with --keep-in DIR") from e
+    copied: list[str] = []
+    moving: list[str] = []
+    try:
+        print(f"  holding folder: {hold}", flush=True)
+        write_text(hold / ".gitignore", "*\n")
+        for rel in edited:
+            (hold / "edited" / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(root / rel, hold / "edited" / rel)
+            copied.append(rel)
+        for e in edits:
+            if not apply_text_edit(root / e["path"], e):
+                print(f"  note: {e['path']} no longer contains the marker; skipped")
+        update_answers(root, remaining)
+        for rel in targets:
+            for parent in reversed(Path(rel).parents):  # same modes, so that copying moved/ back keeps the project's
+                (hold / "moved" / parent).mkdir(exist_ok=True)
+                shutil.copymode(root / parent, hold / "moved" / parent)
+            moving.append(rel)  # recorded first: a stop right after the move must find it
+            try:
+                os.rename(root / rel, hold / "moved" / rel)
+            except OSError as e:
+                raise OSError(f"cannot move {rel}: {e}; a holding folder on the same disk may help: --keep-in DIR") from e
+    except BaseException as e:
+        why = str(e) or type(e).__name__
+        for rel in reversed(moving):
+            with contextlib.suppress(OSError, KeyboardInterrupt):
+                if os.path.lexists(hold / "moved" / rel) and not os.path.lexists(root / rel):
+                    os.rename(hold / "moved" / rel, root / rel)
+        for rel in copied:
+            with contextlib.suppress(OSError, KeyboardInterrupt):
+                if not _same(hold / "edited" / rel, root / rel):
+                    write_bytes(root / rel, (hold / "edited" / rel).read_bytes())
+                    shutil.copystat(hold / "edited" / rel, root / rel)
+        left = [f"moved/{rel}" for rel in moving if os.path.lexists(hold / "moved" / rel)]
+        left += [f"edited/{rel}" for rel in copied if not _same(hold / "edited" / rel, root / rel)]
+        if left:
+            raise Refused(f"{why}\nnot put back (a path that exists again is left alone), still in {hold}: {', '.join(left)}") from e
+        shutil.rmtree(hold, ignore_errors=True)
+        raise Refused(f"{why}\nthe module's paths and the edited files are back in place") from e
+    return hold
 
 
 def update_answers(root: Path, remaining: list[str]) -> bool:
-    path = root / ".copier-answers.yml"
+    path = root / ANSWERS
     if not path.exists():
         return False
     lines = read_text(path).split("\n")
@@ -90,139 +176,11 @@ def apply_text_edit(path: Path, edit: dict) -> bool:
     return True
 
 
-def linked_parent(root: Path, rel: str) -> str | None:
-    """The first parent folder of `rel` that is a link, or None."""
-    for parent in reversed(Path(rel).parents[:-1]):
-        if (root / parent).is_symlink():
-            return parent.as_posix()
-    return None
-
-
-def compare_with_head(root: Path, paths: list[str]) -> tuple[dict[str, str], list[str]] | None:
-    """What lies under `paths` that Git cannot bring back from HEAD, and what could not be compared.
-
-    None: there is no commit to read (no Git, no repository, Git refuses the repository, or no HEAD commit).
-    Otherwise an answer that is missing counts as a reason to stop, never as "nothing found". Each thing found is
-    "" or "whole" (a whole module path), "repository" or "at path" (a repository of its own, the latter at a
-    module path itself) or "marked" (Git is told not to look at it).
-    """
-    # inherited pathspec settings would change what the paths below match
-    env = {k: v for k, v in os.environ.items() if not (k.startswith("GIT_") and k.endswith("_PATHSPECS"))}
-
-    def git(*args: str) -> subprocess.CompletedProcess:
-        # core.fsmonitor: a monitor's word that nothing changed is not a comparison
-        return subprocess.run(["git", "-C", str(root), "-c", "core.fileMode=false", "-c", "core.fsmonitor=false",
-                               *args], capture_output=True, env=env)
-
-    def why(done: subprocess.CompletedProcess) -> str:
-        lines = done.stderr.decode(errors="replace").splitlines()
-        first = next((line for line in lines if line.startswith(("fatal:", "error:"))), None)
-        return first or (lines[0] if lines else f"git exited {done.returncode}")
-
-    try:
-        if git("rev-parse", "-q", "--verify", "HEAD").returncode != 0:
-            return None
-    except OSError:
-        return None
-    top = git("rev-parse", "--show-toplevel")
-    if top.returncode != 0:
-        return {}, [f"the working tree: {why(top)}"]
-    tree = Path(os.fsdecode(top.stdout.rstrip(b"\n")))
-    if not any(tree.is_dir() and os.path.samefile(folder, tree) for folder in [root, *root.parents]):
-        return {}, [f"this project is not inside the working tree Git reads: {tree}"]
-
-    problems: list[str] = []
-
-    def ask(what: str, *args: str) -> list[str]:
-        # icase: on a disk that ignores case, another spelling of a name is the same file
-        done = git(*args, "--", *[f":(icase){p}" for p in paths])
-        if done.returncode != 0:
-            problems.append(f"{what}: {why(done)}")
-            return []
-        return [os.fsdecode(x) for x in done.stdout.split(b"\0") if x]
-
-    tracked = ask("tracked files", "ls-files", "-z", "-v", "--stage")
-    # --killed: what stands where the commit has a file or a folder of another kind
-    others = ask("files Git does not track", "ls-files", "-z", "--others", "--killed", "--directory",
-                 "--no-empty-directory")
-    changed = ask("changes", "diff", "--name-only", "-z", "--relative", "--diff-filter=d", "HEAD")
-    answered = not problems
-    found = dict.fromkeys(changed + others, "")
-    known = [rel.rstrip("/").casefold() for rel in others]
-    for entry in tracked:
-        meta, rel = entry.split("\t", 1)
-        known.append(rel.casefold())
-        tag, mode = meta.split()[:2]
-        if mode == "160000":  # the commit holds only the number of that repository's commit
-            # a folder that cannot be read is reported by the walk below
-            if (root / rel).is_dir() and os.access(root / rel, os.R_OK) and os.listdir(root / rel):
-                found[rel + "/"] = "repository"
-        elif (tag.islower() or tag == "S") and os.path.lexists(root / rel):
-            found[rel] = "marked"
-
-    def unreadable(error: OSError) -> None:
-        problems.append(f"{Path(error.filename).relative_to(root).as_posix()}: {error.strerror}")
-
-    for p in paths:
-        holds_files = not (root / p).is_dir() or (root / p).is_symlink()
-        if not holds_files:  # Git does not list a `.git` that sits in a folder whose files are committed here
-            for folder, dirs, files in os.walk(root / p, onerror=unreadable):
-                if not os.access(folder, os.X_OK):  # Git takes a file it cannot reach there for a deleted one
-                    unreadable(PermissionError(errno.EACCES, "files in it cannot be reached", folder))
-                holds_files = holds_files or bool(files) or any(Path(folder, d).is_symlink() for d in dirs)
-                if ".git" in dirs or ".git" in files:
-                    found[Path(folder).relative_to(root).as_posix() + "/"] = "repository"
-                    dirs.clear()
-        name = p.casefold()
-        if answered and holds_files and not any(k == name or k.startswith(name + "/") for k in known):
-            problems.append(f"{p}: Git says nothing about it (a folder above it may be recorded as a submodule)")
-    for p in paths:
-        for rel in (p, p + "/"):
-            if rel in found and found[rel] != "marked":
-                found[rel] = "at path" if found[rel] == "repository" else "whole"
-    return {rel: kind for rel, kind in sorted(found.items()) if rel + "/" not in found}, problems
-
-
-def refusal(links: list[str], lost: dict[str, str], problems: list[str]) -> list[str]:
-    """The lines that say why nothing was changed, or none."""
-    if links:
-        return [f"error: nothing changed. These folders are links: {', '.join(links)}",
-                "Put a real folder in place of each link, commit that, then run again"]
-    out: list[str] = []
-    if lost:
-        out.append("error: nothing changed. Git cannot bring these back from the last commit:")
-        notes = {"marked": " (marked skip-worktree or assume-unchanged)", "whole": " (a whole module path)",
-                 "at path": " (a repository at a module path itself)"}
-        out += [f"  {rel}{notes.get(kind, '')}" for rel, kind in list(lost.items())[:20]]
-        if len(lost) > 20:
-            out.append(f"  and {len(lost) - 20} more")
-        advice = {
-            "": "Commit them, move them away or delete them, then run again",
-            "whole": "A whole module path: commit it, then run again. If a larger repository ignores the project, "
-                     "run `git init` in the project and commit there. If you ignore a folder on purpose, move what "
-                     "is in it away and leave it empty. Moving or deleting the whole path can leave the rest of the "
-                     "cut undone",
-            "marked": "A marked file: `git update-index --no-skip-worktree <path>` (or `--no-assume-unchanged`) "
-                      "shows its changes again; then run again",
-            "repository": "A folder that is a repository of its own: move it away. For a submodule, "
-                          "`git submodule deinit <path>` empties it, ignored files included: look first",
-            "at path": "A repository at a module path itself: for a submodule, `git submodule deinit <path>` (ignored "
-                       "files go too: look first). Otherwise move only its `.git` away (it stays yours), commit what "
-                       "is left and run again; if the commit holds the folder as a bare link, run "
-                       "`git rm --cached <path>` before that commit",
-        }
-        out += [line for kind, line in advice.items() if kind in lost.values()]
-    if problems:
-        out.append("error: nothing changed. Not everything could be compared with the last commit:")
-        out += [f"  {line}" for line in problems]
-        out.append("Repair that, then run again")
-    return out
-
-
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("name", nargs="?")
-    ap.add_argument("--apply", action="store_true", help="actually remove (default is a dry run)")
+    ap.add_argument("--apply", action="store_true", help="actually move the module out (default is a dry run)")
+    ap.add_argument("--keep-in", metavar="DIR", help="put the holding folder in DIR, a place outside the project")
     args = ap.parse_args(argv)
     root = repo_root()
     catalog = load_catalog(root)
@@ -234,54 +192,54 @@ def main(argv: list[str] | None = None) -> int:
     if args.name not in catalog:
         print(f"error: unknown module '{args.name}'. Known: {', '.join(sorted(catalog))}", file=sys.stderr)
         return 2
-    mod = catalog[args.name]
+    try:
+        return cut(root, args.name, catalog, args.apply, args.keep_in)
+    except Refused as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+
+
+def cut(root: Path, name: str, catalog: dict[str, dict], apply: bool, keep_in: str | None) -> int:
+    mod = catalog[name]
+    here = {p for m in catalog.values() for p in m["paths"] if present(root, p)}  # all: the answers file lists the rest
     installed = load_modules(root)
-    if args.name not in installed:
-        print(f"{args.name} is not installed; nothing to do")
+    if name not in installed:
+        print(f"{name} is not installed; nothing to move. After a cut that was stopped, run: {SYNCS}")
         return 0
-    dependants = [n for n, m in installed.items() if args.name in (m.get("requires") or [])]
+    dependants = [n for n, m in installed.items() if name in (m.get("requires") or [])]
     if dependants:
-        print(f"error: module(s) {', '.join(dependants)} require '{args.name}'; remove those first", file=sys.stderr)
-        return 2
-    targets = [p for p in mod["paths"] if (root / p).exists()]
-    edits = [e for e in mod.get("text_edits", []) if (root / e["path"]).exists()]
-    links = sorted({link for p in targets + [e["path"] for e in edits] if (link := linked_parent(root, p))})
-    compared = None if links else compare_with_head(root, targets)
-    stop = refusal(links, *(compared or ({}, [])))
-    if stop:
-        print("\n".join(stop), file=sys.stderr)
-        return 2
-    print(f"module '{args.name}': {mod.get('summary', '')}")
+        raise Refused(f"module(s) {', '.join(dependants)} require '{name}'; remove those first")
+    targets = [p for p in mod["paths"] if p in here]
+    edits = [e for e in mod.get("text_edits", []) if present(root, e["path"])]
+    edited = [*dict.fromkeys(e["path"] for e in edits), *([ANSWERS] if present(root, ANSWERS) else [])]
+    base = Path(keep_in).absolute() if keep_in else root.parent / f"{root.name}-removed-modules"
+    check_places(root, targets, edited, base)
+    print(f"module '{name}': {mod.get('summary', '')}")
     for p in targets:
-        print(f"  {'remove' if args.apply else 'would remove'}: {p}")
-    for e in edits:
-        print(f"  {'edit' if args.apply else 'would edit'}: {e['path']}")
+        print(f"  {'move' if apply else 'would move'}: {p}")
+    for p in edited:
+        print(f"  {'edit' if apply else 'would edit'}: {p}{'' if p == ANSWERS else ' (if the text is still there)'}")
     if mod.get("removal_notes"):
         print(f"  note: {mod['removal_notes']}")
-    if compared is None:
-        print("  note: not compared with a commit (none yet, no Git, or Git refuses the repository); "
-              "what is removed may not come back")
-    if not args.apply:
-        print("dry run. Re-run with --apply to remove.")
+    if not apply:
+        print("  would write the indexes and adapters again")
+        print(f"  would move to: a new folder in {base}")
+        print("dry run. Re-run with --apply to cut.")
         return 0
-    for e in edits:
-        full = root / e["path"]
-        if not apply_text_edit(full, e):
-            print(f"  note: {e['path']} no longer contains the marker; skipped")
-    remaining = [n for n in installed if n != args.name]
-    if update_answers(root, remaining):
-        print("  updated .copier-answers.yml (profile: custom)")
-    for p in targets:  # last: while one is left, the module counts as installed and the run can be repeated
-        full = root / p
-        shutil.rmtree(full) if full.is_dir() and not full.is_symlink() else full.unlink()
-        _prune_empty_parents(root, full)
-    for line in sync_agents.sync(root):  # first: adapters can create or delete files the indexes describe
-        if line.startswith(("SKIPPED", "kept")):
-            print(f"  {line}")
-    sync_indexes.write_outputs(root)
+    hold = move_out(root, name, targets, edits, edited, [n for n in installed if n != name], base)
+    try:
+        for p in targets:
+            _prune_empty_parents(root, root / p)
+        for line in sync_agents.sync(root):  # first: adapters can create or delete files the indexes describe
+            if line.startswith(("SKIPPED", "kept")):
+                print(f"  {line}")
+        sync_indexes.write_outputs(root)
+    except BaseException as e:
+        print(f"error: {str(e) or type(e).__name__}\nthe module is out, in {hold}; still to run: {SYNCS}", file=sys.stderr)
+        return 1
     check = root / "tools" / "check.py"
     result = subprocess.run([sys.executable, str(check)], cwd=root, env={**os.environ, "REPO_ROOT": str(root)})
-    print("module removed." + ("" if result.returncode == 0 else " check.py reports problems: fix them (usually dangling mentions)."))
+    print(f"module moved to {hold}." + ("" if result.returncode == 0 else " check.py reports problems: fix them (usually dangling mentions)."))
     return result.returncode
 
 
