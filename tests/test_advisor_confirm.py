@@ -52,7 +52,7 @@ def test_confirm_resolves_authoritative_references_before_dispatch():
 
 def test_confirmed_implementation_reaches_each_brief():
     assert_document(read(SPAWNING), SPAWNING.relative_to(ROOT).as_posix())
-    assert "Include workflow, quality level, number of independent reviews and, with 2, the landing reviewer and [this rule](delivery.md#choices-at-confirm), review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant." in read(SPAWNING)
+    assert "Include workflow, quality level, number of independent reviews and, with 2, the landing reviewer and [the rule for 2 `Reviews`](delivery.md#choices-at-confirm) copied in full, review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant." in read(SPAWNING)
     associate_delivery = ROOT / "template/agents/skills/advisor-associate/references/delivery.md"
     assert "each item's measurable kill criterion and fallback into the handoff" in read(associate_delivery)
     for role in ("builder", "reviewer"):
@@ -144,15 +144,14 @@ CHOICE_RULES = {
     "overflow goes on": ("When a box cannot hold its group, or a question its options, keep the order, the ids and every option, and go on in the next box.", "When a box cannot hold its group, or a question its options, leave out what does not fit."),
     "pair checked": ("Check the picked builder and reviewer as a pair against the review rules, including same model, effort and cold reader.", "Check the reviewer's relative strength only."),
     "pair asked again": ("Whenever the pair does not fit or no longer fits, say so and ask `Reviewer` again.", "Keep the first `Reviewer` pick even when the pair no longer fits."),
-    "one landing reviewer": ("- With 2 `Reviews`, name one landing reviewer.", "- With 2 `Reviews`, each reviewer lands its own record."),
-    "same head": ("Both review the same head.", "Each may review a different head."),
-    "joint verdict after both": ("Only the landing reviewer, who meets the tier's reviewer rules, commits the record, moves the item and posts the joint verdict, after both reports and once conflicting answers are reconciled.", "Either reviewer posts a verdict when ready."),
-    "other reviewer reports only": ("Brief the other to return its report only.", "Let the other post its own verdict too."),
-    "one blocker blocks": ("One open blocking finding blocks.", "One passing reviewer is enough."),
+    "one landing reviewer": ("- With 2 `Reviews`, name one landing reviewer, who meets the tier's reviewer rules.", "- With 2 `Reviews`, each reviewer lands its own record."),
+    "only the landing one is dispatched as reviewer": ("Dispatch only that one in the reviewer role, with the reviewer brief and the landing procedure.", "Dispatch both in the reviewer role, with the reviewer brief and the landing procedure."),
+    "the second has its own brief": ("Give the second, in its own fresh session, a brief of its own without them: the same head, the checks to make, and “Return evidence and findings only; commit no record, move no item, post no status.”", "Give the second the reviewer brief too, and let it post its own verdict."),
+    "joint verdict after the second report": ("Tell the landing reviewer to post the joint verdict only after that report has arrived.", "Let the landing reviewer post when ready."),
+    "one blocker blocks": ("Every unresolved blocking finding blocks.", "One passing reviewer is enough."),
     "no review is zero": ("“No separate review” records zero reviews, and `Reviews` becomes a line in the block.", "“No separate review” still records 1."),
-    "accept completes confirm": ("Choosing “Accept” completes Confirm, up to Method Confirm at `hardcore` and `extreme`.", "Choosing “Accept” does not complete Confirm."),
-    "silence is no acceptance": ("Silence, a preselected value without a submitted answer, or general delegation does not.", "Silence, a preselected value without a submitted answer, or general delegation does too."),
-    "a changed answer reopens acceptance": ("Nor does “Accept” when another answer in that box (a veto in the `📌` list, or the closing question) changes the statement, the block or the list: restate the change and ask for acceptance again.", "“Accept” stands whatever another answer in that box changes."),
+    "accept answers only for its part": ("“Accept” answers for the statement and the block only; [the shared rule](components/advisor-rounds.md#when-confirm-is-complete) says when Confirm is complete.", "Choosing “Accept” completes Confirm."),
+    "a default is no acceptance": ("A preselected value without a submitted answer, or general delegation, is no “Accept”.", "A preselected value or general delegation counts as “Accept”."),
     "only real choices": ("- Ask every choice at every intensity, even after a general “use your recommendation”; never move one to the `📌` list. One with a single possible option, such as `At once` for one item, becomes a line in the block.", "- Ask every choice, also one with a single possible option."),
     "builder and reviewer always asked": ("Always ask `Builder` and `Reviewer`.", "Ask `Builder` and `Reviewer` when useful."),
     "this session can build": ("| `Builder` | Who does the work | “This session” and mapped models.", "| `Builder` | Who does the work | Mapped models."),
@@ -246,17 +245,120 @@ def test_a_pending_box_call_is_not_a_failed_one():
 
 def test_work_starts_only_once_confirm_is_complete():
     assert (
-        "Once Confirm is complete, run the work the plan's `Implementation` section names at once, without asking again, "
+        "Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, "
         "except for each `🔒` permission or a `Reviewer` that no longer fits."
     ) in read(MODES)
+
+
+ROUNDS = "template/agents/components/advisor-rounds.md"
+COMPLETE = "components/advisor-rounds.md#when-confirm-is-complete"
+COMPLETE_RULES = {
+    "every mode, box and chat": ("In every mode, across boxes and chat: Confirm (in Explain, accepting the restated objective)", "In that box: Confirm"),
+    "every question answered": ("is complete only when every question of the round is answered.", "is complete once the user accepts the statement."),
+    "a changed answer reopens": ("If any answer, a veto in the `📌` list or the closing question included, changes the statement, the block or the list, restate what changed and ask for acceptance again.", "An acceptance stands whatever a later answer changes."),
+    "method confirm follows": ("Required Method Confirm still follows. No brief or work starts before that.", "Work starts at once."),
+    "own answer needed": ("The statement and the block always need the user's own answer.", "Silence accepts the statement and the block."),
+    "a list passed over is accepted": ("The `📌` list and the closing question count as answered when the user has seen them and replies without naming them: the list is accepted and nothing is added.", "The `📌` list stays unanswered until the user names it."),
+    "not shown is not silence": ("While either is still to be shown, or its box is still open, it is unanswered.", "A list still to be shown counts as accepted."),
+}
+
+
+def complete_section(text: str) -> str:
+    return text.split("\n## When Confirm is complete\n", 1)[1].split("\n## ", 1)[0]
+
+
+def confirm_state(section: str, steps: list[dict[str, str]], intensity: str = "long") -> str:
+    """Follow the shipped rule through steps, one per box or chat message shown.
+
+    A step maps each question to "accept", "change", "ok", "" (seen, passed over) or "open" (box still open).
+    """
+    on = {name for name, (rule, _) in COMPLETE_RULES.items() if rule in section}
+    # A rule tied to one box cannot see the answers given in the next one or in chat.
+    seen = steps if "every mode, box and chat" in on else [step for step in steps if "accept" in step][:1]
+    answers = {question: answer for step in seen for question, answer in step.items()}
+    if answers.get("accept") != "accept" and "own answer needed" in on:
+        return "wait"
+    if "a changed answer reopens" in on and "change" in answers.values():
+        return "ask again"
+    if "every question answered" in on:
+        for question in ("list", "closing"):
+            answer = answers.get(question, "open")
+            if answer == "open" and "not shown is not silence" in on:
+                return "wait"
+            if answer == "" and "a list passed over is accepted" not in on:
+                return "wait"
+    if intensity in ("hardcore", "extreme") and "method confirm follows" in on:
+        return "method confirm"
+    return "complete"
+
+
+def box_steps(size: int, veto: str, closing: str) -> list[dict[str, str]]:
+    """Lay the last group out in boxes that each keep one slot for a closing question."""
+    questions = [("accept", "accept"), ("list", veto)]
+    boxes = [dict(questions[at:at + size - 1]) for at in range(0, len(questions), size - 1)]
+    return [box | {"closing": closing if box is boxes[-1] else ""} for box in boxes]
+
+
+CHAT = [{"accept": "accept", "list": "open", "closing": "open"}]  # The box failed after “Accept”.
+
+
+@pytest.mark.parametrize("size", [2, 3, 4])
+def test_a_changed_answer_reopens_confirm_at_every_box_size(size):
+    section = complete_section(read(ROOT / ROUNDS))
+    assert len(box_steps(size, "ok", "ok")) == (2 if size == 2 else 1)
+    assert confirm_state(section, box_steps(size, "ok", "ok")) == "complete"
+    assert confirm_state(section, box_steps(size, "", "")) == "complete"
+    assert confirm_state(section, box_steps(size, "change", "")) == "ask again"
+    assert confirm_state(section, box_steps(size, "ok", "change")) == "ask again"
+    assert confirm_state(section, box_steps(size, "open", "open")) == "wait"
+    assert confirm_state(section, box_steps(size, "ok", "ok"), "hardcore") == "method confirm"
+    rule, reversal = COMPLETE_RULES["a changed answer reopens"]
+    assert confirm_state(section.replace(rule, reversal), box_steps(size, "change", "")) == "complete"
+
+
+def test_an_answer_moved_to_chat_still_counts():
+    section = complete_section(read(ROOT / ROUNDS))
+    assert confirm_state(section, CHAT) == "wait"
+    assert confirm_state(section, [*CHAT, {"list": "change", "closing": ""}]) == "ask again"
+    assert confirm_state(section, [*CHAT, {"list": "", "closing": ""}]) == "complete"
+    assert confirm_state(section, [{"accept": "", "list": "ok", "closing": "ok"}]) == "wait"
+
+
+def test_a_rule_tied_to_one_box_misses_the_next_box_and_chat():
+    section = complete_section(read(ROOT / ROUNDS))
+    rule, reversal = COMPLETE_RULES["every mode, box and chat"]
+    narrow = section.replace(rule, reversal)
+    assert confirm_state(narrow, box_steps(2, "change", "")) != "ask again"
+    assert confirm_state(narrow, [*CHAT, {"list": "change", "closing": ""}]) != "ask again"
+
+
+@pytest.mark.parametrize("name", COMPLETE_RULES)
+def test_reversing_a_confirm_completion_rule_is_caught(name):
+    rule, reversal = COMPLETE_RULES[name]
+    text = read(ROOT / ROUNDS)
+    assert complete_section(text).count(rule) == 1
+    assert_document(text, ROUNDS)
+    with pytest.raises(AssertionError):
+        assert_document(text.replace(rule, reversal), ROUNDS)
+
+
+def test_both_advisors_point_to_the_one_completion_rule():
+    associate = read(ROOT / "template/agents/skills/advisor-associate/SKILL.md")
+    assert f"Show the completed checklist and wait until [Confirm is complete](references/{COMPLETE})." in associate
+    assert f"In every mode, Explain included, [the shared rule]({COMPLETE}) says when acceptance is complete." in read(MODES)
+    assert f"Once [understanding Confirm is complete]({COMPLETE}), present each method choice" in read(MODES.with_name("hardcore.md"))
+    for path in ("advisor-associate/SKILL.md", "advisor-partner/references/delivery.md", "advisor-partner/references/modes.md"):
+        assert "ask for acceptance again" not in read(ROOT / "template/agents/skills" / path)
 
 
 def test_the_advisor_charter_takes_accept_in_the_box_as_acceptance():
     charter = read(ROOT / "template/agents/roles/advisor/ROLE.md")
     done_when = next(line for line in charter.splitlines() if line.startswith("done_when: "))
-    assert done_when.startswith(
+    assert done_when == (
         "done_when: the owner has explicitly accepted the shared understanding, "
-        "by accepting in the question box or in chat, a lettered answer included, and the confirmed work is delivered"
+        "by accepting in the question box or in chat, a lettered answer included, and the confirmed work is delivered "
+        "the way the statement names, with every brief self-contained for the agent that receives it; "
+        "a decision that needed a record is an ADR with considered options and consequences"
     )
 
 

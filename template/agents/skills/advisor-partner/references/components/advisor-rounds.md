@@ -15,3 +15,9 @@ Rounds use the frontier: ask every question whose prerequisites are settled; one
 - Follow up until a topic closes, say so, then open the next.
 - Ids are unique across the session: a topic letter plus a number (A1, B2, D2); never reuse a letter.
 - Order by importance.
+
+## When Confirm is complete
+
+In every mode, across boxes and chat: Confirm (in Explain, accepting the restated objective) is complete only when every question of the round is answered. If any answer, a veto in the `📌` list or the closing question included, changes the statement, the block or the list, restate what changed and ask for acceptance again. Required Method Confirm still follows. No brief or work starts before that.
+
+The statement and the block always need the user's own answer. The `📌` list and the closing question count as answered when the user has seen them and replies without naming them: the list is accepted and nothing is added. While either is still to be shown, or its box is still open, it is unanswered.
