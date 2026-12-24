@@ -217,8 +217,9 @@ When two topics wait for each other, settle that question here or make them one 
 Show the user the order for veto.
 - the topic, the objective, the user's ideas and limits for it and for all topics with their ids, and the sources to start from;
 - the other topics, which run now and which wait, that the split is settled, and where this plan is;
+- any independent review the user already chose, with “effective review tier:
 The user's yes to new sessions covers the agreed topics.
-Report when the topic is done, and at once when an answer others wait for is settled with the user or a shared decision looks wrong.
-Its `Decisions` rows are the user's answers in that session.
+Report when the topic is done, which needs a [complete Confirm](components/advisor-rounds.md#when-confirm-is-complete), and at once when an answer others wait for is settled with the user or a shared decision looks wrong.
+Its `Decisions` rows name the user's answers in that session.
 When a shared decision changes, settle it with the user.
 
