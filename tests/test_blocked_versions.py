@@ -132,8 +132,11 @@ def test_a_late_consent_can_lift_a_block_and_accepting_a_defect_cannot():
             "a required line, or a consent to the work that a rule asks for, such as for a paid service, "
             "even when it comes late.") in severity
     # Named in time, the consent the user gave the lead counts as it always did.
-    assert ("Such a consent counts when the brief, the confirmed plan or the pull request text named it "
-            "before a verdict blocked for want of it.") in severity
+    before = "Until a verdict blocks for want of it, such a consent counts when "
+    assert before + "the brief or the confirmed plan names it as given." in severity
+    # The lead writes the pull request text, so it is no source for a consent.
+    source = severity.split(before, 1)[1].split(".", 1)[0]
+    assert "pull request" not in source, source
     # After the block a lead's report proves nothing.
     assert ("After that only the user's own words count, in the reviewer's session or in a record they wrote, "
             "whatever the lead reports; “I accept this defect” is no consent to the work.") in severity
