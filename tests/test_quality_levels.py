@@ -138,7 +138,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "01b99feb4f27a7a857766a7bdeb35dc4492faf05b35d61497c24959009c3c24c",
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "3eed66da5c0eb5c8cf221d54ac2bcdabfc642a45fc2a95cee6fc7a8861a6e401",
+        "a5164cc58ba83be263f1f36027764165de09fc7ed9d5364001d9af28293efb79",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
         "432505fbd48eab136a2eca217c1a9aa2fa0c7f0aa8a8b7d014a4b66e568fab36",
     "template/agents/skills/review-work/SKILL.md":
@@ -154,7 +154,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "62511fc6b2348dcad182f287b708cd3d654995cf8cb140fed3d71223d48c1a6d",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "478c71c664ded717a8df1ce0b88988e65bd6d19f74cca43e23cb44539617fe5a",
+        "4fcc7f4163129bbf264b0a8c0b7db5824a45a4e80feebb2eb579a2e40e3d38f1",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":

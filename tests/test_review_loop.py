@@ -1,0 +1,111 @@
+"""The review loop: who may finish what, when a version blocks, and what the lead does not have to read."""
+import re
+from pathlib import Path
+
+import pytest
+
+from _text_oracles import assert_affirmative_match, flat, markdown_section
+
+ROOT = Path(__file__).resolve().parents[1]
+SKILL = ROOT / "template/agents/skills/orchestrate-work"
+
+
+def read(name):
+    path = SKILL / name
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+def part(name, heading):
+    text = read(name)
+    assert f"\n## {heading}\n" in text, f"{name} has no section {heading}"
+    return markdown_section(text, heading)
+
+
+def block(name, header):
+    return flat(read(name).split(f"[{header}]\n", 1)[1].split("[END]", 1)[0].split("\n\n## ", 1)[0])
+
+
+def words(*names):
+    return sum(len(read(name).split()) for name in names)
+
+
+# Each sentence decides one case in which an agent could otherwise pass, merge or clear too much.
+DECIDING = (
+    ("SKILL.md", r"In Orchestrate mode you may make a unit yourself that is all Tier 0, never one that touches text telling "
+                 r"people or agents what to do; if step 5 raises its tier, a builder takes it over\."),
+    ("references/tier-0.md", r"Only without a work item, the builder's brief may allow this finish in advance\."),
+    ("references/tier-0.md", r"If either raises it, the self-check is no review, whatever was posted:"),
+    ("assets/tier-0-finish.md", r"Only if both leave Tier 0 does it follow the lines below, with that version as the prepared SHA\."),
+    ("references/findings.md", r"\*\*Older\*\* means that the same input, or the same check, fails in the same way on the base:"),
+    ("references/findings.md", r"resolves to Record, unless the change makes it newly reachable, wider or relied on\."),
+    ("references/findings.md", r"A merge gate that needs it green stays shut\."),
+    ("references/findings.md", r"Only where the project's root rules on the default branch or the confirmed brief say so, a test-only "
+                               r"improvement resolves to Record once the required behaviour is independently shown to work\."),
+    ("references/findings.md", r"A loosened test is no improvement\."),
+    ("references/fix-loop.md", r"A changed word in a rule is no typo\."),
+    ("references/fix-loop.md", r"The note helps you choose among the ways that section names\. It adds no round and no other way\."),
+    ("references/fix-loop.md", r"when a fresh review of the current version confirms that every red-line defect is remedied;"),
+    ("references/fix-loop.md", r"when a finding was dismissed with nothing fixed, when harm lies outside the change \(a published "
+                               r"secret\), or when a permission is missing\. Until they decide, the finding stays open and the "
+                               r"verdict `blocking`\."),
+    ("references/fix-loop.md", r"Only the builder with evidence, or a reviewer, may dispute a finding, never the lead\."),
+    ("references/fix-loop.md", r"Each finding is adjudicated once and goes over in the reviewer's own words\."),
+    ("references/finish-review.md", r"Of two reviewers in one round, only the one who finished last posts, once for both\."),
+    ("references/merge.md", r"The one exception is an exact revert that changes no data and publishes nothing:"),
+)
+
+
+@pytest.mark.parametrize(("name", "rule"), DECIDING)
+def test_the_sentence_that_decides_a_case_stands_where_its_reader_acts(name, rule):
+    assert_affirmative_match(read(name).replace("**", "") if r"\*\*" not in rule else read(name), rule)
+
+
+def test_the_advance_finish_needs_its_line_in_the_brief_and_no_work_item():
+    brief = read("assets/builder-brief.md")
+    line = block("assets/builder-brief.md", "ONLY WITHOUT A WORK ITEM, WHEN TIER 0 IS LIKELY")
+    assert "finish it without a message from me" in line
+    assert "or a line above allows that in advance." in flat(brief)
+
+
+def test_two_reviewers_pass_only_together_and_only_one_posts():
+    two = block("assets/reviewer-brief.md", "ONLY WITH TWO REVIEWERS, IN ROUND 1 AT TIER 2")
+    for rule in (
+        "First send me your findings and verdict; land and post nothing.",
+        "every finding at its higher rank, one verdict, a `pass` only when both pass.",
+        "Only the strict reviewer, <you, or the other>, starts the tester and cold reader;",
+    ):
+        assert rule in two
+    lead = flat(part("references/request-review.md", "Who reviews"))
+    assert "Neither sees the other's findings until both have sent you theirs." in lead
+    assert "Later, or without a second model, the strict reviewer works alone." in lead
+
+
+def test_a_clean_pass_opens_no_fix_loop_file():
+    end = part("references/request-review.md", "When the verdict is back")
+    assert len(end.split()) <= 80
+    assert "](" not in end, "the end of the review request sends a lead with a clean pass to another file"
+    assert "leaves nothing to fix, hold or dispute: open no file on the fix loop." in flat(end)
+    assert "it never holds up a merge that the policy allows." in flat(end)
+    step = next(line for line in read("SKILL.md").splitlines() if line.startswith("7. "))
+    assert "After a clean `pass` that is enough. Otherwise open `references/findings.md` and `references/fix-loop.md`" in step
+
+
+def test_a_later_round_keeps_the_red_lines_and_the_exact_version():
+    fenced = re.search(r"```\n(.*?)```", part("references/fix-loop.md", "Later rounds"), re.S)[1]
+    for rule in (
+        "the red lines on the whole change, and missing evidence.",
+        "Tests, checks and CI run on this exact version.",
+        "name the version of each older result.",
+        "They stay open, and your verdict stays `blocking`.",
+        "The version changed, so compute the tier again:",
+    ):
+        assert rule in flat(fenced)
+
+
+def test_what_a_lead_and_a_reviewer_read_stays_bounded():
+    """Before this rule set a lead read 8,644 words after the build, also after a clean pass."""
+    common = ("references/request-review.md", "assets/reviewer-brief.md", "references/reviewer-strength.md",
+              "references/components/quality-levels.md")
+    assert all(read(name) for name in common)
+    assert words(*common, "references/review-tiers.md") <= 7144
+    assert words(*common) <= 7144 - 1000

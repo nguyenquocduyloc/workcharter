@@ -8,7 +8,7 @@
 
 - The guard refuses or the default branch is red. A user hold in the quality-level table stops that merge. Continue other items.
 
-- A step needs an irreversible action, a secret, or a ruleset change (an accepted `grant-authority` risk item is the exception above; a secret or a ruleset change never is).
+- A step needs an irreversible action, a secret, or a ruleset change (the one exception stands under Limits).
 
 - Under policy `owner`, stop at `done` and hand back unless your session either holds the owner's merge grant or is the invoking session of a confirmed `grant-authority` run whose plan covers the eligible pull request (`references/merge.md`).
 

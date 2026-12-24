@@ -11,3 +11,11 @@ A builder or a reviewer starts cold, so each gets one brief, filled from a templ
 - Somebody other than the builder makes the list of rules to keep.
 - The builder's brief says nothing about tiers, statuses or merging beyond the limits in the template. Never put a list of the reversals that will test its tests into it.
 - During a `grant-authority` run, put the run's pinned forge account in every delegate's brief; any session making a forge write in the run first compares its own logged-in account with the pinned one and stops, writing nothing to the forge, on a mismatch or a failed lookup.
+
+## Severity and verdict
+
+Now in [Findings](findings.md#severity-and-verdict).
+
+## Fix loop
+
+Now in [The fix loop](fix-loop.md).
