@@ -129,9 +129,14 @@ def test_a_verdict_changes_only_for_what_was_missing_outside_the_files_or_a_wron
 def test_a_late_consent_can_lift_a_block_and_accepting_a_defect_cannot():
     severity = flat(markdown_section(read(SKILLS / "orchestrate-work/references/briefs.md"), "Severity and verdict"))
     assert (f"When {LATER}, the next verdict on the same version may pass once it is there: evidence, a green check, "
-            "a required line, or a consent that a rule asks for before the work, such as for a paid service.") in severity
-    assert ("Consent counts only in the user's own words, in your session or in a record they wrote; "
-            "a relayed claim is none, and neither is “I accept this defect”.") in severity
+            "a required line, or a consent to the work that a rule asks for, such as for a paid service, "
+            "even when it comes late.") in severity
+    # Named in time, the consent the user gave the lead counts as it always did.
+    assert ("Such a consent counts when the brief, the confirmed plan or the pull request text named it "
+            "before a verdict blocked for want of it.") in severity
+    # After the block a lead's report proves nothing.
+    assert ("After that only the user's own words count, in the reviewer's session or in a record they wrote, "
+            "whatever the lead reports; “I accept this defect” is no consent to the work.") in severity
     # Late evidence or consent may lead to a pass, so the overview names what cannot.
     overview = flat(read(ROOT / "template/docs/dev/explanation/ownership-and-handoffs.md"))
     assert ("Nobody's acceptance turns a `blocking` verdict into a pass: the human may merge that version "
