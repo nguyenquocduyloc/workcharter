@@ -18,7 +18,6 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime as dt
-import difflib
 import os
 import re
 import shutil
@@ -76,6 +75,26 @@ def transfer(root: Path, hold: Path, out: bool, rels: list[str], files: list[str
     before: dict[str, bytes] = {}
     made: list[Path] = []
     moving: list[str] = []
+
+    def put_back() -> list[str]:
+        for rel in reversed(moving):
+            with contextlib.suppress(OSError):
+                if os.path.lexists(target / rel) and not os.path.lexists(source / rel):
+                    os.rename(target / rel, source / rel)
+        left = [str(target / rel) for rel in moving if os.path.lexists(target / rel)]
+        for rel, data in before.items():
+            try:
+                if (root / rel).read_bytes() != data:
+                    write_bytes(root / rel, data)
+            except OSError:
+                left.append(str(root / rel))
+        for folder in reversed(made):
+            with contextlib.suppress(OSError):
+                folder.rmdir()
+        if out and not left:
+            shutil.rmtree(hold, ignore_errors=True)
+        return left
+
     try:
         for rel in files:
             before[rel] = (root / rel).read_bytes()
@@ -94,26 +113,16 @@ def transfer(root: Path, hold: Path, out: bool, rels: list[str], files: list[str
             except OSError as e:
                 raise OSError(f"cannot move {rel}: {e}; the holding folder must be on the project's disk (for a cut: --keep-in DIR)") from e
     except BaseException as e:
-        stop = (OSError, KeyboardInterrupt)
-        for rel in reversed(moving):
-            with contextlib.suppress(*stop):
-                if os.path.lexists(target / rel) and not os.path.lexists(source / rel):
-                    os.rename(target / rel, source / rel)
-        left = [str(target / rel) for rel in moving if os.path.lexists(target / rel)]
-        for rel, data in before.items():
-            with contextlib.suppress(*stop):
-                if (root / rel).read_bytes() != data:
-                    write_bytes(root / rel, data)
-                continue
-            left.append(str(root / rel))
-        for folder in reversed(made):
-            with contextlib.suppress(*stop):
-                folder.rmdir()
+        left = None
+        while left is None:  # another Ctrl-C starts this again; what is back already is left as it is
+            try:
+                left = put_back()
+            except KeyboardInterrupt:
+                pass
         why = str(e) or type(e).__name__
         if left:
-            raise Refused(f"{why}\nnot put back (a path that exists again is left alone): {', '.join(left)}\nholding folder: {hold}") from e
-        if out:
-            shutil.rmtree(hold, ignore_errors=True)
+            raise Refused(f"{why}\nnot put back (a path that exists again is left alone): {', '.join(left)}\n"
+                          f"holding folder: {hold}; the files as they were at the cut are in its edited/") from e
         raise Refused(f"{why}\nwhat was moved or edited is back in place") from e
 
 
@@ -135,31 +144,12 @@ def settle(root: Path, hold: Path, out: bool, rels: list[str]) -> int | None:
         return None
 
 
-def update_answers(root: Path, remaining: list[str]) -> bool:
+def update_answers(root: Path, installed: list[str]) -> None:
     path = root / ANSWERS
-    if not path.exists():
-        return False
-    lines = read_text(path).split("\n")
-    out: list[str] = []
-    skipping = False
-    for line in lines:
-        if re.match(r"^(profile|custom_modules):", line):
-            skipping = line.startswith("custom_modules:")
-            continue
-        if skipping and re.match(r"^\s*-\s", line):
-            continue
-        skipping = False
-        out.append(line)
-    while out and not out[-1].strip():
-        out.pop()
-    out.append("profile: custom")
-    if remaining:
-        out.append("custom_modules:")
-        out += [f"- {m}" for m in sorted(remaining)]
-    else:
-        out.append("custom_modules: []")
-    write_text(path, "\n".join(out) + "\n")
-    return True
+    if path.exists():
+        rest = re.sub(r"(?m)^(profile:.*|custom_modules:.*(\n[ \t]*-[ \t].*)*)(\n|\Z)", "", read_text(path)).rstrip()
+        modules = "".join(f"\n- {m}" for m in sorted(installed)) or " []"
+        write_text(path, f"{rest}\nprofile: custom\ncustom_modules:{modules}\n")
 
 
 def _prune_empty_parents(root: Path, path: Path) -> None:
@@ -169,34 +159,60 @@ def _prune_empty_parents(root: Path, path: Path) -> None:
         parent = parent.parent
 
 
-def apply_text_edit(path: Path, edit: dict) -> bool:
-    """Apply one module text edit. `old` is exact; `from_line`/`to_line` remove an inclusive block."""
-    text = read_text(path)
+def find_piece(text: str, edit: dict) -> tuple[int, int] | None:
+    """Where the text of a module text edit starts and ends. `old` is exact; `from_line`/`to_line` name an inclusive block."""
     if "old" in edit:
-        old = edit["old"]
-        if old not in text:
-            return False
-        write_text(path, text.replace(old, edit.get("new", ""), 1))
-        return True
+        start = text.find(edit["old"])
+        return None if start < 0 else (start, start + len(edit["old"]))
     lines = text.splitlines(keepends=True)
-    start = next((i for i, line in enumerate(lines) if line.rstrip("\n") == edit["from_line"]), None)
-    if start is None:
+    first = next((i for i, line in enumerate(lines) if line.rstrip("\n") == edit["from_line"]), len(lines))
+    last = next((i for i in range(first, len(lines)) if lines[i].rstrip("\n").startswith(edit["to_line"])), None)
+    return None if last is None else (len("".join(lines[:first])), len("".join(lines[:last + 1])))
+
+
+def apply_text_edit(path: Path, edit: dict) -> bool:
+    """Apply one module text edit; False when its text is not in the file."""
+    text = read_text(path)
+    if (place := find_piece(text, edit)) is None:
         return False
-    end = next((i for i in range(start, len(lines))
-                if lines[i].rstrip("\n").startswith(edit["to_line"])), None)
-    if end is None:
-        return False
-    write_text(path, "".join(lines[:start] + lines[end + 1:]))
+    write_text(path, text[:place[0]] + edit.get("new", "") + text[place[1]:])
     return True
+
+
+def show_missing(root: Path, hold: Path, name: str, edits: list[dict]) -> None:
+    """After an undo: what the cut took out of shared files and is not back, with its place. Changes nothing."""
+    print(f"The shared files as they were at the cut are in {hold / 'edited'}/")
+    for rel in dict.fromkeys(e["path"] for e in edits):
+        kept = hold / "edited" / rel
+        try:
+            was, now = read_text(kept), read_text(root / rel)
+        except (OSError, ValueError) as e:
+            print(f"{rel} cannot be compared with its copy {kept}: {e}")
+            continue
+        for edit in (e for e in edits if e["path"] == rel):
+            place = find_piece(was, edit)
+            if place is None and find_piece(now, edit) is None:
+                print(f"{rel}: a text of '{name}' is neither there nor in the copy {kept}; compare the two")
+            if place is None or was[slice(*place)] in now:
+                continue
+            above = was[:place[0]].splitlines(keepends=True)
+            if above and not above[-1].endswith("\n"):
+                where = f"in the line that starts with: {above[-1][:80]}"
+            else:  # the nearest line that is still there: the one just above can belong to another cut
+                near = next((line for line in reversed(above) if line.strip() and line in now), "(the start of the file)")
+                where = f"below the line: {near.rstrip()[:80]}"
+            print("\n  | ".join([f"{rel}: put this back {where}", *was[slice(*place)].splitlines()]))
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("name", nargs="?")
-    ap.add_argument("--apply", action="store_true", help="actually move the module out (default is a dry run)")
+    ap.add_argument("--apply", action="store_true", help="do it: move the module out, or back with --undo (default is a dry run)")
     ap.add_argument("--keep-in", metavar="DIR", help="put the holding folder in DIR, a place outside the project")
     ap.add_argument("--undo", metavar="FOLDER", help="put the module back from this holding folder; a dry run without --apply")
     args = ap.parse_args(argv)
+    if (args.undo is not None, args.keep_in is not None, not args.name).count(True) > 1:
+        ap.error("--undo and --keep-in need a module name and do not go together")
     root = repo_root()
     catalog = load_catalog(root)
     if not args.name:
@@ -281,7 +297,9 @@ def undo(root: Path, name: str, mod: dict, here: set[str], apply: bool, hold: Pa
             rel = (Path(folder) / entry).relative_to(moved).as_posix()
             if rel in rels:
                 dirs[:] = [d for d in dirs if d != entry]  # the module's own; no need to look inside
-            elif entry in others or not any(p.startswith(rel + "/") for p in mod["paths"]):
+            elif entry in dirs and any(p.startswith(rel + "/") for p in mod["paths"]) or entry in others and entry == ".DS_Store":
+                continue  # a parent of the module's paths, or a file manager's file, which stays where it is
+            else:
                 raise Refused(f"{moved / rel} is not part of '{name}'; take it out of the holding folder first")
     absent = [m for m in mod.get("requires") or [] if m not in load_modules(root)]
     if absent:
@@ -292,20 +310,21 @@ def undo(root: Path, name: str, mod: dict, here: set[str], apply: bool, hold: Pa
     refuse_links(root, rels, answers)
     for p in rels:
         print(f"  {'move back' if apply else 'would move back'}: {p}")
+    for p in answers:
+        print(f"  {'edit' if apply else 'would edit'}: {p}")
     if not apply:
+        print("  would write the indexes and adapters again")
         print("dry run. Re-run with --apply to put the module back.")
         return 0
     transfer(root, hold, False, rels, answers, lambda: update_answers(root, [*{*load_modules(root), name}]))
     code = settle(root, hold, False, rels)
-    for was in sorted(p for p in (hold / "edited").rglob("*") if p.is_file() and p != hold / "edited" / ANSWERS):
-        rel = was.relative_to(hold / "edited")
-        now = (root / rel).read_text(encoding="utf-8", errors="replace").splitlines() if (root / rel).is_file() else []
-        diff = list(difflib.unified_diff(now, was.read_text(encoding="utf-8", errors="replace").splitlines(), n=0, lineterm=""))[2:]
-        if lines := [line[1:] for line in diff if line.startswith("+")]:
-            print(f"{rel} had these lines at the cut. Put back those that belong to '{name}', in a longer line only its entry:")
-            print("\n".join(f"  | {line}" for line in lines))
+    if mod.get("text_edits"):
+        show_missing(root, hold, name, mod["text_edits"])
+    if code != 0:
+        print(f"the module is back from {hold}. Fix what is reported above, then run: {SYNCS}")
+        return code or 1
     print(f"module put back. Look through {hold}, then you can delete it.")
-    return 1 if code is None else code
+    return 0
 
 
 if __name__ == "__main__":

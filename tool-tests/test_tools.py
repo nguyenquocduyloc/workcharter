@@ -2586,21 +2586,29 @@ class ModuleTests(RepoTestCase):
     def undo(self, name: str, held: Path) -> str:
         return self.ok("remove_module", name, "--undo", str(held), "--apply")
 
-    def assert_lines_shown(self, out: str, held: Path) -> None:
-        """The undo printed exactly the lines of each held file that the project's file lacks, and changed none of them."""
-        shown: dict[str, list[str]] = {}
-        for line in out.splitlines():
-            if found := re.match(r"(\S+) had these lines at the cut\. Put back", line):
-                lines = shown.setdefault(found[1], [])
-            elif line.startswith("  | "):
-                lines.append(line[4:])
-        expected = {}
-        for rel, (_, content) in tree(held / "edited").items():
-            if content is not None and rel != ".copier-answers.yml":
-                now = (self.repo / rel).read_text(encoding="utf-8").splitlines()
-                if missing := [line for line in content.decode().splitlines() if line not in now]:
-                    expected[rel] = missing
-        self.assertEqual(shown, expected)
+    def put_shown_text_back(self, out: str) -> None:
+        """Do by hand what the undo asks for, only from what it prints: the file, the place and the text."""
+        for rel, inside, place, text in re.findall(
+                r"(?m)^(\S+): put this back (?:(in) the line that starts with|below the line): (.*)((?:\n  \| .*)+)", out):
+            text = text.replace("\n  | ", "\n")[1:]
+            lines = (self.repo / rel).read_text(encoding="utf-8").splitlines()
+            at, = [i for i, line in enumerate(lines) if line.startswith(place)]
+            if inside:
+                self.assertEqual((place[:15], text[:8]), ("related_code: [", ", tools/"))
+                entries = lines[at][:-1].split(", ")
+                self.assertNotIn(text[2:], entries)
+                lines[at] = ", ".join([*entries, text[2:]]) + "]"
+            else:
+                lines[at + 1:at + 1] = text.split("\n")
+            (self.repo / rel).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    def shared(self) -> dict[str, list[str]]:
+        """The shared files, line by line. The undo does not name blank lines, nor a neighbour among the entries of
+        `related_code`: the first are left out, the second sorted."""
+        text = {p: (self.repo / p).read_text(encoding="utf-8") for p in ("justfile", "tools/README.md", "docs/dev/reference/commands.md")}
+        listed = re.search(r"(?m)^related_code: \[(.*)\]$", text["docs/dev/reference/commands.md"])
+        text["docs/dev/reference/commands.md"] = text["docs/dev/reference/commands.md"].replace(listed[1], "")
+        return {**{p: [line for line in s.splitlines() if line.strip()] for p, s in text.items()}, "entries": sorted(listed[1].split(", "))}
 
     def test_every_installed_module_can_be_cut_and_put_back(self) -> None:
         modules = _lib.load_modules(self.repo)
@@ -2609,7 +2617,7 @@ class ModuleTests(RepoTestCase):
         for name, mod in modules.items():
             with self.subTest(module=name), tempfile.TemporaryDirectory() as tmp:
                 self.repo = clone(Path(tmp).resolve())
-                before = tree(self.repo)
+                before, shared = tree(self.repo), self.shared()
                 preview = self.ok("remove_module", name)
                 edited = {e["path"] for e in mod.get("text_edits", [])}
                 for line in (*(f"  would move: {p}" for p in mod["paths"]),
@@ -2637,15 +2645,18 @@ class ModuleTests(RepoTestCase):
                 cut_state = tree(self.repo), tree(held)
                 preview = self.sh("remove_module", name, "--undo", str(held)).stdout
                 self.assertEqual(preview.splitlines(), [*(f"  would move back: {p}" for p in mod["paths"]),
+                                                        "  would edit: .copier-answers.yml", "  would write the indexes and adapters again",
                                                         "dry run. Re-run with --apply to put the module back."])
                 self.assertEqual((tree(self.repo), tree(held)), cut_state, "dry run must not change anything")
                 shown = self.undo(name, held)
                 self.assertEqual(shown.splitlines()[-1], f"module put back. Look through {held}, then you can delete it.")
-                self.assert_lines_shown(shown, held)
+                self.assertEqual(f"The shared files as they were at the cut are in {held}/edited/" in shown, bool(edited))
+                self.assertEqual({p: self.repo.joinpath(p).read_bytes() for p in edited}, {p: cut_state[0][p][1] for p in edited})
                 self.assertEqual(tree(held), {k: v for k, v in cut_state[1].items() if k.split("/")[0] != "moved"})
                 self.ok("check", "--strict")
-                for p in edited:  # by hand: only this module was cut, so the held file is right
-                    self.assertIn(f"{p} had these lines", shown)
+                self.put_shown_text_back(shown)
+                self.assertEqual(self.shared(), shared)
+                for p in edited:  # the same but for the order of the entries: go on with the exact files
                     shutil.copy2(held / "edited" / p, self.repo / p)
                 self.ok("check", "--strict")
                 self.assertEqual(_lib.load_modules(self.repo), modules)
@@ -2658,15 +2669,20 @@ class ModuleTests(RepoTestCase):
 
     def test_putting_one_module_back_leaves_a_later_cut_alone(self) -> None:
         self.need("evals", "github")
-        for name, other in (("evals", "github"), ("github", "evals")):
+        for name, other in (("evals", "github"), ("github", "evals")):  # the other one cut later, then earlier
             with self.subTest(back=name):
+                self.fresh()
+                self.ok("remove_module", other, "--apply")
+                only_other = self.shared()  # what the shared files are with only the other module cut
                 self.fresh()
                 self.ok("remove_module", "evals", "--apply")
                 self.ok("remove_module", "github", "--apply")
                 held = self.held(name)
                 shown = self.undo(name, held)
-                self.assert_lines_shown(shown, held)
-                self.assertIn({"evals": "  | | `eval_harness.py", "github": "  | | `merge_guarded.py"}[name], shown)
+                pieces = [line for line in shown.splitlines() if line.startswith("  | ")]
+                self.assertEqual(len(pieces), {"evals": 6, "github": 3}[name], pieces)
+                self.put_shown_text_back(shown)
+                self.assertEqual(self.shared(), only_other)
                 self.ok("check", "--strict")
                 installed = _lib.load_modules(self.repo)
                 self.assertIn(name, installed)
@@ -2793,7 +2809,8 @@ class ModuleTests(RepoTestCase):
         self.assertEqual(code, 2)
         self.assertEqual((self.repo / "agents/evals").read_text(encoding="utf-8"), "someone else\n")
         held = self.held("evals")
-        self.assertIn(f"(a path that exists again is left alone): {held}/moved/agents/evals\nholding folder: {held}\n", err)
+        self.assertIn(f"(a path that exists again is left alone): {held}/moved/agents/evals\nholding folder: {held}; "
+                      "the files as they were at the cut are in its edited/\n", err)
         self.assertEqual(tree(held / "moved/agents/evals")["README.md"], before["agents/evals/README.md"])
         rest = {k: v for k, v in before.items() if not k.startswith("agents/evals")}
         self.assertEqual({k: v for k, v in tree(self.repo).items() if k != "agents/evals"}, rest)
@@ -2850,12 +2867,84 @@ class ModuleTests(RepoTestCase):
                 module, attribute = name.split(".")
                 with self.subTest(direction=direction, name=name), \
                         mock.patch.object(getattr(remove_module, module), attribute, side_effect=error):
-                    code, _, err = self.main(*command)
+                    code, out, err = self.main(*command)
                     self.assertEqual(code, 1)
                     held = self.held("infra")
+                    self.assertNotIn("delete", out)
+                    if direction == "undo":
+                        self.assertEqual(out.splitlines()[-1], f"the module is back from {held}. Fix what is reported above, "
+                                                               f"then run: {remove_module.SYNCS}")
                     self.assertEqual((self.repo / "infra/README.md").is_file(), direction == "undo")
                     self.assertEqual((held / "moved/infra/README.md").is_file(), direction == "cut")
                     self.assertIn(f"the module is {where} {held}; still to run: {remove_module.SYNCS}\n", err)
+
+    def test_an_undo_goes_on_when_the_check_fails_or_a_shared_file_cannot_be_compared(self) -> None:
+        self.need("evals")
+        self.ok("remove_module", "evals", "--apply")
+        held = self.held("evals")
+        (self.repo / "justfile").write_bytes(b"\xff not text\n")
+        (self.repo / "tools/README.md").write_text("[gone](nowhere.md)\n", encoding="utf-8")  # the check reports this link
+        catalog = self.repo / "tools/modules.json"
+        modules = json.loads(catalog.read_text(encoding="utf-8"))
+        with (self.repo / "docs/dev/reference/commands.md").open("a", encoding="utf-8") as commands:  # back by hand already
+            commands.write(modules["modules"]["evals"]["text_edits"][2]["old"])
+        modules["modules"]["evals"]["text_edits"][1]["old"] = "text of a later template"
+        catalog.write_text(json.dumps(modules), encoding="utf-8")
+        result = self.sh("remove_module", "evals", "--undo", str(held), "--apply")
+        self.assertEqual((result.returncode, result.stderr), (1, ""))
+        self.assertIn(f"\njustfile cannot be compared with its copy {held}/edited/justfile: ", result.stdout)
+        self.assertIn(f"\ndocs/dev/reference/commands.md: a text of 'evals' is neither there nor in the copy "
+                      f"{held}/edited/docs/dev/reference/commands.md; compare the two\n", result.stdout)
+        self.assertNotIn("`eval_harness.py [--list]", result.stdout)
+        self.assertIn("\ntools/README.md: put this back below the line: (the start of the file)\n  | | `eval_harness.py` |", result.stdout)
+        self.assertEqual(result.stdout.splitlines()[-1],
+                         f"the module is back from {held}. Fix what is reported above, then run: {remove_module.SYNCS}")
+        self.assertIn("evals", _lib.load_modules(self.repo))
+
+    def test_an_undo_that_cannot_put_everything_back_names_the_rest(self) -> None:
+        self.need("evals")
+        self.ok("remove_module", "evals", "--apply")
+        held, real, moved = self.held("evals"), os.rename, []
+        answers = (self.repo / ".copier-answers.yml").read_bytes()
+
+        def rename(source, target):
+            moved.append(source)
+            if len(moved) == 2:
+                (held / "moved/agents/evals").mkdir()
+                raise OSError("stopped here")
+            real(source, target)
+
+        with mock.patch.object(os, "rename", rename):
+            code, _, err = self.main("evals", "--undo", str(held), "--apply")
+        self.assertEqual(code, 2)
+        self.assertIn(f"left alone): {self.repo.resolve()}/agents/evals\nholding folder: {held}; the files as they were at the cut are in its edited/\n", err)
+        self.assertNotIn("back in place", err)
+        self.assertTrue((self.repo / "agents/evals/README.md").is_file())
+        self.assertTrue((held / "moved/tools/eval_harness.py").is_file())
+        self.assertEqual((self.repo / ".copier-answers.yml").read_bytes(), answers)
+
+    def test_more_stops_while_things_are_put_back_do_not_end_it(self) -> None:
+        self.need("evals")
+        before, lexists, rename, looks, moves = tree(self.repo), os.path.lexists, os.rename, [], []
+
+        def look(path):  # the first call in putting back, and between its steps
+            looks.append(path)
+            if len(looks) in (2, 4, 7):
+                raise KeyboardInterrupt
+            return lexists(path)
+
+        def move(source, target):
+            rename(source, target)
+            moves.append(source)
+            if len(moves) == 1:
+                raise KeyboardInterrupt
+
+        with mock.patch.object(os.path, "lexists", look), mock.patch.object(os, "rename", move):
+            code, _, err = self.main("evals", "--apply")
+        self.assertEqual((code, len(moves), len(looks)), (2, 2, 9))
+        self.assertIn("back in place", err)
+        self.assertEqual(tree(self.repo), before)
+        self.assertEqual(list(self.base().iterdir()), [])
 
     def kill(self, number: int, *command: str) -> None:
         """Run the tool and kill it after move `number`; 0 is just before the first."""
@@ -2896,7 +2985,8 @@ class ModuleTests(RepoTestCase):
                     if held == older and number == 0:
                         self.assertIn("compare its edited/", self.fails("remove_module", "evals", "--undo", str(held), "--apply"))
                     else:
-                        self.assert_lines_shown(self.undo("evals", held), held)
+                        shown = self.undo("evals", held)
+                        self.assertEqual("put this back" in shown, held == older)
                 for p in shared:
                     shutil.copy2(older / "edited" / p, self.repo / p)
                 self.ok("check", "--strict")
@@ -3036,8 +3126,19 @@ class ModuleTests(RepoTestCase):
                             self.assertEqual((tree(repo), tree(self.base())), before)
             finally:
                 take_down()
+        for args in (["--undo", str(held)], ["--keep-in", str(held)], ["infra", "--undo", str(held), "--keep-in", str(held)]):
+            with self.subTest(args=args):
+                before = tree(repo), tree(self.base())
+                result = self.sh("remove_module", *args, "--apply")
+                self.assertEqual(result.returncode, 2, result.stdout)
+                self.assertIn("need a module name and do not go together", result.stderr)
+                self.assertEqual((tree(repo), tree(self.base())), before)
+        for folder in (other / "moved", other / "moved/docs", other / "moved/docs/product"):
+            (folder / ".DS_Store").write_text("a file manager's", encoding="utf-8")
         for module, folder in (("product", other), ("infra", held)):  # with all of it taken down, both are allowed
             self.undo(module, folder)
+        self.assertEqual([p.relative_to(repo).as_posix() for p in repo.rglob(".DS_Store")], ["docs/product/.DS_Store"])
+        self.assertTrue((other / "moved/docs/.DS_Store").is_file())
         self.ok("check", "--strict")
 
     def test_the_page_after_a_cut_in_a_removed_worktree_and_a_larger_repository(self) -> None:
@@ -3122,6 +3223,10 @@ class ModuleTests(RepoTestCase):
             self.assertEqual(res.returncode, 0, f"{name}:\n{res.stdout}\n{res.stderr}")
         self.assertEqual(_lib.load_modules(self.repo), {})
         self.ok("check", "--strict")
+        if modules:
+            answers = (self.repo / ".copier-answers.yml").read_text(encoding="utf-8")
+            self.assertTrue(answers.endswith("\nprofile: custom\ncustom_modules: []\n"), answers)
+            self.assertEqual((answers.count("profile:"), answers.count("custom_modules:"), answers.count("\n- ")), (1, 1, 0), answers)
 
     def test_cut_records_choice_in_copier_answers(self) -> None:
         installed = set(_lib.load_modules(self.repo))
