@@ -10,7 +10,7 @@ decision_makers: human
 
 ## Context
 
-Until now only the orchestrator researched, once, before the build, when the brief left a fact open. A builder that met a new question later, and a reviewer that judged an outside claim, had no duty to look. Three things go wrong from memory: something that exists is built again, a claim about an outside tool is wrong, and a fix that failed is followed by a second guess.
+Until now a builder had no duty to look anything up during the build. The orchestrator researched open facts and outside tools before it, advisors used primary sources, and reviewers traced every stated claim to its source. New are the builder's own duty, for reviewers the assumptions nobody stated and what exists already, and the look before the next fix. Three things go wrong from memory: something that exists is built again, a claim about an outside tool is wrong, and a fix that failed is followed by a second guess.
 
 What outside sources say, opened on 2026-12-24:
 
@@ -30,7 +30,7 @@ A small trial on 2026-12-24 used fresh sessions of anthropic/claude-sonnet-5-6. 
 - Second and third moments: in the pilots, wrong beliefs about a platform were corrected in all six runs and failed fixes cured in all ten (two needed a second push). The old text left no room, so the new one was not tried there.
 - First moment, tasks chosen because they left room: 3 of 4 runs ended with the installed tool's own way, against 0 of 4 with the old text. With the wording that first asks whether it exists, on another task: 1 of 3 against 0 of 3, below the bar of two set before the runs; only the new text's runs looked before writing.
 - Two small tasks, four runs: no search, no line.
-- List-price cost: about a third more on the first task, no more on the second.
+- List-price cost: about a third more on the first task, about the same on the second.
 
 Few runs, short tasks, no reviewers, and the last wording changes came after the counted runs: a direction, not a proof.
 
@@ -55,7 +55,7 @@ This adds to the change of method in [ADR 0058](0058-quality-levels-and-fix-loop
 - Five separate moments: they overlap.
 - Two failed fixes before looking, or one look inside the project and a second one outside: the second guess is what the rule should prevent.
 - Blocking on every missing line, or always ranking it as a major finding: the reviewer would judge paperwork instead of the effect.
-- This computer only, or the open web, as the default: the first cannot settle outside behavior, the second brings in more pages that do not fit.
+- This computer only, or the open web, as the default: the first cannot settle every question, above all about remote services; the second brings in more pages that do not fit.
 - A new role, a search tool or a machine check for the line: none can tell whether a moment applied.
 
 ## Consequences
