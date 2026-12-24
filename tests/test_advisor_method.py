@@ -300,11 +300,11 @@ def test_a2_13_standalone_fallback_when_case_breakdown_absent():
     assert "built-in case and lens sweep" in read(ADR_0056)
 
 
-def test_a2_15_quality_level_skipped_defaults_to_solid():
+def test_a2_15_quality_level_skipped_defaults_to_usable():
     assert_document(read(DELIVERY), DELIVERY.relative_to(ROOT).as_posix())
     assert "Default: the level the [quality-level table](components/quality-levels.md) uses when none is chosen." in read(DELIVERY) and "“No deadline” (default)" in read(DELIVERY)
     assert "When none is chosen, use the default level of the quality-level table and no deadline." in read(ASSOCIATE.parent / "references/delivery.md")
-    assert "If the level is omitted, use `solid`" in read(MODES.parent / "components/quality-levels.md")
+    assert "If the level is omitted, use `usable`" in read(MODES.parent / "components/quality-levels.md")
     assert '- Quality: <level, or "default, not chosen">' in read(PLAN)
 
 
