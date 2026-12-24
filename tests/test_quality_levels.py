@@ -46,7 +46,7 @@ CONSUMERS = {
 }
 ROUTES = [
     (BRIEFS, "Use the [quality-level decision table](components/quality-levels.md) to decide what blocks and what becomes an accepted defect.", "components/quality-levels.md"),
-    (SKILLS / "orchestrate-work/assets/reviewer-brief.md", "use the [quality-level decision table](../references/components/quality-levels.md).", "../references/components/quality-levels.md"),
+    (SKILLS / "orchestrate-work/assets/reviewer-brief.md", "use the quality-level decision table, `<orchestrate-work>/references/components/quality-levels.md`.", "../references/components/quality-levels.md"),
     (SKILLS / "review-work/SKILL.md", "Apply the [quality-level decision table](references/components/quality-levels.md) and run the tester and cold-reader methods selected there and in the selection reference.", "references/components/quality-levels.md"),
     (MERGE, "For every pull request, verify the review against the trusted [quality-level decision table](references/components/quality-levels.md), including accepted defects, exact-head evidence and any fallback.", "references/components/quality-levels.md"),
     (ADR, "Use the [quality-level decision table](../../template/agents/components/quality-levels.md) for the verdict, fix loop and merge eligibility, including unattended runs.", "../../template/agents/components/quality-levels.md"),
@@ -106,10 +106,18 @@ def expected_action(level, severity, condition, at, unattended):
 # independent decision rules. Preserve line structure so formatting changes cannot alter the policy.
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
+    "template/agents/skills/orchestrate-work/assets/builder-brief.md":
+        "6c5f4e1820ff7e5ec793378f1b51dc65efdb6997a5b4a08833f22ef0356d8956",
+    "template/agents/skills/orchestrate-work/references/split-work.md":
+        "cd21381e7ce14aa86ba242da0021eda3f34d6988d7ccc3c86184e4e85a203ea9",
+    "template/agents/skills/orchestrate-work/references/review-tiers.md":
+        "335c375bc67544912cc3eafcfe30850e610846547de552ba63cc86e6d6728aba",
+    "template/agents/skills/orchestrate-work/references/standalone.md":
+        "3dcf17f448f2516ffb2967797cb9ecacbfe45fe77e0bec0adfb07d7cc2a30457",
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "300452a6961ecc6c762957f9e5f4fc3e9854fcfb44161ebd3a54ceb152edfd09",
+        "abf66c6ada6765133bb609fbafae6bfc35b545bca064f3628e1fdd72d3d90f0e",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
-        "87d9a67535f31d5d6f1b3e7bcc7d9a119a44d4e007032a2409f25c197edddc5d",
+        "ab0b293bb2ff6ca016b7f1624d6aaa842c10d0870bd9ead26f0b79338f8443b0",
     "template/agents/skills/review-work/SKILL.md":
         "28ded2dfb8a0c3c41e55ab31eb22a75a2f3e6b056455586610665cfccff3f2a2",
     "template/agents/skills/merge-work/SKILL.md":
@@ -123,7 +131,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "4c5929298b3e46662ae854c041cd9323c0d940ecbd4d29bacf91994ffa8a1bb2",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "42b4e7985238af3c1e69f0d132581a6e7176beb4ffbfe4ac1799b4b52da761fd",
+        "d2f9adbaa89ca9aae06de5061d6286d7315dc2b9ffa3e5a79db0ac10e7a7c0ac",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
