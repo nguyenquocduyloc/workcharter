@@ -27,16 +27,14 @@ class ValidatorBoundaryTests(unittest.TestCase):
         with mock.patch.object(sys, "path", sys.path.copy()):
             return runpy.run_path(str(TOOL))[name]
 
-    def test_isolated_import_uses_adjacent_library_without_running_cli(self):
+    def test_isolated_import_needs_no_library_and_runs_no_cli(self):
         script = """
 import runpy
 import sys
-from pathlib import Path
 
-tool = Path(sys.argv[1])
 sys.path.insert(0, sys.argv[2])
-runpy.run_path(str(tool), run_name="reviewed_files")
-assert Path(sys.modules["_lib"].__file__).resolve() == tool.with_name("_lib.py")
+runpy.run_path(sys.argv[1], run_name="reviewed_files")
+assert "_lib" not in sys.modules
 """
         with tempfile.TemporaryDirectory() as directory:
             (Path(directory) / "_lib.py").write_text("raise AssertionError('wrong _lib')\n", encoding="utf-8")

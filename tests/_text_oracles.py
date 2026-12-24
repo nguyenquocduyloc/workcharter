@@ -8,6 +8,12 @@ SENTENCE_NEGATION_RE = re.compile(
 )
 
 
+def without_integration_names(text: str) -> str:
+    """Drop the portability checker's annotations, so a rule pin reads the rule. The annotations and the
+    fallbacks they call for are pinned in tests/test_orchestrate_standalone.py."""
+    return re.sub(r" \(optional integration: [a-z0-9-]+\)", "", text)
+
+
 def flat(text: str) -> str:
     """Collapse arbitrary whitespace runs to single spaces."""
     return " ".join(text.split())

@@ -26,7 +26,7 @@ A skill follows the open Agent Skills format. Only the fields below are allowed 
 - [ ] Each routine local read has one `Normal-path read:` line in `SKILL.md` followed by its backticked path from the skill root. Include routine reads reached through references.
 - [ ] No `TODO` placeholders.
 - [ ] No secret, personal path or machine-specific assumption.
-- [ ] No tool's invocation syntax. A portable skill names no repository commands or repository paths; it refers to the host project's tools in general terms, with a manual fallback. A tracker-bound skill names the commands it needs.
+- [ ] No tool's invocation syntax. A portable skill names no repository commands or repository paths; it refers to the host project's tools in general terms, with a manual fallback. A command that belongs to an annotated optional integration, or to a script the skill ships, may be named. A tracker-bound skill names the commands it needs.
 - [ ] Routing (who owns an item, which status it moves to) is in the role charter, not here; a fact lives in one place.
 
 ## File paths

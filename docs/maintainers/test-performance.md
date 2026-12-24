@@ -36,13 +36,13 @@ sample. The follow-up shard rebalance gives the eval harness and catch-all small
 - Each xdist worker shares read-only full/agent, full/owner and default generated projects where
   answers match. Tests that mutate generated projects first copy them to a private `tmp_path`.
 - The tool-suite test copies a full/owner project, seeds a work item, a question and a 1 MB file,
-  then installs the root `tool-tests/` files into `tools/tests/`. Twenty pytest items execute the
-  suite: ten stable SHA-256 buckets for `EvalHarnessTests`, split lifecycle and adapter shards,
+  then installs the root `tool-tests/` files into `tools/tests/`. Thirty pytest items execute the
+  suite: twenty stable SHA-256 buckets for `EvalHarnessTests`, split lifecycle and adapter shards,
   dedicated health, module/worktree, skills, review-tier and front-matter class shards, and a
   catch-all for every other class. A discovery-only item uses the same runner and verifies every
   discovered unittest ID belongs to exactly one nonempty shard.
 - The lean, full-discovery and cut-evals tests use `unittest.TestLoader` to check test discovery.
-  Discovery catches missing cases or import errors; the twenty shard items execute the cases against
+  Discovery catches missing cases or import errors; the thirty shard items execute the cases against
   a seeded project. Profile tests run `check.py --strict` across layouts and profiles, including lean.
 - The synthetic update test creates local release tags in a disposable template repository and
   checks that Copier delivers an upstream change, preserves a local edit and keeps a cut module

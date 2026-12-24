@@ -32,8 +32,9 @@ def test_review_eligibility_requires_role_session_strength_and_method_not_vendor
 
     brief = _read(REVIEWER_BRIEF).split("[TIER 2 ONLY", 1)[1].split("[END TIER 2 ONLY]", 1)[0]
     _check_required_rule(brief, REVIEWER_ELIGIBILITY, REVIEWER_BRIEF)
-    _check_required_rule(brief, "Apply the security lens (`agents/skills/review-security/SKILL.md`) to this diff, "
-                         "whatever the item's Security review line says.", REVIEWER_BRIEF)
+    _check_required_rule(brief, "Apply the security lens to this diff, whatever the item's Security review line says: "
+                         "`agents/skills/review-security/SKILL.md` (optional integration: review-security) if available. "
+                         "Otherwise make the pass yourself from the list here.", REVIEWER_BRIEF)
     _check_required_rule(brief, "Give mechanical evidence for every behavioral check you rely on.", REVIEWER_BRIEF)
     _check_required_rule(
         _read(REVIEWER), f"At Tier 1 and Tier 2, review in a separate reviewer role in a {FRESH_SESSION}. "
@@ -343,18 +344,19 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
     (
         BUILDER_BRIEF,
         "## Work item (delete this block if the project tracks no work items) Item <id> (<full or light>). Work it as "
-        "your charter says. Before requesting review, write the item-specific docs your change needs under `docs/` on "
-        "this branch where `agents/protocols/parallel-work.md` allows (`docs/decisions/`, `docs/security/`, and other "
+        "your charter says. Before requesting review, write the item-specific docs your change needs under `docs/` (optional integration: project-docs) on "
+        "this branch where `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) allows "
+        "(`docs/decisions/` (optional integration: decision-records), `docs/security/` (optional integration: security-docs), and other "
         "separately held paths stay with their assigned role), write the `Docs to update:` line (naming the updated "
-        "docs and any needed `CHANGELOG.md` line, or `none, behavior unchanged.`) in the pull request description "
+        "docs and any needed `CHANGELOG.md` (optional integration: changelog) line, or `none, behavior unchanged.`) in the pull request description "
         "(or `## Docs to update` for a light item), move directly to `review` (`python3 tools/transition.py <id> review "
-        "--by builder ...`), commit and push the record, and finish below. If you carry multiple related pull "
+        "--by builder ...` (optional integration: work-tracker)), commit and push the record, and finish below. If you carry multiple related pull "
         "requests, keep each one topic from `main` (wait on dependencies; no stacking).",
     ),
     (
         REVIEWER_BRIEF,
         "- Check what the criteria leave out: files the brief did not mention, unintended deletions, secrets, leftover "
-        "placeholders, and the `Docs to update:` line against the diff, verifying docs and `CHANGELOG.md` on the "
+        "placeholders, and the `Docs to update:` line against the diff, verifying docs and `CHANGELOG.md` (optional integration: changelog) on the "
         "pinned review head.",
     ),
     (
@@ -501,10 +503,10 @@ def test_standalone_dispatch_escalates_instead_of_splitting():
                  "Before pinning the review head, the orchestrator lands `CHANGELOG.md` and cross-PR doc edits it owns, and the reviewer verifies that declaration, the updated docs, and the changelog on the pinned review head.",
                  "The reviewer verifies that declaration and the updated docs against the diff, and the orchestrator owns `CHANGELOG.md` and cross-PR doc coherence.", id="adr-0051-roles-went-drops-pin-and-changelog"),
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, BUILDER_BRIEF,
-                 "where `agents/protocols/parallel-work.md` allows (`docs/decisions/`, `docs/security/`, and other separately held paths stay with their assigned role)",
+                 "where `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) allows (`docs/decisions/` (optional integration: decision-records), `docs/security/` (optional integration: security-docs), and other separately held paths stay with their assigned role)",
                  "", id="builder-brief-drops-ownership-carveout"),
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, REVIEWER_BRIEF,
-                 ", verifying docs and `CHANGELOG.md` on the pinned review head.",
+                 ", verifying docs and `CHANGELOG.md` (optional integration: changelog) on the pinned review head.",
                  ".", id="reviewer-brief-drops-changelog-pin"),
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, OWNERSHIP,
                  "The reviewer verifies the line, docs, and changelog on the pinned review head.",
