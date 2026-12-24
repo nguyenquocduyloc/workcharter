@@ -530,7 +530,12 @@ def outside_skill_path(root: Path, folder: Path, source: Path, value: str) -> bo
 
 
 def check_skill_paths(root: Path, folder: Path, sources: dict[Path, str], rep: Report) -> None:
+    # The synced tools are the project's own code, edits included; `component-drift` holds them to tools/.
+    copies = {folder / name for name in sync_components.TOOL_COPIES.values()} \
+        if folder.name == sync_components.TOOL_SKILL else set()
     for path, text in sources.items():
+        if path in copies:
+            continue
         for number, line in enumerate(text.splitlines(), 1):
             for span in SKILL_CODE_SPAN.finditer(line):
                 if SKILL_OPTIONAL_INTEGRATION.match(line, span.end()):

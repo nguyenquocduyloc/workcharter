@@ -7,10 +7,12 @@ Usage:
 
 The number is allocated under a lock, so parallel agents never collide.
 --supersedes marks the older ADR `superseded` and links both directions.
+A command that fails leaves no new record and the older one unchanged.
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
 import re
 import sys
 from pathlib import Path
@@ -19,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sync_indexes  # noqa: E402
 from _lib import (  # noqa: E402
     FrontMatterError, apply_tokens, file_lock, parse_front_matter, read_text, repo_root, set_fm_value,
-    slugify, today, write_text, yaml_list, yaml_scalar,
+    slugify, today, write_bytes, write_text, yaml_list, yaml_scalar,
 )
 
 NUM_RE = re.compile(r"^(\d{4})-.+\.md$")
@@ -63,19 +65,35 @@ def create(root: Path, title: str, status: str, supersedes: str | None, decider:
             "__DATE__": today().isoformat(), "__STATUS__": status, "__DECIDER__": yaml_scalar(decider),
         })
         text = set_fm_value(text, "supersedes", yaml_list([sup_num]) if sup_num else "[]")
-        write_text(target, text)
+        old_text = old_bytes = None
         if old_path:
-            old = read_text(old_path)
+            old_bytes = old_path.read_bytes()
             try:
+                old = read_text(old_path)
                 fm, _ = parse_front_matter(old)
-            except FrontMatterError as exc:
+                old_text = set_fm_value(old, "status", "superseded")
+                old_text = set_fm_value(old_text, "superseded_by", yaml_scalar(number))
+            except (FrontMatterError, UnicodeDecodeError) as exc:
                 raise ValueError(f"{old_path.name}: {exc}") from exc
             if (fm or {}).get("status") not in ("accepted", "proposed"):
                 print(f"warning: {old_path.name} was '{(fm or {}).get('status')}', not accepted", file=sys.stderr)
-            old = set_fm_value(old, "status", "superseded")
-            old = set_fm_value(old, "superseded_by", yaml_scalar(number))
-            write_text(old_path, old)
-        sync_indexes.write_outputs(root)
+        try:
+            write_text(target, text)
+            if old_path:
+                write_text(old_path, old_text)
+            sync_indexes.write_outputs(root)
+        except BaseException:  # all or nothing, also on Ctrl-C
+            try:
+                if old_path and old_path.read_bytes() != old_bytes:
+                    write_bytes(old_path, old_bytes)
+                target.unlink(missing_ok=True)
+            except OSError as exc:
+                fix = f"put back `status` and `superseded_by` in {old_path}, " if old_path else ""
+                raise OSError(f"could not undo the change: {exc}; {fix}delete {target}, "
+                              "then run python3 tools/sync_indexes.py") from exc
+            with contextlib.suppress(OSError, ValueError):
+                sync_indexes.write_outputs(root)
+            raise
     return target
 
 
@@ -89,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
     root = repo_root()
     try:
         print(create(root, args.title, args.status, args.supersedes, args.decider).relative_to(root).as_posix())
-    except (ValueError, FileNotFoundError) as exc:
+    except (ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     return 0

@@ -4,7 +4,7 @@
 
 ### Breaking
 
-- After `copier update`, a custom portable skill (one without `requires: work-tracker`) can fail `python3 tools/check.py --strict` for three reasons: a backticked outside path without an [optional-integration annotation](template/agents/skills/write-skill/references/checklist.md#optional-integrations), a [bare path in prose](template/docs/dev/reference/commands.md.jinja#bare-paths) (including paths inside the skill folder), or a `Normal-path read:` declaration that resolves outside the folder. These are warnings, so only `--strict` fails. A fourth cause also fails the plain `python3 tools/check.py`, and so the optional pre-commit hook blocks commits: a local Markdown link outside the skill folder is now an error in every Markdown file of a portable skill, including `assets/` and nested `references/` files, and in links with single-quoted or parenthesized titles, an angle-bracket destination, a query or fragment part, or a label wrapped across lines, at any length. Remedies: for a tracker-bound custom skill, add `requires: work-tracker` under `metadata:` in its `SKILL.md` front matter, which turns off these checks. To keep a skill portable, move required outside files into the skill folder and link to the local copies, or annotate an optional backticked outside path. Write file references as inline Markdown links or in backticks. Refresh adapters with `python3 tools/sync_agents.py` and rerun the strict check. To include the now tracker-bound `orchestrate-work` in a bulk install, pair `--all` with `--include-tracker-bound`. To install it individually, use `--skill orchestrate-work`.
+- After `copier update`, a custom portable skill (one without `requires: work-tracker`) can fail `python3 tools/check.py --strict` for three reasons: a backticked outside path without an [optional-integration annotation](template/agents/skills/write-skill/references/checklist.md#optional-integrations), a [bare path in prose](template/docs/dev/reference/commands.md.jinja#bare-paths) (including paths inside the skill folder), or a `Normal-path read:` declaration that resolves outside the folder. These are warnings, so only `--strict` fails. A fourth cause also fails the plain `python3 tools/check.py`, and so the optional pre-commit hook blocks commits: a local Markdown link outside the skill folder is now an error in every Markdown file of a portable skill, including `assets/` and nested `references/` files, and in links with single-quoted or parenthesized titles, an angle-bracket destination, a query or fragment part, or a label wrapped across lines, at any length. Remedies: for a tracker-bound custom skill, add `requires: work-tracker` under `metadata:` in its `SKILL.md` front matter, which turns off these checks. To keep a skill portable, move required outside files into the skill folder and link to the local copies, or annotate an optional backticked outside path. Write file references as inline Markdown links or in backticks. Refresh adapters with `python3 tools/sync_agents.py` and rerun the strict check.
 
 - The health check reads Markdown links in every Markdown file with one CommonMark-shaped scanner. It now also finds links with titles, angle-bracket destinations, balanced parentheses, labels wrapped across lines and links around images, and it skips fenced code nested in lists or quotes and indented code. A link written with a backslash before its opening bracket is plain text, so it is no longer checked; in a portable skill, a path in it is reported as a bare path. A broken link target it missed before now fails `python3 tools/check.py`. Fix the target, or put example links in code.
 
@@ -22,6 +22,7 @@
 
 ### Changed
 
+- `orchestrate-work` now works when installed alone, so `install_skills.py --all` installs it again, with its own copies of the two review tools. If you edited `tools/review_tier.py` or `tools/reviewed_files.py`, run `python3 tools/sync_components.py` and then `python3 tools/sync_agents.py` after updating; the health check reports `component-drift` until you run the first.
 - `sync_agents.py` replaces adapter files in one step and keeps their mode, and names each file it keeps or skips instead of removing or writing it: see [the manifest rules](template/agents/adapters/README.md#commands).
 - The health check groups notes by code, with a count and example location. Use `--verbose` for every note. Token and size findings remain notes.
 
@@ -36,6 +37,11 @@
 - `tools/sync_indexes.py` keeps a `docs/<folder>/INDEX.md` it did not generate as it is, and lists that folder's docs in `docs/INDEX.md` without splitting it.
 - Standalone skill installs refuse source symlinks before replacing a skill.
 - Standalone skill installs also refuse symlinks in the destination path, including when replacing an existing bundle.
+- `archive_item.py` reports a failed move as one error and leaves the item whole where it was. A sweep that stops part way lists what it archived and updates the indexes.
+- `new_adr.py` leaves no new record and the older one unchanged when it fails, for example when the superseded record has broken front matter.
+- `eval_harness.py --cmd` refuses a quoted `{id}`, `{role}` or `{prompt}` when the quotes would break its value, and says to write it without quotes.
+- The Codex guide says how to turn on the question box outside Plan mode, and what happens without it.
+- The README says the work record is self-declared, not proof of who built and reviewed. The contribution guide says who writes the body of `brief.md` and which tools write its front matter.
 
 ### Changed
 

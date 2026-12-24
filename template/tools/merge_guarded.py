@@ -104,6 +104,7 @@ from urllib.parse import quote
 # Under `python3 -I` the script's folder is not on sys.path: put it first, from this file, so the guard imports its
 # own review_tier.py and _lib.py and nothing that PYTHONPATH or the current directory offers.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _lib  # noqa: E402,F401  (one of the guard's own files, see SELF_FILES)
 from review_tier import DEFAULT_SENSITIVE, Change, compute_tier, matches, parse_patterns  # noqa: E402
 
 # The required check. It is the job id in `.github/workflows/check.yml` and the first status context in
