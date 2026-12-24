@@ -107,11 +107,11 @@ def expected_action(level, severity, condition, at, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
-        "204ba54cb59a6fefe5a4398d2380c3980365492d1d989c78ca7cc871920116fc",
+        "e7cf89941acce92d9bfafb491a9a1972698479771e1028b51dc9ff7c0876b691",
     "template/agents/skills/orchestrate-work/references/split-work.md":
-        "75237fe01f0c715f510886721bf3e4d934242fef2f47a5d4110174d9c8f2d439",
+        "759242c878a1f6004a24d14c65bb7326ba016bcaee3e004adb10ac68234c85f4",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
-        "6ef03d7fc7d71950fa291eaf99c8be5f6e90bfbbd7055ff6e72a566d72b4b32d",
+        "356435edb1780ff3481f25bc76aa4e09106d9ecbcc476732d15f26d850291c22",
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "3dcf17f448f2516ffb2967797cb9ecacbfe45fe77e0bec0adfb07d7cc2a30457",
     "template/agents/skills/orchestrate-work/references/briefs.md":
@@ -121,7 +121,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/review-work/SKILL.md":
         "28ded2dfb8a0c3c41e55ab31eb22a75a2f3e6b056455586610665cfccff3f2a2",
     "template/agents/skills/merge-work/SKILL.md":
-        "296bc706003a4ed78c2e51f8bc0e8310ff718d178a8a4e5bc52e7ac2e4bba6ff",
+        "5faa7dcdae48643df11ccc65f09f9441770d0caf97ae8b7eb17e10592b7b471a",
     "docs/decisions/0058-quality-levels-and-fix-loops.md":
         "c95b9bd078c9932086d526500cd6434c8b9b7710ede57ab5a90943429e06d5ce",
     "docs/decisions/0069-advisor-method.md":
@@ -131,7 +131,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "4c5929298b3e46662ae854c041cd9323c0d940ecbd4d29bacf91994ffa8a1bb2",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "366dc3993f162ebb8a57e539e82027e9c38e182be2a99fa135cae7409174d5f6",
+        "edaa13fc5b6c4432b5e7d196368378b0e1ec2305805aa189320d0b20f9b4df12",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":

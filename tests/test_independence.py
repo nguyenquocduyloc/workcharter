@@ -54,7 +54,7 @@ def test_role_duties_g2_and_l4_across_charters_and_protocols():
     _check_required_rule(
         builder,
         "One builder may carry several related pull requests sequentially or in parallel worktrees: keep each one "
-        "topic from `main` and get a separate reviewer per pull request.",
+        "topic, normally from the default branch, and get a separate reviewer per pull request.",
         BUILDER,
     )
     for path, clause in (
@@ -66,7 +66,7 @@ def test_role_duties_g2_and_l4_across_charters_and_protocols():
         (LIFECYCLE, LIFECYCLE_DOCS),
         (LIFECYCLE, "Never supply a private session ID."),
         (SKILL, "One builder may carry several related pull requests sequentially or in parallel worktrees, "
-                "each one topic from `main` with a separate reviewer per pull request."),
+                "each one topic, normally from the default branch, with a separate reviewer per pull request."),
         (LIFECYCLE, PRE_PIN_DOCS),
         (ORCHESTRATOR, "Before pinning the review head, read `Docs to update:` and land your edits on the item branch, "
                        "including the user-visible `CHANGELOG.md` line under `[Unreleased]` and any cross-PR docs."),
@@ -354,10 +354,12 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
         "separately held paths stay with their assigned role), write the `Docs to update:` line (naming the updated "
         "docs and any needed `CHANGELOG.md` (optional integration: changelog) line, or `none, behavior unchanged.`) in the pull request description "
         "(or `## Docs to update` for a light item), move directly to `review` (`python3 tools/transition.py <id> review "
-        "--by builder ...` (optional integration: work-tracker)), commit and push the record, and finish below. If you carry multiple related pull "
-        "requests, keep each one topic from `main`. When one depends on a pull request that is not merged yet, follow "
-        '"Dependent pull requests" in `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) '
-        "or, without that file, step 2 of `<orchestrate-work>/SKILL.md`.",
+        "--by builder ...` (optional integration: work-tracker)), commit and push the record, and finish below. Keep each pull request to one "
+        "topic, normally from the default branch.",
+    ),
+    (
+        BUILDER_BRIEF,
+        "- For an unmerged dependency, follow \"Dependent pull requests\" in `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) or, without that file, step 2 of `<orchestrate-work>/SKILL.md`.",
     ),
     (
         REVIEWER_BRIEF,
