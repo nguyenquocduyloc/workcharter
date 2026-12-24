@@ -51,6 +51,7 @@
 
 ### Fixed
 
+- When a plan path goes through a symlink, the advisor plan tool now names the symlink and the real path to use. It still refuses the symlink.
 - Both advisors complete Confirm only when every question of the round is answered, across boxes and chat, and ask for acceptance again when an answer changes what was accepted. Leaving out the advisor-decided list in a reply accepts it. Both also wait for a pending box, and give confidence only on recommended decision options.
 - `advisor-partner` moves questions that do not fit to the next box and checks the builder and reviewer as a pair. With two reviews, only the landing reviewer gets the reviewer role and posts, after the second has returned its findings.
 - When the user chooses an independent review, both advisors set the review tier to at least Tier 1, so a small change cannot finish on the builder's own check. A brief from `advisor-associate` also carries the confirmed quality level and any chosen reviewer.
