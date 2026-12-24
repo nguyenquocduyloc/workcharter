@@ -49,8 +49,8 @@ def named_files(name):
 
 def test_every_file_has_a_reader_and_none_is_open_before_its_step():
     steps = section(read("SKILL.md"), "Steps")
-    late = {"references/request-review.md": 5, "references/findings.md": 7, "references/merge.md": 8}
-    for name, number in late.items():
+    late = [("references/request-review.md", 5), ("references/findings.md", 7), ("references/fix-loop.md", 7), ("references/merge.md", 8)]
+    for name, number in late:
         line = re.search(rf"(?m)^{number}\. .*$", steps)[0]
         assert f"`{name}`" in line and "read as step 3 says" in line, (number, name)
         assert name not in read_first("github")

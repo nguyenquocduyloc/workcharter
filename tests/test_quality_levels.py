@@ -17,6 +17,7 @@ DECISIONS = ROOT / "docs/decisions"
 ADR = DECISIONS / "0074-quality-levels-and-fix-loops.md"
 SECTIONS = ROOT / "tests/fixtures/quality-level-sections.md"
 FINDINGS = SKILLS / "orchestrate-work/references/findings.md"
+FIX_LOOP = SKILLS / "orchestrate-work/references/fix-loop.md"
 MERGE = SKILLS / "merge-work/SKILL.md"
 LEVELS = ("prototype", "usable", "solid", "polished")
 SEVERITIES = ("blocker", "major", "minor")
@@ -107,11 +108,19 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
         "6af1c2bfbd166b33a419892a971a9b88a872d5e2fe8afa48bafbc9e89c2d718c",
     "template/agents/skills/orchestrate-work/assets/tier-0-finish.md":
-        "f027478d1590c83bb1762a4aebaebd317f7f095c31c50352adb36d74aa0eb0f9",
+        "c22b20086206001ab11494219394e9a9bf8899e6a4d82eb1c72a6ee5c388b39b",
     "template/agents/skills/orchestrate-work/references/findings.md":
-        "420bc87bb0d9643703085e63472b367d4416f6de80b04e5a2b655459db133c44",
+        "36a746cabb51f79887fc9e4f094356149da0ce72a36de52190dcd29fd18926f4",
+    "template/agents/skills/orchestrate-work/references/fix-loop.md":
+        "787e4451a95a6735f3d78898932735da0e8e42fcd1e342a674462e9bd363fc6b",
+    "template/agents/skills/orchestrate-work/references/tier-0.md":
+        "b176f92a3ddddafd9f4e4130d9ef56bc3f9fbf991aeee08bb1b139657e9fb749",
+    "template/agents/skills/orchestrate-work/references/reviewer-strength.md":
+        "f17da5aece870e280537c29835b77d46e6b73d54b2cfd8e6bacb6fd4d7fcf07e",
+    "template/agents/skills/orchestrate-work/references/tier-by-hand.md":
+        "06d3950df901b6b632ae66ea57046d17a05fadfde23bc0ff8a34b30189926606",
     "template/agents/skills/orchestrate-work/references/request-review.md":
-        "1265d5112e7e9db1fa0ba6ec594f5f8172c5d5c586eb831dab46623f409efbfb",
+        "4e95b5f562a8c19e0da64934acfe29fd1879765dcb21883a07f454eb6d230d25",
     "template/agents/skills/orchestrate-work/references/places/folder.md":
         "c8f2943bf9018ca4dffb9004ae770ceca7912b707c3ddb8ac256e8a580c4f84a",
     "template/agents/skills/orchestrate-work/references/places/git.md":
@@ -121,15 +130,15 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/split-work.md":
         "932429189495a1ecb05e3f9704dd364277fd1b8b829200619f647e67602f5064",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
-        "b8323bad4cb17f6a0dc6983628325fe172261e803617731cd168fdf0eece7fc7",
+        "147b786b4837cf565746090acba1cfd7028b8dbcf9fb906d8de30ec76f90b97f",
     "template/agents/skills/orchestrate-work/references/finish-review.md":
-        "3e07700d78c8d3d954109eacf27d60b95309c87e9b22dffb1f4e3261ba8e8ab9",
+        "30d4fc0a04453d29246a994a333029022a33a38087c6306c20bb2b145dfd1c7d",
     "template/agents/skills/orchestrate-work/references/merge.md":
         "807b38d909cc5459d71af8e90569505f07e77e2e6a61a39c541b4143565b534f",
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "01b99feb4f27a7a857766a7bdeb35dc4492faf05b35d61497c24959009c3c24c",
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "b496a159461bdaf513a9ccb430f239999e4ac339a69d8dbaa61535764fe7ad6a",
+        "80b300219c3e52e1bd51fba10a65f757954a5de8c486fceb8e45e64555ba10d7",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
         "02c48cd4f55c0ceebc38aaa47f909f64e272a4bf94df22c74d2a4ce024c5cc36",
     "template/agents/skills/review-work/SKILL.md":
@@ -145,7 +154,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "62511fc6b2348dcad182f287b708cd3d654995cf8cb140fed3d71223d48c1a6d",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "7d2baa54564efb0f7a94b10f1cca4eb204e0b1d021a760c913602a4137faacdd",
+        "942ac46c93a030f15c0b8cfae6b29d9f02a6d6422f57d4bbd8a0e04908566c9f",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
@@ -454,7 +463,7 @@ def replay_actions(entries):
 
 
 def test_fix_loop_keeps_contract_review_and_root_cause_trace():
-    text = read_policy(FINDINGS)
+    text = read_policy(FIX_LOOP) + read_policy(FINDINGS)
     for clause in (
         "Before the first fix of any parser, grader or validator finding, check its threat model and contract.",
         "Scratch-test the proposal only if uncertain, risky or disputed, outside the worktree, and remove it afterwards.",

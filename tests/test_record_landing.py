@@ -66,7 +66,8 @@ def test_every_finish_route_points_to_one_landing_procedure():
     ]
     # The lead hands out the brief and the message that name the procedure, and never performs it.
     requests = read(ORCHESTRATE + "references/request-review.md")
-    assert "`assets/reviewer-brief.md`" in requests and "`assets/tier-0-finish.md`" in requests
+    assert "`assets/reviewer-brief.md`" in requests
+    assert "`assets/tier-0-finish.md`" in read(ORCHESTRATE + "references/tier-0.md")
     rule(requests, r"The reviewer reads the finishing procedure from its brief\. You never perform it")
     for path in routes:
         assert "Land the record, then post the status" in read(path), path
@@ -128,7 +129,7 @@ def test_tier_zero_lands_only_after_self_checking_the_prepared_head(tmp_path):
 
     from tests.test_template import generate, git, py
 
-    briefs = read(ORCHESTRATE + "references/request-review.md")
+    briefs = read(ORCHESTRATE + "references/tier-0.md")
     builder = read(ORCHESTRATE + "assets/tier-0-finish.md")
     for clause in (
         "send its exact SHA and the target branch to the builder, with the message in `assets/tier-0-finish.md`.",

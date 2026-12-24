@@ -7,7 +7,7 @@ import pytest
 from _text_oracles import flat
 
 SKILL = Path(__file__).resolve().parents[1] / "template/agents/skills/orchestrate-work"
-CORE, TIERS = "SKILL.md", "references/review-tiers.md"
+CORE, TIERS, STRENGTH = "SKILL.md", "references/review-tiers.md", "references/reviewer-strength.md"
 FINISH, MERGE = "references/finish-review.md", "references/merge.md"
 LAND, STATUS = "Land the record, then post the status", "The status"
 VERDICT, CLOSED = "Post a verdict", "Authority fails closed"
@@ -51,6 +51,7 @@ For the orchestrator, about the `agent-review` status:
 {CONSENT_POINTER}
 {STALE_POINTER}""",
 }
+STRENGTH_POINTER = "This section is now in [Reviewer strength](reviewer-strength.md)."
 CONFIRM_POINTER = "The owner's confirmation before a merge is in [Merge](merge.md#owner-confirmation)."
 STEPS = {
     "8": "8. **Merge** as `references/merge.md` says, read as step 3 says. Without that file, merge nothing and hand back. "
@@ -90,11 +91,11 @@ RULES = (
     (FINISH, VERDICT, "it writes nothing and reports the finding to the grant holder,"),
     (MERGE, REVERT, "`git revert -m 1 <merge-sha>` on a new branch"),
 )
-# The other files a sentence stands in on purpose: review-tiers.md says the first of the user's reviewer choice,
+# The other files a sentence stands in on purpose: reviewer-strength.md says the first of the user's reviewer choice,
 # and each way to land dependent pull requests carries the new-head rule.
 DEPENDENT = ["references/components/dependent-prs-chain.md", "references/components/dependent-prs-stack.md"]
 ALSO_IN = {
-    "Keep the verbatim words private.": [TIERS],
+    "Keep the verbatim words private.": [STRENGTH],
     "If HEAD is unchanged, make an empty commit or stop.": DEPENDENT,
     "Push the new head for fresh CI and review.": DEPENDENT,
 }
@@ -143,8 +144,10 @@ def problems(files):
     for heading, pointer in OLD_HEADINGS.items():
         if old.get(heading) != pointer:
             found.append(f"old heading changed: {heading}")
-    if CONFIRM_POINTER not in old["Reviewer strength"].splitlines():
-        found.append("review-tiers.md does not point to the owner confirmation")
+    if old.get("Reviewer strength") != STRENGTH_POINTER:
+        found.append("old heading changed: Reviewer strength")
+    if CONFIRM_POINTER not in files[STRENGTH].splitlines():
+        found.append("reviewer-strength.md does not point to the owner confirmation")
     for number, line in STEPS.items():
         if [text for text in files[CORE].splitlines() if text.startswith(f"{number}. ")] != [line]:
             found.append(f"step {number} does not just point to merge.md, read as step 3 says")
@@ -203,7 +206,8 @@ def remove(name):
     (copy_back(FINISH, STALE, TIERS), "stands in more than one place"),
     (drop(FINISH, "(review-tiers.md#tiers)"), "rule left its section"),
     (drop(MERGE, ", read from the same source as step 3 of the skill says; hold if it is missing"), "rule left its section"),
-    (drop(TIERS, CONFIRM_POINTER), "review-tiers.md does not point"),
+    (drop(STRENGTH, CONFIRM_POINTER), "reviewer-strength.md does not point"),
+    (drop(TIERS, STRENGTH_POINTER), "old heading changed: Reviewer strength"),
     (drop(CORE, STEPS["8"]), "step 8"),
     (drop(CORE, " Without that file, merge nothing and hand back."), "step 8"),
     (drop(CORE, STEPS["9"]), "step 9"),

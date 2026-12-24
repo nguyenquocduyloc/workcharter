@@ -629,8 +629,8 @@ def test_review_tier_sibling_links_work_when_tracker_bound_skills_are_included(t
     )
     skills = tmp_path / folder / "skills"
     for consumer, sibling in (
-        ("advisor-partner/references/models.md", "orchestrate-work/references/review-tiers.md"),
-        ("orchestrate-work/references/review-tiers.md", "case-breakdown/references/method-cold-reader.md"),
+        ("advisor-partner/references/models.md", "orchestrate-work/references/reviewer-strength.md"),
+        ("orchestrate-work/references/reviewer-strength.md", "case-breakdown/references/method-cold-reader.md"),
     ):
         text = read(skills / consumer)
         assert f"`{sibling}`" in text

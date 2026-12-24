@@ -175,7 +175,7 @@ def test_the_other_places_do_not_reopen_the_same_files():
     # A new target voids the review, never the block.
     assert "An empty commit lifts no block, and neither does a new target." in finish
     # The neighbours that already stood: a dispute buys no round, and a safety concern is not withdrawn.
-    assert "Adjudication cannot buy another fix round." in flat(read(SKILLS / "orchestrate-work/references/findings.md"))
+    assert "Adjudication cannot buy another fix round." in flat(read(SKILLS / "orchestrate-work/references/fix-loop.md"))
     assert "an unresolved credible safety or data-loss concern is never retracted or downgraded" in flat(
         read(SKILLS / "orchestrate-work/assets/reviewer-brief.md"))
     default = next(line for line in read(SKILLS / "grant-authority/references/special-cases.md").splitlines()

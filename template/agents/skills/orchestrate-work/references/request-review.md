@@ -8,15 +8,7 @@ In a folder, set the tier as the place file says. In a Git repository, compute i
 
 ## Tier 0
 
-Only when you have computed Tier 0 in this way, and the content check raised nothing, may the builder finish. If the prepared head from `SKILL.md` step 5 is Tier 0, send its exact SHA and the target branch to the builder, with the message in `assets/tier-0-finish.md`. The message says when it confirms Tier 0 itself and when the builder needs a new confirmation from you. A confirmation includes the `done` move when there is an item. At Tier 1 and 2 the builder stops at `review` and never posts `agent-review`. At Tier 0 the builder arranges the evidence that the quality level asks for; the message says what that is.
-
-Without a work item, you save the builder's self-check unchanged as the entry in the record, with the builder named as the one who checked.
-
-Of the rest of this file, a Tier 0 unit needs only this:
-
-- "The evidence before the review", when the quality level asks for a tester or a cold reader: your message carries the block for them, so fill it there.
-- "The record", when you save the entry: the header line above it, and the check of its version and evidence.
-- With more than one unit, the check of the whole plan against all units. No reviewer's brief carries it when the last unit is Tier 0, so run it yourself as the closeout sweep before you hand back. Any unmapped decision fails it.
+At Tier 0, when the content check raised nothing, go on with [Tier 0](tier-0.md) instead of the rest of this file. At Tier 1 and 2 the builder stops at `review` and never posts `agent-review`.
 
 ## The evidence before the review
 
@@ -31,13 +23,13 @@ The reviewer's own comparison does not count as the tester's. Without the eviden
 
 ## Who reviews
 
-Choose the reviewer's model by [reviewer strength](review-tiers.md#reviewer-strength). The reviewer is a fresh session that edited nothing in this unit.
+Choose the reviewer's model by [reviewer strength](reviewer-strength.md). The reviewer is a fresh session that edited nothing in this unit.
 
 Run at most as many strict reviewers at once as the user's declared limits allow, one by default when none is declared; when the strict reviewer's quota runs out, pause that step, report the reset time, never substitute another reviewer. Run parallel per-lens checks only when confirmed and within the confirmed parallelism ceiling and the quota limits, with one landing reviewer responsible for the whole verdict, review record and status.
 
 ## The brief
 
-Fill `assets/reviewer-brief.md`, read as `SKILL.md` step 3 says. The reviewer opens no file that you can spare it, so the brief carries what it needs from your place file and from [reviewer strength](review-tiers.md#reviewer-strength): the version, how to compare, the checks, the record, the tier with its reason, and any reduced assurance.
+Fill `assets/reviewer-brief.md`, read as `SKILL.md` step 3 says. The reviewer opens no file that you can spare it, so the brief carries what it needs from your place file and from [reviewer strength](reviewer-strength.md): the version, how to compare, the checks, the record, the tier with its reason, and any reduced assurance.
 
 - **Blocks.** Each block in square brackets names its case. Delete it as a whole when the case is not yours, and delete the markers of those you keep. Under "Words here", keep the one line for your place. Two questions decide the last two blocks, each on its own: is there a work item, and is there a merge policy on GitHub? Delete the policy block only when you read the root rules on the default branch and they name neither a merge policy nor `agent-review`. If the read failed, keep it.
 

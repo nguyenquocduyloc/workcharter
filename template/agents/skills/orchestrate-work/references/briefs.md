@@ -15,8 +15,8 @@ A builder or a reviewer starts cold, so each gets one brief, filled from a templ
 
 ## Severity and verdict
 
-Now in [Findings and the fix loop](findings.md#severity-and-verdict).
+Now in [Findings](findings.md#severity-and-verdict).
 
 ## Fix loop
 
-Now in [Findings and the fix loop](findings.md#fix-loop).
+Now in [The fix loop](fix-loop.md).

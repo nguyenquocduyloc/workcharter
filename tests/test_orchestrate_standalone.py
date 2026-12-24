@@ -26,9 +26,10 @@ FILES = {
     "references/briefs.md", "references/components/advisor-model-capability.md",
     "references/components/dependent-prs-chain.md", "references/components/dependent-prs-stack.md",
     "references/components/look-it-up.md", "references/components/merge-over-a-block.md", "references/components/quality-levels.md",
-    "references/components/what-lifts-a-block.md", "references/findings.md", "references/finish-review.md", "references/merge.md",
+    "references/components/what-lifts-a-block.md", "references/findings.md", "references/finish-review.md", "references/fix-loop.md", "references/merge.md",
     "references/places/folder.md", "references/places/git.md", "references/places/github.md", "references/request-review.md",
-    "references/review-tiers.md", "references/split-work.md", "references/standalone.md", "scripts/review_tier.py",
+    "references/review-tiers.md", "references/reviewer-strength.md", "references/split-work.md", "references/standalone.md",
+    "references/tier-0.md", "references/tier-by-hand.md", "scripts/review_tier.py",
     "scripts/reviewed_files.py"}
 # The reviewed default list, header included. A change to it needs a new review and a new digest.
 DEFAULT_LIST_SHA256 = "c827c803cd403b9b03a69933e912dfce14831c91511c95d3b5aa4bb42185bc23"

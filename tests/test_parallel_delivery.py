@@ -694,8 +694,8 @@ def test_bulk_install_includes_orchestrate_work_with_its_standalone_guidance(tmp
             "- downgrade a reviewer's finding;",
             "- accept a finding that blocks, or merge over it (only the owner may merge that version, with their own hands);",
         ])
-        findings = (skills / "orchestrate-work" / "references" / "findings.md").read_text(encoding="utf-8")
-        assert_sentences(findings, ["In Dispatch mode, escalate the stalled work to your parent or the user."])
+        fix_loop = (skills / "orchestrate-work" / "references" / "fix-loop.md").read_text(encoding="utf-8")
+        assert_sentences(fix_loop, ["In Dispatch mode, escalate the stalled work to your parent or the user."])
         assert not (project / "agents" / "roles" / "orchestrator" / "ROLE.md").exists()
 
         delivery = (skills / "advisor-partner" / "references" / "spawning.md").read_text(encoding="utf-8")
