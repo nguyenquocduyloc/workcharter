@@ -37,10 +37,10 @@ Users add ideas inside any answer. Record each, then handle it or list it open. 
 
 ## What the answers do together
 
-Before Confirm, and again before you deliver, put the answers together and go through the result place by place:
+Before Confirm, and again before you deliver, put the answers together. First write a list into the plan's `Cases and evidence`: every place, password, key, login and limit of the kinds below, whether the result names it or only needs it, by name and never with the secret itself. Beside each, put the ids of the answers that settle its questions below. Ask each question that has no id. Then go through the result place by place:
 
 - **Every place that keeps something of the user's**, copies that already exist included: what happens when it fails, is lost or stolen, is taken over while it runs, or is full?
-- **Every password, key and login**: where does it lie, who can use it there, and what happens when it is lost, stolen or read?
+- **Every password, key and login**, those of administrators and of each outside service included: where does it lie, who can use it there, and what happens when it is lost, stolen or read?
 - **Every limit that stops or erases something**: what can set it off by mistake, such as a renamed file, and what happens then?
 - **Everyone who can remove or change something**: may one person do it alone?
 

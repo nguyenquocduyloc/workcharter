@@ -328,7 +328,7 @@ def test_who_decides_has_one_home_that_every_intensity_and_phase_reads():
     assert "Then go through [the check before you deliver](components/advisor-plan.md#before-you-deliver) and wait for the answers." in phase["Write the brief"]
     verify = next(line for line in modes.splitlines() if line.startswith("**Verify and report"))
     assert "Then go through [the check before you deliver](components/advisor-plan.md#before-you-deliver). When the last item" in verify
-    assert "Then set the plan to `done` and report what was done," in verify
+    assert "Then set the plan to `done` and send that report in the words the reader last read: what was done," in verify
     assert "without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point)." in phase["Run"]
     assert "At these intensities a technical choice is always [the user's](questions.md#who-decides-an-open-point): ask it in a question, before or after Confirm, and never put it in the `📌` list." in hardcore
     assert "lists the Advisor-decided choices in a separate `📌` question, where the user may veto them." in modes
@@ -396,7 +396,7 @@ FINISHED_WORK = {
     MODES: ("When the last item that can be done is done, start [the fresh reader](components/advisor-rounds.md#the-fresh-reader) on the plan, "
             "the finished work and the report you are about to send, before you send it. Act on each finding and record it as "
             "`- Fresh reader: finished work, <model>, <number> findings: <what became of each>`. A grant, an unattended run, a small task or a held item "
-            "does not remove this step, and the closing report of a grant comes after it. Then set the plan to `done` and report"),
+            "does not remove this step, and the closing report of a grant comes after it. Then set the plan to `done` and send that report in the words the reader last read:"),
     ASSOCIATE: ("Once all it can do is done, start the fresh reader (rounds rules) on plan, work and report, before you send that. "
                 "Do so also under a grant, unattended, on small tasks or with an item held."),
 }
@@ -545,9 +545,23 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (LONG_QUESTIONS, "is only a proposal", "is binding"),
     (MODES, "lists the Advisor-decided choices in a separate `📌` question", "keeps the Advisor-decided choices in the plan"),
     (LONG_QUESTIONS, "A source never settles what the user meant.", "A source can settle what the user meant."),
+    (QUESTIONS, "First write a list into the plan's `Cases and evidence`: ", "Keep in mind "),
+    (QUESTIONS, "whether the result names it or only needs it", "only if the result names it"),
+    (QUESTIONS, ", by name and never with the secret itself", ""),
+    (QUESTIONS, "Beside each, put the ids of the answers that settle its questions below. ", ""),
+    (QUESTIONS, "Ask each question that has no id.", "Settle each question that has no id yourself."),
+    (QUESTIONS, ", those of administrators and of each outside service included", ""),
+    (READER, "- the list from [what the answers do together](advisor-asking.md#what-the-answers-do-together),\n", ""),
+    (READER, " Write one more line, `nobody asked`, for each one that the result needs and the list lacks, even if the result does not name it, such as an administrator's password or the login of an outside service.", ""),
+    (READER, "even if the result does not name it", "only if the result names it"),
+    (READER, "After any change, shortening and rewriting included, let it read the changed part again.", "After a change of content, let it read the changed part again."),
+    (READER, " Send the report, or deliver the brief, in the words it last read.", ""),
+    (READER, "in the words it last read", "in shorter words than it last read"),
+    (MODES, "send that report in the words the reader last read", "write the report anew"),
 ], ids=["spawned-queue", "code-block", "horizon", "options", "reading", "reason", "deny", "deny-exception",
         "topic-icons", "unmarked-option", "no-code-block", "box-first", "silence", "decided-scope", "research-scope", "lens-only",
-        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-deep-choice", "later-advise-explain", "named-tool-shared", "brief-waits", "later-user-point", "later-own-choice", "sort-required-questions", "grant-reversible", "grant-source", "grant-held", "picked-method", "one-reading", "agent-reports-point", "own-effect-first", "own-access", "own-credentials", "own-personal", "own-money", "own-loss", "own-exceptions-per-name", "own-limits-in-question", "handoff-brings-back", "handoff-no-blank-cheque", "handoff-associate-brief", "one-reading-after-confirm", "own-safer-option", "own-check-nothing", "own-never-listed", "own-asked", "own-named", "own-not-by-showing", "own-delivery", "own-asking-list", "own-asking-grant", "deliver-finished-work", "pick-checked", "pick-keeps-answer", "agent-lists-choices", "brief-late-list", "own-handed-over", "deliver-together", "together-when", "together-ask", "together-places", "together-secrets", "together-limits", "together-one-person", "together-doubt", "handed-over-settles", "decision-not-wider", "unchecked-version-open", "unchecked-named", "together-no-premise", "reader-used", "answer-scope", "answer-extra", "reader-fresh", "reader-questions", "reader-work", "reader-secrets", "reader-each-line", "reader-question-id", "reader-whole-result", "reader-split", "reader-own-words", "reader-premise", "reader-data", "reader-ideas", "reader-report", "reader-fallback-order", "reader-correct", "reader-reason", "reader-silence", "reader-weight", "reader-narrow", "reader-ask", "reader-keep", "reader-fallback", "reader-no-review", "own-loss-backup", "own-loss-remade", "deliver-seen", "deliver-again", "plan-no-proof", "plan-heading", "plan-short-line", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent"])
+        "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-deep-choice", "later-advise-explain", "named-tool-shared", "brief-waits", "later-user-point", "later-own-choice", "sort-required-questions", "grant-reversible", "grant-source", "grant-held", "picked-method", "one-reading", "agent-reports-point", "own-effect-first", "own-access", "own-credentials", "own-personal", "own-money", "own-loss", "own-exceptions-per-name", "own-limits-in-question", "handoff-brings-back", "handoff-no-blank-cheque", "handoff-associate-brief", "one-reading-after-confirm", "own-safer-option", "own-check-nothing", "own-never-listed", "own-asked", "own-named", "own-not-by-showing", "own-delivery", "own-asking-list", "own-asking-grant", "deliver-finished-work", "pick-checked", "pick-keeps-answer", "agent-lists-choices", "brief-late-list", "own-handed-over", "deliver-together", "together-when", "together-ask", "together-places", "together-secrets", "together-limits", "together-one-person", "together-doubt", "handed-over-settles", "decision-not-wider", "unchecked-version-open", "unchecked-named", "together-no-premise", "reader-used", "answer-scope", "answer-extra", "reader-fresh", "reader-questions", "reader-work", "reader-secrets", "reader-each-line", "reader-question-id", "reader-whole-result", "reader-split", "reader-own-words", "reader-premise", "reader-data", "reader-ideas", "reader-report", "reader-fallback-order", "reader-correct", "reader-reason", "reader-silence", "reader-weight", "reader-narrow", "reader-ask", "reader-keep", "reader-fallback", "reader-no-review", "own-loss-backup", "own-loss-remade", "deliver-seen", "deliver-again", "plan-no-proof", "plan-heading", "plan-short-line", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent",
+        "list-in-plan", "list-needed", "list-no-secret", "list-ids", "list-ask", "list-admin-and-services", "reader-list", "reader-list-lacks", "reader-list-unnamed", "reader-rewrite", "reader-same-words", "reader-same-words-reversed", "report-as-read"])
 def test_reviewer_rule_mutations_are_rejected(path, old, new):
     text = read(path)
     assert_document(text, path)

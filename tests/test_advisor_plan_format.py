@@ -389,6 +389,27 @@ def test_the_list_holds_no_user_only_choice_in_any_status(plan, line, accepted, 
         assert b"touches: nothing" in result.stderr
 
 
+PLACES = {
+    "lines": "- Server, administrator password: where Q1, who Q1, lost Q2\n- Mail service, login (only needed): where Q2, who open, lost open\n- Limit, 200 changed files stop the erasing: Q1",
+    "table": "| Place, password, key, login or limit | Named or needed | Answers |\n|---|---|---|\n| Backup provider, login | needed | Q1, Q2 |",
+}
+
+
+@pytest.mark.parametrize("places", PLACES.values(), ids=PLACES)
+@pytest.mark.parametrize(("mode", "status"), [("brief", "draft"), ("implement", "confirmed"), ("brief", "done"), ("advise", "done")])
+def test_a_plan_holds_the_list_of_places_and_logins(plan, places, mode, status):
+    """The advisor went only by the logins its own text named; the rule sends the list to this section."""
+    assert "write a list into the plan's `Cases and evidence`" in (COMPONENTS / "advisor-asking.md").read_text(encoding="utf-8")
+    text = re.sub(r"^mode: .*$", f"mode: {mode}", plan.read_text(encoding="utf-8"), count=1, flags=re.M).replace("status: draft", f"status: {status}")
+    assert text.count("## Cases and evidence\n") == 1
+    text = text.replace("## Cases and evidence\n", f"## Cases and evidence\n- Fresh reader: small model, no finding\n{places}\n")
+    plan.write_text(text, encoding="utf-8")
+    result = run("check", plan)
+    assert result.returncode == 0, result.stderr.decode()
+    result = run("record", plan, "Q1", input=b"In the password manager")
+    assert result.returncode == 0 and places in plan.read_text(encoding="utf-8"), result.stderr.decode()
+
+
 NOTE = b"Note: before you send the final report, start the fresh reader"
 HELD = "- [x] 80% T1 the tool — evidence: 11 tests pass\n- [ ] 20% T2 the weekly copy — evidence: pending, held for the user (Q1)"
 OPEN_TODO = "- [ ] 80% T1 the tool — evidence: pending\n- [ ] 20% T2 the weekly copy — evidence: pending"

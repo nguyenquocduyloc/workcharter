@@ -28,6 +28,7 @@ One question that asks the user to accept the advisor-decided list.
 Localize every label, including “Recommended”, “pick any”, Purpose and Picture.
 The advisor-decided list holds reversible details only, never a permission or a [user-only choice](advisor-plan.md#show-your-own-choices), and at `hardcore` or `extreme` never a method choice.
 - Give the advisor-decided question the options “Yes (default)” and “No, I will say what to change”.
+Beside each, put the ids of the answers that settle its questions below.
 - **Every place that keeps something of the user's**, copies that already exist included:
 Restate the user's reason.
 If the user still chooses the work after hearing the reasons, record the disagreement and proceed within applicable rules.
@@ -151,7 +152,7 @@ Apply the same pre-Confirm gates, then wait for the user's acceptance and, at ha
 **Confirm.** When the user has answered, write a concise shared-understanding statement of the objective, wording and intent; it restates the user's answers to the two open outcome questions.
 Advise, Brief and Implement list the confirmed decisions, the Advisor-decided choices (the user may veto any) and every `UNCONFIRMED` point; Brief and Implement also list scope and non-goals and success criteria.
 **Run (Implement).** After acceptance, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point).
-Then set the plan to `done` and report what was done, the evidence, deviations, risks, and what needs the user's decision.
+what was done, the evidence, deviations, risks, and what needs the user's decision.
 
 ## references/question-families.md
 Adapt each example to the user's field.
