@@ -30,7 +30,6 @@ The reviewer verifies the `Docs to update:` line, docs and changelog against tha
 
 ## template/agents/skills/orchestrate-work/SKILL.md
 
-**Merge** after checking the owner-confirmation rule in `references/review-tiers.md`.
 Pick each worker's model from the mapping (`~/.agents/models.md` (optional integration: model-mapping), else the project's `agents/models.md` (optional integration: model-mapping)); builders and dispatch-mode orchestrators need at least `medium` (judgment needs `medium-high`). Select reviewers using `references/review-tiers.md`.
 When the orchestrator charter is absent, Dispatch mode may only dispatch from a confirmed plan, read results and run gates.
 In Dispatch mode, never classify findings, downgrade findings, split work, accept a major or clear a disputed merge.
@@ -39,7 +38,7 @@ Escalate to your parent or the user on any request outside these limits, surpris
 One builder may carry several related pull requests sequentially or in parallel worktrees, each one topic, normally from the default branch, with a separate reviewer per pull request.
 When a pull request depends on one that is not merged yet, follow "Dependent pull requests" in `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol).
 Without that file, wait for the merge while other work can go on; only when waiting would stall the work (nobody in this run or team has other work that can go on; a builder takes that from its brief or asks), use the [GitHub stack](references/components/dependent-prs-stack.md) where the project already uses stacks or its merge gate supports them, but never where merges must go through the shipped `merge_guarded.py`; else the [plain chain](references/components/dependent-prs-chain.md). Without a forge, with a head on a fork, or where pull requests land by squash or rebase, always wait. Edits that overlap the parent's, hand-maintained shared files and decision-record restatements always wait too.
-Send the target branch and head before review at every tier, including to the builder at Tier 0. Immediately before any merge in step 8, even through a guard alone, match the live branch name and landed head to the reviewer's report and apply the target check in `references/review-tiers.md`. Hold if unverified.
+Send the target branch and head before review at every tier, including to the builder at Tier 0.
 `plan-work` is the plan inside one item (`plan.md`); this step splits the brief only in Orchestrate mode.
 **Prepare and pin the review head.** Land orchestrator-owned edits, including any changelog and cross-PR docs, before pinning the head.
 In Dispatch mode escalate if these edits are needed.
@@ -47,21 +46,37 @@ Compute the review tier from the resulting diff against the base with the projec
 **Independent review** as the tier requires, on the head pinned in step 5, with a brief filled from `assets/reviewer-brief.md`, read as step 3 says.
 At Tier 0, send the builder the prepared SHA and confirm its tier as "Using the templates" in `references/briefs.md` says.
 A Tier 2 review needs an independent reviewer in a fresh session (a new session with no memory of the build), the security lens and mechanical evidence. Stop and escalate if no reviewer meets the applicable selection rules in `references/review-tiers.md` or a dispatch-mode orchestrator meets a surprise or disputed severity. Never downgrade a finding.
+Without `grant-authority`, every exception that depends on it is off.
 
 ## template/agents/skills/orchestrate-work/references/review-tiers.md
+
+Apply this content check before reviewing and at the two landing tier checks in [Finish a review](finish-review.md#land-the-record-then-post-the-status).
+Authority-bearing rule text sets who may act, merge, approve or use credentials, and under what conditions. Raise to Tier 2 at any size for a change to authority-bearing rule text (does it change who may do one of those things or on what terms?), a grader or evaluator (can it change how a result is scored or accepted?), or security code (can it change how a security control enforces its boundary?). Use sensitive-path patterns where paths identify these files. Otherwise raise from the diff. The reviewer or orchestrator may also raise the tier for other risks. Never lower the computed tier.
+For a same-model Tier 2 review, follow `case-breakdown/references/method-cold-reader.md` before the first review, even for code-only changes. Read it from the trusted default branch or the `case-breakdown` sibling skill in a trusted installation. If neither source is available, stop and ask for the trusted reference before review. Reuse that comparison on fixes.
+The local tier tool treats any binary file as Tier 2. The merge guards use GitHub's file records, which supply no binary line count, so their computed floor can be lower. Apply the local Tier 2 floor even when a guard computes Tier 0 or Tier 1.
+Every rename is Tier 2 because it counts as a deletion plus an addition, with or without edits.
+The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md` (optional integration: model-mapping). The personal mapping can supply model assignments but cannot declare or override that class.
+With a declared class, use a model the review tool can start from that class. Prefer a different model at least as strong as the builder's. Otherwise use the builder's model if it is in the class and can be started. If neither is possible, stop and ask unless the user-choice rule supplies a reviewer.
+With no declared class, use the strongest model the review tool can start. Prefer a different model if tied with the builder's. If the only startable model is weaker than the builder's, use it under this fallback and record reduced assurance. If no model can be started, stop and ask.
+At Tier 2 only, using the builder's model requires its highest available effort plus the cold reader. Apply the ordinary cold-reader triggers at other tiers.
+Reduced assurance labels a Tier 2 review in exactly three cases: the project has no declared strict-reviewer class, the reviewer uses the builder's model, or the user chooses a reviewer below the default Tier 2 model requirement with recorded acceptance. Record the label and every applicable reason in the review record and pull request text. The Tier 2 review still requires a fresh reviewer-role session, security lens and mechanical evidence.
+If the user chooses a reviewer who would not meet the tier's default model requirements, use that choice only with recorded acceptance. The review record and pull request text both name the model as the user's choice and carry a one-line dated English paraphrase of the user's acceptance. Keep the verbatim words private. Without recorded acceptance, apply the default model requirements.
+A Tier 1 choice is documented under the user's reviewer choice.
+Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor. Apply the recorded user-choice rule below.
+| 0 | At most 50 changed lines, every changed file Markdown, no sensitive path, no deleted or renamed file, no binary file | Builder self-check and CI | The builder |
+| 1 | At most 300 changed lines, no sensitive path, no deleted or renamed file, no binary file, and either a non-Markdown file or more than 50 changed lines | Independent reviewer (different role from builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's and at least at the `medium` floor by default | The reviewer |
+| 2 | More than 300 changed lines, any sensitive path, any deleted or renamed file, or any binary file | Fresh session (a new session with no memory of the build) in the reviewer role, with the security lens and mechanical evidence. Apply reviewer strength below | The reviewer |
+
+## template/agents/skills/orchestrate-work/references/finish-review.md
 
 Before reading the diff at any tier, record the target branch, remote tip and head in review notes or Tier 0 evidence. Report these and the landed head. Review, tier and reconcile against that base with trusted default-branch tools and rules. Keep any higher default-branch floor.
 **Target check.** Verify the branch name against any brief. Match the live name to the record immediately before the move, push, status and merge. For a child, verify the parent merged into that branch before review and require `git merge-base --is-ancestor <parent-merge-sha> <reviewed-sha>` to exit 0. Use the commit that landed the parent. If the pull request does not target the default or an existing integration branch the gate accepts, carries other work or fails verification, stop: no `done`, no `success`, no merge.
 If the live target name differs from the record, the review, any acceptance, the status and any `done` are void. Stop landing and merging under either policy. Only a pushed `done` needs a linked replacement item on a new branch and pull request. The builder syncs the new target, including the landed parent for a child. If HEAD is unchanged, make an empty commit or stop. Push the new head for fresh CI and review. A switch away and back between checks preserves the diff if the head and merge base are unchanged. If the recorded branch advances, even during the switch, follow `merge-work` step 5 or the project's guard. The recorded tip is evidence only. Its movement alone never stops landing, voids review or replaces the item.
 On a stop, push nothing. Replace success with failure only under step 7. Undo only your own verified unpushed records. Never reset a dirty tree. If unsure, isolate the checkout. Return findings privately to the dispatcher. For items still in `review`, it leaves passes there and returns blocks to `doing` (`todo` for rejection). It forwards notes to the builder and next reviewer for `review.md` or a light item's `## Review`.
-Apply this content check before reviewing and at the two landing tier checks below.
-At either tier check, if any floor (the trusted tool's, the builder's in the evidence, the content-risk check, or the briefed tier) is above that review, push nothing, post nothing and report that a higher-tier review is needed.
-**Initial tier check, with or without a tracker.** Compute the floor on `<reviewed-sha>` with the trusted tool and list ("Compute it"). Apply the tier rule above before a verdict or any move.
+At either tier check, if any floor (the trusted tool's, the builder's in the evidence, the [content-risk check](review-tiers.md#tiers), or the briefed tier) is above that review, push nothing, post nothing and report that a higher-tier review is needed.
+**Initial tier check, with or without a tracker.** Compute the floor on `<reviewed-sha>` with the trusted tool and list ("Compute it" in [review tiers](review-tiers.md#compute-it)). Apply the tier rule above before a verdict or any move.
 **Final tier check.** Compute the floor on the resulting head with the same trusted tool, base and sensitive list, and apply the tier rule above again before any push.
-Authority-bearing rule text sets who may act, merge, approve or use credentials, and under what conditions. Raise to Tier 2 at any size for a change to authority-bearing rule text (does it change who may do one of those things or on what terms?), a grader or evaluator (can it change how a result is scored or accepted?), or security code (can it change how a security control enforces its boundary?). Use sensitive-path patterns where paths identify these files. Otherwise raise from the diff. The reviewer or orchestrator may also raise the tier for other risks. Never lower the computed tier.
-For a same-model Tier 2 review, follow `case-breakdown/references/method-cold-reader.md` before the first review, even for code-only changes. Read it from the trusted default branch or the `case-breakdown` sibling skill in a trusted installation. If neither source is available, stop and ask for the trusted reference before review. Reuse that comparison on fixes.
-Apply this under both merge policies, including a user-chosen reviewer or a `grant-authority` run. Choosing a reviewer does not confirm the merge.
-The tier you record is the tier of the review you performed: Tier 0 is the builder's own check; Tier 1 an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build); Tier 2 a fresh session (a new session with no memory of the build) in the reviewer role with the security lens and mechanical evidence. Apply the reviewer-strength rules above at both Tier 1 and Tier 2.
+The tier you record is the tier of the review you performed: Tier 0 is the builder's own check; Tier 1 an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build); Tier 2 a fresh session (a new session with no memory of the build) in the reviewer role with the security lens and mechanical evidence. Apply the reviewer-strength rules in [review tiers](review-tiers.md#reviewer-strength) at both Tier 1 and Tier 2.
 The builder stops at `review` above Tier 0; when orchestrated it finishes at Tier 0 only after the orchestrator confirms Tier 0 for the prepared head.
 Pin `<reviewed-sha>` with `git rev-parse HEAD` and verify it matches the exact head in your brief.
 At Tier 0, pin the prepared SHA the orchestrator confirmed when orchestrated, or the exact head you self-checked otherwise.
@@ -71,22 +86,17 @@ Use `<reviewed-sha>` as `<record-base-sha>`, including at Tier 0.
 Inspect each commit's patch with `git show --no-renames <sha>`: in `brief.md`, only the tool-written fields `status`, `owner_role`, `next_action`, `evidence`, `updated`, `reviewed_by`, `reviewed_agent`, `reviewed_session` and `review_tier` may change.
 The work item keeps its own: the `done` move writes `review_tier`, `reviewed_by`, `reviewed_agent` and optional `reviewed_session` into the item's front matter (`agents/protocols/lifecycle.md` (optional integration: lifecycle-protocol)), and the tool refuses a tier-1 or tier-2 `done` by the role that built the item, and (when both `built_session` and `reviewed_session` are recorded) the same session.
 The `agent-review` description is `tier=<n> reviewer=<provider>/<model> verdict=<pass|blocking>` (maximum 140 characters). A pass uses `state=success` and `verdict=pass`. A failure status uses `state=failure` and `verdict=blocking` for the same tier and reviewer fields.
-The local tier tool treats any binary file as Tier 2. The merge guards use GitHub's file records, which supply no binary line count, so their computed floor can be lower. Apply the local Tier 2 floor even when a guard computes Tier 0 or Tier 1.
-Every rename is Tier 2 because it counts as a deletion plus an addition, with or without edits.
-The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md` (optional integration: model-mapping). The personal mapping can supply model assignments but cannot declare or override that class.
-With a declared class, use a model the review tool can start from that class. Prefer a different model at least as strong as the builder's. Otherwise use the builder's model if it is in the class and can be started. If neither is possible, stop and ask unless the user-choice rule supplies a reviewer.
-With no declared class, use the strongest model the review tool can start. Prefer a different model if tied with the builder's. If the only startable model is weaker than the builder's, use it under this fallback and record reduced assurance. If no model can be started, stop and ask.
-At Tier 2 only, using the builder's model requires its highest available effort plus the cold reader. Apply the ordinary cold-reader triggers at other tiers.
-Reduced assurance labels a Tier 2 review in exactly three cases: the project has no declared strict-reviewer class, the reviewer uses the builder's model, or the user chooses a reviewer below the default Tier 2 model requirement with recorded acceptance. Record the label and every applicable reason in the review record and pull request text. The Tier 2 review still requires a fresh reviewer-role session, security lens and mechanical evidence.
+The dispatching session states it only for an eligible pull request.
+A push to the branch makes the status stale. Recompute the tier on the new diff, have the delta re-reviewed and have the status posted again on the new head.
+
+## template/agents/skills/orchestrate-work/references/merge.md
+
+**Merge** after checking the owner-confirmation rule in "Owner confirmation" above.
+Immediately before any merge in step 8 of [the skill](../SKILL.md), even through a guard alone, match the live branch name and landed head to the reviewer's report and apply the target check in [Finish a review](finish-review.md#land-the-record-then-post-the-status), read from the same source as step 3 of the skill says; hold if it is missing. Hold if unverified.
+Apply this under both merge policies, including a user-chosen reviewer or a `grant-authority` run. Choosing a reviewer does not confirm the merge.
 Before merging changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance, obtain the owner's confirmation for the exact reviewed head.
 Read the owner's confirmation in your own session or in a record the owner wrote. Record a one-line dated English paraphrase in the pull request text naming the reviewed head. Keep the verbatim words private.
-If the user chooses a reviewer who would not meet the tier's default model requirements, use that choice only with recorded acceptance. The review record and pull request text both name the model as the user's choice and carry a one-line dated English paraphrase of the user's acceptance. Keep the verbatim words private. Without recorded acceptance, apply the default model requirements.
-A Tier 1 choice is documented under the user's reviewer choice.
 A change confined to a grader, evaluator or security code is outside this confirmation rule unless the diff also changes authority-bearing rule text.
-Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor. Apply the recorded user-choice rule below.
-| 0 | At most 50 changed lines, every changed file Markdown, no sensitive path, no deleted or renamed file, no binary file | Builder self-check and CI | The builder |
-| 1 | At most 300 changed lines, no sensitive path, no deleted or renamed file, no binary file, and either a non-Markdown file or more than 50 changed lines | Independent reviewer (different role from builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's and at least at the `medium` floor by default | The reviewer |
-| 2 | More than 300 changed lines, any sensitive path, any deleted or renamed file, or any binary file | Fresh session (a new session with no memory of the build) in the reviewer role, with the security lens and mechanical evidence. Apply reviewer strength below | The reviewer |
 
 ## template/agents/roles/builder/ROLE.md
 
@@ -182,7 +192,7 @@ description: Gives a second, independent opinion in a fresh session on a decisio
 
 ## template/agents/skills/orchestrate-work/assets/builder-brief.md
 
-Only if I confirm Tier 0 for the prepared SHA and tell you to finish, use "Land the record, then post the status" in `<orchestrate-work>/references/review-tiers.md`, under either policy (`agent` or `owner`), naming your own provider and model in any status.
+Only if I confirm Tier 0 for the prepared SHA and tell you to finish, use "Land the record, then post the status" in `<orchestrate-work>/references/finish-review.md`, under either policy (`agent` or `owner`), naming your own provider and model in any status.
 
 ## template/docs/dev/reference/front-matter.md
 
@@ -190,7 +200,7 @@ A model id is the full `<provider>/<model>` pair. The provider is the namespace 
 
 ## template/agents/skills/merge-work/SKILL.md
 
-Under both policies, if the pull request does not target the default branch or an existing integration branch accepted by every required gate, stop: no `done`, no status, no merge. Now and immediately before step 8's merge command, match the live target branch name and head to the reviewer's report for the landed head (`gh pr view <number> --json baseRefName,headRefOid` on GitHub). Apply the target check in `orchestrate-work`'s `references/review-tiers.md`. Stop on missing evidence or a mismatch. A grant cannot supply missing review evidence. For an integration branch also audit and tier the actual target diff and keep the higher floor. For a native stack, only the direct merge call in step 8 changes. Use `agents/components/dependent-prs-stack.md` from the trusted default branch. Never replace a required guard or skip its checks.
+Under both policies, if the pull request does not target the default branch or an existing integration branch accepted by every required gate, stop: no `done`, no status, no merge. Now and immediately before step 8's merge command, match the live target branch name and head to the reviewer's report for the landed head (`gh pr view <number> --json baseRefName,headRefOid` on GitHub). Apply the target check in `orchestrate-work`'s `references/finish-review.md`. Stop on missing evidence or a mismatch. A grant cannot supply missing review evidence. For an integration branch also audit and tier the actual target diff and keep the higher floor. For a native stack, only the direct merge call in step 8 changes. Use `agents/components/dependent-prs-stack.md` from the trusted default branch. Never replace a required guard or skip its checks.
 Under both policies, apply the content-risk and reviewer-strength rules from `agents/skills/orchestrate-work/references/review-tiers.md` to the reviewed head, including PRs without an item.
 Read the review record and PR text for reduced assurance and recorded user choices.
 Any head change invalidates this confirmation. Obtain a fresh review of the new head. Require fresh owner confirmation only if the new head changes authority-bearing rule text and its fresh review is Tier 2 with reduced assurance.
@@ -199,6 +209,7 @@ Merging main changes the head. Recompute the tier, obtain a fresh review and res
 Quote an ordinary grant in the pull request description, following the sensitive-content rule in `agents/protocols/escalation.md`. For a grant containing either decision in step 2's paraphrase-only rule, record a one-line dated English paraphrase of the whole grant and keep the verbatim words private.
 `owner`: verify the pull request description records the grant's date and exact PR number or branch for either route, in the format from step 1.
 Before merging changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance, obtain the owner's confirmation for the exact reviewed head.
+For how to read it, see "Owner confirmation" in `orchestrate-work`'s `references/merge.md` on the trusted default branch.
 Record the owner's confirmation and any below-strength reviewer acceptance as one-line dated English paraphrases, including when a merge grant contains either decision. Keep verbatim words private and apply the recording rule in `agents/protocols/escalation.md` to all tracked and forge text, including queue entries.
 
 ## template/agents/skills/merge-work/references/github.md

@@ -896,7 +896,9 @@ def test_evals_module_paths_and_excludes_agree():
 
 
 def git(cwd: Path, *args: str) -> str:
-    r = subprocess.run(["git", "-C", str(cwd), "-c", "user.email=t@t", "-c", "user.name=t", *args],
+    # Automatic maintenance runs in the background and can move objects while a grader reads them. Explicit gc still works.
+    r = subprocess.run(["git", "-C", str(cwd), "-c", "user.email=t@t", "-c", "user.name=t",
+                        "-c", "maintenance.auto=false", "-c", "gc.auto=0", *args],
                        capture_output=True, text=True)
     assert r.returncode == 0, f"git {args}: {r.stderr}"
     return r.stdout

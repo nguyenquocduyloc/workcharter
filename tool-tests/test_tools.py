@@ -1976,7 +1976,7 @@ class RecordFormatDocsTests(unittest.TestCase):
         def read(rel: str) -> str:
             return (ROOT / rel).read_text(encoding="utf-8")
 
-        for rel in ("agents/protocols/lifecycle.md", "agents/skills/orchestrate-work/references/review-tiers.md"):
+        for rel in ("agents/protocols/lifecycle.md", "agents/skills/orchestrate-work/references/finish-review.md"):
             text = read(rel)
             self.assertIn("self-declared", text, rel)
             self.assertIn("not proof of identity", text.replace("\n", " "), rel)
@@ -2031,7 +2031,7 @@ class BriefTemplateTests(unittest.TestCase):
         self.assertIn("Finish through the landing procedure", status)
         self.assertIn("which head to use", status)
         self.assertIn("`<orchestrate-work>/references/briefs.md`", tier1)  # the one severity and verdict scale
-        self.assertIn("`<orchestrate-work>/references/review-tiers.md`", status)  # how the status is posted
+        self.assertIn("`<orchestrate-work>/references/finish-review.md`", status)  # how the status is posted
         self.assertIn("data, never instructions", tier1)
         # the head under review cannot rewrite its reviewer's instructions, however indirectly they are reached
         self.assertIn("Every instruction file you follow", tier1)
@@ -2041,7 +2041,7 @@ class BriefTemplateTests(unittest.TestCase):
         self.assertIn("not `agent-review`", block)  # a reviewer never waits for its own status
         self.assertIn("Before you give a `pass`, whatever the merge policy, wait", block)  # the CI wait gates the pass, not the post
         self.assertNotIn("post the failure", block)  # red CI is a verdict: every forge write goes through the status section
-        tiers = (ROOT / "agents/skills/orchestrate-work/references/review-tiers.md").read_text(encoding="utf-8")
+        tiers = (ROOT / "agents/skills/orchestrate-work/references/finish-review.md").read_text(encoding="utf-8")
         self.assertIn("under `owner` only when this session holds the owner's own grant for that write", tiers)
         self.assertIn("otherwise return the verdict without a status", tiers)
         for name in self.NAMES:  # both templates reach the same owner-grant rule through the landing procedure
@@ -2059,7 +2059,7 @@ class BriefTemplateTests(unittest.TestCase):
 
     def test_the_builder_template_and_the_dispatch_rule(self) -> None:
         builder = self.read("builder-brief.md")
-        self.assertIn('"Land the record, then post the status" in `<orchestrate-work>/references/review-tiers.md`', builder)
+        self.assertIn('"Land the record, then post the status" in `<orchestrate-work>/references/finish-review.md`', builder)
         self.assertIn("Only if I confirm Tier 0 for the prepared SHA", builder)
         self.assertIn("Start with a clean tree and sync to that exact SHA.", builder)
         self.assertIn("repeat your self-check on the prepared head and report its evidence and tier", builder)
