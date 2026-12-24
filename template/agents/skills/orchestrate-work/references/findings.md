@@ -12,7 +12,7 @@ Rank each finding by its impact and tag each blocking finding by finding thread 
 
 Use the [quality-level decision table](components/quality-levels.md) to decide what blocks and what becomes an accepted defect.
 
-**Older** means that the same input, or the same check, fails in the same way on the base: show both results. An older defect, also one on a red line, resolves to Record, unless the change makes it newly reachable, wider or relied on. An older red check is reported once; it neither sends the version back nor blocks, unless the change makes it worse. A merge gate that needs it green stays shut.
+**Older** means that the same input, or the same check, fails in the same way on the base: show both results. An older defect, also one on a red line, resolves to Record, unless the change makes it newly reachable, wider or relied on. A secret that the change touches or relies on is never older. An older red check is reported once; it neither sends the version back nor blocks, unless the change makes it worse. A merge gate that needs it green stays shut.
 
 **A finding about a test** ranks by its consequences for the result. Only where the project's root rules on the default branch or the confirmed brief say so, a test-only improvement resolves to Record once the required behaviour is independently shown to work. Mandatory checks, required comparisons, new tests that fail on the base and red lines stay. A loosened test is no improvement.
 

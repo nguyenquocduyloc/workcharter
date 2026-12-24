@@ -110,7 +110,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/assets/tier-0-finish.md":
         "f1ee60cdd8a48e40b91c7f7a6c7e9d8ae60873b5ce33aee0b313436b85c79be4",
     "template/agents/skills/orchestrate-work/references/findings.md":
-        "88ee60e521d5e5dd0097a43b10f5294076baa22cb0bb9cedcea6d24a93b3e608",
+        "a7e32a6fb81622a2809a6a61dee06d172c9fb9c0f0604c4947b859e933465075",
     "template/agents/skills/orchestrate-work/references/fix-loop.md":
         "f5d1525eeb42b52564034767855131277dc76e67add714ab04a8c02981f5d860",
     "template/agents/skills/orchestrate-work/references/tier-0.md":
@@ -273,19 +273,20 @@ def parse_component(text):
         'A level the confirmed brief names stands, and so does a limit the user set there. A "Review-round backstop" filled in from a table is no such limit: the stop below holds. If the level is omitted, use `usable`. List the level in the pull request. The rest follows this edition, in started work too.',
         'The hand-back and the pull request name every open major first, in plain words, security details never in public. Without a forge, a saved revision (a commit, or a copy with its SHA-256 or date) stands in for the pinned head, and the hand-back for the pull request or issue.',
         "Below `polished`, the builder's self-check is enough at review tier 0.",
-        'Apply the first matching row for each finding and condition. Check all applicable red lines. Use the table after the review on the pinned head. For a mix take the most restrictive action: Hold, Fix, Record. Use the evidence row also without findings.',
+        '“Older” in `findings.md` (`orchestrate-work`) says first if older faults and red checks block; a gate needing green stays shut.',
+        'Apply the first matching row for each finding and condition. Check all applicable red lines. Use the table after the review on the pinned head. For a mix take the strictest: Hold, Fix, Record. Use the evidence row also without findings.',
         '- **Use severity:** Apply the ordinary defect row. The security setting defaults to `block`. Only the user may set `allow` for the project, in their own words in session. An agent never changes the security setting. Read the setting from the trusted project rules in effect before the change. Missing, unreadable or unknown values mean `block`. Use `allow` only for an established defect with verified in-project impact and any separate named-risk consent required by project policy.',
         '- **Hold:** Keep the merge for the user, report the red line and continue other work. Safe fixes within the brief may proceed until patching stops. An unattended grant never clears the hold or changes the setting.',
-        '- **Fix:** Continue the fix loop until patching stops. After one failed fix (`look-it-up.md`) the builder looks up the cause before the next fix and leaves one line; a missing one is Required evidence missing. This comes before the method change below, not instead of it.',
+        '- **Fix:** Continue until patching stops. After one failed fix (`look-it-up.md`) the builder looks up the cause before the next fix and leaves one line; a missing one is Required evidence missing. This comes before the method change below, not instead of it.',
         '- **Record:** Keep the finding open as an accepted defect with what it is, severity, why accepted, workaround and paydown. The orchestrator files the follow-up if it may, else records it for the parent. The level sets this threshold and gives no authority to accept a separate risk.',
-        "The reviewer gives `pass` only when the required evidence is present and every remaining finding resolves to Record. Otherwise give `blocking`. A red CI always blocks. Older faults, a hold's end: `findings.md` and `fix-loop.md` in `orchestrate-work`. Merge still requires the project's hard rules, never-list, exact-head review and CI gates, guard and authority.",
+        "The reviewer gives `pass` only when the required evidence is present and every remaining finding resolves to Record. Otherwise give `blocking`. A red CI always blocks. Merge still requires the project's hard rules, never-list, exact-head review and CI gates, guard and authority.",
     ]
     top, marker, rest = text.partition("\n\n## ")
     assert marker + rest == "\n\n" + read_policy(SECTIONS), "a section after the table changed"
     blocks = top.split("\n\n")
-    assert len(blocks) == 9, "unexpected component block count"
-    title, intro, names, evidence_block, tier_zero, precedence, action_block, definitions, verdict = blocks
-    assert [title, intro, names, tier_zero, precedence, *definitions.split("\n"), verdict] == expected
+    assert len(blocks) == 10, "unexpected component block count"
+    title, intro, names, evidence_block, tier_zero, older, precedence, action_block, definitions, verdict = blocks
+    assert [title, intro, names, tier_zero, older, precedence, *definitions.split("\n"), verdict] == expected
     evidence = parse_table(evidence_block, EVIDENCE_HEADER, len(LEVELS))
     actions = parse_table(action_block, ACTION_HEADER, 16)
     for level, severity, condition, *outcomes in actions:
@@ -337,9 +338,9 @@ def test_component_copies_and_evidence():
     assert [level for level, _ in rows] == list(LEVELS)
     assert [evidence for _, evidence in rows] == [
         "The intended function works.",
-        "The intended function works. A fresh tester compares changed behaviour with the old way on real tasks. Cold reader for changed text that tells people or agents what to do.",
-        "Usable evidence and a reasonable measurement of the intended result.",
-        "Solid evidence, testers on at least two models, a cold reader for changed rules or documentation.",
+        "Prototype evidence. A fresh tester compares changed behaviour with the old way on real tasks. Cold reader for changed text that tells people or agents what to do.",
+        "Usable evidence, a reasonable measurement of the intended result.",
+        "Solid evidence, testers on at least two models, a cold reader for changed rules or docs.",
     ]
     for skill in CONSUMERS:
         copy = SKILLS / skill / "references/components/quality-levels.md"
@@ -486,7 +487,7 @@ def test_verdict_and_exact_head_gate_follow_the_table():
     for clause in (
         "If the level is omitted, use `usable`. List the level in the pull request.",
         "Apply the first matching row for each finding and condition. Check all applicable red lines.",
-        "For a mix take the most restrictive action: Hold, Fix, Record.",
+        "For a mix take the strictest: Hold, Fix, Record.",
         "Use the evidence row also without findings.",
         "Keep the finding open as an accepted defect with what it is, severity, why accepted, workaround and paydown.",
         "The orchestrator files the follow-up if it may, else records it for the parent.",

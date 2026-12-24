@@ -208,7 +208,7 @@ def test_a2_05_a2_06_quality_levels_deadline_and_red_lines():
 def test_a2_07_accepted_defects_fields_and_verbatim_risks_preserved():
     assert_document(read(PLAN), PLAN.relative_to(ROOT).as_posix())
     assert "| What | Severity | Why accepted | Workaround | Paydown |" in read(PLAN)
-    for field in ("what it is", "its severity", "why it is accepted", "the workaround", "the paydown"):
+    for field in ("with what it is, severity, why accepted, workaround and paydown",):
         assert field in read(MODES.parent / "components/quality-levels.md")
     assert "Use the table's fields for any accepted defect." in read(DELIVERY)
     assert "accepted risks and dates. Cite answer ids for the user's words." in read(PLAN)

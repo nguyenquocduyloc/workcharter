@@ -42,6 +42,7 @@ DECIDING = (
     ("references/findings.md", r"Only where the project's root rules on the default branch or the confirmed brief say so, a test-only "
                                r"improvement resolves to Record once the required behaviour is independently shown to work\."),
     ("references/findings.md", r"A loosened test is no improvement\."),
+    ("references/findings.md", r"A secret that the change touches or relies on is never older\."),
     ("references/fix-loop.md", r"A changed word in a rule is no typo\."),
     ("references/fix-loop.md", r"The note helps you choose among the ways that section names\. It adds no round and no other way\."),
     ("references/fix-loop.md", r"when a fresh review of the current version confirms that every red-line defect is remedied;"),
