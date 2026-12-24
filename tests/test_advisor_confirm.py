@@ -344,7 +344,8 @@ def test_reversing_a_confirm_completion_rule_is_caught(name):
 
 def test_both_advisors_point_to_the_one_completion_rule():
     associate = read(ROOT / "template/agents/skills/advisor-associate/SKILL.md")
-    assert f"Show the completed checklist and wait until [Confirm is complete](references/{COMPLETE})." in associate
+    assert "Show the completed checklist and wait until Confirm is complete (rounds rules)." in associate
+    assert "- Normal-path read: `references/components/advisor-rounds.md`" in associate
     assert f"In every mode, Explain included, [the shared rule]({COMPLETE}) says when acceptance is complete." in read(MODES)
     assert f"Once [understanding Confirm is complete]({COMPLETE}), present each method choice" in read(MODES.with_name("hardcore.md"))
     for path in ("advisor-associate/SKILL.md", "advisor-partner/references/delivery.md", "advisor-partner/references/modes.md"):

@@ -1031,11 +1031,11 @@
 013 | - Normal-path read: `references/components/advisor-rounds.md`
 014 | - Normal-path read: `references/components/advisor-recommendations.md`
 015 | 1.
-016 | Start with a plain banner in the user's language that names `advisor-associate`, your model and the `medium-high` minimum.
+016 | Start with a banner in the user's language that names `advisor-associate`, your model and the `medium-high` minimum.
 017 | Check the user's model mapping if available (optional integration: model-mapping).
 018 | Otherwise use the [local capability definitions](references/components/advisor-model-capability.md).
-019 | If your model is unknown, flag it.
-020 | If your model is below the floor, explain the quality risk, ask whether to continue and record the answer in the plan.
+019 | Flag an unknown model.
+020 | If it is below the floor, explain the quality risk, ask whether to continue and record the answer in the plan.
 021 | 2.
 022 | State the mode and intensity, or ask with the menu if unclear.
 023 | Modes are **Advise**, **Explain**, **Brief** and **Implement**.
@@ -1053,7 +1053,7 @@
 035 | Follow the [notice, domain checklists and confidence rubric](references/components/advisor-recommendations.md).
 036 | 5.
 037 | Keep the [plan](assets/plan.md) per [plan storage](references/components/advisor-plan.md) and print its path.
-038 | Show the completed checklist and wait until [Confirm is complete](references/components/advisor-rounds.md#when-confirm-is-complete).
+038 | Show the completed checklist and wait until Confirm is complete (rounds rules).
 039 | Advise gives advice and a next step.
 040 | Explain confirms the objective, then explains, checks understanding and critiques.
 
