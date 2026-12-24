@@ -18,20 +18,29 @@ REVIEWER_BRIEF = "skills/orchestrate-work/assets/reviewer-brief.md"
 REVIEW_WORK = "skills/review-work/SKILL.md"
 DEFAULT = r"Where to look: <official sources \(what the tool's makers publish\), also when the plan says nothing; or this computer only; or the open web, official sources first>"
 
+# The question comes before the way to build it: whether something does this already.
+FIRST = r"Look before you write: first ask whether something does this already \(this project, the options of what is installed, then official docs\), and only then how to build it\."
+TURNED = [("first ask whether something does this already", "first ask how to build it"),
+          ("first ask whether", "only then ask whether"), ("and only then how", "and first of all how"),
+          ("Look before you write: first ask whether something does this already", "Look before you write"),
+          ("Look before", "Look after"), ("the options of what is installed, ", "")]
+
 # id: file, the words that carry the rule, and small wrong changes to them.
 RULES = {
     "new": (COMPONENT, r"\*\*Before you build something new:\*\*", [("Before you build", "After you build")]),
+    "first-question": (COMPONENT, FIRST, TURNED),
+    "builder-first-question": (BUILDER_BRIEF, FIRST, TURNED),
     "outside": (COMPONENT, r"\*\*Before you rely on, or state, how an outside tool, library or platform behaves,\*\*",
                 [("Before you rely on, or state,", "Before you state")]),
-    "cause": (COMPONENT, r"The same goes for a fault whose cause neither the error nor a local run shows\.",
-              [("The same goes", "The same does not go")]),
+    "cause": (COMPONENT, r"or act on a fault whose cause no error or local run shows\.",
+              [("or act on", "but not when you act on")]),
     "failed-fix": (COMPONENT, r"\*\*Before the next fix, after one failed fix:\*\* a pushed fix after which CI or a reviewer still sees the fault",
                    [("after one failed fix", "after two failed fixes"), ("CI or a reviewer", "CI")]),
-    "default": (COMPONENT, r"Without one, use only official outside sources:",
+    "default": (COMPONENT, r"Without one, use only official outside sources\.",
                 [("only official outside sources", "the open web"), ("Without one, use", "Without one, do not use")]),
     "blocks": (COMPONENT, r"After a failed fix, a missing line blocks as missing evidence\.",
                [("line blocks", "line never blocks"), ("After a failed fix, a", "Never: a")]),
-    "reviewer-first": (COMPONENT, r"before you read the builder's lines, decide from the change and the history of findings where a moment applied\.",
+    "reviewer-first": (COMPONENT, r"before you read the builder's lines, decide from the change and past findings where a moment applied\.",
                        [("before you read", "after you read")]),
     "builder-moments": (BUILDER_BRIEF, r"at three moments: before you build something new .*?; before you rely on, or state, how an outside tool, library or platform behaves, or act on a fault whose cause is not shown; and before the next fix after one failed fix",
                         [("after one failed fix", "after two failed fixes"), ("Look things up instead", "Do not look things up instead")]),

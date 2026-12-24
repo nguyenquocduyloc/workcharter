@@ -31,7 +31,7 @@ Trial result: pending.
 
 The owner confirmed on 2026-12-24 the three moments, one failed fix as the limit, official sources as the default, and blocking only after a failed fix. The rule is the shared component [Look it up](../../template/agents/components/look-it-up.md).
 
-- **Three moments.** Before building something new; before relying on or stating outside behavior, or acting on a fault whose cause is not shown; and before the next fix after one failed fix. Each is an event that others can see, not the agent's own feeling of doubt.
+- **Three moments.** Before building something new; before relying on or stating outside behavior, or acting on a fault whose cause is not shown; and before the next fix after one failed fix. Each is an event that others can see, not the agent's own feeling of doubt. Before building, the first question is whether something does this already, and only then how to build it.
 - **Order and stop.** The project first, then what is installed, then official docs or source, then how others solve it. Stop when it is settled, or after about three searches and three opened pages, with the gap stated.
 - **Where to look.** A line in each brief: official sources by default, this computer only, or the open web with official sources first.
 - **One line of evidence.** The question, the source and version, and what was used or rejected. No line when no moment applies.
