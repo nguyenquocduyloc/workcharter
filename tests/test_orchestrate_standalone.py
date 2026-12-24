@@ -99,7 +99,7 @@ def test_installed_it_is_exactly_the_reviewed_folder_with_the_project_tools(tmp_
     _, folder = install_alone(tmp_path, target, select)
     installed, expected = files(folder), files(SKILL)
     assert set(expected) == FILES
-    # The installer adds the user-invoked flag itself, in each target's own form.
+    # The installer writes the user-invoked flag for two targets, each in its own form; opencode gets a plain copy.
     if target == "agents":
         assert installed.pop("agents/openai.yaml")
     if target == "claude":
@@ -368,8 +368,12 @@ def test_only_the_synced_tools_are_left_out_of_the_path_warnings(pristine, tmp_p
     run(sys.executable, "-B", "tools/sync_components.py", cwd=project)
     run(sys.executable, "-B", "tools/sync_agents.py", cwd=project)
     run(sys.executable, "-B", "tools/check.py", "--strict", cwd=project)
-    # From here each tool is one line of its own and the line above, so no other text of a tool can warn.
-    tier, manifest = tools = [b"# First.\n" + line, b"# Second.\n" + line]
+    # From here each tool is its real text without the lines that could warn themselves (a slash or a backtick, the
+    # interpreter line aside), and the line above.
+    tier, manifest = tools = [b"".join(
+        text for number, text in enumerate((TOOLS / name).read_bytes().splitlines(keepends=True))
+        if number == 0 or not (b"/" in text or b"`" in text)) + line for name in COPIES]
+    assert all(data.startswith(b"#!") for data in tools)
     skill = project / "agents/skills/orchestrate-work"
     copies = [skill / "scripts" / name for name in COPIES]
     for name, copy, data in zip(COPIES, copies, tools):
