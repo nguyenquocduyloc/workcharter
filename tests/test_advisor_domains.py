@@ -96,8 +96,8 @@ def test_modes_routes_to_the_matching_checklist_at_most_two_at_a_time():
         assert f"(advisor-domain-{name}.md)" in modes, name
         assert (MODES.parent / f"advisor-domain-{name}.md").is_file()
     line = next(l for l in modes.splitlines() if ROUTING.search(l))
-    assert re.search(r"never replaces them or changes who decides, and it is a prompt for research, not a source", line)
-    assert not re.search(r"a prompt for research, not a source", line.replace("a prompt for research, not a source", "a source"))
+    rule = "A checklist prompts research and questions. It is no source, never replaces them and never changes who decides."
+    assert rule in line
 
 
 # --- mutation tests: each pin must be able to fail --------------------------------------------------
@@ -119,7 +119,7 @@ def test_removing_the_routing_line_or_its_limit_fails_the_check():
     assert has_routing(modes)
     without_line = "\n".join(l for l in modes.splitlines() if "**Domain.**" not in l)
     assert not has_routing(without_line)
-    assert not has_routing(modes.replace("at most two", "any number"))
+    assert not has_routing(modes.replace("the closest one or two checklists", "any number of checklists"))
 
 
 def test_a_vendor_or_product_name_fails_the_check():
@@ -142,7 +142,7 @@ def routing_line(modes):
 
 
 def has_tiebreak(line):
-    return bool(re.search(r"the one or two checklists closest to the objective", line)
+    return bool(re.search(r"the closest one or two checklists", line)
                 and re.search(r"if a third field also applies, still check its red lines", line))
 
 
@@ -186,7 +186,7 @@ def test_the_product_checklist_does_not_forbid_clarifying_questions():
 def test_the_routing_line_breaks_ties_and_still_checks_a_third_fields_red_lines():
     line = routing_line(MODES.read_text(encoding="utf-8"))
     assert has_tiebreak(line)
-    assert not has_tiebreak(line.replace("the one or two checklists closest to the objective", "the matching checklist"))
+    assert not has_tiebreak(line.replace("the closest one or two checklists", "the matching checklist"))
     assert not has_tiebreak(line.replace("if a third field also applies, still check its red lines", ""))
 
 

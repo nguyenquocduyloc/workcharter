@@ -1,0 +1,117 @@
+"""Pin the rules ADR 0072 added to the advisors outside the choices at Confirm, each beside the reversal it must not turn into.
+
+The choices at Confirm have the same pairs in `tests/test_advisor_confirm.py`. Reads the template directly; generates nothing.
+"""
+import re
+from pathlib import Path
+
+import pytest
+
+import _advisor_texts
+from tests._escalation_oracles import assert_document
+
+ROOT = Path(__file__).resolve().parents[1]
+COMPONENTS = "template/agents/components/"
+PARTNER = "template/agents/skills/advisor-partner/"
+ASSOCIATE = "template/agents/skills/advisor-associate/"
+ASKING, ROUNDS, PLAN_RULES = COMPONENTS + "advisor-asking.md", COMPONENTS + "advisor-rounds.md", COMPONENTS + "advisor-plan.md"
+RECOMMENDATIONS, CHAT = COMPONENTS + "advisor-recommendations.md", COMPONENTS + "advisor-chat-questions.md"
+
+RULES = {
+    # Outcome questions.
+    "first box": (ROUNDS, "First box, with the closing question: `O1a` For whom,", "Any later box: `O1a` For whom,"),
+    "for whom and when": (ROUNDS, '"Whom is it for, and when do they use it?"', '"What is the purpose?"'),
+    "pain": (ROUNDS, '"What bothers you now?" (after a general answer, ask once when it last happened)', '"What bothers you now?" (take a general answer as it is)'),
+    "success": (ROUNDS, '"How will you see that it worked?"', '"Which metric proves it?"'),
+    "every session asks all": (ROUNDS, "Every session asks all, in every mode.", "Ask them when the request is unclear."),
+    "one exception": (ROUNDS, "Only outside `hardcore` and `extreme`, if the request answers `O1a`, restate that there in one line to correct.", "Skip any that the request answers."),
+    "large new topic": (ROUNDS, "Ask `O1a` and `O1b` again when a large new topic opens with a reason of its own.", "Never ask them again."),
+    "picture in scenes": (ROUNDS, "Offer two or three short scenes that differ where the decisions can still be misread, and “None fits, I will describe it”.", "Offer one scene to accept."),
+    "picture after decisions": (ROUNDS, "`O2` Picture, once the understanding decisions are closed and before Confirm, in Explain after the first three:", "`O2` Picture, in the first box:"),
+    "guesses are marked": (ROUNDS, "marked as guesses: the user picks any or types.", "with the best one recommended."),
+    "words fit any field": (ROUNDS, "Say “session” or “agent” only if the work is about them.", "Call the reader the agent."),
+    "ask me later": (ASKING, "Give an outcome question its guesses, “Ask me later” and, without a free-text field, “I will type it”. Ask a postponed one again before Confirm.", "Drop an outcome question the user postpones."),
+    # Worth before method.
+    "worth first": (ASKING, "Before you ask how to do something, judge whether it is worth doing, the user's own ideas and late wishes included.", "Ask how to do whatever the user names."),
+    "learning counts": (ASKING, "Possible is not worth it; learning they asked for is a benefit.", "Whatever is possible is worth it."),
+    "later needs a fact": (ASKING, "recommend dropping it, or “later” only with the fact that would change the verdict.", "recommend “later”."),
+    "no silent drop": (ASKING, "Record the idea and the reason; the user decides.", "Drop it without a word."),
+    "not doing it is offered": (ROUNDS, "At every intensity, a question about building or adding something offers not doing it.", "Offer not doing it only at `extreme`."),
+    "no is a full conclusion": (PARTNER + "references/modes.md", "Make it decisive: “do not do it” is a full conclusion.", "Always conclude with a way to build it."),
+    # Late points.
+    "late point opens a round": (ROUNDS, "- A later point, after Confirm too, opens a new round:", "- Settle a later point yourself:"),
+    "late point by intensity": (ROUNDS, "at `hardcore` and `extreme` any the user would notice, otherwise one that changes the goal, scope, worth or a confirmed decision, or is a user-only choice.", "at `extreme` only."),
+    "only the late point": (ROUNDS, "Ask only about it, then for acceptance again.", "Repeat the whole Confirm."),
+    "agreed fallback first": (ROUNDS, "During confirmed work use the agreed fallback first.", "During confirmed work ignore the agreed fallback."),
+    "associate late point": (ASSOCIATE + "references/delivery.md", "ask about it when it is a user-only choice or changes the goal, scope, worth or a confirmed decision.", "settle it yourself."),
+    # Plain words, risk marker and what the notice says.
+    "plain words": (ASKING, "Write what the user reads in plain words, with a technical term only when needed, in brackets and explained.", "Use the technical term; the user can look it up."),
+    "no bare working names": (ASKING, "Never show a bare working name: “Advisor-decided” (say “My own choices”), “lenses”, “blocker”, “major”, “cold reader” or an effort level.", "Show the working names of these files."),
+    "risk marker": (ASKING, "| `🚨` | Risk or unconfirmed statement |", "| `⚠️` | Risk or unconfirmed statement |"),
+    "big choices": (RECOMMENDATIONS, "Add one short sentence: the user's direction counts most on the big choices, named in the terms of the work", "Add one short sentence: the advisor settles the big choices, named in the terms of the work"),
+    "big choices when unsure": (RECOMMENDATIONS, "or, when unsure, as what to use, how to do it and what the result should be like.", "or leave it out when unsure."),
+    "confidence is not worth": (RECOMMENDATIONS, "not how sure you feel, nor how good the idea is", "how good the idea is"),
+    "what would settle it": (ROUNDS, 'also says in plain words what would settle it ("surer once …") on the same option.', "stands without a reason."),
+    # Private data, briefs, picked builder.
+    "private data named": (PLAN_RULES, "A question about where something is stored or sent names the private data in it and asks outright whether it may leave the user's devices or reach an outside service.", "A question about where something is stored need not mention private data."),
+    "every brief names the intensity": (PARTNER + "references/spawning.md", "Every brief names the intensity, and at `hardcore` and `extreme` which [faults the user judges](running.md#faults-the-user-judges), so that the receiver knows what comes back to the user.", "Leave the intensity out of a brief."),
+    "topic session brief": (PARTNER + "references/topic-sessions.md", "- the intensity, the topic, the objective,", "- the topic, the objective,"),
+    "picked builder stays": (PARTNER + "references/spawning.md", "If that replaces a builder the user picked, ask first.", "Replace a builder the user picked without asking."),
+    "picked reviewer stays": (PARTNER + "references/questions.md", "A method, builder or reviewer the user picked still changes only with their answer.", "Change a builder or reviewer the user picked and tell them."),
+    "unconfirmed shown": (PARTNER + "SKILL.md", "Label every unverified point `UNCONFIRMED`, show it at Confirm, and confirm it before work depends on it.", "Label every unverified point `UNCONFIRMED` and rely on it."),
+    # The associate's own block and a fault that blocks.
+    "associate default level": (ASSOCIATE + "references/delivery.md", "When none is chosen, use the default level of the quality-level table and no deadline.", "When none is chosen, use `solid`."),
+    "associate brief doer": (ASSOCIATE + "references/delivery.md", "In Brief the doer is the recipient, never this session.", "In Brief this session may do it."),
+    "associate named fault": (ASSOCIATE + "references/delivery.md", "take their decision on that named fault in a `🔒` question of its own, which defaults to holding the work back.", "go on."),
+    "associate no pass": (ASSOCIATE + "references/delivery.md", "Never post a pass for it, change such a setting or merge it yourself.", "Post a pass for it and merge it yourself."),
+}
+
+
+def read(path: str) -> str:
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("name", RULES)
+def test_reversing_a_new_rule_is_caught(name):
+    path, rule, reversal = RULES[name]
+    text = read(path)
+    assert text.count(rule) == 1
+    assert_document(text, path)
+    for changed in (text.replace(rule, ""), text.replace(rule, reversal)):
+        with pytest.raises(AssertionError):
+            assert_document(changed, path)
+
+
+def test_the_first_box_fits_the_smallest_common_box():
+    """A native box holds four questions: the three about the outcome and the closing one."""
+    line = next(line for line in read(ROUNDS).splitlines() if "First box, with the closing question" in line)
+    assert len(re.findall(r"`O1[a-z]`", line)) + 1 == 4
+
+
+def test_a_permission_question_never_joins_or_gets_a_recommendation():
+    asking = read(ASKING)
+    assert "give it its own question, apart from any other acceptance. It defaults to deny and carries no recommendation" in asking
+    delivery = read(PARTNER + "references/delivery.md")
+    rest = delivery.split("`The rest` covers these.", 1)[1].split("- First box:", 1)[0]
+    assert not re.search(r"permission|merge|release|spend|publish", rest, re.I)
+
+
+def test_the_old_risk_marker_is_gone_from_everything_that_ships():
+    for path in sorted((ROOT / "template").rglob("*")):
+        if path.is_file() and not path.is_symlink() and path.suffix in {".md", ".jinja", ".py", ".json", ".toml", ".yml"}:
+            assert "\u26a0" not in path.read_text(encoding="utf-8"), path
+
+
+def test_no_advisor_text_names_the_default_quality_level():
+    """The quality-level table alone says which level counts when none is chosen."""
+    for name, text in _advisor_texts.texts().items():
+        if not name.endswith("quality-levels.md"):
+            assert not re.search(r"default(?:s|ed)?(?: to)? `?solid|solid(?: quality)? by default|solid \(or", text, re.I), name
+
+
+def test_the_examples_show_no_bare_working_name():
+    """What the user reads is the chat example and the headings of the choices at Confirm."""
+    example = read(CHAT).split("A short round:", 1)[1]
+    headings = " ".join(re.findall(r"^\| `([^`]+)` \|", read(PARTNER + "references/delivery.md"), re.M))
+    for text in (example, headings):
+        assert not re.search(r"advisor-decided|\blens|blocker|cold reader|W1|(?:low|medium|high) effort", text, re.I)

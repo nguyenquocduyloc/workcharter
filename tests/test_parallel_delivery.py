@@ -555,7 +555,7 @@ def test_l3_split_work_reference_points_to_canonical_homes_has_procedure_dispatc
 
 
 def test_l3_advisor_modes_resolves_split_work_wherever_installed_and_maps_confirm_decisions():
-    delivery = read("template/agents/skills/advisor-partner/references/delivery.md")
+    delivery = read("template/agents/skills/advisor-partner/references/spawning.md")
     assert_sentences(delivery, [
         "For multi-part pull-request delivery, resolve `references/split-work.md` inside the trusted installed orchestrator skill (for example, `.agents/skills/orchestrate-work/references/split-work.md` (optional integration: orchestrate-work)).",
         "With neither, separate vertical slices in dependency order, sequence overlapping changes, keep one author per normative rule and one integrating builder per pull request.",
@@ -688,7 +688,7 @@ def test_bulk_install_includes_orchestrate_work_with_its_standalone_guidance(tmp
         assert_sentences(briefs, ["In Dispatch mode, escalate the stalled work to your parent or the user."])
         assert not (project / "agents" / "roles" / "orchestrator" / "ROLE.md").exists()
 
-        delivery = (skills / "advisor-partner" / "references" / "delivery.md").read_text(encoding="utf-8")
+        delivery = (skills / "advisor-partner" / "references" / "spawning.md").read_text(encoding="utf-8")
         assert ".agents/skills/orchestrate-work/references/split-work.md" in flat(delivery), target
         assert "With neither, separate vertical slices in dependency order" in flat(delivery), target
 

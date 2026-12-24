@@ -176,7 +176,7 @@ def validate_design_replay(events):
 
 def test_uncertain_algorithm_choice_calls_for_a_prototype_in_policy_and_skill():
     sentence = "If algorithm selection stays uncertain after comparing the candidates, offer a small prototype before committing."
-    for path in (GRILL, ROOT / "docs/decisions/0070-advisor-method.md"):
+    for path in (GRILL, ROOT / "docs/decisions/0072-advisor-method.md"):
         text = read(path)
         assert sentence in text
         if path == GRILL:
@@ -264,7 +264,7 @@ def test_only_an_impossible_comparison_may_be_waived_and_only_by_the_user():
     text = read(GRILL)
     assert IMPOSSIBLE_COMPARISON in text.splitlines()
     assert "Never propose a lower intensity to get past it." in text
-    adr = read(ROOT / "docs/decisions/0070-advisor-method.md")
+    adr = read(ROOT / "docs/decisions/0072-advisor-method.md")
     assert ("When no form of it can run and the user refused any permission one needs, the advisor says what it tried and what "
             "blocks it, and the user chooses to wait or to go on without that result. This waives only that comparison: both "
             "Confirms follow in full, and the comparison becomes the first step of the work.") in adr

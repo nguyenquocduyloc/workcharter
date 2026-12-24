@@ -1,6 +1,6 @@
-"""The two fixed open outcome questions: the advisor charter and the modes reference must agree.
+"""The outcome questions: the advisor charter and the rounds reference must agree.
 
-Reads the template directly; generates nothing. See ADR 0056. The helpers follow `tests/test_advisor_plan.py`.
+Reads the template directly; generates nothing. See ADR 0072. The helpers follow `tests/test_advisor_plan.py`.
 """
 import re
 from pathlib import Path
@@ -20,16 +20,16 @@ def has(text, pattern):
     assert re.search(pattern, text, re.I), pattern
 
 
-def test_modes_defines_the_two_fixed_open_outcome_questions():
+def test_the_rounds_define_the_outcome_questions():
     modes = flat(MODES)
-    has(modes, r"two fixed questions about the outcome")
-    has(modes, r"record the user's answers verbatim")
-    has(modes, r"purpose question.*what will you use it for, and what tells you it succeeded\?")
-    has(modes, r"picture question.*what does the finished result look like to you\?")
-    has(modes, r"Every mode asks both\.")
+    has(modes, r"the `⭐` outcome questions, without readings or a recommendation")
+    has(modes, r"Record the answers verbatim")
+    has(modes, r"`O1a` For whom, \"Whom is it for, and when do they use it\?\"; `O1b` Pain, \"What bothers you now\?\".*`O1c` Success, \"How will you see that it worked\?\"")
+    has(modes, r"`O2` Picture, .*\"What does a normal day look like once it works\?\"")
+    has(modes, r"Every session asks all, in every mode\.")
 
 
-def test_the_advisor_charter_names_the_same_two_questions_and_points_to_modes():
+def test_the_advisor_charter_points_to_the_same_rounds():
     role = flat(ROLE)
     assert "The owner starts `advisor-associate`" in role
     assert "Follow the selected skill for the rounds, Confirm, delivery and private plan location." in role

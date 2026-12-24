@@ -19,7 +19,7 @@ SPAWNING = ADVISOR / "references/spawning.md"
 SECOND = ROOT / "template/agents/skills/second-opinion/SKILL.md"
 RESEARCH = ROOT / "template/agents/skills/research-question/SKILL.md"
 EVAL = ROOT / "template/agents/evals/tasks/shared-research.md"
-ADR = ROOT / "docs/decisions/0070-advisor-method.md"
+ADR = ROOT / "docs/decisions/0072-advisor-method.md"
 OLD_ADR = ROOT / "docs/decisions/superseded/0052-advisor-method.md"
 INDEX = ROOT / "docs/decisions/README.md"
 README = ROOT / "README.md"
@@ -104,7 +104,8 @@ def test_the_banner_and_check_fit_the_token_budget():
 def test_the_bold_notice_stands_by_the_banner_and_every_recommendation():
     has(SKILL, r"Show the notice in \[recommendation evidence\]\(references/grounding\.md\) with every recommendation\.")
     has(RECOMMENDATIONS, r"Show this notice as one bold line, translated into the user's language: \"AI leans toward safe, common answers\. "
-        r"Say your own ideas, and check a recommendation before you accept it\.\" In chat, put it beside the model banner in your first message, "
+        r"Say your own ideas, and check a recommendation before you accept it\.\" "
+        r"Add one short sentence: the user's direction counts most on the big choices, .*what the result should be like\. In chat, put it beside the model banner in your first message, "
         r"and as the last line of each later message that carries a recommendation \(a decision question, the Advise conclusion, "
         r"Confirm or a Critique recommendation\)\. With a question box, put it only inside the box, as the last line of the first "
         r"question\. In the first box, put the model banner there "
@@ -116,11 +117,11 @@ def test_open_outcome_questions_use_the_star_form_without_a_topic_letter():
     rounds = section(ROUND_RULES, "Questions and rounds")
     has(rounds, r"Use the \[asking rules, markers and question box\]\(advisor-asking\.md\) in each round")
     has(rounds, r"\*\*Open\*\* \(advisor only\).*"
-                r"two fixed questions about the outcome.*no readings and no recommendation, using the \[`⭐` marker\]\(advisor-asking\.md#question-markers\):.*"
-                r"reserved ids `O1` \(purpose\) and `O2` \(picture\); "
-                r"record the user's answers verbatim")
-    has(rounds, r"in Explain, `O1` then `O2`, before the Explain phase")
-    has(rounds, r"Every mode asks both\. Topic letters never use `O`\.")
+                r"the `⭐` outcome questions, without readings or a recommendation\..*"
+                r"Record the answers verbatim\. Topic letters never use `O`\.")
+    has(ROOT / "template/agents/components/advisor-asking.md", r"reserved ids `O1a`, `O1b`, `O1c` and `O2`")
+    has(rounds, r"in Explain after the first three")
+    has(rounds, r"Every session asks all, in every mode\.")
 
 
 def test_research_is_delegated_only_when_broad_and_returns_evidence_rows():
@@ -205,10 +206,10 @@ def test_adr_0056_restates_0052_and_links_follow_the_move():
     index = read(INDEX)
     current = index.split("## Current", 1)[1].split("## Superseded", 1)[0]
     assert "0052-advisor-method.md" not in current
-    assert "[0070](0070-advisor-method.md)" in current
-    assert "| [0052](superseded/0052-advisor-method.md) | Advisor method | [0070](0070-advisor-method.md) |" in index
+    assert "[0072](0072-advisor-method.md)" in current
+    assert "| [0052](superseded/0052-advisor-method.md) | Advisor method | [0072](0072-advisor-method.md) |" in index
     assert [path.name for path in sorted((ROOT / "docs/decisions").glob("*-advisor-method.md"))] == [
-        "0070-advisor-method.md"
+        "0072-advisor-method.md"
     ]
     for path in sorted((ROOT / "docs").rglob("*.md")):
         rel = path.relative_to(ROOT).as_posix()

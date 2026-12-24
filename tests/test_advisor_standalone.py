@@ -689,8 +689,9 @@ def test_intensity_lineups_and_confirm_checklist():
         (associate_skill, "Default intensity is **normal**."),
         (partner_skill, "Default to **long**"),
         (associate_skill, "Never spawn an orchestrator."),
-        (associate_skill, "Spawn a fresh independent reviewer when the applicable review tier requires it."),
-        (associate_skill, "- Restate the purpose and finished-result picture, audience, scope, must-haves and edge cases, with observable success criteria."),
+        (associate_skill, "follows “Finish” in the delivery guidance before the report."),
+        (read(associate / "references/delivery.md"), "Spawn a fresh independent reviewer when the applicable review tier requires it."),
+        (associate_skill, "- Restate whom it is for, what bothers them now, the picture, scope, must-haves and edge cases, with observable success criteria."),
     ):
         assert expected in text
     assert (associate / "assets/plan.md").read_bytes() == (partner / "assets/plan.md").read_bytes()
@@ -730,14 +731,13 @@ def test_associate_standalone_routing_and_model_floor():
 @pytest.mark.parametrize("mode", ["Brief", "Implement"])
 def test_associate_routes_both_delivery_reads(intensity, mode):
     skill = read(advisor(ASSOCIATE) / "SKILL.md")
-    route = re.search(r"At (?P<intensities>[^,.]+), (?P<modes>[^,.]+) each read (?P<links>.+?) before Confirm\.", skill)
+    # One line for every intensity the associate offers, and nothing narrows it to one of them.
+    route = re.search(r"^- Before Confirm, (?P<modes>[^,.]+) read (?P<link>\[.+?\)) with its quality-level table, and offer its Implementation block", skill, re.M)
     assert route, "missing delivery read route"
-    assert f"`{intensity}`" in route["intensities"].split(" and ")
-    assert mode in route["modes"].split(" and ")
-    assert re.findall(r"\]\(([^)]+)\)", route["links"]) == [
-        "references/components/quality-levels.md", "references/delivery.md",
-    ]
-    assert "Advise and Explain skip these delivery reads." in skill
+    assert mode in route["modes"].split(" and ") and intensity not in route.group(0)
+    assert re.findall(r"\]\(([^)]+)\)", route["link"]) == ["references/delivery.md"]
+    assert "[quality-level decision table](components/quality-levels.md)" in read(advisor(ASSOCIATE) / "references/delivery.md")
+    assert "Advise and Explain skip both." in skill
 
 
 # Canonical, closed clause fixtures cover the complete changed skill rules,
@@ -750,7 +750,7 @@ ADVISOR_CONTRACTS = (
     *(advisor(PARTNER) / path for path in (
         "SKILL.md", "assets/plan.md", "references/questions.md", "references/modes.md",
         "references/grounding.md", "references/hardcore.md", "references/extreme.md",
-        "references/question-families.md", "references/delivery.md", "references/spawning.md",
+        "references/question-families.md", "references/delivery.md", "references/running.md", "references/spawning.md",
         "references/models.md", "references/topic-advisors.md",
     )),
     advisor(ASSOCIATE) / "SKILL.md",

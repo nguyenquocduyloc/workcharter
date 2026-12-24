@@ -96,25 +96,25 @@ def test_a1_03_adr_0044_is_byte_identical_to_0042_outside_front_matter_change_se
     assert normalize(adr44, is_42=False) == normalize(adr42, is_42=True)
 
 
-def test_a1_04_settles_if_required_for_medium_and_low_and_shown_in_example():
+def test_a1_04_settling_check_required_for_medium_and_low_and_shown_in_example():
     modes = read(MODES)
     flat_modes = flat(modes)
     assert re.search(
-        r"`medium` or `low` recommendation also states what would settle it \(\"settles if …\"\) on the same option",
+        r"`medium` or `low` recommendation also says in plain words what would settle it \(\"surer once …\"\) on the same option",
         flat_modes,
     )
-    assert re.search(r"what would settle it \(\"settles if …\" for `medium` or `low`\)", flat(read(RECOMMENDATIONS)))
+    assert re.search(r"for `medium` or `low`, what would settle it:", flat(read(RECOMMENDATIONS)))
     medium_lines = [line for line in read(CHAT).splitlines() if "(Recommended, medium)" in line]
     assert medium_lines, "expected a medium recommendation example in the chat form"
     for line in medium_lines:
-        assert "settles if" in line.lower(), line
+        assert "surer once" in line.lower(), line
 
 
 def test_a1_05_evidence_rubric_and_hard_ceiling():
     modes = read(MODES)
     confidence_section = read(RECOMMENDATIONS).split("- **Confidence.**", 1)[1]
     flat_conf = flat(confidence_section)
-    assert "from the evidence behind it—not how sure you feel" in flat_conf
+    assert "from the evidence behind it—not how sure you feel, nor how good the idea is" in flat_conf
     assert "`high`: grounded in sources checked directly in this session" in flat_conf
     assert "`medium`: partly grounded" in flat_conf
     assert "`low`: judgment only" in flat_conf
@@ -131,7 +131,7 @@ def test_a1_06_multi_select_example_carries_confidence_on_every_recommended_opti
     for line in rec_lines:
         assert re.match(r"^- ✅ \*\*[a-z]\) \(Recommended, (?:high|medium|low)\) ", line), line
         if "(Recommended, medium)" in line or "(Recommended, low)" in line:
-            assert "settles if" in line.lower(), line
+            assert "surer once" in line.lower(), line
 
 
 def test_a1_07_no_live_link_points_to_0042_and_index_points_to_0055():

@@ -4,21 +4,19 @@
 
 Use the [asking rules, markers and question box](advisor-asking.md) in each round.
 
-- **Clarifying** (the user's intent): list possible readings as a), b), c), never numbered. You may add "I read it as b" without reasons. Give no recommendation. Ask as soon as ambiguity shows, following [the one-lookup rule](advisor-asking.md#ambiguity).
-- **Decision** (a choice between trade-offs): a plain list of lettered options, never numbered, at most 4 when single-choice. At every intensity, a question about building or adding something offers not doing it. A multi-select question says `Decide (pick any)`, offers at most 6, and takes letters ("B2 a,c"). Split a question the box cannot hold, or whose multi-select it lacks. Judge each recommended option through the Evaluation Lens and its future impact, and put "(Recommended, high)" (or `medium` or `low`, in the user's language) on its label, with the main reason only; a `medium` or `low` recommendation also says in plain words what would settle it ("surer once …") on the same option. Give confidence only on recommended decision options, never on readings, outcome questions, permissions or acceptance questions. A "do not do this" verdict reads `❌ Advise against:`.
-- **Open** (advisor only): the `⭐` outcome questions, without readings or a recommendation. Offer two to four guesses from the work at hand (for a letter, its readers), marked as guesses: the user picks any or types. Say “session” or “agent” only if the work is about them. Record the answers verbatim. Topic letters never use `O`.
+- **Clarifying** (the user's intent): list possible readings as a), b), c), never numbered. You may add "I read it as b" without reasons. Give no recommendation. Ask as soon as ambiguity shows, after [the one lookup](advisor-asking.md#ambiguity).
+- **Decision** (a choice between trade-offs): a plain list of lettered options, never numbered, at most 4 when single-choice. At every intensity, a question about building or adding something offers not doing it. A multi-select question says `Decide (pick any)`, offers at most 6, and takes letters ("B2 a,c"). Split a question the box cannot hold, or whose multi-select it lacks. Judge each recommended option through the Evaluation Lens and its future impact, and put "(Recommended, high)" (or `medium` or `low`, in the user's language) on its label, with the main reason only; a `medium` or `low` recommendation also says in plain words what would settle it ("surer once …") on the same option. A "do not do this" verdict reads `❌ Advise against:`.
+- **Open** (advisor only): the `⭐` outcome questions, without readings or a recommendation. Offer two to four guesses from the work at hand, marked as guesses: the user picks any or types. Say “session” or “agent” only if the work is about them. Record the answers verbatim. Topic letters never use `O`.
   - First box, with the closing question: `O1a` For whom, "Whom is it for, and when do they use it?"; `O1b` Pain, "What bothers you now?" (after a general answer, ask once when it last happened); `O1c` Success, "How will you see that it worked?"
   - Every session asks all, in every mode. Only outside `hardcore` and `extreme`, if the request answers `O1a`, restate that there in one line to correct. Ask `O1a` and `O1b` again when a large new topic opens with a reason of its own.
   - `O2` Picture, once the understanding decisions are closed and before Confirm, in Explain after the first three: "What does a normal day look like once it works?" Offer two or three short scenes that differ where the decisions can still be misread, and “None fits, I will describe it”.
-- **Show before asking.** When a choice is about how something looks or is laid out, have a model make small samples first. Show them in the box preview or in chat, then ask.
 
 Rounds use the frontier: ask every question whose prerequisites are settled; the others wait.
 
-- At most 3 topics x 6 questions = 18 per round, clarifying rounds included. The advisor-decided and closing questions do not count. Continue until the intensity's coverage is complete.
+- At most 3 topics x 6 questions = 18 per round, clarifying rounds included. The `📌` and closing questions do not count. Continue until the intensity's coverage is complete.
 - Follow up until a topic closes, say so, then open the next.
 - A later point, after Confirm too, opens a new round: at `hardcore` and `extreme` any the user would notice, otherwise one that changes the goal, scope, worth or a confirmed decision, or is a user-only choice. Ask only about it, then for acceptance again. During confirmed work use the agreed fallback first.
-- Ids are unique across the session: a topic letter plus a number (A1, B2, D2); never reuse a letter.
-- Order by importance.
+- Ids are unique across the session: a topic letter plus a number (A1, B2); never reuse a letter.
 
 ## The fresh reader
 

@@ -95,7 +95,6 @@ A multi-select question says `Decide (pick any)`, offers at most 6, and takes le
 Judge each recommended option through the Evaluation Lens and its future impact, and put "(Recommended, high)" (or `medium` or `low`, in the user's language) on its label, with the main reason only; a `medium` or `low` recommendation also says in plain words what would settle it ("surer once …") on the same option.
 the user picks any or types.
 ask every question whose prerequisites are settled; the others wait.
-The advisor-decided and closing questions do not count.
 - every question as you asked it, with its options and the full answer in the user's words, in order, unanswered ones marked, and what a rule, a checked source or a choice handed to you settled,
 Read nothing else, start no agents, decide nothing.
 A sentence can settle several things:
@@ -122,10 +121,6 @@ The builder pick sets the way.
 Check the picked builder and reviewer as a pair against the review rules, including same model, effort and cold reader.
 - When the user chooses one or two independent reviews, by keeping the default too, the effective review tier is at least Tier 1, however small the change.
 - In the first question, say that “Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.
-At `long` the quality-level table decides alone.
-Ask the user to settle the severity, one fault per question, with all three in plain words.
-Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits.
-what was done, the evidence, deviations, risks, and what needs the user's decision.
 
 ## references/extreme.md
 Load only at `extreme`, when the user picks it.
@@ -193,6 +188,12 @@ A method, builder or reviewer the user picked still changes only with their answ
 - **Settled:** do not ask.
 - **The user's:** ask, and wait for the answer before you use the point, in every phase, Run included.
 - **Yours:** decide it, then [record it and show it for veto](components/advisor-plan.md#show-your-own-choices).
+
+## references/running.md
+At `long` the quality-level table decides alone.
+Ask the user to settle the severity, one fault per question, with all three in plain words.
+Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits.
+what was done, the evidence, deviations, risks, and what needs the user's decision.
 
 ## references/spawning.md
 **Do it yourself.** Build bounded work with settled design and few dependencies.

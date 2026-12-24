@@ -11,7 +11,7 @@ SKILL = PARTNER / "SKILL.md"
 TOPICS = PARTNER / "references/topic-advisors.md"
 SESSIONS = PARTNER / "references/topic-sessions.md"
 SPAWNING = PARTNER / "references/spawning.md"
-ADR = ROOT / "docs/decisions/0070-advisor-method.md"
+ADR = ROOT / "docs/decisions/0072-advisor-method.md"
 
 # Each rule beside the reversal it must not turn into.
 RULES = {
@@ -77,7 +77,7 @@ SESSION_RULES = {
     "order shown": ("Show the user the order for veto.", "Keep the order to yourself."),
     "waiting topics kept": ("Record each waiting topic in the plan's `Cases and evidence` section, with its ideas and what it waits for.", "Remember the waiting topics."),
     "brief just in time": ("Write it when its session is about to start, as `brief.md` in a folder of its own for that topic, inside this plan's private directory.", "Write every brief first and commit it."),
-    "brief ideas": ("- the topic, the objective, the user's ideas and limits for it and for all topics with their ids, and the sources to start from;", "- the topic;"),
+    "brief ideas": ("- the intensity, the topic, the objective, the user's ideas and limits for it and for all topics with their ids, and the sources to start from;", "- the topic;"),
     "parallel known": ("- the other topics, which run now and which wait, that the split is settled, and where this plan is;", "- nothing about the others;"),
     "one owner of shared decisions": ("and that only the coordinator changes a shared decision;", "and that every session may change a shared decision;"),
     "waited-for answers named": ("- which answers other topics wait for;", "- nothing about waiting topics;"),

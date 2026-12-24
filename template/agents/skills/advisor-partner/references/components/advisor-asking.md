@@ -29,6 +29,7 @@ Ask every question in the harness's native question box whenever it has one. One
 - Fill the box by importance up to its limits and ask the rest in the next box.
 - A box can hide the message before it, so each question stands alone.
 - List the deny option first in a permission question.
+- When a choice is about how something looks or is laid out, have a model make small samples first. Show them in the box preview or in chat, then ask.
 - Give an outcome question its guesses, “Ask me later” and, without a free-text field, “I will type it”. Ask a postponed one again before Confirm.
 - Give the advisor-decided question the options “Yes (default)” and “No, I will say what to change”.
 - End every box with one open question in it: “Anything else you want to say?” Offer “No, continue” and “Yes, I will type it”.

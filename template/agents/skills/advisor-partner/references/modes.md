@@ -39,7 +39,7 @@ Before Confirm, use the [case gate](delivery.md#cases-before-confirm). For hardc
 
 **Write the brief (Brief).** Write the brief for the agreed agent from the confirmed plan, using [the brief contract](spawning.md#briefs); self-check it against the Definition of Done; list its risks. Then go through [the check before you deliver](components/advisor-plan.md#before-you-deliver) and wait for the answers. Set the plan to `done`. Spawn no builder: the user hands the brief on.
 
-**Run, Verify and report (Implement).** Follow [run](delivery.md#run) and [verify and report](delivery.md#verify-and-report): work as confirmed, check the finished work yourself, use the fresh reader, then report.
+**Run, Verify and report (Implement).** Follow [run](running.md#run) and [verify and report](running.md#verify-and-report): work as confirmed, check the finished work yourself, use the fresh reader, then report.
 
 **Explain.** Give a short plan, then explain or walk through the subject. Stop and discuss until the user confirms they understand.
 
