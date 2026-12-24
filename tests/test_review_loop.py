@@ -50,7 +50,10 @@ DECIDING = (
                                r"verdict `blocking`\."),
     ("references/fix-loop.md", r"Only the builder with evidence, or a reviewer, may dispute a finding, never the lead\."),
     ("references/fix-loop.md", r"Each finding is adjudicated once and goes over in the reviewer's own words\."),
-    ("references/finish-review.md", r"Of two reviewers in one round, only the one who finished last posts, once for both\."),
+    ("references/finish-review.md", r"Of two reviewers in one round, only the strict one posts, once for both\."),
+    ("references/request-review.md", r"The strict reviewer always finishes: when both lists are with you, send it the second one, unedited, "
+                                     r"for the one verdict and the one status in its own name: one round\. If the second is not done in "
+                                     r"the time the brief sets, the strict one goes on alone and says so\."),
     ("references/merge.md", r"The one exception is an exact revert that changes no data and publishes nothing:"),
 )
 
@@ -72,12 +75,14 @@ def test_two_reviewers_pass_only_together_and_only_one_posts():
     for rule in (
         "First send me your findings and verdict; land and post nothing.",
         "every finding at its higher rank, one verdict, a `pass` only when both pass.",
-        "Only the strict reviewer, <you, or the other>, starts the tester and cold reader;",
+        "You are the second model: start no tester or cold reader, judge without them, and end there.",
+        "You are the strict reviewer and finish for both, in your own name.",
+        "If it has not come by <time>, finish alone and say so.",
     ):
         assert rule in two
     lead = flat(part("references/request-review.md", "Who reviews"))
-    assert "Neither sees the other's findings until both have sent you theirs." in lead
-    assert "Later, or without a second model, the strict reviewer works alone." in lead
+    assert "Neither sees the other's findings before sending its own." in lead
+    assert "Later, or without a second model, it works alone." in lead
 
 
 def test_a_clean_pass_opens_no_fix_loop_file():

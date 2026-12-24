@@ -23,7 +23,7 @@ The owner confirmed the points below by 2026-12-24.
 - **Older faults are recorded.** Older means that the same input or check fails in the same way on the base. Such a fault does not block, unless the change makes it newly reachable, wider or relied on. A merge gate that needs a red check green stays shut.
 - **Before the next fix** the lead asks what else is broken for the same reason. When a cause returned, it writes a root note, and a fresh session looks for a missed case. The note adds no round.
 - **Later rounds** cover the fix, what calls it, the open findings, the red lines on the whole change and missing evidence. Tests and CI always run on the exact version. A tester or cold reader repeats only what the fix could affect.
-- **Two reviewers, one round.** At Tier 2 a second model reviews round 1 beside the strict reviewer, where there is one. They work blind to each other. The one who finishes last gives one verdict and one status for both, a pass only when both pass.
+- **Two reviewers, one round.** At Tier 2 a second model reviews round 1 beside the strict reviewer, where there is one. They work blind to each other. The strict reviewer always finishes: it gets the second list, gives one verdict for both and posts the one status in its own name, a pass only when both pass. If the second is not done in the time the brief sets, the strict one goes on alone and says so.
 - **Holds and disputes.** A hold ends when a fresh review of the current version confirms that every red-line defect is remedied. It waits for the person when nothing was fixed, when harm lies outside the change, or when a permission is missing. The builder with evidence, or a reviewer, may dispute a finding. The lead never may.
 - **Minors.** Below `polished` a minor is fixed only when it is a typo, a broken link or formatting, together with a blocking fix. After a pass the person is offered the open minors as one batch, and the offer holds nothing up.
 - **Findings about tests** rank by their consequences. A project's root rules or a confirmed brief may let a test-only improvement wait. A loosened test is no improvement.
@@ -49,7 +49,7 @@ Other records keep their text. Read these places in them as follows:
 - After the first build and a clean pass a lead reads about 1,500 words less in a Git repository and about 2,600 less in a folder. With a fix round the saving in a Git repository is small, about 100 words, because the fix loop says more than before.
 - A reviewer reads about 60 words less in round 1, or about the same with two reviewers.
 - Two reviewers cost a second review. They need a lead that can write to a running session; without that the strict reviewer works alone.
-- The status names one model although two reviewed. The review record names both.
+- The status names the strict reviewer's model although two reviewed. The review record names both.
 - An exact revert of a security fix also gets the short review.
 
 ## Where it runs

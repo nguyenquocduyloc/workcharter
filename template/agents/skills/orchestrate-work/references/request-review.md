@@ -27,7 +27,7 @@ Above Tier 0 you start none of them, wait for no report and pass none on. Write 
 
 Choose the reviewer's model by [reviewer strength](reviewer-strength.md). The reviewer is a fresh session that edited nothing in this unit.
 
-**Two reviewers.** In round 1 at Tier 2, let a second model review beside the strict reviewer, if there is one and you can write to a running session. Give both the same brief with its block for two. Neither sees the other's findings until both have sent you theirs. Then send the first list, unedited, to the one who finished last, who finishes for both: one round. Later, or without a second model, the strict reviewer works alone.
+**Two reviewers.** In round 1 at Tier 2, let a second model review beside the strict reviewer, if there is one and you can write to a running session. Give both the same brief with its block for two. Neither sees the other's findings before sending its own. The strict reviewer always finishes: when both lists are with you, send it the second one, unedited, for the one verdict and the one status in its own name: one round. If the second is not done in the time the brief sets, the strict one goes on alone and says so. Later, or without a second model, it works alone.
 
 Run at most as many strict reviewers at once as the user's declared limits allow, one by default when none is declared; when the strict reviewer's quota runs out, pause that step, report the reset time, never substitute another reviewer. Run parallel per-lens checks only when confirmed and within the confirmed parallelism ceiling and the quota limits, with one landing reviewer responsible for the whole verdict, review record and status.
 
