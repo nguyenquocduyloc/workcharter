@@ -116,7 +116,7 @@ The owner chose the advisor skill's rounds and stops as the method. The owner's 
 ## Consequences
 
 - Confirm in Brief and Implement takes three boxes for one item, or four when the user chooses each of the rest, permissions apart. The user picks the builder and the reviewer explicitly.
-- The text each advisor loads at the start grows by about 0.9 KB for the associate and 1.0 KB for the partner, because the last box and its limits hold in every mode of both.
+- The text each advisor loads at the start grows by about 1.2 KB for the associate and 1.0 KB for the partner, because the opening lines, the last box and its limits hold in every mode of both.
 - Up to `long`, whoever wants to know how sure the advice is, or whether research was counted, opens the plan.
 - The new screens rest on sample screens the owner looked at and on six trials, each run once, of an earlier wording with Opus 5.6 as the advisor. In all six the opening lines were missing, which is why they now stand word for word in step 1. No trial covered the associate or `extreme`, and none met a question hard enough for “Needs your thought”.
 - The orchestrator, the reviewer and their brief templates do not yet describe a severity settled by the user. Until they do, the advisor's brief carries it.
