@@ -8,7 +8,7 @@ Make one lookup for facts only: check the candidates, the brief, the advisor pla
 
 ## Question markers
 
-Start each question with its marker, its id and a plain type label in the user's language, in a box or in chat. A decision question has no marker: its label says “Decide” or “Decide (pick any)”. Topic headings have no icons. Use only these markers.
+Start each question with its marker, its id and a plain type label in the user's language, in a box or in chat. Only “🚨 Needs your thought” may stand above it. A decision question has no marker: its label says “Decide” or “Decide (pick any)”. Topic headings have no icons. Use only these markers.
 
 | Marker | Use |
 | --- | --- |
