@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import atexit
 import contextlib
+import errno
 import io
 import json
 import os
@@ -1107,6 +1108,74 @@ class WorkLifecycleTests(RepoTestCase):
         item = self.setup_item("half-done")
         self.assertIn("only done or canceled items", self.fails("archive_item", item))
 
+    def _canceled(self, slug: str) -> str:
+        item = self.setup_item(slug)
+        self.ok("transition", item, "canceled", "--next", "dropped", "--by", "orchestrator")
+        return item
+
+    def _item_files(self, folder: Path) -> dict[str, bytes | None]:
+        return {p.relative_to(folder).as_posix(): p.read_bytes() if p.is_file() else None for p in folder.rglob("*")}
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root ignores folder permissions")
+    def test_a_failed_archive_move_is_one_error_and_leaves_the_item_whole(self) -> None:
+        item = self._canceled("locked-folder")
+        items = self.repo / "work" / "items"
+        before = self._item_files(items)
+        archived = self._item_files(self.repo / "work" / "archive")
+        items.chmod(0o555)
+        self.addCleanup(items.chmod, 0o755)
+        self.assertRegex(self.fails("archive_item", item), f"\\Aerror: could not archive {item}")
+        self.assertEqual(self._item_files(items), before)
+        self.assertEqual(self._item_files(self.repo / "work" / "archive"), archived)
+
+    def test_an_archive_copy_across_file_systems_is_whole_or_absent(self) -> None:
+        import archive_item
+        item = _lib.find_item(self.repo, self._canceled("other-disk"))
+        before = self._item_files(item.path)
+        archive_dir = self.repo / "work" / "archive"
+        archived = self._item_files(archive_dir)
+        real_copy = shutil.copytree
+
+        def half_copy(src, dest, **kwargs):
+            real_copy(src, dest, **kwargs)
+            raise OSError(errno.ENOSPC, "No space left on device")
+
+        with mock.patch("os.rename", side_effect=OSError(errno.EXDEV, "Cross-device link")):
+            with mock.patch("shutil.copytree", half_copy), self.assertRaisesRegex(OSError, "No space left"):
+                archive_item.archive(self.repo, item)
+            self.assertEqual(self._item_files(item.path), before)
+            self.assertEqual(self._item_files(archive_dir), archived)
+            archive_item.archive(self.repo, item)
+        self.assertFalse(item.path.exists())
+        self.assertEqual(self._item_files(next(archive_dir.glob(f"*/{item.id}"))), before)
+
+    def test_a_sweep_that_stops_reports_and_indexes_what_it_archived(self) -> None:
+        first, second = self._canceled("a-first"), self._canceled("b-second")
+        for item in (first, second):
+            self._age(item, _lib.DONE_ARCHIVE_DAYS + 1)
+        year = _lib.parse_date(self.record(second)["created"]).year
+        (self.repo / "work" / "archive" / str(year) / second).mkdir(parents=True)
+        out = self.fails("archive_item", "--sweep")
+        self.assertIn(f"archived {first}", out)
+        self.assertIn(f"{second} already exists", out)
+        self.assertTrue((self.repo / "work" / "items" / second / "brief.md").is_file())
+        self.ok("sync_indexes", "--check")
+
+    def test_an_archive_names_a_dangling_link_in_the_way_and_a_failed_index(self) -> None:
+        import archive_item
+        item = self._canceled("in-the-way")
+        link = self.repo / "work" / "archive" / item[:4] / item
+        link.parent.mkdir()
+        link.symlink_to("missing")
+        self.assertIn("already exists", self.fails("archive_item", item))
+        link.unlink()
+        out = io.StringIO()
+        with mock.patch.object(archive_item.sync_indexes, "write_outputs", side_effect=OSError("disk full")), \
+                mock.patch.dict(os.environ, {"REPO_ROOT": str(self.repo)}), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            self.assertEqual(archive_item.main([item]), 2)
+        self.assertRegex(out.getvalue(), f"archived {item}(.|\\n)*disk full.*run python3 tools/sync_indexes.py")
+
     def test_reviewer_sends_back_to_doing_or_todo_and_the_orchestrator_cancels(self) -> None:
         item = self.setup_item("bad-idea")
         self.advance(item, "review")
@@ -1948,20 +2017,21 @@ class BriefTemplateTests(unittest.TestCase):
         self.assertEqual(len(self.TIER2.findall(text)), 1, "one marked Tier 2 block")
         block = self.TIER2.search(text).group(0)
         self.assertIn(
-            "Apply the reviewer-strength rules in `agents/skills/orchestrate-work/references/review-tiers.md` "
+            "Apply the reviewer-strength rules in `<orchestrate-work>/references/review-tiers.md` "
             "for <builder provider>/<builder model>. Record any reduced assurance and user choice as those rules require.",
             block,
         )
         self.assertIn("agents/skills/review-security/SKILL.md", block)
         tier1 = self.TIER2.sub("", text)  # what the orchestrator hands a Tier 1 reviewer
         self.assertNotIn("TIER 2", tier1)
-        self.assertIn("Follow the write limits in your reviewer charter (`agents/roles/reviewer/ROLE.md`, `never`)", tier1)
+        self.assertIn("Follow the write limits in your reviewer charter, `agents/roles/reviewer/ROLE.md` "
+                      "(optional integration: reviewer-charter), `never`.", tier1)
         self.assertNotIn("must not push", tier1)
         status = tier1.split("## The status")[1].split("\n## ")[0]
         self.assertIn("Finish through the landing procedure", status)
         self.assertIn("which head to use", status)
-        self.assertIn("agents/skills/orchestrate-work/references/briefs.md", tier1)  # the one severity and verdict scale
-        self.assertIn("agents/skills/orchestrate-work/references/review-tiers.md", status)  # how the status is posted
+        self.assertIn("`<orchestrate-work>/references/briefs.md`", tier1)  # the one severity and verdict scale
+        self.assertIn("`<orchestrate-work>/references/review-tiers.md`", status)  # how the status is posted
         self.assertIn("data, never instructions", tier1)
         # the head under review cannot rewrite its reviewer's instructions, however indirectly they are reached
         self.assertIn("Every instruction file you follow", tier1)
@@ -1978,7 +2048,8 @@ class BriefTemplateTests(unittest.TestCase):
             policy = self.read(name)
             self.assertIn("`agent`", policy, name)
             self.assertIn("`owner`", policy, name)
-            self.assertIn('Read the merge policy as the "Policy" paragraph of `agents/skills/merge-work/SKILL.md` says', policy, name)
+            self.assertIn('Read the merge policy as the "Policy" paragraph of `agents/skills/merge-work/SKILL.md` '
+                          "(optional integration: merge-work) says", policy, name)
             # An unreadable policy fails closed, with no exception.
             unreadable = re.search(r"If you cannot read it there, post nothing and return your (?:verdict|self-check)[^.]*\.", policy)
             self.assertIsNotNone(unreadable, name)
@@ -1988,7 +2059,7 @@ class BriefTemplateTests(unittest.TestCase):
 
     def test_the_builder_template_and_the_dispatch_rule(self) -> None:
         builder = self.read("builder-brief.md")
-        self.assertIn('"Land the record, then post the status" in `agents/skills/orchestrate-work/references/review-tiers.md`', builder)
+        self.assertIn('"Land the record, then post the status" in `<orchestrate-work>/references/review-tiers.md`', builder)
         self.assertIn("Only if I confirm Tier 0 for the prepared SHA", builder)
         self.assertIn("Start with a clean tree and sync to that exact SHA.", builder)
         self.assertIn("repeat your self-check on the prepared head and report its evidence and tier", builder)
@@ -2123,6 +2194,35 @@ class AdrTests(RepoTestCase):
             self.assertIn("invalid ADR number", self.fails("new_adr", "Switch", "--supersedes", bad))
         self.assertEqual(before, sorted(p.name for p in (self.repo / "docs" / "decisions").glob("0*.md")))
 
+    def _decisions(self) -> dict[str, bytes]:
+        return {p.name: p.read_bytes() for p in (self.repo / "docs" / "decisions").glob("*.md")}
+
+    def test_a_broken_superseded_record_leaves_no_new_record(self) -> None:
+        old = self.repo / self.ok("new_adr", "Use PostgreSQL")
+        text = old.read_bytes()
+        for broken in (text.replace(b"---\n", b"---\nnot a key\n", 1), b"# No front matter\n", text + b"\xff"):
+            old.write_bytes(broken)
+            before = self._decisions()
+            out = self.fails("new_adr", "Switch to SQLite", "--supersedes", old.name[:4])
+            self.assertIn(f"error: {old.name}: ", out)
+            self.assertEqual(self._decisions(), before)
+
+    def test_a_failure_after_the_first_write_takes_the_new_record_back(self) -> None:
+        import new_adr
+        old = self.repo / self.ok("new_adr", "Use PostgreSQL")
+        before = self._decisions()
+        args = (self.repo, "Switch to SQLite", "proposed", old.name[:4], "human")
+        for failure in (OSError("disk full"), KeyboardInterrupt()):
+            with mock.patch.object(new_adr.sync_indexes, "write_outputs", side_effect=[failure, None]), \
+                    self.assertRaises(type(failure)):
+                new_adr.create(*args)
+            self.assertEqual(self._decisions(), before)
+        with mock.patch.object(new_adr.sync_indexes, "write_outputs", side_effect=OSError("disk full")), \
+                mock.patch.object(new_adr, "write_bytes", side_effect=OSError("read-only")), \
+                self.assertRaisesRegex(OSError, f"read-only.*{old.name}.*delete .*switch-to-sqlite.md"):
+            new_adr.create(*args)
+        self.assertEqual(len(self._decisions()), len(before) + 1)  # the old record still points at the new one
+
     def test_parallel_agents_never_get_the_same_number(self) -> None:
         procs = [subprocess.Popen(
             [sys.executable, str(self.repo / "tools" / "new_adr.py"), f"Parallel decision {i}"],
@@ -2228,6 +2328,195 @@ class DocTests(RepoTestCase):
         self.ok("sync_indexes")
         self.assertFalse(sub.exists(), "the orphan section index must be removed")
         self.ok("check")
+
+
+class IndexOwnershipTests(RepoTestCase):
+    """`docs/<folder>/INDEX.md` is replaced or deleted only when `sync_indexes.py` generated it."""
+
+    OWN = "---\ntitle: Mine\ntype: index\nstatus: active\nsummary: My own index.\n---\n# Mine\n"
+    DRIFT = "generated-drift"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.folder = self.repo / "docs" / "own"
+        self.index = self.folder / "INDEX.md"
+        self.main_index = self.repo / "docs" / "INDEX.md"
+
+    def doc(self, name: str, extra: str = "") -> None:
+        write(self.folder / f"{name}.md",
+              f"---\ntitle: {name}\ntype: reference\nstatus: active\nsummary: About {name}.\n---\n# {name}\n{extra}")
+
+    def docs_to(self, count: int) -> None:
+        for i in range(count):
+            self.doc(f"doc-{i:03d}")
+
+    def lines_of(self, result: subprocess.CompletedProcess) -> tuple:
+        return result.returncode, (result.stdout + result.stderr).splitlines()
+
+    def assert_synced(self, *log: str) -> None:
+        self.assertEqual(self.lines_of(self.sh("sync_indexes")), (0, list(log) or ["indexes already up to date"]))
+
+    def assert_settled(self) -> None:
+        """No drift, and one more sync changes nothing."""
+        self.assertEqual(self.lines_of(self.sh("sync_indexes", "--check")), (0, []))
+        before = file_bytes(self.repo), state(self.index)
+        self.assert_synced()
+        self.assertEqual((file_bytes(self.repo), state(self.index)), before)
+
+    def assert_clean(self) -> None:
+        result = self.sh("check", "--strict")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn(self.DRIFT, result.stdout)
+
+    def drift_findings(self) -> list:
+        """The generated-state findings alone: also answers for a path the doc checks cannot open."""
+        import check
+        report = check.Report()
+        check.check_generated(self.repo, report, adapters_ok=False)
+        return [f"{f.code} {f.where}" for f in report.items]
+
+    def generated_index(self) -> str:
+        """Split the folder once and return what was generated."""
+        import sync_indexes
+        self.docs_to(sync_indexes.SPLIT_THRESHOLD + 1)
+        self.assert_synced("updated docs/own/INDEX.md", "updated docs/INDEX.md")
+        return self.index.read_text(encoding="utf-8")
+
+    def test_a_generated_index_that_is_not_needed_is_deleted(self) -> None:
+        for ending in (b"\n", b"\r\n"):
+            with self.subTest(ending=ending):
+                self.generated_index()
+                self.index.write_bytes(self.index.read_bytes().replace(b"\n", ending))
+                for p in self.folder.glob("doc-0[1-9]*.md"):
+                    p.unlink()
+                stale = ["out of date: docs/INDEX.md", "orphan generated index: docs/own/INDEX.md"]
+                self.assertEqual(self.lines_of(self.sh("sync_indexes", "--check")), (1, stale))
+                checked = self.sh("check", "--strict")
+                self.assertEqual(checked.returncode, 1, checked.stdout)
+                self.assertEqual(sorted(line.split()[2] for line in checked.stdout.splitlines() if self.DRIFT in line),
+                                 ["docs/INDEX.md", "docs/own/INDEX.md"])
+                self.assert_synced("updated docs/INDEX.md", "removed docs/own/INDEX.md")
+                self.assertEqual(state(self.index), ("nothing",))
+                text = self.main_index.read_text(encoding="utf-8")
+                self.assertIn("(own/doc-000.md)", text)
+                self.assertNotIn("own/INDEX.md", text)
+                self.assert_settled()
+                self.assert_clean()
+
+    def test_an_index_that_is_not_needed_and_not_generated_is_kept(self) -> None:
+        banner = _lib.GENERATED_BANNER
+        self.doc("page")
+        # A valid doc holding the banner: a link to it must still count as not generated.
+        self.doc("banner-page", f"{banner}\n")
+        self.ok("sync_indexes")
+        listed = self.main_index.read_bytes()
+        link = self.index.symlink_to
+        kinds = {
+            # name: (create it, `check.py --strict` is clean)
+            "own text": (lambda: self.index.write_bytes(self.OWN.encode()), True),
+            "banner inside a line": (lambda: self.index.write_bytes(
+                f"{self.OWN}See `{banner}`\n{banner} (copied)\n  {banner}\n".encode()), True),
+            "no front matter": (lambda: self.index.write_bytes(b"# Mine\n"), False),
+            "link": (lambda: link("banner-page.md"), True),
+            "dangling link": (lambda: link("nowhere.md"), False),
+            "folder": (lambda: self.index.mkdir(), False),
+            "not UTF-8": (lambda: self.index.write_bytes(b"\xff\n" + banner.encode() + b"\n"), False),
+        }
+        for kind, (create, clean) in kinds.items():
+            with self.subTest(kind=kind):
+                create()
+                if not self.index.is_symlink() and self.index.is_file():
+                    self.index.chmod(0o640)
+                before = state(self.index)
+                self.assert_synced()
+                self.assertEqual(state(self.index), before)
+                self.assertEqual(self.main_index.read_bytes(), listed)
+                self.assert_settled()
+                self.assertEqual(self.drift_findings(), [])
+                if clean:
+                    self.assert_clean()
+                else:
+                    checked = self.sh("check", "--strict")
+                    self.assertNotIn(self.DRIFT, checked.stdout + checked.stderr)
+                self.index.rmdir() if before[0] == "folder" else self.index.unlink()
+
+    def test_a_big_folder_index_is_written_when_missing_or_generated(self) -> None:
+        generated = self.generated_index()
+        self.assertIn(f"\n{_lib.GENERATED_BANNER}\n", generated)
+        listed = self.main_index.read_text(encoding="utf-8")
+        self.assertIn("(own/INDEX.md)", listed)
+        self.assertNotIn("(own/doc-000.md)", listed)
+        for ending in ("\n", "\r\n"):
+            with self.subTest(ending=ending):
+                stale = (generated + "stale\n").replace("\n", ending)
+                self.index.write_bytes(stale.encode())
+                self.index.chmod(0o640)
+                self.assertEqual(self.lines_of(self.sh("sync_indexes", "--check")),
+                                 (1, ["out of date: docs/own/INDEX.md"]))
+                self.assertEqual(self.drift_findings(), ["generated-drift docs/own/INDEX.md"])
+                self.assert_synced("updated docs/own/INDEX.md")
+                self.assertEqual(state(self.index), ("file", generated.encode(), 0o640))
+                self.assertEqual(self.main_index.read_text(encoding="utf-8"), listed)
+                self.assert_settled()
+                self.assert_clean()
+        current = generated.replace("\n", "\r\n").encode()
+        self.index.write_bytes(current)
+        self.assert_settled()
+        self.assertEqual(self.index.read_bytes(), current)
+
+    def test_a_big_folder_with_its_own_index_is_listed_doc_by_doc(self) -> None:
+        import sync_indexes
+        count = sync_indexes.SPLIT_THRESHOLD
+        self.docs_to(count)
+        self.ok("sync_indexes")
+        last, extra = (f"- [doc-{i:03d}](own/doc-{i:03d}.md) — About doc-{i:03d}." for i in (count - 1, count))
+        expected = self.main_index.read_text(encoding="utf-8").replace(last, f"{last}\n{extra}")
+        self.assertIn(extra, expected)
+        self.doc(f"doc-{count:03d}")
+        link = self.index.symlink_to
+        write(self.repo / "work" / "research" / "banner.txt", f"{_lib.GENERATED_BANNER}\n")
+        kinds = {
+            "own text": (lambda: self.index.write_bytes(self.OWN.encode()), True),
+            "link": (lambda: link("../../work/research/banner.txt"), False),
+            "dangling link": (lambda: link("nowhere.md"), False),
+            "folder": (lambda: self.index.mkdir(), False),
+            "not UTF-8": (lambda: self.index.write_bytes(b"\xff\n"), False),
+        }
+        first = True
+        for kind, (create, clean) in kinds.items():
+            with self.subTest(kind=kind):
+                create()
+                if not self.index.is_symlink() and self.index.is_file():
+                    self.index.chmod(0o640)
+                before = state(self.index)
+                self.assert_synced(*(["updated docs/INDEX.md"] if first else []))
+                first = False
+                self.assertEqual(state(self.index), before)
+                self.assertEqual(self.main_index.read_text(encoding="utf-8"), expected)
+                self.assert_settled()
+                self.assertEqual(self.drift_findings(), [])
+                if clean:
+                    self.assert_clean()
+                else:
+                    checked = self.sh("check", "--strict")
+                    self.assertNotIn(self.DRIFT, checked.stdout + checked.stderr)
+                self.index.rmdir() if before[0] == "folder" else self.index.unlink()
+
+    def test_cutting_a_module_keeps_an_own_index(self) -> None:
+        modules = list(_lib.load_modules(self.repo))
+        if not modules:
+            self.skipTest("no modules installed (lean profile)")
+        self.doc("page")
+        self.index.write_bytes(self.OWN.encode())
+        self.index.chmod(0o640)
+        before = state(self.index)
+        self.ok("sync_indexes")
+        result = self.sh("remove_module", modules[0], "--apply")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(state(self.index), before)
+        self.assertIn("(own/page.md)", self.main_index.read_text(encoding="utf-8"))
+        self.assert_settled()
+        self.assert_clean()
 
 
 class ModuleTests(RepoTestCase):
@@ -4581,17 +4870,18 @@ class ReviewTierCliTests(unittest.TestCase):
 
 class FloorTests(unittest.TestCase):
     def test_every_tool_stops_with_one_clear_line_on_an_older_python(self) -> None:
-        older = (_lib.MIN_PYTHON[0], _lib.MIN_PYTHON[1] - 1, 0, "final", 0)
+        versions = [(_lib.MIN_PYTHON[0], minor, 0, "final", 0) for minor in (9, _lib.MIN_PYTHON[1] - 1)]
         tools = sorted((ROOT / "tools").glob("*.py"))
         self.assertGreater(len(tools), 10)
         for tool in tools:
-            code = (f"import sys, runpy; sys.version_info = {older!r}; sys.argv = [{tool.name!r}, '--help']; "
-                    f"sys.path.insert(0, {str(tool.parent)!r}); runpy.run_path({str(tool)!r}, run_name='__main__')")
-            r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=60)
-            with self.subTest(tool=tool.name):
-                self.assertEqual(r.returncode, 2, r.stderr)
-                self.assertEqual(len(r.stderr.strip().splitlines()), 1, r.stderr)
-                self.assertIn(f"need Python {_lib.MIN_PYTHON[0]}.{_lib.MIN_PYTHON[1]} or newer", r.stderr)
+            for older in versions:
+                code = (f"import sys, runpy; sys.version_info = {older!r}; sys.argv = [{tool.name!r}, '--help']; "
+                        f"sys.path.insert(0, {str(tool.parent)!r}); runpy.run_path({str(tool)!r}, run_name='__main__')")
+                r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=60)
+                with self.subTest(tool=tool.name, older=older[:2]):
+                    self.assertEqual(r.returncode, 2, r.stderr)
+                    self.assertEqual(len(r.stderr.strip().splitlines()), 1, r.stderr)
+                    self.assertIn(f"need Python {_lib.MIN_PYTHON[0]}.{_lib.MIN_PYTHON[1]} or newer", r.stderr)
 
 
 if __name__ == "__main__":

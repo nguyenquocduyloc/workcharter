@@ -14,6 +14,9 @@ Archived items move to work/archive/<year>/ (moved, never deleted; git keeps his
 from __future__ import annotations
 
 import argparse
+import contextlib
+import errno
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -36,14 +39,44 @@ def _fm(item):
     return fm or {}
 
 
+def _remove(path: Path) -> None:
+    shutil.rmtree(path) if path.is_dir() else path.unlink()
+
+
+def _move(src: Path, dest: Path) -> None:
+    """Move in one step. Across file systems, delete the source only once the copy is whole."""
+    try:
+        os.rename(src, dest)
+        return
+    except OSError as exc:
+        if exc.errno != errno.EXDEV:
+            raise
+    try:
+        shutil.copytree(src, dest, symlinks=True) if src.is_dir() else shutil.copy2(src, dest)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            _remove(dest)
+        raise
+    try:
+        _remove(src)
+    except OSError as exc:
+        raise OSError(f"{dest} is a whole copy, but {src} could not be removed ({exc.strerror or exc}); "
+                      "delete what is left of it, then run python3 tools/sync_indexes.py") from exc
+
+
 def archive(root: Path, item) -> str:
     year = (parse_date(_fm(item).get("created")) or today()).year
     dest_dir = root / "work" / "archive" / str(year)
-    dest_dir.mkdir(parents=True, exist_ok=True)
     dest = dest_dir / item.path.name
-    if dest.exists():
+    if os.path.lexists(dest):
         raise FileExistsError(f"{dest.relative_to(root)} already exists")
-    shutil.move(str(item.path), str(dest))
+    try:
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        _move(item.path, dest)
+    except OSError as exc:
+        with contextlib.suppress(OSError):
+            dest_dir.rmdir()  # only an empty year folder goes
+        raise OSError(f"could not archive {item.id}: {exc}") from exc
     return f"archived {item.id} -> {dest.relative_to(root).as_posix()}"
 
 
@@ -54,8 +87,8 @@ def _refuse_legacy(items) -> None:
         raise ValueError("\n".join(problems))
 
 
-def sweep(root: Path, dry: bool) -> list[str]:
-    log: list[str] = []
+def sweep(root: Path, dry: bool, log: list[str]) -> None:
+    """Add one line to `log` per archived item, so the caller still has them when a later item fails."""
     items = list(iter_items(root))
     _refuse_legacy(items)
     for item in items:
@@ -65,7 +98,6 @@ def sweep(root: Path, dry: bool) -> list[str]:
             continue
         if status in ARCHIVABLE and (today() - updated).days > DONE_ARCHIVE_DAYS:
             log.append(f"would archive {item.id}" if dry else archive(root, item))
-    return log
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -75,27 +107,37 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
     root = repo_root()
+    log: list[str] = []
+    errors: list[str] = []
     try:
         with file_lock(root, "items"):
-            if args.sweep:
-                log = sweep(root, args.dry_run)
-            elif args.item:
-                item = find_item(root, args.item)
-                _refuse_legacy([item])
-                status = _fm(item).get("status")
-                if status not in ARCHIVABLE:
-                    print(f"error: {item.id} is '{status}', only done or canceled items can be archived", file=sys.stderr)
-                    return 2
-                log = [f"would archive {item.id}"] if args.dry_run else [archive(root, item)]
-            else:
-                ap.error("give an item id or --sweep")
-            if not args.dry_run:
-                sync_indexes.write_outputs(root)
-    except (LookupError, FileExistsError, ValueError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
-    print("\n".join(log) if log else "nothing to do")
-    return 0
+            try:
+                if args.sweep:
+                    sweep(root, args.dry_run, log)
+                elif args.item:
+                    item = find_item(root, args.item)
+                    _refuse_legacy([item])
+                    status = _fm(item).get("status")
+                    if status not in ARCHIVABLE:
+                        print(f"error: {item.id} is '{status}', only done or canceled items can be archived", file=sys.stderr)
+                        return 2
+                    log.append(f"would archive {item.id}" if args.dry_run else archive(root, item))
+                else:
+                    ap.error("give an item id or --sweep")
+            except OSError as exc:
+                errors.append(str(exc))
+            if not args.dry_run and (log or not errors):  # what a stopped sweep archived stays archived
+                try:
+                    sync_indexes.write_outputs(root)
+                except (OSError, ValueError) as exc:
+                    errors.append(f"could not update the indexes: {exc}; fix that, then run python3 tools/sync_indexes.py")
+    except (LookupError, OSError, ValueError) as exc:
+        errors.append(str(exc))
+    if log or not errors:
+        print("\n".join(log) if log else "nothing to do")
+    for error in errors:
+        print(f"error: {error}", file=sys.stderr)
+    return 2 if errors else 0
 
 
 if __name__ == "__main__":

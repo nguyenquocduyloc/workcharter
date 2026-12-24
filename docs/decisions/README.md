@@ -12,7 +12,7 @@ A generated project has its own [decision directory](../../template/docs/decisio
 | Repository | [0032](0032-repository-shape-and-modularity.md) | One Copier product with `template/` as the single source, separate docs, work and harness, docs by audience and type, the standard profile by default, and a modularity principle. |
 | Harness | [0033](0033-agent-harness.md) | Portable, tool-neutral harness under `agents/`: flat skills, checked charter lists, routing in charters and method in skills, Claude Code adapters plus the open-standard paths. |
 | Harness | [0034](0034-skill-distribution.md) | Skills run alone or declare the work-tracker dependency, third-party imports keep provenance, and a generated mirror publishes the skills. |
-| Skill components | [0065](0065-shared-skill-components-and-explicit-paths.md) | Ship checked local copies of shared rules, enforce explicit paths in portable skills and report estimated context load. |
+| Skill components | [0068](0068-shared-skill-components-and-explicit-paths.md) | Ship checked local copies of shared rules and two review tools, enforce explicit paths in portable skills and report estimated context load. |
 | Harness | [0071](0071-roles.md) | Four roles chosen by an admission test, orchestrator dispatch and orchestrate modes, builder branch docs and multiple related pull requests, a plain chain or GitHub stack for dependent ones when waiting would stall the work, independence by role and fresh session (different vendor optional), and a role landing its own record on its item branch. |
 | Quality levels and fix loops | [0058](0058-quality-levels-and-fix-loops.md) | Shared decision table for verdicts, red lines, review-round backstops, fallback and tester evidence. |
 | Review method | [0061](0061-review-method.md) | Canonical lens catalog and trigger-gated method modules in `case-breakdown` (with owner-only lens removal by recorded risk acceptance), three ordered review passes in one session, evidence bar with `refute-or-promote`, explicit security pass, cold reader, and bounded builder self-review. |
@@ -78,12 +78,13 @@ The old records keep their original text; only their front matter marks them sup
 | [0053](superseded/0053-review-method.md) | Review method | [0061](0061-review-method.md) |
 | [0055](superseded/0055-asking-and-authority.md) | Asking the human and authority | [0066](0066-asking-and-authority.md) |
 | [0056](superseded/0056-advisor-method.md) | Advisor method | [0069](0069-advisor-method.md) |
-| [0057](superseded/0057-shared-skill-components.md) | Shared skill components and skill load checks | [0065](0065-shared-skill-components-and-explicit-paths.md) |
+| [0057](superseded/0057-shared-skill-components.md) | Shared skill components and skill load checks | [0068](0068-shared-skill-components-and-explicit-paths.md) |
 | [0059](superseded/0059-advisor-method.md) | Advisor method | [0069](0069-advisor-method.md) |
 | [0060](superseded/0060-roles.md) | Roles | [0071](0071-roles.md) |
 | [0062](superseded/0062-asking-and-authority.md) | Asking the human and authority | [0066](0066-asking-and-authority.md) |
 | [0063](superseded/0063-asking-and-authority.md) | Asking the human and authority | [0066](0066-asking-and-authority.md) |
 | [0064](superseded/0064-advisor-method.md) | Advisor method | [0069](0069-advisor-method.md) |
+| [0065](superseded/0065-shared-skill-components-and-explicit-paths.md) | Shared skill components and explicit paths | [0068](0068-shared-skill-components-and-explicit-paths.md) |
 | [0067](superseded/0067-advisor-method.md) | Advisor method | [0069](0069-advisor-method.md) |
 
 Merges since pull request #97 carry `Merged-under: merge_policy=agent`; earlier merges carry `Delegated-under: ADR-0011`, `ADR-0015` or `ADR-0017`, read against the record named.
