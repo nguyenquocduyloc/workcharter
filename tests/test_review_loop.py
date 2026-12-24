@@ -34,15 +34,19 @@ DECIDING = (
     ("SKILL.md", r"In Orchestrate mode you may make a unit yourself that is all Tier 0 and has no work item, never one that touches text telling "
                  r"people or agents what to do; if step 5 raises its tier, a builder takes it over\."),
     ("references/tier-0.md", r"Only without a work item, the builder's brief may allow this finish in advance\."),
-    ("references/tier-0.md", r"If either raises it, the self-check is no review, whatever was posted:"),
+    ("SKILL.md", r"The reviewer \(the builder at tier 0\) finishes the review, never you except as that builder\."),
+    ("references/request-review.md", r"If it already finished in advance, that self-check is no review, whatever it posted\. "
+                                     r"A success it posted must not stand for a merge:"),
+    ("references/request-review.md", r"\*\*From round 2 on,\*\* add the block under \[Later rounds\]\(fix-loop\.md#later-rounds\)\."),
+    ("assets/tier-0-finish.md", r"rank what you found by \"Severity and verdict\" in `<orchestrate-work>/references/findings\.md`,"),
     ("assets/tier-0-finish.md", r"Only if both leave Tier 0 does it follow the lines below, with that version as the prepared SHA and the other fields from its brief\."),
     ("references/findings.md", r"\*\*Older\*\* means that the same input, or the same check, fails in the same way on the base:"),
     ("references/findings.md", r"resolves to Record, unless the change makes it newly reachable, wider or relied on\."),
+    ("references/findings.md", r"A secret that the change touches or relies on is never older\."),
     ("references/findings.md", r"A merge gate that needs it green stays shut\."),
     ("references/findings.md", r"Only where the project's root rules on the default branch or the confirmed brief say so, a test-only "
                                r"improvement resolves to Record once the required behaviour is independently shown to work\."),
     ("references/findings.md", r"A loosened test is no improvement\."),
-    ("references/findings.md", r"A secret that the change touches or relies on is never older\."),
     ("references/fix-loop.md", r"A changed word in a rule is no typo\."),
     ("references/fix-loop.md", r"The note helps you choose among the ways that section names\. It adds no round and no other way\."),
     ("references/fix-loop.md", r"when a fresh review of the current version confirms that every red-line defect is remedied;"),

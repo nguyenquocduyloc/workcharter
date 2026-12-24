@@ -1,6 +1,6 @@
 # The tier by hand
 
-Read this when no trusted copy of the review-tier tool runs, or to see its options and what it counts. By hand, treat doubt as Tier 2.
+Read this when no trusted copy of the review-tier tool runs, or to see its options, what it counts, or who runs it and when. By hand, treat doubt as Tier 2.
 
 ## What it computes
 

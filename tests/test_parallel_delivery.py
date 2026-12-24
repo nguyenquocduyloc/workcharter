@@ -609,7 +609,8 @@ def test_h4_cb19_quota_parallelism_and_strict_reviewer_no_substitution():
 
     step10 = step(skill, 10)
     assert_sentences(step10, [
-        "Add any quota fallback used, and quota, a pause with its reset time, and agent and session IDs only when they changed the course or something must be traced.",
+        "Add any quota fallback used and the choice taken when patching stopped.",
+        "Add quota, a pause with its reset time, and agent and session IDs only when they changed the course or something must be traced.",
     ])
 
     # Quota threshold and strict-reviewer policy belong in SKILL.md step 2 alone (one home per rule)

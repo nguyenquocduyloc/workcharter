@@ -10,7 +10,7 @@ Without a work item, you save the builder's self-check unchanged as the entry in
 
 ## Finish in advance
 
-Only without a work item, the builder's brief may allow this finish in advance. You then send no message. Before you merge or hand back, still compute the tier of the finished version and make the content check. If either raises it, the self-check is no review, whatever was posted: go on with the rest of [Request a review](request-review.md).
+Only without a work item, the builder's brief may allow this finish in advance. You then send no message. Before you merge or hand back, still compute the tier of the finished version and make the content check. [Request a review](request-review.md#tier-0) says what follows when either raises it.
 
 ## Your own unit
 
@@ -21,5 +21,6 @@ For a unit that you made yourself, as step 3 of [the skill](../SKILL.md) allows,
 Of [Request a review](request-review.md), a Tier 0 unit needs only this:
 
 - "The evidence before the review", only at `polished`: your message carries the block for the tester and the cold reader, so fill it there.
-- "The record", when you save the entry: the header line above it, and the check of its version and evidence.
+- "The record", when you save the entry: the header line above it, and what the pull request description carries.
+- "When the verdict is back": the check of the entry's version and evidence, and the open minors.
 - With more than one unit, the check of the whole plan against all units. No reviewer's brief carries it when the last unit is Tier 0, so run it yourself as the closeout sweep before you hand back. Any unmapped decision fails it.

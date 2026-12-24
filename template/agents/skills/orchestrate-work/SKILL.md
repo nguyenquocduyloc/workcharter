@@ -50,7 +50,7 @@ Each later step names its own file. Open it only then, even when another file li
 9. **If a merge breaks the default branch,** revert it as `references/merge.md` says, read as step 3 says.
 10. **Report to your parent.** It must make sense to somebody who saw nothing else:
     - what was done: pull request URL, branch or path; merge commit or reported handback, draft or hold; work item ID when tracked;
-    - the exact version, as your place file names it, and, when record commits were landed after the review, both the reviewed version and the landed one;
+    - the exact version, as your place file names it, and, when record commits landed after the review, both the reviewed and the landed version;
     - for whoever merges, as the reviewer reported them: the target branch, its tip, and the path of the reviewed-files manifest when there is one, which nobody makes at merge time;
     - the verdict, the status if one was posted, the tier, the reviewer's model, and who tested what;
     - the evidence (commands and results) and the path of the record; without a file for the record, the entry itself;
@@ -58,7 +58,7 @@ Each later step names its own file. Open it only then, even when another file li
     - what became of every red-line finding of the run, never a secret itself;
     - how to undo it.
 
-    Add any quota fallback used, and quota, a pause with its reset time, and agent and session IDs only when they changed the course or something must be traced. With more than one unit, add the task coverage map and the result of putting them together. On draft or hold, report the open findings, the choice taken when patching stopped, the question left and where it stands, the next owner and what unblocks the item. Link any replacement pull request. The user hears only about failures (a refused merge guard, a red default branch, a revert, an escalation), through your parent.
+    Add any quota fallback used and the choice taken when patching stopped. Add quota, a pause with its reset time, and agent and session IDs only when they changed the course or something must be traced. With more than one unit, add the task coverage map and the result of putting them together. On draft or hold, report the open findings, the question left and where it stands, the next owner and what unblocks the item. Link any replacement pull request. The user hears only about failures (a refused merge guard, a red default branch, a revert, an escalation), through your parent.
 
 Keep evidence that a record or report names outside folders that get deleted, or write the command and its result into the record.
 
@@ -98,7 +98,7 @@ Never do an irreversible action yourself: delete a repository or change its visi
 - For a merge, verify the commit and green CI on the default branch and archive any tracked item. For a reviewed handback under `owner`, leave the item `done` and unarchived and name who runs `merge-work`.
 - A draft or hold completes this run's handling with the report in step 10. Leave an in-flight tracked item `blocked` with its next owner and unblock condition. If it was already `done`, leave it unarchived and report the merge hold. Send a scope-reduced replacement through its own review and gates; it goes on with the goal's count.
 - Every confirmed decision and case id has its unit and its evidence before the last hand-back. With more than one unit, the orchestrator's task coverage map covers each, each reviewer brief carried it, and the full plan-vs-all-units check passed.
-- The version you hand back is the version that was reviewed, or that version plus the record commits that the landing procedure checked. Compute its name again before you report.
+- The version you hand back is the version that was reviewed, or that version plus the record commits that the landing procedure checked. Compute its name again just before you report.
 
 ## Stop and ask
 

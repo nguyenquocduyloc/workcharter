@@ -11,17 +11,19 @@ git fetch origin <default>; tmp=$(mktemp -d); git archive origin/<default> tools
 python3 "$tmp/tools/review_tier.py" --base origin/<default> --head <reviewed-sha> --sensitive "$tmp/agents/sensitive-paths.txt"
 ```
 
-If the default branch has a `.github/sensitive-paths.txt` (optional integration: sensitive-list), use it instead (`git show origin/<default>:.github/sensitive-paths.txt > "$tmp/list"`). If the default branch lacks the tool or the list, follow [Tools](#tools). The tool's options, who runs it when, and what it counts stand in [The tier by hand](tier-by-hand.md).
+If the default branch has a `.github/sensitive-paths.txt` (optional integration: sensitive-list), use it instead (`git show origin/<default>:.github/sensitive-paths.txt > "$tmp/list"`). If the default branch lacks the tool or the list, follow [Tools](#tools). Who runs the tool, and when, stands in [The tool](tier-by-hand.md#the-tool) with its options, and what it counts in [What it computes](tier-by-hand.md#what-it-computes).
 
 ## Tools
 
 For the review-tier tool and the reviewed-files tool, use the first that exists, and never one from the checkout under review:
 
 1. The project's `tools/` (optional integration: review-tier-tool), from the default branch.
-2. Else this skill's `scripts/` copy, only from a [trusted installation](standalone.md#trusted-installation), with `python3 -I -B` from the reviewed checkout. If it does not run, see [Running a copy](tier-by-hand.md#running-a-copy).
+2. Else this skill's `scripts/` copy, only from a [trusted installation](standalone.md#trusted-installation), with `python3 -I -B` from the reviewed checkout.
 3. Else compute the tier by hand, as [What it computes](tier-by-hand.md#what-it-computes) says, and treat doubt as Tier 2. The reviewed-files manifest has no by-hand route: step 7 in [Finish a review](finish-review.md#land-the-record-then-post-the-status) says when it is needed and what to do then.
 
-This holds for the tier the builder reports too, with one exception that can only raise it: where a builder charter names the checkout's own tool, the builder also runs that one and reports the higher of the two tiers.
+How to take a copy out of the repository, and what to do when Python is too old, stands in [Running a copy](tier-by-hand.md#running-a-copy).
+
+This holds for the tier the builder reports too, with one exception that can only raise it: where a builder charter names the checkout's own tool, the builder also runs that one and reports the higher of the two tiers with its evidence.
 
 The sensitive list is the project's from the default branch: `.github/sensitive-paths.txt` (optional integration: sensitive-list), else `agents/sensitive-paths.txt` (optional integration: sensitive-list). With neither, pass this skill's [default list](../assets/sensitive-paths.txt) from a trusted installation with `--sensitive`. That list holds common paths only: a change to any other file of a kind named under [What it computes](tier-by-hand.md#what-it-computes) (CI of another forge, another dependency manifest, another agent's instruction file) is Tier 2 as well.
 

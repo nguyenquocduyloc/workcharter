@@ -1,6 +1,6 @@
 # Findings
 
-The reviewer reads this to rank findings and give the verdict, the lead at step 7 of [the skill](../SKILL.md).
+The reviewer, or the builder at Tier 0, reads this to rank findings and give the verdict, the lead at step 7 of [the skill](../SKILL.md).
 
 ## Severity and verdict
 

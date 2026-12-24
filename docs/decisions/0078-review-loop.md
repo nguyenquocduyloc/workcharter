@@ -46,8 +46,8 @@ Other records keep their text. Read these places in them as follows:
 
 ## Consequences
 
-- After the first build and a clean pass a lead reads about 1,550 words less in a Git repository and about 2,650 less in a folder. With a fix round it reads about as much as before in a Git repository, because the fix loop says more than before.
-- A reviewer reads about 60 words less in round 1, or about the same with two reviewers.
+- After the first build and a clean pass a lead reads about 1,530 words less in a Git repository and about 2,650 less in a folder. With a fix round it reads about as much as before in a Git repository, because the fix loop says more than before.
+- A reviewer reads about 50 words less in round 1, or about the same with two reviewers.
 - Two reviewers cost a second review. They need a lead that can write to a running session; without that the strict reviewer works alone.
 - The status names the strict reviewer's model although two reviewed. The review record names both.
 - In nine trial jobs with an earlier state of this text, at most three per place, all results were right and nothing was merged. Against the old skill with the same rules the median token use was about the same in a folder, 9 percent higher in a Git repository without a forge and 20 percent higher on GitHub. So few runs give a rough size only.

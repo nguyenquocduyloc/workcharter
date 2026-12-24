@@ -108,19 +108,19 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
         "03d4bb7e950e0f48410c606ef79c1857c0162d8637cf311b712396221402ebdc",
     "template/agents/skills/orchestrate-work/assets/tier-0-finish.md":
-        "f1ee60cdd8a48e40b91c7f7a6c7e9d8ae60873b5ce33aee0b313436b85c79be4",
+        "3d1c6c1ccdbb5c43af5c23fe083022b0da2c5b34a81934d0064cc81e454b2856",
     "template/agents/skills/orchestrate-work/references/findings.md":
-        "618530b5fa3bd6b3cfe60ef206f34c86c0e6951a96e6e3281b8a2f0cf7303cf9",
+        "6bc71b70451a12c1a0b62eedf1c0c7197f7b0c0c947efd458352c620aa1c56d1",
     "template/agents/skills/orchestrate-work/references/fix-loop.md":
         "71ae2e137d71d5a8df5ceeb44944fa00a9eae7137b2796953cd4355179672031",
     "template/agents/skills/orchestrate-work/references/tier-0.md":
-        "5d24f6d0987b41a29ac3da19657f135457b01ad5fc4cd5de4e15dc290b45c014",
+        "adc692544bd335d1dd4cc0d19272969521bacc2af30434d1b1332c9a571d66a4",
     "template/agents/skills/orchestrate-work/references/reviewer-strength.md":
         "88cfe42935c21cf1a0d1e78f56f5b8e700317d1a79a8d2743bc35f64e8ec7a36",
     "template/agents/skills/orchestrate-work/references/tier-by-hand.md":
-        "06d3950df901b6b632ae66ea57046d17a05fadfde23bc0ff8a34b30189926606",
+        "2c5f147998c6b485e7c5e0e8541a8531f759ce501c0706c2eaec20c04880f25b",
     "template/agents/skills/orchestrate-work/references/request-review.md":
-        "4a7e7db873d01fe85aa00405e4e10fc31b6648b5456f722d810c51bf252583b3",
+        "0b7c47dc565e99cee5162f59d4d382530ba8d4796d90bce4dcaef08c978e3fb5",
     "template/agents/skills/orchestrate-work/references/places/folder.md":
         "ff865d990c05070a46b7a33e99b8b61cdcd1d66c14ee8219f49bfd1dd7018873",
     "template/agents/skills/orchestrate-work/references/places/git.md":
@@ -130,7 +130,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/split-work.md":
         "932429189495a1ecb05e3f9704dd364277fd1b8b829200619f647e67602f5064",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
-        "171f61fac53c03365f1a3de050af483c86af8fb824b20cadcc29e5cb678aff72",
+        "7580240757d8fc50d25f32a1f356a1f5efea0371cc0745e4c709a2f589535d31",
     "template/agents/skills/orchestrate-work/references/finish-review.md":
         "adb090eaa1b1f1c5bf2f95f59d7e19176cd65dd1ca35ac885d48648dcc9d5828",
     "template/agents/skills/orchestrate-work/references/merge.md":
@@ -140,7 +140,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/briefs.md":
         "30f7c277c1b1ee315b022d91215eb74b172aff49fe79503ad965bc15fc86a711",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
-        "8dc6a6d48cf047e6e87bebe920928f116524accf9ab69c5031c592c328e8daa4",
+        "1af3ad286429983d9f61cded63542968c5faeaa26f9c7e82524d9f8b1b999180",
     "template/agents/skills/review-work/SKILL.md":
         "1c2623ad21ead681b7a45de64bd5f5dd36844c7172d1951fdbf01faa106daacd",
     "template/agents/skills/merge-work/SKILL.md":
@@ -154,7 +154,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "62511fc6b2348dcad182f287b708cd3d654995cf8cb140fed3d71223d48c1a6d",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "6e373e64eb5a51ae6269049309d8337efcf1c1a8ff93ff3bfbd4cab4da242aea",
+        "70ed1401f234fc69824384e0ab5a80bc63e28e38bcc91cf0cdea4bc00862ceab",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
@@ -637,7 +637,7 @@ def test_a_stopped_item_has_a_disposition_and_an_independent_replacement_review(
     parse_component(component)
     guide = read_policy(SKILLS / "orchestrate-work/SKILL.md")
     for clause in (
-        "On draft or hold, report the open findings, the choice taken when patching stopped, the question left and where it stands, the next owner and what unblocks the item.",
+        "On draft or hold, report the open findings, the question left and where it stands, the next owner and what unblocks the item.",
         "A draft or hold completes this run's handling with the report in step 10.",
         "Leave an in-flight tracked item `blocked` with its next owner and unblock condition.",
         "If it was already `done`, leave it unarchived and report the merge hold.",

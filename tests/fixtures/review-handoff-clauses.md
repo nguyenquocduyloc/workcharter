@@ -294,7 +294,7 @@ Choose models as in [model offers](model-offers.md), within [the model floors](m
 
 Choose the reviewer's model by [reviewer strength](reviewer-strength.md). The reviewer is a fresh session that edited nothing in this unit.
 Name the target branch and the head at every tier.
-In a Git repository, compute it from the resulting diff against the base with the review-tier tool, as [review tiers](review-tiers.md#compute-it) says: from a trusted copy of the tool, or by hand with doubt as Tier 2.
+In a Git repository, compute it from the resulting diff against the base as [review tiers](review-tiers.md#compute-it) says.
 Fill `assets/reviewer-brief.md`, read as `SKILL.md` step 3 says.
 
 ## template/agents/skills/orchestrate-work/references/tier-0.md
