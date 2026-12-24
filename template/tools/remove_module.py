@@ -21,6 +21,7 @@ does not compare. What to do then: docs/dev/how-to/cut-a-module.md.
 from __future__ import annotations
 
 import argparse
+import errno
 import os
 import re
 import shutil
@@ -167,12 +168,11 @@ def compare_with_head(root: Path, paths: list[str]) -> tuple[dict[str, str], lis
         if not holds_files:  # Git does not list a `.git` that sits in a folder whose files are committed here
             for folder, dirs, files in os.walk(root / p, onerror=unreadable):
                 if not os.access(folder, os.X_OK):  # Git takes a file it cannot reach there for a deleted one
-                    problems.append(f"{Path(folder).relative_to(root).as_posix()}: files in it cannot be reached")
+                    unreadable(PermissionError(errno.EACCES, "files in it cannot be reached", folder))
                 holds_files = holds_files or bool(files) or any(Path(folder, d).is_symlink() for d in dirs)
                 if ".git" in dirs or ".git" in files:
                     found[Path(folder).relative_to(root).as_posix() + "/"] = "repository"
                     dirs.clear()
-                    holds_files = True
         name = p.casefold()
         if answered and holds_files and not any(k == name or k.startswith(name + "/") for k in known):
             problems.append(f"{p}: Git says nothing about it (a folder above it may be recorded as a submodule)")
@@ -198,10 +198,12 @@ def refusal(links: list[str], lost: dict[str, str], problems: list[str]) -> list
             out.append(f"  and {len(lost) - 20} more")
         advice = {
             "": "Commit them, move them away or delete them, then run again",
-            "whole": "A whole module path: commit it, then run again (`git add -f <path>` if Git ignores it). "
-                     "Moving or deleting it would leave the rest of the cut undone",
+            "whole": "A whole module path: commit it, then run again. If a larger repository ignores the project, "
+                     "run `git init` in the project and commit there. If you ignore a folder on purpose, move what "
+                     "is in it away and leave it empty. Moving or deleting the whole path can leave the rest of the "
+                     "cut undone",
             "marked": "A marked file: `git update-index --no-skip-worktree <path>` (or `--no-assume-unchanged`) "
-                      "shows its changes again; then commit, move it away or delete it",
+                      "shows its changes again; then run again",
             "repository": "A folder that is a repository of its own: move it away. For a submodule, "
                           "`git submodule deinit <path>` empties it, ignored files included: look first",
             "at path": "A repository at a module path itself: for a submodule, `git submodule deinit <path>` (ignored "

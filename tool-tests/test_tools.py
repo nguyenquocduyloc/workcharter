@@ -2882,27 +2882,65 @@ class ModuleTests(RepoTestCase):
                 self.assert_cuts("infra")
             self.fresh()
 
-    def test_a_project_that_the_last_commit_does_not_hold_stops_the_cut(self) -> None:
+    def test_each_way_printed_for_a_whole_module_path_leads_to_a_cut_that_commits_nothing_ignored(self) -> None:
         self.project()
-        for kind, ignore, add in (("untracked", "", ["add"]), ("ignored", "repo/\n", ["add", "-f"]),
-                                  ("a repository of its own", "repo/\n", None)):
-            with self.subTest(kind=kind):
-                outer = self.repo.parent
-                (outer / "own.txt").write_text("x\n", encoding="utf-8")
-                (outer / ".gitignore").write_text(ignore, encoding="utf-8")
-                self.git("init", "-q", cwd=outer)
-                self.git("add", "own.txt", ".gitignore", cwd=outer)
-                self.git("commit", "-qm", "c", cwd=outer)
-                out = self.assert_refused("product", "docs/product/ (a whole module path)")
-                self.assertIn("commit it", out)
-                self.assertNotIn("Commit them", out)
-                if add:
-                    self.git(*add, "docs/product")
-                    self.git("commit", "-qm", "c")
-                else:
+        item = "docs/product/ (a whole module path)"
+        state = "docs/product/own.state"
+        for way, rule in (("commit it", ""), ("git init in the project", "repo/\n"), ("leave it empty", "")):
+            with self.subTest(way=way):
+                folder, kept = self.repo / "docs" / "product", self.repo.parent / "kept"
+                ignore = self.repo / ".gitignore"
+                ignore.write_text(ignore.read_text(encoding="utf-8") + "*.state\n"
+                                  + ("docs/product/\n" if way == "leave it empty" else ""), encoding="utf-8")
+                write(self.repo / state, "x\n")
+                if way == "leave it empty":
                     self.commit()
+                    history = self.repo
+                else:
+                    outer = self.repo.parent
+                    (outer / "own.txt").write_text("x\n", encoding="utf-8")
+                    (outer / ".gitignore").write_text(rule, encoding="utf-8")
+                    self.git("init", "-q", cwd=outer)
+                    self.git("add", "own.txt", ".gitignore", cwd=outer)
+                    self.git("commit", "-qm", "c", cwd=outer)
+                    history = outer if way == "commit it" else self.repo
+                out = self.assert_refused("product", item)
+                self.assertIn({"commit it": "commit it, then run again", "leave it empty": "leave it empty",
+                               "git init in the project": "`git init` in the project"}[way], out)
+                self.assertNotRegex(out, r"add (-f|--force)")
+                if way == "commit it":
+                    self.git("add", "docs/product")
+                    self.git("commit", "-qm", "c")
+                    self.assert_refused("product", state)  # the next run names what is ignored
+                elif way == "git init in the project":
+                    self.commit()
+                    self.assert_refused("product", state)
+                if way == "leave it empty":
+                    kept.mkdir()
+                    for path in list(folder.iterdir()):
+                        shutil.move(path, kept / path.name)
+                else:
+                    shutil.move(self.repo / state, kept)
+                self.assertTrue(folder.is_dir())
                 self.assert_cuts("product")
+                self.assertFalse(os.path.lexists(folder))
+                log = subprocess.run(["git", "log", "--all", "--name-only", "--format="], cwd=history,
+                                     capture_output=True, text=True, check=True).stdout
+                self.assertIn(".gitignore", log)
+                self.assertNotIn("own.state", log)
             self.fresh()
+
+    def test_the_how_to_and_the_message_offer_no_forced_add(self) -> None:
+        self.project()
+        self.commit(self.repo.parent)
+        shutil.rmtree(self.repo / "docs" / "product")
+        write(self.repo / "docs" / "product" / "new.md", "x\n")
+        self.git("rm", "-rq", "--cached", "docs/product")
+        self.git("commit", "-qm", "c")
+        out = self.assert_refused("product", "docs/product/ (a whole module path)")
+        page = (self.repo / "docs" / "dev" / "how-to" / "cut-a-module.md").read_text(encoding="utf-8")
+        for text in (out, page):
+            self.assertNotRegex(text, r"add (-f|--force)")
 
     def test_a_project_committed_inside_a_larger_repository_is_compared_there(self) -> None:
         self.project()
@@ -3093,6 +3131,13 @@ class ModuleTests(RepoTestCase):
         self.git("commit", "-qm", "c", cwd=outer)
         shutil.rmtree(self.repo / ".git")
         self.assertIn("submodule", self.assert_not_compared_whole("product", "docs/product: Git says nothing"))
+        # a link to a folder is all there is: it is not in that commit either
+        (self.repo / "docs" / "product").rename(self.repo.parent / "aside")
+        (self.repo / "docs" / "product").mkdir()
+        (self.repo / "docs" / "product" / "link").symlink_to("../dev", target_is_directory=True)
+        self.assert_not_compared_whole("product", "docs/product: Git says nothing")
+        shutil.rmtree(self.repo / "docs" / "product")
+        (self.repo.parent / "aside").rename(self.repo / "docs" / "product")
         self.git("rm", "-q", "--cached", "repo", cwd=outer)
         self.git("add", "repo", cwd=outer)
         self.git("commit", "-qm", "c", cwd=outer)
