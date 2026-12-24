@@ -41,7 +41,7 @@ Is a stronger, more expensive model worth it as the builder of a small, well-des
 
 | Model | Hidden tests, of 247 | Minutes, six tasks | List price, five tasks | any-llm on the real client, of 4 |
 |---|---|---|---|---|
-| Opus 5.6 | 247 | 82 | $8.65 | 4 |
+| Opus 5.6 | 247 | 82 | $8.64 | 4 |
 | Sonnet 5.6 | 247 | at least 139 | $5.69 | 4 |
 | Haiku 5.5 | 247 | at least 161 | $3.54 | 1 |
 | DeepSeek V4.1 Flash | 246 | 107 | $0.72 | 1 |
@@ -77,6 +77,6 @@ Gaps: Sonnet and Haiku reached the time limit on the largest task. Their work pa
 - Six small tasks, most at the ceiling, say nothing about large or unclear work.
 - The Claude models ran in one harness, the others in another.
 - Haiku and Opus did the skill-text task twice; the first runs were trials of the test setup, and we count the second. Opus took 25 minutes in the trial and 8 in the counted run, so single times are weak evidence. Three Hy4 runs that stopped early with an error were started again.
-- Only the any-llm task was checked against a real library; the other two may hide a similar fault.
+- Only for any-llm do we report real-client results for every model under both prompts. The other two tasks may still hide similar faults.
 - The public issues were already fixed, so a model may have seen the fix.
 - A second stage was designed, not run.
