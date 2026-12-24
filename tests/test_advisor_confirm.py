@@ -146,12 +146,12 @@ CHOICE_RULES = {
     "pair asked again": ("Whenever the pair does not fit or no longer fits, say so and ask `Reviewer` again.", "Keep the first `Reviewer` pick even when the pair no longer fits."),
     "one landing reviewer": ("- With 2 `Reviews`, name one landing reviewer, who meets the tier's reviewer rules.", "- With 2 `Reviews`, each reviewer lands its own record."),
     "only the landing one is dispatched as reviewer": ("Dispatch only that one in the reviewer role, with the reviewer brief and the landing procedure.", "Dispatch both in the reviewer role, with the reviewer brief and the landing procedure."),
-    "the second has its own brief": ("Give the second, in its own fresh session, a brief of its own without them: the same head, the checks to make, and “Return evidence and findings only; commit no record, move no item, post no status.”", "Give the second the reviewer brief too, and let it post its own verdict."),
+    "the second has its own brief": ("Give the second, in its own fresh session, a brief of its own without them: the same head, the checks to make, and “Return evidence and findings only; change no file, commit no record, move no item, post no comment or status.”", "Give the second the reviewer brief too, and let it post its own verdict."),
     "joint verdict after the second report": ("Tell the landing reviewer to post the joint verdict only after that report has arrived.", "Let the landing reviewer post when ready."),
     "one blocker blocks": ("Every unresolved blocking finding blocks.", "One passing reviewer is enough."),
     "no review is zero": ("“No separate review” records zero reviews, and `Reviews` becomes a line in the block.", "“No separate review” still records 1."),
     "accept answers only for its part": ("“Accept” answers for the statement and the block only; [the shared rule](components/advisor-rounds.md#when-confirm-is-complete) says when Confirm is complete.", "Choosing “Accept” completes Confirm."),
-    "a default is no acceptance": ("A preselected value without a submitted answer, or general delegation, is no “Accept”.", "A preselected value or general delegation counts as “Accept”."),
+    "a default is no acceptance": ("A preselected value without a submitted answer is no “Accept”.", "A preselected value counts as “Accept”."),
     "only real choices": ("- Ask every choice at every intensity, even after a general “use your recommendation”; never move one to the `📌` list. One with a single possible option, such as `At once` for one item, becomes a line in the block.", "- Ask every choice, also one with a single possible option."),
     "builder and reviewer always asked": ("Always ask `Builder` and `Reviewer`.", "Ask `Builder` and `Reviewer` when useful."),
     "this session can build": ("| `Builder` | Who does the work | “This session” and mapped models.", "| `Builder` | Who does the work | Mapped models."),
@@ -256,8 +256,10 @@ COMPLETE_RULES = {
     "every mode, box and chat": ("In every mode, across boxes and chat: Confirm (in Explain, accepting the restated objective)", "In that box: Confirm"),
     "every question answered": ("is complete only when every question of the round is answered.", "is complete once the user accepts the statement."),
     "a changed answer reopens": ("If any answer, a veto in the `📌` list or the closing question included, changes the statement, the block or the list, restate what changed and ask for acceptance again.", "An acceptance stands whatever a later answer changes."),
+    "a withdrawn change asks nothing": ("If the user withdraws or postpones the change, so that all three stay exactly as accepted, say so and go on without asking again.", "Ask for acceptance again even when the user withdraws the change."),
     "method confirm follows": ("Required Method Confirm still follows. No brief or work starts before that.", "Work starts at once."),
     "own answer needed": ("The statement and the block always need the user's own answer.", "Silence accepts the statement and the block."),
+    "delegation is no answer": ("A general delegation (“do what you think best”) is no such answer.", "A general delegation is such an answer."),
     "a list passed over is accepted": ("The `📌` list and the closing question count as answered when the user has seen them and replies without naming them: the list is accepted and nothing is added.", "The `📌` list stays unanswered until the user names it."),
     "not shown is not silence": ("While either is still to be shown, or its box is still open, it is unanswered.", "A list still to be shown counts as accepted."),
 }
@@ -270,15 +272,20 @@ def complete_section(text: str) -> str:
 def confirm_state(section: str, steps: list[dict[str, str]], intensity: str = "long") -> str:
     """Follow the shipped rule through steps, one per box or chat message shown.
 
-    A step maps each question to "accept", "change", "ok", "" (seen, passed over) or "open" (box still open).
+    A step maps each question to "accept", "change", "withdrawn" (a change taken back or postponed),
+    "delegate", "ok", "" (seen, passed over) or "open" (box still open).
     """
     on = {name for name, (rule, _) in COMPLETE_RULES.items() if rule in section}
     # A rule tied to one box cannot see the answers given in the next one or in chat.
     seen = steps if "every mode, box and chat" in on else [step for step in steps if "accept" in step][:1]
     answers = {question: answer for step in seen for question, answer in step.items()}
+    if answers.get("accept") == "delegate" and "delegation is no answer" not in on:
+        answers["accept"] = "accept"
     if answers.get("accept") != "accept" and "own answer needed" in on:
         return "wait"
     if "a changed answer reopens" in on and "change" in answers.values():
+        return "ask again"
+    if "withdrawn" in answers.values() and "a withdrawn change asks nothing" not in on:
         return "ask again"
     if "every question answered" in on:
         for question in ("list", "closing"):
@@ -322,6 +329,24 @@ def test_an_answer_moved_to_chat_still_counts():
     assert confirm_state(section, [*CHAT, {"list": "change", "closing": ""}]) == "ask again"
     assert confirm_state(section, [*CHAT, {"list": "", "closing": ""}]) == "complete"
     assert confirm_state(section, [{"accept": "", "list": "ok", "closing": "ok"}]) == "wait"
+
+
+@pytest.mark.parametrize("size", [2, 3, 4])
+def test_a_withdrawn_change_goes_on_without_another_question(size):
+    section = complete_section(read(ROOT / ROUNDS))
+    steps = [*box_steps(size, "change", ""), {"list": "withdrawn"}]
+    assert confirm_state(section, steps[:-1]) == "ask again"
+    assert confirm_state(section, steps) == "complete"
+    rule, reversal = COMPLETE_RULES["a withdrawn change asks nothing"]
+    assert confirm_state(section.replace(rule, reversal), steps) == "ask again"
+
+
+def test_a_general_delegation_does_not_complete_confirm():
+    section = complete_section(read(ROOT / ROUNDS))
+    steps = [{"accept": "delegate", "list": "ok", "closing": ""}]
+    assert confirm_state(section, steps) == "wait"
+    rule, reversal = COMPLETE_RULES["delegation is no answer"]
+    assert confirm_state(section.replace(rule, reversal), steps) == "complete"
 
 
 def test_a_rule_tied_to_one_box_misses_the_next_box_and_chat():

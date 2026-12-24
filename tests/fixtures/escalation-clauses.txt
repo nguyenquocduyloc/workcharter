@@ -227,11 +227,13 @@
 ## template/agents/components/advisor-rounds.md / When Confirm is complete
 001 | In every mode, across boxes and chat: Confirm (in Explain, accepting the restated objective) is complete only when every question of the round is answered.
 002 | If any answer, a veto in the `📌` list or the closing question included, changes the statement, the block or the list, restate what changed and ask for acceptance again.
-003 | Required Method Confirm still follows.
-004 | No brief or work starts before that.
-005 | The statement and the block always need the user's own answer.
-006 | The `📌` list and the closing question count as answered when the user has seen them and replies without naming them: the list is accepted and nothing is added.
-007 | While either is still to be shown, or its box is still open, it is unanswered.
+003 | If the user withdraws or postpones the change, so that all three stay exactly as accepted, say so and go on without asking again.
+004 | Required Method Confirm still follows.
+005 | No brief or work starts before that.
+006 | The statement and the block always need the user's own answer.
+007 | A general delegation (“do what you think best”) is no such answer.
+008 | The `📌` list and the closing question count as answered when the user has seen them and replies without naming them: the list is accepted and nothing is added.
+009 | While either is still to be shown, or its box is still open, it is unanswered.
 
 ## template/agents/components/advisor-long.md / Opening
 001 | # Long intensity
@@ -879,13 +881,13 @@
 023 | Whenever the pair does not fit or no longer fits, say so and ask `Reviewer` again.
 024 | - With 2 `Reviews`, name one landing reviewer, who meets the tier's reviewer rules.
 025 | Dispatch only that one in the reviewer role, with the reviewer brief and the landing procedure.
-026 | Give the second, in its own fresh session, a brief of its own without them: the same head, the checks to make, and “Return evidence and findings only; commit no record, move no item, post no status.” Tell the landing reviewer to post the joint verdict only after that report has arrived.
+026 | Give the second, in its own fresh session, a brief of its own without them: the same head, the checks to make, and “Return evidence and findings only; change no file, commit no record, move no item, post no comment or status.” Tell the landing reviewer to post the joint verdict only after that report has arrived.
 027 | Every unresolved blocking finding blocks.
 028 | “No separate review” records zero reviews, and `Reviews` becomes a line in the block.
 029 | - In the first question, say that “Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.
 030 | - The last box holds only accepting, no choice from the table: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.
 031 | “Accept” answers for the statement and the block only; [the shared rule](components/advisor-rounds.md#when-confirm-is-complete) says when Confirm is complete.
-032 | A preselected value without a submitted answer, or general delegation, is no “Accept”.
+032 | A preselected value without a submitted answer is no “Accept”.
 033 | - Never put permission to merge, release or spend in the block or these boxes.
 034 | Afterwards ask each one the work needs as its own `🔒` question.
 035 | Accepting every default grants none of them; say so in the last box, with what accepting starts: the brief in Brief, the work in Implement, and at `hardcore` and `extreme` only the step to Method Confirm.
