@@ -1,0 +1,13 @@
+# Special cases
+
+Ask only what can occur and no plan or rule settles (defaults bracketed). Answers belong to the confirmed grant; none lifts a rule.
+
+- When patching stops: cut, promise less, another method (the first that keeps goal and success criteria).
+- No allowed reviewer: other work, or a named weaker one (other work).
+- Work needs something unfinished: other work, or a chain (other work).
+- Only small remarks: list, or one more batch (list).
+- Time or quota ends (draft, one question).
+- How long questions wait (no wait).
+- [Older defects](rules.md#older-defects): note, issue or separate PR (note).
+- Under `owner`, named changes to tests, tools or agent rules (hold).
+- Reverting the run's own merge that broke the default branch (hold).

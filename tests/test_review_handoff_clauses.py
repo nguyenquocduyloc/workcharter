@@ -81,22 +81,24 @@ MERGE = ROOT / "template/agents/skills/merge-work"
     (
         "dated paraphrase and private verbatim consent",
         "For a grant run, follow the grant references above for the paraphrase.",
-        [("SKILL.md", "Retain the confirmed scope, pinned account, expiry, verbatim acceptances and one-line decisions for compaction in the same session."),
+        [("SKILL.md", "Retain confirmed scope, pinned account, expiry, verbatim acceptances and one-line decisions for same-session compaction."),
          ("SKILL.md", "Use only dated one-line English paraphrases of approvals in tracked files, commits, pull requests and issues."),
-         ("references/owner-merge.md", "Record a dated one-line English approval paraphrase in the eligible PR description, including for a named PR the run did not open.")],
+         ("references/owner-merge.md", "Record a dated one-line English approval paraphrase in the eligible PR description."),
+         # The same for a named PR that the run did not open.
+         ("references/rules.md", "The sole exception is an eligible merge of a plan-covered PR authored by the invoker, with its dated approval paraphrase in the description.")],
     ),
     (
         "specific sensitive-change approval outside the general plan consent",
         "Follow [owner-merge](../grant-authority/references/owner-merge.md) for grant-run restrictions.",
-        [("references/owner-merge.md", "Changes to or deletions of existing tests or their config, tools, repository forge configuration including the .github directory, agent rules or the root agent instructions require the invoker's explicit approval of those changes in this session."),
-         ("references/owner-merge.md", "New tests alone do not trigger that approval.")],
+        [("references/owner-merge.md", "Changing or deleting existing tests or their config, tools, forge configuration including the .github directory, agent rules or root agent instructions requires the invoker's explicit approval of those changes in this session."),
+         ("references/owner-merge.md", "New tests alone need no such approval.")],
     ),
     (
         "the scope of accepted risk and the hold when it is missing",
         "During a `grant-authority` run, apply its rules for accepted risk and the merge gate.",
         [("references/rules.md", "Individually name each planned action with its risk"),
          ("references/rules.md", "Unlisted or unaccepted items stay held."),
-         ("references/rules.md", "The hard rules, six-item never-list and merge gate always apply.")],
+         ("references/rules.md", "Hard rules, six-item never-list and merge gate always apply.")],
     ),
     (
         "exact-head confirmation still applies during a run",
@@ -110,7 +112,7 @@ MERGE = ROOT / "template/agents/skills/merge-work"
         "During a grant run, follow [grant-authority's merge gate](../grant-authority/references/rules.md#merge-gate) "
         "and, under `owner`, [owner-merge](../grant-authority/references/owner-merge.md).",
         [("references/rules.md", "Under either policy the holder merges only plan-covered, same-repository PRs authored by the invoker's own account, with evidence for the branch-deletion exception."),
-         ("references/rules.md", "The only branch exception is the exact same-repository PR head, never a fork, either opened from a branch created by this run (including its delegates), or named in the confirmed plan and authored by the invoker's own account.")],
+         ("references/rules.md", "The only branch exception is the exact same-repository PR head, never a fork, either opened from a branch this run or its delegates created, or named in the confirmed plan and authored by the invoker's own account.")],
     ),
     (
         "green CI and review on the exact head, trusted guard only, otherwise hold",

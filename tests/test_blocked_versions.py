@@ -26,6 +26,7 @@ ROUTES = {
     "orchestrator merge": (SKILLS / "orchestrate-work/references/merge.md", "Never merge a version that is blocked or red, under any policy or grant"),
     "severity and verdict": (SKILLS / "orchestrate-work/references/briefs.md", "A blocking finding is closed only by the reviewer's next verdict"),
     "merge-work": (SKILLS / "merge-work/SKILL.md", "Never merge a version that is blocked or red, under any policy or grant."),
+    "grant": (SKILLS / "grant-authority/references/rules.md", "No agent accepts a block, posts a pass for it or merges a blocked or red version."),
     "reviewer": (AGENTS / "roles/reviewer/ROLE.md", "(nobody's acceptance turns a `blocking` verdict into a pass)"),
 }
 

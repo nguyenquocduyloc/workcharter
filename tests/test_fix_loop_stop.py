@@ -111,6 +111,29 @@ def test_a_check_makes_no_round_by_itself():
         ORCHESTRATE / "assets/builder-brief.md")
 
 
+# The advisor session owns these files. Exactly these lines may keep the old words until it changes them.
+ELSEWHERE = {
+    ("assets/plan.md", "- Review-round backstop: <from the quality-level decision table>"),
+    ("advisor-partner/references/delivery.md", "(the backstop from the [quality-level decision table]"),
+    ("advisor-partner/references/delivery.md", "| The four levels, each with its review-round limit and which faults get fixed."),
+    ("advisor-partner/references/hardcore.md", "so the [quality-level backstop](components/quality-levels.md) can apply them."),
+    ("advisor-partner/references/spawning.md", "copied in full, review-round backstop, the item's measurable kill criterion"),
+    ("advisor-associate/references/delivery.md", "for checks, red lines and the review-round backstop."),
+}
+
+
+def test_no_shipped_text_names_the_old_limits_or_a_chosen_fallback():
+    old = re.compile(r"(?i)review-round (?:backstop|limit)|the backstop from the|quality-level backstop|at the backstop|"
+                     r"pre-set fallback|hold and fall back|confirmed item fallback|scope-reduced PR (?:gets|starts) a new")
+    found = [f"{path.relative_to(ROOT)}:{number}"
+             for path in sorted((ROOT / "template").rglob("*"))
+             if path.is_file() and path.suffix in {".md", ".jinja", ".py", ".txt"}
+             for number, line in enumerate(read(path).splitlines(), 1)
+             if old.search(line)
+             and not any(path.as_posix().endswith(name) and words in line for name, words in ELSEWHERE)]
+    assert not found, found
+
+
 def test_only_what_a_brief_names_itself_outlives_an_edition():
     """An empty or copied field is no limit of its own, so no old number and no old default stand here."""
     text = read(COMPONENT)

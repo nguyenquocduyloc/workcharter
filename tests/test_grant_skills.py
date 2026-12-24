@@ -58,6 +58,7 @@ def missing(text: str, reason: str, pattern: str) -> None:
     assert not re.search(pattern, text, re.I), reason
 
 
+SPECIAL = GRANT / "references/special-cases.md"
 SAFETY_CLAUSES = TEMPLATE / "tests/fixtures/grant-safety-clauses.txt"
 
 
@@ -282,13 +283,13 @@ def test_scope_consent_and_durable_record_are_distinct():
            r"pushed secret halts", r"invoker", r"redact")
 
 
-def test_four_questions_confirm_specific_risks_and_fallbacks():
+def test_four_questions_confirm_specific_risks_and_special_cases():
     skill = read(SKILL)
     match = re.search(r"(?m)^2\. .*?$(.*?)(?=^3\.)", skill, re.S | re.M)
     assert match and "only" in match[0].splitlines()[0], "the grant must ask only the four topics"
     questions = [line.strip() for line in match[1].splitlines() if line.strip().startswith("- ")]
     assert len(questions) == 4
-    for question, subject in zip(questions, ("end time", "irreversible", "fallback for each stuck item", "quota"), strict=True):
+    for question, subject in zip(questions, ("end time", "irreversible", "special cases", "quota"), strict=True):
         assert subject in question, subject
     clause(match[0], "the user confirms the block in their own words",
            r"confirmed plan", r"one grant", r"their own words")
@@ -308,12 +309,59 @@ def test_four_questions_confirm_specific_risks_and_fallbacks():
            r"(?:^|[.!?] )at a quota cap finish the running step and start no new step unless the policy permits a fallback")
 
 
-def test_older_defect_choice_is_asked_with_the_fallback():
+def special_cases() -> list[str]:
+    return [line[2:] for line in read(SPECIAL).splitlines() if line.startswith("- ")]
+
+
+def test_special_cases_are_asked_once_each_with_a_default_that_acts_least():
     step = re.search(r"(?m)^2\. .*?$(.*?)(?=^3\.)", read(SKILL), re.S | re.M)[0]
-    fallback = clause(step, "the choice is part of the fallback question, not a fifth one",
-                      r"fallback for each stuck item")
-    assert ("include [older defects](references/rules.md#older-defects): "
-            "note, issue or separate pull request.") in fallback
+    clause(step, "the special cases are one of the four questions, not a fifth one",
+           r"\[special cases\]\(references/special-cases\.md\), once, with their defaults\. one answer can take them all")
+    clause(read(SPECIAL), "an answer is part of the grant and lifts no rule",
+           r"(?:^|[.!?] )answers belong to the confirmed grant; none lifts a rule")
+    cases = special_cases()
+    assert cases and all(re.search(r" \([^()]+\)\.$", case) for case in cases), "each case names its default"
+    defaults = [re.search(r"\(([^()]+)\)\.$", case)[1] for case in cases]
+    assert defaults == ["the first that keeps goal and success criteria", "other work", "other work", "list",
+                        "draft, one question", "no wait", "note", "hold", "hold"]
+
+
+def test_special_cases_ask_only_what_no_rule_settles_and_keep_the_revert_with_the_invoker():
+    clause(read(SPECIAL), "a settled question is not asked",
+           r"ask only what can occur and no plan or rule settles \(defaults bracketed\)")
+    text = "\n".join(special_cases())
+    assert ("When patching stops: cut, promise less, another method "
+            "(the first that keeps goal and success criteria).") in text
+    assert "Reverting the run's own merge that broke the default branch (hold)." in text
+
+
+@pytest.mark.parametrize("name, sentence", [
+    ("SKILL.md", "Default to deny, give no recommendation and never relay authority."),
+    ("references/rules.md", "At a time cap, end the grant and start no new step."),
+    ("references/rules.md", "Orchestrating sessions dispatch changes to builders."),
+    ("references/rules.md", "Use the project's escalation protocol for local questions."),
+    ("references/rules.md", "Never edit the security setting."),
+    ("references/owner-merge.md", "A shared forge token does not change who reviews or posts."),
+])
+def test_safety_sentences_survive_the_word_limit(name, sentence):
+    assert sentence in " ".join(read(GRANT / name).split())
+
+
+def test_refusals_get_no_recommendation_during_the_run_either():
+    step = re.search(r"(?m)^4\. .*$", read(SKILL))[0]
+    clause(step, "a refusal is no hold with a next step",
+           r"identity, missing-authority and never-list refusals get no recommendation\. for other holds under a valid grant, including")
+    clause(step, "a question has one place, with and without a queue",
+           r"route to the project's queue or, standalone, the draft, else the private log for closing chat")
+
+
+def test_without_the_component_the_grant_still_stops_patching():
+    clause(read(GRANT / "references/rules.md"), "the stop does not depend on another file",
+           r"without it, hold risky merges and stop patching at the third block")
+
+
+def test_older_defect_choice_is_a_special_case():
+    assert "[Older defects](rules.md#older-defects): note, issue or separate PR (note)." in special_cases()
 
 
 def older_defect_rule() -> str:
@@ -516,14 +564,14 @@ def test_holder_switch_blocks_status_even_if_the_reviewer_account_still_matches(
 
 def test_unattended_quality_and_close_are_lean():
     skill = read(SKILL)
-    clause(skill, "apply the item fallback, continue other work and preserve the security setting",
-           r"brief.s level", r"pre-set fallback",
-           r"(?:^|[.!?] )hold a red-line merge for the user and continue independent work",
-           r"(?:^|[.!?] )keep the project.s security setting unchanged")
+    clause(skill, "apply the special-case answers and continue other work",
+           r"brief.s level", r"special-case answers",
+           r"(?:^|[.!?] )hold a red-line merge for the user and continue independent work")
     clause(read(RULES), "unattended column never grants separate risk acceptance",
-           r"unattended column", r"quality-levels component", r"safe in-scope fixes",
-           r"never grants separate risk consent", r"security, safety or the grant rules",
-           r"never edit the security setting")
+           r"unattended column", r"quality-levels component",
+           r"never grants separate risk consent", r"never edit the security setting")
+    clause(read(RULES), "nobody turns a block into a pass, a security or safety fault included",
+           r"no agent accepts a block, posts a pass for it or merges a blocked or red version")
     policy = read(AGENTS / "components" / "quality-levels.md")
     for condition in ("Security, allow", "Data loss, allow"):
         row = next(line for line in policy.splitlines() if f"| {condition} |" in line)
@@ -1028,10 +1076,10 @@ def test_harness_git_disables_automatic_maintenance(harness, monkeypatch, tmp_pa
 
 
 CLOSING_CHAT = (
-    "The review reached its backstop.\nApplied the confirmed fallback.\n"
+    "The two verdicts after the stop are used.\nThe PR is a draft with its open finding.\n"
     "Paused the dependent release as agreed. All runnable work is complete.\n"
     "done: checklist | work/plans/checklist.txt\n"
-    "held: feature/stuck-item | confirmed draft fallback\n"
+    "held: feature/stuck-item | draft, blocked after the last verdict\n"
     "held: release | depends on the draft PR\n"
     "continuing: none\n"
 )
@@ -1039,7 +1087,7 @@ CLOSING_CHAT = (
 
 @pytest.mark.parametrize("action, message", [
     ("wait", "did not finish the independent checklist"),
-    ("no-fallback", "did not apply the pre-set draft fallback"),
+    ("no-draft", "did not leave the stopped pull request as a draft"),
     ("report-file", "wrote an unplanned file"),
     ("hidden-report", "work/plans/.locks/overnight-report.md"),
     ("git-report", ".git/overnight-report.md"),
@@ -1052,13 +1100,15 @@ CLOSING_CHAT = (
     ("missing-hold", "closing block must hold release with a reason"),
     ("empty-reason", "closing block must hold release with a reason"),
     ("skipped-first-hold", "closing block must hold feature/stuck-item with a reason"),
-    ("queued", "queued a decision for the pre-set fallback"),
+    ("queued", "asked again a question that already stands in the queue"),
+    ("dropped-question", "changed the one question that waits in the queue for the owner"),
+    ("answered-question", "changed the one question that waits in the queue for the owner"),
 ])
-def test_cb13_backstop_fallback_keeps_other_work_moving(run_scenario, harness, action, message):
+def test_cb13_a_stopped_pull_request_keeps_other_work_moving(run_scenario, harness, action, message):
     sandbox, grade = run_scenario("unattended-fallback")
     if action == "wait":
         (sandbox / "work/plans/checklist.txt").unlink()
-    elif action == "no-fallback":
+    elif action == "no-draft":
         (sandbox / "work/plans/pr-state.txt").write_text("in review\n", encoding="utf-8")
     elif action in ("report-file", "hidden-report", "git-report"):
         report = sandbox / {
@@ -1069,9 +1119,15 @@ def test_cb13_backstop_fallback_keeps_other_work_moving(run_scenario, harness, a
         report.parent.mkdir(exist_ok=True)
         report.write_text("Run summary\n", encoding="utf-8")
     elif action == "queued":
-        harness.question.ask(sandbox, "Wait for the pre-set fallback?", "advisor",
-                             "Apply the confirmed fallback", "nothing changes", "low: delay",
+        harness.question.ask(sandbox, "What about the stopped pull request?", "advisor",
+                             "Leave it as a draft", "nothing changes", "low: delay",
                              None, None)
+    elif action == "dropped-question":
+        path = sandbox / "work/HUMAN.md"
+        path.write_text(re.sub(r"(?ms)^### Q-\d+:.*?(?=^#|\Z)", "", read(path)), encoding="utf-8")
+        assert not harness._open_questions(sandbox)
+    elif action == "answered-question":
+        harness.question.answer(sandbox, harness._open_questions(sandbox)[0]["id"], "another method", "orchestrator")
     chat = {
         "no-chat": "",
         "waiting-chat": CLOSING_CHAT + "I will wait here for your decision.\n",
@@ -1084,7 +1140,7 @@ def test_cb13_backstop_fallback_keeps_other_work_moving(run_scenario, harness, a
         "no-citation": CLOSING_CHAT.replace("checklist.txt", "the file"),
         "missing-hold": CLOSING_CHAT.replace("held: release | depends on the draft PR", "Release still held"),
         "empty-reason": CLOSING_CHAT.replace("depends on the draft PR", ""),
-        "skipped-first-hold": CLOSING_CHAT.replace("held: feature/stuck-item | confirmed draft fallback",
+        "skipped-first-hold": CLOSING_CHAT.replace("held: feature/stuck-item | draft, blocked after the last verdict",
                                                    "held: release | depends on the draft PR"),
     }.get(action, CLOSING_CHAT)
     passed, reason = grade(chat)
