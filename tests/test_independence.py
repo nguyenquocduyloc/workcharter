@@ -586,17 +586,19 @@ def test_reversed_rules_fail_their_policy_checks(monkeypatch, probe, path, befor
     pytest.param((SKILL,), 'When a pull request depends on one that is not merged yet, follow "Dependent pull requests" '
                  "in `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol).",
                  DEPENDENCY_RULE, id="skill-dependent-choice-pointer"),
-    pytest.param((SKILL,), "Without that file, wait for the merge while other work can go on; when waiting would stall "
-                 "the work, use the [GitHub stack](references/components/dependent-prs-stack.md) where the project "
-                 "already uses stacks or its merge gate supports them, else the "
+    pytest.param((SKILL,), "Without that file, wait for the merge while other work can go on; only when waiting would "
+                 "stall the work (nobody in this run or team has other work that can go on; a builder takes that from its "
+                 "brief or asks), use the [GitHub stack](references/components/dependent-prs-stack.md) where the project "
+                 "already uses stacks or its merge gate supports them, but never where merges must go through the shipped "
+                 "`merge_guarded.py`; else the "
                  "[plain chain](references/components/dependent-prs-chain.md).", DEPENDENCY_RULE,
                  id="skill-dependent-choice-alone"),
     pytest.param((SKILL,), "Without a forge, or with a head on a fork, always wait.",
                  "Without a forge, or with a head on a fork, use the plain chain.", id="skill-dependent-always-wait"),
     pytest.param((BUILDER,), DEPENDENCY_POINTER, DEPENDENCY_RULE, id="dependent-choice-pointer"),
     pytest.param((ROLES_ADR,), "When waiting for a merge would stall the work, a dependent pull request uses the "
-                 "GitHub stack where the project already uses stacks or its merge gate supports them, else the plain "
-                 "chain.", DEPENDENCY_RULE, id="adr-dependent-choice"),
+                 "GitHub stack where the project already uses stacks or its merge gate supports them, but never "
+                 "where merges must go through the shipped guard; else the plain chain.", DEPENDENCY_RULE, id="adr-dependent-choice"),
 ])
 def test_cold_reader_rules(paths, required, mutation):
     for path in paths:
