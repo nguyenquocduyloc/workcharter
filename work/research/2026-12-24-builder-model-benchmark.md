@@ -23,7 +23,9 @@ Is a stronger, more expensive model worth it as the builder of a small, well-des
 
 - Use Sonnet as the usual builder.
 - Use Opus where time counts. Choosing it for a brief that rests on untried facts is caution, not a result: Sonnet caught the same mistake.
-- In every brief, say which facts were tried and how, and ask for one test across the real boundary instead of a stand-in. This is the cheapest gain we found.
+- Planned, not yet a rule here: a brief states how an outside tool behaves only when its docs, its source or a run shows it for the version in use. Otherwise it leaves the claim out or asks it as an open question. A label such as "not tried" would leave the misleading sentence in place.
+
+Worth trying where access, network and cost allow: one test against the real library instead of a stand-in.
 
 *What would change this:* repeated runs in which Sonnet fails where Opus passes, or harder tasks that separate the models. For point 3: several tasks with a planted false statement, run several times.
 
