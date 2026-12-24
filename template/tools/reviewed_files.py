@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Record reviewed paths from git and reconcile them with a GitHub pull request.
 
-Run the trusted default branch's copy with python3 -I -B, from the reviewed clone.
+Run a trusted copy, never one from the change under review, with python3 -I -B, from the reviewed clone.
 """
 from __future__ import annotations
 
@@ -17,9 +17,16 @@ import tempfile
 from itertools import zip_longest
 from pathlib import Path
 
-# Under -I, import the shared version check from this tool's trusted directory.
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import _lib  # noqa: E402,F401
+# The minimum Python of the project tools' _lib module, repeated so this file runs on its own. A test ties the two numbers.
+MIN_PYTHON = (3, 13)
+if sys.version_info < MIN_PYTHON:
+    sys.stderr.write(
+        f"error: these tools need Python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} or newer; this is Python "
+        f"{sys.version.split()[0]} ({sys.executable}). Run them with a newer Python, for example: "
+        f"uv run --python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} python {sys.argv[0] or __file__}. "
+        f"If this appeared during `copier copy`, start Copier with that Python: "
+        f"uvx --python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} copier copy <template> <folder>\n")
+    raise SystemExit(2)
 
 
 class ReviewedFilesError(Exception):
