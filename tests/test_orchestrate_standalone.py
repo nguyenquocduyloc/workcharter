@@ -359,18 +359,6 @@ def test_a_tool_path_that_is_a_link_or_a_folder_is_refused_and_no_file_changes(
     run(*sync, "--check", cwd=project)
 
 
-def paths_named(project, text):
-    """The warnings a tool's text calls for, read from the text: a path that starts at the project's root (or `/`)
-    warns as outside in backticks and as bare without them."""
-    for number, line in enumerate(text.decode("utf-8").splitlines(), 1):
-        for value in re.findall(r"`([^`]+)`", line):
-            if "/" in value and (project / value.split("/")[0]).exists():
-                yield number, "skill-outside-path"
-        for value in re.findall(r"[\w.-]+(?:/[\w.-]+)*/[\w-]+\.\w+", re.sub(r"`[^`]+`", " ", line)):
-            if (project / value.split("/")[0]).is_dir():
-                yield number, "skill-bare-path"
-
-
 def test_only_the_synced_tools_are_left_out_of_the_path_warnings(pristine, tmp_path):
     project = shutil.copytree(pristine, tmp_path / "project")
     line = b"\n# Skips docs/dev/reference/commands.md, see `agents/roles/ROLE.md`.\n"
@@ -380,9 +368,13 @@ def test_only_the_synced_tools_are_left_out_of_the_path_warnings(pristine, tmp_p
     run(sys.executable, "-B", "tools/sync_components.py", cwd=project)
     run(sys.executable, "-B", "tools/sync_agents.py", cwd=project)
     run(sys.executable, "-B", "tools/check.py", "--strict", cwd=project)
-    tier, manifest = tools = [(project / "tools" / name).read_bytes() for name in COPIES]
+    # From here each tool is one line of its own and the line above, so no other text of a tool can warn.
+    tier, manifest = tools = [b"# First.\n" + line, b"# Second.\n" + line]
     skill = project / "agents/skills/orchestrate-work"
     copies = [skill / "scripts" / name for name in COPIES]
+    for name, copy, data in zip(COPIES, copies, tools):
+        (project / "tools" / name).write_bytes(data)
+        copy.write_bytes(data)
     for path in skill.rglob("*"):
         if path.is_file() and path not in copies:
             path.write_bytes(path.read_bytes() + line)
@@ -410,11 +402,9 @@ def test_only_the_synced_tools_are_left_out_of_the_path_warnings(pristine, tmp_p
     copies[1].write_bytes(manifest + line)
     expected = Counter()
     for path in skill.parent.rglob("*"):
-        if path.is_file() and path not in copies:
-            text = path.read_bytes()
-            found = paths_named(project, text) if text in tools else (
-                (len(text.splitlines()), code) for code in ("skill-bare-path", "skill-outside-path") if text.endswith(line))
-            expected.update((f"{path.relative_to(project).as_posix()}:{number}", "warn", code) for number, code in found)
+        if path.is_file() and path not in copies and path.read_bytes().endswith(line):
+            where = f"{path.relative_to(project).as_posix()}:{len(path.read_bytes().splitlines())}"
+            expected.update((where, "warn", code) for code in ("skill-bare-path", "skill-outside-path"))
     # Wrong skill names and the changed copy fail the check too; only the two codes are compared.
     result = run(sys.executable, "-B", "tools/check.py", "--json", cwd=project, status=1)
     found = Counter((f["where"], f["level"], f["code"]) for f in json.loads(result.stdout)
