@@ -166,10 +166,10 @@ AUTHORITY-50 | A specifically scoped major acceptance cannot cover security, saf
 AUTHORITY-51 | Never edit the security setting.
 
 ## references/rules.md / Older defects
-OLDER-01 | An older defect fails alike on the default branch; the change neither widens, exposes nor relies on it.
-OLDER-02 | By default, give it one closing-chat line.
-OLDER-03 | If chosen, open an issue, or fix it in its own pull request inside the plan's area and this grant's limits, never within planned work.
-OLDER-04 | Never publicly describe a data-loss, security or authority defect, or change it without the invoker's word: list it first in closing chat.
+OLDER-01 | An older defect fails alike on the default branch, and the change neither widens, exposes nor relies on it; otherwise the change's quality rules apply.
+OLDER-02 | If chosen, open an issue or, inside the plan's area and this grant's limits, a separate fix pull request.
+OLDER-03 | In other cases give one closing-chat line.
+OLDER-04 | For data-loss, security or authority defects, keep details private, change nothing without in-session consent to that defect and list them first.
 
 ## references/rules.md / Fixed never-list
 NEVER-01 | Changing rulesets, branch protection or repository settings.

@@ -323,29 +323,34 @@ def older_defect_rule() -> str:
 
 
 def test_older_defect_means_unchanged_by_this_work():
-    clause(older_defect_rule(), "a defect the change widens, exposes or relies on counts as its own",
-           r"^an older defect fails alike on the default branch; "
-           r"the change neither widens, exposes nor relies on it\.")
+    clause(older_defect_rule(), "only an unchanged, unexposed, unrelied-on defect is older",
+           r"^an older defect fails alike on the default branch, "
+           r"and the change neither widens, exposes nor relies on it;")
 
 
-def test_older_defect_is_only_noted_unless_the_invoker_chose_more():
+def test_defect_the_change_touches_follows_the_quality_rules():
     rule = older_defect_rule()
-    clause(rule, "note, not asked and no clear answer all give one closing line",
-           r"\. by default, give it one closing-chat line\.")
-    clause(rule, "an issue or a fix needs the invoker's choice",
-           r"\. if chosen, open an issue, or fix it")
+    clause(rule, "a widened, exposed or relied-on defect is judged as the change's own",
+           r"nor relies on it; otherwise the change.s quality rules apply\.")
+    missing(rule, "rank and level decide, so a fix is not forced", r"always fix")
 
 
-def test_older_defect_fix_stays_separate_and_grants_nothing_more():
-    clause(older_defect_rule(), "a fix has its own pull request, inside the area and limits",
-           r"or fix it in its own pull request inside the plan.s area and this grant.s limits, "
-           r"never within planned work\.")
+def test_chosen_issue_or_separate_fix_has_its_own_scope():
+    clause(older_defect_rule(), "an issue has no area limit; a fix is separate, inside area and limits",
+           r"\. if chosen, open an issue or, inside the plan.s area and this grant.s limits, "
+           r"a separate fix pull request\.")
 
 
-def test_sensitive_older_defect_is_private_first_and_unchanged():
-    clause(older_defect_rule(), "no choice publishes or changes a sensitive defect",
-           r"\. never publicly describe a data-loss, security or authority defect, "
-           r"or change it without the invoker.s word: list it first in closing chat\.$")
+def test_older_defect_otherwise_gets_only_a_closing_line():
+    rule = older_defect_rule()
+    clause(rule, "no choice, or a fix outside the area or limits, gives one line and no issue",
+           r"a separate fix pull request\. in other cases give one closing-chat line\.")
+
+
+def test_sensitive_older_defect_needs_its_own_consent_and_stays_private():
+    clause(older_defect_rule(), "a choice made beforehand neither publishes nor changes a sensitive defect",
+           r"\. for data-loss, security or authority defects, keep details private, "
+           r"change nothing without in-session consent to that defect and list them first\.$")
 
 
 def test_cloud_grants_dependencies_and_existing_prs_preserve_scope():
