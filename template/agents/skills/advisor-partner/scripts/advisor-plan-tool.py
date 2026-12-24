@@ -348,18 +348,18 @@ def remind(data):
     """Note on stderr that finished work still lacks its fresh reader. A held item keeps a plan from `done`, so no error says it.
 
     An open Todo line does not show reliably whether the run can still do it, so one checked line is enough.
-    A line about the plan, read before the work started, does not count.
+    A line about the plan, read before the work started, does not count, nor one without the number of findings: one was dropped in silence.
     """
     try:
         front, sections = parse(data)
     except ValueError:
         return  # `save` also stores loose plans, and `check` names their faults.
     if ("\nmode: implement\n" in front and any(line.startswith("- [x]") for line in entries(sections["Todo"]))
-            and not any(re.match(r"- Fresh reader: finished work\b[,:]? (?!not yet|pending|<)\S", line)
+            and not any(re.match(r"- Fresh reader: finished work\b(?!.*<[a-z]).*\b(?:(?:\d+|no) findings?|none ran)\b", line)
                         for line in entries(sections["Cases and evidence"]))):
         print("Note: before you send the final report, start the fresh reader on the plan, the finished work and that report, "
               "also with a held item or under a grant (advisor-rounds.md, The fresh reader). Then add to Cases and evidence: "
-              "- Fresh reader: finished work, <model, each finding and what became of it, or why none ran>", file=sys.stderr)
+              "- Fresh reader: finished work, <model>, <number> findings: <what became of each> (or: none ran, <why>). If it has read them, only complete that line", file=sys.stderr)
 
 
 def plan_path(candidate):

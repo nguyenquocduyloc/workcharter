@@ -265,19 +265,20 @@
 027 | > 3.
 028 | Hold the final report against the finished work itself.
 029 | Go through every default, every order in which the work falls back from one source or way to the next, and every label it shows.
-030 | Write one line for each that the report leaves out or tells differently, so that the user would misread a result: what the work does | what the report says.
+030 | Write one line for each that the report leaves out or tells differently, so that the user would misread a result: what the work does | what the report says | what the user would wrongly believe.
 031 | Write “none” if there is none.
 032 | Inner details that change no result are no finding.
 033 | Check every line that is not `asked` yourself.
 034 | Note what is settled with its answer id or source, and narrow a line under `Decisions` that says more than its answer.
 035 | Ask the user about the rest, one question per choice.
 036 | Never just take out what the user or a project rule asked for.
-037 | Correct the report.
-038 | After a change, let it read the changed part again.
-039 | If it cannot run or returns nothing usable, compare in the same way yourself and tell the user that no fresh reader did.
-040 | In Advise and Explain compare yourself.
-041 | This replaces neither your own check nor a required review.
-042 | Record it in the plan as `- Fresh reader: <model, each finding and what became of it>`.
+037 | Correct the report: every line of point 3 goes into it in the user's words, or into the plan with the reason why the user would misread nothing.
+038 | Drop none in silence.
+039 | After a change, let it read the changed part again.
+040 | If it cannot run or returns nothing usable, compare in the same way yourself and tell the user that no fresh reader did.
+041 | In Advise and Explain compare yourself.
+042 | This replaces neither your own check nor a required review.
+043 | Record it in the plan as `- Fresh reader: <model, each finding and what became of it>`.
 
 ## template/agents/components/advisor-long.md / Opening
 001 | # Long intensity
@@ -781,7 +782,7 @@
 038 | If it falls short, send it back with specific fixes (or fix it under way 1), or ask the user when the gap needs a decision.
 039 | Then go through [the check before you deliver](components/advisor-plan.md#before-you-deliver).
 040 | When the last item that can be done is done, start [the fresh reader](components/advisor-rounds.md#the-fresh-reader) on the plan, the finished work and the report you are about to send, before you send it.
-041 | Act on each finding and record it as `- Fresh reader: finished work, <model, each finding and what became of it>`.
+041 | Act on each finding and record it as `- Fresh reader: finished work, <model>, <number> findings: <what became of each>`.
 042 | A grant, an unattended run, a small task or a held item does not remove this step, and the closing report of a grant comes after it.
 043 | Then set the plan to `done` and report what was done, the evidence, deviations, risks, and what needs the user's decision.
 044 | **Explain.** Give a short plan, then explain or walk through the subject.

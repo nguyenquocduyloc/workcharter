@@ -98,6 +98,7 @@ A sentence can settle several things:
 Write one line for each thing that settles one of the five names, repeats left out:
 what was picked there |
 Note what is settled with its answer id or source, and narrow a line under `Decisions` that says more than its answer.
+every line of point 3 goes into it in the user's words, or into the plan with the reason why the user would misread nothing.
 
 ## references/delivery.md
 Label it with the heading, say plainly what it decides, and list the recommended default first.

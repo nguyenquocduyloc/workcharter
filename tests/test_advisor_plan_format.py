@@ -393,7 +393,7 @@ NOTE = b"Note: before you send the final report, start the fresh reader"
 HELD = "- [x] 80% T1 the tool — evidence: 11 tests pass\n- [ ] 20% T2 the weekly copy — evidence: pending, held for the user (Q1)"
 OPEN_TODO = "- [ ] 80% T1 the tool — evidence: pending\n- [ ] 20% T2 the weekly copy — evidence: pending"
 FINISHED = "- [x] 100% T1 the tool — evidence: 11 tests pass"
-READ = "- Fresh reader: finished work, small model, 1 finding, report corrected"
+READ = "- Fresh reader: finished work, small model, 1 finding: the <1 MB limit was added to the report"
 
 
 @pytest.mark.parametrize(("todo", "line", "mode", "status", "noted"), [
@@ -403,8 +403,10 @@ READ = "- Fresh reader: finished work, small model, 1 finding, report corrected"
     (HELD, READ, "implement", "confirmed", False),
     (HELD, "- Fresh reader: finished work, none ran, no agent could start; I compared myself", "implement", "confirmed", False),
     (HELD, "- Fresh reader: small model on the plan, no finding", "implement", "confirmed", True),
+    (HELD, "- Fresh reader: finished work, Haiku 5.5, no findings", "implement", "confirmed", False),
+    (HELD, "- Fresh reader: finished work, Haiku 5.5: some limits were added to the report", "implement", "confirmed", True),
     (HELD, "- Fresh reader: finished work, not yet", "implement", "confirmed", True),
-    (HELD, "- Fresh reader: finished work, <model, each finding>", "implement", "confirmed", True),
+    (HELD, "- Fresh reader: finished work, <model>, <number> findings: <what became of each>", "implement", "confirmed", True),
     (HELD, "", "brief", "confirmed", False),
     (FINISHED, "- Fresh reader: small model, no finding", "brief", "done", False),
     (FINISHED, READ, "implement", "done", False),
