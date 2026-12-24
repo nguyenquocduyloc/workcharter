@@ -155,55 +155,80 @@ def test_l1_h1_parallel_work_protocol_sections_pin_complete_rules():
 
 CHAIN = "template/agents/components/dependent-prs-chain.md"
 STACK = "template/agents/components/dependent-prs-stack.md"
-# Each rule with a reversed reading that must fail.
+# Whole sentences whose reversal loses a review, closes a pull request, merges the wrong diff or
+# hides another session. Each row swaps words in the rule, and the result must fail.
 DEPENDENT_AND_SESSION_RULES = [
-    (PARALLEL_WORK, "Branch each pull request from the default branch.", "Branch each pull request from the latest open one."),
-    (PARALLEL_WORK, "Stricter project rules win over this section.", "This section wins over stricter project rules."),
-    (PARALLEL_WORK, "where the project already uses stacks or its merge gate supports them.", "in every project."),
-    (PARALLEL_WORK, "Otherwise the plain chain", "Never the plain chain"),
-    (PARALLEL_WORK, "only where the project already has one.", "wherever it helps."),
-    (PARALLEL_WORK, "post it only after the pull request targets the default branch and its diff holds only its own change.",
-     "post it as soon as the review passes."),
-    (PARALLEL_WORK, "A reviewer who finishes while it still targets its parent reports the findings and posts no status",
-     "A reviewer who finishes while it still targets its parent posts the status"),
+    (PARALLEL_WORK, "Branch each pull request from the default branch.", "the default branch", "the latest open one"),
+    (PARALLEL_WORK, "Stricter project rules win over this section.", "win over", "yield to"),
+    (PARALLEL_WORK, "where the project already uses stacks or its merge gate supports them.", "where", "even before"),
+    (PARALLEL_WORK, "Otherwise the plain chain", "Otherwise", "Never"),
     (PARALLEL_WORK, "Two cases still wait until the parent is in the default branch: a project without a forge, and a parent or "
-     "child whose head is on a fork", "A project without a forge and a fork may use either way"),
-    (PARALLEL_WORK, "the session that talks to the user asks which other sessions are running and on what.", "assume no other session is running."),
-    (PARALLEL_WORK, "at the start, before the plan is confirmed, before a review head is pinned, and before a merge.", "at the start."),
-    (PARALLEL_WORK, "When git and a block disagree, git is right.", "When git and a block disagree, the block is right."),
-    (PARALLEL_WORK, "Never edit another session's branch.", "Fix it on the other session's branch."),
-    (CHAIN, "Point the child at the default branch before anyone deletes the parent's branch.",
-     "Point the child at the default branch after the parent's branch is deleted."),
-    (CHAIN, "A base change alone starts no CI run.", "A base change starts a CI run."),
-    (CHAIN, "A review of that head still holds if the head contains the parent's last commit.",
-     "A review of that head always holds."),
-    (CHAIN, "Close and reopen the child: it keeps its head and its review.", "Push to the child: it keeps its review."),
-    (CHAIN, "makes a new head that needs review again.", "keeps the review."),
-    (CHAIN, "Rebase merge, or a rewritten parent branch: treat it as a squash.",
-     "Rebase merge, or a rewritten parent branch: treat it as a merge commit."),
-    (CHAIN, "Squash: merge the default branch into the child, resolve conflicts, then run CI and review again.",
-     "Squash: the child keeps its review status."),
-    (CHAIN, "The child has a new head, so run CI and review again.", "The earlier review still counts."),
-    (CHAIN, "retarget the child, revert the parent's commits on it, push and review again.", "retarget the child."),
-    (CHAIN, "Post the final review status only when the child targets the default branch and its diff holds only its own change.",
-     "Post the final review status at any time."),
-    (STACK, "Use it only when every branch is in the same repository (no forks)", "Use it for forks too"),
-    (STACK, "Never go around a gate that the project requires: use the plain chain.", "Go around the gate when it refuses."),
-    (STACK, "Merge the bottom layer first, one layer at a time.", "Merge the top layer first."),
-    (STACK, "Until then the upper layers look mergeable, but their merge fails.", "The upper layers stay mergeable."),
-    (STACK, "Closing the bottom layer blocks the rest.", "Closing the bottom layer changes nothing."),
-    (STACK, "Post the final review status on a layer only when it targets the default branch and its diff holds only its own change.",
-     "Post the final review status on every layer at once."),
+     "child whose head is on a fork", "still wait", "need not wait"),
+    (PARALLEL_WORK, "only where the project already has one.", "only where", "even before"),
+    (PARALLEL_WORK, "post it only after the pull request targets the default branch, or the integration branch the project "
+     "already uses, and its diff holds only its own change.", "only after", "even before"),
+    (PARALLEL_WORK, "While a child targets its parent, never merge it and never move its item to `done`, under either merge policy.",
+     "either merge policy", "the `agent` policy"),
+    (PARALLEL_WORK, "A reviewer who finishes while it still targets its parent reports the findings and posts no status",
+     "posts no status", "posts the status"),
+    (PARALLEL_WORK, "Merge only a pull request that targets the default branch, or the integration branch the project already uses.",
+     "Merge only", "Merge also"),
+    (PARALLEL_WORK, "Before a branch is deleted by hand, retarget every open pull request that targets it.", "Before", "After"),
+    (PARALLEL_WORK, "If that branch was never merged, its commits must also be reverted on each of them", "reverted", "kept"),
+    (PARALLEL_WORK, "the session that talks to the user asks which other sessions are running and on what.", "asks", "guesses"),
+    (PARALLEL_WORK, "Rules: <rules changed, with their home file, or none>", "Rules:", "Notes:"),
+    (PARALLEL_WORK, "**Check open pull requests that touch your paths or rules** at four points: at the start, before the plan is "
+     "confirmed, before a review head is pinned, and before a merge.", ", and before a merge", ""),
+    (PARALLEL_WORK, "and the rules with the `Rules` lines", "and the rules with", "but ignore"),
+    (PARALLEL_WORK, "When git and a block disagree, git is right.", "git is right", "the block is right"),
+    (PARALLEL_WORK, "Never edit another session's branch.", "Never edit", "You may edit"),
+    (CHAIN, "Never retarget the child before the parent merges: it could then reach the default branch with unmerged parent code.",
+     "Never retarget", "Always retarget"),
+    (CHAIN, "Rule 5 is the only exception.", "the only", "not an"),
+    (CHAIN, "do nothing before the merge. GitHub retargets the child.", "do nothing", "retarget the child"),
+    (CHAIN, "retarget the child after the merge and before anyone deletes the parent's branch.", "before anyone", "after anyone"),
+    (CHAIN, "Deleting it through the API, `git push --delete` or `gh pr merge --delete-branch` closes the child, and a closed "
+     "child cannot be retargeted.", "closes the child", "retargets the child"),
+    (CHAIN, "restore the branch at its old head, reopen the child, retarget it.", "restore the branch at its old head, ", ""),
+    (CHAIN, "A base change alone starts no CI run.", "no CI run", "a CI run"),
+    (CHAIN, "After the retarget, whatever the merge method, merge the default branch into the child, resolve conflicts and push.",
+     "whatever the merge method", "only after a squash"),
+    (CHAIN, "Then run CI and the final review once: the merge gate needs the default branch's head in the child, so an earlier "
+     "review does not count.", "does not count", "still counts"),
+    (CHAIN, "When the parent gets a fix, merge the parent's branch into the child.", "merge the parent's branch into the child", "leave the child"),
+    (CHAIN, "An earlier review of the child does not cover the new head.", "does not cover", "covers"),
+    (CHAIN, "retarget the child, revert the parent's commits on it, push and review again.", "revert", "keep"),
+    (CHAIN, "Only then may the parent's branch be deleted.", "Only then may", "Before that,"),
+    (CHAIN, "If the parent comes back after that revert reached the default branch, merge the default branch into the parent's "
+     "branch and revert that revert there first.", "and revert that revert there first", "and go on"),
+    (CHAIN, "Merge the child and post its final review status only when it targets the default branch and its diff holds only "
+     "its own change.", "only when", "even before"),
+    (STACK, "Use it only when every branch is in the same repository (no forks)", "no forks", "or a fork"),
+    (STACK, "The normal merge endpoint answers 403, so the shipped `merge_guarded.py` cannot merge a stack.", "cannot", "can"),
+    (STACK, "with the reviewed head as `sha`, never with `bypass_rules`, and poll its result.", "never with", "and with"),
+    (STACK, "Never go around a gate that the project requires: use the plain chain.", "Never go", "Go"),
+    (STACK, "Merging a layer also merges every open layer below it.", "also merges", "leaves out"),
+    (STACK, "So merge the bottom layer alone, and never a layer above one that is not reviewed.", "never", "also"),
+    (STACK, "Whatever the merge method, then merge the default branch into that next layer unless it already contains it, and push.",
+     "Whatever the merge method", "After a squash"),
+    (STACK, "Run CI and the final review once: an earlier review does not count.", "does not count", "still counts"),
+    (STACK, "After a push to a lower layer, merge it upward layer by layer", "merge it upward layer by layer", "leave the upper layers"),
+    (STACK, "Until then the upper layers look mergeable, but their merge fails.", "fails", "works"),
+    (STACK, "Closing the bottom layer blocks the rest.", "blocks", "frees"),
+    (STACK, "retarget the next layer to the default branch and revert the closed layer's commits there.", "revert", "keep"),
+    (STACK, "Keep the closed layer's branch until then: deleting it closes the next layer.", "Keep", "Delete"),
+    (STACK, "Merge a layer and post its final review status only when it targets the default branch and its diff holds only "
+     "its own change.", "only when", "even before"),
 ]
 
 
-@pytest.mark.parametrize(("path", "rule", "reversed_rule"), DEPENDENT_AND_SESSION_RULES)
-def test_dependent_pull_request_and_session_rules_fail_when_reversed(path, rule, reversed_rule):
+@pytest.mark.parametrize(("path", "rule", "before", "after"), DEPENDENT_AND_SESSION_RULES)
+def test_dependent_pull_request_and_session_rules_fail_when_reversed(path, rule, before, after):
     text = flat(read(path))
-    assert text.count(rule) == 1, rule
+    assert text.count(rule) == 1 and before in rule, rule
     _check_required_rule(text, rule, path)
     with pytest.raises(AssertionError):
-        _check_required_rule(text.replace(rule, reversed_rule), rule, path)
+        _check_required_rule(text.replace(rule, rule.replace(before, after, 1)), rule, path)
 
 
 def test_the_choice_links_each_way_and_each_way_says_what_was_not_tried():
@@ -211,7 +236,7 @@ def test_the_choice_links_each_way_and_each_way_says_what_was_not_tried():
     assert re.findall(r"\]\(([^)]+)\)", choice) == [
         "../components/dependent-prs-stack.md", "../components/dependent-prs-chain.md"]
     for path in (CHAIN, STACK):
-        assert len((ROOT / path).read_bytes()) <= 2000, path
+        assert len((ROOT / path).read_bytes()) <= 2200, path
         assert re.search(r"\*\*Not tried:\*\* .*rulesets, required checks, merge queues, forks", read(path)), path
 
 

@@ -42,7 +42,7 @@ A child depends on a parent pull request that is not merged yet. Stricter projec
 
    Two cases still wait until the parent is in the default branch: a project without a forge, and a parent or child whose head is on a fork (the stack and the shipped `tools/merge_guarded.py` refuse forks).
 3. **Integration branch:** only where the project already has one.
-4. **Final review status:** post it only after the pull request targets the default branch and its diff holds only its own change. A reviewer who finishes while it still targets its parent reports the findings and posts no status: the head may stay the same after the retarget, and the status would then vouch for a diff nobody reviewed.
+4. **Final review status:** post it only after the pull request targets the default branch, or the integration branch the project already uses, and its diff holds only its own change. While a child targets its parent, never merge it and never move its item to `done`, under either merge policy. A reviewer who finishes while it still targets its parent reports the findings and posts no status: the head may stay the same after the retarget, and the status would then vouch for a diff nobody reviewed.
 
 Between a parent and its child, this replaces the rules in this file that make later work wait for a merge. The child counts as sequenced after its parent, also for files both edit.
 
@@ -56,11 +56,12 @@ Several sessions may work on different topics at once. They see each other only 
   ## Coordination
   Topic: <one line>
   Paths: <files and folders this topic edits>
+  Rules: <rules changed, with their home file, or none>
   Reserved ids: <decision record numbers and similar, or none>
   Depends on: <pull request, or none>
   State: <building, in review, ready or paused>, <YYYY-MM-DD>
   ```
-- **Check open pull requests that touch your paths** at four points: at the start, before the plan is confirmed, before a review head is pinned, and before a merge. Compare the files with git (`git fetch origin`, then `git diff --name-only origin/<default>...origin/<branch>`). When git and a block disagree, git is right.
+- **Check open pull requests that touch your paths or rules** at four points: at the start, before the plan is confirmed, before a review head is pinned, and before a merge. Compare the files with git (`git fetch origin`, then `git diff --name-only origin/<default>...origin/<branch>`) and the rules with the `Rules` lines, since the same rule can sit in different files. When git and a block disagree, git is right.
 - **Without a forge,** compare branches and worktrees (`git branch --all`, `git worktree list`) instead.
 - **On an overlap** in a file, a rule or a reserved id, settle who goes first before you edit. When the blocks do not settle it, ask the user, or whoever briefed you. Never edit another session's branch.
 
@@ -81,6 +82,8 @@ Several sessions may work on different topics at once. They see each other only 
 
 ## Merging
 
+- Merge only a pull request that targets the default branch, or the integration branch the project already uses.
+- Before a branch is deleted by hand, retarget every open pull request that targets it. The deletion closes them otherwise. If that branch was never merged, its commits must also be reverted on each of them ([plain chain](../components/dependent-prs-chain.md), rule 5).
 - Merge as the project's merge policy allows (`AGENTS.md` rule 8): the `agent` gate or the owner's grant. Follow `agents/skills/merge-work/SKILL.md`: it checks that the item is `done`, audits the branch, syncs with main and runs the checks before it merges.
 - After merging, regenerate: `python3 tools/sync_indexes.py && python3 tools/sync_agents.py`, then `python3 tools/check.py`. Generated files conflict often and are never merged by hand; regenerate them instead.
 - Remove the sibling worktree when the item is `done` or `canceled`: `python3 tools/worktree.py remove <item-id>`. Under a `grant-authority` run, keep it and mention it in the run's closing chat summary. The tool finds the worktree by its `item/<item-id>` branch, so it also works after `create --path`. It deletes the branch only when it is already merged; otherwise it prints the exact command to remove it after merging.
