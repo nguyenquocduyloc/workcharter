@@ -206,21 +206,22 @@
 007 | A multi-select question says `Decide (pick any)`, offers at most 6, and takes letters ("B2 a,c").
 008 | Split a question the box cannot hold, or whose multi-select it lacks.
 009 | Judge each recommended option through the Evaluation Lens and its future impact, and put "(Recommended, high)" (or `medium` or `low`, in the user's language) on its label, with the main reason only; a `medium` or `low` recommendation also states what would settle it ("settles if …") on the same option.
-010 | A "do not do this" verdict reads `❌ Advise against:`.
-011 | - **Open** (advisor only): two fixed questions about the outcome, with no readings and no recommendation, using the [`⭐` marker](advisor-asking.md#question-markers): reserved ids `O1` (purpose) and `O2` (picture); record the user's answers verbatim.
-012 | Ask the purpose question, "When this is done, what will you use it for, and what tells you it succeeded?", in the first Clarify round.
-013 | Ask the picture question, "Now that the decisions are made, what does the finished result look like to you?", once the understanding decisions are closed and before Confirm; in Explain, `O1` then `O2`, before the Explain phase.
-014 | Every mode asks both.
-015 | Topic letters never use `O`.
-016 | - **Show before asking.** When a choice is about how something looks or is laid out, have a model make small samples first.
-017 | Show them in the box preview or in chat, then ask.
-018 | Rounds use the frontier: ask every question whose prerequisites are settled; one that depends on another still-open question waits.
-019 | - At most 3 topics x 6 questions = 18 per round, clarifying rounds included.
-020 | The advisor-decided and closing questions do not count.
-021 | Continue in additional rounds until the intensity's coverage is complete.
-022 | - Follow up until a topic closes, say so, then open the next.
-023 | - Ids are unique across the session: a topic letter plus a number (A1, B2, D2); never reuse a letter.
-024 | - Order by importance.
+010 | Give confidence only on recommended decision options, never on readings, outcome questions, permissions or acceptance questions.
+011 | A "do not do this" verdict reads `❌ Advise against:`.
+012 | - **Open** (advisor only): two fixed questions about the outcome, with no readings and no recommendation, using the [`⭐` marker](advisor-asking.md#question-markers): reserved ids `O1` (purpose) and `O2` (picture); record the user's answers verbatim.
+013 | Ask the purpose question, "When this is done, what will you use it for, and what tells you it succeeded?", in the first Clarify round.
+014 | Ask the picture question, "Now that the decisions are made, what does the finished result look like to you?", once the understanding decisions are closed and before Confirm; in Explain, `O1` then `O2`, before the Explain phase.
+015 | Every mode asks both.
+016 | Topic letters never use `O`.
+017 | - **Show before asking.** When a choice is about how something looks or is laid out, have a model make small samples first.
+018 | Show them in the box preview or in chat, then ask.
+019 | Rounds use the frontier: ask every question whose prerequisites are settled; one that depends on another still-open question waits.
+020 | - At most 3 topics x 6 questions = 18 per round, clarifying rounds included.
+021 | The advisor-decided and closing questions do not count.
+022 | Continue in additional rounds until the intensity's coverage is complete.
+023 | - Follow up until a topic closes, say so, then open the next.
+024 | - Ids are unique across the session: a topic letter plus a number (A1, B2, D2); never reuse a letter.
+025 | - Order by importance.
 
 ## template/agents/components/advisor-long.md / Opening
 001 | # Long intensity
