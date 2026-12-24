@@ -5,9 +5,10 @@ Collect the options for `Builder` and `Reviewer` from these sources and leave ou
 1. The models the [mapping](models.md#where-the-mapping-lives) names. A row that only describes a capability names none.
 2. The user's own configured agents outside the project, such as those in their home folder, whose description fits the slot.
 3. A fresh agent on this session's model, which starts without this conversation. With no mapping and no agents, this one is enough. When your tool can start none, offer a new session that the user opens.
-4. Another model this tool can start, only as the last option. Say that it is outside the user's own list, and say if it costs more. Never recommend it.
+4. Another model this tool can start, only as the last option. Say that it is outside the user's own list or, when they have none, call it “another model this tool can start”. Say if it costs more. Never recommend it.
 
-- **Agents of the project.** Never offer an agent that the project holds or sets up, for either slot, in any project, whichever source names it. Where another offer has the same name, leave that out too: the tool may start the project's. If the user types one, it is their pick: say in one line that its instructions come from the branch under work.
+- **Agents of the project.** Never offer an agent that the project holds or sets up, for either slot, in any project, whichever source names it. Leave out too any other offer that has the same name or loads a skill that the project holds: the tool may load the project's. If the user types one, it is their pick: say in one line that its instructions come from the branch under work.
+- **Before each start.** Look again in the folder where the agent will run. If the project now holds an agent of that name, or the agent loads a skill that the project holds, do not start it: treat it as a pick that fails to start. For a pick the user typed, that one line is enough. A brief that names an agent carries this check.
 - **A typed pick.** The user can always type another model or agent. A free-text field that is always in the box is enough; without one, add “I will type it”.
 - **Where to look.** Only in the listing or the agent folders of the tool that would start it, never in your memory. Show the model and the effort of each. When an agent names no model, say so and count it as this session's.
 - **Not listed.** If the tool gives a list of models, leave out a mapped one that is not in it, and say so in one line. If it gives no list, offer the mapped ones as “not tried here yet”.

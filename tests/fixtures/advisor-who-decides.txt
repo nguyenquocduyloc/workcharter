@@ -87,10 +87,11 @@ an answer settles no more than that, and a line under `Decisions` that cites it 
 Show this notice as one bold line, translated into the user's language:
 the user's direction counts most on the big choices, named in the terms of the work (app:
 It is no source, never replaces them and never changes who decides.
-When the uncertainty cannot be removed, record the confidence (high, medium or low) in the plan from the evidence behind it—not how sure you feel, nor how good the idea is—and, for `medium` or `low`, what would settle it:
-judgment only, secondary, stale or conflicting sources, or a key deciding fact unknown; do not act irreversibly yet.
-a recommendation whose deciding fact was not checked directly in this session (unverified memory, unread repository or version state, or an untested linchpin assumption) is never `high`.
-A yes confirms the user's own wishes and choices, and an assumption the box showed only if they alone can know it, never a user-only choice.
+If doubt remains after research and questions, record the confidence (high, medium or low) in the plan from the evidence behind it—not how sure you feel, nor how good the idea is—and, for `medium` or `low`, what would settle it:
+judgment only, secondary, stale or conflicting sources, or a deciding fact unknown; do not act irreversibly yet.
+a recommendation whose deciding fact was not checked directly in this session (memory or an assumption) is never `high`.
+- An open check behind a picked recommendation is an `UNCONFIRMED` point while it could change what the user gets.
+the user's own wishes and choices and the assumptions only they can know, never a user-only choice.
 
 ## references/components/advisor-rounds.md
 - **Clarifying** (the user's intent):
@@ -128,7 +129,7 @@ Check the picked builder and reviewer as a pair against the review rules, includ
 Load only at `extreme`, when the user picks it.
 Keep all [hardcore gates](hardcore.md), including the user's explicit Method Confirm.
 When delivery is in scope, co-decide the stages, dependencies, milestones, review gates and who or which model runs each stage.
-Choose models from the user's mapping or live catalog within [the model floors](models.md).
+Choose models as in [model offers](model-offers.md), within [the model floors](models.md).
 The user can hand a blueprint detail, the builder or reviewer included, to the advisor in their own words, which settles who decides that detail.
 Every method choice stays the user's at Method Confirm.
 Bring findings to the user and settle blocking cases before Confirm.
@@ -157,8 +158,10 @@ If the user supplies a new design or changes a method later, rerun affected comp
 
 ## references/model-offers.md
 The user's own configured agents outside the project, such as those in their home folder, whose description fits the slot.
-Say that it is outside the user's own list, and say if it costs more.
+Say that it is outside the user's own list or, when they have none, call it “another model this tool can start”.
 If the user types one, it is their pick:
+treat it as a pick that fails to start.
+For a pick the user typed, that one line is enough.
 - **A typed pick.** The user can always type another model or agent.
 - **Required review.** For a review the project requires, the review rules decide first.
 If they call for a model from source 4, say so, recommend none, and offer another only with the user's recorded acceptance.

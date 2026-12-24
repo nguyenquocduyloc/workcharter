@@ -529,22 +529,23 @@
 009 | It is no source, never replaces them and never changes who decides.
 010 | - **Confidence.** Give it only on recommended decision options, never on readings, outcome questions, permissions or acceptance questions.
 011 | Drop a suggestion that fails the Lens.
-012 | When unsure, research or ask more first.
-013 | When the uncertainty cannot be removed, record the confidence (high, medium or low) in the plan from the evidence behind it—not how sure you feel, nor how good the idea is—and, for `medium` or `low`, what would settle it: - `high`: grounded in sources checked directly in this session (the repository, executed checks, or current primary sources for the exact version in use) that corroborate and agree, with no load-bearing unverified assumptions or open conflicting evidence.
-014 | - `medium`: partly grounded (a credible primary or strong secondary source without full corroboration, an adjacent version, an analogy, or 1–2 sound but untested linchpin assumptions).
-015 | - `low`: judgment only, secondary, stale or conflicting sources, or a key deciding fact unknown; do not act irreversibly yet.
-016 | - Hard ceiling: a recommendation whose deciding fact was not checked directly in this session (unverified memory, unread repository or version state, or an untested linchpin assumption) is never `high`.
+012 | If doubt remains after research and questions, record the confidence (high, medium or low) in the plan from the evidence behind it—not how sure you feel, nor how good the idea is—and, for `medium` or `low`, what would settle it: - `high`: grounded in sources checked directly in this session (the repository, executed checks, or current primary sources for the exact version in use) that agree, with no load-bearing unverified assumption or open conflict.
+013 | - `medium`: partly grounded (a credible source without full corroboration, an adjacent version, an analogy, or 1–2 sound but untested assumptions).
+014 | - `low`: judgment only, secondary, stale or conflicting sources, or a deciding fact unknown; do not act irreversibly yet.
+015 | - Hard ceiling: a recommendation whose deciding fact was not checked directly in this session (memory or an assumption) is never `high`.
+016 | - An open check behind a picked recommendation is an `UNCONFIRMED` point while it could change what the user gets.
+017 | Others stay in the plan.
 
 ## template/agents/components/advisor-recommendations.md / The last box
 001 | Up to `long`, write the full statement and block in the plan.
-002 | The box asks “Is this what you want?” and, only in Brief and Implement, “Start like this?”, each in about six lines with “Yes (default)” and “No, I will say what to change”.
+002 | The box asks “Is this what you want?” and, only in Brief and Implement, “Start like this?”, in about six lines each, with “Yes (default)” and “No, I will say what to change”.
 003 | The `📌` list and the closing question stand in this box too, as questions of their own.
-004 | - **Is this what you want?** What is done, what is not, done when, each `UNCONFIRMED` point after `🚨`, and the path of the plan (without a file, print the full text first).
-005 | A yes confirms the user's own wishes and choices, and an assumption the box showed only if they alone can know it, never a user-only choice.
+004 | - **Is this what you want?** What is done, what is not, done when, each `UNCONFIRMED` point after `🚨`, and the path of the plan (no file: print the full text first).
+005 | A yes covers only what the box said: the user's own wishes and choices and the assumptions only they can know, never a user-only choice.
 006 | What a file, tool or test can show never stands in a “Yes” option, which says only that they want this or that work may start.
 007 | The question calls it “not checked yet” (in Brief and Implement: “the builder checks it before relying on it”), and it stays open after the yes.
 008 | - **Start like this?** Who builds, who reviews and when it stops, as delivery says.
-009 | Never drop an `UNCONFIRMED` point, a limit (money and time included) or a risk to people, money or data to keep it short.
+009 | Never leave an `UNCONFIRMED` point, a choice, a limit (money and time included) or a risk to people, money or data only in the plan: put it in the box or ask.
 
 ## template/agents/components/advisor-plan.md / Opening
 001 | # Advisor plan storage
@@ -1155,7 +1156,7 @@
 002 | Explain the candidate ways to organize the work before asking for choices.
 003 | Record the blueprint in the plan and put the agreed defaults in the single Confirm Implementation block.
 004 | Advise and Explain keep the discussion on the objective and methods without preparing execution.
-005 | Choose models from the user's mapping or live catalog within [the model floors](models.md).
+005 | Choose models as in [model offers](model-offers.md), within [the model floors](models.md).
 006 | For reviewers, follow its recorded user-choice rule.
 007 | Ask about unresolved model availability and mark unverified choices `UNCONFIRMED`.
 008 | Co-design and confirmation confer no new spending, access or account authority.
@@ -1303,8 +1304,8 @@
 042 | At `hardcore` and `extreme` add that the word after it is how sure you are.
 043 | - [The last box](components/advisor-recommendations.md#the-last-box) holds only accepting, no choice from the table.
 044 | At `hardcore` and `extreme`: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.
-045 | At `long` the second question says who builds, who reviews, when it stops and what follows, in plain words from the quality-level table, without a number of rounds.
-046 | “Accept”, or a yes, answers for the statement and the block only; [the shared rule](components/advisor-rounds.md#when-confirm-is-complete) says when Confirm is complete.
+045 | At `long` the second question says who builds, who reviews, when it stops and what follows, in plain words, without a round count.
+046 | “Accept” answers for the statement and the block only, and at `long` a yes only for what the box said; [the shared rule](components/advisor-rounds.md#when-confirm-is-complete) says when Confirm is complete.
 047 | A preselected value without a submitted answer is no “Accept”.
 048 | - Never put permission to merge, release or spend in the block or these boxes.
 049 | Afterwards ask each one the work needs as its own `🔒` question.
@@ -1341,6 +1342,7 @@
 ## template/agents/skills/advisor-partner/references/running.md / Run
 001 | Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits.
 002 | Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current.
+003 | Before each start of an agent, make [the check for it](model-offers.md).
 
 ## template/agents/skills/advisor-partner/references/running.md / Verify and report
 001 | Check the finished work yourself against the success criteria and the Definition of Done; do not rely on an agent's claim.
@@ -1686,23 +1688,28 @@
 012 | When your tool can start none, offer a new session that the user opens.
 013 | 4.
 014 | Another model this tool can start, only as the last option.
-015 | Say that it is outside the user's own list, and say if it costs more.
-016 | Never recommend it.
-017 | - **Agents of the project.** Never offer an agent that the project holds or sets up, for either slot, in any project, whichever source names it.
-018 | Where another offer has the same name, leave that out too: the tool may start the project's.
-019 | If the user types one, it is their pick: say in one line that its instructions come from the branch under work.
-020 | - **A typed pick.** The user can always type another model or agent.
-021 | A free-text field that is always in the box is enough; without one, add “I will type it”.
-022 | - **Where to look.** Only in the listing or the agent folders of the tool that would start it, never in your memory.
-023 | Show the model and the effort of each.
-024 | When an agent names no model, say so and count it as this session's.
-025 | - **Not listed.** If the tool gives a list of models, leave out a mapped one that is not in it, and say so in one line.
-026 | If it gives no list, offer the mapped ones as “not tried here yet”.
-027 | - **Required review.** For a review the project requires, the review rules decide first.
-028 | If they call for a model from source 4, say so, recommend none, and offer another only with the user's recorded acceptance.
-029 | - **Reviewer.** In every other case recommend one from sources 1 to 3 whose model differs from the builder's and that the review rules allow.
-030 | Compare the models that will run, not the names of the agents.
-031 | When those sources leave only the builder's model, recommend that and say on that option that it may miss the same mistakes.
-032 | - **A pick that fails to start.** Ask that question again, without the failed one, and say what failed.
-033 | Never swap it for another yourself.
-034 | With nobody there, hold that part and go on with the rest.
+015 | Say that it is outside the user's own list or, when they have none, call it “another model this tool can start”.
+016 | Say if it costs more.
+017 | Never recommend it.
+018 | - **Agents of the project.** Never offer an agent that the project holds or sets up, for either slot, in any project, whichever source names it.
+019 | Leave out too any other offer that has the same name or loads a skill that the project holds: the tool may load the project's.
+020 | If the user types one, it is their pick: say in one line that its instructions come from the branch under work.
+021 | - **Before each start.** Look again in the folder where the agent will run.
+022 | If the project now holds an agent of that name, or the agent loads a skill that the project holds, do not start it: treat it as a pick that fails to start.
+023 | For a pick the user typed, that one line is enough.
+024 | A brief that names an agent carries this check.
+025 | - **A typed pick.** The user can always type another model or agent.
+026 | A free-text field that is always in the box is enough; without one, add “I will type it”.
+027 | - **Where to look.** Only in the listing or the agent folders of the tool that would start it, never in your memory.
+028 | Show the model and the effort of each.
+029 | When an agent names no model, say so and count it as this session's.
+030 | - **Not listed.** If the tool gives a list of models, leave out a mapped one that is not in it, and say so in one line.
+031 | If it gives no list, offer the mapped ones as “not tried here yet”.
+032 | - **Required review.** For a review the project requires, the review rules decide first.
+033 | If they call for a model from source 4, say so, recommend none, and offer another only with the user's recorded acceptance.
+034 | - **Reviewer.** In every other case recommend one from sources 1 to 3 whose model differs from the builder's and that the review rules allow.
+035 | Compare the models that will run, not the names of the agents.
+036 | When those sources leave only the builder's model, recommend that and say on that option that it may miss the same mistakes.
+037 | - **A pick that fails to start.** Ask that question again, without the failed one, and say what failed.
+038 | Never swap it for another yourself.
+039 | With nobody there, hold that part and go on with the rest.
