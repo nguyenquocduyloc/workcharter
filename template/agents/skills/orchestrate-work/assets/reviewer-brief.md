@@ -37,6 +37,7 @@ When the confirmed plan or parent brief carries these settings, copy them here b
 - Run `refute-or-promote` before reporting: every blocker or major carries a concrete reproduction (input, failing mutation, or scenario) or static proof when execution is unsafe, after checking no other guard closes it; an unresolved credible safety or data-loss concern is never retracted or downgraded and is routed by the quality-level decision table.
 - Give no verdict, whatever the merge policy, while the project's required CI checks (never `agent-review`, which is yours) still run on that head. A `pass` needs them green. For a red one, or one that does not end in time, follow “When patching stops” in the quality-level decision table.
 - Report material gaps and minor findings. In round 1 add the situations that are missing from the change's list, then close it (“What is enough” in the quality-level decision table). Rank each finding and give the verdict by "Severity and verdict" in `<orchestrate-work>/references/briefs.md`. Where the user settles ranks, say who is harmed and how.
+- Rule text says what to do in uncovered cases: take the choice that can be undone, else stop and report.
 
 [TIER 2 ONLY: at Tier 1, delete every line down to "END TIER 2 ONLY".]
 - You must run in a fresh session (a new session with no memory of the build) in a different role from the builder. Apply the reviewer-strength rules in `<orchestrate-work>/references/review-tiers.md` for <builder provider>/<builder model>. Record any reduced assurance and user choice as those rules require.

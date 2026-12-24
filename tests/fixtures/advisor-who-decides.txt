@@ -108,9 +108,9 @@ If the user withdraws or postpones the change, so that all three stay exactly as
 The statement and the block always need the user's own answer.
 
 ## references/components/quality-levels.md
-The lead (whoever runs builder and reviewer) then asks the person who decides, with a reasoned recommendation:
+The lead (whoever runs builder and reviewer) asks the person who decides, with a reasoned recommendation:
 ## When the person decides over a block
-The person who decides may merge it with their own hands, after deciding on each named fault.
+The person who decides for the project may merge it with their own hands, after deciding on each named fault.
 At `hardcore` the person settles the ordinary faults chosen at Confirm:
 The answer, one question for each, may raise a fault or settle it among faults that do not block.
 

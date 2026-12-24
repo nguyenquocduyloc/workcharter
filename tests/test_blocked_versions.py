@@ -85,7 +85,9 @@ def test_the_agent_prepares_names_the_obstacles_and_stops():
         assert read(SKILLS / skill / "references/components/merge-over-a-block.md") == rule, skill
 
 
-CLOSED = "A blocking finding is closed only by the reviewer's next verdict: on a new head after a fix that removes it, or on the new version"
+CLOSED = ("A blocking finding is closed only by the reviewer's next verdict. A fault in the files needs changed files: "
+          "a fix that removes it, or the new version that")
+LATER = "all that blocked was missing outside the files"
 
 
 @pytest.mark.parametrize("copy", COPIES, ids=lambda path: path.relative_to(AGENTS).parts[1])
@@ -95,40 +97,69 @@ def test_a_smaller_promise_is_a_new_version_and_the_blocked_one_stays_blocked(co
     rule = markdown_section(text, "When patching stops")
     for sentence in (
         # `always`: with the person there, by default in a grant, and as a fallback confirmed before.
-        "Cutting or promising less, as a fallback too, always makes a new version on a new pull request "
-        "(without a forge a new branch, in a folder a new copy), reviewed whole.",
-        "The blocked version keeps its verdict for good, whatever changes around it: "
-        "promise, brief, level, tier, rank or reviewer.",
+        "Cutting or promising less always makes a new version on a new pull request "
+        "(without a forge a new branch or copy), reviewed whole, with every old fault ranked again.",
+        # An empty commit, a branch, a copy or a pull request carries the same files.
+        "The same files are never a new version.",
+        "A blocked version keeps its verdict for good, "
+        "whatever promise, brief, level, setting, tier, rank or reviewer changes.",
+        "2. **Promise less**, in the files too, and name the open cases.",
         "each an independent review at the required tier and gates.",
-        "The count follows the goal: a new pull request, split, session or reviewer does not start it again.",
+        "The count follows it into each new pull request, session and reviewer, "
+        "and each part of a split goes on from it by itself.",
     ):
         assert_affirmative_match(rule, re.escape(sentence))
     # The rule covers every choice: it stands after the list and before what the lead does alone.
     assert rule.index("3. **One different method") < rule.index("Cutting or promising less") < rule.index("With nobody there")
     # An old blocker does not come back as a "new situation" that only starts a note.
     assert_affirmative_match(markdown_section(text, "What is enough"),
-                             r"A fault that blocked before, or that a fix caused, is never a new situation\.")
+                             r"A fault that blocked before, or that a fix caused, is never new\.")
 
 
 @pytest.mark.parametrize("copy", COPIES, ids=lambda path: path.relative_to(AGENTS).parts[1])
-def test_a_verdict_changes_on_one_head_only_for_evidence_or_a_wrong_finding(copy):
+def test_a_verdict_changes_only_for_what_was_missing_outside_the_files_or_a_wrong_finding(copy):
+    """All that blocked: with one fault left in the files, late evidence or consent lifts nothing."""
     rule = markdown_section(read(copy), "When patching stops")
     assert_affirmative_match(
-        rule, r"On one head it changes only when all that blocked was missing evidence or a red check, now there or green, "
+        rule, r"The verdict changes only when all that blocked was missing outside the files and is now there "
+              r"\(evidence, a green check, a required line or consent\), "
               r"or when the finding's reviewer or an adjudication shows it wrong and records how\.")
 
 
-def test_the_other_places_do_not_reopen_the_same_head():
+def test_a_late_consent_can_lift_a_block_and_accepting_a_defect_cannot():
+    severity = flat(markdown_section(read(SKILLS / "orchestrate-work/references/briefs.md"), "Severity and verdict"))
+    assert (f"When {LATER}, the next verdict on the same version may pass once it is there: evidence, a green check, "
+            "a required line, or a consent that a rule asks for before the work, such as for a paid service.") in severity
+    assert "“I accept this defect” is no such consent." in severity
+    security = flat(read(SKILLS / "review-security/SKILL.md"))
+    assert "A decision over a block changes no verdict" in security and "Their decision changes no verdict" not in security
+
+
+NEW_HEAD = "make an empty commit or stop. Push the new head for fresh CI and review. An empty commit lifts no block"
+
+
+@pytest.mark.parametrize("path", ["components/dependent-prs-chain.md", "components/dependent-prs-stack.md",
+                                  "skills/orchestrate-work/references/finish-review.md"])
+def test_an_empty_commit_lifts_no_block(path):
+    assert NEW_HEAD in flat(read(AGENTS / path))
+
+
+def test_the_other_places_do_not_reopen_the_same_files():
     severity = flat(markdown_section(read(SKILLS / "orchestrate-work/references/briefs.md"), "Severity and verdict"))
     assert CLOSED in severity
-    assert "after a step that" not in severity
+    assert "The same files in a new commit, branch, copy or pull request lift nothing." in severity
+    assert "on a new head after a fix" not in severity
+    assert "(a changed head clears that success, not the finding)" in severity
+    finish = flat(read(SKILLS / "orchestrate-work/references/finish-review.md"))
+    # A new target voids the review, never the block.
+    assert "An empty commit lifts no block, and neither does a new target." in finish
     # The neighbours that already stood: a dispute buys no round, and a safety concern is not withdrawn.
     assert "Adjudication cannot buy another fix round." in flat(read(SKILLS / "orchestrate-work/references/briefs.md"))
     assert "an unresolved credible safety or data-loss concern is never retracted or downgraded" in flat(
         read(SKILLS / "orchestrate-work/assets/reviewer-brief.md"))
     default = next(line for line in read(SKILLS / "grant-authority/references/special-cases.md").splitlines()
                    if line.startswith("- When patching stops:"))
-    assert "cut or promise less in new pull requests" in default
+    assert "cut or promise less in changed files and new pull requests" in default
 
 
 def test_the_person_merges_the_revert_of_their_own_merge():
@@ -164,3 +195,11 @@ def test_a_block_moves_no_setting_and_hides_no_major(copy):
     assert "open ordinary major" not in text
     # In Git without a forge a commit is the saved revision; nobody has to copy the folder.
     assert "a saved revision (a commit, or a copy with its SHA-256 or date)" in flat(text)
+
+
+def test_only_the_person_who_decides_for_the_project_merges_over_a_block():
+    """Not the person who decides about one part or one question."""
+    for text in (markdown_section(read(COMPONENT), "When the person decides over a block"),
+                 read(AGENTS / "components/merge-over-a-block.md"), read(SKILLS / "merge-work/SKILL.md")):
+        assert "person who decides for the project" in flat(text)
+        assert not re.search(r"person who decides (?!for the project)", flat(text))

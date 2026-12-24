@@ -105,27 +105,27 @@ def expected_action(level, severity, condition, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
-        "177665110fcea8bc866fb1d153b716307897ef88554e7907dbaf1b66fdb13208",
+        "8bf1270b14721ef0075d01e8e19cde856f34a40b0afdd9568922a8137579af21",
     "template/agents/skills/orchestrate-work/references/split-work.md":
         "dca38b3c750352393c75219944fe5ff5a405513ebae56e5894f54ca88622fb64",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
         "f85edf6a31d280e4c27d9adb86c1e42996c8528e30d2712b7f8414def4867d89",
     "template/agents/skills/orchestrate-work/references/finish-review.md":
-        "111dff747da5ea8ebd1e296beea33a8e7521dab97bbd9c9ae1656bdb64e23c5b",
+        "2bf07e0714a584ebb1d0787b7f508c0a1f730781e0aac3e2138c9c1808e46f00",
     "template/agents/skills/orchestrate-work/references/merge.md":
         "68a0067f053d21e24be5d44bf80638aa29b519443d1b2e63f3ff08547aaefd0e",
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "00958f1b530c58062cf4a840c58bbbe4c87db6dace3e6fbeda00cdb65c5d0a4f",
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "fd58eae4bdbc905f29ffcefb9c2fe65604d5a90b17652837813734a6ed96e65c",
+        "48e92617511bee9b2852ce16f40787afe6eae0e5540bb40dc824c34dd21a1963",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
-        "ca355ea3c38c62ff1baf5bb06d48d5103b3098dfeba67e332b9c58955fe9fabb",
+        "63948e4b26db386f0213768e73263e8754d4c6a4ca73905d88908ffc5bd79f3e",
     "template/agents/skills/review-work/SKILL.md":
         "138cc29ac0282e6d298080dc68123307c719916f0ed36933ab2efa9aec2e0a59",
     "template/agents/skills/merge-work/SKILL.md":
-        "382d9c0fd814ded9367b1ea755797397280efa06308467e1a10e1d17f9ef9a80",
+        "25817c361bfac084cb0438aca5e4ba7c98177b4dcae1b88cc175d2ab372567c0",
     "docs/decisions/0074-quality-levels-and-fix-loops.md":
-        "52de6944ff0a42fdf3b4f1a06fdb02bcb9af39b06d014e7d6197a381f696e002",
+        "23ecbf6aafece5959443eb9c574cc99927872ab3e9e02de43f38c7e02f572c0e",
     "docs/decisions/0072-advisor-method.md":
         "9fa5747e6f29467c68f8f9d6d32dfe0f3d55a59a4c7f00709c9c20d83b40ed97",
     "docs/decisions/0071-roles.md":
@@ -139,7 +139,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
         "cb84add813940ba676692772a0d5ddeeeaf31b19119a4002573371a97a514c49",
     "template/agents/skills/review-security/SKILL.md":
-        "9e6fb5d9312d28a76415056b1025ad4056744648870903585be08e976ede1eef",
+        "d4dd73d3d6e83df7c2f356d7c2fc7ba5862907353ecc4fde391cbbc59a6ec706",
     "template/docs/dev/explanation/ownership-and-handoffs.md":
         "d3b4f1ced00416b2cc40a16a64cbbb0bc4f139a8ab0c12f9d5899f0bbdacd466",
 }
@@ -251,11 +251,11 @@ def parse_component(text):
         '# Quality levels',
         'A level the confirmed brief names stands, and so does a limit the user set there. A "Review-round backstop" filled in from a table is no such limit: the stop below holds. If the level is omitted, use `solid`. List the effective level in the pull request body. The rest follows this edition, in started work too.',
         'The hand-back and the pull request name every open major first, in plain words, security details never in public. Without a forge, a saved revision (a commit, or a copy with its SHA-256 or date) stands in for the pinned head, and the hand-back for the pull request or issue.',
-        'Apply the first matching row for each finding and condition. Check all applicable red lines. `Any` matches every value. Evaluate the table after the review on the pinned head. For a mix of findings take the most restrictive action: Hold, Fix, Record. Use the evidence row even when there are no findings.',
+        'Apply the first matching row for each finding and condition. Check all applicable red lines. Evaluate the table after the review on the pinned head. For a mix of findings take the most restrictive action: Hold, Fix, Record. Use the evidence row even when there are no findings.',
         '- **Use severity:** Apply the ordinary defect row for the level and severity. The security setting defaults to `block`. Only the user may set `allow` for the project, in their own words in session. An agent never changes the security setting. Read the setting from the trusted project rules in effect before the change. Missing, unreadable or unknown values mean `block`. Use `allow` only for an established defect with verified in-project impact and any separate named-risk consent required by project policy.',
         '- **Hold:** Keep the merge for the user, report the red line and continue other work. Safe fixes within the brief may proceed until patching stops. An unattended grant never clears the hold or changes the setting.',
         '- **Fix:** Continue the fix loop until patching stops. After one failed fix (a fix pushed or handed over that left the fault or caused a new one), the builder looks up the cause before the next fix and leaves one line (question, source and version, what it uses or rejects, and why); a missing line is Required evidence missing. This comes before the method change below and does not replace it.',
-        '- **Record:** Keep the finding open as an accepted defect with what it is, its severity, why it is accepted, the workaround and the paydown. The orchestrator files the follow-up within its authority or records it for the parent. The selected level supplies the acceptance threshold and conveys no authority to accept a separate risk.',
+        '- **Record:** Keep the finding open as an accepted defect with what it is, its severity, why it is accepted, the workaround and the paydown. The orchestrator files the follow-up within its authority or records it for the parent. The level sets this threshold and gives no authority to accept a separate risk.',
         "The reviewer gives `pass` only when the required evidence is present and every remaining finding resolves to Record. Otherwise give `blocking`. A red CI always blocks. Merge still requires the project's hard rules, never-list, exact-head review and CI gates, guard and authority.",
     ]
     top, marker, rest = text.partition("\n\n## ")
@@ -280,9 +280,10 @@ def test_component_action_prose_rejects_conflicting_instructions():
     for mutation in (
         text.replace("No choice hands over a held part", "A choice hands over a held part"),
         text.replace("always makes a new version", "needs no new version"),
+        text.replace("The same files are never a new version.", "The same files in a new commit are a new version."),
         text.replace("keeps its verdict for good", "keeps its verdict until its text changes"),
         text.replace("no agent merges a version that is blocked or red", "an agent merges a version that is blocked or red"),
-        text.replace("does not start it again", "starts it again"),
+        text.replace("each part of a split goes on from it by itself", "each part of a split starts it again"),
         text.replace("An unattended grant never clears the hold", "An unattended grant can clear the hold"),
         text + "\nAn unattended grant may change the security setting.\n",
         text + "\nWhen patching stops, automatically merge.\n",
@@ -344,8 +345,8 @@ CARDINALS = {"one": 1, "two": 2, "three": 3}
 def stop_rule(text):
     """Read the three numbers of the stop from the shipped text, so that a changed number changes the replay."""
     limit, new_findings = re.search(
-        r"Patching stops at the (\w+) `blocking` verdict on the same goal\. It stops earlier when a cause returns "
-        r"\([^)]*\) or when a fix creates a new blocking finding for the (\w+) time\.", text).groups()
+        r"Patching stops at the (\w+) `blocking` verdict on one goal, and earlier when a cause returns "
+        r"\([^)]*\) or a fix creates a new blocking finding for the (\w+) time\.", text).groups()
     more = re.search(r"After any choice at most (\w+) more verdicts follow", text)[1]
     return ORDINALS[limit], ORDINALS[new_findings], CARDINALS[more]
 
@@ -364,9 +365,9 @@ def test_cb02_one_stop_for_every_level_and_replay_145():
     assert stop_rule(text) == (3, 2, 2)
     for clause in (
         "One round is one consolidated review verdict on one pinned head.",
-        "Every `blocking` verdict counts, also for a red check or missing evidence.",
-        "The first red one goes back to the builder, which is no round.",
-        "The count follows the goal: a new pull request, split, session or reviewer does not start it again.",
+        "Every `blocking` one counts, also for a red check or missing evidence.",
+        "If one is red when a verdict is asked for, the first time it goes back to the builder and is no round;",
+        "The count follows it into each new pull request, session and reviewer, and each part of a split goes on from it by itself.",
         "**Cut** the failing part, when the reviewer says the rest can stand alone.",
         "goes on with other work and never asks twice.",
         "No choice hands over a held part or merges anything by itself.",
@@ -618,7 +619,7 @@ def test_a_stopped_item_has_a_disposition_and_an_independent_replacement_review(
     ):
         assert_affirmative_match(guide, re.escape(clause))
     for clause in (
-        "always makes a new version on a new pull request (without a forge a new branch, in a folder a new copy), reviewed whole.",
+        "always makes a new version on a new pull request (without a forge a new branch or copy), reviewed whole, with every old fault ranked again.",
         "each an independent review at the required tier and gates.",
     ):
         assert_affirmative_match(component, re.escape(clause))

@@ -26,10 +26,11 @@ def read(path: Path) -> str:
 def test_the_count_follows_the_goal_in_every_copy(copy):
     rule = markdown_section(read(copy), "When patching stops")
     for clause in (
-        "The count follows the goal: a new pull request, split, session or reviewer does not start it again.",
+        "The count follows it into each new pull request, session and reviewer, "
+        "and each part of a split goes on from it by itself.",
         "The goal is one item of the confirmed plan; without a plan, what the user asked for.",
-        "Every `blocking` verdict counts, also for a red check or missing evidence.",
-        "Patching stops at the third `blocking` verdict on the same goal.",
+        "Every `blocking` one counts, also for a red check or missing evidence.",
+        "Patching stops at the third `blocking` verdict on one goal,",
         "After any choice at most two more verdicts follow, each an independent review at the required tier and gates.",
         "The rest stays a draft with its open findings; only the person extends it.",
     ):
@@ -55,13 +56,13 @@ def test_with_nobody_there_the_lead_chooses_and_never_waits():
     choices = re.findall(r"^(\d)\. \*\*(.+?):?\*\*", rule, re.M)
     assert choices == [("1", "Cut"), ("2", "Promise less"), ("3", "One different method")]
     assert_affirmative_match(
-        rule, r"With nobody there, or no answer in the time agreed before, the lead takes the first that keeps "
-              r"the goal and its confirmed success criteria, in this order or the one agreed before\.")
+        rule, r"With nobody there, or no answer in the agreed time, the lead takes the first that keeps "
+              r"the goal and its confirmed success criteria, in this order or the agreed one\.")
     assert_affirmative_match(rule, r"A fallback in the brief may give up a criterion when the user confirmed exactly that\.")
     assert_affirmative_match(rule, r"Whoever notices a missed stop stops then\.")
     assert_affirmative_match(
-        rule, r"The lead leaves and reports one clear question, in the project's queue if there is one \(linked from the draft\), "
-              r"else on the draft\.")
+        rule, r"The lead leaves and reports one clear question, in the project's queue, linked from the draft, "
+              r"or without one on the draft\.")
     assert_affirmative_match(rule, r"It goes on with other work and never asks twice\.")
     # A spawned lead queues nothing itself: the question has one place and one hand.
     assert_affirmative_match(
@@ -71,11 +72,14 @@ def test_with_nobody_there_the_lead_chooses_and_never_waits():
 
 def test_the_list_of_situations_closes_after_round_one():
     rule = flat(markdown_section(read(COMPONENT), "What is enough"))
-    assert "at most ten situations to handle" in rule
-    assert "The reviewer may add in round 1 and has the last word. Then it is closed; " \
+    assert "at most ten situations." in rule
+    assert "In round 1 the reviewer may add and has the last word. Then it is closed; " \
            "the builder never narrows it." in rule
     assert "After round 1 a new situation blocks only when it breaks the promise or touches a red line." in rule
-    assert "what can be undone, else stop and report." in rule
+    # Whoever writes or reviews rule text reads this in the brief.
+    for role in ("builder", "reviewer"):
+        assert ("Rule text says what to do in uncovered cases: take the choice that can be undone, else stop and report."
+                in read(ORCHESTRATE / f"assets/{role}-brief.md")), role
 
 
 @pytest.mark.parametrize("copy", COPIES, ids=lambda path: path.relative_to(AGENTS).parts[1])
@@ -83,8 +87,8 @@ def test_a_short_promise_or_a_bad_fix_hides_nothing(copy):
     """The builder writes the promise, so it cannot leave out a confirmed criterion or the damage of a fix."""
     rule = flat(markdown_section(read(copy), "What is enough"))
     assert "states its promise (every confirmed success criterion included)" in rule
-    assert_affirmative_match(rule, r"A fault that blocked before, or that a fix caused, is never a new situation\.")
-    assert_affirmative_match(rule, r"Others become known limits and start no round\.")
+    assert_affirmative_match(rule, r"A fault that blocked before, or that a fix caused, is never new\.")
+    assert_affirmative_match(rule, r"The reviewer records others as known limits; they start no round\.")
 
 
 def test_a_check_makes_no_round_by_itself():
@@ -94,8 +98,9 @@ def test_a_check_makes_no_round_by_itself():
         for clause in (
             "The reviewer gives no verdict while a required check (never `agent-review`) still runs, "
             "and reports without one when the brief's time is over.",
-            "The first red one goes back to the builder, which is no round.",
-            "The second time any is red, it blocks and counts.",
+            # A red run before anybody asks for a verdict is ordinary work and is not counted.
+            "If one is red when a verdict is asked for, the first time it goes back to the builder and is no round;",
+            "the second time, whichever it is, it blocks and counts.",
         ):
             assert_affirmative_match(rule, re.escape(clause))
     assert_affirmative_match(

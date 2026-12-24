@@ -39,7 +39,7 @@ When the confirmed plan or parent brief carries these settings, copy them here b
 - <a rule it must follow, for example no new dependency>
 - Work in small batches and small commits.
 - Rerun a required check that fails now and then once, on the same head. If it fails again, it is red: fix it.
-- Before round 1, write the change's promise, what it leaves out and its situations (the case that caused it, the normal one, the likeliest misreading, a clash with another rule, an unattended run) into the pull request description, as “What is enough” in the quality-level decision table says.
+- Before round 1, write the change's promise, what it leaves out and its situations (the case that caused it, the normal one, the likeliest misreading, a clash with another rule, an unattended run) into the pull request description, as “What is enough” in the quality-level decision table says. Rule text says what to do in uncovered cases: take the choice that can be undone, else stop and report.
 - For an unmerged dependency, follow "Dependent pull requests" in `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) or, without that file, step 2 of `<orchestrate-work>/SKILL.md`.
 - Push your branch, never with a force-push, and open its pull request if it has none. In its description, write a `Docs to update:` line naming the updated docs and any needed changelog line, or `none, behavior unchanged.` (a light item: its `## Docs to update` section). A contributor to another builder's pull request instead pushes its own branch or returns a patch, opens no pull request and writes to none.
 

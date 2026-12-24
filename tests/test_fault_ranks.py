@@ -41,8 +41,8 @@ def test_the_orchestrator_and_the_advisor_say_the_same():
     assert ("At `hardcore` and `extreme` the user settles ranks as "
             "[Who ranks a fault](components/quality-levels.md#who-ranks-a-fault) says.") in severity
     # Only a fix or a new version leads to the verdict that closes a blocking finding; a rank does not.
-    assert ("A blocking finding is closed only by the reviewer's next verdict: on a new head after a fix that removes it, "
-            "or on the new version that [When patching stops](components/quality-levels.md#when-patching-stops) "
+    assert ("A blocking finding is closed only by the reviewer's next verdict. A fault in the files needs changed files: "
+            "a fix that removes it, or the new version that [When patching stops](components/quality-levels.md#when-patching-stops) "
             "asks for.") in severity
 
 

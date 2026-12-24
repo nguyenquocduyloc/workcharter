@@ -208,10 +208,10 @@ MERGE-13 | Hold the merge and continue other work.
 SPECIAL-17 | # Special cases
 SPECIAL-18 | Ask only what can occur and no plan or rule settles (defaults bracketed).
 SPECIAL-30 | Answers belong to the confirmed grant; none lifts a rule.
-SPECIAL-20 | When patching stops: cut or promise less in new pull requests, another method (first that keeps goal and success criteria).
+SPECIAL-20 | When patching stops: cut or promise less in changed files and new pull requests, another method (first that keeps goal and success criteria).
 SPECIAL-22 | No allowed reviewer: other work, or a named weaker one (other work).
-SPECIAL-23 | Work needs something unfinished: other work, or a chain (other work).
-SPECIAL-24 | Only small remarks: list, or one more batch (list).
+SPECIAL-23 | Unfinished dependency: other work, or a chain (other work).
+SPECIAL-24 | Only small remarks: list, or another batch (list).
 SPECIAL-25 | Time or quota ends (draft, one question).
 SPECIAL-26 | How long questions wait (no wait).
 SPECIAL-27 | [Older defects](rules.md#older-defects): note, issue or separate PR (note).
