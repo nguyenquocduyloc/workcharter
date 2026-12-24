@@ -16,7 +16,8 @@ CONFIRM, MERGING, REVERT = "Owner confirmation", "Merge the pull request", "Reve
 READERS = {
     FINISH: ("The reviewer, or the builder at Tier 0, reads this to finish a review that has a work item, or a merge policy "
              "on GitHub, and its target check already before the diff. Whoever merges reads that check here too. The "
-             "orchestrator lands and posts nothing by it. It reads the target check after a stop, \"The status\" before "
+             "orchestrator lands and posts nothing by it, except for its own Tier 0 unit. It reads the target check after a "
+             "stop, \"The status\" before "
              "it states an invoker's consent and after a push to a branch that has a status, and "
              "\"Post a verdict\" when it holds a grant and a verdict is `blocking`."),
     MERGE: "Whoever merges under this skill, or holds the grant for it, reads this before any merge, and when a merge broke the default branch.",
@@ -44,7 +45,7 @@ STRENGTH_POINTER = "This section is now in [Reviewer strength](reviewer-strength
 CONFIRM_POINTER = "The owner's confirmation before a merge is in [Merge](merge.md#owner-confirmation)."
 STEPS = {
     "8": "8. **Merge** as `references/merge.md` says, read as step 3 says. Without that file, merge nothing and hand back. "
-         "Where nothing merges in this run, leave it closed and hand back: where your place file says so, where no merge "
+         "Where nothing merges in this run, leave that file closed and hand back: where your place file says so, where no merge "
          "policy can be read on the default branch, and, stopping at `done`, under policy `owner` unless your session holds "
          "the owner's merge grant or is the invoking session of a confirmed `grant-authority` run whose plan covers the "
          "eligible pull request.",

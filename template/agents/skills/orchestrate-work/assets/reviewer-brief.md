@@ -75,7 +75,7 @@ Report to me, without ranks: result per criterion, command and output for each f
 
 [ONLY WITH TWO REVIEWERS, IN ROUND 1 AT TIER 2]
 - Another model reviews this too. First send me your findings and verdict; land and post nothing. <Keep the one line below that fits.>
-- You are the second model: start no tester or cold reader, judge without them, and end there.
+- You are the second model: read and judge, then end there. The tester and cold reader belong to the strict reviewer: start none, and their absence is no finding of yours.
 - You are the strict reviewer and finish for both, in your own name. I send you the second list: one entry naming both models, every finding at its higher rank, one verdict, a `pass` only when both pass. If it has not come by <time>, finish alone and say so.
 [END]
 

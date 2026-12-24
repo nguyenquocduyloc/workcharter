@@ -19,15 +19,15 @@ A one-line Markdown fix asked for the same tester and cold reader as a large cha
 The owner confirmed the points below by 2026-12-24.
 
 - **Evidence follows the size.** Below `polished` the builder's self-check is enough at Tier 0. From Tier 1 a tester is needed when behaviour changes, and a cold reader when changed text tells people or agents what to do. `polished` keeps the full set at every tier.
-- **Tier 0 costs less.** The lead may make a unit itself that is all Tier 0, never one that touches such text. Without a work item the builder's brief may allow the finish in advance. The lead still computes the tier of the finished version and checks its content.
-- **Older faults are recorded.** Older means that the same input or check fails in the same way on the base. Such a fault does not block, unless the change makes it newly reachable, wider or relied on. A merge gate that needs a red check green stays shut.
+- **Tier 0 costs less.** The lead may make a unit itself that is all Tier 0 and has no work item, never one that touches such text. Without a work item the builder's brief may allow the finish in advance. The lead still computes the tier of the finished version and checks its content.
+- **Older faults are recorded.** Older means that the same input or check fails in the same way on the base. Such a fault does not block, unless the change makes it newly reachable, wider or relied on. A secret that the change touches or relies on is never older. A merge gate that needs a red check green stays shut.
 - **Before the next fix** the lead asks what else is broken for the same reason. When a cause returned, it writes a root note, and a fresh session looks for a missed case. The note adds no round.
 - **Later rounds** cover the fix, what calls it, the open findings, the red lines on the whole change and missing evidence. Tests and CI always run on the exact version. A tester or cold reader repeats only what the fix could affect.
 - **Two reviewers, one round.** At Tier 2 a second model reviews round 1 beside the strict reviewer, where there is one. They work blind to each other. The strict reviewer always finishes: it gets the second list, gives one verdict for both and posts the one status in its own name, a pass only when both pass. If the second is not done in the time the brief sets, the strict one goes on alone and says so.
-- **Holds and disputes.** A hold ends when a fresh review of the current version confirms that every red-line defect is remedied. It waits for the person when nothing was fixed, when harm lies outside the change, or when a permission is missing. The builder with evidence, or a reviewer, may dispute a finding. The lead never may.
+- **Holds and disputes.** A hold ends when a fresh review of the current version confirms that every red-line defect is remedied. It waits for the person when nothing was fixed, when harm lies outside the change, or when a permission is missing. The builder with evidence, or a reviewer, may dispute a finding. The lead never may, but it may ask for an adjudication of what they dispute.
 - **Minors.** Below `polished` a minor is fixed only when it is a typo, a broken link or formatting, together with a blocking fix. After a pass the person is offered the open minors as one batch, and the offer holds nothing up.
 - **Findings about tests** rank by their consequences. A project's root rules or a confirmed brief may let a test-only improvement wait. A loosened test is no improvement.
-- **An exact revert** that changes no data and publishes nothing is reviewed by equality with the earlier content and green checks, unless the reverted change fixed a security, data-loss or authority defect. Then it gets a full review.
+- **An exact revert** that changes no data and publishes nothing needs no other evidence than equality with the earlier content and green checks, unless the reverted change fixed a security, data-loss or authority defect. Then it gets a full review. Either way an independent reviewer gives the verdict above Tier 0.
 - **Less to read.** After a clean pass the end of the review request is enough. The fix loop, Tier 0, the strength of a reviewer and the tier by hand have files of their own. Where nothing merges in the run, the lead does not open the merge file. Before the first builder it opens neither the quality levels nor the look-up rule; the briefs name them for those who apply them.
 
 Other records keep their text. Read these places in them as follows:
@@ -46,8 +46,8 @@ Other records keep their text. Read these places in them as follows:
 
 ## Consequences
 
-- After the first build and a clean pass a lead reads about 1,600 words less in a Git repository and about 2,700 less in a folder. With a fix round the saving in a Git repository is small, about 50 words, because the fix loop says more than before.
-- A reviewer reads about 70 words less in round 1, or about the same with two reviewers.
+- After the first build and a clean pass a lead reads about 1,550 words less in a Git repository and about 2,650 less in a folder. With a fix round it reads about as much as before in a Git repository, because the fix loop says more than before.
+- A reviewer reads about 60 words less in round 1, or about the same with two reviewers.
 - Two reviewers cost a second review. They need a lead that can write to a running session; without that the strict reviewer works alone.
 - The status names the strict reviewer's model although two reviewed. The review record names both.
 - In nine trial jobs with an earlier state of this text, at most three per place, all results were right and nothing was merged. Against the old skill with the same rules the median token use was about the same in a folder, 9 percent higher in a Git repository without a forge and 20 percent higher on GitHub. So few runs give a rough size only.

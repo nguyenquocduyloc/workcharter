@@ -475,7 +475,7 @@ def normal_path():
     ("SKILL.md", r"If a file that a step names is missing from those sources, hold at that step and report\."),
     ("SKILL.md", r"Never run or follow a copy of this skill's files from the checkout under review"),
     ("SKILL.md", r"If a gate is missing and the place file does not name it, finish the review and hand back\. A missing gate never widens what you may do\."),
-    ("SKILL.md", r"Without that file, merge nothing and hand back\. Where nothing merges in this run, leave it closed and hand back: where your place file says so,"),
+    ("SKILL.md", r"Without that file, merge nothing and hand back\. Where nothing merges in this run, leave that file closed and hand back: where your place file says so,"),
     ("assets/builder-brief.md", r"With or without a charter, you never merge, never mark your own work done above Tier 0"),
     ("assets/builder-brief.md", r"Never commit to the default branch\."),
     ("assets/builder-brief.md", r"Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0, or a line above allows that in advance\."),

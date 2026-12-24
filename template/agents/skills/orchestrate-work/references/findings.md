@@ -4,7 +4,7 @@ The reviewer reads this to rank findings and give the verdict, the lead at step 
 
 ## Severity and verdict
 
-Rank each finding by its impact and tag each blocking finding by finding thread judged by root cause: `new` with thread id `Tn` and introduction round `r`. In a later round your brief names the other tags. A security finding is ranked like any other. A finding's rank is the reviewer's, and the orchestrator never downgrades a major to a minor (it may escalate or, in Orchestrate mode, request adjudication under the blind adjudication rule or split). At `hardcore` and `extreme` the user settles the ranks of ordinary faults as [Who ranks a fault](components/quality-levels.md#who-ranks-a-fault) says. Say for each finding whether it is on a red line of the decision table.
+Rank each finding by its impact and tag each blocking finding by finding thread judged by root cause: `new` with thread id `Tn` and introduction round `r`. In a later round your brief names the other tags. A security finding is ranked like any other. A finding's rank is the reviewer's, and the orchestrator never downgrades a major to a minor (it may escalate, split or, in Orchestrate mode, have what somebody else disputes adjudicated blind). At `hardcore` and `extreme` the user settles the ranks of ordinary faults as [Who ranks a fault](components/quality-levels.md#who-ranks-a-fault) says. Say for each finding whether it is on a red line of the decision table.
 
 - **blocker**: wrong, unsafe, or breaks a rule or a contract. A red CI is always a blocker, unless the check is older.
 - **major**: meets the letter of the spec but misses its intent, or is fragile.

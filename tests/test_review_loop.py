@@ -31,7 +31,7 @@ def words(*names):
 
 # Each sentence decides one case in which an agent could otherwise pass, merge or clear too much.
 DECIDING = (
-    ("SKILL.md", r"In Orchestrate mode you may make a unit yourself that is all Tier 0, never one that touches text telling "
+    ("SKILL.md", r"In Orchestrate mode you may make a unit yourself that is all Tier 0 and has no work item, never one that touches text telling "
                  r"people or agents what to do; if step 5 raises its tier, a builder takes it over\."),
     ("references/tier-0.md", r"Only without a work item, the builder's brief may allow this finish in advance\."),
     ("references/tier-0.md", r"If either raises it, the self-check is no review, whatever was posted:"),
@@ -56,7 +56,7 @@ DECIDING = (
                                      r"for the one verdict and the one status in its own name: one round\. If the second is not done in "
                                      r"the time the brief sets, the strict one goes on alone and says so\."),
     ("references/merge.md", r"The one exception is an exact revert that changes no data and publishes nothing, of a change that fixed "
-                            r"no security, data-loss or authority defect:"),
+                            r"no security, data-loss or authority defect: there, above Tier 0 an independent reviewer still gives the verdict,"),
 )
 
 
@@ -77,7 +77,7 @@ def test_two_reviewers_pass_only_together_and_only_one_posts():
     for rule in (
         "First send me your findings and verdict; land and post nothing.",
         "every finding at its higher rank, one verdict, a `pass` only when both pass.",
-        "You are the second model: start no tester or cold reader, judge without them, and end there.",
+        "You are the second model: read and judge, then end there.",
         "You are the strict reviewer and finish for both, in your own name.",
         "If it has not come by <time>, finish alone and say so.",
     ):

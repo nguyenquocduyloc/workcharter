@@ -4,7 +4,7 @@ The lead reads this instead of the rest of [Request a review](request-review.md)
 
 Below `polished` the builder's self-check is all the evidence that Tier 0 needs. At `polished` the builder also arranges the tester and the cold reader that the level asks for, and your message says so.
 
-Only when you have computed Tier 0 in this way, and the content check raised nothing, may the builder finish. If the prepared head from `SKILL.md` step 5 is Tier 0, send its exact SHA and the target branch to the builder, with the message in `assets/tier-0-finish.md`. The message says when it confirms Tier 0 itself and when the builder needs a new confirmation from you. A confirmation includes the `done` move when there is an item.
+Except as [Finish in advance](#finish-in-advance) says, the builder may finish only when you have computed Tier 0 in this way and the content check raised nothing. If the prepared head from `SKILL.md` step 5 is Tier 0, send its exact SHA and the target branch to the builder, with the message in `assets/tier-0-finish.md`. The message says when it confirms Tier 0 itself and when the builder needs a new confirmation from you. A confirmation includes the `done` move when there is an item.
 
 Without a work item, you save the builder's self-check unchanged as the entry in the record, with the builder named as the one who checked.
 
