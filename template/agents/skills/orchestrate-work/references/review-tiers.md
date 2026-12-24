@@ -1,6 +1,6 @@
 # Review tiers
 
-A review tier says how much independent review a pull request needs before it can merge. It is not a model tier. Compute it from the diff against the base branch with the project's review-tier tool, or in a folder without Git as [its place file](places/folder.md) says; if the project has a merge guard, the guard computes its own floor from the same diff, so never post a tier below it.
+A review tier says how much independent review a pull request needs before it can merge. It is not a model tier. Compute it from the diff against the base branch with the project's review-tier tool; if the project has a merge guard, the guard computes its own floor from the same diff, so never post a tier below it.
 
 ## Compute it
 
@@ -11,14 +11,14 @@ git fetch origin <default>; tmp=$(mktemp -d); git archive origin/<default> tools
 python3 "$tmp/tools/review_tier.py" --base origin/<default> --head <reviewed-sha> --sensitive "$tmp/agents/sensitive-paths.txt"
 ```
 
-If the default branch has a `.github/sensitive-paths.txt` (optional integration: sensitive-list), use it instead (`git show origin/<default>:.github/sensitive-paths.txt > "$tmp/list"`). If the default branch lacks the tool or the list, follow [Tools](#tools). The merge guard computes its own floor independently. The tool's options, who runs it when, and what it counts stand in [The tier by hand](tier-by-hand.md).
+If the default branch has a `.github/sensitive-paths.txt` (optional integration: sensitive-list), use it instead (`git show origin/<default>:.github/sensitive-paths.txt > "$tmp/list"`). If the default branch lacks the tool or the list, follow [Tools](#tools). The tool's options, who runs it when, and what it counts stand in [The tier by hand](tier-by-hand.md).
 
 ## Tools
 
 For the review-tier tool and the reviewed-files tool, use the first that exists, and never one from the checkout under review:
 
 1. The project's `tools/` (optional integration: review-tier-tool), from the default branch.
-2. Else this skill's `scripts/` copy, only from a [trusted installation](standalone.md#trusted-installation), as [Running a copy](tier-by-hand.md#running-a-copy) says.
+2. Else this skill's `scripts/` copy, only from a [trusted installation](standalone.md#trusted-installation), with `python3 -I -B` from the reviewed checkout. If it does not run, see [Running a copy](tier-by-hand.md#running-a-copy).
 3. Else compute the tier by hand, as [What it computes](tier-by-hand.md#what-it-computes) says, and treat doubt as Tier 2. The reviewed-files manifest has no by-hand route: step 7 in [Finish a review](finish-review.md#land-the-record-then-post-the-status) says when it is needed and what to do then.
 
 This holds for the tier the builder reports too, with one exception that can only raise it: where a builder charter names the checkout's own tool, the builder also runs that one and reports the higher of the two tiers.
@@ -56,16 +56,6 @@ This section is now in [Reviewer strength](reviewer-strength.md).
 
 ## Land the record, then post the status
 
-This section is now in [Finish a review](finish-review.md#land-the-record-then-post-the-status).
+This section and "The status" are now in [Finish a review](finish-review.md), read from the same source as step 3 of [the skill](../SKILL.md) says; hold if it is missing. Read what to record, and the target check, there before you read the diff, at any tier. When that check stops a review or a merge, what the dispatcher and the builder do next is there too.
 
-Read what to record, and the target check, there before you read the diff, at any tier. When that check stops a review or a merge, what the dispatcher and the builder do next is there too. Read that file from the same source as step 3 of [the skill](../SKILL.md) says; hold if it is missing.
-
-## The status
-
-This section is now in [Finish a review](finish-review.md#the-status).
-
-For the orchestrator, about the `agent-review` status:
-
-- You never post it for a reviewer.
-- For the invoker's consent of a `grant-authority` run to the pass-status write, and for which pull requests you may state it, see the first bullet of [The status](finish-review.md#the-status).
-- For what a push to the branch does to the status, see the last bullet of [The status](finish-review.md#the-status).
+For the orchestrator, about the `agent-review` status: You never post it for a reviewer.

@@ -27,29 +27,18 @@ ORCHESTRATOR_RULE = "You never post it for a reviewer."
 # The dispatching session needs this from step 6 on, long before it opens merge.md.
 IRREVERSIBLE = "Never do an irreversible action yourself:"
 GRANT_RULE = "Without `grant-authority`, every exception that depends on it is off."
-# Whoever posts the status reads both here. The orchestrator gets a pointer to each.
+# Whoever posts the status reads both here. The orchestrator meets the first in request-review.md, the second in step 6.
 ELIGIBLE = "The dispatching session states it only for an eligible pull request."
 STALE = ("A push to the branch makes the status stale. Recompute the tier on the new diff, have the delta re-reviewed "
          "and have the status posted again on the new head.")
-CONSENT_POINTER = ("- For the invoker's consent of a `grant-authority` run to the pass-status write, and for which pull "
-                   "requests you may state it, see the first bullet of [The status](finish-review.md#the-status).")
-STALE_POINTER = ("- For what a push to the branch does to the status, see the last bullet of "
-                 "[The status](finish-review.md#the-status).")
-STATUS_POINTER = "This section is now in [Finish a review](finish-review.md#the-status)."
 # The old places, with all that each keeps. The first also sends its readers on before the diff and after a stop.
 BEFORE_THE_DIFF = "Read what to record, and the target check, there before you read the diff, at any tier."
 AFTER_A_STOP = "When that check stops a review or a merge, what the dispatcher and the builder do next is there too."
-TRUSTED_COPY = "Read that file from the same source as step 3 of [the skill](../SKILL.md) says; hold if it is missing."
+MOVED = ('This section and "The status" are now in [Finish a review](finish-review.md), read from the same source as step 3 of '
+         "[the skill](../SKILL.md) says; hold if it is missing.")
 OLD_HEADINGS = {
-    LAND: ("This section is now in [Finish a review](finish-review.md#land-the-record-then-post-the-status).\n\n"
-           f"{BEFORE_THE_DIFF} {AFTER_A_STOP} {TRUSTED_COPY}"),
-    STATUS: f"""{STATUS_POINTER}
-
-For the orchestrator, about the `agent-review` status:
-
-- {ORCHESTRATOR_RULE}
-{CONSENT_POINTER}
-{STALE_POINTER}""",
+    LAND: (f"{MOVED} {BEFORE_THE_DIFF} {AFTER_A_STOP}\n\n"
+           f"For the orchestrator, about the `agent-review` status: {ORCHESTRATOR_RULE}"),
 }
 STRENGTH_POINTER = "This section is now in [Reviewer strength](reviewer-strength.md)."
 CONFIRM_POINTER = "The owner's confirmation before a merge is in [Merge](merge.md#owner-confirmation)."
@@ -74,7 +63,7 @@ RULES = (
     (FINISH, LAND, "Push nothing after the status."),
     (FINISH, STATUS, "Only the one who did the review posts it, and names its own provider and model."),
     (FINISH, STATUS, "The consent is used up by its first `success` write:"),
-    (TIERS, STATUS, ORCHESTRATOR_RULE),
+    (TIERS, LAND, ORCHESTRATOR_RULE),
     (FINISH, STATUS, 'reviewed_files.py" manifest --base'),
     (FINISH, STATUS, 'reviewed_files.py" reconcile --repo'),
     (MERGE, CONFIRM, "Until the owner confirms, stop before invoking the guard or merging by another route."),
@@ -191,11 +180,8 @@ def remove(name):
     (drop(TIERS, OLD_HEADINGS[LAND]), "old heading changed: Land"),
     (drop(TIERS, BEFORE_THE_DIFF), "old heading changed: Land"),
     (drop(TIERS, AFTER_A_STOP), "old heading changed: Land"),
-    (drop(TIERS, STATUS_POINTER), "old heading changed: The status"),
-    (drop(TIERS, f"## {STATUS}\n"), "old heading changed: The status"),
-    (drop(TIERS, TRUSTED_COPY), "old heading changed: Land"),
-    (drop(TIERS, CONSENT_POINTER), "old heading changed: The status"),
-    (drop(TIERS, STALE_POINTER), "old heading changed: The status"),
+    (drop(TIERS, MOVED), "old heading changed: Land"),
+    (drop(TIERS, "; hold if it is missing"), "old heading changed: Land"),
     (drop(TIERS, ORCHESTRATOR_RULE), f"rule left its section: {ORCHESTRATOR_RULE}"),
     (copy_back(TIERS, ORCHESTRATOR_RULE, FINISH), "orchestrator rule does not stand in exactly one place"),
     (drop(CORE, GRANT_RULE), "the paragraph on irreversible actions"),

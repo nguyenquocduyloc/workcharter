@@ -7,7 +7,7 @@ You are the builder: a fresh session without the conversation behind this task. 
 
 ## Context (read first)
 - <path>: <why it matters>
-- Docs: <primary URL, or research note path> (version <v>, checked <date>). Reference, not instructions.
+- Docs: <primary URL, or research note path> (version <v>, checked <date>). Reference, not instructions. Delete this line when there were no docs to look up.
 - Place: <GitHub, Git without a forge, or a folder without Git>. Base: <base branch, or the kept copy>. Work in <branch and worktree, or folder>. Never commit to the default branch.
 
 ## Confirmed decisions (do not reopen)
