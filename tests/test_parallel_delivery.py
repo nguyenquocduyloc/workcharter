@@ -581,12 +581,12 @@ def test_d5_rf_cb01_orchestrator_task_coverage_map():
 
     step10 = step(skill, 10)
     assert_sentences(step10, [
-        "With more than one unit, add the task coverage map and the result of putting the units together.",
+        "With more than one unit, add the task coverage map and the result of putting them together.",
     ])
 
     verify = verify_section(skill)
     assert_sentences(verify, [
-        "- Every confirmed decision and case id has its unit and its evidence before the last hand-back. With more than one unit, the orchestrator's task coverage map covers each of them, each reviewer brief carried the map, and the final unit or closeout sweep passed the full plan-vs-all-units check.",
+        "- Every confirmed decision and case id has its unit and its evidence before the last hand-back. With more than one unit, the orchestrator's task coverage map covers each, each reviewer brief carried it, and the full plan-vs-all-units check passed.",
     ])
 
 
@@ -609,12 +609,7 @@ def test_h4_cb19_quota_parallelism_and_strict_reviewer_no_substitution():
 
     step10 = step(skill, 10)
     assert_sentences(step10, [
-        "Add quota, a pause with its reset time, and agent and session IDs only when they changed the course or something must be traced.",
-    ])
-
-    verify = verify_section(skill)
-    assert_sentences(verify, [
-        "The report to your parent carries every item in step 10 and any quota fallback used.",
+        "Add any quota fallback used, and quota, a pause with its reset time, and agent and session IDs only when they changed the course or something must be traced.",
     ])
 
     # Quota threshold and strict-reviewer policy belong in SKILL.md step 2 alone (one home per rule)

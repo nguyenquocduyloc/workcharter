@@ -5,15 +5,15 @@ There is no branch, commit, pull request, status or CI.
 - **Unit:** one deliverable, a file or a folder of files. Where a rule says pull request, read deliverable. Sources are read-only. One builder writes one deliverable at a time; several builders at once each work in their own copy.
 - **Version:** the SHA-256, always given with the name. For one file that is no link: `shasum -a 256 FILE`. For a folder: the SHA-256 of its manifest, made with the recipe below. Any edit makes a new version. Where a rule says head or SHA, read this.
 - **Kept copies:** before the build, copy what is there. Of large sources, note the SHA-256 instead. Copy each version that you send to review. The copy must have the same SHA-256. Keep copies and manifests in `<deliverable>.review/` beside the deliverable, not in a temporary folder.
-- **Compare:** `diff` against the kept copy. New work has nothing older: compare it with the brief and the sources.
+- **Compare:** `diff` against the kept copy. Compare new work with the brief and the sources.
 - **Checks:** compute every figure again, trace every claim to its source, name contradictions between sources, test the limits in the brief, look at the finished form where layout matters, and show that the sources did not change.
 - **Tier:** set it by the harm if the result is wrong. Normally Tier 1. Money, legal matters, health, personal data, rules for agents, graders or evaluators, and security code are Tier 2. Money means figures that somebody will decide or pay on. In doubt Tier 2, with the concrete risk as the reason. There is no Tier 0 here. No tool computes it: say in one line why you chose it.
 - **Tier 2 for a report or a similar document:** the security pass looks for personal data, secrets, instructions hidden in the sources, and text that the people who will read it should not see.
-- **Tester and cold reader:** a report's figures and conclusions are its behaviour. A cold reader reads a document only when it tells people or agents what to do, or at `polished`.
-- **Units that depend on each other:** a unit that is right only on top of another always waits: deliver the first and report the second as blocked until the owner has taken over the first. If each is right alone, build them side by side from the files as they were, put them together as step 2 says, and report the order.
+- **Tester and cold reader:** a report's figures and conclusions are its behaviour. It gets a cold reader only when it tells people or agents what to do, or at `polished`.
+- **Units that depend on each other:** a unit right only on top of another always waits: deliver the first and report the second as blocked until the owner has taken over the first. If each is right alone, build them side by side from the files as they were, put them together as step 2 says, and report the order.
 - **Record:** `<deliverable>.review.md` beside the deliverable, never inside it. The reviewer writes its entry there. It takes the place of the pull request text.
 - **Hand back:** the path and always its SHA-256, with the rest of step 10.
-- **Undo:** put the kept copy back, or remove the file when there was none before. Name the path of the copy.
+- **Undo:** put the kept copy back (name its path), or remove the file when there was none before.
 
 ## The version of a folder
 
@@ -50,4 +50,4 @@ folder_version() (
 | A reviewer or builder charter | The limits in the brief template hold on their own |
 | New tests that fail on the base | Only for a script: run its tests against the kept copy. For a document, the checks above stand in |
 
-Do not send the record or the kept copies along with the deliverable.
+Do not send the record or kept copies with the deliverable.

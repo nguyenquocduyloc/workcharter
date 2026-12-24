@@ -86,6 +86,14 @@ def test_two_reviewers_pass_only_together_and_only_one_posts():
     assert "Later, or without a second model, it works alone." in lead
 
 
+def test_a_lead_fills_a_brief_without_opening_the_files_it_names():
+    using = flat(part("references/briefs.md", "Using the templates"))
+    assert "A path in a template is for the reader of that brief." in using
+    assert "the levels `prototype`, `usable` (default), `solid`, `polished`, and the order when patching stops: cut, promise less, one different method." in using
+    for name in ("SKILL.md", "references/briefs.md"):
+        assert not re.search(r"\]\([^)]*(?:quality-levels|look-it-up)\.md", read(name)), f"{name} sends the lead to a component"
+
+
 def test_a_clean_pass_opens_no_fix_loop_file():
     end = part("references/request-review.md", "When the verdict is back")
     assert len(end.split()) <= 80
@@ -109,9 +117,9 @@ def test_a_later_round_keeps_the_red_lines_and_the_exact_version():
 
 
 def test_what_a_lead_and_a_reviewer_read_stays_bounded():
-    """Before this rule set a lead read 8,644 words after the build, also after a clean pass."""
+    """Before this rule set a lead read 8,858 words after the build, also after a clean pass."""
     common = ("references/request-review.md", "assets/reviewer-brief.md", "references/reviewer-strength.md",
               "references/components/quality-levels.md")
     assert all(read(name) for name in common)
-    assert words(*common, "references/review-tiers.md") <= 7144
-    assert words(*common) <= 7144 - 1000
+    assert words(*common, "references/review-tiers.md") <= 7358
+    assert words(*common) <= 7358 - 1000

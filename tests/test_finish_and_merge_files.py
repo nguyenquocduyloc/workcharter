@@ -44,7 +44,10 @@ STRENGTH_POINTER = "This section is now in [Reviewer strength](reviewer-strength
 CONFIRM_POINTER = "The owner's confirmation before a merge is in [Merge](merge.md#owner-confirmation)."
 STEPS = {
     "8": "8. **Merge** as `references/merge.md` says, read as step 3 says. Without that file, merge nothing and hand back. "
-         "Where your place file says that nothing is merged, hand back.",
+         "Where nothing merges in this run, leave it closed and hand back: where your place file says so, where no merge "
+         "policy can be read on the default branch, and, stopping at `done`, under policy `owner` unless your session holds "
+         "the owner's merge grant or is the invoking session of a confirmed `grant-authority` run whose plan covers the "
+         "eligible pull request.",
     "9": "9. **If a merge breaks the default branch,** revert it as `references/merge.md` says, read as step 3 says.",
 }
 # Named rules, so that one deleted or taken out of its section is missed as well.
@@ -197,7 +200,8 @@ def remove(name):
     (drop(CORE, STEPS["8"]), "step 8"),
     (drop(CORE, " Without that file, merge nothing and hand back."), "step 8"),
     (drop(CORE, STEPS["9"]), "step 9"),
-    (drop(CORE, " Where your place file says that nothing is merged, hand back."), "step 8"),
+    (drop(CORE, "where your place file says so, "), "step 8"),
+    (drop(CORE, "where no merge policy can be read on the default branch, "), "step 8"),
     (unsourced("8"), "step 8"),
     (unsourced("9"), "step 9"),
     (drop(FINISH, f"## {STATUS}\n"), "wrong sections"),

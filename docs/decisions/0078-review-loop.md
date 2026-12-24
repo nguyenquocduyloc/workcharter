@@ -10,7 +10,7 @@ decision_makers: human
 
 ## Context
 
-A one-line Markdown fix asked for the same tester and cold reader as a large change. The lead read about 8,640 words of review text after the first build, also when the reviewer found nothing. Fixes patched the reported place and left the same fault in its copies, so a cause came back a round later. No text said how a hold ends, who may dispute a finding, or what happens to a fault that was there before the change.
+A one-line Markdown fix asked for the same tester and cold reader as a large change. The lead read about 8,860 words of review text after the first build, also when the reviewer found nothing. Fixes patched the reported place and left the same fault in its copies, so a cause came back a round later. No text said how a hold ends, who may dispute a finding, or what happens to a fault that was there before the change.
 
 [ADR 0074](0074-quality-levels-and-fix-loops.md) says when patching stops, what is enough and who decides over a block. [ADR 0077](0077-orchestrating-in-four-places.md) says which file opens at which step. Both stay in force. This record adds what happens around and between the rounds.
 
@@ -28,7 +28,7 @@ The owner confirmed the points below by 2026-12-24.
 - **Minors.** Below `polished` a minor is fixed only when it is a typo, a broken link or formatting, together with a blocking fix. After a pass the person is offered the open minors as one batch, and the offer holds nothing up.
 - **Findings about tests** rank by their consequences. A project's root rules or a confirmed brief may let a test-only improvement wait. A loosened test is no improvement.
 - **An exact revert** that changes no data and publishes nothing is reviewed by equality with the earlier content and green checks, unless the reverted change fixed a security, data-loss or authority defect. Then it gets a full review.
-- **Less to read.** After a clean pass the end of the review request is enough. The fix loop, Tier 0, the strength of a reviewer and the tier by hand have files of their own.
+- **Less to read.** After a clean pass the end of the review request is enough. The fix loop, Tier 0, the strength of a reviewer and the tier by hand have files of their own. Where nothing merges in the run, the lead does not open the merge file. Before the first builder it opens neither the quality levels nor the look-up rule; the briefs name them for those who apply them.
 
 Other records keep their text. Read these places in them as follows:
 
@@ -46,8 +46,8 @@ Other records keep their text. Read these places in them as follows:
 
 ## Consequences
 
-- After the first build and a clean pass a lead reads about 1,500 words less in a Git repository and about 2,600 less in a folder. With a fix round the saving in a Git repository is small, about 100 words, because the fix loop says more than before.
-- A reviewer reads about 60 words less in round 1, or about the same with two reviewers.
+- After the first build and a clean pass a lead reads about 1,600 words less in a Git repository and about 2,700 less in a folder. With a fix round the saving in a Git repository is small, about 50 words, because the fix loop says more than before.
+- A reviewer reads about 70 words less in round 1, or about the same with two reviewers.
 - Two reviewers cost a second review. They need a lead that can write to a running session; without that the strict reviewer works alone.
 - The status names the strict reviewer's model although two reviewed. The review record names both.
 

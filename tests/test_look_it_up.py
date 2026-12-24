@@ -63,15 +63,15 @@ RULES = {
                     [("After one failed fix", "After two failed fixes"), ("not instead of it", "instead of it")]),
     "fix-loop": (FIX_LOOP, r"After one failed fix, start no further fix round without its \[look-up\]\(components/look-it-up\.md\) line\.",
                  [("After one", "After two"), ("start no further", "start a further")]),
-    "orchestrator": (SKILL, r"During the build the builder looks things up at the moments in \[Look it up\]",
-                     [("the builder looks things up", "the builder looks nothing up")]),
+    "orchestrator": (SKILL, r"During the build the builder looks up as its brief says\.",
+                     [("the builder looks up", "you look up")]),
     # Named, not linked: the charter has to stand in a project that removed the skill.
     "reviewer-charter": ("roles/reviewer/ROLE.md", r"The \"Look it up\" rule in `review-work` binds you as well as the builder\.",
                          [("binds you", "does not bind you")]),
     "review-pass": (REVIEW_WORK, r"\*\*Look-ups:\*\* Decide yourself where a moment in \[Look it up\]\(references/components/look-it-up\.md\) applied, from the change, past findings and earlier CI runs, not from the builder's look-up lines\. Then open the source that decides it, for your findings and for what you let pass\.",
                     [("Decide yourself", "Do not decide yourself"), ("and for what you let pass", "")]),
 }
-LINKS = (SKILL, FIX_LOOP, REVIEW_WORK, "roles/builder/ROLE.md")
+LINKS = (FIX_LOOP, REVIEW_WORK, "roles/builder/ROLE.md")
 
 
 @pytest.mark.parametrize("name", RULES)
