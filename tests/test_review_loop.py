@@ -35,7 +35,7 @@ DECIDING = (
                  r"people or agents what to do; if step 5 raises its tier, a builder takes it over\."),
     ("references/tier-0.md", r"Only without a work item, the builder's brief may allow this finish in advance\."),
     ("references/tier-0.md", r"If either raises it, the self-check is no review, whatever was posted:"),
-    ("assets/tier-0-finish.md", r"Only if both leave Tier 0 does it follow the lines below, with that version as the prepared SHA\."),
+    ("assets/tier-0-finish.md", r"Only if both leave Tier 0 does it follow the lines below, with that version as the prepared SHA and the other fields from its brief\."),
     ("references/findings.md", r"\*\*Older\*\* means that the same input, or the same check, fails in the same way on the base:"),
     ("references/findings.md", r"resolves to Record, unless the change makes it newly reachable, wider or relied on\."),
     ("references/findings.md", r"A merge gate that needs it green stays shut\."),

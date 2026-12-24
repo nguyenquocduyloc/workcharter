@@ -2,7 +2,7 @@
 
 The lead sends this to the builder at step 6, only when it has computed Tier 0 on the prepared version, from a trusted copy of the tool or by hand with doubt as Tier 2, and the content check raised nothing.
 
-**Without this message:** when the builder's brief allows the finish in advance and there is no work item, the builder opens this file itself, read from the default branch or a trusted installation. It computes the tier of its final version from a trusted copy of the tool, or by hand with doubt as Tier 2, and makes the content check (`<orchestrate-work>/references/review-tiers.md`). Only if both leave Tier 0 does it follow the lines below, with that version as the prepared SHA. Otherwise it posts nothing and hands over for a review.
+**Without this message:** when the builder's brief allows the finish in advance and there is no work item, the builder opens this file itself, read from the default branch or a trusted installation. It computes the tier of its final version from a trusted copy of the tool, or by hand with doubt as Tier 2, and makes the content check (`<orchestrate-work>/references/review-tiers.md`). Only if both leave Tier 0 does it follow the lines below, with that version as the prepared SHA and the other fields from its brief. Otherwise it posts nothing and hands over for a review.
 
 Prepared SHA: <full SHA>, Tier 0 computed <with the trusted tool, or by hand>. Target branch: <name>.
 

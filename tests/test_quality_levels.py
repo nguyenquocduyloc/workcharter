@@ -108,7 +108,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
         "03d4bb7e950e0f48410c606ef79c1857c0162d8637cf311b712396221402ebdc",
     "template/agents/skills/orchestrate-work/assets/tier-0-finish.md":
-        "bfef4f7ce1f3b455160d9fb05a613ccaab020e986a0d71cb5d1835e8b038ba11",
+        "f1ee60cdd8a48e40b91c7f7a6c7e9d8ae60873b5ce33aee0b313436b85c79be4",
     "template/agents/skills/orchestrate-work/references/findings.md":
         "88ee60e521d5e5dd0097a43b10f5294076baa22cb0bb9cedcea6d24a93b3e608",
     "template/agents/skills/orchestrate-work/references/fix-loop.md":
