@@ -27,7 +27,7 @@ The owner confirmed the points below by 2026-12-24.
 - **Holds and disputes.** A hold ends when a fresh review of the current version confirms that every red-line defect is remedied. It waits for the person when nothing was fixed, when harm lies outside the change, or when a permission is missing. The builder with evidence, or a reviewer, may dispute a finding. The lead never may.
 - **Minors.** Below `polished` a minor is fixed only when it is a typo, a broken link or formatting, together with a blocking fix. After a pass the person is offered the open minors as one batch, and the offer holds nothing up.
 - **Findings about tests** rank by their consequences. A project's root rules or a confirmed brief may let a test-only improvement wait. A loosened test is no improvement.
-- **An exact revert** that changes no data and publishes nothing is reviewed by equality with the earlier content and green checks.
+- **An exact revert** that changes no data and publishes nothing is reviewed by equality with the earlier content and green checks, unless the reverted change fixed a security, data-loss or authority defect. Then it gets a full review.
 - **Less to read.** After a clean pass the end of the review request is enough. The fix loop, Tier 0, the strength of a reviewer and the tier by hand have files of their own.
 
 Other records keep their text. Read these places in them as follows:
@@ -50,7 +50,6 @@ Other records keep their text. Read these places in them as follows:
 - A reviewer reads about 60 words less in round 1, or about the same with two reviewers.
 - Two reviewers cost a second review. They need a lead that can write to a running session; without that the strict reviewer works alone.
 - The status names the strict reviewer's model although two reviewed. The review record names both.
-- An exact revert of a security fix also gets the short review.
 
 ## Where it runs
 

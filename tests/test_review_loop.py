@@ -54,7 +54,8 @@ DECIDING = (
     ("references/request-review.md", r"The strict reviewer always finishes: when both lists are with you, send it the second one, unedited, "
                                      r"for the one verdict and the one status in its own name: one round\. If the second is not done in "
                                      r"the time the brief sets, the strict one goes on alone and says so\."),
-    ("references/merge.md", r"The one exception is an exact revert that changes no data and publishes nothing:"),
+    ("references/merge.md", r"The one exception is an exact revert that changes no data and publishes nothing, of a change that fixed "
+                            r"no security, data-loss or authority defect:"),
 )
 
 
