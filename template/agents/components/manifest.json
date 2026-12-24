@@ -48,6 +48,12 @@
     "advisor-associate",
     "advisor-partner"
   ],
+  "dependent-prs-chain.md": [
+    "orchestrate-work"
+  ],
+  "dependent-prs-stack.md": [
+    "orchestrate-work"
+  ],
   "quality-levels.md": [
     "advisor-associate",
     "advisor-partner",
