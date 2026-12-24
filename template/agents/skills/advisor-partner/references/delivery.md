@@ -23,10 +23,10 @@ Ask one question per choice, in this order. Label it with the heading, say plain
 
 | Heading | Decides | Options |
 |---|---|---|
-| `Quality` | How strictly the work is checked | The four levels, each with what it checks and which faults get fixed. Default: the level the [quality-level table](components/quality-levels.md) uses when none is chosen. |
-| `Builder` | Who does the work | “This session” (never in Brief: the user hands the brief on) and the [model offers](model-offers.md). Default: what the way needs. |
+| `Quality` | How strictly the work is checked | The four levels, each with what it checks and which faults get fixed, at no intensity a number of review rounds. Default: the level the [quality-level table](components/quality-levels.md) uses when none is chosen. |
+| `Builder` | Who does the work | “This session” (never in Brief: the user hands the brief on) and the model offers. Default: what the way needs. |
 | `Faults` | Only at `hardcore`: which faults the user judges | “Those that stop the merge” (default) or “Also serious ones that do not stop it”, each with a short example |
-| `Reviewer` | Who checks it in a fresh session | The offers that the review rules allow. “No separate review” only if no rule needs one. |
+| `Reviewer` | Who checks it in a fresh session | Offers the review rules allow. “No separate review” only if no rule needs one. |
 | `The rest` | Whether the four choices below keep their defaults, each shown here in plain words | “Keep them all” (default) or “I will choose each” |
 
 `The rest` covers these. If the user wants to choose, ask each as a question of its own:

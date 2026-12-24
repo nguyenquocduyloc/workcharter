@@ -119,7 +119,7 @@ def record_points(body: str) -> dict[str, str]:
 
 # What the owner decided to change. Every other line of 0072 must stand in 0075 word for word.
 CHANGED_POINTS = {
-    "Choices at Confirm", "Marker for risk", "The advisor plan", "Research before recommending", "Other advisors",
+    "Choices at Confirm", "Marker for risk", "Research before recommending", "Other advisors",
     "Research before the first questions", "Model tiers and check", "Recommendation notice",
 }
 NEW_POINTS = {"The last box up to `long`", "Models and agents to offer", "Labels up to `long`"}
@@ -187,7 +187,7 @@ CHOICE_RULES = {
     "a default is no acceptance": ("A preselected value without a submitted answer is no “Accept”.", "A preselected value counts as “Accept”."),
     "only real choices": ('A choice with a single possible option, such as `At once` for one item, becomes a line in the block.', 'Ask a choice with a single possible option too.'),
     "builder and reviewer always asked": ('Always ask `Builder` and `Reviewer`, except one the user handed you in their own words at `extreme`: record your pick and tell them its exact value.', 'Ask `Builder` and `Reviewer` when useful.'),
-    "this session can build": ('| `Builder` | Who does the work | “This session” (never in Brief: the user hands the brief on) and the [model offers](model-offers.md).', '| `Builder` | Who does the work | “This session” and models.'),
+    "this session can build": ('| `Builder` | Who does the work | “This session” (never in Brief: the user hands the brief on) and the model offers.', '| `Builder` | Who does the work | “This session” and models.'),
     "model floor and reason": ("Offer models at or above the slot's [minimum tier](models.md), each with one short reason and its effort explained, such as “thinks longer and costs more (high effort)”.", 'Offer any model by its bare name and effort level.'),
     "offers are read first": ("- Read [model offers](model-offers.md) before you ask `Builder`.", "- Offer the models you know."),
     "review rules bound the reviewer": ("“No separate review” only if no rule needs one.", "“No separate review” is always offered."),
@@ -203,7 +203,7 @@ CHOICE_RULES = {
     "long settles only what is outside": ('The `long` rule that you settle reversible technical details covers only choices outside these tables.', 'At `long` settle these choices yourself as well.'),
     "the rest shows its defaults": ('| `The rest` | Whether the four choices below keep their defaults, each shown here in plain words | “Keep them all” (default) or “I will choose each” |', '| `The rest` | Whether you may settle the other choices | “Yes” (default) or “No” |'),
     "the rest can be chosen one by one": ('If the user wants to choose, ask each as a question of its own:', 'If the user wants to choose, take one free-text answer for all:'),
-    "levels without a round limit": ("The four levels, each with what it checks and which faults get fixed.", "The four levels, each with its review-round limit and which faults get fixed."),
+    "levels without a round limit": ("The four levels, each with what it checks and which faults get fixed, at no intensity a number of review rounds.", "The four levels, each with its review-round limit and which faults get fixed."),
     "default level by pointer": ('Default: the level the [quality-level table](components/quality-levels.md) uses when none is chosen.', 'Default `solid`.'),
     "faults to judge": ('| `Faults` | Only at `hardcore`: which faults the user judges | “Those that stop the merge” (default) or “Also serious ones that do not stop it”, each with a short example |', '| `Faults` | Which faults the advisor judges | “All” (default) |'),
 }
@@ -211,25 +211,26 @@ CHOICE_RULES = {
 # Which models and agents the user can pick, with or without a mapping.
 OFFER_RULES = {
     "mapping first": ("1. The models the [mapping](models.md#where-the-mapping-lives) names. A row that only describes a capability names none.", "1. Any model you know."),
-    "then the user's agents": ("2. The user's own configured agents whose description fits the slot.", "2. “I will type it”."),
+    "then the user's agents": ("2. The user's own configured agents outside the project, such as those in their home folder, whose description fits the slot.", "2. “I will type it”."),
     "no mapping and no agents": ("3. A fresh agent on this session's model, which starts without this conversation. With no mapping and no agents, this one is enough.", "3. With no mapping and no agents, ask the user to write a mapping first."),
     "a tool without agents": ("When your tool can start none, offer a new session that the user opens.", "When your tool can start none, stop."),
     "another listed model comes last": ("4. Another model this tool can start, only as the last option. Say that it is outside the user's own list, and say if it costs more. Never recommend it.", "4. Any other model that the tool lists. Recommend it when it is stronger."),
     "recommended first, then in order": ("Show the one you recommend first and the rest in this order.", "Show them in any order."),
     "look only in the tool": ("Only in the listing or the agent folders of the tool that would start it, never in your memory.", "Name the models you remember."),
     "model and effort shown": ("Show the model and the effort of each. When an agent names no model, say so and count it as this session's.", "Show the name of each."),
-    "unlisted model left out": ("Leave out a mapped model that the tool does not list, and say so in one line.", "Offer every mapped model."),
+    "unlisted model left out": ("If the tool gives a list of models, leave out a mapped one that is not in it, and say so in one line.", "Offer every mapped model."),
+    "no list, not tried": ("If it gives no list, offer the mapped ones as “not tried here yet”.", "If it gives no list, leave the mapped ones out."),
     "another model reviews first": ("In every other case recommend one from sources 1 to 3 whose model differs from the builder's and that the review rules allow. Compare the models that will run, not the names of the agents.", "Put the cheapest first."),
     "same model is named": ("When those sources leave only the builder's model, recommend that and say on that option that it may miss the same mistakes.", "Say nothing when only the builder's model is left."),
     "required review follows its rules": ("For a review the project requires, the review rules decide first.", "The order above also decides a review the project requires."),
     "outside model needs an acceptance": ("If they call for a model from source 4, say so, recommend none, and offer another only with the user's recorded acceptance.", "If they call for a model from source 4, recommend one from sources 1 to 3."),
-    "project agents in every project": ("in every project and whichever source names it, offer one only if its file is the same as on the trusted default branch.", "where the project's rules require a review, offer one only if its file is the same as on the trusted default branch."),
-    "project agent as builder": ("For `Builder` and `Reviewer`, in every project", "For `Builder`, in every project"),
-    "project agent as reviewer": ("**Agents kept in the project.** For `Builder` and `Reviewer`,", "**Agents kept in the project.** For `Reviewer`,"),
-    "changed project agent left out": ("Leave out one that the branch under work adds or changes.", "Offer one that the branch under work adds or changes, and say so."),
-    "no branch to compare": ("If there is no such branch to compare, leave it out.", "If there is no such branch to compare, offer it."),
-    "project agent checked again": ("Check again just before you start it, and write this check into a brief that names one. If the check fails then, treat it as a pick that fails to start.", "One check before the question is enough."),
-    "own agents are free of the check": ("If the project holds an agent of the same name, a tool may start that one instead: check it as above.", "Their name is enough."),
+    "no project agent for either slot": ("Never offer an agent that the project holds or sets up, for either slot, in any project, whichever source names it.", "Offer an agent of the project if its file is unchanged."),
+    "no project agent as builder": ("sets up, for either slot, in", "sets up, as a reviewer, in"),
+    "no project agent as reviewer": ("sets up, for either slot, in", "sets up, as a builder, in"),
+    "no project agent in any project": ("for either slot, in any project, whichever", "for either slot, in a project whose rules require a review, whichever"),
+    "same name is left out too": ("Where another offer has the same name, leave that out too: the tool may start the project's.", "Where another offer has the same name, keep that."),
+    "typed project agent is named": ("If the user types one, it is their pick: say in one line that its instructions come from the branch under work.", "If the user types one, start it."),
+    "typing is always open": ("The user can always type another model or agent. A free-text field that is always in the box is enough; without one, add “I will type it”.", "The user picks from the list only."),
     "a failed pick is asked again": ("Ask that question again, without the failed one, and say what failed. Never swap it for another yourself.", "Use the closest model instead."),
     "a failed pick waits": ("With nobody there, hold that part and go on with the rest.", "With nobody there, take another model."),
 }
@@ -290,16 +291,6 @@ def test_the_offers_come_from_the_mapping_then_the_users_agents_then_a_fresh_one
     steps = re.findall(r"^\d\. (.+)$", read(OFFERS), re.M)
     assert [word for step, word in zip(steps, ("mapping", "own configured agents", "fresh agent", "Another model"), strict=True) if word in step] == [
         "mapping", "own configured agents", "fresh agent", "Another model"]
-
-
-def test_a_project_agent_is_checked_again_right_before_the_start():
-    rule = "Just before you start an agent kept in the project, repeat [its check](model-offers.md)."
-    text, path = read(RUNNING), RUNNING.relative_to(ROOT).as_posix()
-    assert text.split("## Run\n", 1)[1].split("\n## ", 1)[0].count(rule) == 1
-    assert_document(text, path)
-    for changed in (text.replace(rule, ""), text.replace(rule, "Start an agent kept in the project without another check.")):
-        with pytest.raises(AssertionError):
-            assert_document(changed, path)
 
 
 @pytest.mark.parametrize("name", FAULT_RULES)

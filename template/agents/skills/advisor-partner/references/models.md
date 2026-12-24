@@ -23,7 +23,7 @@ The owner declares the strict-reviewer class in the committed project mapping, `
 The mapping is one Markdown table (Slot, Model, Effort, How to start). Read the strict-reviewer class only from the committed `agents/models.md` (optional integration: model-mapping). For other model assignments, use the first that exists:
 
 1. `~/.agents/models.md` (optional integration: model-mapping), the user's personal file, never committed; the user edits it to change models in every project.
-2. The project's `agents/models.md` (optional integration: model-mapping), a committed default.
+2. The project's `agents/models.md` (optional integration: model-mapping), a committed default, read from the trusted default branch.
 3. Neither: judge by the tier definitions above.
 
 ## Using it

@@ -29,7 +29,7 @@ RULES = {
     "ask first": ("Ask both questions in one box, before any other question except the model check and one you need to tell the topics apart.", "Ask when it fits."),
     "cost named": ("Say what it may bring (fewer lost ideas, missed conflicts and mixed-up decisions), that only one small test of topic advisors points that way and new sessions are untested, and what it costs (clearly more tokens).", "Say only what it brings."),
     "both ways": ("“In this session”: topic advisors prepare, you keep the conversation. “A mix”: some topics here, others in new sessions. “New sessions”: each topic gets a session of its own that interviews the user, and you coordinate them as in [topic sessions](topic-sessions.md). “Not needed”: for a no above. Say who opens new sessions.", "Always use this session."),
-    "fixed order": ("Always these four in this order, with the recommended label on the one you advise, wherever it stands.", "List the recommended one first."),
+    "fixed order": ("When agents can be started, always these four in this order, with the recommended label on the one you advise, wherever it stands.", "List the recommended one first."),
     "only here": ("Topics that differ: a mix. No other question has this fixed order.", "Every question has a fixed order."),
     "which way": ("Mostly reading: this session. Many decisions by the user, as for a whole product: new sessions, so that each topic gets a full conversation of its own.", "Always recommend this session."),
     "dependent topics": ("Topics that depend on each other can go to new sessions too, because this one keeps what they share.", "Topics that depend on each other never go to new sessions."),
@@ -120,7 +120,7 @@ RESEARCH = (
     '4. Also before the first round, even in a session from a brief, count the independent questions sources can answer '
     'and the primary documents to compare, and whether you know where to look. If that is broad research and no other advisor does '
     'it, start a research subagent now and wait for its rows. Do it yourself only if none can start. Always write in the plan, '
-    'created if needed: `Research: <n> questions, <n> documents -> <subagent id or why none: not broad, other advisors, none can '
+    'once it exists: `Research: <n> questions, <n> documents -> <subagent id or why none: not broad, other advisors, none can '
     'start>`. Tell the user in a plain sentence when broad research starts and when it ends, else nothing. Until then ask only '
     'about other advisors and what you need to understand the request. Recount when the scope grows.'
 )
@@ -169,7 +169,7 @@ def test_research_is_counted_before_the_first_questions():
     for rule, reversal in (("Also before the first round, even in a session from a brief", "Before you recommend"), ("start a research subagent now and wait for its rows", "consider a research subagent"),
                            ("Do it yourself only if none can start.", ""), ("<subagent id or why none", "<done"), ("Until then ask only about", "Ask freely, also about"),
                            ("Always write in the plan", "Always put at the top of the next box's first question"),
-                           ("created if needed", "if there is one"), ("Tell the user in a plain sentence when broad research starts and when it ends", "Show the user the line"),
+                           ("once it exists", "before the first answer too"), ("Tell the user in a plain sentence when broad research starts and when it ends", "Show the user the line"),
                            ("else nothing", "else say that there is none")):
         changed = text.replace(RESEARCH, RESEARCH.replace(rule, reversal))
         assert changed != text

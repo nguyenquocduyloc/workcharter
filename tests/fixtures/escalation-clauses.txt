@@ -293,7 +293,7 @@
 002 | Name the topics with their file counts or main decisions.
 003 | Say what it may bring (fewer lost ideas, missed conflicts and mixed-up decisions), that only one small test of topic advisors points that way and new sessions are untested, and what it costs (clearly more tokens).
 004 | - **Bring in other advisors?** “Yes” or “No, work alone”.
-005 | - **How, if yes?** Always these four in this order, with the recommended label on the one you advise, wherever it stands.
+005 | - **How, if yes?** When agents can be started, always these four in this order, with the recommended label on the one you advise, wherever it stands.
 006 | “In this session”: topic advisors prepare, you keep the conversation.
 007 | “A mix”: some topics here, others in new sessions.
 008 | “New sessions”: each topic gets a session of its own that interviews the user, and you coordinate them as in [topic sessions](topic-sessions.md).
@@ -541,13 +541,14 @@
 003 | The `📌` list and the closing question stand in this box too, as questions of their own.
 004 | - **Is this what you want?** What is done, what is not, done when, each `UNCONFIRMED` point after `🚨`, and the path of the plan (without a file, print the full text first).
 005 | A yes confirms the user's own wishes and choices, and an assumption the box showed only if they alone can know it, never a user-only choice.
-006 | What a file, tool or test can show stays “not checked yet” after the yes (in Brief and Implement: “the builder checks it first”).
-007 | - **Start like this?** Who builds, who reviews and when it stops, as delivery says.
-008 | Never drop an `UNCONFIRMED` point, a limit (money and time included) or a risk to people, money or data to keep it short.
+006 | What a file, tool or test can show never stands in a “Yes” option, which says only that they want this or that work may start.
+007 | The question calls it “not checked yet” (in Brief and Implement: “the builder checks it before relying on it”), and it stays open after the yes.
+008 | - **Start like this?** Who builds, who reviews and when it stops, as delivery says.
+009 | Never drop an `UNCONFIRMED` point, a limit (money and time included) or a risk to people, money or data to keep it short.
 
 ## template/agents/components/advisor-plan.md / Opening
 001 | # Advisor plan storage
-002 | Every mode creates a plan by the user's first answer and updates it before the next round.
+002 | Every mode creates a plan at the user's first answer and updates it before the next round.
 003 | Reread it after compaction or on resuming.
 004 | A plan starts `draft`, becomes `confirmed` after the required confirmations, and becomes `done` when the advice, critique, brief or work is delivered.
 005 | A draft confers no grant.
@@ -825,7 +826,7 @@
 025 | Also before the first round, even in a session from a brief, count the independent questions sources can answer and the primary documents to compare, and whether you know where to look.
 026 | If that is broad research and no other advisor does it, start a research subagent now and wait for its rows.
 027 | Do it yourself only if none can start.
-028 | Always write in the plan, created if needed: `Research: <n> questions, <n> documents -> <subagent id or why none: not broad, other advisors, none can start>`.
+028 | Always write in the plan, once it exists: `Research: <n> questions, <n> documents -> <subagent id or why none: not broad, other advisors, none can start>`.
 029 | Tell the user in a plain sentence when broad research starts and when it ends, else nothing.
 030 | Until then ask only about other advisors and what you need to understand the request.
 031 | Recount when the scope grows.
@@ -1097,6 +1098,7 @@
 002 | Put "(Recommended, high)" (or `medium` or `low`, in the user's language) on the label of every recommended option, with the main reason only; a `medium` or `low` recommendation also says in plain words what would settle it ("surer once …") on the same option.
 003 | Leave out the line “Needs your thought”.
 004 | The last box shows the full statement and, in Brief and Implement, the full block, as [delivery](delivery.md#choices-at-confirm) says.
+005 | What accepting it settles, and what never stands in the option, stays as in [the shared last box](components/advisor-recommendations.md#the-last-box).
 
 ## template/agents/skills/advisor-partner/references/hardcore.md / Before understanding Confirm
 001 | For every decision to build something, include the option **Do not build, use what exists**.
@@ -1261,10 +1263,10 @@
 002 | Label it with the heading, say plainly what it decides, and list the recommended default first.
 003 | | Heading | Decides | Options |
 004 | |---|---|---|
-005 | | `Quality` | How strictly the work is checked | The four levels, each with what it checks and which faults get fixed. Default: the level the [quality-level table](components/quality-levels.md) uses when none is chosen. |
-006 | | `Builder` | Who does the work | “This session” (never in Brief: the user hands the brief on) and the [model offers](model-offers.md). Default: what the way needs. |
+005 | | `Quality` | How strictly the work is checked | The four levels, each with what it checks and which faults get fixed, at no intensity a number of review rounds. Default: the level the [quality-level table](components/quality-levels.md) uses when none is chosen. |
+006 | | `Builder` | Who does the work | “This session” (never in Brief: the user hands the brief on) and the model offers. Default: what the way needs. |
 007 | | `Faults` | Only at `hardcore`: which faults the user judges | “Those that stop the merge” (default) or “Also serious ones that do not stop it”, each with a short example |
-008 | | `Reviewer` | Who checks it in a fresh session | The offers that the review rules allow. “No separate review” only if no rule needs one. |
+008 | | `Reviewer` | Who checks it in a fresh session | Offers the review rules allow. “No separate review” only if no rule needs one. |
 009 | | `The rest` | Whether the four choices below keep their defaults, each shown here in plain words | “Keep them all” (default) or “I will choose each” |
 010 | `The rest` covers these.
 011 | If the user wants to choose, ask each as a question of its own:
@@ -1339,7 +1341,6 @@
 ## template/agents/skills/advisor-partner/references/running.md / Run
 001 | Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits.
 002 | Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current.
-003 | Just before you start an agent kept in the project, repeat [its check](model-offers.md).
 
 ## template/agents/skills/advisor-partner/references/running.md / Verify and report
 001 | Check the finished work yourself against the success criteria and the Definition of Done; do not rely on an agent's claim.
@@ -1352,11 +1353,11 @@
 008 | Otherwise set it to `done`.
 009 | Send that report in the words the reader last read: what was done, the evidence, deviations, risks, and what needs the user's decision.
 010 | After that report, if the user picked a model or agent that is not in the mapping, offer once to save it to `~/.agents/models.md` (optional integration: model-mapping), as a `🔒` question.
-011 | Never save an agent kept only in this project.
+011 | Never save an agent of the project.
 012 | Say in the question that the file counts in every project and, if new, replaces their own mappings.
 013 | Write only on a yes.
 014 | If the file exists, change only the rows of the picked slots.
-015 | If it does not, a new one takes the place of the project's mapping: copy that one first, without the strict-reviewer row and any agent kept only in this project, then set the picked rows.
+015 | If it does not, a new one takes the place of the project's mapping: copy that one first, as the trusted default branch holds it, without the strict-reviewer row and any agent of the project, then set the picked rows.
 016 | With nobody there, write nothing.
 
 ## template/agents/skills/advisor-partner/references/spawning.md / Opening
@@ -1470,7 +1471,7 @@
 004 | 1.
 005 | `~/.agents/models.md` (optional integration: model-mapping), the user's personal file, never committed; the user edits it to change models in every project.
 006 | 2.
-007 | The project's `agents/models.md` (optional integration: model-mapping), a committed default.
+007 | The project's `agents/models.md` (optional integration: model-mapping), a committed default, read from the trusted default branch.
 008 | 3.
 009 | Neither: judge by the tier definitions above.
 
@@ -1678,7 +1679,7 @@
 005 | The models the [mapping](models.md#where-the-mapping-lives) names.
 006 | A row that only describes a capability names none.
 007 | 2.
-008 | The user's own configured agents whose description fits the slot.
+008 | The user's own configured agents outside the project, such as those in their home folder, whose description fits the slot.
 009 | 3.
 010 | A fresh agent on this session's model, which starts without this conversation.
 011 | With no mapping and no agents, this one is enough.
@@ -1687,23 +1688,21 @@
 014 | Another model this tool can start, only as the last option.
 015 | Say that it is outside the user's own list, and say if it costs more.
 016 | Never recommend it.
-017 | - **Where to look.** Only in the listing or the agent folders of the tool that would start it, never in your memory.
-018 | Show the model and the effort of each.
-019 | When an agent names no model, say so and count it as this session's.
-020 | - **Not listed.** Leave out a mapped model that the tool does not list, and say so in one line.
-021 | When a tool lists no models at all, offer the mapped one as “not tried here yet”.
-022 | - **Required review.** For a review the project requires, the review rules decide first.
-023 | If they call for a model from source 4, say so, recommend none, and offer another only with the user's recorded acceptance.
-024 | - **Reviewer.** In every other case recommend one from sources 1 to 3 whose model differs from the builder's and that the review rules allow.
-025 | Compare the models that will run, not the names of the agents.
-026 | When those sources leave only the builder's model, recommend that and say on that option that it may miss the same mistakes.
-027 | - **Agents kept in the project.** For `Builder` and `Reviewer`, in every project and whichever source names it, offer one only if its file is the same as on the trusted default branch.
-028 | Leave out one that the branch under work adds or changes.
-029 | If there is no such branch to compare, leave it out.
-030 | Check again just before you start it, and write this check into a brief that names one.
-031 | If the check fails then, treat it as a pick that fails to start.
-032 | - **The user's own agents outside the project**, such as those in their home folder, need no such check.
-033 | If the project holds an agent of the same name, a tool may start that one instead: check it as above.
-034 | - **A pick that fails to start.** Ask that question again, without the failed one, and say what failed.
-035 | Never swap it for another yourself.
-036 | With nobody there, hold that part and go on with the rest.
+017 | - **Agents of the project.** Never offer an agent that the project holds or sets up, for either slot, in any project, whichever source names it.
+018 | Where another offer has the same name, leave that out too: the tool may start the project's.
+019 | If the user types one, it is their pick: say in one line that its instructions come from the branch under work.
+020 | - **A typed pick.** The user can always type another model or agent.
+021 | A free-text field that is always in the box is enough; without one, add “I will type it”.
+022 | - **Where to look.** Only in the listing or the agent folders of the tool that would start it, never in your memory.
+023 | Show the model and the effort of each.
+024 | When an agent names no model, say so and count it as this session's.
+025 | - **Not listed.** If the tool gives a list of models, leave out a mapped one that is not in it, and say so in one line.
+026 | If it gives no list, offer the mapped ones as “not tried here yet”.
+027 | - **Required review.** For a review the project requires, the review rules decide first.
+028 | If they call for a model from source 4, say so, recommend none, and offer another only with the user's recorded acceptance.
+029 | - **Reviewer.** In every other case recommend one from sources 1 to 3 whose model differs from the builder's and that the review rules allow.
+030 | Compare the models that will run, not the names of the agents.
+031 | When those sources leave only the builder's model, recommend that and say on that option that it may miss the same mistakes.
+032 | - **A pick that fails to start.** Ask that question again, without the failed one, and say what failed.
+033 | Never swap it for another yourself.
+034 | With nobody there, hold that part and go on with the rest.

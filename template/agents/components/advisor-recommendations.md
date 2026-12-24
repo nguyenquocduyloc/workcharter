@@ -14,7 +14,7 @@ Show this notice as one bold line, translated into the user's language: "AI lean
 
 Up to `long`, write the full statement and block in the plan. The box asks “Is this what you want?” and, only in Brief and Implement, “Start like this?”, each in about six lines with “Yes (default)” and “No, I will say what to change”. The `📌` list and the closing question stand in this box too, as questions of their own.
 
-- **Is this what you want?** What is done, what is not, done when, each `UNCONFIRMED` point after `🚨`, and the path of the plan (without a file, print the full text first). A yes confirms the user's own wishes and choices, and an assumption the box showed only if they alone can know it, never a user-only choice. What a file, tool or test can show stays “not checked yet” after the yes (in Brief and Implement: “the builder checks it first”).
+- **Is this what you want?** What is done, what is not, done when, each `UNCONFIRMED` point after `🚨`, and the path of the plan (without a file, print the full text first). A yes confirms the user's own wishes and choices, and an assumption the box showed only if they alone can know it, never a user-only choice. What a file, tool or test can show never stands in a “Yes” option, which says only that they want this or that work may start. The question calls it “not checked yet” (in Brief and Implement: “the builder checks it before relying on it”), and it stays open after the yes.
 - **Start like this?** Who builds, who reviews and when it stops, as delivery says.
 
 Never drop an `UNCONFIRMED` point, a limit (money and time included) or a risk to people, money or data to keep it short.

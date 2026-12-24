@@ -6,7 +6,7 @@ Ask as many questions as the work can use, technical ones included. Never hold o
 
 ## Labels and the last box
 
-These replace the shared forms for `long`. Put "(Recommended, high)" (or `medium` or `low`, in the user's language) on the label of every recommended option, with the main reason only; a `medium` or `low` recommendation also says in plain words what would settle it ("surer once …") on the same option. Leave out the line “Needs your thought”. The last box shows the full statement and, in Brief and Implement, the full block, as [delivery](delivery.md#choices-at-confirm) says.
+These replace the shared forms for `long`. Put "(Recommended, high)" (or `medium` or `low`, in the user's language) on the label of every recommended option, with the main reason only; a `medium` or `low` recommendation also says in plain words what would settle it ("surer once …") on the same option. Leave out the line “Needs your thought”. The last box shows the full statement and, in Brief and Implement, the full block, as [delivery](delivery.md#choices-at-confirm) says. What accepting it settles, and what never stands in the option, stays as in [the shared last box](components/advisor-recommendations.md#the-last-box).
 
 ## Before understanding Confirm
 

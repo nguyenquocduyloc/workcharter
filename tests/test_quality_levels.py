@@ -129,7 +129,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0058-quality-levels-and-fix-loops.md":
         "c95b9bd078c9932086d526500cd6434c8b9b7710ede57ab5a90943429e06d5ce",
     "docs/decisions/0075-advisor-method.md":
-        "16c66d63cc213b81ab6ef791da689676807b33b103b441324e59cf4c91e0c34c",
+        "73eb927de62dd250088e10de4858ab30d2617700d25eb748b6c5319690549228",
     "docs/decisions/0071-roles.md":
         "76a999d8405ee9ab1cd82b34c5a0bec84878638654a0cf87459c3e800578a5fb",
     "docs/decisions/0061-review-method.md":

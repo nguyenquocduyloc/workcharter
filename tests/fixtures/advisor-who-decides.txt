@@ -65,7 +65,7 @@ A method that is one-way, costly to reverse or a [user-only choice](advisor-plan
 At partner `hardcore` and `extreme`, this depth still applies and the user's explicit choice at Method Confirm governs the method.
 
 ## references/components/advisor-plan.md
-Every mode creates a plan by the user's first answer and updates it before the next round.
+Every mode creates a plan at the user's first answer and updates it before the next round.
 Before you decide an open point yourself, look at what it does, not at how technical it sounds.
 It is a **user-only choice** when it settles one of these:
 who or which device can read, change, delete or decrypt the user's data,
@@ -143,6 +143,7 @@ Never hold one back because it is small, technical or easy to reverse, and open 
 Sort a technical choice as in [asking the user](questions.md#who-decides-an-open-point), ask it in a question, before or after Confirm, and never put it in the `📌` list.
 In the next box, name each point that a pick settled and the checked source that shows it, and each that stays open and the evidence it lacks:
 Put "(Recommended, high)" (or `medium` or `low`, in the user's language) on the label of every recommended option, with the main reason only; a `medium` or `low` recommendation also says in plain words what would settle it ("surer once …") on the same option.
+What accepting it settles, and what never stands in the option, stays as in [the shared last box](components/advisor-recommendations.md#the-last-box).
 Run a cheap settle check against the baseline before understanding Confirm.
 Record what stays unproven, make the comparison the first step of the work, and ask again if its result speaks against the pick.
 Record the user's choice about the [second opinion](grounding.md#before-you-recommend).
@@ -155,12 +156,12 @@ If the pick changes the confirmed understanding, kill criterion, fallback or imp
 If the user supplies a new design or changes a method later, rerun affected comparative checks, reopen affected understanding decisions and obtain the new explicit pick.
 
 ## references/model-offers.md
-The user's own configured agents whose description fits the slot.
+The user's own configured agents outside the project, such as those in their home folder, whose description fits the slot.
 Say that it is outside the user's own list, and say if it costs more.
+If the user types one, it is their pick:
+- **A typed pick.** The user can always type another model or agent.
 - **Required review.** For a review the project requires, the review rules decide first.
 If they call for a model from source 4, say so, recommend none, and offer another only with the user's recorded acceptance.
-If the check fails then, treat it as a pick that fails to start.
-- **The user's own agents outside the project**, such as those in their home folder, need no such check.
 - **A pick that fails to start.** Ask that question again, without the failed one, and say what failed.
 
 ## references/models.md
@@ -208,7 +209,7 @@ Once every required confirmation is complete, run the work the plan's `Implement
 what was done, the evidence, deviations, risks, and what needs the user's decision.
 After that report, if the user picked a model or agent that is not in the mapping, offer once to save it to `~/.agents/models.md` (optional integration:
 If the file exists, change only the rows of the picked slots.
-copy that one first, without the strict-reviewer row and any agent kept only in this project, then set the picked rows.
+copy that one first, as the trusted default branch holds it, without the strict-reviewer row and any agent of the project, then set the picked rows.
 
 ## references/spawning.md
 **Do it yourself.** Build bounded work with settled design and few dependencies.
