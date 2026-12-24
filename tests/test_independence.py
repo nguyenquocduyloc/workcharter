@@ -611,7 +611,7 @@ def test_reversed_rules_fail_their_policy_checks(monkeypatch, probe, path, befor
          "merge policy.", "Until then the pull request may be merged and its item may be `done`."),
         ("adr-one-target-one-head", "Compare the reviewed branch name and landed head with the live ones "
          "immediately before merging.", "A review covers one head, whatever the target."),
-        ("adr-target-check", "For retargets and advances on the same branch, follow the "
+        ("adr-target-check", "For live target mismatches and branch advances, follow the "
          "[target check](../../template/agents/skills/orchestrate-work/references/review-tiers.md"
          "#land-the-record-then-post-the-status).", "Treat every advance as a retarget."),
         ("adr-rejected-parent", "The children of a rejected parent are rebuilt from the default branch, so that none "

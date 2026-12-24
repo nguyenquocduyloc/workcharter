@@ -5,7 +5,7 @@ The child pull request targets the parent's branch. Use the existing integration
 1. Never retarget the child before the parent merges.
    - With automatic branch deletion (required by the shipped guard), verify GitHub retargeted the child to the default branch.
    - Otherwise retarget every child after the merge and before manual deletion. API deletion, `git push --delete` and `gh pr merge --delete-branch` closed children in the trial. To recover, restore the branch at its old head, reopen and retarget the child.
-2. After any retarget, fetch, merge the default branch into the child and push. If already current, request fresh CI (close and reopen only if safe). A base change alone started no run in the trial. Run CI and review again on the final diff.
+2. After retargeting, fetch and merge the default branch. Verify the child contains the landed parent. If HEAD is unchanged, make an empty commit or stop. Push the new head for fresh CI and review. A base change alone started no run in the trial.
 3. When the parent gets a fix, merge its branch into the child and push.
 4. If the parent is rejected, keep the branches. Never revert it on the child. Its commits would stay in history.
    - Rebuild each descendant from the default branch after its surviving dependencies merge. On a fresh branch replay only its own changes. Check the patch against the old child diff, including merge resolutions. Stop if unsure.
@@ -16,4 +16,4 @@ The child pull request targets the parent's branch. Use the existing integration
 
 **Tried** on GitHub, 2026-12-22, one parent and child: merge commit, squash, automatic deletion, a parent fix. One child rebuilt only in local git.
 
-**Not tried:** deeper chains, siblings, integration branches, rebase, rewritten parents, rulesets, required checks, merge queues, forks, website buttons, other forges.
+**Not tried:** empty commits, deeper chains, siblings, integration branches, rebase, rewritten parents, rulesets, required checks, merge queues, forks, website buttons, other forges.

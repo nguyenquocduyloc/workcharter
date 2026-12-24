@@ -161,6 +161,12 @@ STACK = "template/agents/components/dependent-prs-stack.md"
 COPIES = "template/agents/skills/orchestrate-work/references/components/"
 # Exact text whose loss or rewording can lose a review, close a pull request, merge the wrong diff or
 # hide another session. The pin catches a changed or negated rule, not a contradicting sentence elsewhere.
+NEW_HEAD = (
+    "If HEAD is unchanged, make an empty commit or stop. "
+    "Push the new head for fresh CI and review."
+)
+
+
 DEPENDENT_AND_SESSION_RULES = [
     (PARALLEL_WORK, "Branch each pull request from the default branch."),
     (PARALLEL_WORK, "wait for that merge while other work can go on."),
@@ -195,7 +201,7 @@ DEPENDENT_AND_SESSION_RULES = [
     (PARALLEL_WORK, "the session that talks to the user asks which other sessions are running and on what."),
     (PARALLEL_WORK, "**One draft pull request per topic,** opened early, with this block in its description."),
     (PARALLEL_WORK, "Rules: <rules changed, with their home file, or none>"),
-    (PARALLEL_WORK, "**Check open pull requests that touch your paths or rules** at four points: at the start, "
+    (PARALLEL_WORK, "**Check open pull requests that touch your paths, rules or reserved ids** at four points: at the start, "
      "before the plan is confirmed, before a review head is pinned, and before a merge."),
     (PARALLEL_WORK, "and the rules with the `Rules` lines"),
     (PARALLEL_WORK, "Git decides what changed. Check planned paths too."),
@@ -216,9 +222,8 @@ DEPENDENT_AND_SESSION_RULES = [
     (CHAIN, "- Otherwise retarget every child after the merge and before manual deletion. API deletion, `git push "
      "--delete` and `gh pr merge --delete-branch` closed children in the trial. To recover, restore the "
      "branch at its old head, reopen and retarget the child."),
-    (CHAIN, "2. After any retarget, fetch, merge the default branch into the child and push. If already current, "
-     "request fresh CI (close and reopen only if safe). A base change alone started no run in the trial. "
-     "Run CI and review again on the final diff."),
+    (CHAIN, "2. After retargeting, fetch and merge the default branch. Verify the child contains the landed "
+     f"parent. {NEW_HEAD} A base change alone started no run in the trial."),
     (CHAIN, "3. When the parent gets a fix, merge its branch into the child and push."),
     (CHAIN, "4. If the parent is rejected, keep the branches. Never revert it on the child. Its commits would stay "
      "in history."),
@@ -244,8 +249,8 @@ DEPENDENT_AND_SESSION_RULES = [
      "`bypass_rules`. For direct merges set the project's `merge_method`."),
     (STACK, "4. While pending, poll `GET /pulls/{number}/merge-async/{uuid}`. Stop on failure. `enqueued` is not "
      "merged. Verify `merged: true`, the reviewed head and the default target."),
-    (STACK, "5. If layers remain, verify the next targets the default branch. Fetch new heads. Merge the default "
-     "branch into that layer and push if needed. Require fresh CI and review even on an unchanged head."),
+    (STACK, "5. Fetch heads. On the next layer, if any, verify and merge the default target. Require the landed "
+     f"parent. {NEW_HEAD}"),
     (STACK, "6. After any lower push, merge upward through every layer before proceeding. Stale layers can look "
      "mergeable."),
     (STACK, "7. A closed bottom blocks the rest. On rejection, stop if any affected layer is queued. Unstack with "
@@ -277,8 +282,12 @@ PARENT_CHECK = "git merge-base --is-ancestor <parent-merge-sha> <reviewed-sha>"
 
 
 @pytest.mark.parametrize(("rule", "reversed_rule"), [
-    ("A retarget by GitHub or a person voids the review, any acceptance, the status and any `done`, "
-     "even on the same head.", "A retarget preserves the review on the same head."),
+    ("If the live target name differs from the record, the review, any acceptance, the status and any `done` "
+     "are void.", "Keep the review when the live target differs."),
+    ("A switch away and back between checks leaves the reviewed diff intact on the same head.",
+     "Any intervening switch voids the review."),
+    (f"The builder syncs the new target, including the landed parent for a child. {NEW_HEAD}",
+     "Repeat CI and review on the unchanged head."),
     ("Only a pushed `done` needs a linked replacement item on a new branch and pull request.",
      "Every retarget needs a replacement item."),
     ("If the same branch advances, follow `merge-work` step 5 or the project's guard.",
@@ -287,7 +296,7 @@ PARENT_CHECK = "git merge-base --is-ancestor <parent-merge-sha> <reviewed-sha>"
      "Stop on any tip mismatch and replace the item."),
     ("For a child, verify the parent merged into that branch before review and require "
      f"`{PARENT_CHECK}` to exit 0.", "For a child, check only the branch name."),
-], ids=["retarget", "replacement", "same-branch", "tip-evidence", "parent-merge"])
+], ids=["retarget", "return", "new-head", "replacement", "same-branch", "tip-evidence", "parent-merge"])
 def test_target_check_distinguishes_retarget_from_branch_advance(rule, reversed_rule):
     landing = section(read(REVIEW_TIERS), "Land the record, then post the status").split("\n1. Pin", 1)[0]
     _check_required_rule(landing, rule, REVIEW_TIERS)
@@ -306,6 +315,7 @@ def test_parent_merge_check_requires_the_landed_commit_but_not_a_later_tip(tmp_p
 
     git(tmp_path, "init", "-q", "-b", "main")
     commit("base")
+    git(tmp_path, "branch", "base-away")
     git(tmp_path, "switch", "-c", "parent")
     commit("parent.txt")
     git(tmp_path, "switch", "-c", "child")
@@ -320,6 +330,15 @@ def test_parent_merge_check_requires_the_landed_commit_but_not_a_later_tip(tmp_p
     assert subprocess.run(["git", "merge-base", "--is-ancestor", landed, "child"], cwd=tmp_path).returncode == 1
     git(tmp_path, "switch", "child")
     git(tmp_path, "merge", "main", "-m", "sync child")
+    # A child synced before retargeting needs a new head even when the next merge is a no-op.
+    before = git(tmp_path, "rev-parse", "HEAD")
+    git(tmp_path, "merge", "main")
+    assert git(tmp_path, "rev-parse", "HEAD") == before
+    git(tmp_path, "commit", "--allow-empty", "-m", "new head after retarget")
+    assert git(tmp_path, "rev-parse", "HEAD") != before
+    reviewed = git(tmp_path, "diff", "main...child")
+    assert git(tmp_path, "diff", "base-away...child") != reviewed
+    assert git(tmp_path, "diff", "main...child") == reviewed
     git(tmp_path, "switch", "main")
     commit("unrelated.txt")
     git(tmp_path, "merge-base", "--is-ancestor", landed, "child")

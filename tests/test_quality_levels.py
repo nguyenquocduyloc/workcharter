@@ -111,7 +111,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/split-work.md":
         "759242c878a1f6004a24d14c65bb7326ba016bcaee3e004adb10ac68234c85f4",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
-        "0d0ab9f2c198dc42536777a997939e0046cc1aab0bc4754f1dfc24c6614f42bb",
+        "ef875e34e7a497dc0dfe03b66a71a83e3c0f3ef8cf6987192d2800e5c7878bac",
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "3dcf17f448f2516ffb2967797cb9ecacbfe45fe77e0bec0adfb07d7cc2a30457",
     "template/agents/skills/orchestrate-work/references/briefs.md":
@@ -127,7 +127,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0069-advisor-method.md":
         "20d471b7245d4eac84b9c41181e3f997234119aba2eecfc7fae9372e6a58d39a",
     "docs/decisions/0071-roles.md":
-        "483585cff519033cbce02b53c6ed7f4b2405d5b37b1479f672d29c9c6062f6f0",
+        "6ab2034accd4aa1da0b2145c2b4e6b937ed3192ed6f15ef68849ec66313285e7",
     "docs/decisions/0061-review-method.md":
         "4c5929298b3e46662ae854c041cd9323c0d940ecbd4d29bacf91994ffa8a1bb2",
     "template/agents/skills/orchestrate-work/SKILL.md":
