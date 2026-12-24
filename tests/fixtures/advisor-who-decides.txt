@@ -150,7 +150,7 @@ Apply the same pre-Confirm gates, then wait for the user's acceptance and, at ha
 **Confirm.** When the user has answered, write a concise shared-understanding statement of the objective, wording and intent; it restates the user's answers to the two open outcome questions.
 Advise, Brief and Implement list the confirmed decisions, the Advisor-decided choices (the user may veto any) and every `UNCONFIRMED` point; Brief and Implement also list scope and non-goals and success criteria.
 **Run (Implement).** After acceptance, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point).
-Then go through [the check before you deliver](components/advisor-plan.md#before-you-deliver), set the plan to `done` and report what was done, the evidence, deviations, risks, and what needs the user's decision.
+Then set the plan to `done` and report what was done, the evidence, deviations, risks, and what needs the user's decision.
 
 ## references/question-families.md
 Adapt each example to the user's field.

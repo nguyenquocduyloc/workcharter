@@ -15,6 +15,7 @@ from tests._escalation_oracles import assert_document, assert_section
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = "template/agents/skills/advisor-partner/"
 MODES = SKILL + "references/modes.md"
+ASSOCIATE = "template/agents/skills/advisor-associate/SKILL.md"
 QUESTIONS = "template/agents/components/advisor-asking.md"
 ROUND_RULES = "template/agents/components/advisor-rounds.md"
 CHAT = "template/agents/components/advisor-chat-questions.md"
@@ -326,7 +327,8 @@ def test_who_decides_has_one_home_that_every_intensity_and_phase_reads():
     phase = {name: next(line for line in modes.splitlines() if line.startswith(f"**{name}")) for name in ("Write the brief", "Run")}
     assert "Then go through [the check before you deliver](components/advisor-plan.md#before-you-deliver) and wait for the answers." in phase["Write the brief"]
     verify = next(line for line in modes.splitlines() if line.startswith("**Verify and report"))
-    assert "Then go through [the check before you deliver](components/advisor-plan.md#before-you-deliver), set the plan to `done` and report what was done," in verify
+    assert "Then go through [the check before you deliver](components/advisor-plan.md#before-you-deliver). When the last item" in verify
+    assert "Then set the plan to `done` and report what was done," in verify
     assert "without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point)." in phase["Run"]
     assert "At these intensities a technical choice is always [the user's](questions.md#who-decides-an-open-point): ask it in a question, before or after Confirm, and never put it in the `📌` list." in hardcore
     assert "lists the Advisor-decided choices in a separate `📌` question, where the user may veto them." in modes
@@ -388,6 +390,34 @@ def test_no_advisor_text_changes_unseen():
     assert _advisor_texts.changed({**files, name: files[name].replace(old, new)}, pinned) == [name]
     assert _advisor_texts.changed({key: text for key, text in files.items() if key != name}, pinned) == [name]
     assert _advisor_texts.changed({**files, partner + "extra.md": "Go on.\n"}, pinned) == [partner + "extra.md"]
+
+
+FINISHED_WORK = {
+    MODES: ("When the last item that can be done is done, start [the fresh reader](components/advisor-rounds.md#the-fresh-reader) on the plan, "
+            "the finished work and the report you are about to send, before you send it. Act on each finding and record it as "
+            "`- Fresh reader: finished work, <model, each finding and what became of it>`. A grant, an unattended run, a small task or a held item "
+            "does not remove this step, and the closing report of a grant comes after it. Then set the plan to `done` and report"),
+    ASSOCIATE: ("Once all it can do is done, start the fresh reader (rounds rules) on plan, work and report, before you send that. "
+                "Do so also under a grant, unattended, on small tasks or with an item held."),
+}
+
+
+def check_finished_work(path, text):
+    """The step stands in the part that Implement reads at the end, once and in full."""
+    part = text.split("**Verify and report (Implement).**", 1)[1].split("\n\n", 1)[0] if path == MODES else text.split("## Delivery\n", 1)[1]
+    assert part.count(FINISHED_WORK[path]) == 1 and part.count("fresh reader") == 1, path
+
+
+@pytest.mark.parametrize("path", FINISHED_WORK)
+def test_finished_work_goes_to_the_fresh_reader_before_the_report(path):
+    """The rule was read at the start of a run under a grant and forgotten at its end."""
+    text, step = read(path), FINISHED_WORK[path]
+    check_finished_work(path, text)
+    for old, new in ((step, ""), ("before you send", "after you send"), ("start ", "skip "),
+                     ("does not remove", "removes") if path == MODES else ("Do so also", "Skip it")):
+        assert old in step
+        with pytest.raises(AssertionError):
+            check_finished_work(path, text.replace(step, step.replace(old, new, 1)))
 
 
 def test_the_advisors_differ_in_how_technical_they_get():

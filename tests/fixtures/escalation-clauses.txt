@@ -779,11 +779,15 @@
 036 | Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current.
 037 | **Verify and report (Implement).** Check the finished work yourself against the success criteria and the Definition of Done; do not rely on an agent's claim.
 038 | If it falls short, send it back with specific fixes (or fix it under way 1), or ask the user when the gap needs a decision.
-039 | Then go through [the check before you deliver](components/advisor-plan.md#before-you-deliver), set the plan to `done` and report what was done, the evidence, deviations, risks, and what needs the user's decision.
-040 | **Explain.** Give a short plan, then explain or walk through the subject.
-041 | Stop and discuss until the user confirms they understand.
-042 | **Critique.** After that confirmation, critique the subject through the Lens.
-043 | End with a self-check against these phases and a list of risks.
+039 | Then go through [the check before you deliver](components/advisor-plan.md#before-you-deliver).
+040 | When the last item that can be done is done, start [the fresh reader](components/advisor-rounds.md#the-fresh-reader) on the plan, the finished work and the report you are about to send, before you send it.
+041 | Act on each finding and record it as `- Fresh reader: finished work, <model, each finding and what became of it>`.
+042 | A grant, an unattended run, a small task or a held item does not remove this step, and the closing report of a grant comes after it.
+043 | Then set the plan to `done` and report what was done, the evidence, deviations, risks, and what needs the user's decision.
+044 | **Explain.** Give a short plan, then explain or walk through the subject.
+045 | Stop and discuss until the user confirms they understand.
+046 | **Critique.** After that confirmation, critique the subject through the Lens.
+047 | End with a self-check against these phases and a list of risks.
 
 ## template/agents/skills/advisor-partner/references/modes.md / Stops
 001 | - In every phase, wait while a question or a statement to accept is with the user.
@@ -1176,15 +1180,15 @@
 025 | At normal, settle must-haves with concise questions.
 026 | For **long**, follow the [shared intensity](references/components/advisor-long.md).
 027 | 3.
-028 | Use [rounds](references/components/advisor-rounds.md) for the two outcome questions, clarification and decisions.
+028 | Use rounds for the two outcome questions, clarification and decisions.
 029 | Keep technical questions few: ask about results and user-only choices, list other reversible details for veto.
 030 | Agree and record unclear terms (optional integration: model-domain).
 031 | 4.
 032 | Check version-matched sources, using current primary sources for outside facts.
-033 | Compare the existing way with the [Evaluation Lens](references/components/advisor-evaluation.md).
-034 | Follow the [notice, domain checklists and confidence rubric](references/components/advisor-recommendations.md).
+033 | Compare the existing way with the Evaluation Lens.
+034 | Follow the notice, domain checklists and confidence rubric.
 035 | 5.
-036 | Keep the [plan](assets/plan.md) per [plan storage](references/components/advisor-plan.md) and print its path.
+036 | Keep the [plan](assets/plan.md) per plan storage and print its path.
 037 | Show the completed checklist and wait for acceptance.
 038 | Advise gives advice and a next step.
 039 | Explain confirms the objective, then explains, checks understanding and critiques.
@@ -1210,10 +1214,12 @@
 002 | Brief writes and checks a self-contained handoff for the agreed recipient.
 003 | The user hands it on.
 004 | Implement does the work itself and checks it against Confirm.
-005 | Spawn a fresh independent reviewer when the applicable review tier requires it.
-006 | Escalate when the work cannot fit one bounded, independently verifiable outcome that one doer can deliver with review as needed, or when work requires coordinating several contributors or dependent delivery stages.
-007 | Offer the plan location and a short handoff for the user's choice of a senior advisor (optional integration: advisor-partner).
-008 | Never spawn an orchestrator.
+005 | Once all it can do is done, start the fresh reader (rounds rules) on plan, work and report, before you send that.
+006 | Do so also under a grant, unattended, on small tasks or with an item held.
+007 | Spawn a fresh independent reviewer when the applicable review tier requires it.
+008 | Escalate when the work cannot fit one bounded, independently verifiable outcome that one doer can deliver with review as needed, or when work requires coordinating several contributors or dependent delivery stages.
+009 | Offer the plan location and a short handoff for the user's choice of a senior advisor (optional integration: advisor-partner).
+010 | Never spawn an orchestrator.
 
 ## template/agents/skills/advisor-associate/assets/plan.md / Opening
 001 | --- format: 1 title: <objective> status: draft mode: advise skill: advisor-associate intensity: normal ---

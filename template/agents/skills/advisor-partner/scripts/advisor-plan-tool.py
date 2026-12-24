@@ -180,6 +180,7 @@ def save(args):
     except OSError:
         root = None
     payload = sys.stdin.buffer.read()
+    remind(payload)
     name = Path(slug) / "plan.md"
     candidates = []
     if requested is not None:
@@ -340,6 +341,25 @@ def parse(data):
             or any(re.match(r"- Fresh reader: (?!not yet|<)\S", line) for line in entries(sections["Cases and evidence"])),
             "A done Brief or Implement plan says in Cases and evidence what the fresh reader found: "
             "- Fresh reader: <model, each finding and what became of it, or why none ran>")
+    return front[0], sections
+
+
+def remind(data):
+    """Note on stderr that finished work still lacks its fresh reader. A held item keeps a plan from `done`, so no error says it.
+
+    An open Todo line does not show reliably whether the run can still do it, so one checked line is enough.
+    A line about the plan, read before the work started, does not count.
+    """
+    try:
+        front, sections = parse(data)
+    except ValueError:
+        return  # `save` also stores loose plans, and `check` names their faults.
+    if ("\nmode: implement\n" in front and any(line.startswith("- [x]") for line in entries(sections["Todo"]))
+            and not any(re.match(r"- Fresh reader: finished work\b[,:]? (?!not yet|pending|<)\S", line)
+                        for line in entries(sections["Cases and evidence"]))):
+        print("Note: before you send the final report, start the fresh reader on the plan, the finished work and that report, "
+              "also with a held item or under a grant (advisor-rounds.md, The fresh reader). Then add to Cases and evidence: "
+              "- Fresh reader: finished work, <model, each finding and what became of it, or why none ran>", file=sys.stderr)
 
 
 def plan_path(candidate):
@@ -376,6 +396,7 @@ def record(args):
                + questions[:question.start()] + questions[question.end():] + original[end:])
     parse(updated)
     write(path, updated, hashlib.sha256(original).hexdigest())
+    remind(updated)
 
 
 def main():
@@ -395,7 +416,9 @@ def main():
         if args.command == "save":
             save(args)
         elif args.command == "check":
-            parse(plan_path(args.path).read_bytes())
+            data = plan_path(args.path).read_bytes()
+            parse(data)
+            remind(data)
         else:
             record(args)
     except (OSError, RuntimeError, ValueError) as error:

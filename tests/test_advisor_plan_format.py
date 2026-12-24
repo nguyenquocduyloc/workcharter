@@ -389,6 +389,51 @@ def test_the_list_holds_no_user_only_choice_in_any_status(plan, line, accepted, 
         assert b"touches: nothing" in result.stderr
 
 
+NOTE = b"Note: before you send the final report, start the fresh reader"
+HELD = "- [x] 80% T1 the tool — evidence: 11 tests pass\n- [ ] 20% T2 the weekly copy — evidence: pending, held for the user (Q1)"
+OPEN_TODO = "- [ ] 80% T1 the tool — evidence: pending\n- [ ] 20% T2 the weekly copy — evidence: pending"
+FINISHED = "- [x] 100% T1 the tool — evidence: 11 tests pass"
+READ = "- Fresh reader: finished work, small model, 1 finding, report corrected"
+
+
+@pytest.mark.parametrize(("todo", "line", "mode", "status", "noted"), [
+    (HELD, "", "implement", "confirmed", True),
+    (FINISHED, "", "implement", "confirmed", True),
+    (OPEN_TODO, "", "implement", "confirmed", False),
+    (HELD, READ, "implement", "confirmed", False),
+    (HELD, "- Fresh reader: finished work, none ran, no agent could start; I compared myself", "implement", "confirmed", False),
+    (HELD, "- Fresh reader: small model on the plan, no finding", "implement", "confirmed", True),
+    (HELD, "- Fresh reader: finished work, not yet", "implement", "confirmed", True),
+    (HELD, "- Fresh reader: finished work, <model, each finding>", "implement", "confirmed", True),
+    (HELD, "", "brief", "confirmed", False),
+    (FINISHED, "- Fresh reader: small model, no finding", "brief", "done", False),
+    (FINISHED, READ, "implement", "done", False),
+    (FINISHED, "- Fresh reader: small model on the plan, no finding", "implement", "done", True),
+])
+def test_the_helper_reminds_of_the_reader_of_finished_work(plan, monkeypatch, todo, line, mode, status, noted):
+    """A run under a grant held one item, never set its plan to `done`, and sent its report without the reader."""
+    monkeypatch.chdir(plan.parent)
+    monkeypatch.setenv("HOME", str(plan.parent / "home"))
+    text = plan.read_text(encoding="utf-8")
+    assert TODO.decode() in text
+    text = re.sub(r"^mode: .*$", f"mode: {mode}", text, count=1, flags=re.M).replace("status: draft", f"status: {status}")
+    text = text.replace(TODO.decode(), todo).replace("## Cases and evidence\n", f"## Cases and evidence\n{line}\n")
+    plan.write_text(text, encoding="utf-8")
+    digest = hashlib.sha256(plan.read_bytes()).hexdigest()
+    for args, sent in ((("check", plan), None), (("save", "photo-index", plan, digest), plan.read_bytes()), (("record", plan, "Q1"), b"Yes")):
+        result = run(*args, input=sent)
+        assert result.returncode == 0, result.stderr.decode()
+        assert result.stderr.count(NOTE) == noted and result.stderr.count(b"\n") == noted, (args[0], result.stderr)
+        assert NOTE not in result.stdout
+
+
+def test_a_done_implement_plan_without_any_reader_is_still_refused(plan):
+    text = plan.read_text(encoding="utf-8").replace(TODO.decode(), FINISHED).replace("status: draft", "status: done")
+    plan.write_text(re.sub(r"^mode: .*$", "mode: implement", text, count=1, flags=re.M), encoding="utf-8")
+    result = run("check", plan)
+    assert result.returncode == 1 and b"what the fresh reader found" in result.stderr and NOTE not in result.stderr
+
+
 def decided(plan, line, **front):
     text = plan.read_text(encoding="utf-8")
     for key, value in front.items():
