@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Compute the minimum review tier of a change from its diff.
 
-Usage:
-  python3 tools/review_tier.py [--base REF] [--head REF] [--sensitive FILE] [--json]
+Usage, from inside the repository under review, naming this file by its own path:
+
+    python3 -I -B PATH/review_tier.py [--base REF] [--head REF] [--sensitive FILE] [--json]
 
 Reads `git diff --numstat` and `git diff --name-status` of `<base>...<head>` (the changes on the head since it
 left the base) and prints the tier and the reasons. Defaults: `--base origin/main`, `--head HEAD`, and the list of
@@ -33,8 +34,16 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import _lib  # noqa: E402,F401  (stops an interpreter older than the minimum Python with one clear line)
+# The minimum Python of the project tools' _lib module, repeated so this file runs on its own. A test ties the two numbers.
+MIN_PYTHON = (3, 13)
+if sys.version_info < MIN_PYTHON:
+    sys.stderr.write(
+        f"error: these tools need Python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} or newer; this is Python "
+        f"{sys.version.split()[0]} ({sys.executable}). Run them with a newer Python, for example: "
+        f"uv run --python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} python {sys.argv[0] or __file__}. "
+        f"If this appeared during `copier copy`, start Copier with that Python: "
+        f"uvx --python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} copier copy <template> <folder>\n")
+    raise SystemExit(2)
 
 TIER_ONE_LINES = 50      # more than this many changed lines is at least Tier 1
 TIER_TWO_LINES = 300     # more than this many changed lines is Tier 2
