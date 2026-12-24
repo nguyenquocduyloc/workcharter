@@ -118,7 +118,7 @@ def record_points(body: str) -> dict[str, str]:
 
 # What the owner decided to change. Every other line of 0070 must stand in 0072 word for word.
 CHANGED_POINTS = {
-    "Rounds", "Choices at Confirm", "Outcome questions", "The advisor plan", "Lens selection at Confirm",
+    "Late reads", "Rounds", "Choices at Confirm", "Outcome questions", "The advisor plan", "Lens selection at Confirm",
     "Quality levels and deadline", "Research before recommending", "Recommendation notice", "Delivery and standalone use",
     "- Confirm in Brief and Implement takes two or three boxes instead of one message, and the user picks the builder and the reviewer explicitly.",
 }
