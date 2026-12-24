@@ -234,11 +234,11 @@ def cut(root: Path, name: str, catalog: dict[str, dict], apply: bool, keep_in: s
             if line.startswith(("SKIPPED", "kept")):
                 print(f"  {line}")
         sync_indexes.write_outputs(root)
+        check = root / "tools" / "check.py"
+        result = subprocess.run([sys.executable, str(check)], cwd=root, env={**os.environ, "REPO_ROOT": str(root)})
     except BaseException as e:
         print(f"error: {str(e) or type(e).__name__}\nthe module is out, in {hold}; still to run: {SYNCS}", file=sys.stderr)
         return 1
-    check = root / "tools" / "check.py"
-    result = subprocess.run([sys.executable, str(check)], cwd=root, env={**os.environ, "REPO_ROOT": str(root)})
     print(f"module moved to {hold}." + ("" if result.returncode == 0 else " check.py reports problems: fix them (usually dangling mentions)."))
     return result.returncode
 

@@ -999,11 +999,11 @@ def test_copier_update_merges_improvements_and_respects_cuts(tmp_path):
     assert {p.relative_to(held): p.read_bytes() for p in held.rglob("*") if p.is_file()} == held_files
 
     # 6. put the module back after the updates, with the commands of the how-to page (its by-hand step 3 left out)
-    page = (proj / "docs/dev/how-to/cut-a-module.md").read_text(encoding="utf-8").split("\n## Undo\n")[1].split("\n## ")[0]
-    find, copy_back, _, record = re.findall(r"(?ms)^ +```bash\n(.*?)^ +```", page)
-    r = subprocess.run(["bash", "-c", find.replace("MODULE=infra\n", "MODULE=evals\n") + copy_back + record], cwd=proj,
-                       env={**os.environ, "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ['PATH']}"},
-                       capture_output=True, text=True)
+    page = (proj / "docs/dev/how-to/cut-a-module.md").read_text(encoding="utf-8").split("\n## Undo\n")[1]
+    find, choose, restore = re.findall(r"(?ms)^ +```bash\n(.*?)^ +```", page)[:3]
+    script = find.replace("MODULE=infra\n", "MODULE=evals\n") + choose.replace("paste the path here", str(held)) + restore
+    r = subprocess.run(["bash", "-c", script], cwd=proj, capture_output=True, text=True,
+                       env={**os.environ, "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ['PATH']}"})
     assert r.returncode == 0, r.stdout + r.stderr
     answers = (proj / ".copier-answers.yml").read_text(encoding="utf-8")
     assert "_commit: v0.2.0" in answers and "\n- evals\n" in answers, answers
