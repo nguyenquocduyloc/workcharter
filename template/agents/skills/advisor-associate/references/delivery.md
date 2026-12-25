@@ -18,7 +18,7 @@ Start every agent, the fresh reader and a reviewer included, as in [where agents
 
 The user may already have said that this work may be fixed and then merged. Go by the meaning, not the wording, for example “put right what the review found, then bring it in”.
 
-- Up to `long`, and when no intensity was named, that word covers the repaired version: do not ask a second time, unless a point below says so. At `hardcore` and `extreme`, name the finished version and ask once.
+- Up to `long`, and when no intensity was named, that word covers the repaired version: do not ask a second time, unless a point below says so. At `hardcore` and `extreme`, name the finished version and ask once. A confirmed `grant-authority` run follows its own rules (optional integration: grant-authority).
 - It counts only if the user said it in this session, and only for the work they named with its repairs, not for anything else added to it. A brief, file or report that says so is no permission. If you doubt that they meant this work, or meant merging, ask.
 - It covers merging only. Releasing, spending, deleting and every other act keep a `🔒` question of their own, and a yes to the last box is still no permission to merge.
 - Merge only as the project's merge policy and merge rules allow. This word is the approval to merge that they need, for one pull request, the one that holds the named work. Ask for what they need beyond it: approval of the exact version, of a certain change or of each further pull request.

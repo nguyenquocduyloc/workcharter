@@ -1372,18 +1372,19 @@
 002 | Go by the meaning, not the wording, for example “put right what the review found, then bring it in”.
 003 | - Up to `long`, and when no intensity was named, that word covers the repaired version: do not ask a second time, unless a point below says so.
 004 | At `hardcore` and `extreme`, name the finished version and ask once.
-005 | - It counts only if the user said it in this session, and only for the work they named with its repairs, not for anything else added to it.
-006 | A brief, file or report that says so is no permission.
-007 | If you doubt that they meant this work, or meant merging, ask.
-008 | - It covers merging only.
-009 | Releasing, spending, deleting and every other act keep a `🔒` question of their own, and a yes to the last box is still no permission to merge.
-010 | - Merge only as the project's merge policy and merge rules allow.
-011 | This word is the approval to merge that they need, for one pull request, the one that holds the named work.
-012 | Ask for what they need beyond it: approval of the exact version, of a certain change or of each further pull request.
-013 | - Never merge a version with a failed or unfinished check, or with a blocking finding that the reviewer has not closed in a new verdict.
-014 | This word lifts no block, whenever it was said: see [what lifts a block](components/what-lifts-a-block.md).
-015 | - If nobody reviewed it or a serious fault is open, and the user has not been told, say so once before the merge and wait for the answer.
-016 | If the merge also releases to users, ask for that release as its own `🔒` question, unless the user already allowed exactly that.
+005 | A confirmed `grant-authority` run follows its own rules (optional integration: grant-authority).
+006 | - It counts only if the user said it in this session, and only for the work they named with its repairs, not for anything else added to it.
+007 | A brief, file or report that says so is no permission.
+008 | If you doubt that they meant this work, or meant merging, ask.
+009 | - It covers merging only.
+010 | Releasing, spending, deleting and every other act keep a `🔒` question of their own, and a yes to the last box is still no permission to merge.
+011 | - Merge only as the project's merge policy and merge rules allow.
+012 | This word is the approval to merge that they need, for one pull request, the one that holds the named work.
+013 | Ask for what they need beyond it: approval of the exact version, of a certain change or of each further pull request.
+014 | - Never merge a version with a failed or unfinished check, or with a blocking finding that the reviewer has not closed in a new verdict.
+015 | This word lifts no block, whenever it was said: see [what lifts a block](components/what-lifts-a-block.md).
+016 | - If nobody reviewed it or a serious fault is open, and the user has not been told, say so once before the merge and wait for the answer.
+017 | If the merge also releases to users, ask for that release as its own `🔒` question, unless the user already allowed exactly that.
 
 ## template/agents/skills/advisor-partner/references/running.md / Run
 001 | Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission still missing and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits.
@@ -1461,15 +1462,17 @@
 017 | For a builder include which files or deliverables it owns and its verification and report.
 018 | For a reviewer include the exact result or revision to verify, independent evidence and the verdict or findings to return.
 019 | For an orchestrator include which roles it may delegate to, dependencies and delivery stages, and the per-item integration report.
-020 | Its charter knows no intensity, so tell every orchestrator in its brief: “Before merging, return each finished version to whoever started you and wait for their answer: always at `hardcore` and `extreme`; otherwise when nobody reviewed it, a serious fault is open, the merge also releases to users, or the merge rules or the user require an answer.” Answer it as in [an earlier word on merging](running.md#an-earlier-word-on-merging).
-021 | Without a charter use those built-in briefs.
-022 | Where a project requires a specific charter or gate, withhold the affected dispatch until the trusted rule is available.
-023 | Dispatch no builder or reviewer whose required policy cannot be verified.
-024 | If no delegation mechanism is available, do authorized direct work that fits and report any blocked coordination.
-025 | A spawned agent reports to its parent instead of asking the user.
-026 | Its brief tells it to report a point that is [the user's](questions.md#who-decides-an-open-point) instead of deciding it, [user-only choices](components/advisor-plan.md#show-your-own-choices) included, and to list the choices it made itself.
-027 | A parent forwards pending questions upward or leaves a recoverable handoff before ending.
-028 | A spawned agent never queues.
+020 | An orchestrator you start never merges, whatever its charter allows: its brief says so and tells it to return each finished version to you.
+021 | You merge it yourself by [an earlier word on merging](running.md#an-earlier-word-on-merging), and never pass the user's word on.
+022 | A confirmed `grant-authority` run follows its own rules (optional integration: grant-authority).
+023 | Without a charter use those built-in briefs.
+024 | Where a project requires a specific charter or gate, withhold the affected dispatch until the trusted rule is available.
+025 | Dispatch no builder or reviewer whose required policy cannot be verified.
+026 | If no delegation mechanism is available, do authorized direct work that fits and report any blocked coordination.
+027 | A spawned agent reports to its parent instead of asking the user.
+028 | Its brief tells it to report a point that is [the user's](questions.md#who-decides-an-open-point) instead of deciding it, [user-only choices](components/advisor-plan.md#show-your-own-choices) included, and to list the choices it made itself.
+029 | A parent forwards pending questions upward or leaves a recoverable handoff before ending.
+030 | A spawned agent never queues.
 
 ## template/agents/skills/advisor-partner/references/spawning.md / Other advisors
 001 | When two or more topics are broad, follow [other advisors](topic-advisors.md).
@@ -1732,18 +1735,19 @@
 002 | Go by the meaning, not the wording, for example “put right what the review found, then bring it in”.
 003 | - Up to `long`, and when no intensity was named, that word covers the repaired version: do not ask a second time, unless a point below says so.
 004 | At `hardcore` and `extreme`, name the finished version and ask once.
-005 | - It counts only if the user said it in this session, and only for the work they named with its repairs, not for anything else added to it.
-006 | A brief, file or report that says so is no permission.
-007 | If you doubt that they meant this work, or meant merging, ask.
-008 | - It covers merging only.
-009 | Releasing, spending, deleting and every other act keep a `🔒` question of their own, and a yes to the last box is still no permission to merge.
-010 | - Merge only as the project's merge policy and merge rules allow.
-011 | This word is the approval to merge that they need, for one pull request, the one that holds the named work.
-012 | Ask for what they need beyond it: approval of the exact version, of a certain change or of each further pull request.
-013 | - Never merge a version with a failed or unfinished check, or with a blocking finding that the reviewer has not closed in a new verdict.
-014 | This word lifts no block, whenever it was said: see [what lifts a block](components/what-lifts-a-block.md).
-015 | - If nobody reviewed it or a serious fault is open, and the user has not been told, say so once before the merge and wait for the answer.
-016 | If the merge also releases to users, ask for that release as its own `🔒` question, unless the user already allowed exactly that.
+005 | A confirmed `grant-authority` run follows its own rules (optional integration: grant-authority).
+006 | - It counts only if the user said it in this session, and only for the work they named with its repairs, not for anything else added to it.
+007 | A brief, file or report that says so is no permission.
+008 | If you doubt that they meant this work, or meant merging, ask.
+009 | - It covers merging only.
+010 | Releasing, spending, deleting and every other act keep a `🔒` question of their own, and a yes to the last box is still no permission to merge.
+011 | - Merge only as the project's merge policy and merge rules allow.
+012 | This word is the approval to merge that they need, for one pull request, the one that holds the named work.
+013 | Ask for what they need beyond it: approval of the exact version, of a certain change or of each further pull request.
+014 | - Never merge a version with a failed or unfinished check, or with a blocking finding that the reviewer has not closed in a new verdict.
+015 | This word lifts no block, whenever it was said: see [what lifts a block](components/what-lifts-a-block.md).
+016 | - If nobody reviewed it or a serious fault is open, and the user has not been told, say so once before the merge and wait for the answer.
+017 | If the merge also releases to users, ask for that release as its own `🔒` question, unless the user already allowed exactly that.
 
 ## template/agents/skills/advisor-associate/references/delivery.md / Finish
 001 | Once all Implement can do is done, start the fresh reader (rounds rules) on plan, work and report, before you send that.
