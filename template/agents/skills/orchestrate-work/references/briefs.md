@@ -11,7 +11,7 @@ Each builder and reviewer gets one brief, filled from its template.
 - The templates name files as a generated project has them. If the project lacks one, give the path of the installed skill's copy, and delete a read without a file, such as the charters and `review-work`, but never a limit and never the posting rule: it posts nothing when the policy cannot be read.
 - A path in a template is for the reader of that brief. To fill the builder's brief you need only the levels `prototype`, `usable` (default), `solid`, `polished`, and the order when patching stops: cut, promise less, one different method.
 - The builder's brief says nothing about tiers, statuses or merging beyond the template's limits. Never list in it the reversals that will test its tests.
-- During a `grant-authority` run, put the run's pinned forge account in every delegate's brief; any session making a forge write in the run first compares its own logged-in account with the pinned one and stops, writing nothing to the forge, on a mismatch or a failed lookup.
+- During a `grant-authority` run, put the run's pinned forge account and its never-list in every delegate's brief; any session making a forge write in the run first compares its own logged-in account with the pinned one and stops, writing nothing to the forge, on a mismatch or a failed lookup.
 
 ## Severity and verdict
 

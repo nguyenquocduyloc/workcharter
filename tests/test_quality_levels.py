@@ -106,7 +106,7 @@ def expected_action(level, severity, condition, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
-        "1540a7bfdebd010feba6d7f6f302d7740b16b4d1a2f7409d5bfe9a0e44104e75",
+        "67beb02f58fe479db746f6a06a0b78ccb92cb78fcda3ea15179731332c7072b3",
     "template/agents/skills/orchestrate-work/assets/tier-0-finish.md":
         "4c747c1f603f7cd028aad2047472637b5078eaffd0f017ccad4074d1b5142c99",
     "template/agents/skills/orchestrate-work/references/findings.md":
@@ -122,9 +122,9 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/request-review.md":
         "b133e4418388352bd47562e58be2386fe197844a95948977d5b1e2213dfc7197",
     "template/agents/skills/orchestrate-work/references/places/folder.md":
-        "0ad3f8a116b48a06dc366c331c1bc78ca788a7f4da8ce9b2a08630217be781c3",
+        "c5a27f38074d9359d258bd66850623b8739a7f8718e45137edae8697d9d458e9",
     "template/agents/skills/orchestrate-work/references/places/git.md":
-        "3b96420f9d0e9a86d7becb92b4d41ae4c989c4b43edcdd9a52e4494145c477a7",
+        "a312c54eb868cf24ff07907e1e5195fdcfb264ecdef2d0c0322cfb6f19e02537",
     "template/agents/skills/orchestrate-work/references/places/github.md":
         "ea9582a734a315abdfe9470933b7d4b0f69057885dcbca0de3ae29432a372676",
     "template/agents/skills/orchestrate-work/references/split-work.md":
@@ -138,7 +138,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "01b99feb4f27a7a857766a7bdeb35dc4492faf05b35d61497c24959009c3c24c",
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "00ef1a855e68dfe1f573807b7938a4657221f72672e4ab42c13645148bf2120c",
+        "d8020bdd1ee0fc2065aa9f6a389c6383c530cada97752c40f5d4ec71da001148",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
         "9e82ef9d9b4aab32a3adcb4c62f495fd856bd863bddcc765db7b8da08dea77ea",
     "template/agents/skills/review-work/SKILL.md":
@@ -154,7 +154,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "62511fc6b2348dcad182f287b708cd3d654995cf8cb140fed3d71223d48c1a6d",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "63a099fde63858cac180b69fb36c8511e133c39a54143c2c0010963ff3a16180",
+        "d24835ad315f3b4aa4f2a311cb6e6880d317e0950f6b45e0cf0f1a4e0581fbf4",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
