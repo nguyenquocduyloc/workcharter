@@ -1444,7 +1444,7 @@ def test_the_shipped_guard_and_the_tool_agree_on_every_floor(python_guard_floors
 
 
 # The bash guard runs as a whole script per case, so it takes every case once, against the list that holds this
-# repository's patterns and the extra ones, and a few cases against the generated list in its untidy form.
+# repository's patterns and the extra ones, and a few cases against `NORMALISED`, the generated list written untidily.
 BASH_PARITY = [(name, "extra-patterns") for name in sorted(ALL_CASES)] + [(name, "normalised-list") for name in (
     "the answers file", "a nested manifest", "an added Markdown file", "a rename out of the harness",
     "a short Python file")]
@@ -1464,8 +1464,8 @@ def test_the_bash_guard_agrees_with_the_tool_on_the_floor(tmp_path, name, list_i
 
 def test_the_bash_parity_cases_reach_every_tier_under_both_lists():
     for list_id in ("extra-patterns", "normalised-list"):
-        assert {_tool_floor(name, case_list) for name, case_list in BASH_PARITY if case_list == list_id} >= {1, 2}, list_id
-    assert {_tool_floor(name, "extra-patterns") for name in ALL_CASES} == {0, 1, 2}
+        floors = {_tool_floor(name, case_list) for name, case_list in BASH_PARITY if case_list == list_id}
+        assert floors == {0, 1, 2}, list_id
 
 
 def test_the_parity_cases_reach_every_tier_under_the_generated_list(python_guard_floors):

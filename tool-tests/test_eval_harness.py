@@ -30,7 +30,7 @@ import archive_item  # noqa: E402
 import eval_harness  # noqa: E402
 from test_tools import RepoTestCase, _pristine, remove_skill_fixture, run  # noqa: E402
 
-# The skills whose text a seed policy or a grader reads. Every other skill keeps its files, front matter and headings.
+# The skills the golden tasks are about stay whole. Every other skill keeps its files, front matter and headings.
 _FULL_TEXT_SKILLS = {"merge-work", "review-work", "review-security", "grant-authority"}
 
 
@@ -41,7 +41,7 @@ def _outline(text: str) -> str:
     for line in text[front.end() if front else 0:].splitlines():
         if line.lstrip().startswith(("```", "~~~")):
             fenced = not fenced
-        elif not fenced and line.startswith(("#", "Normal-path read:")):
+        elif not fenced and line.startswith(("#", "Normal-path read:", "- Normal-path read:")):
             kept.append(line)
     return (front.group(0) if front else "") + "\n\n".join(kept) + "\n"
 
@@ -140,9 +140,10 @@ class EvalHarnessTests(RepoTestCase):
     def _only_answer_text_changes(self, sandbox: Path):
         """For a loop that rewrites only the run record or a question's fields, then grades each wording.
 
-        `check.py` skips `work/plans/`, where the record lives, except for conflict markers, and reads the queue in
+        `check.py` skips `work/plans/`, where the record lives, except for conflict markers, and reads the questions in
         `check_queue`. So the whole project is checked once before the loop and once after it, the queue again for
-        every wording, and nothing else may change in between.
+        every wording, and no other file may change its content in between. A broken link or a conflict marker inside
+        an answer shows only if the last wording still has it: test one of those with a whole check of its own.
         """
         answers = {eval_harness._RUN_RECORD, "work/HUMAN.md"}
 

@@ -1,6 +1,6 @@
 # Tool tests (template repo only)
 
-These two files are the unit tests for the tools in `template/tools/`. They live here, at the
+These files are the unit tests for the tools in `template/tools/`. They live here, at the
 repository root, so **generated projects do not ship them**. `tests/test_template.py` copies them
 into a seeded generated project as `tools/tests/` and runs them through the pytest
 shard items of `TOOL_TEST_SHARDS`: stable SHA-256 buckets for `EvalHarnessTests`, split `WorkLifecycleTests` and

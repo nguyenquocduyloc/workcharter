@@ -48,11 +48,12 @@ sample. The follow-up shard rebalance gives the eval harness and catch-all small
   a seeded project. Profile tests run `check.py --strict` for every profile and every layout, not for every
   combination.
 - The eval-harness tests grade on a light project: long skill prose cut to outlines, generated `.claude/` copies off.
-  Each task's reference solution runs and is graded once per process, then copied for every case, and a loop that only
-  rewords an answer checks the whole project before and after instead of for every wording.
+  Cases that start from a passing solution share it: it runs and is graded once per task and process, and each case
+  gets a copy. A loop that only rewords an answer checks the whole project before and after, not for every wording.
   `test_eval_harness_verifies_all_golden_tasks` still grades every golden task on the full project.
-- The bash merge guard takes each tier-floor case once, because every case runs the whole script. The shipped guard and
-  the tier tool compare all cases with all lists in one process.
+- The bash merge guard (`.github/scripts/merge_guarded.sh`) takes each tier-floor case once, and five of them again with
+  an untidy list, because every case runs the whole script. The shipped guard (`template/tools/merge_guarded.py`) and
+  the tier tool compare all cases with all lists without starting a process per case.
 - The synthetic update test creates local release tags in a disposable template repository and
   checks that Copier delivers an upstream change, preserves a local edit and keeps a cut module
   absent. Use it to isolate regressions in the update path.
