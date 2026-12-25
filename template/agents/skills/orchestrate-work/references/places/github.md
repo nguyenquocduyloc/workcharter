@@ -21,7 +21,6 @@ Pull request, head, SHA, diff and status mean what they say.
 | A merge policy you can read (a file or lookup failed) | Post no status, merge nothing, hand back the verdict and head |
 | CI, or required checks | The project's own tests on the exact SHA stand in for them. The evidence is the command and its result. Say that there is no CI. This is for the review only: a merge still needs what `merge.md` asks for |
 | The merge guard | Under a policy, `merge-work` is the route. With neither, merge nothing and hand back |
-| The reviewed-files manifest | Step 7 of the landing procedure decides whether one is needed, and what happens without a tool |
 | A reviewer or builder charter | The limits in the brief template hold on their own |
 | The review-tier tool or the sensitive list | This skill's copy from a trusted installation, else by hand with doubt as Tier 2 |
 | A work tracker | No item. The criteria stand in the pull request description |
