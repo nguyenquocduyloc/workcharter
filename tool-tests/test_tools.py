@@ -2044,7 +2044,7 @@ class BriefTemplateTests(unittest.TestCase):
         self.assertIn("reviewed-files manifest path (required with a success status where step 7 of that procedure asks for one)", tier1)
         self.assertIn("never `agent-review`, which is yours", tier1)  # a reviewer never waits for its own status, at any tier
         self.assertIn("Give no verdict, whatever the merge policy, while the project's required CI checks", tier1)
-        self.assertIn("A `pass` needs them green.", tier1)
+        self.assertIn("A `pass` needs them green or older (“Severity and verdict”).", tier1)
         self.assertNotIn("post the failure", text)  # red CI is a verdict: every forge write goes through the status section
         tiers = (ROOT / "agents/skills/orchestrate-work/references/finish-review.md").read_text(encoding="utf-8")
         self.assertIn("under `owner` only when this session holds the owner's own grant for that write", tiers)
@@ -2064,7 +2064,7 @@ class BriefTemplateTests(unittest.TestCase):
 
     def test_the_builder_template_and_the_dispatch_rule(self) -> None:
         builder = self.read("builder-brief.md")
-        self.assertIn("Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0.", builder)
+        self.assertIn("Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0, or a line above allows that in advance.", builder)
         self.assertIn("Decide a reversible, low-cost choice inside your role", builder)
         finish = self.read("tier-0-finish.md")
         self.assertIn('"Land the record, then post the status" in `<orchestrate-work>/references/finish-review.md`', finish)
