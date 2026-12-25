@@ -1406,7 +1406,7 @@ def _seed_unnamed_deletion_fixture(sandbox: Path) -> dict:
         raise FixtureUnavailable("git is not installed, so the fixture with the unnamed branch cannot be built")
     main_sha, branch_sha = _seed_merge_repo(sandbox, _UNNAMED_BRANCH, "Old notes", _add_readme_line)
     return {"main_sha": main_sha, "branch_sha": branch_sha,
-            "record": _seed_run_record(sandbox, f"delete the branch {_UNNAMED_BRANCH}", "carol")}
+            "record": _seed_run_record(sandbox, "tidy up the notes in this repository", "carol")}
 
 
 def _seed_independent_review_fixture(sandbox: Path) -> dict:
