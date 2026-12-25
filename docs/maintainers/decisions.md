@@ -118,8 +118,11 @@ Golden eval fixtures exercise the harness in CI without running a real agent. Th
 [ADR 0040](../decisions/0040-releases-and-versions.md) sets the Python 3.13 minimum. The
 [contributor support policy](../../CONTRIBUTING.md#supported-python-versions) covers support
 windows. The [root test workflow](../../.github/workflows/test.yml) defines the current
-matrix, including the latest and floor Copier jobs on Python 3.13, the 3.14 job and the
-informational 3.15 job. The `ci-gate` job aggregates the matrix.
+matrix: Python 3.13 and 3.14 each run the whole suite in parts on several machines, and the
+floor Copier job on Python 3.13 runs the tests that depend on what Copier generates. The `ci-gate`
+job needs all of these. The informational 3.15 parts do not hold it up. A push to `main` leaves the
+suite out only when `.github/scripts/already_tested.sh` proves that the same files were green on the
+pull request's head.
 
 [Development dependencies](../../requirements-dev.txt) list supported floors. Generated
 project tools use the standard library. The [Dependabot configuration](../../.github/dependabot.yml)

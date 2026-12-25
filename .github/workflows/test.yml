@@ -15,32 +15,50 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A merge whose files were already green on the pull request's head does not run the suite again on main.
+  # Skipped on pull requests. When it fails or cannot tell, `proven` is not `true` and the suite runs.
+  already-tested:
+    name: already-tested
+    if: github.event_name == 'push'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read # the head's ci-gate result
+    outputs:
+      proven: ${{ steps.prove.outputs.proven }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: prove
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/already_tested.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+
   template:
-    name: template (${{ matrix.python-version }})
+    name: template (${{ matrix.python-version }}, ${{ matrix.part }})
+    needs: [already-tested]
+    if: ${{ !cancelled() && needs.already-tested.outputs.proven != 'true' }}
     runs-on: ubuntu-26.04
     # A hung test must not burn the runner for the six-hour default.
     timeout-minutes: 30
-    continue-on-error: ${{ matrix.experimental }}
     strategy:
       fail-fast: false
       matrix:
+        # `part` splits the suite over machines (tests/conftest.py). A Python version needs all of its parts:
+        # tests/test_ci_parts.py checks that.
         include:
-          - python-version: "3.13"
-            copier-version: latest
-            experimental: false
+          - { python-version: "3.13", part: "1/3", copier-version: latest }
+          - { python-version: "3.13", part: "2/3", copier-version: latest }
+          - { python-version: "3.13", part: "3/3", copier-version: latest }
+          - { python-version: "3.14", part: "1/3", copier-version: latest }
+          - { python-version: "3.14", part: "2/3", copier-version: latest }
+          - { python-version: "3.14", part: "3/3", copier-version: latest }
           # The lowest directly supported Copier comes from requirements-dev.txt, not a hard-coded pin here.
-          # It shares the job name with the latest leg so ci-gate and the ruleset need no change.
-          - python-version: "3.13"
-            copier-version: floor
-            experimental: false
-          - python-version: "3.14"
-            copier-version: latest
-            experimental: false
-          # Informational until it has been green for two weeks; continue-on-error keeps a failure out of ci-gate.
-          - python-version: "3.15"
-            copier-version: latest
-            experimental: true
-    steps:
+          # It runs only the tests that depend on what Copier generates.
+          - { python-version: "3.13", part: "copier-floor", copier-version: floor }
+    steps: &suite-steps
       # Actions are pinned to full commit SHAs (a tag can be moved). Dependabot keeps them current.
       # Node 24-native majors: GitHub removed Node 20 from runners on 2026-09-23.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,17 +83,45 @@ jobs:
       # --durations makes the slowest tests visible in the log, so a regression is easy to spot.
       # The suite is subprocess-heavy and its tests differ a lot in duration, so distribute with
       # worksteal. The xdist flags live here, not in pytest.ini, so a local run stays serial.
-      - run: python -m pytest tests -q --durations=20 -n auto --maxprocesses 8 --dist worksteal
+      - name: Run this part of the suite
+        env:
+          PART: ${{ matrix.part }}
+        run: python -m pytest tests -q --part "$PART" --durations=20 -n auto --maxprocesses 8 --dist worksteal
+
+  # Informational until it has been green for two weeks: ci-gate does not wait for it, and continue-on-error keeps a
+  # failure from turning the run red.
+  next-python:
+    name: template (${{ matrix.python-version }}, ${{ matrix.part }})
+    needs: [already-tested]
+    if: ${{ !cancelled() && needs.already-tested.outputs.proven != 'true' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { python-version: "3.15", part: "1/3", copier-version: latest }
+          - { python-version: "3.15", part: "2/3", copier-version: latest }
+          - { python-version: "3.15", part: "3/3", copier-version: latest }
+    steps: *suite-steps
 
   # One stable check for the ruleset to require: it changes only when this job does, not when the matrix does.
   ci-gate:
     name: ci-gate
     if: always()
-    needs: [template]
+    needs: [already-tested, template]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
-      - name: Every matrix job must succeed
+      # `skipped` counts only on a push whose files were proven green before. A failed, cancelled or missing part never does.
+      - name: Every part must succeed
         env:
+          EVENT: ${{ github.event_name }}
+          PROOF_JOB: ${{ needs.already-tested.result }}
+          PROVEN: ${{ needs.already-tested.outputs.proven }}
           RESULT: ${{ needs.template.result }}
-        run: test "$RESULT" = "success"
+        run: |
+          echo "event=$EVENT proof=$PROOF_JOB/$PROVEN suite=$RESULT"
+          if [ "$RESULT" = success ]; then exit 0; fi
+          [ "$EVENT" = push ] && [ "$PROOF_JOB" = success ] && [ "$PROVEN" = true ] && [ "$RESULT" = skipped ]

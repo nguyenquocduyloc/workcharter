@@ -9,6 +9,7 @@ See AGENTS.md (Commands) and the runbook.
 """
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -79,6 +80,42 @@ def seeded_tool_project(tmp_path_factory, full_owner) -> Path:
 
     install_tool_tests(project)
     return project
+
+
+# The shared projects that Copier generates. A test that uses one, or a module that runs Copier itself, depends on
+# the Copier version. The tool-test shards do not: they test the shipped standard-library tools.
+GENERATED = {"full", "full_owner", "default_project"}
+TOOL_SHARDS = "test_tool_tests_pass_in_a_project_with_its_own_data"
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption("--part", metavar="K/N", help="run part K of N of the collected tests (CI splits the suite over "
+                     "machines), or `copier-floor`: only the tests that depend on what Copier generates")
+
+
+def _depends_on_copier(item: pytest.Item) -> bool:
+    if getattr(item, "originalname", None) == TOOL_SHARDS:
+        return False
+    return bool(GENERATED & set(getattr(item, "fixturenames", ()))) or \
+        '"copier"' in Path(item.path).read_text(encoding="utf-8")
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    part = config.getoption("--part")
+    if part is None:
+        return
+    if part == "copier-floor":
+        kept = [item for item in items if _depends_on_copier(item)]
+    else:
+        match = re.fullmatch(r"([1-9]\d*)/([1-9]\d*)", part)
+        if not match or int(match[1]) > int(match[2]):
+            raise pytest.UsageError(f"--part {part!r}: use K/N with 1 <= K <= N, or copier-floor")
+        # Every N-th test: neighbours cost about the same (the tool-test shards stand together), so the parts even out,
+        # and the N parts hold every collected test exactly once whatever is added.
+        kept = items[int(match[1]) - 1::int(match[2])]
+    chosen = set(kept)
+    config.hook.pytest_deselected(items=[item for item in items if item not in chosen])
+    items[:] = kept
 
 
 def _whole_suite_args(config: pytest.Config) -> list[str]:

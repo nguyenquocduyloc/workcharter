@@ -47,9 +47,13 @@ GOVERNANCE_FILES = [CODEOWNERS, CI, RULES, DECISIONS, RUNBOOK, POLICY_RECORD, GU
 
 # The ruleset `protect-main` requires `ci-gate`; this set must track test.yml. If a check below fails
 # because the job names changed, change the ruleset (GitHub settings) first or together with the workflow.
-EXPECTED_CI_CHECKS = {"template (3.13)", "template (3.14)", "template (3.15)", "ci-gate"}
+EXPECTED_CI_CHECKS = {
+    "already-tested", "ci-gate", "template (3.13, copier-floor)",
+    *(f"template ({version}, {part}/3)" for version in ("3.13", "3.14", "3.15") for part in (1, 2, 3)),
+}
 
 VERSION_PLACEHOLDER = "${{ matrix.python-version }}"
+PART_PLACEHOLDER = "${{ matrix.part }}"
 # Every problem that means "a file could not be read or understood" starts with this, as opposed to "two
 # files disagree" (see `check`). The mutation tests assert no problem starts with it, so a mutation cannot
 # pass by breaking a file, whatever the wording of the message.
@@ -160,7 +164,7 @@ def names_in_rule(block: str) -> set[str]:
 
 
 def ci_check_names(root: Path) -> set[str]:
-    """The check names test.yml produces: each job name with every matrix python-version filled in."""
+    """The check names test.yml produces: each job name with the python-version and part of every matrix entry filled in."""
     jobs = load_yaml(root, CI).get("jobs")
     if not isinstance(jobs, dict):
         raise GovernanceError(f"{CI} has no jobs")
@@ -169,8 +173,8 @@ def ci_check_names(root: Path) -> set[str]:
         job = job or {}
         template = str(job.get("name", key))
         matrix = (job.get("strategy") or {}).get("matrix") or {}
-        versions = [e["python-version"] for e in matrix.get("include") or []
-                    if isinstance(e, dict) and "python-version" in e]
+        entries = [e for e in matrix.get("include") or [] if isinstance(e, dict) and "python-version" in e]
+        versions = [e["python-version"] for e in entries]
         plain = matrix.get("python-version")
         if plain is not None:
             versions += plain if isinstance(plain, list) else [plain]
@@ -181,7 +185,9 @@ def ci_check_names(root: Path) -> set[str]:
         if VERSION_PLACEHOLDER in template:
             if not versions:
                 raise GovernanceError(f"{CI}: job {key!r} uses {VERSION_PLACEHOLDER} but has no matrix python-version")
-            names.update(template.replace(VERSION_PLACEHOLDER, v) for v in versions)
+            parts = [str(e.get("part", "")) for e in entries] + [""] * (len(versions) - len(entries))
+            names.update(template.replace(VERSION_PLACEHOLDER, v).replace(PART_PLACEHOLDER, part)
+                         for v, part in zip(versions, parts))
         else:
             names.add(template)
     return names
@@ -822,7 +828,7 @@ MUTATIONS = {
     "codeowners_writes_a_file_as_a_directory": (write_a_file_as_a_directory_in_codeowners, "c_codeowners_path_kinds"),
     "rule_1_names_an_account": (name_an_account_in_rule_1, "d_rule_1_accounts"),
     "ci_matrix_version_changes": (
-        lambda r: replace_once(r, CI, 'python-version: "3.14"', 'python-version: "3.13"'), "e_ci_job_names"),
+        lambda r: replace_once(r, CI, 'python-version: "3.14", part: "1/3"', 'python-version: "3.12", part: "1/3"'), "e_ci_job_names"),
     "rule_4_loses_the_tier_0_floor": (revert_rule_4_tier_0_floor, "g_rules_restate_policy"),
     "rule_4_loses_the_tier_1_and_2_triggers": (revert_rule_4_tier_1_and_2_triggers, "g_rules_restate_policy"),
     "rule_4_loses_the_tier_1_reviewer": (revert_rule_4_tier_1_reviewer, "g_rules_restate_policy"),
