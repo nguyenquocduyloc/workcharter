@@ -213,7 +213,7 @@ To record the review, add `-F commit_message=@<file>`. Afterwards check that the
 (`git ls-remote --exit-code --heads origin <branch>` exits 2) and that the `test` workflow on `main` succeeded.
 
 ## Dependabot PRs
-Read the PR before posting `agent-review`. Check the changed file, `template (3.13)` and the package's `Requires-Python`
+Read the PR before posting `agent-review`. Check the changed file, the `template (3.13, …)` parts and the package's `Requires-Python`
 against the floor. To close one the owner does not want: comment why (and that `@dependabot reopen` brings it
 back), then `gh api -X PATCH repos/nguyenquocduyloc/workcharter/pulls/<N> -f state=closed`.
 
