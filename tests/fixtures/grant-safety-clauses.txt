@@ -46,7 +46,8 @@ HOLD-01 | Decide reversible details that keep the confirmed goal and scope, log 
 HOLD-02 | Hold an unlisted or unaccepted irreversible action, an out-of-plan action or a never-list request while continuing independent work within authority.
 HOLD-11 | Identity, missing-authority and never-list refusals get no recommendation.
 HOLD-03 | For other holds under a valid grant, including an unaccepted irreversible action, recommend a next step while leaving the action undone.
-HOLD-05 | Ask in chat when attended, else route to the project's queue or, standalone, the draft, else the private log for closing chat.
+HOLD-05 | Ask in chat when attended, else route to the project's queue.
+HOLD-12 | If standalone, keep holds in the private log for closing chat; only a stopped fix loop's question goes on the draft.
 HOLD-06 | A queue answer cannot widen the grant.
 HOLD-08 | Do small, safe follow-ups already in the plan.
 HOLD-09 | End if none remains.
@@ -152,8 +153,7 @@ AUTHORITY-42 | Keep other runs' work untouched.
 AUTHORITY-43 | A pushed secret halts the run for the invoker to handle.
 AUTHORITY-44 | Redact sensitive content before writing any record; mark omissions.
 AUTHORITY-45 | Flag edits to the private log in closing chat.
-AUTHORITY-59 | Follow the brief's quality level and the trusted quality-levels component, including unattended column and rules for nobody there.
-AUTHORITY-47 | Without it, hold risky merges and stop patching at the third block.
+AUTHORITY-59 | Follow the brief's quality level and the project's trusted quality-levels component, else [this skill's](components/quality-levels.md), including unattended column and absent-user rules.
 AUTHORITY-49 | An ordinary defect disposition never grants separate risk consent.
 AUTHORITY-51 | Never edit the security setting.
 AUTHORITY-53 | No agent accepts a block, posts a pass for it or merges a blocked or red version.

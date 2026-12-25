@@ -40,7 +40,7 @@ REPLAY_HEADER = (
 )
 TABLE_ROW = re.compile(r"\|(?: [^| \t]+(?: [^| \t]+)* \|)+")
 CONSUMERS = {
-    "advisor-associate", "advisor-partner", "case-breakdown", "merge-work", "orchestrate-work", "review-security", "review-work",
+    "advisor-associate", "advisor-partner", "case-breakdown", "grant-authority", "merge-work", "orchestrate-work", "review-security", "review-work",
 }
 ROUTES = [
     (BRIEFS, "Use the [quality-level decision table](components/quality-levels.md) to decide what blocks and what becomes an accepted defect.", "components/quality-levels.md"),
@@ -111,21 +111,21 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
         "f85edf6a31d280e4c27d9adb86c1e42996c8528e30d2712b7f8414def4867d89",
     "template/agents/skills/orchestrate-work/references/finish-review.md":
-        "2bf07e0714a584ebb1d0787b7f508c0a1f730781e0aac3e2138c9c1808e46f00",
+        "bc6535136c41e26e608fd775b3caccc8d62d7d11134b7c55f9295b442ea22ef6",
     "template/agents/skills/orchestrate-work/references/merge.md":
         "68a0067f053d21e24be5d44bf80638aa29b519443d1b2e63f3ff08547aaefd0e",
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "00958f1b530c58062cf4a840c58bbbe4c87db6dace3e6fbeda00cdb65c5d0a4f",
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "624af78d2ec051f123707734a21dd9b45b2a4bdd9e851147d6cb5f0c547721b8",
+        "b2758dbb8e3866281cac251d88d260070a7ea623cbb11213298b8ccebc6b560e",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
         "c9f9baae90de63fe5442f071f0b58cf5b10f31ab1420cffa85c21a8fc1e613df",
     "template/agents/skills/review-work/SKILL.md":
         "1c2623ad21ead681b7a45de64bd5f5dd36844c7172d1951fdbf01faa106daacd",
     "template/agents/skills/merge-work/SKILL.md":
-        "25817c361bfac084cb0438aca5e4ba7c98177b4dcae1b88cc175d2ab372567c0",
+        "35be25efc732464d2c289cbf20ccb15d4baff80fd914ce94ac774cf40aa80cf2",
     "docs/decisions/0074-quality-levels-and-fix-loops.md":
-        "f41fd1234a7290f17dfa19455a96bf9466072537b566aeb608f177d8d3678e9d",
+        "188a9d8ef9b2bbeb8f8c6a14bb49c030e3a555094e574454140bc36fbba8c2df",
     "docs/decisions/0072-advisor-method.md":
         "9fa5747e6f29467c68f8f9d6d32dfe0f3d55a59a4c7f00709c9c20d83b40ed97",
     "docs/decisions/0071-roles.md":

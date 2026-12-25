@@ -13,6 +13,7 @@ AGENTS = ROOT / "template/agents"
 SKILLS = AGENTS / "skills"
 COMPONENT = AGENTS / "components/quality-levels.md"
 COPIES = [COMPONENT, *sorted(AGENTS.glob("skills/*/references/components/quality-levels.md"))]
+LIFTS = AGENTS / "components/what-lifts-a-block.md"
 LIMIT = "accept a finding that blocks, or merge over it (only the owner may merge that version, with their own hands)"
 
 
@@ -24,7 +25,7 @@ def read(path: Path) -> str:
 ROUTES = {
     "decision table": (COMPONENT, "Nobody posts a pass for it, and no agent merges a version that is blocked or red, whatever grant it holds."),
     "orchestrator merge": (SKILLS / "orchestrate-work/references/merge.md", "Never merge a version that is blocked or red, under any policy or grant"),
-    "severity and verdict": (SKILLS / "orchestrate-work/references/briefs.md", "A blocking finding is closed only by the reviewer's next verdict"),
+    "what lifts a block": (LIFTS, "A blocking finding is closed only by the reviewer's next verdict"),
     "merge-work": (SKILLS / "merge-work/SKILL.md", "Never merge a version that is blocked or red, under any policy or grant."),
     "grant": (SKILLS / "grant-authority/references/rules.md", "No agent accepts a block, posts a pass for it or merges a blocked or red version."),
     "reviewer": (AGENTS / "roles/reviewer/ROLE.md", "(nobody's acceptance turns a `blocking` verdict into a pass)"),
@@ -121,20 +122,23 @@ def test_a_verdict_changes_only_for_what_was_missing_outside_the_files_or_a_wron
     """All that blocked: with one fault left in the files, late evidence or consent lifts nothing."""
     rule = markdown_section(read(copy), "When patching stops")
     assert_affirmative_match(
-        rule, r"The verdict changes only when all that blocked was missing outside the files and is now there "
-              r"\(evidence, a green check, a required line or consent to the work\), "
-              r"or when the finding's reviewer or an adjudication shows it wrong and records how\.")
+        rule, r"What may change the verdict, and what a later version needs, is only in "
+              r"\[What lifts a block\]\(what-lifts-a-block\.md\): read it before any verdict on work that already has a `blocking` one\.")
+    beside = LIFTS if copy == COMPONENT else copy.with_name(LIFTS.name)
+    assert read(beside) == read(LIFTS)
+    assert_affirmative_match(read(beside), r"When all that blocked was missing outside the files, the next verdict on the same version may pass once it is there:")
+    assert_affirmative_match(read(beside), r"A finding that is wrong is closed when its reviewer or an adjudication shows that and records how\.")
 
 
 def test_a_late_consent_can_lift_a_block_and_accepting_a_defect_cannot():
-    severity = flat(markdown_section(read(SKILLS / "orchestrate-work/references/briefs.md"), "Severity and verdict"))
+    severity = flat(read(LIFTS))
     assert (f"When {LATER}, the next verdict on the same version may pass once it is there: evidence, a green check, "
             "a required line, or a consent to the work that a rule asks for, such as for a paid service, "
             "even when it comes late.") in severity
     # Named in time, the consent the user gave the lead counts as it always did.
     before = "Until a verdict blocks for want of it, such a consent counts when "
     assert before + "the brief or the confirmed plan names it as given." in severity
-    # The lead writes the pull request text, so it is no source for a consent.
+    # The builder writes the pull request text, so it is no source for a consent.
     source = severity.split(before, 1)[1].split(".", 1)[0]
     assert "pull request" not in source, source
     # After the block a lead's report proves nothing.
@@ -158,10 +162,13 @@ def test_an_empty_commit_lifts_no_block(path):
 
 
 def test_the_other_places_do_not_reopen_the_same_files():
-    severity = flat(markdown_section(read(SKILLS / "orchestrate-work/references/briefs.md"), "Severity and verdict"))
-    assert CLOSED in severity
+    lifts = flat(read(LIFTS))
+    assert CLOSED in lifts
     assert ("The same files in a new commit, branch, copy or pull request lift nothing, "
-            "and neither does an unrelated change.") in severity
+            "and neither does an unrelated change.") in lifts
+    severity = flat(markdown_section(read(SKILLS / "orchestrate-work/references/briefs.md"), "Severity and verdict"))
+    assert ("What closes a blocking finding, and what never does, is in [What lifts a block](components/what-lifts-a-block.md): "
+            "read it before any verdict on work that already has a `blocking` one.") in severity
     assert "on a new head after a fix" not in severity
     assert "(a changed head clears that success, not the finding)" in severity
     finish = flat(read(SKILLS / "orchestrate-work/references/finish-review.md"))
@@ -174,6 +181,25 @@ def test_the_other_places_do_not_reopen_the_same_files():
     default = next(line for line in read(SKILLS / "grant-authority/references/special-cases.md").splitlines()
                    if line.startswith("- When patching stops:"))
     assert "cut or promise less in changed files and new pull requests" in default
+
+
+def test_a_success_status_needs_the_checks_of_the_landed_head():
+    """Landing the review record makes a new head, and its checks may be red or still run."""
+    finish = read(SKILLS / "orchestrate-work/references/finish-review.md")
+    step = next(line for line in finish.splitlines() if line.startswith("7. "))
+    green = ("Before any `success`, under either policy, the project's required checks (never `agent-review`) are green on that same SHA: "
+             # The record was pushed a moment ago: without a default that waits, no status would ever be posted.
+             "wait until they have ended, at most the time your brief sets, or one hour after the push when it names none "
+             "(its “report at once” is only for the first verdict). A red one ends the wait at once. "
+             "With a red or unfinished one, post no `success`: report it and hand back the verdict and head.")
+    assert green in step
+    assert step.index("reviewed_files.py reconcile") < step.index(green) < step.index("on `pass`, post success on that same SHA")
+    checks = next(line for line in read(SKILLS / "merge-work/SKILL.md").splitlines() if line.startswith("6. "))
+    assert ("so wait until a new one has ended, at most the time the brief sets, or one hour after the push when none is named. "
+            "A red check ends the wait at once. With a red or unfinished one, merge nothing, report it and hand back.") in checks
+    # Before the first verdict nothing was pushed by the reviewer, so that field keeps its own default.
+    assert "- Wait for required checks at most: <time; when none is named, report at once>" in read(
+        SKILLS / "orchestrate-work/assets/reviewer-brief.md").splitlines()
 
 
 def test_the_person_merges_the_revert_of_their_own_merge():
@@ -193,6 +219,11 @@ def test_an_item_the_person_merged_over_a_block_has_a_true_end():
         '`--evidence "merged by the human over <fault>, <head>"`',
         "The verdict in the review record stays `blocking`, and nobody posts `agent-review`.",
         "This way does not exist for a version that nobody merged: that item stays `blocked` or goes back to `doing`.",
+        # Merged by hand after a red check sent it back: there is no verdict to keep, and none is made up.
+        "If the version had no verdict yet (a red check had sent it back before the review), nobody invents one: "
+        "the review record says that none existed.",
+        "The review and the security evidence that the tier requires are then done on the merged `<head>`, "
+        "still without a status, before the move to `done`; until then the item stays open.",
     ):
         assert sentence in lifecycle, sentence
     assert "`agents/protocols/lifecycle.md` (optional integration: lifecycle-protocol)" in read(

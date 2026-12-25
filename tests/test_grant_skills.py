@@ -99,6 +99,10 @@ def loaded_skill_documents(skill: Path, evals: Path) -> dict[str, Path]:
     documents = {}
     for path in sorted(skill.rglob("*"), key=lambda p: (p != skill / "SKILL.md", p)):
         assert not path.is_symlink(), f"unexpected symlink in grant skill: {path.name}"
+        # A synced copy of a shared component is reviewed at its source. A changed copy is read as grant text.
+        source = AGENTS / "components" / path.name
+        if path.parent == skill / "references/components" and source.is_file() and path.read_bytes() == source.read_bytes():
+            continue
         if path.is_file():
             documents[path.relative_to(skill).as_posix()] = path
 
@@ -156,6 +160,7 @@ def test_grant_safety_clauses_match_the_canonical_order():
     ("reference-front-matter", "unexpected front matter"),
     ("asset", "grant policy sections changed"),
     ("named-eval", "grant policy sections changed"),
+    ("component", "grant policy sections changed"),
 ])
 def test_policy_rejects_unapproved_loaded_text(tmp_path, change, message):
     skill = shutil.copytree(GRANT, tmp_path / "grant-authority")
@@ -170,6 +175,9 @@ def test_policy_rejects_unapproved_loaded_text(tmp_path, change, message):
         entry.write_text(read(entry).replace("  invocation: user\n", f"  invocation: user\n  note: {forbidden}\n"))
     elif change == "reference-front-matter":
         rules.write_text(f"---\ndescription: {forbidden}\n---\n" + read(rules))
+    elif change == "component":
+        copy = skill / "references/components/what-lifts-a-block.md"
+        copy.write_text(read(copy) + forbidden + "\n")
     elif change == "asset":
         asset = skill / "assets/extra.md"
         asset.parent.mkdir()
@@ -187,7 +195,9 @@ def test_policy_rejects_unapproved_loaded_text(tmp_path, change, message):
 
 
 # The brief's ~2,000-word target allows up to 200 extra words to preserve
-# safety instructions. Count whitespace-delimited words, like wc -w.
+# safety instructions. Count whitespace-delimited words, like wc -w, in the
+# skill's own files. The synced components are not counted: their length is
+# decided at their source, for every skill that carries them.
 GRANT_WORD_LIMIT = 2_200
 
 
@@ -351,13 +361,16 @@ def test_refusals_get_no_recommendation_during_the_run_either():
     step = re.search(r"(?m)^4\. .*$", read(SKILL))[0]
     clause(step, "a refusal is no hold with a next step",
            r"identity, missing-authority and never-list refusals get no recommendation\. for other holds under a valid grant, including")
-    clause(step, "a question has one place, with and without a queue",
-           r"route to the project's queue or, standalone, the draft, else the private log for closing chat")
+    clause(step, "a standalone hold stays private: a draft can be public",
+           r"ask in chat when attended, else route to the project's queue\. "
+           r"if standalone, keep holds in the private log for closing chat; "
+           r"only a stopped fix loop's question goes on the draft\.")
 
 
-def test_without_the_component_the_grant_still_stops_patching():
-    clause(read(GRANT / "references/rules.md"), "the stop does not depend on another file",
-           r"without it, hold risky merges and stop patching at the third block")
+def test_the_grant_brings_the_rules_that_stop_patching():
+    clause(read(RULES), "the project's copy counts, and without one the skill's own",
+           r"project's trusted quality-levels component, else \[this skill's\]\(components/quality-levels\.md\)")
+    missing(read(RULES), "a short form of the stop would leave out the early stops and the last two verdicts", r"at the third block")
 
 
 def test_older_defect_choice_is_a_special_case():
@@ -1275,7 +1288,8 @@ def test_standalone_install_contains_the_complete_user_only_skill(tmp_path):
     skills = target / ".agents" / "skills"
     installed = skills / GRANT.name
     assert {path.name for path in skills.iterdir()} == {GRANT.name}
-    for source in (SKILL, RULES, OWNER_MERGE):
+    components = [GRANT / "references/components" / name for name in ("quality-levels.md", "what-lifts-a-block.md")]
+    for source in (SKILL, RULES, OWNER_MERGE, SPECIAL, *components):
         assert (installed / source.relative_to(GRANT)).is_file(), "standalone installation needs both references"
         assert (installed / source.relative_to(GRANT)).read_bytes() == source.read_bytes()
     policy = yaml.safe_load(read(installed / "agents/openai.yaml"))
@@ -1283,7 +1297,7 @@ def test_standalone_install_contains_the_complete_user_only_skill(tmp_path):
     assert not (target / "work").exists()
 
 
-def _release_template(tmp_path: Path) -> tuple[Path, str]:
+def _release_template(tmp_path: Path, release: str) -> tuple[Path, str]:
     source = tmp_path / "template"
     git(tmp_path, "clone", "--quiet", "--no-local", str(TEMPLATE), str(source))
     # CI uses a shallow checkout with no release tags. Fetch only in the
@@ -1293,14 +1307,16 @@ def _release_template(tmp_path: Path) -> tuple[Path, str]:
         git(source, "fetch", "--quiet", "--unshallow", "--tags", origin)
     tags = git(source, "tag", "--list", "v[0-9]*", "--sort=-version:refname").splitlines()
     assert tags, "the release-to-head test needs a real versioned release"
-    return source, "v0.13.0" if "v0.13.0" in tags else tags[0]
+    return source, release if release in tags else tags[0]
 
 
-def test_cb05_copier_update_removes_limited_delegation(tmp_path):
-    source, tag = _release_template(tmp_path)
+@pytest.mark.parametrize("release", ["v0.13.0", "newest"])
+def test_cb05_copier_update_removes_limited_delegation(tmp_path, release):
+    source, tag = _release_template(tmp_path, release)
     project = generate(tmp_path / "project", source, "--vcs-ref", tag, profile="full")
     for folder in ("agents/skills", ".claude/skills"):
-        assert (project / folder / "grant/SKILL.md").is_file(), f"{tag} must exercise the retired skill"
+        if release != "newest":
+            assert (project / folder / "grant/SKILL.md").is_file(), f"{tag} must exercise the retired skill"
     git(project, "init", "-q")
     git(project, "add", "-A")
     git(project, "commit", "-qm", f"Generate at {tag}")

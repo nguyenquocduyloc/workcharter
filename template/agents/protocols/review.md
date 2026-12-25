@@ -26,7 +26,7 @@ Independent review is the main quality gate in a repo with no human in the loop 
 
 ## Findings
 
-The severity scale (blocker, major, minor), which findings block, what closes them and the `pass` / `blocking` verdict names are defined once, in "Severity and verdict" in `agents/skills/orchestrate-work/references/briefs.md`. Use the quality-level decision table linked there for each finding.
+The severity scale (blocker, major, minor), which findings block and the `pass` / `blocking` verdict names are defined once, in "Severity and verdict" in `agents/skills/orchestrate-work/references/briefs.md`; what closes a blocking one, in `agents/components/what-lifts-a-block.md`. Use the quality-level decision table linked there for each finding.
 
 Each finding states: what, where (file and line), why it matters, and a recommended fix. Do not inflate a style preference into a blocker, and do not soften a data-loss risk into a minor.
 

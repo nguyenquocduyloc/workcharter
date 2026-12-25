@@ -114,6 +114,10 @@ The person who decides for the project may merge it with their own hands, after 
 At `hardcore` the person settles the ordinary faults chosen at Confirm:
 The answer, one question for each, may raise a fault or settle it among faults that do not block.
 
+## references/components/what-lifts-a-block.md
+After that only the user's own words count, in the reviewer's session or in a record they wrote, whatever the lead reports; “I accept this defect” is no consent to the work.
+What the user may do instead is in [When the person decides over a block](quality-levels.md#when-the-person-decides-over-a-block).
+
 ## references/delivery.md
 Label it with the heading, say plainly what it decides, and list the recommended default first.
 Decides |

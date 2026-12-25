@@ -16,7 +16,7 @@ Patching stops at the third `blocking` verdict on one goal, and earlier when a c
 2. **Promise less**, in the files too, and name the open cases.
 3. **One different method:** the reviewer's tested fix, the failing test and the contract first, or another or stronger builder.
 
-Cutting or promising less always makes a new version on a new pull request (without a forge a new branch or copy), reviewed whole, every old fault ranked again. The same files are never a new version. A blocked version keeps its verdict for good, whatever promise, brief, level, setting, tier, rank or reviewer changes. The verdict changes only when all that blocked was missing outside the files and is now there (evidence, a green check, a required line or consent to the work), or when the finding's reviewer or an adjudication shows it wrong and records how.
+Cutting or promising less always makes a new version on a new pull request (without a forge a new branch or copy), reviewed whole, every old fault ranked again. The same files are never a new version. A blocked version keeps its verdict for good, whatever promise, brief, level, setting, tier, rank or reviewer changes. What may change the verdict, and what a later version needs, is only in [What lifts a block](what-lifts-a-block.md): read it before any verdict on work that already has a `blocking` one.
 
 With nobody there, or no answer in the agreed time, the lead takes the first that keeps the goal and its confirmed success criteria, in this order or the agreed one. A fallback in the brief may give up a criterion when the user confirmed exactly that. The lead leaves and reports one clear question, in the project's queue, linked from the draft, or without one on the draft. It goes on with other work and never asks twice.
 
