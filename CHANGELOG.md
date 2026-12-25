@@ -42,7 +42,7 @@
 ### Changed
 
 - `python3 tools/new_adr.py` writes `agent` as the one who decided, unless you name somebody. Such a record is a suggestion that a new one may replace.
-- `progress-report`, `write-doc`, `model-domain`, `research-question`, `record-decision` and `plan-work` say what to do where a project tool is missing, and `write-skill` is about half as long.
+- `progress-report`, `write-doc`, `model-domain`, `research-question`, `record-decision` and `plan-work` say what to do where a project tool is missing, and `write-skill` is 40 percent shorter.
 - The checks on paths inside skills run only in the template's own tests. A project no longer hears about them for its own skills ([ADR 0091](docs/decisions/0091-shared-skill-components-and-explicit-paths.md)).
 - Who checks a change follows from what a mistake could cost, no longer from its size ([ADR 0084](docs/decisions/0084-who-checks-a-change.md)). A small code change needs no second reader when its test was seen failing without it and an ordinary case was tried. After a push only the difference is read again.
 - You can accept a known fault, and the agent then merges. A serious fault needs a yes that names it ([ADR 0085](docs/decisions/0085-faults.md)).
