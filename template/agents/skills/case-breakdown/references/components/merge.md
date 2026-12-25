@@ -13,7 +13,7 @@ These points are conditions of a merge, also where the project has no limits of 
 - everything under "The user wants a known fault merged";
 - the conditions for [taking back a merge](take-back-a-merge.md) without a yes.
 
-Only the user lifts one, for the merge they name, and never what no yes covers. All the rest here, such as commands, order and step 3, is a suggestion.
+Only the user lifts one, for the merge they name, and never what no yes covers. The rest here is a suggestion.
 
 ## May you?
 - **The line "Who may merge" in the project's AGENTS.md says it.** When the change edits that line, the default branch's version counts: a change cannot allow itself.
@@ -47,7 +47,7 @@ Stop, and say once who it hits, how, and how likely. Then it is the user's decis
 - A yes covers the faults you named, not those found later.
 
 ## Without GitHub
-The same conditions hold. Where agents merge, go on once the review that the tier asks for has passed. Never merge in the user's own folder: Git overwrites ignored files there without a word. Merge in a new worktree, `git worktree add --detach <new folder> <default>`, then `git merge --no-ff <full commit id>`. Then, in the user's folder with nothing uncommitted, `git merge --ff-only --no-overwrite-ignore <merge commit>`. If Git names files in the way, touch none and ask.
+The same conditions hold. Never merge in the user's own folder: Git overwrites ignored files there without a word. Merge in a new worktree, `git worktree add --detach <new folder> <default>`, then `git merge --no-ff <full commit id>`. Then, in the user's folder with nothing uncommitted, `git merge --ff-only --no-overwrite-ignore <merge commit>`. If Git names files in the way, touch none and ask.
 
 ## What the script answers
 - `0`: merged and checked.
@@ -58,4 +58,4 @@ The same conditions hold. Where agents merge, go on once the review that the tie
 A refusal because the script's own files differ from the default branch: run it from there, `git worktree add --detach <new folder> origin/<default>`.
 
 ## Closing the work
-Work is done once it is merged, not before. If the last verdict was not a pass, say so in your last message. If it went in with a known fault, it is still done, and its evidence names the fault and that the user accepted it.
+Work is done once it is merged. If the last verdict was no pass, say so in your last message. If it went in with a known fault, its evidence names the fault and that the user accepted it.

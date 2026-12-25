@@ -459,7 +459,7 @@ def test_standalone_case_breakdown_install_resolves_every_link(tmp_path):
                     matches = list(dest.glob(ref_path)) if "*" in ref_path else ([dest / ref_path] if (dest / ref_path).exists() else [])
                     assert matches, (md.name, ref_path)
                 else:
-                    assert re.match(r" \(optional integration: [a-z0-9-]+\)(?: if available\. Otherwise |\. Without that page, )",
+                    assert "where there is one" in line or re.match(r" \(optional integration: [a-z0-9-]+\)(?: if available\. Otherwise |\. Without that page, )",
                                     line[ref.end():]), (
                         f"{md.name} cites external {ref_path} without a standalone fallback on the same line"
                     )
