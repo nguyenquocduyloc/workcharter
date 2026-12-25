@@ -29,8 +29,8 @@ It refuses (exit 2) unless all of this holds:
     An incomplete file list from GitHub gives floor 2. Where agents merge, files that steer agents give floor 1, and
     `AGENTS.md` only when its limits changed.
   - GitHub calls the pull request `clean`, or `unstable` when red checks were accepted.
-  - With --revert-of: the commit is a merge on the default branch, and the pull request undoes every path, mode and
-    content of it. Such a revert has no floor 2.
+  - With --revert-of: the commit is the merge commit of a pull request merged into the default branch, and this pull
+    request undoes every path, mode and content of it. Such a revert has no floor 2.
 Right before the merge it reads the pull request again, and with accepted red checks all results too. The merge commit
 is pinned to the named commit, and its message records the review, both lines and every option that let something pass.
 
@@ -483,7 +483,7 @@ class Guard:
         # 3. The changed files, and what the path list on the default branch asks for them.
         paths, complete = self.changed_paths(api, number, pr["changed_files"])
         if args.revert_of:
-            paths |= self.exact_revert(api, args.revert_of, default, default_sha, head)
+            paths |= self.exact_revert(api, repo, args.revert_of, default, default_sha, head)
             complete = True  # the trees named every path
         floor, why, no_look = self.floor(api, paths, complete, agents_merge, args, default_sha, head)
 
@@ -605,7 +605,7 @@ class Guard:
                 texts.append(None)
         return None in texts or limits_changed(*texts)
 
-    def exact_revert(self, api: str, merge: str, default: str, default_sha: str, head: str) -> set[str]:
+    def exact_revert(self, api: str, repo: str, merge: str, default: str, default_sha: str, head: str) -> set[str]:
         """The paths of the PR, which must undo the merge commit exactly; refuses otherwise."""
         commit = _obj(self.read_json(f"the commit {merge[:7]}", "api", f"{api}/commits/{merge}"))
         parents = commit.get("parents")
@@ -618,6 +618,9 @@ class Guard:
             raise fail(f"the commit {merge[:7]} names no valid parent")
         if self.merge_base(api, merge, default_sha) != merge:
             raise refuse(f"--revert-of {merge[:7]} is not on {default}")
+        if not self.merged_by_pull_request(api, repo, merge, default):
+            raise refuse(f"--revert-of {merge[:7]} is not the merge commit of a pull request merged into {default}: "
+                         "drop --revert-of and get the user's yes")
         undo = tree_step(self.whole_tree(api, merge), self.whole_tree(api, first))
         change = tree_step(self.whole_tree(api, self.merge_base(api, default_sha, head)), self.whole_tree(api, head))
         differ = sorted(path for path in undo.keys() | change.keys() if undo.get(path) != change.get(path))
@@ -630,6 +633,28 @@ class Guard:
                  "Is the user there to decide? Did it close a security hole or stop data loss, or change stored data or "
                  "a rule on who may do what? Does the revert itself publish or deploy?")
         return set(change)
+
+    def merged_by_pull_request(self, api: str, repo: str, merge: str, default: str) -> bool:
+        """Did a pull request of this repository put this commit on the default branch? A merge of the default branch
+        into a feature branch did not: undoing that one would take back what others merged."""
+        what = f"the pull requests of {merge[:7]}"
+        pages = self.read_json(what, "api", "--paginate", f"{api}/commits/{merge}/pulls?per_page=100")
+        if not pages:
+            raise fail(f"cannot read {what}: no page came back")
+        found = False
+        for page in pages:
+            if not isinstance(page, list):
+                raise fail(f"cannot parse {what}: a page is not a list")
+            for item in page:
+                base = _obj(_obj(item).get("base"))
+                name = _obj(base.get("repo")).get("full_name")
+                if not (isinstance(item, dict) and isinstance(base.get("ref"), str) and isinstance(name, str)
+                        and all(key in item and isinstance(item[key], (str, type(None)))
+                                for key in ("merge_commit_sha", "merged_at"))):
+                    raise fail(f"cannot parse {what}: one lacks a base, a merge commit or a merge time")
+                found |= (item["merge_commit_sha"] == merge and bool(item["merged_at"]) and base["ref"] == default
+                          and name.lower() == repo.lower())
+        return found
 
     def evidence(self, api: str, head: str, accept_red: list[str], lines: dict[str, str], floor: int,
                  why: str) -> tuple[dict[str, str], str]:
