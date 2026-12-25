@@ -73,8 +73,8 @@ An error is a real fault: something stops working, a link leads nowhere, or some
 | `folder-readme` `workspace-readme` | note | A folder has no `README.md` that says what it is for. Folders that Git ignores are left out |
 | `skill-stub` | note | Unfinished text in a skill |
 | `skill-size` `skill-tokens` `skill-normal-path` | note | See [skill checks](#skill-checks) |
-{% if 'evals' in enabled_modules %}| `eval-task-front-matter` `eval-task-role` `eval-task-policy` | note | `eval_harness.py` would refuse this task |
-{% endif %}| `module-requires` | note | A module needs another one that is not installed |
+| `eval-task-front-matter` `eval-task-role` `eval-task-policy` | note | The golden task cannot run as it is written |
+| `module-requires` | note | A module needs another one that is not installed |
 | `item-stale` | note | An active work item (`todo`, `doing`, `review`, `blocked`) not updated for 14 days: continue it, re-plan it or cancel it |
 | `placeholder` | info | Unfilled placeholder or `TODO`; fill or delete |
 
