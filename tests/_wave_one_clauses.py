@@ -176,13 +176,10 @@ BUNDLE_CLAUSES = {
             'term, project term and meaning directly.'
         ),
         (
-            '5. If a full work item and its tracker are available (optional integration: '
-            "work-tracker), use the tracker to create or update the item's research note under the "
-            'project role rules. Otherwise use a requested path or an existing project research '
-            'folder. If a file is requested with no specified path or research folder, write a new '
-            'Markdown note in the working directory. If no file is needed, give the same sections in '
-            'the reply. Say when the tracker or terminology skill was unavailable and report the path '
-            'of any note you write.'
+            "5. Write a file only when one is asked for: at the path that was named, else in the project's "
+            'research folder, else as a new Markdown note in the working directory. A work item gets a link '
+            'to it, not the text. If no file is needed, give the same sections in the reply. Say when the '
+            'terminology skill was unavailable and report the path of any note you write.'
         ),
     ),
 }

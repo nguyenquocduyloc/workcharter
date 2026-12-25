@@ -123,9 +123,9 @@ def unlike_source_in_head(root: Path, sources: dict[str, str]) -> set[str]:
 
 
 def as_in_head(root: Path, rels: list[str]) -> list[str]:
-    """Those of `rels` whose file holds what the last commit holds."""
-    return [rel for rel, data in _in_git(root, "HEAD", rels).items()
-            if (root / rel).is_file() and _lines((root / rel).read_bytes()) == _lines(data)]
+    """Those of `rels` whose file holds what the last commit holds, or that together with the other side of a merge."""
+    return [rel for rel, data in _in_git(root, "HEAD", rels).items() if (root / rel).is_file()
+            and (_lines((root / rel).read_bytes()) == _lines(data) or conflicted(root, rel))]
 
 
 def replaced_line(rel: str, commit: str, source: str, why: str = "it held an edit of yours", what: str = "it") -> str:

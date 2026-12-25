@@ -569,6 +569,11 @@ class HealthTests(RepoTestCase):
             self.assertEqual(copy.read_bytes(), (self.repo / source).read_bytes())
         (self.repo / source).write_bytes((self.repo / source).read_bytes() + b"\nnew rule\n")
         self.assertNotIn("replaced", self.ok("check"), "said once, also before the next commit")
+        # After an update the copy can hold both sides.
+        rel = copies[0].relative_to(self.repo).as_posix()
+        copies[0].write_bytes(copies[0].read_bytes() + self.conflicted().encode())
+        self.unmerged(rel)
+        self.assertIn(f"replaced {rel}: ", self.ok("check"))
 
     def test_without_git_an_edited_file_is_kept(self) -> None:
         shutil.rmtree(self.repo / "work" / ".locks", ignore_errors=True)
@@ -1294,7 +1299,7 @@ class WorktreeTests(RepoTestCase):
         self.assertFalse((self.repo / "work" / "items" / f"{item}.md").exists())
         self.assertIn(str(wt_path), self.ok("worktree", "list"))
         # Refuses to remove while still in todo without --force
-        self.assertIn("only done or canceled", self.fails("worktree", "remove", item))
+        self.assertIn("only a done item", self.fails("worktree", "remove", item))
         self.ok("worktree", "remove", item, "--force")
         self.assertFalse(wt_path.exists())
         self.assertEqual(subprocess.run(
