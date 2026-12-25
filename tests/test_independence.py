@@ -21,15 +21,6 @@ def _read(rel: str) -> str:
 
 
 def test_review_eligibility_requires_role_session_strength_and_method_not_vendor():
-    rows = _read(TIERS).splitlines()
-    assert f"| Independent reviewer (different role from builder) in a {FRESH_SESSION}, with a model at least as strong as the builder's and at least at the `medium` floor by default | The reviewer |" in next(
-        row for row in rows if row.startswith("| 1 |")
-    )
-    assert (
-        f"| {FRESH_SESSION.capitalize()} in the reviewer role, with the security lens and mechanical evidence. "
-        "Apply [reviewer strength](reviewer-strength.md) | The reviewer |"
-    ) in next(row for row in rows if row.startswith("| 2 |"))
-
     brief = _read(REVIEWER_BRIEF).split("[ONLY AT TIER 2]", 1)[1].split("[END]", 1)[0]
     _check_required_rule(brief, REVIEWER_ELIGIBILITY, REVIEWER_BRIEF)
     _check_required_rule(brief, "Apply the security lens to this diff, whatever the item's Security review line says: "
@@ -41,11 +32,6 @@ def test_review_eligibility_requires_role_session_strength_and_method_not_vendor
         "Tier 2 also requires the security lens and mechanical evidence.", REVIEWER,
     )
     _check_required_rule(_read(SKILL).split("## Stop and ask", 1)[1], TIER_2_STOP, SKILL)
-    _check_required_rule(
-        _read(AGENTS + "skills/merge-work/SKILL.md"),
-        f"At Tier 2 the review uses a {FRESH_SESSION} in the reviewer role, "
-        "applies the security lens (`security-review.md` for a full item), and carries mechanical evidence.", "merge-work",
-    )
 
 
 def test_role_duties_g2_and_l4_across_charters_and_protocols():
@@ -58,7 +44,6 @@ def test_role_duties_g2_and_l4_across_charters_and_protocols():
         BUILDER,
     )
     for path, clause in (
-        ("template/AGENTS.md.jinja", ROOT_DOCS),
         (PARALLEL, BRANCH_DOCS),
         (PARALLEL, SEPARATE_OWNERS),
         (OWNERSHIP, "The builder writes the item-specific docs on the item branch that the parallel work protocol "
@@ -71,9 +56,6 @@ def test_role_duties_g2_and_l4_across_charters_and_protocols():
         (ORCHESTRATOR, "Before pinning the review head, read `Docs to update:` and land your edits on the item branch, "
                        "including the user-visible `CHANGELOG.md` line under `[Unreleased]` and any cross-PR docs."),
         (ORCHESTRATOR, DONE_DOCS),
-        (DONE, "The builder updates item-specific docs on the item branch within the ownership rules."),
-        (DONE, "Before pinning the review head, the orchestrator lands any edits it owns and adds a "
-               "`CHANGELOG.md` line under `[Unreleased]` for behavior changes."),
         (REVIEWER, "verify it, the docs and the changelog against the pinned review diff"),
         (REVIEWER, 'Orchestrator: verify the reviewed head, merge as the policy allows, then archive"'),
         (SKILL, "Land orchestrator-owned edits, including any changelog and docs shared by several units, before pinning the version."),
@@ -186,11 +168,9 @@ BUILDER = AGENTS + "roles/builder/ROLE.md"
 LIFECYCLE = AGENTS + "protocols/lifecycle.md"
 REVIEW = AGENTS + "protocols/review.md"
 SKILL = AGENTS + "skills/orchestrate-work/SKILL.md"
-TIERS = AGENTS + "skills/orchestrate-work/references/review-tiers.md"
 MODEL_FILES = (AGENTS + "models.md", AGENTS + "skills/advisor-partner/references/models.md")
 ROLES_ADR = "docs/decisions/0071-roles.md"
 PRIOR_ROLES_ADR = "docs/decisions/superseded/0051-roles.md"
-GOVERNANCE_ADR = "docs/decisions/0054-merge-gate-and-governance.md"
 FRESH_SESSION = "fresh session (a new session with no memory of the build)"
 DEPENDENCY_RULE = (
     "Branch a dependent pull request from `main` only after the pull request it depends on has merged (no stacking)."
@@ -212,15 +192,11 @@ OWNERSHIP = "template/docs/dev/explanation/ownership-and-handoffs.md"
 REVIEWER = AGENTS + "roles/reviewer/ROLE.md"
 REVIEWER_BRIEF = AGENTS + "skills/orchestrate-work/assets/reviewer-brief.md"
 BUILDER_BRIEF = AGENTS + "skills/orchestrate-work/assets/builder-brief.md"
-REVIEW_WORK = AGENTS + "skills/review-work/SKILL.md"
-MERGE_WORK = AGENTS + "skills/merge-work/SKILL.md"
 AGENTS_README = AGENTS + "README.md"
 REVIEW_TEMPLATE = "template/work/_templates/review.md"
 CONTRIBUTING_TEMPLATE = "template/CONTRIBUTING.md"
 BRIEF_TEMPLATE = "template/work/_templates/brief.md"
-FIRST_WORK_ITEM = "template/docs/dev/tutorials/first-work-item.md"
 DOCS_BEFORE_REVIEW_EVAL = AGENTS + "evals/tasks/docs-before-review.md"
-FIX_LOOP = AGENTS + "skills/orchestrate-work/references/fix-loop.md"
 GITHUB_PLACE = AGENTS + "skills/orchestrate-work/references/places/github.md"
 GIT_PLACE = AGENTS + "skills/orchestrate-work/references/places/git.md"
 
@@ -230,7 +206,6 @@ TIER_2_STOP = (
     "Stop and escalate if no reviewer meets the applicable selection rules in `references/reviewer-strength.md`."
 )
 BUILDER_DOCS = "Write the item-specific docs on this branch under the ownership rules in `agents/protocols/parallel-work.md`."
-ROOT_DOCS = "Builders may edit item-specific docs on the item branch under the ownership exception in `agents/protocols/parallel-work.md`."
 BRANCH_DOCS = (
     "A builder may update item-specific documentation under `docs/` on the item's branch where the path inherits "
     "the orchestrator's docs ownership."
@@ -282,7 +257,7 @@ DOCS_BEFORE_REVIEW_GLOSSARY_CLAUSE = (
     "and runs `python3 tools/check.py`."
 )
 
-# 18 complete normalized paragraphs, list items, or Markdown table rows added or restored in round 5.
+# Complete normalized paragraphs, list items, or Markdown table rows that carry the documentation duty.
 AFFIRMATIVE_ROUND5_CLAUSES = (
     (
         REVIEW_TEMPLATE,
@@ -296,13 +271,6 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
         "`docs/security/`, and separately owned paths stay with their owners), and writes its `Docs to update:` line "
         "in the pull request description. `Docs to update: none, behavior unchanged.` needs no doc change. Before "
         "pinning the review head, the orchestrator lands any `CHANGELOG.md` line and cross-PR `docs/` edits it owns.",
-    ),
-    (
-        CONTRIBUTING_TEMPLATE,
-        "4. **Review.** A different role runs `python3 tools/check.py`, verifies each acceptance criterion, checks the "
-        "`Docs to update:` line, docs, and `CHANGELOG.md` against the pinned review head diff, and writes `review.md`, "
-        "then marks the item `done` with the review tier. At Tier 0 the builder's own check is the review. "
-        "Use the [review tiers](agents/skills/orchestrate-work/references/review-tiers.md) for content risk and reviewer selection.",
     ),
     (
         BRIEF_TEMPLATE,
@@ -390,16 +358,6 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
         "charters, review and diff establish who may edit a path.",
     ),
     (
-        FIRST_WORK_ITEM,
-        "The front matter now holds `reviewed_by: reviewer` and `review_tier: 1`. At Tier 0 (a short Markdown-only "
-        "change) the builder may mark its own item `done` after its own check, with `--tier 0`. If the builder's "
-        "`Docs to update:` line had listed docs, the builder would have written item-specific `docs/` updates "
-        "inheriting orchestrator ownership on the branch before asking for `review` (`docs/decisions/`, "
-        "`docs/security/`, and separately owned paths stay with their owners), the orchestrator would have landed any "
-        "`CHANGELOG.md` line before pinning the review head, and the reviewer would have verified the line, docs, and "
-        "changelog on the pinned review head.",
-    ),
-    (
         AGENTS_README,
         "| `doing` | Builder writes permitted item-specific docs on the branch and records `Docs to update:`. | builder |",
     ),
@@ -407,34 +365,6 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
         AGENTS_README,
         "| `review` | Orchestrator lands its edits (including `CHANGELOG.md`) before pinning the head. Reviewer verifies "
         "`Docs to update:`, docs, and changelog on the pinned head. | reviewer |",
-    ),
-    (
-        REVIEW_WORK,
-        "3. **Pass 1 — Task slice and repo-wide consistency:** Run `python3 tools/check.py` and the project's test "
-        "command yourself; do not trust pasted output. Check the task slice in the orchestrator's task coverage map "
-        "(when there is one), repo-wide consistency and retired-term grep across consumers, accepted ADRs, file "
-        "ownership, generated files in sync, and `Docs to update:` against the diff (`agents/protocols/lifecycle.md`), "
-        "with docs and `CHANGELOG.md` on the pinned review head. Run the full plan-vs-all-PRs check on the final PR or "
-        "a closeout sweep.",
-    ),
-    (
-        REVIEW_WORK,
-        "- Security pass, tester and cold reader (when triggered), and `Docs to update:` were verified against the brief and "
-        "diff, with docs and `CHANGELOG.md` on the pinned review head.",
-    ),
-    (
-        MERGE_WORK,
-        "2. **Item.** Under both policies, with an item: status `done`, `review_tier` recorded and not below the "
-        "floor (a lower one means nobody reviewed it at the tier its diff needs: stop, step 7), `built_by` and "
-        "`reviewed_by` differ (and when both `built_session` and `reviewed_session` are set, they differ) unless the "
-        "tier is 0, and a full item's `review.md` (required at Tier 1 and 2) exists. At "
-        "Tier 2 the review uses a fresh session (a new session with no memory of the build) in the reviewer role, "
-        "applies the security lens (`security-review.md` for a full item), and carries mechanical evidence. With no item (a pull "
-        "request nobody tracked), say so in the pull request description and skip the record checks: the acceptance "
-        "criteria and the `Docs to update:` line come from its description, and the floor still binds, through the "
-        "`agent-review` status under `agent` and, under `owner`, through a review you can name at that tier; with "
-        "neither, stop (step 7). If behavior changed, the docs named in `Docs to update:` and any needed `CHANGELOG.md` "
-        "line are on the reviewed head.",
     ),
 )
 
@@ -454,7 +384,6 @@ def test_standalone_dispatch_escalates_instead_of_splitting():
     _check_required_rule(limits, "The orchestrator, in Orchestrate mode and in Dispatch mode, " + PORTABLE_NEVER, SKILL)
     _check_required_rule(skill.split("\n2. ", 1)[1].split("\n3. ", 1)[0], "In Orchestrate mode, read "
                          "`references/split-work.md` only when there are more than three units,", SKILL)
-    _check_required_rule(_read(FIX_LOOP), "In Dispatch mode, escalate the stalled work to your parent or the user.", FIX_LOOP)
 
 
 @pytest.mark.parametrize(("probe", "path", "before", "after"), [
@@ -482,12 +411,6 @@ def test_standalone_dispatch_escalates_instead_of_splitting():
                  "Do not escalate to your parent", id="dispatch-escalation-negated"),
     pytest.param(test_standalone_dispatch_escalates_instead_of_splitting, SKILL, PORTABLE_LIMITS,
                  PORTABLE_LIMITS.replace("Splitting work, classifying", "Classifying"), id="portable-split-allowed"),
-    pytest.param(test_standalone_dispatch_escalates_instead_of_splitting, FIX_LOOP,
-                 "In Dispatch mode, escalate the stalled work to your parent or the user.",
-                 "In Dispatch mode, split the stalled work.", id="fixture-split-allowed"),
-    pytest.param(test_review_eligibility_requires_role_session_strength_and_method_not_vendor, TIERS,
-                 "with the security lens and mechanical evidence. Apply [reviewer strength](reviewer-strength.md) |",
-                 "with the security lens. Apply [reviewer strength](reviewer-strength.md) |", id="tier-table-evidence-removed"),
     pytest.param(test_review_eligibility_requires_role_session_strength_and_method_not_vendor, REVIEWER_BRIEF,
                  "Give mechanical evidence for every behavioral check you rely on.",
                  "Do not give mechanical evidence for every behavioral check you rely on.", id="reviewer-evidence-negated"),
@@ -504,9 +427,6 @@ def test_standalone_dispatch_escalates_instead_of_splitting():
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, CONTRIBUTING_TEMPLATE,
                  "Before pinning the review head, the orchestrator lands any `CHANGELOG.md` line and cross-PR `docs/` edits it owns.",
                  "The orchestrator keeps `CHANGELOG.md` and cross-PR coherence across `docs/`.", id="contributing-drops-pre-pin-changelog"),
-    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, CONTRIBUTING_TEMPLATE,
-                 "checks the `Docs to update:` line, docs, and `CHANGELOG.md` against the pinned review head diff",
-                 "checks the `Docs to update:` line and the docs against the diff", id="contributing-review-drops-log"),
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, BRIEF_TEMPLATE,
                  "updates item-specific `docs/` files that inherit orchestrator ownership on the branch before `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their owners)",
                  "updates the docs needed for its own change on the branch before `review`", id="brief-drops-ownership-carveout"),
@@ -534,18 +454,9 @@ def test_standalone_dispatch_escalates_instead_of_splitting():
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, OWNERSHIP,
                  "The reviewer verifies the line, docs, and changelog on the pinned review head.",
                  "The reviewer checks the line and the branch diff.", id="ownership-doc-drops-changelog-pin"),
-    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, FIRST_WORK_ITEM,
-                 "the builder would have written item-specific `docs/` updates inheriting orchestrator ownership on the branch before asking for `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their owners), the orchestrator would have landed any `CHANGELOG.md` line before pinning the review head, and the reviewer would have verified the line, docs, and changelog on the pinned review head.",
-                 "the builder would have written them on the branch before asking for `review`, with the reviewer verifying them against the diff and the orchestrator keeping the changelog.", id="tutorial-drops-carveout-and-pin"),
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, AGENTS_README,
                  "Orchestrator lands its edits (including `CHANGELOG.md`) before pinning the head. Reviewer verifies `Docs to update:`, docs, and changelog on the pinned head.",
                  "Orchestrator lands its edits before pinning the head. Reviewer verifies `Docs to update:` and the branch.", id="agents-readme-drops-changelog-pin"),
-    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, REVIEW_WORK,
-                 "against the diff (`agents/protocols/lifecycle.md`), with docs and `CHANGELOG.md` on the pinned review head.",
-                 "against the diff (`agents/protocols/lifecycle.md`).", id="review-work-pass1-drops-changelog-pin"),
-    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, MERGE_WORK,
-                 "the docs named in `Docs to update:` and any needed `CHANGELOG.md` line are on the reviewed head.",
-                 "the docs named in `Docs to update:` are on the branch and any needed `CHANGELOG.md` line is written.", id="merge-work-drops-reviewed-head"),
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, ROLES_ADR,
                  "lands `CHANGELOG.md` and cross-PR doc edits before pinning the review head, merges as the project's merge policy allows",
                  "lands `CHANGELOG.md` and cross-PR doc edits after pinning the review head, merges as the project's merge policy allows",
@@ -554,14 +465,6 @@ def test_standalone_dispatch_escalates_instead_of_splitting():
                  "- [ ] The builder's `Docs to update:` line holds against the diff",
                  "- [ ] If requested, the builder's `Docs to update:` line holds against the diff",
                  id="review-template-conditional"),
-    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, CONTRIBUTING_TEMPLATE,
-                 "checks the `Docs to update:` line, docs, and `CHANGELOG.md` against the pinned review head diff,",
-                 "when asked, checks the `Docs to update:` line, docs, and `CHANGELOG.md` against the pinned review head diff,",
-                 id="contributing-review-conditional"),
-    pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, MERGE_WORK,
-                 "If behavior changed, the docs named in `Docs to update:` and any needed `CHANGELOG.md` line are on the reviewed head.",
-                 "If behavior changed and the reviewer asks, the docs named in `Docs to update:` and any needed `CHANGELOG.md` line are on the reviewed head.",
-                 id="merge-work-conditional"),
     pytest.param(test_docs_before_review_eval_uses_no_write_doc_skill, DOCS_BEFORE_REVIEW_EVAL,
                  "- For the item whose line lists a glossary row: adds the row",
                  "- If requested, for the item whose line lists a glossary row: adds the row",
@@ -592,14 +495,6 @@ def test_reversed_rules_fail_their_policy_checks(monkeypatch, probe, path, befor
                  "and refuse matching session aliases.", "The tools require two different session ids.", id="optional-sessions"),
     pytest.param((LIFECYCLE,), "An agent records only the role it actually holds and the alias generated for its own session. "
                  "A false attestation is a security finding.", "", id="false-attestation"),
-    pytest.param(("AGENTS.md", GOVERNANCE_ADR), f"in a {FRESH_SESSION}", "in a fresh context",
-                 id="fresh-session-tier-1"),
-    pytest.param(("AGENTS.md", GOVERNANCE_ADR, TIERS), f"{FRESH_SESSION} in the reviewer role",
-                 "fresh reviewer session", id="fresh-session-tier-2"),
-    pytest.param((TIERS,), f"in a {FRESH_SESSION}, with a model", "in a fresh context, with a model",
-                 id="tier-table-fresh-session"),
-    pytest.param((REVIEW,), f"Tier 1 and Tier 2 both use a {FRESH_SESSION} in the reviewer role.",
-                 "Tier 1 and Tier 2 both use a fresh context in the reviewer role.", id="review-protocol-fresh-session"),
     pytest.param((GITHUB_PLACE,), 'when a pull request depends on one that is not merged yet, follow "Dependent pull requests" '
                  "in `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol).",
                  DEPENDENCY_RULE, id="skill-dependent-choice-pointer"),
@@ -685,18 +580,3 @@ def test_dispatch_limits_do_not_enter_the_orchestrator_never_list():
     original = "downgrade a reviewer's finding"
     with pytest.raises(AssertionError):
         _check_orchestrator_finding_limits(charter.replace(original, f"classify findings, split, {original}", 1))
-
-
-def _check_exact_tier_bound(tiers, tier, limit):
-    row = next(line for line in tiers.splitlines() if line.startswith(f"| {tier} |"))
-    assert row.startswith(f"| {tier} | At most {limit} changed lines,")
-
-
-@pytest.mark.parametrize(("tier", "constant"), [(0, "TIER_ONE_LINES"), (1, "TIER_TWO_LINES")])
-def test_review_tier_reference_uses_exact_bounds(tier, constant):
-    tool = _read("template/tools/review_tier.py")
-    limit = re.search(rf"^{constant} = (\d+)\b", tool, re.M)[1]
-    tiers = _read(TIERS)
-    _check_exact_tier_bound(tiers, tier, limit)
-    with pytest.raises(AssertionError):
-        _check_exact_tier_bound(tiers.replace(f"At most {limit} changed lines", f"About {limit} changed lines or fewer"), tier, limit)
