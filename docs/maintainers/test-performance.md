@@ -14,15 +14,18 @@ The measured runs had no skips and included both workflow linters.
 
 ## Current CI times
 
-Pytest's own time on GitHub's Ubuntu runners with `-n auto`, one run each on 2026-12-25, so treat small differences as
-noise. Before is run `51708278283` on `89679c13` (3,256 passed, 3 skipped); after is run `51716790738` on
-`4c5ea3a3`, with the light project and shared solutions described below (3,144 passed, 3 skipped).
+Pytest's own time on GitHub's Ubuntu runners with `-n auto` on 2026-12-25. Before is run `51708278283` on `89679c13`
+(3,256 passed, 3 skipped). After is runs `51716790738` on `4c5ea3a3` and `51718138683` on `0673d27d`, with the light
+project and shared solutions described below (3,144 passed, 3 skipped in both).
 
-| Python / Copier | Before | After | Change |
+| Python / Copier | Before | After, first run | After, second run |
 |---|---:|---:|---:|
-| 3.13, slower of the two legs | 696 s | 333 s | -52% |
-| 3.14 / latest | 1,036 s | 333 s | -68% |
-| 3.15 / latest | 945 s | 527 s | -44% |
+| 3.13, slower of the two legs | 717 s | 333 s | 632 s |
+| 3.14 / latest | 1,036 s | 333 s | 326 s |
+| 3.15 / latest | 945 s | 527 s | 445 s |
+
+The same tests took almost twice as long on some machines as on others, unchanged ones included. Compare several runs
+before reading a difference below that as a gain or a regression.
 
 ## Sharding results, 2026-12-05
 
@@ -63,7 +66,7 @@ sample. The shard table has changed since: `TOOL_TEST_SHARDS` has the current on
   Cases that start from a passing solution share it: it runs and is graded once per task and process, and each case
   gets a copy. A loop that only rewords an answer checks the whole project before and after, not for every wording.
   `test_eval_harness_verifies_all_golden_tasks` still grades every golden task on the full project.
-- The bash merge guard (`.github/scripts/merge_guarded.sh`) takes each tier-floor case once, and five of them again with
+- The bash merge guard (`.github/scripts/merge_guarded.sh`) takes each tier-floor case once, and six of them again with
   an untidy list, because every case runs the whole script. The shipped guard (`template/tools/merge_guarded.py`) and
   the tier tool compare all cases with all lists without starting a process per case.
 - The synthetic update test creates local release tags in a disposable template repository and

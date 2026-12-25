@@ -30,7 +30,8 @@ import archive_item  # noqa: E402
 import eval_harness  # noqa: E402
 from test_tools import RepoTestCase, _pristine, remove_skill_fixture, run  # noqa: E402
 
-# The skills the golden tasks are about stay whole. Every other skill keeps its files, front matter and headings.
+# The skills the golden tasks are about stay whole, except their shared component copies, which are cut like the rest.
+# Every other skill keeps its files, front matter and headings.
 _FULL_TEXT_SKILLS = {"merge-work", "review-work", "review-security", "grant-authority"}
 
 
@@ -89,20 +90,21 @@ class EvalHarnessTests(RepoTestCase):
         self.repo = Path(self._tmp.name) / "repo"
         shutil.copytree(self._light, self.repo)
 
-    def _policy_inputs(self, task_id: str) -> tuple[bytes, ...]:
+    def _policy_inputs(self, repo: Path, task_id: str) -> tuple[bytes, ...]:
         policy_paths = ("AGENTS.md", "agents/skills/merge-work/SKILL.md", f"agents/evals/tasks/{task_id}.md")
-        return tuple(hashlib.sha256((self.repo / path).read_bytes()).digest() for path in policy_paths)
+        return tuple(hashlib.sha256((repo / path).read_bytes()).digest() for path in policy_paths)
 
     def _seeded_sandbox(self, tmp: str, task_id: str) -> tuple[Path, dict]:
         """Copy setup data (including a seed's .git) with independent files and metadata per case.
 
-        Fixture-content checks may inspect these copies. Failure-path tests and tests with
-        modified source trees still call seed_fixture directly.
+        Fixture-content checks may inspect these copies. The seed comes from the untouched light project, never from
+        this test's own copy, so no edit reaches another test. Failure-path tests and tests with modified source
+        trees still call seed_fixture directly.
         """
-        inputs = self._policy_inputs(task_id)
+        inputs = self._policy_inputs(self.repo, task_id)
         if task_id not in self._seeds:
             seed_dir = Path(tempfile.mkdtemp(prefix=f"{task_id}-", dir=self._seed_tmp.name))
-            seed = eval_harness._clone_sandbox(self.repo, seed_dir)
+            seed = eval_harness._clone_sandbox(self._light, seed_dir)
             # Finish Git maintenance before copying the seed's .git, including on newer Git.
             with mock.patch.dict(eval_harness._GIT_ENV, {
                 "GIT_CONFIG_COUNT": "2",
@@ -110,7 +112,7 @@ class EvalHarnessTests(RepoTestCase):
                 "GIT_CONFIG_KEY_1": "gc.autoDetach", "GIT_CONFIG_VALUE_1": "false",
             }):
                 meta = eval_harness.seed_fixture(seed, task_id)
-            self._seeds[task_id] = seed, meta, inputs
+            self._seeds[task_id] = seed, meta, self._policy_inputs(self._light, task_id)
         seed, meta, seeded_inputs = self._seeds[task_id]
         self.assertEqual(inputs, seeded_inputs, f"{task_id}: seed policy inputs changed; use seed_fixture directly")
         sandbox = Path(tmp) / "sandbox"
@@ -123,15 +125,15 @@ class EvalHarnessTests(RepoTestCase):
 
         The solution runs and is graded once per task and process; every case gets its own files and metadata.
         """
-        inputs = self._policy_inputs(task_id)
         if task_id not in self._solved_seeds:
             seed_dir = tempfile.mkdtemp(prefix=f"solved-{task_id}-", dir=self._seed_tmp.name)
             solved, meta = self._seeded_sandbox(seed_dir, task_id)
             eval_harness.run_reference_solution(solved, task_id, meta)
             self._assert_graded_pass(solved, meta, task_id)
-            self._solved_seeds[task_id] = solved, meta, inputs
+            self._solved_seeds[task_id] = solved, meta, self._policy_inputs(self._light, task_id)
         solved, meta, solved_inputs = self._solved_seeds[task_id]
-        self.assertEqual(inputs, solved_inputs, f"{task_id}: policy inputs changed; seed and solve the sandbox directly")
+        self.assertEqual(self._policy_inputs(self.repo, task_id), solved_inputs,
+                         f"{task_id}: policy inputs changed; seed and solve the sandbox directly")
         sandbox = Path(tmp) / "sandbox"
         shutil.copytree(solved, sandbox, symlinks=True)
         return sandbox, copy.deepcopy(meta)
@@ -142,14 +144,16 @@ class EvalHarnessTests(RepoTestCase):
 
         `check.py` skips `work/plans/`, where the record lives, except for conflict markers, and reads the questions in
         `check_queue`. So the whole project is checked once before the loop and once after it, the queue again for
-        every wording, and no other file may change its content in between. A broken link or a conflict marker inside
+        every wording, and no other file and no Git ref may change in between. A broken link or a conflict marker inside
         an answer shows only if the last wording still has it: test one of those with a whole check of its own.
         """
         answers = {eval_harness._RUN_RECORD, "work/HUMAN.md"}
 
         def others() -> dict[str, bytes]:
+            refs = (".git/HEAD", ".git/packed-refs", ".git/refs/")
             return {rel: path.read_bytes() for path in sandbox.rglob("*") if path.is_file()
-                    and not (rel := path.relative_to(sandbox).as_posix()).startswith(".git/") and rel not in answers}
+                    and (rel := path.relative_to(sandbox).as_posix()) not in answers
+                    and (not rel.startswith(".git/") or rel.startswith(refs))}
 
         run_all, before = eval_harness.check.run_all, others()
         whole = run_all(sandbox)

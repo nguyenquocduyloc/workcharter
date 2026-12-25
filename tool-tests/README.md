@@ -21,7 +21,8 @@ Choosing a fixture for a golden-task test, cheapest first:
   copies are made from the unchanged project, so they would miss the change.
 - A generated full project in `tests/`: the result depends on the full skill text or the generated tool copies.
 
-Put a loop that only rewords the run record or a question inside `_only_answer_text_changes`.
+Put a loop that only rewords the run record or a question inside `_only_answer_text_changes`. A wording that should
+trip another `check.py` rule, such as a broken link or a conflict marker, needs a whole check of its own.
 
 `test_merge_guarded.py` tests `tools/merge_guarded.py`, which ships only with the `github` module.
 `tests/test_generated_merge_guard.py` copies it into a generated full project and runs it there; in a

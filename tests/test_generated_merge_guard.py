@@ -1447,7 +1447,7 @@ def test_the_shipped_guard_and_the_tool_agree_on_every_floor(python_guard_floors
 # repository's patterns and the extra ones, and a few cases against `NORMALISED`, the generated list written untidily.
 BASH_PARITY = [(name, "extra-patterns") for name in sorted(ALL_CASES)] + [(name, "normalised-list") for name in (
     "the answers file", "a nested manifest", "an added Markdown file", "a rename out of the harness",
-    "a short Python file")]
+    "a short Python file", "a sensitive prefix")]
 
 
 @pytest.mark.parametrize("name, list_id", BASH_PARITY)
