@@ -41,7 +41,7 @@ def test_the_limits_of_a_persons_word(rule):
 STEPS = {
     1: "A word on a finished version covers that version only. "
        'A word given before the version exists ("fix it and merge it") covers the work they named and the finished '
-       "version of it, nothing more and nothing less. Do not ask again for that version, except at "
+       "version of it, in one pull request, nothing more and nothing less. Do not ask again for that version, except at "
        "a chosen intensity of `hardcore` or `extreme`: there name the version and ask once. "
        "Step 5 holds either way.",
     2: "It ends too at a file that does not open,",
