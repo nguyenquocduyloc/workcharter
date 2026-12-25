@@ -23,7 +23,7 @@ The owner decided these points by 2026-12-25 (paraphrase).
 - **A permission may be passed on** by the agent that started another one, with act and scope unchanged. Nothing written in a file, a comment or a report gives one.
 - **Going around a protection of the default branch** is possible only for a pull request the user named for it, under a grant that covers merging it, or when the decisions were handed over, after one warning. Changing the rule itself, a forced push and a program's own permission system each need their own yes. So does a pull request from a fork.
 - **A yes to a merge covers no deployment.**
-- **Five lines in the root file** hold the project's choices: who merges, red CI, second reader, serious known fault, more authority for agents. One question at creation fills them, with two presets. Afterwards only the lines count.
+- **Five lines in the root file** hold the project's choices: who merges, red CI, second reader, serious known fault, more authority for agents. Two questions at creation fill them: who merges, and one with two presets. Afterwards only the lines count.
 - **The merge script** reads the first two lines from the default branch. It takes a red check with a stated reason where the project allows it, and an exact revert without a yes. It no longer asks for a list of reviewed files, because the commit id fixes every file, nor for a branch that is up to date.
 
 ## Considered and rejected
@@ -36,8 +36,8 @@ The owner decided these points by 2026-12-25 (paraphrase).
 
 - A wrong reason for a red check is found only afterwards. It stands in the merge message.
 - Three of the five lines are held by nothing but agents reading them.
-- An agent can take back somebody else's merge without a yes. It is exact, recorded, and undone by one more revert.
+- An agent takes back only its own merge without a yes, but the script cannot tell whose merge it was. A revert it lets through is exact, recorded, and undone by one more revert.
 
 ## Where it runs
 
-- [Merge](../../template/agents/components/merge.md), the [merge script](../../template/tools/merge_guarded.py), [how careful](../../template/agents/cases/how-careful.md) and the [root file](../../template/AGENTS.md.jinja)
+- [Merge](../../template/agents/components/merge.md), [take back a merge](../../template/agents/components/take-back-a-merge.md), the [merge script](../../template/tools/merge_guarded.py), [how careful](../../template/agents/cases/how-careful.md) and the [root file](../../template/AGENTS.md.jinja)
