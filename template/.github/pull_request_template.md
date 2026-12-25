@@ -36,5 +36,5 @@ Tier: <!-- 0, 1 or 2, and in one line what a mistake here could cost: agents/com
 ## Merge checklist
 
 - [ ] Item is `done` with its `review_tier` recorded (at Tier 1 and 2: independent review in `review.md`, `built_by` != `reviewed_by`); with no work item, the description says so and gives the acceptance criteria and who checked it. A fault the user accepted is named
-- [ ] Judges & harness check (`merge-work` step 3): list any changes to existing tests, `tools/`, `.github/`, `agents/`, or `AGENTS.md` (the merge policy says who accepts them), or write `none`:
+- [ ] Lets agents do more, or checks less than before? Name it and the user's yes (`agents/components/merge.md`), or write `none`:
 - [ ] Description and evidence match the final head (`<short-sha>`)

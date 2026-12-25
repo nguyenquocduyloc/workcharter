@@ -40,4 +40,4 @@ The limits part of AGENTS.md, the settings of the agent programs, the CI configu
 - **The project's line "Second reader" says `every code change`:** then no code is Tier 0, except an exact revert.
 - **A tier that changes nothing for the user** is not worth a discussion. In doubt between two, take the higher and go on.
 - **The change edits the list or the tool itself:** use the copy on the default branch, `git show origin/<default>:<path>`.
-- **The user wants more or less checking:** do that. Say once what is then not checked. If nobody reviews it, post no status and use `gh pr merge`, since the script asks for one where agents merge.
+- **The user wants more or less checking:** do that. Say once what is then not checked. If nobody reviews it, post no status and merge without the script, as [merge](merge.md) step 4 says, since the script asks for one where agents merge. A GitHub rule can ask for it too.

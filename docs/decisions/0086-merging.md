@@ -24,7 +24,7 @@ The owner decided these points by 2026-12-25 (paraphrase).
 - **Going around a protection of the default branch** is possible only for a pull request the user named for it, under a grant that covers merging it, or when the decisions were handed over, after one warning. Changing the rule itself, a forced push and a program's own permission system each need their own yes. So does a pull request from a fork.
 - **A yes to a merge covers no deployment.**
 - **Five lines in the root file** hold the project's choices: who merges, red CI, second reader, serious known fault, more authority for agents. Two questions at creation fill them: who merges, and one with two presets. Afterwards only the lines count.
-- **The merge script** reads the first two lines from the default branch. It takes a red check with a stated reason where the project allows it, and an exact revert without a yes. It no longer asks for a list of reviewed files, because the commit id fixes every file, nor for a branch that is up to date.
+- **The merge script** reads the first two lines from the default branch. It takes a red check with a stated reason where the project allows it, and an exact revert without a yes. It no longer asks for a list of reviewed files, because the commit id fixes every file, nor for a branch that is up to date. It takes the changed files from that commit and not from GitHub's list, which follows the branch: a push there and back during the run could hide a file.
 
 ## Considered and rejected
 

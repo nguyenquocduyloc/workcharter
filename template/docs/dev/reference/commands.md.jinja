@@ -59,7 +59,7 @@ Tools that create or move things also regenerate the indexes, so `docs/INDEX.md`
 | `skill-bare-path` | warn | An unmarked [repository path](#bare-paths) appears in a portable skill's prose, including paths inside the skill folder |
 | `skill-tokens` | note | One estimated normal-path load per skill |
 | `skill-normal-path` | warn / note | A normal-path declaration is absolute, contains a `..` component or fails to name a readable UTF-8 file in the skill. It warns when the path resolves outside the folder of a portable skill. Otherwise it is a note, including a `..` path that stays inside |
-| `component-manifest` `component-drift` | error | Invalid manifest, source or destination, or a missing or changed component or tool copy |
+| `component-manifest` `component-drift` | error | Invalid manifest, source or destination, or a missing or changed component copy |
 | `item` `item-id` `item-record` `self-review` | error | A work item's record breaks the lifecycle rules (statuses, evidence, `built_by`, `reviewed_by`, `review_tier`), or still has the earlier `handoff.md`; or at Tier 1 and 2 `reviewed_by` matches `built_by`, either role is missing, or `reviewed_session` matches `built_session` |
 | `memory` | error | A fact file in `memory/` is missing a key, has a `type` outside the list, a `name` that is not its file name, or a bad date |
 | `human-queue` | error | `work/HUMAN.md` is tracked or not ignored by Git, or a question in it is malformed, has a duplicate id or lacks a required field |
@@ -75,7 +75,7 @@ Tools that create or move things also regenerate the indexes, so `docs/INDEX.md`
 
 ## Skill checks
 
-The path warnings leave out the two review tools that `sync_components.py` copies into `orchestrate-work`; `component-drift` still covers them. Write file references as inline Markdown links or in backticks. The portability diagnostics apply to skills without `requires: work-tracker` under `metadata:`. See the [skill schema](front-matter.md#skills). The checker scans UTF-8 files throughout the skill, including assets and nested references. It skips a non-Markdown file that contains a NUL character as binary; a Markdown file is always scanned. A portable skill names no repository commands, apart from one that belongs to an annotated optional integration or to a script the skill ships, so `write-skill` refers to the host project's strict validation; in this project that is `python3 tools/check.py --strict`, as the [add-a-skill how-to](../how-to/add-a-skill.md) shows.
+Write file references as inline Markdown links or in backticks. The portability diagnostics apply to skills without `requires: work-tracker` under `metadata:`. See the [skill schema](front-matter.md#skills). The checker scans UTF-8 files throughout the skill, including assets and nested references. It skips a non-Markdown file that contains a NUL character as binary; a Markdown file is always scanned. A portable skill names no repository commands, apart from one that belongs to an annotated optional integration or to a script the skill ships, so `write-skill` refers to the host project's strict validation; in this project that is `python3 tools/check.py --strict`, as the [add-a-skill how-to](../how-to/add-a-skill.md) shows.
 
 ### Markdown links
 

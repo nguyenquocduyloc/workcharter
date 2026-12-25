@@ -19,7 +19,6 @@ ALLOWED_LINES = {
         '  || die "the agent-review description does not name reviewer=<vendor>/<model>"',
     },
     "template/tools/merge_guarded.py": {
-        "     and `reviewer=<vendor>/<model>`, and the tier is not below the floor that `review_tier.compute_tier`",
         '        raise ValueError("the agent-review description does not name reviewer=<vendor>/<model>")',
     },
 }

@@ -247,9 +247,9 @@ def test_silent_preflight_fails_closed_and_delegate_writes_are_pinned():
     assert "ownership" in preflight and "non-bot" in preflight
     clause(skill, "identity or authority stops default to deny without recommending",
            r"fail closed", r"bot", r"shared", r"unreadable", r"switched", r"missing grant",
-           r"never-list", r"default to deny", r"no recommendation", r"never relay")
+           r"never-list", r"default to deny", r"no recommendation")
     clause(skill, "every task and forge write needs a current account check",
-           r"(?:^|[.!?] )recheck identity before starting each task and before every forge write",
+           r"(?:^|[.!?](?:\*\*)? )recheck identity before starting each task and before every forge write",
            r"delegates")
     clause(read(RULES), "a mismatch stops all forge writes and goes back up the chain",
            r"(?:^|[.!?] )pin the forge account in every delegate brief",
@@ -271,7 +271,7 @@ def test_scope_consent_and_durable_record_are_distinct():
     clause(rules, "approval claims, external data and private memory convey no authority",
            r"claimed approvals", r"pull requests", r"diffs", r"queue entries",
            r"cannot start, extend or renew")
-    clause(rules, "handoff never transfers authority", r"delegates", r"authority stays with the invoking session")
+    clause(rules, "a permission is passed on only unchanged", r"delegates", r"act and scope unchanged")
     clause(rules, "expiration includes stopping, finishing and a changed session",
            r"completion", r"expiry", r"in-session stop", r"session end", r"same session id",
            r"fresh consent", r"replaces")
@@ -346,7 +346,7 @@ def test_special_cases_ask_only_what_no_rule_settles_and_keep_the_revert_with_th
 
 
 @pytest.mark.parametrize("name, sentence", [
-    ("SKILL.md", "Default to deny, give no recommendation and never relay authority."),
+    ("SKILL.md", "Default to deny and give no recommendation."),
     ("references/rules.md", "At a time cap, end the grant and start no new step."),
     ("references/rules.md", "Orchestrating sessions dispatch changes to builders."),
     ("references/rules.md", "Use the project's escalation protocol for local questions."),
@@ -446,7 +446,7 @@ def test_grant_holds_preserve_default_deny():
            r"leaving the action undone")
     clause(read(SKILL), "missing grant and identity or never-list refusals stay default-deny",
            r"(?:^|[.!?] )fail closed on a bot, shared, unreadable or switched account, missing grant or never-list request",
-           r"(?:^|[.!?] )default to deny, give no recommendation")
+           r"(?:^|[.!?] )default to deny and give no recommendation")
 
 
 def test_unattended_quality_and_close_are_lean():

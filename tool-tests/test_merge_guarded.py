@@ -107,6 +107,21 @@ def tree_routes(files: dict, commit: str = DEFAULT_SHA) -> dict[str, list]:
     return routes
 
 
+def change_routes(files: list, before: dict, after: dict) -> dict[str, list]:
+    """The change as the trees of the common commit and of the reviewed commit. `before` and `after` add files to them."""
+    old, new = {"kept.txt": "x\n"}, {"kept.txt": "x\n"}
+    for f in files:
+        name, status, previous = f["filename"], f["status"], f.get("previous_filename")
+        if status != "added":
+            old[previous or name] = "old\n"
+        if status != "removed":
+            new[name] = "old\n" if previous else "new\n"
+        if status == "copied":
+            new[previous] = "old\n"
+    return {**tree_routes({**old, **before}, BASE), **tree_routes({**new, **after}, HEAD),
+            **comparison(DEFAULT_SHA, HEAD, BASE)}
+
+
 def comparison(one: str, two: str, base: str) -> dict[str, list]:
     return {f"{API}/compare/{one}...{two}?per_page=1": [{"base_commit": {"sha": one}, "merge_base_commit": {"sha": base}}]}
 
@@ -181,26 +196,21 @@ class FakeGh:
 
 def scenario(*, who: str = "agents", red: str = REASON, prs=None, recheck_pr=None, recheck_prs=None, after_pr=None, files=None, checks=None,
              statuses=None, merge=None, commit=None, main_checks=None, branch=None, trusted: dict | None = None,
-             default_ref=None, default_branch: str = "main") -> dict[str, list]:
+             default_ref=None, default_branch: str = "main", before: dict | None = None,
+             after: dict | None = None) -> dict[str, list]:
     """Fake GitHub. `pulls/7` answers the polls (`prs`), then the re-read right before the merge (`recheck_pr`,
-    default the last poll), then the read after the merge (`after_pr`). Each PR gets `changed_files` from `files`
-    unless it sets its own."""
+    default the last poll), then the read after the merge (`after_pr`). `files` is the change, `before` and `after`
+    more files at the common commit and at the reviewed one."""
     files = files if files is not None else [changed()]
-    count = len({f["filename"] for f in files if isinstance(f, dict) and "filename" in f})
-
-    def counted(pr):
-        return {"changed_files": count, **pr} if isinstance(pr, dict) else pr
-
-    polls = [counted(pr) for pr in (prs if prs is not None else [pull_request()])]
+    polls = prs if prs is not None else [pull_request()]
     merged_pr = after_pr if after_pr is not None else pull_request(state="closed", merged=True, merge_commit_sha=MERGE)
     ref = default_ref if default_ref is not None else {
         "ref": f"refs/heads/{default_branch}", "object": {"sha": DEFAULT_SHA, "type": "commit"}}
     return {
         "repo view": [{"nameWithOwner": REPO, "defaultBranchRef": {"name": default_branch}}],
-        f"{API}/pulls/7": polls + [counted(pr) for pr in (recheck_prs if recheck_prs is not None else
-                                                          [recheck_pr if recheck_pr is not None else polls[-1]])]
-                          + [counted(merged_pr)],
-        f"{API}/pulls/7/files?per_page=100": [[files]],
+        f"{API}/pulls/7": polls + (recheck_prs if recheck_prs is not None else
+                                       [recheck_pr if recheck_pr is not None else polls[-1]]) + [merged_pr],
+        **change_routes(files, before or {}, after or {}),
         f"{API}/git/ref/heads/{default_branch}": [ref],
         **tree_routes({**default_files(who, red), **(trusted or {})}),
         f"{API}/commits/{HEAD}/check-runs?per_page=100": [[{"total_count": 1, "check_runs": checks or [run()]}]],
@@ -276,7 +286,7 @@ class HappyPathTests(GuardTestCase):
             self.assertRefused(self.guard(routes, granted=True), needle)
 
     def test_a_success_that_says_blocking_is_refused(self):
-        for word in ("verdict=blocking", "Verdict=BLOCKING"):
+        for word in ("verdict=blocking", "Verdict=BLOCKING", "verdict=blocking.", "verdict=blocking;x", "(verdict=blocking)"):
             self.assertRefused(self.guard(scenario(statuses=[review(description=f"tier=2 reviewer=a/b {word}")])),
                                "says verdict=blocking")
 
@@ -391,30 +401,31 @@ class PullRequestTests(GuardTestCase):
 
 
 class FileListTests(GuardTestCase):
-    def test_an_incomplete_file_list_needs_tier_two(self):
-        routes = {
-            "at the cap": dict(files=[changed(f"docs/{i:04}.md") for i in range(3000)]),
-            "fewer than GitHub counted": dict(prs=[pull_request(changed_files=2)]),
-            "one path twice": dict(files=[changed("a.md"), changed("a.md")], prs=[pull_request(changed_files=2)]),
-        }
-        for name, given in routes.items():
-            with self.subTest(name):
-                self.assertRefused(self.guard(scenario(**given, statuses=[review(description="tier=1 reviewer=a/b")])),
-                                   "below the computed floor 2")
-                self.assertMerged(self.guard(scenario(**given)))
+    LOW = [review(description="tier=1 reviewer=a/b")]
 
-    def test_paginated_files_are_all_read(self):
-        files = [changed("a.md"), changed("src/auth/b.py")]
-        routes = scenario(files=files, statuses=[review(description="tier=1 reviewer=a/b")])
-        routes[f"{API}/pulls/7/files?per_page=100"] = [[[files[0]], [files[1]]]]
+    def test_a_repository_too_big_for_one_listing_needs_tier_two(self):
+        for commit in (BASE, HEAD):
+            with self.subTest(commit=commit):
+                routes = scenario()
+                routes[f"{API}/git/trees/{commit}?recursive=1"][0]["truncated"] = True
+                self.assertMerged(self.guard(routes))
+                routes = scenario(statuses=self.LOW)
+                routes[f"{API}/git/trees/{commit}?recursive=1"][0]["truncated"] = True
+                self.assertRefused(self.guard(routes), "below the computed floor 2")
+
+    def test_what_the_branch_holds_for_a_moment_plays_no_part(self):
+        # GitHub's file list follows the branch: a push there and back during the run would show other files.
+        routes = scenario(files=[changed("src/auth/b.py")], statuses=self.LOW)
+        routes[f"{API}/pulls/7/files?per_page=100"] = [[[changed("README.md")]]]
         self.assertRefused(self.guard(routes), "src/auth/b.py")
 
-    def test_a_file_read_with_no_page_exits_1(self):
-        routes = scenario()
-        routes[f"{API}/pulls/7/files?per_page=100"] = [[]]
-        code, out, err, fake = self.guard(routes)
-        self.assertEqual((code, fake.writes), (1, []), err)
-        self.assertIn("no page came back", err)
+    def test_a_malformed_tree_never_merges(self):
+        for broken in ({}, {"tree": None, "truncated": False}, {"tree": [{"path": "a"}], "truncated": False}, {"tree": []},
+                       {"tree": [{"path": "a", "mode": "100644", "type": "blob", "sha": OTHER}] * 2, "truncated": False}):
+            with self.subTest(broken=broken):
+                routes = scenario()
+                routes[f"{API}/git/trees/{HEAD}?recursive=1"] = [broken]
+                self.assertRefused(self.guard(routes), "the git tree of")
 
 
 class TrustedSourceTests(GuardTestCase):
@@ -435,7 +446,7 @@ class TrustedSourceTests(GuardTestCase):
         trees = [k for k in keys if "/git/trees/" in k]
         self.assertEqual(trees[0], f"{API}/git/trees/{DEFAULT_SHA}", trees)
         self.assertFalse(any("/contents/" in k for k in keys), keys)
-        self.assertFalse(any(HEAD in k for k in keys if "/git/" in k), keys)
+        self.assertEqual([k for k in keys if HEAD in k and "/git/" in k], [f"{API}/git/trees/{HEAD}?recursive=1"])
 
     def test_a_list_weakened_by_the_pr_still_counts_in_full(self):
         listed = "agents/sensitive-paths.txt\n"
@@ -476,7 +487,7 @@ class TrustedSourceTests(GuardTestCase):
     def test_a_truncated_tree_is_refused(self):
         routes = scenario()
         routes[f"{API}/git/trees/{DEFAULT_SHA}"][0]["truncated"] = True
-        self.assertRefused(self.guard(routes), "malformed or truncated")
+        self.assertRefused(self.guard(routes), "is truncated")
 
     def test_an_empty_list_means_no_floor(self):
         for text in ("", "# only a comment\n\n"):
@@ -709,6 +720,9 @@ class LinesTests(GuardTestCase):
             "one-line comment": ("<!-- - Who may merge: agents -->\n", U, R),
             "block comment": ("<!--\n- Who may merge: agents\n-->\n", U, R),
             "code block": ("```\n- Who may merge: agents\n```\n", U, R),
+            "three backticks inside a line": ("```foo``` is text\n- Who may merge: agents\n", A, R),
+            "a longer fence with a shorter one inside": ("````\n```\n- Who may merge: agents\n````\n", U, R),
+            "a fence closes only alone": ("```\nx\n``` y\n- Who may merge: agents\n", U, R),
             "unclosed comment": ("<!--\n- Who may merge: agents\n", U, R),
             "real line after a code block": ("```\nx\n```\n- Who may merge: agents\n- Red CI: must be green\n", A, S),
             "indented under a list": ("- a\n  - Who may merge: agents\n", A, R),
@@ -723,8 +737,7 @@ class LinesTests(GuardTestCase):
                 self.assertEqual(self.values(text), (who, red))
 
     def test_a_line_changed_by_the_pr_does_not_count(self):
-        routes = scenario(who=WHO, files=[changed(RULE_FILE)])
-        routes.update(tree_routes({RULE_FILE: rules("agents")}, HEAD))
+        routes = scenario(who=WHO, before={RULE_FILE: rules(WHO)}, after={RULE_FILE: rules("agents")})
         self.assertRefused(self.guard(routes), "get the user's yes")
 
     def test_a_change_to_the_limits_counts(self):
@@ -766,12 +779,8 @@ class LinesTests(GuardTestCase):
 
 def steering_scene(paths, tier: int, before=None, after=None, **over) -> dict[str, list]:
     """A PR over `paths`; `before` and `after` are AGENTS.md at the merge base and at the reviewed commit."""
-    routes = scenario(files=[changed(path) for path in paths],
-                      statuses=[review(description=f"tier={tier} reviewer=a/b")], **over)
-    routes.update(tree_routes({RULE_FILE: before}, BASE))
-    routes.update(tree_routes({RULE_FILE: after}, HEAD))
-    routes.update(comparison(DEFAULT_SHA, HEAD, BASE))
-    return routes
+    return scenario(files=[changed(path) for path in paths if path != RULE_FILE], before={RULE_FILE: before},
+                    after={RULE_FILE: after}, statuses=[review(description=f"tier={tier} reviewer=a/b")], **over)
 
 
 class SteeringTests(GuardTestCase):
@@ -809,7 +818,6 @@ class SteeringTests(GuardTestCase):
             call = self.assertMerged(self.guard(steering_scene(flow, 0), "--no-look", text))
             self.assertIn(f"\nNo-second-look: {text}\n", " ".join(call))
             self.assertRefused(self.guard(steering_scene([*flow, "auth/a.py"], 1), "--no-look", text), "computed floor 2")
-            self.assertRefused(self.guard(steering_scene(flow, 0, prs=[pull_request(changed_files=4)]), "--no-look", text), "floor 2")
         for text in ("", "the user edited it", "user edited it, I think", "same as template release", "User edited it",
                      "same as template release <tag>", "same as template release v1\nReview: x"):
             with self.subTest(text=text):
@@ -841,16 +849,14 @@ class RevertTests(GuardTestCase):
     def scene(self, base=None, head=None, *, parent=None, undone=None, tier: int | None = 0, parents=None, on: str | None = None,
               **over) -> dict[str, list]:
         base, head = self.AFTER if base is None else base, self.BEFORE if head is None else head
-        paths = sorted(p for p in base.keys() | head.keys() if base.get(p) != head.get(p)) or ["README.md"]
         statuses = [] if tier is None else [review(description=f"tier={tier} reviewer=a/b")]
-        routes = scenario(files=[changed(p) for p in paths], statuses=statuses, **over)
+        routes = scenario(statuses=statuses, **over)
         for commit, files in ((self.UNDONE, undone or self.AFTER), (self.PARENT, parent or self.BEFORE), (BASE, base), (HEAD, head)):
             routes.update(tree_routes(files, commit))
         routes[f"{API}/commits/{self.UNDONE}"] = [{"sha": self.UNDONE, "parents": [
             {"sha": sha} for sha in (parents or [self.PARENT, OTHER])]}]
         routes[self.PULLS] = [[[self.merged()]]]
         routes.update(comparison(self.UNDONE, DEFAULT_SHA, on or self.UNDONE))
-        routes.update(comparison(DEFAULT_SHA, HEAD, BASE))
         return routes
 
     def merged(self, base: str = "main", repo: str = REPO, **over) -> dict:
@@ -954,11 +960,6 @@ class RevertTests(GuardTestCase):
         self.assertRefused(self.revert(self.scene(tier=None)), "is missing")
         self.assertRefused(self.revert(self.scene(who=WHO, checks=[run(conclusion="failure")])), "check (completed failure)")
 
-    def test_an_exact_revert_needs_no_complete_file_list(self):
-        # The four trees name every path, so GitHub's list may be short.
-        routes = self.scene(prs=[pull_request(changed_files=4000)])
-        self.assertMerged(self.revert(routes))
-
 
 class ReviewStatusTests(GuardTestCase):
     def test_a_missing_agent_review_is_refused(self):
@@ -1048,8 +1049,9 @@ class ReadFailureTests(GuardTestCase):
     def test_a_failed_pr_read_exits_1(self):
         self.failing(f"{API}/pulls/7", "cannot read PR #7")
 
-    def test_a_failed_file_read_exits_1(self):
-        self.failing(f"{API}/pulls/7/files?per_page=100", "cannot read the PR files")
+    def test_a_failed_read_of_the_change_exits_1(self):
+        self.failing(f"{API}/compare/{DEFAULT_SHA}...{HEAD}?per_page=1", "cannot read the comparison")
+        self.failing(f"{API}/git/trees/{HEAD}?recursive=1", "cannot read the git tree")
 
     def test_a_failed_check_read_exits_1(self):
         self.failing(f"{API}/commits/{HEAD}/check-runs?per_page=100", "cannot read the check runs")
@@ -1186,22 +1188,6 @@ class ShapeTests(GuardTestCase):
             routes[f"{API}/commits/{HEAD}/statuses?per_page=100"] = [pages]
             self.assertUnparsed(routes, "the commit statuses")
 
-    def test_a_rename_or_copy_without_a_previous_filename_is_unparsed(self):
-        for status in ("renamed", "copied"):
-            for previous in (None, ""):
-                files = [changed("docs/new.md", 0, 0, status, previous)]
-                self.assertUnparsed(scenario(files=files), f"is {status} but has no previous_filename")
-
-    def test_a_malformed_file_record_is_unparsed(self):
-        for item in (None, {"filename": "a.md", "status": None},
-                     {"filename": "", "status": "modified"}):
-            routes = scenario()
-            routes[f"{API}/pulls/7/files?per_page=100"] = [[[item]]]
-            self.assertUnparsed(routes, "cannot parse the PR files")
-        routes = scenario()
-        routes[f"{API}/pulls/7/files?per_page=100"] = [[{"filename": "a.md"}]]
-        self.assertUnparsed(routes, "a page is not a list")
-
     def test_an_unexpected_error_before_the_merge_exits_1(self):
         fake_calls = []
 
@@ -1270,8 +1256,7 @@ class RecheckTests(GuardTestCase):
         for pr, needle in (
                 (pull_request(head={"sha": HEAD, "ref": BRANCH, "repo": {"full_name": "evil/widget"}}), "head repository evil/widget"),
                 (pull_request(head={"sha": HEAD, "ref": "other", "repo": {"full_name": REPO}}), "head branch other"),
-                (pull_request(head={"sha": HEAD, "ref": BRANCH, "repo": None}), "head repository <deleted>"),
-                (pull_request(changed_files=5), "5 changed files, not 1")):
+                (pull_request(head={"sha": HEAD, "ref": BRANCH, "repo": None}), "head repository <deleted>")):
             with self.subTest(needle=needle):
                 self.assertRefused(self.guard(scenario(recheck_pr=pr)), needle)
 
@@ -1280,7 +1265,18 @@ class RecheckTests(GuardTestCase):
         self.assertMerged(result)
         keys = [FakeGh.key(c) for c in fake.calls]
         at = keys.index(f"{API}/pulls/7/merge")
-        self.assertEqual(keys[at - 1], f"{API}/pulls/7")
+        self.assertEqual(keys[at - 3:at], [f"{API}/pulls/7", f"{API}/commits/{HEAD}/check-runs?per_page=100",
+                                           f"{API}/commits/{HEAD}/statuses?per_page=100"])
+
+    def test_a_check_or_a_review_that_changed_meanwhile_counts(self):
+        for key, late, needle in (
+                ("statuses", [[review(), review(state="failure", status_id=2)]], "is failure"),
+                ("statuses", [[review(), review(description="tier=1 reviewer=a/b", status_id=2)]], "computed floor 2"),
+                ("check-runs", [{"check_runs": [run(), run(status="in_progress", conclusion=None, run_id=2)]}], "in_progress")):
+            with self.subTest(key=key, needle=needle):
+                routes = scenario(files=[changed("src/auth/a.py")])
+                routes[f"{API}/commits/{HEAD}/{key}?per_page=100"].append(late)
+                self.assertRefused(self.guard(routes), needle)
 
 
 class StatusPaginationTests(GuardTestCase):

@@ -90,7 +90,8 @@ def local_imports(path: Path) -> set[str]:
 def test_the_high_risk_list_covers_the_scripts_and_workflows_that_decide_a_merge(tier_tool):
     guard = local_imports(ROOT / "template/tools/merge_guarded.py")
     needed = {SENSITIVE, SHIPPED_SENSITIVE, ".github/CODEOWNERS", "AGENTS.md", "template/AGENTS.md.jinja",
-              *tracked(".github/workflows", ".github/scripts", "template/.github/workflows", "template/.github/rulesets"),
+              "copier.yml", *tracked(".github/workflows", ".github/scripts", "template/.github/workflows", "template/.github/rulesets",
+                                     "migrations"),
               "template/tools/merge_guarded.py", *guard}
     assert len(guard) == 2, guard
     found = tier_tool.compute_floor(needed, tier_tool.parse_list(read(SENSITIVE)))

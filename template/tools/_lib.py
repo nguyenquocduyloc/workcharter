@@ -1607,19 +1607,30 @@ _LINE_MISSING = {"Who may merge": "the user", "Red CI": "may be merged with a re
 _LINE_UNREADABLE = {"Who may merge": "the user", "Red CI": "must be green"}
 
 
+def _code_fence(line: str, open_: str) -> str:
+    """The code fence that is open after this line, "" for none; `open_` was open before it. A fence closes with at
+    least as many of the same signs and nothing after them; three backticks with more in the line are no fence."""
+    m = re.match(r"[ \t]*(`{3,}|~{3,})(.*)", line)
+    if not m:
+        return open_
+    mark, rest = m.groups()
+    if not open_:
+        return "" if mark[0] == "`" and "`" in rest else mark
+    return "" if mark[0] == open_[0] and len(mark) >= len(open_) and not rest.strip() else open_
+
+
 def limits_part(text: str) -> str:
     """The lines from the heading `## Limits` up to the next line that starts with `## `. Without that heading the
     whole file counts as limits. A heading inside a code block or a comment is none. A second `## Limits` counts too."""
     kept, inside, fence, comment = [], False, "", False
     for line in text.splitlines():
-        mark = re.match(r"[ \t]*(```|~~~)", line)
-        was_open = bool(fence) or comment
-        if mark and not comment and (not fence or fence == mark.group(1)):
-            fence = "" if fence else mark.group(1)
-        if not fence and not mark:
+        before, was_open = fence, bool(fence) or comment
+        if not comment:
+            fence = _code_fence(line, fence)
+        if not fence and not before:
             for token in re.findall(r"<!--|-->", line):
                 comment = token == "<!--"
-        if not was_open and not mark and re.match(r"##[ \t]", line):
+        if not was_open and not fence and re.match(r"##[ \t]", line):
             inside = re.fullmatch(r"##[ \t]+limits[ \t]*#*[ \t]*", line, re.I) is not None
         if inside:
             kept.append(line.rstrip())
@@ -1640,7 +1651,12 @@ def project_lines(text: str) -> tuple[dict[str, str], list[str]]:
     whole, text = text, limits_part(text)
     # An example or a line that somebody switched off gives no permission. An unclosed one runs to the end.
     text = re.sub(r"<!--.*?(?:-->|\Z)", "", text, flags=re.S)
-    text = re.sub(r"^[ \t]*(```|~~~).*?(?:^[ \t]*\1[^\n]*$|\Z)", "", text, flags=re.S | re.M)
+    kept, fence = [], ""
+    for line in text.splitlines():
+        before, fence = fence, _code_fence(line, fence)
+        if not before and not fence:
+            kept.append(line)
+    text = "\n".join(kept)
     for name, allowed in PROJECT_LINES.items():
         entry = re.compile(r"[ \t]*[-*+][ \t]+" + re.escape(name) + r"[ \t]*:(.*)", re.I)
         found = [m.group(1) for line in text.splitlines() if (m := entry.fullmatch(re.sub(r"\*\*|__|`", "", line)))]

@@ -25,14 +25,15 @@ It refuses (exit 2) unless all of this holds:
   - Every check and every other commit status has ended, and each red one is named with --accept-red. The check
     `check` from GitHub Actions has run.
   - A present `agent-review` status on that commit is a success, its description names the tier and the reviewer and
-    does not say `verdict=blocking`, and its tier is not below the floor from the path list on the default branch (`review_tier.py` explains the list).
-    An incomplete file list from GitHub gives floor 2. Where agents merge, files that steer agents give floor 1, and
-    `AGENTS.md` only when its limits changed.
+    does not say `verdict=blocking`, and its tier is not below the floor from the path list on the default branch
+    (`review_tier.py` explains the list). The changed files come from the named commit itself, not from GitHub's list
+    for the branch. A repository too big for one listing gives floor 2. Where agents merge, files that steer agents
+    give floor 1, and `AGENTS.md` only when its limits changed.
   - GitHub calls the pull request `clean`, or `unstable` when red checks were accepted.
   - With --revert-of: the commit is the merge commit of a pull request merged into the default branch, and this pull
     request undoes every path, mode and content of it. Such a revert has no floor 2.
-Right before the merge it reads the pull request again, and with accepted red checks all results too. The merge commit
-is pinned to the named commit, and its message records the review, both lines and every option that let something pass.
+Right before the merge it reads the pull request, the checks and the statuses again. The merge commit is pinned to the
+named commit, and its message records the review, both lines and every option that let something pass.
 
 Exit codes: 0 merged and checked. 1 a call failed; read the pull request before you try again, it may have merged.
 2 refused, nothing merged. 3 merged, or perhaps merged, but a check afterwards failed: do not repeat it, read the pull
@@ -78,7 +79,6 @@ AGENTS_MERGE, RED_WITH_REASON = "agents", "may be merged with a reason"
 # The guard's source: the source consistency check compares these files with the default branch's head.
 SELF_FILES = ("tools/merge_guarded.py", "tools/review_tier.py", "tools/_lib.py")
 REGULAR_MODES = ("100644", "100755")
-FILE_LIST_CAP = 3000  # GitHub lists at most 3000 files of a pull request
 GREEN = ("success", "neutral", "skipped")
 RED = ("failure", "timed_out")  # ended with a result; cancelled, stale and action_required have none to accept
 NOT_FOUND = "gh: Not Found (HTTP 404)"
@@ -119,6 +119,10 @@ class Stop(Exception):
         super().__init__(message)
         self.code = code
         self.message = message
+
+
+class TooBig(Stop):
+    """GitHub shortened the listing of a tree."""
 
 
 def refuse(message: str) -> Stop:
@@ -179,24 +183,6 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 def _is_int(value) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
-
-
-def file_record_problem(item) -> str | None:
-    """Why a changed-file record from GitHub is malformed, or None."""
-    if not isinstance(item, dict):
-        return "a changed-file record is not an object"
-    name = item.get("filename")
-    if not isinstance(name, str) or not name:
-        return "a changed-file record has no filename"
-    if not isinstance(item.get("status"), str):
-        return f"{name!r} has no file status"
-    previous = item.get("previous_filename")
-    if item["status"] in ("renamed", "copied"):
-        if not isinstance(previous, str) or not previous:
-            return f"{name!r} is {item['status']} but has no previous_filename"
-    elif previous is not None and not isinstance(previous, str):
-        return f"{name!r} has a previous_filename that is not a string"
-    return None
 
 
 def review_tier_of(description: str) -> int:
@@ -312,13 +298,12 @@ def pr_problem(pr) -> str | None:
     base, head = pr.get("base"), pr.get("head")
     if not (isinstance(pr.get("state"), str) and isinstance(pr.get("draft"), bool) and isinstance(pr.get("title"), str)
             and (pr.get("mergeable_state") is None or isinstance(pr.get("mergeable_state"), str))
-            and _is_int(pr.get("changed_files")) and pr["changed_files"] >= 0
             and isinstance(base, dict) and isinstance(base.get("ref"), str)
             and isinstance(head, dict) and isinstance(head.get("sha"), str) and isinstance(head.get("ref"), str)
             and (head.get("label") is None or isinstance(head.get("label"), str))
             and (head.get("repo") is None
                  or (isinstance(head.get("repo"), dict) and isinstance(head["repo"].get("full_name"), str)))):
-        return ("the PR lacks a state, boolean draft, title, changed_files count, base ref, head sha, head ref or "
+        return ("the PR lacks a state, boolean draft, title, base ref, head sha, head ref or "
                 "head repository")
     return None
 
@@ -481,10 +466,9 @@ class Guard:
                              "then pass --owner-granted")
 
         # 3. The changed files, and what the path list on the default branch asks for them.
-        paths, complete = self.changed_paths(api, number, pr["changed_files"])
+        paths, complete = self.changed_paths(api, default_sha, head)
         if args.revert_of:
-            paths |= self.exact_revert(api, repo, args.revert_of, default, default_sha, head)
-            complete = True  # the trees named every path
+            self.exact_revert(api, repo, args.revert_of, default, default_sha, head)
         floor, why, no_look = self.floor(api, paths, complete, agents_merge, args, default_sha, head)
 
         # 4. Checks and the review, on exactly this commit.
@@ -495,10 +479,9 @@ class Guard:
         if mergeable not in allowed:
             raise refuse(f"mergeable_state is {mergeable}, not clean")
 
-        # Right before the write: the PR, polled to its final state. `clean` covers the checks; `unstable` does not.
-        self.recheck_pr(api, number, repo, default, head, head_ref, pr["changed_files"], allowed, knobs)
-        if accepted:
-            accepted, description = self.evidence(api, head, args.accept_red, lines, floor, why)
+        # Right before the write: the PR, polled to its final state, then the checks and the review as they stand now.
+        self.recheck_pr(api, number, repo, default, head, head_ref, allowed, knobs)
+        accepted, description = self.evidence(api, head, args.accept_red, lines, floor, why)
 
         # 6. Merge, pinned to the head. The message records what let it pass, for `git log --grep`.
         label = pr["head"].get("label") or f"{repo.split('/', 1)[0]}:{head_ref}"
@@ -534,24 +517,17 @@ class Guard:
         seen = self.verify(api, number, default, head, head_ref, merge_sha, REQUIRED_CHECK in accepted, knobs)
         self.say(f"DONE: #{number} merged as {merge_sha}, {', '.join(seen)}")
 
-    def changed_paths(self, api: str, number: str, count: int) -> tuple[set[str], bool]:
-        """(every changed path, old names included; whether GitHub listed them all)."""
-        pages = self.read_json("the PR files", "api", "--paginate", f"{api}/pulls/{number}/files?per_page=100")
-        if not pages:
-            raise fail("cannot read the PR files: no page came back")
-        names, old = [], []
-        for page in pages:
-            if not isinstance(page, list):
-                raise fail("cannot parse the PR files: a page is not a list")
-            for item in page:
-                problem = file_record_problem(item)
-                if problem:
-                    raise fail(f"cannot parse the PR files: {problem}")
-                names.append(item["filename"])
-                old += [item["previous_filename"]] if item.get("previous_filename") else []
-        complete = len(names) < FILE_LIST_CAP and len(set(names)) == count
-        self.say(f"files: {len(set(names))} of {count} listed")
-        return {*names, *old}, complete
+    def changed_paths(self, api: str, default_sha: str, head: str) -> tuple[set[str], bool]:
+        """(every path the reviewed commit changes, old names included; whether that is all of them).
+        Read from the trees of two fixed commits: GitHub's own file list belongs to whatever the branch holds at that
+        moment, and somebody could push there and back in between."""
+        try:
+            change = tree_step(self.whole_tree(api, self.merge_base(api, default_sha, head)), self.whole_tree(api, head))
+        except TooBig:
+            self.say("changed files: unknown, the repository is too big for one listing")
+            return set(), False
+        self.say(f"changed files: {len(change)}")
+        return set(change), True
 
     def floor(self, api: str, paths: set[str], complete: bool, agents_merge: bool, args: argparse.Namespace,
               default_sha: str, head: str) -> tuple[int, str, str | None]:
@@ -571,7 +547,7 @@ class Guard:
         if ROOT_RULES in steering and not self.limits_differ(api, default_sha, head):
             steering = [path for path in steering if path != ROOT_RULES]
         if not complete:
-            floor, why = 2, "GitHub did not list every changed file"
+            floor, why = 2, "the repository is too big for GitHub to list its files in one answer"
         elif found["sensitive"] and not args.revert_of:
             floor, why = 2, f"{list_name} lists {shown(found['sensitive'])}"
         elif steering and args.no_look:
@@ -605,8 +581,8 @@ class Guard:
                 texts.append(None)
         return None in texts or limits_changed(*texts)
 
-    def exact_revert(self, api: str, repo: str, merge: str, default: str, default_sha: str, head: str) -> set[str]:
-        """The paths of the PR, which must undo the merge commit exactly; refuses otherwise."""
+    def exact_revert(self, api: str, repo: str, merge: str, default: str, default_sha: str, head: str) -> None:
+        """Refuses unless the pull request undoes the merge commit exactly."""
         commit = _obj(self.read_json(f"the commit {merge[:7]}", "api", f"{api}/commits/{merge}"))
         parents = commit.get("parents")
         if commit.get("sha") != merge or not isinstance(parents, list):
@@ -632,7 +608,6 @@ class Guard:
         self.say("not checked, wait if you cannot answer yes to the first and no to the rest: Was that merge your own? "
                  "Is the user there to decide? Did it close a security hole or stop data loss, or change stored data or "
                  "a rule on who may do what? Does the revert itself publish or deploy?")
-        return set(change)
 
     def merged_by_pull_request(self, api: str, repo: str, merge: str, default: str) -> bool:
         """Did a pull request of this repository put this commit on the default branch? A merge of the default branch
@@ -696,7 +671,7 @@ class Guard:
             tier = review_tier_of(description)
         except ValueError as exc:
             raise refuse(str(exc)) from exc
-        if "verdict=blocking" in description.lower().split():
+        if re.search(r"(?<![\w-])verdict=blocking(?![\w-])", description, re.I):
             raise refuse(f"the {REVIEW_CONTEXT} status is a success, but its description says verdict=blocking")
         if tier < floor:
             raise refuse(f"the {REVIEW_CONTEXT} tier {tier} is below the computed floor {floor}: {why}")
@@ -719,7 +694,7 @@ class Guard:
                 statuses.append(item)
         return statuses
 
-    def recheck_pr(self, api: str, number: str, repo: str, default: str, head: str, head_ref: str, count: int,
+    def recheck_pr(self, api: str, number: str, repo: str, default: str, head: str, head_ref: str,
                    allowed: tuple[str, ...], knobs: dict) -> None:
         """The PR, read right before the merge call, must pass every PR condition again; a change refuses."""
         for attempt in range(1, knobs["MERGEABLE_POLLS"] + 1):
@@ -739,7 +714,6 @@ class Guard:
             (f"head branch {latest['head']['ref']}", latest["head"]["ref"] == head_ref),
             (f"head {latest['head']['sha'][:7]}", latest["head"]["sha"] == head),
             (f"base {latest['base']['ref']}", latest["base"]["ref"] == default),
-            (f"{latest['changed_files']} changed files, not {count}", latest["changed_files"] == count),
             (f"mergeable_state {state}", state in allowed),
         ) if not ok]
         if changes:
@@ -750,8 +724,10 @@ class Guard:
         if (sha, recursive) not in self.trees:
             tree = self.read_json(f"the git tree of {where}", "api",
                                   f"{api}/git/trees/{sha}" + ("?recursive=1" if recursive else ""))
+            if isinstance(tree, dict) and tree.get("truncated") is True:
+                raise TooBig(2, f"REFUSE: the git tree of {where} is truncated")
             if not isinstance(tree, dict) or not isinstance(tree.get("tree"), list) or tree.get("truncated") is not False:
-                raise refuse(f"the git tree of {where} is malformed or truncated")
+                raise refuse(f"the git tree of {where} is malformed")
             for entry in tree["tree"]:
                 if not (isinstance(entry, dict) and isinstance(entry.get("path"), str) and isinstance(entry.get("mode"), str)
                         and isinstance(entry.get("type"), str) and isinstance(entry.get("sha"), str)
