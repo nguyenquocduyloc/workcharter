@@ -176,7 +176,7 @@ def test_policy_rejects_unapproved_loaded_text(tmp_path, change, message):
     elif change == "reference-front-matter":
         rules.write_text(f"---\ndescription: {forbidden}\n---\n" + read(rules))
     elif change == "component":
-        copy = skill / "references/components/merge.md"
+        copy = skill / "references/components/quality-levels.md"
         copy.write_text(read(copy) + forbidden + "\n")
     elif change == "asset":
         asset = skill / "assets/extra.md"
