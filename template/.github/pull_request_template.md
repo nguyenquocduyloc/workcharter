@@ -37,6 +37,6 @@ User's reviewer choice: <!-- For a below-strength choice, name the model as the 
 
 ## Merge checklist
 
-- [ ] Item is `done` with its `review_tier` recorded (at Tier 1 and 2: independent review in `review.md`, `built_by` != `reviewed_by`); with no work item, the description says so and gives the acceptance criteria, and an independent review at the computed tier is named
+- [ ] Item is `done` with its `review_tier` recorded (at Tier 1 and 2: independent review in `review.md`, `built_by` != `reviewed_by`); with no work item, the description says so and gives the acceptance criteria, and an independent review at the computed tier is named; before the human's own merge over a block, name the open faults instead
 - [ ] Judges & harness check (`merge-work` step 3): list any changes to existing tests, `tools/`, `.github/`, `agents/`, or `AGENTS.md` (the merge policy says who accepts them), or write `none`:
 - [ ] Description and evidence match the final head (`<short-sha>`)

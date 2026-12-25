@@ -23,15 +23,16 @@ The owner declares the strict-reviewer class in the committed project mapping, `
 The mapping is one Markdown table (Slot, Model, Effort, How to start). Read the strict-reviewer class only from the committed `agents/models.md` (optional integration: model-mapping). For other model assignments, use the first that exists:
 
 1. `~/.agents/models.md` (optional integration: model-mapping), the user's personal file, never committed; the user edits it to change models in every project.
-2. The project's `agents/models.md` (optional integration: model-mapping), a committed default.
+2. The project's `agents/models.md` (optional integration: model-mapping), a committed default, read from the trusted default branch.
 3. Neither: judge by the tier definitions above.
 
 ## Using it
 
-- At session start, open your first message with the plain banner, translated into the user's language, with no glyph or decoration: "This is advisor-partner, built for high-tier models. Please check your model before continuing." Name your model from your context and compare it with the model mapping; if it is not in the mapping, add one short warning to the banner.
-- Below the advisor's minimum tier, say so plainly: quality may drop; name the tier to use. Ask whether to continue. Follow [plan storage](components/advisor-plan.md) to record the answer verbatim in the plan's `Answers` section via stdin. Cite its Q-id with the model risk in the plan's `Cases and evidence` section. Wait for the user's choice.
+- After the [opening lines](../SKILL.md#start), with your model named from your context, compare it with the model mapping. If it is not in the mapping, print one short warning.
+- Below the advisor's minimum tier, ask whether to continue, and say in the question that quality may drop and which tier to use. Follow [plan storage](components/advisor-plan.md) to record the answer verbatim in the plan's `Answers` section via stdin. Cite its Q-id with the model risk in the plan's `Cases and evidence` section. Wait for the user's choice.
+- Every agent, a reviewer too, starts as in [where agents start](components/advisor-recommendations.md#where-agents-start).
 - For reviewers, apply the review tiers reference above, including its fallback and user-choice rule. The remaining slot rules here apply only to agents other than reviewers.
-- When you start an agent, if its model is below the slot's minimum tier, use a stronger one and say so in your report.
+- When you start an agent, if its model is below the slot's minimum tier, use a stronger one and say so in your report. That holds only for a model you chose yourself: one the user picked or typed [changes only with their answer](questions.md#what-goes-first).
 - If a slot has no row, judge by tier. An older advisor row can supply a model for the partner if it meets the floor.
-- If your tool cannot start the model, use the closest that meets the minimum; if none does, stop and ask.
+- If your tool cannot start a model you chose yourself, use the closest that meets the minimum; if none does, stop and ask. If it cannot start one the user picked, ask again and use no other.
 - Never choose an agent's model below its slot's minimum to save cost.

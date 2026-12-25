@@ -199,7 +199,9 @@ DEPENDENCY_POINTER = (
     'When a pull request depends on one that is not merged yet, choose how to go on under "Dependent pull requests" '
     "in `agents/protocols/parallel-work.md`."
 )
+# The first text stands in ADR 0071, which is not rewritten. ADR 0074 says how to read it.
 MAJOR_AUTHORITY = "only the owner does, in their own words or through a grant that explicitly covers it"
+BLOCK_LIMIT = "accept a finding that blocks, or merge over it (only the owner may merge that version, with their own hands)"
 DISPATCH_LIMITS = "never classify findings and never split."
 ESCALATION = "when a request hits any of these restrictions or when you encounter a surprise or disputed severity."
 ADJUDICATION = "and may request blind adjudication only for a genuinely disputed finding."
@@ -250,7 +252,7 @@ PORTABLE_DISPATCH = (
     "When the orchestrator charter is absent, Dispatch mode may only dispatch from a confirmed plan, read results "
     "and run gates."
 )
-PORTABLE_LIMITS = "In Dispatch mode, never classify findings, downgrade findings, split work, accept a major or clear a disputed merge."
+PORTABLE_LIMITS = "In Dispatch mode, never classify findings, downgrade findings, split work, accept a finding that blocks or clear a disputed merge."
 PORTABLE_ESCALATION = "Escalate to your parent or the user on any request outside these limits, surprise or severity dispute."
 
 
@@ -655,7 +657,7 @@ def _check_orchestrator_finding_limits(charter):
     never = _orchestrator_never_list(charter)
     assert never[-3:] == [
         "downgrade a reviewer's finding",
-        f"accept a major ({MAJOR_AUTHORITY})",
+        BLOCK_LIMIT,
         "clear a merge on a disputed severity",
     ]
     assert not any(re.search(r"\b(classify|split)\b", entry) for entry in never)

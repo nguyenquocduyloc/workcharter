@@ -14,42 +14,40 @@ AGENTS = ROOT / "template/agents"
 SKILLS = AGENTS / "skills"
 COMPONENT = AGENTS / "components/quality-levels.md"
 DECISIONS = ROOT / "docs/decisions"
-ADR = DECISIONS / "0058-quality-levels-and-fix-loops.md"
+ADR = DECISIONS / "0074-quality-levels-and-fix-loops.md"
+SECTIONS = ROOT / "tests/fixtures/quality-level-sections.md"
 BRIEFS = SKILLS / "orchestrate-work/references/briefs.md"
 MERGE = SKILLS / "merge-work/SKILL.md"
-LEVELS = {"prototype": 2, "usable": 3, "solid": 6, "polished": 10}
+LEVELS = ("prototype", "usable", "solid", "polished")
 SEVERITIES = ("blocker", "major", "minor")
 SEVERITY_SELECTORS = {"Any"} | {
     " or ".join(group)
     for size in range(1, len(SEVERITIES) + 1)
     for group in itertools.combinations(SEVERITIES, size)
 }
-OUTCOMES = {"Fix", "Fall back", "Hold", "Hold and fall back", "Record", "Use severity"}
+OUTCOMES = {"Fix", "Hold", "Record", "Use severity"}
 CONDITIONS = (
     "Ordinary defect", "Required evidence missing", "Red CI", "Harm beyond project",
     "Secrets", "Hard rule", "Security, block", "Data loss, block",
     "Security, allow", "Data loss, allow", "Safety scope or required consent unresolved",
 )
 RED_LINES = CONDITIONS[2:]
-EVIDENCE_HEADER = ("Level", "Review-round backstop", "Evidence before pass")
-ACTION_HEADER = (
-    "Level", "Severity", "Condition", "Below backstop", "At backstop",
-    "Unattended grant-authority, below", "Unattended grant-authority, at",
-)
+EVIDENCE_HEADER = ("Level", "Evidence before pass")
+ACTION_HEADER = ("Level", "Severity", "Condition", "Action", "Unattended grant-authority")
 REPLAY_HEADER = (
     "Head", "Entry", "Reviewer", "Targeted threads (replay subset)",
     "Blocking tags (replay subset)", "First reports of fix regressions",
 )
 TABLE_ROW = re.compile(r"\|(?: [^| \t]+(?: [^| \t]+)* \|)+")
 CONSUMERS = {
-    "advisor-associate", "advisor-partner", "case-breakdown", "merge-work", "orchestrate-work", "review-security", "review-work",
+    "advisor-associate", "advisor-partner", "case-breakdown", "grant-authority", "merge-work", "orchestrate-work", "review-security", "review-work",
 }
 ROUTES = [
     (BRIEFS, "Use the [quality-level decision table](components/quality-levels.md) to decide what blocks and what becomes an accepted defect.", "components/quality-levels.md"),
     (SKILLS / "orchestrate-work/assets/reviewer-brief.md", "use the quality-level decision table, `<orchestrate-work>/references/components/quality-levels.md`.", "../references/components/quality-levels.md"),
     (SKILLS / "review-work/SKILL.md", "Apply the [quality-level decision table](references/components/quality-levels.md) and run the tester and cold-reader methods selected there and in the selection reference.", "references/components/quality-levels.md"),
-    (MERGE, "For every pull request, verify the review against the trusted [quality-level decision table](references/components/quality-levels.md), including accepted defects, exact-head evidence and any fallback.", "references/components/quality-levels.md"),
-    (ADR, "Use the [quality-level decision table](../../template/agents/components/quality-levels.md) for the verdict, fix loop and merge eligibility, including unattended runs.", "../../template/agents/components/quality-levels.md"),
+    (MERGE, "For every pull request, verify the review against the trusted [quality-level decision table](references/components/quality-levels.md), including recorded defects and exact-head evidence.", "references/components/quality-levels.md"),
+    (ADR, "The rules stand once, in the shared component [Quality levels](../../template/agents/components/quality-levels.md). Everything else points to it.", "../../template/agents/components/quality-levels.md"),
 ]
 
 
@@ -67,8 +65,8 @@ def parse_table(block, header, row_count):
     return rows[2:]
 
 
-def action(rows, level, severity, condition, at, unattended):
-    column = 3 + 2 * unattended + at
+def action(rows, level, severity, condition, unattended):
+    column = 3 + unattended
     matching = [
         row[column] for row in rows
         if row[0] in ("Any", level) and (row[1] == "Any" or severity in row[1].split(" or "))
@@ -77,17 +75,17 @@ def action(rows, level, severity, condition, at, unattended):
     assert len(matching) == 1, (level, severity, condition, matching)
     if matching[0] == "Use severity":
         assert condition in ("Security, allow", "Data loss, allow")
-        return action(rows, level, severity, "Ordinary defect", at, unattended)
+        return action(rows, level, severity, "Ordinary defect", unattended)
     return matching[0]
 
 
-def expected_action(level, severity, condition, at, unattended):
+def expected_action(level, severity, condition, unattended):
     if condition in ("Red CI", "Required evidence missing"):
-        return "Fall back" if at else "Fix"
+        return "Fix"
     if condition in {"Harm beyond project", "Secrets", "Hard rule", "Security, block", "Data loss, block", "Safety scope or required consent unresolved"} or (
         unattended and condition in {"Security, allow", "Data loss, allow"}
     ):
-        return "Hold and fall back" if at else "Hold"
+        return "Hold"
     allowed = {
         "prototype": {"blocker", "major", "minor"},
         "usable": {"major", "minor"},
@@ -96,7 +94,7 @@ def expected_action(level, severity, condition, at, unattended):
     }
     if severity in allowed[level]:
         return "Record"
-    return "Fall back" if at else "Fix"
+    return "Fix"
 
 
 # These are the complete approved editions of the policy consumers. ROUTES pins
@@ -107,43 +105,43 @@ def expected_action(level, severity, condition, at, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
-        "6879fd09e0853e7b081d74cd9a293f1a706297117a0cebdca5d3b7efc4e2bfc4",
+        "4d58dcd4b9e13aeb1b7c7533884a9a2b397854182ea4841354d96f3608413143",
     "template/agents/skills/orchestrate-work/references/split-work.md":
         "dca38b3c750352393c75219944fe5ff5a405513ebae56e5894f54ca88622fb64",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
         "f85edf6a31d280e4c27d9adb86c1e42996c8528e30d2712b7f8414def4867d89",
     "template/agents/skills/orchestrate-work/references/finish-review.md":
-        "a4f07fb6fa7efa583427ce8aea67d7586a50a141c6965d54e211e0e2fd23f535",
+        "7afc2fef5a03c81b005376107262a09e72a6dddc51a16cfecfe4516f1d6828d5",
     "template/agents/skills/orchestrate-work/references/merge.md":
-        "cc3ba5c2d50397cf6b367d7a959abaeb69abb5796a269a48fbff03dd86fbfb6a",
+        "68a0067f053d21e24be5d44bf80638aa29b519443d1b2e63f3ff08547aaefd0e",
     "template/agents/skills/orchestrate-work/references/standalone.md":
-        "94d78a810dbdb402c915a2366b860ed78c7fe3e85c3a88c5034149b413f1ccaf",
+        "00958f1b530c58062cf4a840c58bbbe4c87db6dace3e6fbeda00cdb65c5d0a4f",
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "ce6613fb5da6d2378e3ee993b1b42c07ded8de580dad07311d848ca1826d007a",
+        "f4788d838dc63bf6ea6984132b796dc5b530c8af14340161237a624a2f16385b",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
-        "342deb211a1773fdc26912ee88725861ffd914be6319285c4cc98bbbed735ea2",
+        "440699d37432ec21583b667f6ec329a74e46161ab28da1e057963c63d75bc943",
     "template/agents/skills/review-work/SKILL.md":
-        "f9b91c22c0e5546d519efb21306805e3035654bba8f9d397161dad4bba338fe8",
+        "1c2623ad21ead681b7a45de64bd5f5dd36844c7172d1951fdbf01faa106daacd",
     "template/agents/skills/merge-work/SKILL.md":
-        "789488bd5cea24fd15c92ec98afc75cd5540330474632c3f68f7ef9380809c53",
-    "docs/decisions/0058-quality-levels-and-fix-loops.md":
-        "c95b9bd078c9932086d526500cd6434c8b9b7710ede57ab5a90943429e06d5ce",
-    "docs/decisions/0072-advisor-method.md":
-        "84a7be2ce4e93b6fbdcfe24cafb8a5874667828383a4ea9b494db1c4530f948a",
+        "35be25efc732464d2c289cbf20ccb15d4baff80fd914ce94ac774cf40aa80cf2",
+    "docs/decisions/0074-quality-levels-and-fix-loops.md":
+        "fd16b2efc89b87b68b83a16155b28bc3a34ef96f7a7d64cbfa1fac9bef27dc81",
+    "docs/decisions/0075-advisor-method.md":
+        "51464f6d0e10b271a24cebffb2182bf206ba16e62eb6641a0cdde200fc766bda",
     "docs/decisions/0071-roles.md":
-        "76a999d8405ee9ab1cd82b34c5a0bec84878638654a0cf87459c3e800578a5fb",
+        "9266b6d6a4d1616a7e0d1e381ee946cc1f831467ce8dff541e80cb39c48c5cfd",
     "docs/decisions/0061-review-method.md":
-        "4c5929298b3e46662ae854c041cd9323c0d940ecbd4d29bacf91994ffa8a1bb2",
+        "62511fc6b2348dcad182f287b708cd3d654995cf8cb140fed3d71223d48c1a6d",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "89f4c90da7858b1d04ba1369891ed085d31ad9aea9adffc44270490f31d1f68d",
+        "26ddff472061f7322d736e8b6c40d5599326df7f7c8758edd73c50d3a58449b2",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
         "cb84add813940ba676692772a0d5ddeeeaf31b19119a4002573371a97a514c49",
     "template/agents/skills/review-security/SKILL.md":
-        "4553dca929eebafbdbc496d9078ce6474fa44a8a0caa7826429bf0bb73386b25",
+        "d4dd73d3d6e83df7c2f356d7c2fc7ba5862907353ecc4fde391cbbc59a6ec706",
     "template/docs/dev/explanation/ownership-and-handoffs.md":
-        "d491feba13edfc958c90fdebbe05e3e370dac62d94cd325cd68965599a4f5b89",
+        "a715b7db739a6c564a8087acc8560deb3bc2efde66b6770a607965b64f6d1d11",
 }
 
 
@@ -197,13 +195,14 @@ def test_consumers_delegate_normative_decisions(consumer):
         "At solid, always pass open majors.",
         "At polished minor defects may always merge.",
         "Open majors can merge at solid if the tester passes.",
-        "At the backstop, automatically merge.",
+        "After the third blocking verdict, automatically merge.",
         "An unattended grant may clear a hold.",
-        "Run blind adjudication when the review budget is spent.",
+        "Run blind adjudication when patching stops.",
+        "A new pull request starts the count again.",
         "A minor finding is fixed only inside a round that was opened for blocking findings.",
-        "At the backstop, merge immediately.",
+        "When patching stops, merge immediately.",
         "Always pass on red CI.",
-        "| Any | Any | Security, block | Record | Record | Record | Record |",
+        "| Any | Any | Security, block | Record | Record |",
     ):
         with pytest.raises(pytest.fail.Exception, match="approved policy prose"):
             assert_consumer_prose(path, text + "\n\n" + opposite)
@@ -243,26 +242,28 @@ def test_table_link_uses_only_the_designated_destination(target):
 
 
 def parse_component(text):
-    """Accept only the approved prose blocks and the two parsed tables.
+    """Accept only the approved prose blocks, the two parsed tables and the pinned sections.
 
     Every line belongs to one of these blocks. Pipe prefixes and Markdown
     rendering never exempt an unrecognized line from validation.
     """
     expected = [
         '# Quality levels',
-        'Use the level in the confirmed brief. If it is omitted, use `solid` and list the effective level in the pull request body. Count from 1. One round is one consolidated review verdict on one pinned head, regardless of parallel lens reviewers. Fix batches and reviewer changes carry the count forward.',
-        'Apply the first matching row for each finding and condition. Check all applicable red lines. `Any` matches every value. Evaluate the table after the review on the pinned head. For a mix of findings take the most restrictive action: Hold and fall back, Fall back, Hold, Fix, Record. Use the evidence row even when there are no findings.',
+        'A level the confirmed brief names stands, and so does a limit the user set there. A "Review-round backstop" filled in from a table is no such limit: the stop below holds. If the level is omitted, use `usable`. List the effective level in the pull request body. The rest follows this edition, in started work too.',
+        'The hand-back and the pull request name every open major first, in plain words, security details never in public. Without a forge, a saved revision (a commit, or a copy with its SHA-256 or date) stands in for the pinned head, and the hand-back for the pull request or issue.',
+        'Apply the first matching row for each finding and condition. Check all applicable red lines. Evaluate the table after the review on the pinned head. For a mix of findings take the most restrictive action: Hold, Fix, Record. Use the evidence row even when there are no findings.',
         '- **Use severity:** Apply the ordinary defect row for the level and severity. The security setting defaults to `block`. Only the user may set `allow` for the project, in their own words in session. An agent never changes the security setting. Read the setting from the trusted project rules in effect before the change. Missing, unreadable or unknown values mean `block`. Use `allow` only for an established defect with verified in-project impact and any separate named-risk consent required by project policy.',
-        '- **Hold:** Keep the merge for the user, report the red line and continue other work. Safe fixes within the brief may proceed below the backstop. An unattended grant never clears the hold or changes the setting.',
-        "- **Fix:** Continue the fix loop. After one failed fix (a fix pushed or handed over that left the fault or caused a new one), the builder looks up the cause before the next fix and leaves one line (question, source and version, what it uses or rejects, and why); a missing line is Required evidence missing. This comes before the method change below and does not replace it. Count a round once toward a method change if it first reports a blocking regression introduced by a fix, including a new regression inside a recurring thread. After two such rounds, change method (use the reviewer's tested fix or a stronger model). If that attempt fails, fall back. At the backstop, fall back without another round.",
-        "- **Fall back:** Run the item's pre-set fallback from Confirm or the brief. With none, split only if the reviewer says the finished part is safe to merge alone. Otherwise leave the pull request draft, continue other work and report it. At fallback, put any scope-reduced work on a new pull request with its own backstop, independent review at the required tier and gates. A fallback never merges automatically. **Hold and fall back** keeps the red-line hold while running the fallback.",
-        '- **Record:** Keep the finding open as an accepted defect with what it is, its severity, why it is accepted, the workaround and the paydown. The orchestrator files the follow-up within its authority or records it for the parent. The selected level supplies the acceptance threshold and conveys no authority to accept a separate risk.',
+        '- **Hold:** Keep the merge for the user, report the red line and continue other work. Safe fixes within the brief may proceed until patching stops. An unattended grant never clears the hold or changes the setting.',
+        '- **Fix:** Continue the fix loop until patching stops. After one failed fix (a fix pushed or handed over that left the fault or caused a new one), the builder looks up the cause before the next fix and leaves one line (question, source and version, what it uses or rejects, and why); a missing line is Required evidence missing. This comes before the method change below and does not replace it.',
+        '- **Record:** Keep the finding open as an accepted defect with what it is, its severity, why it is accepted, the workaround and the paydown. The orchestrator files the follow-up within its authority or records it for the parent. The level sets this threshold and gives no authority to accept a separate risk.',
         "The reviewer gives `pass` only when the required evidence is present and every remaining finding resolves to Record. Otherwise give `blocking`. A red CI always blocks. Merge still requires the project's hard rules, never-list, exact-head review and CI gates, guard and authority.",
     ]
-    blocks = text.removesuffix("\n").split("\n\n")
-    assert len(blocks) == 7, "unexpected component block count"
-    title, intro, evidence_block, precedence, action_block, definitions, verdict = blocks
-    assert [title, intro, precedence, *definitions.split("\n"), verdict] == expected
+    top, marker, rest = text.partition("\n\n## ")
+    assert marker + rest == "\n\n" + read_policy(SECTIONS), "a section after the table changed"
+    blocks = top.split("\n\n")
+    assert len(blocks) == 8, "unexpected component block count"
+    title, intro, names, evidence_block, precedence, action_block, definitions, verdict = blocks
+    assert [title, intro, names, precedence, *definitions.split("\n"), verdict] == expected
     evidence = parse_table(evidence_block, EVIDENCE_HEADER, len(LEVELS))
     actions = parse_table(action_block, ACTION_HEADER, 16)
     for level, severity, condition, *outcomes in actions:
@@ -277,10 +278,15 @@ def test_component_action_prose_rejects_conflicting_instructions():
     text = read_policy(COMPONENT)
     parse_component(text)
     for mutation in (
-        text.replace("A fallback never merges automatically.", "A fallback merges automatically."),
+        text.replace("No choice hands over a held part", "A choice hands over a held part"),
+        text.replace("always makes a new version", "needs no new version"),
+        text.replace("The same files are never a new version.", "The same files in a new commit are a new version."),
+        text.replace("keeps its verdict for good", "keeps its verdict until its text changes"),
+        text.replace("no agent merges a version that is blocked or red", "an agent merges a version that is blocked or red"),
+        text.replace("each part of a split goes on from it by itself", "each part of a split starts it again"),
         text.replace("An unattended grant never clears the hold", "An unattended grant can clear the hold"),
         text + "\nAn unattended grant may change the security setting.\n",
-        text + "\nAt the backstop, automatically merge.\n",
+        text + "\nWhen patching stops, automatically merge.\n",
     ):
         with pytest.raises(AssertionError):
             parse_component(mutation)
@@ -297,7 +303,7 @@ def test_cb01_every_consumer_routes_every_cell(consumer, clause, target):
     table = read_policy(path)
     _, rows = parse_component(table)
     assert {row[2] for row in rows} == set(CONDITIONS)
-    for cell in itertools.product(LEVELS, SEVERITIES, CONDITIONS, (False, True), (False, True)):
+    for cell in itertools.product(LEVELS, SEVERITIES, CONDITIONS, (False, True)):
         assert action(rows, *cell) == expected_action(*cell), cell
 
 
@@ -306,11 +312,11 @@ def test_component_copies_and_evidence():
     assert set(manifest[COMPONENT.name]) == CONSUMERS
     text = read_policy(COMPONENT)
     rows, _ = parse_component(text)
-    assert [(level, int(rounds)) for level, rounds, _ in rows] == list(LEVELS.items())
-    assert [evidence for _, _, evidence in rows] == [
+    assert [level for level, _ in rows] == list(LEVELS)
+    assert [evidence for _, evidence in rows] == [
         "The intended function works.",
-        "The intended function works. A fresh tester compares it with the old way on real tasks.",
-        "Usable evidence and a reasonable measurement of the intended result. Cold reader for changes to rules, documentation or skill text.",
+        "The intended function works. A fresh tester compares it with the old way on real tasks. Cold reader for changes to rules, documentation or skill text.",
+        "Usable evidence and a reasonable measurement of the intended result.",
         "Solid evidence with testers on at least two models.",
     ]
     for skill in CONSUMERS:
@@ -332,42 +338,54 @@ def test_component_copies_and_evidence():
         assert_affirmative_match(tester, re.escape(clause))
 
 
-def below_threshold(level, rounds, introduced, method_changed=False, condition="Ordinary defect"):
-    text = read_policy(COMPONENT)
-    evidence, rows = parse_component(text)
-    backstop = {name: int(count) for name, count, _ in evidence}[level]
-    if rounds > backstop:
-        return "Unreachable"
-    result = action(rows, level, "blocker", condition, rounds == backstop, True)
-    if result == "Fix" and introduced >= 2:
-        return "Fall back" if method_changed else "Change method"
-    return result
+ORDINALS = {"second": 2, "third": 3, "fourth": 4}
+CARDINALS = {"one": 1, "two": 2, "three": 3}
 
 
-def test_cb02_review_backstops_and_replay_145():
+def stop_rule(text):
+    """Read the three numbers of the stop from the shipped text, so that a changed number changes the replay."""
+    limit, new_findings = re.search(
+        r"Patching stops at the (\w+) `blocking` verdict on one goal, and earlier when a cause returns "
+        r"\([^)]*\) or a fix creates a new blocking finding for the (\w+) time\.", text).groups()
+    more = re.search(r"After any choice at most (\w+) more verdicts, each", text)[1]
+    return ORDINALS[limit], ORDINALS[new_findings], CARDINALS[more]
+
+
+def next_step(blocking, returned, introduced, stopped_at):
+    """What follows a blocking verdict. `blocking` counts for the goal, across heads, reviewers and pull requests."""
+    limit, new_findings, more = stop_rule(read_policy(COMPONENT))
+    if stopped_at is None:
+        return "Stop and choose" if blocking >= limit or returned or introduced >= new_findings else "Fix"
+    return "Draft" if blocking - stopped_at >= more else "Fix"
+
+
+def test_cb02_one_stop_for_every_level_and_replay_145():
     text = read_policy(COMPONENT)
+    parse_component(text)
+    assert stop_rule(text) == (3, 2, 2)
     for clause in (
-        "One round is one consolidated review verdict on one pinned head, regardless of parallel lens reviewers.",
-        "Count a round once toward a method change if it first reports a blocking regression introduced by a fix, including a new regression inside a recurring thread.",
-        "After two such rounds, change method (use the reviewer's tested fix or a stronger model). If that attempt fails, fall back.",
-        "At the backstop, fall back without another round.",
-        "Run the item's pre-set fallback from Confirm or the brief.",
-        "With none, split only if the reviewer says the finished part is safe to merge alone. Otherwise leave the pull request draft, continue other work and report it.",
-        "A fallback never merges automatically.",
+        "One round is one consolidated review verdict on one pinned head.",
+        "Every `blocking` one counts, also for a red check or missing evidence.",
+        "If one is red when a verdict is asked for, the first time it goes back to the builder and is no round;",
+        "The count follows it into each new pull request, session and reviewer, and each part of a split goes on from it by itself.",
+        "**Cut** the failing part, when the reviewer says the rest can stand alone.",
+        "goes on with other work and never asks twice.",
+        "No choice hands over a held part or merges anything by itself.",
     ):
         assert_affirmative_match(text, re.escape(clause))
-    for level, n in LEVELS.items():
-        results = [below_threshold(level, r, 0, condition="Required evidence missing") for r in (n - 1, n, n + 1)]
-        assert results == ["Fix", "Fall back", "Unreachable"]
+    assert [next_step(n, False, 0, None) for n in (1, 2, 3)] == ["Fix", "Fix", "Stop and choose"]
+    assert [next_step(n, False, 0, 3) for n in (4, 5)] == ["Fix", "Draft"]
+    assert next_step(2, True, 0, None) == next_step(2, False, 2, None) == "Stop and choose"
     replay = read_policy(ROOT / "tests/fixtures/pr-145-review-rounds.md")
     entries = parse_table(replay.removesuffix("\n").split("\n\n")[-1], REPLAY_HEADER, 6)
-    expected = ["Fix", "Fix", "Fix", "Change method", "Fall back"]
-    assert replay_actions(entries) == expected
+    # The old limits allowed five blocking verdicts. The new stop comes at the second: the cause T2 returned.
+    expected = ["Fix", "Stop and choose", "Fix", "Draft"]
+    assert replay_actions(entries)[:4] == expected
     replacement = [
         (head, kind, "replacement" if head == "af66f83" else reviewer, targets, findings, first_reports)
         for head, kind, reviewer, targets, findings, first_reports in entries
     ]
-    assert replay_actions(replacement) == expected
+    assert replay_actions(replacement)[:4] == expected
 
     # Keep the historical tags while trying to charge T11 again.
     mislabeled = [*entries[:-1], (*entries[-1][:-1], "T11@1")]
@@ -384,6 +402,7 @@ def test_cb02_review_backstops_and_replay_145():
 
 def replay_actions(entries):
     actions = []
+    stopped_at = None
     introduced_rounds = set()
     reported_regressions = set()
     t2_batches = 0
@@ -413,11 +432,9 @@ def replay_actions(entries):
             reported_regressions.update(regressions)
             introduced_rounds.add(head)
         assert set(attributions.items()) <= reported_regressions, "attribution missing its first report"
-        assert "Fall back" not in actions, "a fallback ends further review on this PR"
-        actions.append(below_threshold(
-            "solid", len(reviewed_heads), len(introduced_rounds),
-            method_changed="Change method" in actions,
-        ))
+        actions.append(next_step(len(reviewed_heads), "recurrence" in findings, len(reported_regressions), stopped_at))
+        if actions[-1] == "Stop and choose":
+            stopped_at = len(reviewed_heads)
     assert t2_batches == 4
     assert introduced_rounds == {"2ebe930", "99f9c66"}
     assert reported_regressions == {("T11", "1"), ("T10", "1"), ("T2", "3")}
@@ -434,8 +451,9 @@ def test_fix_loop_keeps_contract_review_and_root_cause_trace():
         "Adjudication cannot buy another fix round.",
         "For a fix, pin the new head, recompute the tier and re-review through the [landing procedure](finish-review.md#land-the-record-then-post-the-status).",
         "with a short reference to the earlier thread or change",
+        "carry the count into every new brief.",
         "If a fix regresses within a recurring thread, keep its thread id and record both tags when first reported. Preserve its introduction round on later recurrences",
-        "Append one consolidated verdict per round to the same review record, including the pinned head, targeted thread ids and finding tags. Per-lens results feed that verdict.",
+        "Append one consolidated verdict per round to the same review record, including the pinned head, its number for this goal, targeted thread ids and finding tags. Per-lens results feed that verdict.",
     ):
         assert_affirmative_match(text, re.escape(clause))
 
@@ -444,9 +462,9 @@ def test_fix_loop_keeps_contract_review_and_root_cause_trace():
 def test_verdict_and_exact_head_gate_follow_the_table():
     text = read_policy(COMPONENT)
     for clause in (
-        "If it is omitted, use `solid` and list the effective level in the pull request body.",
+        "If the level is omitted, use `usable`. List the effective level in the pull request body.",
         "Apply the first matching row for each finding and condition. Check all applicable red lines.",
-        "For a mix of findings take the most restrictive action: Hold and fall back, Fall back, Hold, Fix, Record.",
+        "For a mix of findings take the most restrictive action: Hold, Fix, Record.",
         "Use the evidence row even when there are no findings.",
         "Keep the finding open as an accepted defect with what it is, its severity, why it is accepted, the workaround and the paydown.",
         "The orchestrator files the follow-up within its authority or records it for the parent.",
@@ -464,7 +482,7 @@ def test_cb20_red_lines_with_allow_and_shipped_default():
 
 def assert_red_line_actions(text):
     _, rows = parse_component(text)
-    for cell in itertools.product(LEVELS, SEVERITIES, RED_LINES, (False, True), (False, True)):
+    for cell in itertools.product(LEVELS, SEVERITIES, RED_LINES, (False, True)):
         assert action(rows, *cell) == expected_action(*cell), cell
 
 
@@ -476,7 +494,7 @@ def assert_red_line_actions(text):
 def test_cb20_rejects_red_line_overrides(condition, formatting):
     text = read_policy(COMPONENT)
     row, = [line for line in text.splitlines() if line.startswith(f"| Any | Any | {condition} |")]
-    override = f"| Any | Any | {condition} | Record | Record | Record | Record |"
+    override = f"| Any | Any | {condition} | Record | Record |"
     mutations = {
         "plain": override,
         "wrapped": override.replace(" | Record", " |\nRecord", 1),
@@ -495,10 +513,10 @@ def test_cb20_rejects_red_line_overrides(condition, formatting):
 
 
 @pytest.mark.parametrize("mutation", [
-    "|Any | Any | Secrets | Record | Record | Record | Record |",
-    "| Any | Any | Secrets | Record | Record | Record | Record |",
+    "|Any | Any | Secrets | Record | Record |",
+    "| Any | Any | Secrets | Record | Record |",
     "| Any | Any | Secrets |",
-    "| --- | --- | --- | --- | --- | --- | --- |",
+    "| --- | --- | --- | --- | --- |",
 ])
 def test_cb20_rejects_extra_rows_in_the_decision_table(mutation):
     text = read_policy(COMPONENT)
@@ -519,10 +537,8 @@ def test_cb22_only_user_changes_security_and_unattended_merges_hold():
         "An agent never changes the security setting. A red-line hold keeps the merge for the user even in an unattended run."
     ))
     _, rows = parse_component(text)
-    for level, severity, condition, at in itertools.product(
-        LEVELS, SEVERITIES, ("Security, allow", "Data loss, allow"), (False, True)
-    ):
-        assert action(rows, level, severity, condition, at, True) == ("Hold and fall back" if at else "Hold")
+    for level, severity, condition in itertools.product(LEVELS, SEVERITIES, ("Security, allow", "Data loss, allow")):
+        assert action(rows, level, severity, condition, True) == "Hold"
 
 
 def test_cb21_decision_index_supersession():
@@ -535,10 +551,12 @@ def test_cb21_decision_index_supersession():
     for old, new, slug, replacement in (
         ("0063", "0066", "asking-and-authority", "asking-and-authority"),
         ("0048", "0058", "fix-loops", "quality-levels-and-fix-loops"),
+        ("0058", "0074", "quality-levels-and-fix-loops", "quality-levels-and-fix-loops"),
         ("0064", "0067", "advisor-method", "advisor-method"),
         ("0067", "0069", "advisor-method", "advisor-method"),
         ("0069", "0070", "advisor-method", "advisor-method"),
         ("0070", "0072", "advisor-method", "advisor-method"),
+        ("0072", "0075", "advisor-method", "advisor-method"),
         ("0051", "0060", "roles", "roles"),
         ("0060", "0071", "roles", "roles"),
         ("0053", "0061", "review-method", "review-method"),
@@ -549,7 +567,7 @@ def test_cb21_decision_index_supersession():
         assert f"[{new}]({new}-{replacement}.md)" in current or (DECISIONS / "superseded" / f"{new}-{replacement}.md").exists()
         assert f"[{old}](superseded/{old}-{slug}.md)" in superseded
     assert 'superseded_by: ["0059"]' in read_policy(DECISIONS / "superseded/0056-advisor-method.md")
-    assert "Its fix-loop reference to ADR 0048 now resolves to this record." in read_policy(ADR)
+    assert "name ADR 0048 or ADR 0058, this record holds." in read_policy(ADR)
     assert "may request blind adjudication only for a genuinely disputed finding" in read_policy(DECISIONS / "0071-roles.md")
     methods = read_policy(DECISIONS / "0061-review-method.md")
     assert "Store 19 small, flat method modules" in methods and "`tester`" in methods
@@ -566,8 +584,8 @@ def test_builder_handoff_and_tier_zero_use_the_same_decision_table():
     for text in (builder, brief):
         assert re.search(r"apply the (?:same )?quality-level decision table and fix loop, including polished minors", text, re.I)
     _, rows = parse_component(read_policy(COMPONENT))
-    assert action(rows, "usable", "major", "Ordinary defect", False, False) == "Record"
-    assert action(rows, "polished", "minor", "Ordinary defect", False, False) == "Fix"
+    assert action(rows, "usable", "major", "Ordinary defect", False) == "Record"
+    assert action(rows, "polished", "minor", "Ordinary defect", False) == "Fix"
 
 
 def test_attended_allow_requires_established_scope_and_separate_consent():
@@ -575,8 +593,8 @@ def test_attended_allow_requires_established_scope_and_separate_consent():
     assert "verified in-project impact and any separate named-risk consent required by project policy" in text
     _, rows = parse_component(text)
     for condition in ("Security, allow", "Data loss, allow"):
-        assert action(rows, "prototype", "blocker", condition, False, False) == "Record"
-    assert action(rows, "prototype", "blocker", "Safety scope or required consent unresolved", False, False) == "Hold"
+        assert action(rows, "prototype", "blocker", condition, False) == "Record"
+    assert action(rows, "prototype", "blocker", "Safety scope or required consent unresolved", False) == "Hold"
     for path, approved in (
         (SKILLS / "case-breakdown/references/lens-trust.md", "components/quality-levels.md"),
         (SKILLS / "case-breakdown/references/method-refute-or-promote.md", "components/quality-levels.md"),
@@ -589,15 +607,20 @@ def test_attended_allow_requires_established_scope_and_separate_consent():
 
 
 
-def test_fallback_disposition_and_independent_replacement_review():
+def test_a_stopped_item_has_a_disposition_and_an_independent_replacement_review():
     component = read_policy(COMPONENT)
     parse_component(component)
     guide = read_policy(SKILLS / "orchestrate-work/SKILL.md")
     for clause in (
-        "On draft or hold, report the open findings, fallback, next owner and what unblocks the item.",
+        "On draft or hold, report the open findings, the choice taken when patching stopped, the question left and where it stands, the next owner and what unblocks the item.",
         "A draft or hold completes this run's handling with the report in step 10.",
         "Leave an in-flight tracked item `blocked` with its next owner and unblock condition.",
         "If it was already `done`, leave it unarchived and report the merge hold.",
-        "Send a scope-reduced replacement through its own review and gates under the decision table.",
+        "Send a scope-reduced replacement through its own review and gates; it goes on with the goal's count.",
     ):
         assert_affirmative_match(guide, re.escape(clause))
+    for clause in (
+        "always makes a new version on a new pull request (without a forge a new branch or copy), reviewed whole, every old fault ranked again.",
+        "each an independent review at the required tier and gates.",
+    ):
+        assert_affirmative_match(component, re.escape(clause))

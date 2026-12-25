@@ -64,7 +64,7 @@ def test_risky_uncertain_or_disputed_fixes_use_an_isolated_scratch_copy():
 def test_parser_grader_and_validator_contract_checked_before_first_fix():
     loop = section(read(BRIEFS), "Fix loop")
     has(loop, r"Before the first fix of any parser, grader or validator finding, check its threat model and contract")
-    has(loop, r"when the table calls for a method change or fallback")
+    has(loop, r"When patching stops, you are the lead .* carry the count into every new brief")
 
 
 def test_the_briefs_stay_tool_neutral_and_link_only_inside_the_skill_folder():

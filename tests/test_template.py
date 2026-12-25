@@ -1471,7 +1471,7 @@ def test_root_decision_records_have_unique_numbers_and_resolving_links():
                     } and not destination.exists():
                         destination = root / "superseded" / rel
                         index = (root / "README.md").read_text(encoding="utf-8")
-                        assert "[0048](superseded/0048-fix-loops.md) | Fix loops | [0058](0058-quality-levels-and-fix-loops.md)" in index
+                        assert "[0048](superseded/0048-fix-loops.md) | Fix loops | [0074](0074-quality-levels-and-fix-loops.md)" in index
                     if folder == root and doc.name == "0054-merge-gate-and-governance.md" and rel == "0053-review-method.md":
                         destination = root / "superseded" / rel
                         index = (root / "README.md").read_text(encoding="utf-8")

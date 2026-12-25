@@ -32,7 +32,7 @@ The orchestrator routes items on `work/ACTIVE.md` by status. `tools/transition.p
 | `todo` | Waiting to be built | orchestrator |
 | `doing` | Builder writes permitted item-specific docs on the branch and records `Docs to update:`. | builder |
 | `review` | Orchestrator lands its edits (including `CHANGELOG.md`) before pinning the head. Reviewer verifies `Docs to update:`, docs, and changelog on the pinned head. | reviewer |
-| `done` | Reviewed and accepted | orchestrator |
+| `done` | Reviewed and accepted, or merged by the human over a block (`protocols/lifecycle.md`) | orchestrator |
 | `canceled` | Dropped | orchestrator |
 | `blocked` | Waiting on something | orchestrator |
 
