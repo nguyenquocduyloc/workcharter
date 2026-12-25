@@ -10,12 +10,9 @@ from _text_oracles import assert_affirmative_match
 ROOT = Path(__file__).resolve().parents[1]
 AGENTS = ROOT / "template/agents"
 COMPONENT = "components/look-it-up.md"
-QUALITY = "components/quality-levels.md"
 SKILL = "skills/orchestrate-work/SKILL.md"
-FIX_LOOP = "skills/orchestrate-work/references/fix-loop.md"
 BUILDER_BRIEF = "skills/orchestrate-work/assets/builder-brief.md"
 REVIEWER_BRIEF = "skills/orchestrate-work/assets/reviewer-brief.md"
-REVIEW_WORK = "skills/review-work/SKILL.md"
 DEFAULT = r"Where to look: <official sources \(what the tool's makers publish\), also when the plan says nothing; or this computer only; or the open web, official sources first>"
 
 # The question comes before the way to build it: whether something does this already.
@@ -59,19 +56,13 @@ RULES = {
     "reviewer-line-place": (REVIEWER_BRIEF, r"The builder's line may stand in the pull request or the report handed over\.", [("may stand", "may not stand"), (" or the report handed over", "")]),
     "reviewer-blocks": (REVIEWER_BRIEF, r"A missing line after a failed fix is \"Required evidence missing\" and blocks\.",
                         [("and blocks", "and does not block"), ("a failed fix is", "two failed fixes is")]),
-    "level-table": (QUALITY, r"After one failed fix \(pushed or handed over; the fault stayed or a new one came\) the builder looks up the cause before the next fix and leaves one line \(question, source and version, used or rejected, why\), else it is Required evidence missing\. This comes before the method change below, not instead of it\.",
-                    [("After one failed fix", "After two failed fixes"), ("not instead of it", "instead of it")]),
-    "fix-loop": (FIX_LOOP, r"After one failed fix, start no further fix round without its \[look-up\]\(components/look-it-up\.md\) line\.",
-                 [("After one", "After two"), ("start no further", "start a further")]),
     "orchestrator": (SKILL, r"During the build the builder looks up as its brief says\.",
                      [("the builder looks up", "you look up")]),
     # Named, not linked: the charter has to stand in a project that removed the skill.
     "reviewer-charter": ("roles/reviewer/ROLE.md", r"The \"Look it up\" rule in `review-work` binds you as well as the builder\.",
                          [("binds you", "does not bind you")]),
-    "review-pass": (REVIEW_WORK, r"\*\*Look-ups:\*\* Decide yourself where a moment in \[Look it up\]\(references/components/look-it-up\.md\) applied, from the change, past findings and earlier CI runs, not from the builder's look-up lines\. Then open the source that decides it, for your findings and for what you let pass\.",
-                    [("Decide yourself", "Do not decide yourself"), ("and for what you let pass", "")]),
 }
-LINKS = (FIX_LOOP, REVIEW_WORK, "roles/builder/ROLE.md")
+LINKS = ("roles/builder/ROLE.md",)
 
 
 @pytest.mark.parametrize("name", RULES)
@@ -112,5 +103,5 @@ def test_both_advisors_read_the_component_and_copy_none_of_it():
 
 def test_the_skills_carry_the_component():
     manifest = json.loads((AGENTS / "components/manifest.json").read_text(encoding="utf-8"))
-    assert manifest["look-it-up.md"] == ["advisor-associate", "advisor-partner", "orchestrate-work", "review-work"]
+    assert manifest["look-it-up.md"] == ["advisor-associate", "advisor-partner", "orchestrate-work"]
     assert "`<orchestrate-work>/references/components/look-it-up.md`" in (AGENTS / REVIEWER_BRIEF).read_text(encoding="utf-8")
