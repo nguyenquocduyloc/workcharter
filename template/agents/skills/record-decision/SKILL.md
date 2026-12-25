@@ -14,7 +14,7 @@ description: Records a significant technical or process decision as a numbered d
 4. **Write it,** short and active, "We will use X because Y": the question and what matters, at least two real options with their trade-offs, the outcome with its reason, what gets better and worse, and how somebody will see whether it was right.
 5. **Set the status.**
    - `accepted`: the user chose it, or it is a choice an agent may make.
-   - `proposed`: it touches a limit in the project's `AGENTS.md` (optional integration: project-rules), such as deleting, publishing, money, access or a security hole, or it changes something the user decided. Ask the user, or put the question into your report when another agent started you. Nobody there? Leave it `proposed`, build only what can be undone and does not go against what the user decided, and go on with the rest.
+   - `proposed`: it touches a limit in the project's `AGENTS.md` (optional integration: project-rules), such as deleting, publishing, money, access or a security hole, or it changes something the user decided. Ask the user, or put the question into your report when another agent started you. Nobody there? Leave it `proposed`, build only what can be undone, touches none of these limits and does not go against what the user decided, and go on with the rest.
 6. **Check:** the project's check (`python3 tools/check.py`, optional integration: project-check), or read the file back: links, number, date, status, a summary of one sentence.
 
 Two records of the user contradict each other? Ask which one holds. No secrets, private data or personal paths in a record.

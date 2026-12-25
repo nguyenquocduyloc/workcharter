@@ -24,7 +24,7 @@ The owner decided these points by 2026-12-25 (paraphrase).
 
 ## Considered and rejected
 
-- A line of proof for every look-up: agents then write lines instead of looking.
+- A line of proof that a review demands for every look-up: agents then write lines instead of looking.
 - No page at all: agents state from memory what a tool can do.
 
 ## Consequences

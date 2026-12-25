@@ -16,7 +16,7 @@ Did you see the options already? Say that your answer is not blind, and go on. I
 
 ## 2. The web, when it could change the answer
 
-Do up to about five searches yourself, also for evidence against your answer. No researchers and no sweep. Search with public names only. If you do not search, say why in one line.
+Do up to about five searches yourself, also for evidence against your answer. Start no other agents for it. Search with public names only. If you do not search, say why in one line.
 
 ## 3. Your final answer
 

@@ -33,7 +33,7 @@ Unless they took the way out above, the user picks every method themselves, befo
 
 ## While the user is away
 
-With a grant, or once the user handed over the work, go on as at `normal`: few questions, much work. Before a grant starts, ask everything that this level would ask.
+With a grant, or once the user handed over the work, go on as at `normal`: few questions, much work. What the grant does not cover still waits. Before a grant starts, ask everything that this level would ask.
 
 ## Extreme, in addition
 

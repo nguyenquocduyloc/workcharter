@@ -6,7 +6,7 @@ checked: 2026-12-25
 
 ## "Start like this?"
 
-From `hardcore` on, about six plain lines with your defaults filled in. Below it, use the defaults and mention only what matters to the user; at `guided`, ask how good it has to be and put the rest into "My own choices":
+From `hardcore` on, about six plain lines: what the user picked, and your defaults for the rest. Below it, use the defaults and mention only what matters to the user; at `guided`, ask how good it has to be and put the rest into "My own choices":
 
 - who builds: this session, one builder, or several with somebody leading them;
 - who checks it: the more a mistake would cost, the closer;

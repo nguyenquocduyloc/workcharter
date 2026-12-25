@@ -23,7 +23,7 @@ The owner decided these points by 2026-12-25 (paraphrase).
 - **From `hardcore` on,** the first technical question offers once to settle all technical choices. What `guided` asks, and everything that touches money, private data, access or permanent loss, is still asked.
 - **At `normal`** a clear request is done without a box, and the advisor's own choices are shown.
 - **Fresh reader, trial, second opinion, plan file and other advisors** are used when they pay, not at fixed points. Below `hardcore` other advisors come only on clear words.
-- **Looking things up** follows the one shared page, without a line of proof for each look-up.
+- **Looking things up** follows the one shared page. A missing line about it is no fault.
 - **The user can hand over the work.** Then the advisor settles what is left and asks one joint question about cost, private data and deletion when one comes up.
 - **Permissions** may be passed on unchanged ([ADR 0086](0086-merging.md)), also to an orchestrator that an advisor started. ADR 0083 forbade that.
 - **A second opinion has two sides,** the one who asks and the one who answers. The limits "decide, build, merge and edit nothing" bind only the second.
