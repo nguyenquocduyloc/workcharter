@@ -99,6 +99,10 @@ def test_a_missing_proof_runs_the_suite_and_the_proof_job_only_reads():
         assert JOBS[job]["if"] == "${{ !cancelled() && needs.already-tested.outputs.proven != 'true' }}"
 
 
+def test_only_a_pull_request_and_a_push_to_main_start_the_workflow():
+    assert WORKFLOW[True] == {"push": {"branches": ["main"]}, "pull_request": None}  # YAML reads the key `on` as True
+
+
 def test_a_newer_push_cancels_only_a_pull_requests_older_run():
     assert WORKFLOW["concurrency"] == {
         "group": "test-${{ github.event.pull_request.number || github.sha }}",
