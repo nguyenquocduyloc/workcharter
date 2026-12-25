@@ -81,12 +81,14 @@ def test_second_opinion_keeps_provider_preference_and_distinct_model_fallback():
 
 def test_confirmed_concurrency_bounds_dispatch_and_per_lens_checks():
     skill = read(MODES.parents[2] / "orchestrate-work/SKILL.md")
-    step = next(line for line in skill.splitlines() if line.startswith("2. **Plan.**"))
+    step = skill.split("\n2. **Plan.**", 1)[1].split("\n3. ", 1)[0]
     assert (
-        "Apply the confirmed parallelism level, when present, as an additional concurrency ceiling on dispatch. "
-        "Run parallel per-lens checks only when confirmed and within that ceiling and the quota limits, with one landing "
-        "reviewer responsible for the whole verdict, review record and status."
+        "Apply the confirmed parallelism level, when present, as an additional concurrency ceiling on dispatch."
     ) in step
+    assert (
+        "Run parallel per-lens checks only when confirmed and within the confirmed parallelism ceiling and the quota "
+        "limits, with one landing reviewer responsible for the whole verdict, review record and status."
+    ) in read(MODES.parents[2] / "orchestrate-work/references/request-review.md")
 
 
 def test_review_method_keeps_the_original_0046_followup():

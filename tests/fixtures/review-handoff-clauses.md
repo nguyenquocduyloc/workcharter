@@ -30,29 +30,29 @@ The reviewer verifies the `Docs to update:` line, docs and changelog against tha
 
 ## template/agents/skills/orchestrate-work/SKILL.md
 
-Pick each worker's model from the mapping (`~/.agents/models.md` (optional integration: model-mapping), else the project's `agents/models.md` (optional integration: model-mapping)); builders and dispatch-mode orchestrators need at least `medium` (judgment needs `medium-high`). Select reviewers using `references/review-tiers.md`.
+Pick each worker's model from the mapping (`~/.agents/models.md` (optional integration: model-mapping), else the project's `agents/models.md` (optional integration: model-mapping)); builders and dispatch-mode orchestrators need at least `medium` (judgment needs `medium-high`).
 When the orchestrator charter is absent, Dispatch mode may only dispatch from a confirmed plan, read results and run gates.
-In Dispatch mode, never classify findings, downgrade findings, split work, accept a finding that blocks or clear a disputed merge.
-Escalate to your parent or the user on any request outside these limits, surprise or severity dispute.
-**Plan.** Keep one topic per pull request, follow `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) for delivery boundaries and integrating builders, and in Orchestrate mode read `references/split-work.md` on demand to split into pull requests and waves.
-One builder may carry several related pull requests sequentially or in parallel worktrees, each one topic, normally from the default branch, with a separate reviewer per pull request.
-When a pull request depends on one that is not merged yet, follow "Dependent pull requests" in `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol).
-Without that file, wait for the merge while other work can go on; only when waiting would stall the work (nobody in this run or team has other work that can go on; a builder takes that from its brief or asks), use the [GitHub stack](references/components/dependent-prs-stack.md) where the project already uses stacks or its merge gate supports them, but never where merges must go through the shipped `merge_guarded.py`; else the [plain chain](references/components/dependent-prs-chain.md). Without a forge, with a head on a fork, or where pull requests land by squash or rebase, always wait. Edits that overlap the parent's, hand-maintained shared files and decision-record restatements always wait too.
-Send the target branch and head before review at every tier, including to the builder at Tier 0.
-`plan-work` is the plan inside one item (`plan.md`); this step splits the brief only in Orchestrate mode.
-**Prepare and pin the review head.** Land orchestrator-owned edits, including any changelog and cross-PR docs, before pinning the head.
+Splitting work, classifying findings and asking for adjudication belong to Orchestrate mode only.
+In Dispatch mode, never clear a disputed merge, whatever the dispute is about, and escalate to your parent or the user on any request outside these limits, surprise, stalled work or severity dispute.
+- downgrade a reviewer's finding;
+- accept a finding that blocks, or merge over it (only the owner may merge that version, with their own hands);
+- clear a merge on a disputed severity.
+**Plan.** Keep one topic per unit, and follow `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) for delivery boundaries and integrating builders.
+In Orchestrate mode, read `references/split-work.md` only when there are more than three units, several contributors to one unit, a contract or hand-kept file that several units share, or decision records to number.
+One builder may carry several related units sequentially or in parallel worktrees, each one topic, normally from the default branch, with a separate reviewer per unit.
+`plan-work` is the plan inside one item (`plan.md`).
+Land orchestrator-owned edits, including any changelog and docs shared by several units, before pinning the version.
 In Dispatch mode escalate if these edits are needed.
-Compute the review tier from the resulting diff against the base with the project's review-tier tool (`references/review-tiers.md` says how, from a trusted copy of the tool, and what it computes).
-**Independent review** as the tier requires, on the head pinned in step 5, with a brief filled from `assets/reviewer-brief.md`, read as step 3 says.
-At Tier 0, send the builder the prepared SHA and confirm its tier as "Using the templates" in `references/briefs.md` says.
-A Tier 2 review needs an independent reviewer in a fresh session (a new session with no memory of the build), the security lens and mechanical evidence. Stop and escalate if no reviewer meets the applicable selection rules in `references/review-tiers.md` or a dispatch-mode orchestrator meets a surprise or disputed severity. Never downgrade a finding.
+Compute the review tier, from a trusted copy of the tool or by hand, and make the content check.
+**Independent review** as the tier requires, on the version pinned in step 5, with the brief that `references/request-review.md` describes.
+A Tier 2 review needs an independent reviewer in a fresh session (a new session with no memory of the build), the security lens and mechanical evidence. Stop and escalate if no reviewer meets the applicable selection rules in `references/review-tiers.md`.
 Without `grant-authority`, every exception that depends on it is off.
 
 ## template/agents/skills/orchestrate-work/references/review-tiers.md
 
-Apply this content check before reviewing and at the two landing tier checks in [Finish a review](finish-review.md#land-the-record-then-post-the-status).
-Authority-bearing rule text sets who may act, merge, approve or use credentials, and under what conditions. Raise to Tier 2 at any size for a change to authority-bearing rule text (does it change who may do one of those things or on what terms?), a grader or evaluator (can it change how a result is scored or accepted?), or security code (can it change how a security control enforces its boundary?). Use sensitive-path patterns where paths identify these files. Otherwise raise from the diff. The reviewer or orchestrator may also raise the tier for other risks. Never lower the computed tier.
-For a same-model Tier 2 review, follow `case-breakdown/references/method-cold-reader.md` before the first review, even for code-only changes. Read it from the trusted default branch or the `case-breakdown` sibling skill in a trusted installation. If neither source is available, stop and ask for the trusted reference before review. Reuse that comparison on fixes.
+Apply this content check before reviewing, before a builder finishes at Tier 0, and at the two landing tier checks in [Finish a review](finish-review.md#land-the-record-then-post-the-status).
+Authority-bearing rule text sets who may act, merge, approve or use credentials, and under what conditions. Raise to Tier 2 at any size for a change to authority-bearing rule text (does it change who may do one of those things or on what terms?), a grader or evaluator (can it change how a result is scored or accepted?), or security code (can it change how a security control enforces its boundary?). Use sensitive-path patterns where paths identify these files. Otherwise raise from the diff. The reviewer or orchestrator also raises the tier for other risks. In doubt, raise it and name the concrete risk as the reason. Never lower the computed tier. A file that tells agents what to do is never Tier 0, whether the sensitive list names it or not.
+For a same-model Tier 2 review, follow `case-breakdown/references/method-cold-reader.md` before the first review, even for code-only changes. Read it from the trusted default branch or the `case-breakdown` sibling skill in a trusted installation. If neither source is available, use the definition of a cold reader in [Request a review](request-review.md#the-evidence-before-the-review). Reuse that comparison on fixes.
 The local tier tool treats any binary file as Tier 2. The merge guards use GitHub's file records, which supply no binary line count, so their computed floor can be lower. Apply the local Tier 2 floor even when a guard computes Tier 0 or Tier 1.
 Every rename is Tier 2 because it counts as a deletion plus an addition, with or without edits.
 The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md` (optional integration: model-mapping). The personal mapping can supply model assignments but cannot declare or override that class.
@@ -73,7 +73,7 @@ Before reading the diff at any tier, record the target branch, remote tip and he
 **Target check.** Verify the branch name against any brief. Match the live name to the record immediately before the move, push, status and merge. For a child, verify the parent merged into that branch before review and require `git merge-base --is-ancestor <parent-merge-sha> <reviewed-sha>` to exit 0. Use the commit that landed the parent. If the pull request does not target the default or an existing integration branch the gate accepts, carries other work or fails verification, stop: no `done`, no `success`, no merge.
 If the live target name differs from the record, the review, any acceptance, the status and any `done` are void. Stop landing and merging under either policy. Only a pushed `done` needs a linked replacement item on a new branch and pull request. The builder syncs the new target, including the landed parent for a child. If HEAD is unchanged, make an empty commit or stop. Push the new head for fresh CI and review. An empty commit lifts no block, and neither does a new target. A switch away and back between checks preserves the diff if the head and merge base are unchanged. If the recorded branch advances, even during the switch, follow `merge-work` step 5 or the project's guard. The recorded tip is evidence only. Its movement alone never stops landing, voids review or replaces the item.
 On a stop, push nothing. Replace success with failure only under step 7. Undo only your own verified unpushed records. Never reset a dirty tree. If unsure, isolate the checkout. Return findings privately to the dispatcher. For items still in `review`, it leaves passes there and returns blocks to `doing` (`todo` for rejection). It forwards notes to the builder and next reviewer for `review.md` or a light item's `## Review`.
-At either tier check, if any floor (the trusted tool's, the builder's in the evidence, the [content-risk check](review-tiers.md#tiers), or the briefed tier) is above that review, push nothing, post nothing and report that a higher-tier review is needed.
+At either tier check, if any floor (the trusted tool's, the builder's when its evidence reports one, as at Tier 0 or where its charter asks for it, the [content-risk check](review-tiers.md#tiers), or the briefed tier) is above that review, push nothing, post nothing and report that a higher-tier review is needed.
 **Initial tier check, with or without a tracker.** Compute the floor on `<reviewed-sha>` with the trusted tool and list ("Compute it" in [review tiers](review-tiers.md#compute-it)). Apply the tier rule above before a verdict or any move.
 **Final tier check.** Compute the floor on the resulting head with the same trusted tool, base and sensitive list, and apply the tier rule above again before any push.
 The tier you record is the tier of the review you performed: Tier 0 is the builder's own check; Tier 1 an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build); Tier 2 a fresh session (a new session with no memory of the build) in the reviewer role with the security lens and mechanical evidence. Apply the reviewer-strength rules in [review tiers](review-tiers.md#reviewer-strength) at both Tier 1 and Tier 2.
@@ -105,7 +105,7 @@ When a pull request depends on one that is not merged yet, choose how to go on u
 Pick the item up: `python3 tools/transition.py <id> doing --by builder --agent <provider>/<model> [--session <alias>] --next "<current step>"`.
 Write the item-specific docs on this branch under the ownership rules in `agents/protocols/parallel-work.md`.
 Write the `Docs to update:` line in the pull request description (naming the updated docs and any needed `CHANGELOG.md` line, or `none, behavior unchanged.`, `agents/protocols/lifecycle.md`), never edited afterwards.
-Move directly to review (`python3 tools/transition.py <id> review --by builder --next "verify criteria 1-N" --evidence "<command you ran>"`), commit and push the record, then run `python3 tools/review_tier.py --base <base>` and report its result.
+Move directly to review (`python3 tools/transition.py <id> review --by builder --next "verify criteria 1-N" --evidence "<command you ran>"`), commit and push the record, then run `python3 tools/review_tier.py --base <base>` and report its result, or the higher one as "Tools" in `agents/skills/orchestrate-work/references/review-tiers.md` says.
 At Tier 0 your own check is the review.
 When orchestrated, sync a clean tree to the prepared SHA, repeat your self-check if it changed, and wait for Tier 0 confirmation on that SHA.
 
@@ -115,7 +115,7 @@ never: [write product code, answer a question that is meant for the human, mark 
 You do not build; you make sure the right role is working on the right item, and that what was built is briefed before, documented by its builder on its branch, and recorded cleanly across `CHANGELOG.md` and `docs/`.
 You own `CHANGELOG.md` and cross-PR coherence across `docs/` (`docs/decisions/` belongs to the advisor).
 **Orchestrate mode** (minimum `medium-high` model tier): planning, judgment calls, cross-PR coherence, and resolving ambiguous requests.
-It may split under the [fix-loop rules](../../skills/orchestrate-work/references/briefs.md#fix-loop) and may request blind adjudication only for a genuinely disputed finding.
+It may split under the [fix-loop rules](../../skills/orchestrate-work/references/findings.md#fix-loop) and may request blind adjudication only for a genuinely disputed finding.
 The never-list still holds.
 **Dispatch mode** (at least the `medium` model tier): permitted operations are only to dispatch from a confirmed plan, read results, and run the gates.
 On top of the never-list, never classify findings and never split.
@@ -192,7 +192,7 @@ description: Gives a second, independent opinion in a fresh session on a decisio
 
 ## template/agents/skills/orchestrate-work/assets/builder-brief.md
 
-Only if I confirm Tier 0 for the prepared SHA and tell you to finish, use "Land the record, then post the status" in `<orchestrate-work>/references/finish-review.md`, under either policy (`agent` or `owner`), naming your own provider and model in any status.
+Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0.
 
 ## template/docs/dev/reference/front-matter.md
 
@@ -222,7 +222,8 @@ settle the tier and apply reviewer strength and its cold-reader requirement in `
 
 ## template/agents/skills/orchestrate-work/assets/reviewer-brief.md
 
-Apply the reviewer-strength rules in `<orchestrate-work>/references/review-tiers.md` for <builder provider>/<builder model>. Record any reduced assurance and user choice as those rules require.
+You were chosen as <provider>/<model>. If you are another model, stop and say so.
+If you are the builder's model, start a cold reader too, before your first review and even when only code changed.
 
 ## docs/maintainers/decisions.md
 
@@ -282,3 +283,27 @@ Outside those runs, use that paraphrase format for a decision over a block, the 
 ## template/agents/skills/advisor-partner/references/extreme.md
 
 Choose models as in [model offers](model-offers.md), within [the model floors](models.md). For reviewers, follow its recorded user-choice rule.
+
+## template/agents/skills/orchestrate-work/references/request-review.md
+
+Choose the reviewer's model by [reviewer strength](review-tiers.md#reviewer-strength). The reviewer is a fresh session that edited nothing in this unit.
+Name the target branch and the head at every tier.
+send its exact SHA and the target branch to the builder, with the message in `assets/tier-0-finish.md`.
+In a Git repository, compute it from the resulting diff against the base with the review-tier tool, as [review tiers](review-tiers.md#compute-it) says: from a trusted copy of the tool, or by hand with doubt as Tier 2.
+Fill `assets/reviewer-brief.md`, read as `SKILL.md` step 3 says.
+The message says when it confirms Tier 0 itself and when the builder needs a new confirmation from you.
+A confirmation includes the `done` move when there is an item.
+
+## template/agents/skills/orchestrate-work/references/places/github.md
+
+when a pull request depends on one that is not merged yet, follow "Dependent pull requests" in `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol).
+use the [GitHub stack](../components/dependent-prs-stack.md) where the project already uses stacks or its merge gate supports them, but never where merges must go through the shipped `merge_guarded.py`; else the [plain chain](../components/dependent-prs-chain.md). With a head on a fork, or where pull requests land by squash or rebase, always wait. Edits that overlap the parent's, hand-maintained shared files and decision-record restatements always wait too.
+
+## template/agents/skills/orchestrate-work/references/places/git.md
+
+A unit that is right only on top of another always waits: deliver the first and report the second as blocked, with what unblocks it: the first one in the default branch.
+
+## template/agents/skills/orchestrate-work/assets/tier-0-finish.md
+
+finish only after a new message from me confirms Tier 0 for that exact SHA.
+once Tier 0 is confirmed for the prepared SHA, use "Land the record, then post the status" in `<orchestrate-work>/references/finish-review.md`, under either policy (`agent` or `owner`), naming your own provider and model in any status.

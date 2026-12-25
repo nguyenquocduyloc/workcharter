@@ -48,8 +48,12 @@ def test_the_charter_owns_the_reviewers_write_limit_and_the_brief_points_to_it()
                   r"\bmerge\b", r"comment.*pull request"):
         rule(never, limit)
     brief = read(ORCHESTRATE + "assets/reviewer-brief.md")
+    rule(brief.split("## What to review", 1)[0], r"charter.*`agents/roles/reviewer/ROLE.md`.*write limits, `never`, hold besides the limits below")
+    # Without a charter the brief states the same limits itself.
     limits = brief.split("## Limits", 1)[1].split("\n## ", 1)[0]
-    rule(limits, r"charter.*`agents/roles/reviewer/ROLE.md`.*`never`")
+    for limit in (r"push code or any file outside the landing procedure's record list", r"approve on the forge",
+                  r"\bmerge\b", r"comment on the pull request"):
+        rule(limits, limit)
     assert "must not push" not in brief
     rule(landing().split("\n1. ", 1)[0], r"write limits.*`agents/roles/reviewer/ROLE.md`.*`never`")
 
@@ -58,9 +62,12 @@ def test_every_finish_route_points_to_one_landing_procedure():
     routes = [
         "template/agents/roles/builder/ROLE.md", "template/agents/roles/reviewer/ROLE.md",
         "template/agents/skills/review-work/SKILL.md",
-        ORCHESTRATE + "SKILL.md", ORCHESTRATE + "references/briefs.md",
-        ORCHESTRATE + "assets/builder-brief.md", ORCHESTRATE + "assets/reviewer-brief.md",
+        ORCHESTRATE + "assets/tier-0-finish.md", ORCHESTRATE + "assets/reviewer-brief.md",
     ]
+    # The lead hands out the brief and the message that name the procedure, and never performs it.
+    requests = read(ORCHESTRATE + "references/request-review.md")
+    assert "`assets/reviewer-brief.md`" in requests and "`assets/tier-0-finish.md`" in requests
+    rule(requests, r"The reviewer reads the finishing procedure from its brief\. You never perform it")
     for path in routes:
         assert "Land the record, then post the status" in read(path), path
         assert "gh api repos/<owner>/<repo>/statuses/" not in read(path), path
@@ -121,18 +128,21 @@ def test_tier_zero_lands_only_after_self_checking_the_prepared_head(tmp_path):
 
     from tests.test_template import generate, git, py
 
-    briefs = read(ORCHESTRATE + "references/briefs.md")
-    builder = read(ORCHESTRATE + "assets/builder-brief.md")
+    briefs = read(ORCHESTRATE + "references/request-review.md")
+    builder = read(ORCHESTRATE + "assets/tier-0-finish.md")
     for clause in (
-        "send its exact SHA to the builder.",
-        "The builder starts with a clean tree and syncs to that SHA.",
-        "If the SHA changed since handover, the builder repeats its self-check on the prepared head and reports its evidence and tier.",
-        "Confirm Tier 0 for that exact SHA before telling the builder to finish",
+        "send its exact SHA and the target branch to the builder, with the message in `assets/tier-0-finish.md`.",
+        "The message says when it confirms Tier 0 itself and when the builder needs a new confirmation from you.",
+        "A confirmation includes the `done` move when there is an item.",
     ):
         assert clause in briefs
-    assert "Start with a clean tree and sync to that exact SHA." in builder
-    assert "repeat your self-check on the prepared head and report its evidence and tier." in builder
-    assert "Only if I confirm Tier 0 for the prepared SHA" in builder
+    # One order: one message is enough for the SHA the builder checked, any other SHA needs a new confirmation.
+    assert "Start with a clean tree and sync to the prepared SHA." in builder
+    assert ("If you handed over that same SHA, this message confirms Tier 0 for it: finish the work yourself. "
+            "If you handed over another one, nothing is confirmed yet: repeat your self-check on the prepared SHA, "
+            "report its evidence and tier (`<orchestrate-work>/references/review-tiers.md`), and finish only after a new "
+            "message from me confirms Tier 0 for that exact SHA.") in builder
+    assert "once Tier 0 is confirmed for the prepared SHA, use" in builder
     assert "At Tier 0, pin the prepared SHA the orchestrator confirmed" in step(landing(), 1)
     assert "Use `<reviewed-sha>` as `<record-base-sha>`, including at Tier 0." in step(landing(), 1)
     assert "At Tier 0, start at the prepared `<reviewed-sha>` you self-checked." in step(landing(), 6)

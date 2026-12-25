@@ -37,7 +37,7 @@ def test_the_orchestrator_and_the_advisor_say_the_same():
     assert_affirmative_match(running, r"An answer that would let a fault through that the reviewer proposed as blocking "
                                       r"is a decision to go on")
     assert_affirmative_match(running, r"Never post or ask for a pass because the user accepted the fault")
-    severity = flat(markdown_section(read(ORCHESTRATE / "references/briefs.md"), "Severity and verdict"))
+    severity = flat(markdown_section(read(ORCHESTRATE / "references/findings.md"), "Severity and verdict"))
     assert ("At `hardcore` and `extreme` the user settles the ranks of ordinary faults as "
             "[Who ranks a fault](components/quality-levels.md#who-ranks-a-fault) says.") in severity
     # Only a fix or a new version leads to the verdict that closes a blocking finding; a rank does not.
