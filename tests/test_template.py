@@ -72,9 +72,10 @@ def suite_size(project: Path, pattern: str = "test_*.py") -> int:
 
 
 def tree(project: Path) -> dict[str, str]:
+    """The hash of every file, without what stays on this machine: Git's own data, caches and locks."""
     out = {}
     for p in sorted(project.rglob("*")):
-        if p.is_file() and ".git" not in p.relative_to(project).parts and "__pycache__" not in p.parts:
+        if p.is_file() and not {".git", "__pycache__", ".locks"} & set(p.relative_to(project).parts):
             out[p.relative_to(project).as_posix()] = hashlib.sha256(p.read_bytes()).hexdigest()
     return out
 

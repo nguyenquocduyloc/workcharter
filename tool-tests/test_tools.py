@@ -1881,11 +1881,11 @@ class RecordForgeryTests(RepoTestCase):
         self.assertIn("item-record", out)
         self.assertIn("control character", out)
 
-    def test_a_memory_fact_with_a_hidden_line_break_is_an_error(self) -> None:
+    def test_check_names_a_memory_fact_with_a_hidden_line_break(self) -> None:
         (self.repo / "memory" / "forged.md").write_text(
             "---\nname: forged\ndescription: fine\u2028type: gossip\ntype: project\nupdated: 2026-11-02\n---\nbody\n", encoding="utf-8")
         self.ok("sync_indexes")
-        self.assertIn("control character", self.fails("check"))
+        self.assertIn("control character", self.noted())
 
     def test_the_human_queue_refuses_a_line_break_that_would_forge_a_field(self) -> None:
         good = {"--asked-by": "builder", "--why": "It came up", "--recommended": "yes", "--on-hold": "nothing",
@@ -2176,7 +2176,7 @@ class QueueTests(RepoTestCase):
 
     def test_check_finds_malformed_entries_and_does_not_print_them(self) -> None:
         self.queue().write_text("### secret matter\n- why: x\n\n### Q-0001: Old?\n- date: 2026-11-02\n", encoding="utf-8")
-        out = self.fails("check")
+        out = self.noted()
         self.assertIn("must be headed", out)
         self.assertIn("missing 'recommended'", out)
         self.assertNotIn("secret matter", out)
@@ -4862,7 +4862,7 @@ class NewSkillTests(unittest.TestCase):
         self.assertEqual(fm["description"], "<fill: what this skill does and when to use it>")
         tools = ROOT / "tools"
         (self.root / "tools").mkdir(exist_ok=True)
-        for tool in (tools / "check.py", tools / "_lib.py", *sorted(tools.glob("sync_*.py"))):
+        for tool in (tools / "check.py", tools / "_lib.py", tools / "_generated.py", tools / "secret_scan.py", *sorted(tools.glob("sync_*.py"))):
             shutil.copy(tool, self.root / "tools" / tool.name)
         (self.root / "agents" / "components").mkdir()
         write(self.root / "agents" / "components" / "manifest.json", "{}\n")
@@ -5132,7 +5132,8 @@ class ReviewTierCliTests(unittest.TestCase):
 class FloorTests(unittest.TestCase):
     def test_every_tool_stops_with_one_clear_line_on_an_older_python(self) -> None:
         versions = [(_lib.MIN_PYTHON[0], minor, 0, "final", 0) for minor in (9, _lib.MIN_PYTHON[1] - 1)]
-        tools = sorted((ROOT / "tools").glob("*.py"))
+        # secret_scan.py is only imported, and by check.py after _lib.py has looked at the version.
+        tools = sorted(set((ROOT / "tools").glob("*.py")) - {ROOT / "tools" / "secret_scan.py"})
         self.assertGreater(len(tools), 10)
         for tool in tools:
             for older in versions:

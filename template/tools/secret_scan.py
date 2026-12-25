@@ -166,7 +166,7 @@ def scan_push(root: Path, remote: str, lines: str) -> list[Hit]:
         _, new, _, old = line.rsplit(" ", 3)
         if set(new) != {"0"}:
             pushed.append(new)
-        if set(old) != {"0"} and _ask(root, "rev-parse", "-q", "--verify", f"{old}^{{commit}}"):
+        if set(old) != {"0"} and _ask(root, "rev-parse", "-q", "--verify", old + "^{commit}"):
             known.append(old)
     return in_commits(root, pushed, known) if pushed else []
 

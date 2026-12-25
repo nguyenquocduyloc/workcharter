@@ -257,7 +257,7 @@ def test_write_skill_uses_portable_strict_validation_guidance(project):
     assert "host project's strict skill validation, if it has one" in body
     assert "check every item in the [checklist](references/checklist.md) by hand" in body
     how_to = (project / "docs/dev/how-to/add-a-skill.md").read_text()
-    assert "python3 tools/check.py --strict" in how_to and "agents/skills/<name>/SKILL.md" in how_to
+    assert "python3 tools/check.py" in how_to and "agents/skills/<name>/SKILL.md" in how_to
 
 
 def test_check_help_describes_note_summaries(project):

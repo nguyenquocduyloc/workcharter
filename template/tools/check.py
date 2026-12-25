@@ -768,7 +768,9 @@ def check_unlinked_pages(root: Path, rep: Report) -> None:
     for pages, readers in groups:
         named: dict[str, set[Path]] = {}  # file name -> the files that write it, in a link or in backticks
         for reader in readers if pages else []:
-            for path in re.findall(r"[\w./-]+\.md\b", read_text(reader)):
+            # One pass over the characters first: a single pattern for the whole path takes minutes on a very long line.
+            words = (re.split(r"(?<=\.md)\b", word) for word in re.findall(r"[\w./-]+", read_text(reader)))
+            for path in ("".join(parts[:-1]) for parts in words if len(parts) > 1):
                 named.setdefault(path.rsplit("/", 1)[-1], set()).add(reader)
         for page in pages:
             if page.name.lower() != "readme.md" and not named.get(page.name, set()) - {page}:
