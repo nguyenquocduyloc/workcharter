@@ -258,7 +258,7 @@ DOCS_BEFORE_REVIEW_GLOSSARY_CLAUSE = (
 AFFIRMATIVE_ROUND5_CLAUSES = (
     (
         CONTRIBUTING_TEMPLATE,
-        "3. **Build.** The builder implements on a branch named `item/<item-id>`, in small commits, updates "
+        "3. **Build.** The builder implements on a branch of its own, in small commits, updates "
         "item-specific `docs/` files that inherit orchestrator ownership on that branch (`docs/decisions/`, "
         "`docs/security/`, and separately owned paths stay with their owners), and writes its `Docs to update:` line "
         "in the pull request description. `Docs to update: none, behavior unchanged.` needs no doc change. Before "
@@ -334,7 +334,7 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
     ),
     (
         OWNERSHIP,
-        "The tools keep the record in the front matter of `brief.md` up to date; nobody edits it by hand. The builder "
+        "The builder "
         "writes the item-specific docs on the item branch that the parallel work protocol authorizes and records them "
         "in `Docs to update:`. Separately owned paths go to their owners. The orchestrator lands its own docs and "
         "changelog edits before the review head is pinned. The reviewer verifies the line, docs, and changelog on the "

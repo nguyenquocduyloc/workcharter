@@ -7,7 +7,7 @@ Create one when the work outlives this session, passes through several agents, o
 Any state can follow any other.
 Four lines at the top of the file say the rest: `status`, `next`, `who` (a person, a role or an agent, never a private session id) and `pull_request`.
 Check old claims before you rely on them.
-`done` comes after the merge.
+**`done`** comes after the merge.
 Work without a merge is done when it is there and was checked.
 Say in the item what shows it, or link the pull request that does.
 A fault that the user accepted at the merge is named there too.
