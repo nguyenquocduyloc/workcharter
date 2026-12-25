@@ -3975,6 +3975,10 @@ class SecretTests(unittest.TestCase):
         self.assertIn("so none was added", self.install(mono / "my apps" / "one"))
         self.assertFalse((mono / ".git" / "hooks" / "pre-push").exists())
 
+    def test_a_clone_that_git_calls_bare_does_not_stop_the_check(self) -> None:
+        self.git("config", "core.bare", "true")
+        self.assertIn("Added a check", self.install())
+
     def test_the_line_for_an_own_hook_in_a_project_in_a_subfolder(self) -> None:
         mono = self.base / "mono"
         self.start(mono, "my apps/one")

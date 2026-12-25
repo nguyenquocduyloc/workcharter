@@ -2,6 +2,8 @@
 
 Each case is a real update of a small sample project with the real sync tool.
 """
+import json
+import os
 import shutil
 from pathlib import Path
 
@@ -84,6 +86,18 @@ def test_an_edited_copy_without_a_source_is_still_there_and_is_named(template, t
 def test_without_the_migration_the_edit_is_gone(template, tmp_path):
     root, _ = updated(template, tmp_path, ".", "v1.9.0")
     assert not (root / GONE).exists(), "Copier keeps the file by itself now: the migration may go"
+
+
+@pytest.mark.skipif(not hasattr(os, "geteuid") or os.geteuid() == 0, reason="needs file permissions")
+def test_a_copy_that_cannot_be_read_stops_the_update_with_its_name(tmp_path):
+    git(tmp_path, "init", "-q")
+    (tmp_path / "agents/adapters").mkdir(parents=True)
+    (tmp_path / "agents/adapters/manifest.json").write_text(json.dumps({"files": {GONE: "0" * 64}}))
+    (tmp_path / GONE).parent.mkdir(parents=True)
+    (tmp_path / GONE).write_text(MINE)
+    (tmp_path / GONE).chmod(0)
+    r = py(tmp_path, str(TEMPLATE / "migrations/keep_edited.py"), "before")
+    assert r.returncode == 1 and GONE in r.stderr and "Traceback" not in r.stderr, r.stderr
 
 
 def test_a_copy_that_cannot_go_back_stays_beside_and_is_named(tmp_path, monkeypatch, capsys):

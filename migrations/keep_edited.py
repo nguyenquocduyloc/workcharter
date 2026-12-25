@@ -62,4 +62,7 @@ def after() -> None:
 
 if __name__ == "__main__":
     git_line("rev-parse", "--git-dir")
-    {"before": before, "after": after}[sys.argv[1]]()
+    try:
+        {"before": before, "after": after}[sys.argv[1]]()
+    except OSError as exc:  # before the update nothing is changed yet, so it is better to stop than to lose an edit
+        sys.exit(f"could not set aside the edited generated files: {exc}")
