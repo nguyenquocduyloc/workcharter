@@ -34,7 +34,7 @@ Run `python3 tools/<name>.py` with Python 3.13 or newer, unless the command's ow
 
 `check.py` and the tools that create or move things bring the generated files up to date, so `docs/INDEX.md`, `work/ACTIVE.md`, `agents/ROSTER.md`, `memory/MEMORY.md` and the copies in `.claude/` may change as a side effect.
 
-A copy that somebody edited by hand and has not committed is kept, and the tool names it with its source: move the change there, then delete the copy. A committed edit is replaced, and Git still has it. A copy with conflict markers is written again. `--force` on a sync tool also replaces edited copies.
+A copy that somebody edited by hand and has not committed is kept, and the tool names it with its source: move the change there, then delete the copy. A committed edit is replaced: the tool names the file, and `git log -p -- <file>` still shows the edit. A copy with conflict markers is written again. `--force` on a sync tool also replaces edited copies.
 
 ## Secrets
 
@@ -42,7 +42,7 @@ A copy that somebody edited by hand and has not committed is kept, and the tool 
 
 - **Found one:** remove it, or make the commits again without it. If it was ever pushed, replace the secret itself.
 - **Only an example:** write `example-secret` on the same line. A value that ends in `EXAMPLE` is left out. A file such as `.env.example` may be there, but its lines are looked at too.
-- **The hook:** the first `check.py` in a clone puts a pre-push hook into `.git/hooks`, for all worktrees of the clone. It looks at the commits you are about to push and stops the push when it finds a secret. If it cannot run, it says so and lets the push through. Skip it once with `git push --no-verify`; delete the file to switch it off for good. A project with hooks of its own (`core.hooksPath`, a pre-push hook, pre-commit, husky or lefthook) gets no file, only the command to add: `python3 tools/check.py --secrets --pre-push "$1"`.
+- **The hook:** the first `check.py` in a clone puts a pre-push hook into `.git/hooks`, for all worktrees of the clone. It looks at the commits you are about to push and stops the push when it finds a secret. If it cannot run, it says so and lets the push through. Skip it once with `git push --no-verify`; delete the file to switch it off for good. A project with hooks of its own (`core.hooksPath`, a pre-push hook, pre-commit, husky or lefthook) gets no file, only the command to add: `python3 tools/check.py --secrets --pre-push "$1"`. Put it first in the hook: Git says only once which commits are pushed.
 
 ## Check codes
 
