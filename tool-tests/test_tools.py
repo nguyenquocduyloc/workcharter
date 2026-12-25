@@ -2325,11 +2325,47 @@ class AdrTests(RepoTestCase):
         n3 = Path(third).name[:4]
         self.assertEqual(int(n2), int(n1) + 1)
         self.assertEqual(int(n3), int(n2) + 1)
-        self.assertEqual(_lib.read_fm(self.repo / first)["status"], "superseded")
-        self.assertEqual(str(_lib.read_fm(self.repo / first)["superseded_by"]).zfill(4), n2)
-        self.assertEqual(_lib.read_fm(self.repo / second)["supersedes"], [n1])
+        old = _lib.read_fm(self.repo / "docs" / "decisions" / "superseded" / Path(first).name)
+        self.assertEqual((old["status"], old["superseded_by"]), ("superseded", [n2]))
+        self.assertFalse((self.repo / first).exists())
+        self.assertEqual(_lib.read_fm(self.repo / "docs" / "decisions" / "superseded" / Path(second).name)["supersedes"], [n1])
         self.assertEqual(_lib.read_fm(self.repo / third)["supersedes"], [n2])
         self.ok("check", "--strict")
+
+    def test_a_restated_record_keeps_the_text_and_every_link_works(self) -> None:
+        d = self.repo / "docs" / "decisions"
+        old = self.repo / self.ok("new_adr", "Use PostgreSQL")
+        name, num = old.name, old.name[:4]
+        other = self.repo / self.ok("new_adr", "Keep backups")
+        old.write_text(old.read_text() + f"\n## What changed and why\n\nOld reason.\n\n## Details\n\nSee [guide](../dev/how-to/"
+                       f"write-an-adr.md#steps), [backups](<{other.name}>) and [ADR {num}]({name}#details).\n")
+        other.write_text(other.read_text() + f"\nNext to [ADR {num}]({name}).\n")
+        page = self.repo / "docs" / "dev" / "how-to" / "write-an-adr.md"
+        page.write_text(page.read_text() + f"\n[ADR {num}](../../decisions/{name}), [again {num}](../../decisions/{name}#details) "
+                        f"and `[ADR {num}](../../decisions/{name})`.\n")
+        log = self.repo / "CHANGELOG.md"
+        log.write_text(log.read_text() + f"\n- [ADR {num}](docs/decisions/{name})\n")
+        index = d / "README.md"
+        index.write_text(index.read_text() + f"\n[{num}]({name})\n\n| Record | Title | Superseded by |\n|---|---|---|\n")
+
+        r = self.sh("new_adr", "--supersedes", num, "--status", "accepted")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        new = Path(r.stdout.strip()).name
+        self.assertEqual(new[4:], name[4:])  # the same title keeps the same file name
+        text = (d / new).read_text()
+        self.assertIn(f"# {new[:4]}: Use PostgreSQL\n\n## What changed and why\n\nThis record restates [ADR {num}](superseded/{name})", text)
+        self.assertNotIn("Old reason.", text)
+        self.assertIn(f"[backups](<{other.name}>) and [ADR {new[:4]}]({new}#details)", text)
+        moved = (d / "superseded" / name).read_text()
+        self.assertIn(f"[guide](../../dev/how-to/write-an-adr.md#steps), [backups](<../{other.name}>) and [ADR {num}]({name}#details)", moved)
+        self.assertIn(f"[ADR {num}](superseded/{name})", other.read_text())
+        self.assertIn(f"[ADR {num}](docs/decisions/superseded/{name})", log.read_text())
+        self.assertIn(f"[ADR {new[:4]}](../../decisions/{new}), [again {new[:4]}](../../decisions/{new}#details) "
+                      f"and `[ADR {num}](../../decisions/{name})`.", page.read_text())
+        self.assertIn(f"[{new[:4]}]({new})\n\n| Record | Title | Superseded by |\n|---|---|---|\n"
+                      f"| [{num}](superseded/{name}) | Use PostgreSQL | [{new[:4]}]({new}) |\n", index.read_text())
+        self.ok("check", "--strict")
+        self.assertIn("cannot find exactly one ADR", self.fails("new_adr", "--supersedes", num))
 
     def test_supersedes_rejects_garbage_instead_of_guessing(self) -> None:
         self.ok("new_adr", "Use PostgreSQL")
@@ -2339,7 +2375,7 @@ class AdrTests(RepoTestCase):
         self.assertEqual(before, sorted(p.name for p in (self.repo / "docs" / "decisions").glob("0*.md")))
 
     def _decisions(self) -> dict[str, bytes]:
-        return {p.name: p.read_bytes() for p in (self.repo / "docs" / "decisions").glob("*.md")}
+        return {p.as_posix(): p.read_bytes() for p in (self.repo / "docs").rglob("*.md")}
 
     def test_a_broken_superseded_record_leaves_no_new_record(self) -> None:
         old = self.repo / self.ok("new_adr", "Use PostgreSQL")
@@ -2365,7 +2401,7 @@ class AdrTests(RepoTestCase):
                 mock.patch.object(new_adr, "write_bytes", side_effect=OSError("read-only")), \
                 self.assertRaisesRegex(OSError, f"read-only.*{old.name}.*delete .*switch-to-sqlite.md"):
             new_adr.create(*args)
-        self.assertEqual(len(self._decisions()), len(before) + 1)  # the old record still points at the new one
+        self.assertIn(b"superseded_by", (old.parent / "superseded" / old.name).read_bytes())  # left as the message says
 
     def test_parallel_agents_never_get_the_same_number(self) -> None:
         procs = [subprocess.Popen(

@@ -20,7 +20,7 @@ Plain `python3 tools/<name>.py`, no installs. Run any tool with `--help`. Comman
 | `transition.py` | Moves an item through `todo`, `doing`, `review`, `done`, `blocked` and `canceled`, enforcing evidence and `--by` attribution, and writes the machine record (`built_by`, `reviewed_by`, `review_tier`) |
 | `archive_item.py` | Archives `done` or `canceled` items; `--sweep` archives the ones idle for a week |
 | `worktree.py` | Creates, lists and removes isolated sibling git worktrees (`../<repo>-<item-id>`) for parallel work items |
-| `new_adr.py` | Creates the next numbered ADR (lock-protected) |
+| `new_adr.py` | Creates the next numbered ADR (lock-protected), or restates an old one with `--supersedes` |
 | `new_doc.py` | Creates a doc from its template |
 | `install_skills.py` | Copies portable skills from `agents/skills/` into `.claude/skills/`, `.opencode/skills/` or the shared `.agents/skills/` folder used by Codex |
 | `new_skill.py` | Scaffolds `agents/skills/NAME/SKILL.md` with valid front matter and fill-in steps |

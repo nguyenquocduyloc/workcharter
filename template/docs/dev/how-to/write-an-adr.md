@@ -21,4 +21,8 @@ Write one when a decision has real alternatives, is costly to reverse, or will s
 
 ## Changing a decision
 
-Never edit an accepted ADR's outcome. Supersede it: `python3 tools/new_adr.py "Switch to SQLite" --supersedes 0007`. The old ADR becomes `superseded` and links forward; the new one links back.
+Never edit an accepted ADR's outcome. Supersede it:
+
+1. Run `python3 tools/new_adr.py --supersedes 0007`, with a new title in front if the decision has a new name. The new record starts as a copy of the old one. The old one moves to `docs/decisions/superseded/`, and both name each other. Links to it now open the new record, except in other records, changelogs, release notes and work items, where they follow the old file.
+2. Fill in "What changed and why", then bring the summary and the rest of the text up to date.
+3. Read the places the command lists: they still name the old number, for example in code. Change those that mean the current decision.
