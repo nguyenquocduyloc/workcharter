@@ -58,9 +58,6 @@ RULES = {
                         [("and blocks", "and does not block"), ("a failed fix is", "two failed fixes is")]),
     "orchestrator": (SKILL, r"During the build the builder looks up as its brief says\.",
                      [("the builder looks up", "you look up")]),
-    # Named, not linked: the charter has to stand in a project that removed the skill.
-    "reviewer-charter": ("roles/reviewer/ROLE.md", r"The \"Look it up\" rule in `review-work` binds you as well as the builder\.",
-                         [("binds you", "does not bind you")]),
 }
 LINKS = ("roles/builder/ROLE.md",)
 

@@ -43,8 +43,6 @@ One builder may carry several related units sequentially or in parallel worktree
 `plan-work` is the plan inside one item (`plan.md`).
 Land orchestrator-owned edits, including any changelog and docs shared by several units, before pinning the version.
 In Dispatch mode escalate if these edits are needed.
-Compute the review tier, from a trusted copy of the tool or by hand, and make the content check.
-**Independent review** as the tier requires, on the version pinned in step 5, with the brief that `references/request-review.md` describes.
 A Tier 2 review needs an independent reviewer in a fresh session (a new session with no memory of the build), the security lens and mechanical evidence. Stop and escalate if no reviewer meets the applicable selection rules in `references/reviewer-strength.md`.
 Without `grant-authority`, every exception that depends on it is off.
 

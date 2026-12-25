@@ -121,6 +121,16 @@
     "advisor-associate",
     "advisor-partner"
   ],
+  "take-back-a-merge.md": [
+    "advisor-associate",
+    "advisor-partner",
+    "case-breakdown",
+    "grant-authority",
+    "merge-work",
+    "orchestrate-work",
+    "review-security",
+    "review-work"
+  ],
   "what-lifts-a-block.md": [
     "advisor-associate",
     "advisor-partner",

@@ -30,4 +30,5 @@ tools/review_tier.py
 agents/sensitive-paths.txt
 .github/sensitive-paths.txt
 **/components/merge.md
+**/components/take-back-a-merge.md
 agents/cases/ask-the-user.md

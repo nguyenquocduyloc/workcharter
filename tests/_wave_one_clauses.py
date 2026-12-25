@@ -119,7 +119,7 @@ BUNDLE_CLAUSES = {
             'reversible, within your remit and requires no human approval.'
         ),
         (
-            '   - For a pending decision, follow "Who asks the human" in '
+            '   - For a pending decision, see '
             '`agents/protocols/escalation.md` (optional integration: escalation-protocol) if '
             'available. Otherwise return the proposal to your caller if delegated. In a direct '
             'session, ask the authorized human in chat.'

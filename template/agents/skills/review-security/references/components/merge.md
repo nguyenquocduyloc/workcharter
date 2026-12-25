@@ -1,5 +1,5 @@
 ---
-when: You are about to merge, the user wants a known fault merged, or a merge broke something
+when: You are about to merge, or the user wants a known fault merged
 checked: 2026-12-25
 ---
 # Merge
@@ -11,7 +11,7 @@ These points are conditions of a merge, also where the project has no limits of 
 - steps 1 and 2, and in step 4 that exactly the checked commit goes in, with the project's script where it has one and the script can do it;
 - when the protection of the default branch may be gone around;
 - everything under "The user wants a known fault merged";
-- the conditions for taking back a merge without a yes.
+- the conditions for [taking back a merge](take-back-a-merge.md) without a yes.
 
 Only the user lifts one, for the merge they name, and never what no yes covers. All the rest here, such as commands, order and step 3, is a suggestion.
 
@@ -29,14 +29,14 @@ Only the user lifts one, for the merge they name, and never what no yes covers. 
 
 ## Usual way
 1. The pull request still stands on the reviewed commit and aims at the right branch, and nobody has objected in it, comments on lines and commits included. A resolved thread closes no fault. After a push, see [after a push](review-tiers.md#after-a-push).
-2. CI has ended. No check at all can mean that it has not started. A red check is a reason to read its log. A real fault gets fixed. For anything else write the reason down and go on, unless the project wants green CI (its line "Red CI" says `must be green`, or its own rules do): `agents/cases/ci-is-red.md` (optional integration: project-cases).
+2. CI has ended. No check at all can mean that it has not started. A red check is a reason to read its log. A real fault gets fixed. For anything else write the reason down and go on, unless the project wants green CI (its line "Red CI" says `must be green`, or its own rules do): `agents/cases/ci-is-red.md` (optional integration: project-cases). Without that page, treat a failure you cannot place as a real fault.
 3. The default branch may have moved on. Without a conflict and with CI passing, do not update. With a conflict, take the default branch in; the reviewer looks at the lines you resolved.
 4. Merge exactly that commit:
    - with the project's script: `python3 -I -B tools/merge_guarded.py <number> <full commit id>` (optional integration: merge-guard). Add `--owner-granted` when "Who may merge" says `the user` and they said yes, `--accept-red "<check>=<reason>"` for a red check without a real fault, and `--no-look` as [who checks](review-tiers.md#files-that-steer-agents) says;
    - without it: `gh pr merge <number> --merge --match-head-commit <full commit id>`, or the way the project merges.
-5. Look: is it `MERGED`, and is the default branch still working? Report the merge commit and how to undo it: `git revert -m 1 <merge commit>`.
+5. Look: is it `MERGED`, and is the default branch still working? Report the merge commit and how to undo it: `git revert -m 1 <merge commit>`. Broken? [Take it back](take-back-a-merge.md).
 
-Go around a protection of the default branch (`--admin`) only when the user named this pull request for it, gave a grant whose answer covers merging it, or handed over the decisions. When they only wanted no more questions, the plan has to name it. Warn once what is then not checked. Without that, what GitHub refuses, the user does. Never approve on GitHub in the user's name, and never use `--no-verify`. Changing the rule itself, a forced push, or going around the permission system of your own program is something else and needs its own yes. When GitHub asks for something else than the project's lines, `agents/cases/how-careful.md` (optional integration: project-cases) has the words for it.
+Go around a protection of the default branch (`--admin`) only when the user named this pull request for it, gave a grant whose answer covers merging it, or handed over the decisions. When they only wanted no more questions, the plan has to name it. Warn once what is then not checked. Without that, what GitHub refuses, the user does. Never approve on GitHub in the user's name, and never use `--no-verify`. Changing the rule itself, a forced push, or going around the permission system of your own program is something else and needs its own yes. When GitHub asks for something else than the project's lines, see `agents/cases/how-careful.md` (optional integration: project-cases). Without that page, tell the user which setting differs.
 
 ## The user wants a known fault merged
 Stop, and say once who it hits, how, and how likely. Then it is the user's decision, whoever merges in this project. A yes from before the fault was found does not cover it.
@@ -45,11 +45,6 @@ Stop, and say once who it hits, how, and how likely. Then it is the user's decis
 - **Harm to others on purpose, or breaking the law:** no yes covers that. The risk of a known fault is not meant here.
 - **A secret is in it:** it does not go in. Replace the secret first, then work on a new branch without that commit.
 - A yes covers the faults you named, not those found later.
-
-## A merge broke the default branch
-1. Tell the user at once, with the reason. The user is there: they say whether to repair or to take it back.
-2. Undo it on a new branch: `git revert -m 1 <merge commit>`. It brings back exactly the old state when these two print the same lines, and not nothing: `git diff --raw --no-renames --no-abbrev <merge commit> <merge commit>^1` and `git diff --raw --no-renames --no-abbrev origin/<default> <revert>`. Then it is Tier 0, whatever files it touches, except the [files that steer agents](review-tiers.md#files-that-steer-agents) where agents merge. It is not when the merge had closed a security hole, stopped data loss, changed stored data or a rule on who may do what, nor when the revert itself publishes or deploys something.
-3. **Nobody is there?** Take back your own merge yourself, also where the user merges, but only when step 2 shows the exact old state, none of its exceptions applies, and CI is as the project's line asks. Where the user merges, this is the only merge allowed without a yes. Run the script as in step 4 with `--revert-of <merge commit>` and without `--owner-granted`: it checks that the revert is exact, and then needs no yes. Where agents merge, first post `agent-review` with `tier=0` and yourself as the reviewer. Without the script, use `gh pr merge`. In every other case, or when the project says to wait, prepare the revert and leave it with one question.
 
 ## Without GitHub
 The same conditions hold. Where agents merge, go on once the review that the tier asks for has passed. Never merge in the user's own folder: Git overwrites ignored files there without a word. Merge in a new worktree, `git worktree add --detach <new folder> <default>`, then `git merge --no-ff <full commit id>`. Then, in the user's folder with nothing uncommitted, `git merge --ff-only --no-overwrite-ignore <merge commit>`. If Git names files in the way, touch none and ask.

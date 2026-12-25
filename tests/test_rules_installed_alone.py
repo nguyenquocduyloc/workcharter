@@ -10,7 +10,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 AGENTS = ROOT / "template/agents"
 SKILLS = AGENTS / "skills"
-GATE = ("faults.md", "finish-review.md", "merge.md", "review-tiers.md")
+GATE = ("faults.md", "finish-review.md", "merge.md", "review-tiers.md", "take-back-a-merge.md")
 CARRIERS = ("advisor-associate", "advisor-partner", "case-breakdown", "grant-authority", "merge-work",
             "orchestrate-work", "review-security", "review-work")
 

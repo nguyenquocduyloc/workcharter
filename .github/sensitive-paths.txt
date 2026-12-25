@@ -20,6 +20,7 @@ CLAUDE.md
 .github/CODEOWNERS
 template/AGENTS.md.jinja
 template/agents/components/merge.md
+template/agents/components/take-back-a-merge.md
 template/agents/cases/ask-the-user.md
 template/agents/cases/how-careful.md
 template/agents/components/review-tiers.md
