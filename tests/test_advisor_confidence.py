@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ADR_0044 = "docs/decisions/superseded/0044-asking-and-authority.md"
-ADR_0066 = "docs/decisions/0066-asking-and-authority.md"
+ADR_0076 = "docs/decisions/0076-asking-and-authority.md"
 ADR_0042_SUPERSEDED = "docs/decisions/superseded/0042-asking-and-authority.md"
 MODES = "template/agents/components/advisor-rounds.md"
 CHAT = "template/agents/components/advisor-chat-questions.md"
@@ -49,7 +49,7 @@ def test_a1_01_confidence_scoped_to_recommended_decision_options_only():
     for forbidden in ("Recommended", "high", "medium", "low", "settles if", "✅"):
         assert forbidden not in clarify_block, (forbidden, clarify_block)
 
-    adr44 = flat(read(ADR_0066))
+    adr44 = flat(read(ADR_0076))
     assert re.search(
         r"adds confidence only to recommended options",
         adr44,
@@ -136,12 +136,12 @@ def test_a1_07_no_live_link_points_to_0042_and_index_points_to_0055():
     index = read(DECISIONS_INDEX)
     current = index.split("## Current", 1)[1].split("## Superseded", 1)[0]
     superseded = index.split("## Superseded", 1)[1]
-    assert "[0066](0066-asking-and-authority.md)" in current
+    assert "[0076](0076-asking-and-authority.md)" in current
     assert "0042-asking-and-authority.md" not in current
     assert "0049-asking-and-authority.md" not in current
     for num in ("0016", "0023", "0028", "0029", "0036", "0041", "0042", "0044", "0049"):
         row = next(line for line in superseded.splitlines() if line.startswith(f"| [{num}]"))
-        assert "[0066](0066-asking-and-authority.md)" in row, row
+        assert "[0076](0076-asking-and-authority.md)" in row, row
 
     for folder in ("docs", "template"):
         for path in sorted((ROOT / folder).rglob("*.md")):

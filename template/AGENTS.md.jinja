@@ -10,7 +10,7 @@ Quality security setting: `block`.
 - New work item: `python3 tools/new_item.py <slug>` (`--light` for a task under an hour, `--worktree` for a sibling worktree)
 - Move an item: `python3 tools/transition.py <id> <status> --by <role> --next "..." [--evidence "..."]` (`done` also needs `--tier <n>`)
 - New ADR / doc: `python3 tools/new_adr.py "Title"` / `python3 tools/new_doc.py <type> "Title"`
-- Queue a question (storage; when to ask: `agents/protocols/escalation.md`): `python3 tools/question.py ask --help`
+- Store a question for an absent human (private; when: `agents/protocols/escalation.md`): `python3 tools/question.py ask --help`
 - The tools in `tools/` come from the template: change them upstream, not here. Project-specific tools get their tests under the project's own `tests/`.
 - Build / test / run the product: TODO fill in when the project has code — run the full suite in CI on a draft PR and read the result for the exact head; locally run only the tests the change touches.
 
@@ -27,7 +27,7 @@ Use the role the human or item assigns. If unassigned, consult `agents/ROSTER.md
 The human's words outrank your inference. If a directive can be read two ways that lead to different work, or you would have to invent a requirement to proceed, stop and ask before acting on that part. This outranks any "ask rarely" or "decide and move on" line elsewhere, except a reversible detail of work `grant-authority` covers (`agents/protocols/escalation.md`, "Ambiguous directives").
 - Look first: do not ask what the brief, `memory/`, the docs or the ADRs already answer, or what the human cannot know.
 - Ask once, with every open point. In chat, use plain localized type labels after question ids and lettered options. Use ❓ for clarification, ✅ on recommended options, ❌ for a negative verdict and 🚨 for a risk or unconfirmed reading. The advisor follows its own question format. Keep working on the clear parts.
-- Ask in chat while the human is in the session. If an agent spawned you, report to your parent, which passes the question up; a spawned agent never queues. Only when no session in the chain has the human, queue it with `question.py`, using the question-specific defaults in `agents/protocols/escalation.md` ("The queue").
+- Ask in chat while the human is in the session. If an agent spawned you, report to your parent, which passes the question up; a spawned agent never queues. Only when no session in the chain has the human, queue it as `agents/protocols/escalation.md` ("The queue") says. Advisor or orchestrator with the human: right after your opening lines, show what waits (`agents/protocols/waiting-questions.md`). Every other session says nothing about it.
 - Reasoning that gives the human a want, a meaning or a requirement they did not state, in any language, is the signal: stop that part and ask.
 - Choices that are yours (inside your role, unspoken by the human) stay yours: decide and record them. Rules: `agents/protocols/escalation.md`.
 

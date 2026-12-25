@@ -102,8 +102,8 @@ MERGE = ROOT / "template/agents/skills/merge-work"
     ),
     (
         "exact-head confirmation still applies during a run",
-        "For a grant containing either decision in step 2's paraphrase-only rule, record a one-line dated "
-        "English paraphrase of the whole grant and keep the verbatim words private.",
+        "Record an ordinary grant in the pull request description as a one-line dated English paraphrase of the whole grant "
+        "that names the pull request or branch, and keep the original words private, as `agents/protocols/escalation.md` says.",
         [("references/rules.md", "For Tier 2 authority-bearing changes reviewed with reduced assurance, require the owner's confirmation for that exact reviewed head."),
          ("references/rules.md", "Prior plan or reviewer consent never approves an unknown head.")],
     ),

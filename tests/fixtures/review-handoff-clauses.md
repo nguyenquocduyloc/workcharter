@@ -206,11 +206,11 @@ Read the review record and PR text for reduced assurance and recorded user choic
 Any head change invalidates this confirmation. Obtain a fresh review of the new head. Require fresh owner confirmation only if the new head changes authority-bearing rule text and its fresh review is Tier 2 with reduced assurance.
 Have the builder fix on the branch. After a fix push, obtain a fresh review and restart at step 1. Repeat step 2's owner-confirmation check for the new head.
 Merging main changes the head. Recompute the tier, obtain a fresh review and restart at step 1. Repeat step 2's owner-confirmation check for the new head. Under `agent`, the reviewer posts a new status on that head.
-Quote an ordinary grant in the pull request description, following the sensitive-content rule in `agents/protocols/escalation.md`. For a grant containing either decision in step 2's paraphrase-only rule, record a one-line dated English paraphrase of the whole grant and keep the verbatim words private.
+Record an ordinary grant in the pull request description as a one-line dated English paraphrase of the whole grant that names the pull request or branch, and keep the original words private, as `agents/protocols/escalation.md` says.
 `owner`: verify the pull request description records the grant's date and exact PR number or branch for either route, in the format from step 1.
 Before merging changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance, obtain the owner's confirmation for the exact reviewed head.
 For how to read it, see "Owner confirmation" in `orchestrate-work`'s `references/merge.md` on the trusted default branch.
-Record the owner's confirmation and any below-strength reviewer acceptance as one-line dated English paraphrases, including when a merge grant contains either decision. Keep verbatim words private and apply the recording rule in `agents/protocols/escalation.md` to all tracked and forge text, including queue entries.
+Record the owner's confirmation and any below-strength reviewer acceptance as one-line dated English paraphrases, including when a merge grant contains either decision. Keep verbatim words private and apply the recording rule in `agents/protocols/escalation.md` to all tracked and forge text.
 
 ## template/agents/skills/merge-work/references/github.md
 
@@ -271,14 +271,10 @@ User's reviewer choice: _if below the tier's required strength, name the model a
 
 ## template/agents/protocols/escalation.md
 
-Record answers verbatim in the PR. Link lasting decisions from memory.
-Quote ordinary grants with dates in the PR, subject to recording exceptions.
-Use dated one-line English paraphrases in tracked and forge text, including queue entries, for decisions over blocks, run approvals, risk acceptances, below-strength reviewer acceptance, reduced-assurance Tier 2 authority-text merge confirmation, and any grant containing either review decision.
+Record answers verbatim in private plans, paraphrased in PRs and ADRs; then `question.py done`. Link lasting decisions from memory.
+Record ordinary grants in the PR as dated English paraphrases naming the PR or branch.
+Use dated one-line English paraphrases in tracked and forge text for decisions over blocks, run approvals, risk acceptances, below-strength reviewer acceptance, reduced-assurance Tier 2 authority-text merge confirmation, and grants.
 Keep exact words in the original session, owner-written record or private git-ignored record. Run approvals and risk acceptances stay verbatim only in that private record.
-
-## template/work/HUMAN.md
-
-Outside those runs, use that paraphrase format for a decision over a block, the owner's confirmation to merge changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance, the user's acceptance of a below-strength reviewer, or a whole grant containing either decision. Otherwise record the human's words, subject to the sensitive-content rule in `agents/protocols/escalation.md`.
 
 ## template/agents/skills/advisor-partner/references/extreme.md
 
