@@ -60,9 +60,9 @@ RECORD-03 | Redact secrets and private personal data before writing.
 
 ## SKILL.md / 6. Finish.
 CLOSE-02 | Halt immediately on the invoker's in-session “stop,” including through a remote connection.
-CLOSE-03 | At a quota cap finish the running step; start none unless the policy permits a fallback.
-CLOSE-04 | Verify completed work against delivered files or merge and CI evidence.
-CLOSE-05 | Open chat with waiting questions in full, then about ten lines: completed work, evidence, decisions, holds, remainder.
+CLOSE-03 | At a quota cap finish the running step and start no new step unless the policy permits a fallback.
+CLOSE-04 | Verify work against delivered files or merge and CI evidence.
+CLOSE-05 | Open with full waiting questions, then about ten lines in chat: results, decisions, holds, remainder.
 CLOSE-06 | Write no report file, hourly log, progress or quota table.
 CLOSE-07 | End with these plain fields, ordered.
 CLOSE-12 | Repeat `done` and `held` per item; empty fields say `none`.
