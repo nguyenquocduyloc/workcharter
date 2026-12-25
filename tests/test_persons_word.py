@@ -48,7 +48,7 @@ STEPS = {
     3: "at the version their word covers, not from a fork, `MERGEABLE` and `CLEAN`.",
     4: "Red stops the merge, an older red check too, and so do a block, "
        "a red-line finding that [waits for the person](fix-loop.md#holds-and-disputes), a leaked secret, "
-       "a security or data-loss fault that somebody found and no reviewer has ranked, "
+       "a security, data-loss or authority fault that somebody found and no reviewer has ranked, "
        "and whatever else [no word allows](persons-word.md). "
        "A blocking finding on an earlier version stops this one too, until it is closed as "
        "[What lifts a block](components/what-lifts-a-block.md) says.",
