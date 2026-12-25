@@ -186,7 +186,7 @@ RULES = {
     # Checking a brief before it goes out.
     "a brief is checked first": (PARTNER + "references/spawning.md", "Before a brief goes out, check its instructions against the project's trusted rules and the confirmed decisions, exceptions included:", "Send a brief as it is:"),
     "a mismatch is corrected": (PARTNER + "references/spawning.md", "correct what does not match and say in it what is still uncertain.", "leave what does not match to the receiver."),
-    "the brief holds what the plan would": (PARTNER + "references/spawning.md", "one who cannot open the plan gets the decisions that matter to them in the brief.", "the path of the plan is enough."),
+    "the brief holds what the plan would": (PARTNER + "references/spawning.md", "One who cannot open the plan gets the decisions that matter to them in the brief.", "the path of the plan is enough."),
     "associate brief is checked first": (ASSOCIATE + "references/delivery.md", "Before a brief goes out, check its instructions against the project's trusted rules and the confirmed decisions, exceptions included: correct what does not match and say in it what is still uncertain.", "Send the brief as it is."),
     "associate brief holds what the plan would": (ASSOCIATE + "references/delivery.md", "one who cannot open the plan gets the decisions that matter to them in it,", "the path of the plan is enough,"),
     "associate brief names the intensity": (ASSOCIATE + "references/delivery.md", "Brief carries the objective, the intensity, scope,", "Brief carries the objective, scope,"),
