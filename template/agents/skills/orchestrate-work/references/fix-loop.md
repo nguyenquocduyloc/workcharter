@@ -22,14 +22,14 @@ Add this block to the reviewer's brief from round 2 on:
 - Findings still open: <thread ids>. Finding <id> has come back: look for the whole class, not only the known cases. States to try: <...>. What you find there blocks only as “What is enough” in the quality-level decision table allows.
 - Tag each blocking finding by root cause: `new`, `recurrence of thread Tn`, or `introduced by fix round r` with a short reference to the earlier thread or change. If a fix regresses within a recurring thread, keep its thread id and record both tags when first reported. Preserve its introduction round on later recurrences.
 - Tests, checks and CI run on this exact version. A tester or cold reader repeats only what the fix could affect; name the version of each older result.
-- Red-line findings that wait for the person: <thread ids, or none>. They stay open, and your verdict stays `blocking`, unless `<orchestrate-work>/references/components/what-lifts-a-block.md` says otherwise.
+- Red-line findings that wait for the person: <thread ids, or none>. They stay open, and your verdict stays `blocking`, unless `<orchestrate-work>/references/components/what-lifts-a-block.md` says otherwise. One closed with nothing fixed still waits: post no `success`, even on a `pass`, until the person has decided.
 - The version changed, so compute the tier again: in Git as "Compute it" in `<orchestrate-work>/references/review-tiers.md` says, in a folder by the harm if the result is wrong.
 ```
 
 ## Holds and disputes
 
 - **A hold ends** when a fresh review of the current version confirms that every red-line defect is remedied; the reviewer's next round is one. Then the merge policy applies again.
-- **It waits for the person** when a finding was dismissed with nothing fixed, when harm lies outside the change (a published secret), or when a permission is missing. Until they decide, no agent merges, and the finding stays open and the verdict `blocking`, unless [What lifts a block](components/what-lifts-a-block.md) says otherwise.
+- **It waits for the person** when a finding was dismissed with nothing fixed, when harm lies outside the change (a published secret), or when a permission is missing. Until they decide, no agent merges and nobody posts a `success`, even on a `pass`: the merge guard would let it through. The finding stays open and the verdict `blocking`, unless [What lifts a block](components/what-lifts-a-block.md) says otherwise.
 - **Only the builder with evidence, or a reviewer, may dispute a finding, never the lead.** Only for a genuinely disputed finding, Orchestrate mode may ask a fresh, qualified reviewer to adjudicate from the contract, head diff and finding. Each finding is adjudicated once and goes over in the reviewer's own words. Withhold prior verdicts and arguments. The landing reviewer reads the whole record. In Dispatch mode, report the dispute to your parent. Adjudication cannot buy another fix round.
 - Whoever posts a status finds the rules for a `blocking` verdict in `references/finish-review.md`, under "Post a verdict". A lead that holds a grant reads it at every `blocking` verdict: over a stale success it may have to hand the pull request back.
 
