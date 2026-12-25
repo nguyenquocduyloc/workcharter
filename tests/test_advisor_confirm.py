@@ -1,4 +1,4 @@
-"""Pin the advisor's Confirm controls, the choices asked there and the ADR 0072 restatement."""
+"""Pin the advisor's Confirm controls, the choices asked there and the ADR 0075 restatement."""
 
 import re
 
@@ -8,12 +8,12 @@ from _text_oracles import assert_affirmative_clause
 from test_advisor_method import ADR_INDEX, MODES, PLAN, ROOT, confirm_section, read
 from tests._escalation_oracles import assert_document, assert_section
 
-ADR = ROOT / "docs/decisions/0075-advisor-method.md"
+ADR = ROOT / "docs/decisions/0082-advisor-method.md"
 DELIVERY = MODES.with_name("delivery.md")
 SPAWNING = MODES.with_name("spawning.md")
 RUNNING = MODES.with_name("running.md")
 OFFERS = MODES.with_name("model-offers.md")
-SUPERSEDED = ROOT / "docs/decisions/superseded/0072-advisor-method.md"
+SUPERSEDED = ROOT / "docs/decisions/superseded/0075-advisor-method.md"
 
 
 @pytest.mark.parametrize(("path", "heading"), [
@@ -120,42 +120,52 @@ def record_points(body: str) -> dict[str, str]:
     return points
 
 
-# What the owner decided to change. Every other line of 0072 must stand in 0075 word for word.
+# What the owner decided to change. Every other line of 0075 must stand in 0082 word for word.
 CHANGED_POINTS = {
-    "Choices at Confirm", "Marker for risk", "Research before recommending", "Other advisors",
-    "Research before the first questions", "Model tiers and check", "Recommendation notice",
+    # Advisors for single topics.
+    "No delegated mode", "Other advisors", "Topic advisors, in this session", "New sessions, one per topic",
+    "Reports between advisors", "Delivery and standalone use",
+    # Cut to the decision and a link, because the rules stand in the skill.
+    "The last box up to `long`", "Models and agents to offer", "Where agents start", "The advisor plan", "Second opinion",
 }
-NEW_POINTS = {"The last box up to `long`", "Models and agents to offer", "Labels up to `long`", "Where agents start"}
+CHANGED_LINES = (
+    "- Keeping delegated mode: ", "- Topic advisors that decide or talk to the user: ", "- High-tier topic advisors: ",
+    "- Moving the recommended way to the front ", "- Six full sessions up to an accepted Confirm ", "- [Advisor associate]",
+)
+NEW_POINTS = {"Authority", "Building and merging a topic", "When topics disagree"}
 
 
-def test_0075_restates_and_indexes_0072():
+def test_0082_restates_and_indexes_0075():
     index = read(ADR_INDEX)
-    assert "| Working with the owner | [0075](0075-advisor-method.md) |" in index
-    for number in ("0069", "0070", "0072"):
-        assert f"| [{number}](superseded/{number}-advisor-method.md) | Advisor method | [0075](0075-advisor-method.md) |" in index
-    assert "](0072-" not in index and not (ROOT / "docs/decisions/0072-advisor-method.md").exists()
+    assert "| Working with the owner | [0082](0082-advisor-method.md) |" in index
+    for number in ("0070", "0072", "0075"):
+        assert f"| [{number}](superseded/{number}-advisor-method.md) | Advisor method | [0082](0082-advisor-method.md) |" in index
+    assert "](0075-" not in index and not (ROOT / "docs/decisions/0075-advisor-method.md").exists()
     _, old_metadata, old_body = read(SUPERSEDED).split("---\n", 2)
     _, metadata, body = read(ADR).split("---\n", 2)
-    assert 'status: superseded\nsuperseded_by: ["0075"]' in old_metadata
-    assert 'supersedes: ["0028", "0029", "0030", "0037", "0045", "0046", "0052", "0056", "0059", "0064", "0067", "0069", "0070", "0072"]' in metadata
+    assert 'status: superseded\nsuperseded_by: ["0082"]' in old_metadata
+    assert 'supersedes: ["0028", "0029", "0030", "0037", "0045", "0046", "0052", "0056", "0059", "0064", "0067", "0069", "0070", "0072", "0075"]' in metadata
     assert "status: accepted" in metadata.splitlines()
     assert "decision_makers: human" in metadata.splitlines()
     assert re.findall(r"^## (.*)$", body, re.M) == re.findall(r"^## (.*)$", old_body, re.M)
-    assert "This record restates [ADR 0072](superseded/0072-advisor-method.md) whole" in body
+    assert "This record restates [ADR 0075](superseded/0075-advisor-method.md) whole" in body
 
 
 def lost_points() -> set[str]:
-    """Name the points of 0072 that 0075 no longer has word for word, links apart."""
+    """Name the points of 0075 that 0082 no longer has word for word, links apart."""
     unlinked = [re.sub(r"\]\([^)]*\)", "]", read(path).split("## Context\n", 1)[1]) for path in (SUPERSEDED, ADR)]
     old, new = map(record_points, unlinked)
     return {name for name, line in old.items() if new.get(name) != line}
 
 
-def test_0075_changes_only_the_decided_points_of_0072():
-    assert lost_points() == CHANGED_POINTS
+def test_0082_changes_only_the_decided_points_of_0075():
+    lost = lost_points()
+    assert {name for name in lost if not name.startswith("- ")} == CHANGED_POINTS
+    lines = {line for line in lost if line.startswith("- ")}
+    assert len(lines) == len(CHANGED_LINES) and all(line.startswith(CHANGED_LINES) for line in lines), lines
     new = record_points(read(ADR).split("## Context\n", 1)[1])
     assert NEW_POINTS <= new.keys()
-    assert {name for name in CHANGED_POINTS if not name.startswith("- ")} <= new.keys()
+    assert CHANGED_POINTS - {"No delegated mode"} <= new.keys()
 
 
 def test_confirm_derives_the_backstop_and_records_a_fallback():

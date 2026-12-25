@@ -47,7 +47,10 @@ def template(tmp_path_factory) -> Path:
     commit(root, "private queue")
     git(root, "tag", "v0.17.0")
 
-    config["_migrations"] = yaml.safe_load((TEMPLATE / "copier.yml").read_text(encoding="utf-8"))["_migrations"]
+    # The sample has no tools, so leave out the step that syncs the adapters after every update.
+    config["_migrations"] = [entry for entry in yaml.safe_load((TEMPLATE / "copier.yml").read_text(encoding="utf-8"))["_migrations"]
+                             if "keep_questions" in str(entry)]
+    assert len(config["_migrations"]) == 1
     (root / "copier.yml").write_text(yaml.safe_dump(config))
     shutil.copytree(TEMPLATE / "migrations", root / "migrations", ignore=shutil.ignore_patterns("__pycache__"))
     commit(root, "migration")
@@ -199,3 +202,17 @@ def test_a_copy_that_cannot_be_made_stops_the_update_before_it_changes_anything(
     r = copier("update", "--defaults", "--trust", "-q", "--vcs-ref", "v0.17.1", cwd=root)
     assert r.returncode != 0
     assert (root / QUEUE).read_text() == OPEN and git(root, "status", "--porcelain") == ""
+
+
+def test_open_questions_come_back_before_the_adapter_sync():
+    """The sync can fail on a conflict and end the update, so the step that restores the questions runs first."""
+    steps = [str(entry) for entry in yaml.safe_load((TEMPLATE / "copier.yml").read_text(encoding="utf-8"))["_migrations"]]
+    keep = [i for i, step in enumerate(steps) if "keep_questions" in step]
+    sync = [i for i, step in enumerate(steps) if "sync_agents" in step]
+    assert len(keep) == len(sync) == 1 and keep < sync
+
+
+def test_the_update_guide_says_not_to_repeat_an_applied_update():
+    """The sync error comes after the update itself, so a second run would only add trouble."""
+    guide = (TEMPLATE / "template/docs/dev/how-to/update-from-template.md").read_text(encoding="utf-8")
+    assert "the update itself is already applied and your open questions are kept: do not run it again." in guide

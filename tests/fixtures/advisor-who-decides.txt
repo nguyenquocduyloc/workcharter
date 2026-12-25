@@ -122,6 +122,19 @@ If any answer, a veto in the `📌` list or the closing question included, chang
 If the user withdraws or postpones the change, so that all three stay exactly as accepted, say so and go on without asking again.
 The statement and the block always need the user's own answer.
 
+## references/components/advisor-topic-sessions.md
+Read this when the user chose it, or when such a brief started yours.
+When a new topic comes up midway, keep yours, ask about the new one and hand it over after a yes; a session started from a brief reports it to its coordinator instead.
+- **Frame.** Settle with the user only what changes two or more topics and needs no research:
+When two topics wait for each other, settle that question here or make them one topic.
+Show the user the order for veto and keep waiting topics, with their ideas, in the plan.
+- **Opening.** The user's yes covers the agreed topics.
+- the intensity, topic, objective, sources to start from, and the user's ideas and limits with their ids;
+- the other topics, which run and which wait, that the split is settled, and where this plan is;
+- which answers other topics wait for, and any independent review the user chose, with “effective review tier:
+Report when the topic is done, which needs a [complete Confirm](advisor-rounds.md#when-confirm-is-complete), and at once when an answer others wait for is settled, a shared decision looks wrong or an idea belongs elsewhere.
+- When a shared decision changes, settle it with the user.
+
 ## references/components/look-it-up.md
 Look in this order until settled:
 Do not copy outside code or add a dependency without the user's word.
@@ -257,35 +270,28 @@ Outside a governed workflow, get fresh independent verification for substantive 
 Include the objective and outcome picture, scope and non-goals, settled terms from the plan's `Terms` section, decisions and rationale, constraints, risks, facts to check first, acceptance checks, dependencies, role and authority, escalation route, and stop condition.
 When the user chose one or two independent reviews, every builder, reviewer and orchestrator brief says:
 at least Tier 1, by the user's choice.
-You merge it yourself by [an earlier word on merging](running.md#an-earlier-word-on-merging), and never pass the user's word on.
 Its brief tells it to report a point that is [the user's](questions.md#who-decides-an-open-point) instead of deciding it, [user-only choices](components/advisor-plan.md#show-your-own-choices) included, and to list the choices it made itself.
 Prefer models whose provider differs from the main advisor's when eligible options are available in the user's mapping.
 
-## references/topic-advisors.md
-Neither starts without the user's yes.
-A topic the plan already settles does not count.
-A topic advisor prepares one topic and never decides.
-Each is a fresh session on a `medium-high` tier model, chosen as in [models](models.md) and started as in [where agents start](components/advisor-recommendations.md#where-agents-start).
-Its brief holds one topic, the objective, the confirmed decisions that matter to it, the user's ideas on it and on all topics, the limits and the names of the other topics.
-- Say that the topic advisor only reads, starts no agents, and does not decide, recommend or talk to the user.
-Quote only words whose exact form decides an option.
-Open points, each marked as settled by a source, a safe reversible default, or only the user can answer.
-The user's ideas, by id:
-Beyond that, only you ask the user, decide with the user, check across topics and keep the single plan.
-- Sort the open points yourself, as in [asking the user](questions.md), and ask only what is the user's.
-Just before you recommend something, reread the few lines that decide it, by line number.
+## references/topic-advisor-role.md
+read in full what decides your topic.
+- Decide only inside your topic.
+- The user's confirmations and permissions bind you as they bind the main advisor.
+Merge only on a yes that names you, and only the pull request it names; an earlier “fix it and merge it” covers the main advisor's merge, not yours.
+If the project's rules want more than this yes, such as the user's word on the exact version, hand the version back.
+If the main advisor shows you another topic's reasons against yours, answer them once.
+Then it asks the user or, during a grant, decides.
 
-## references/topic-sessions.md
-Read this when the user chose new sessions, or when a brief from here started yours.
-settle the frame with the user, write the briefs, join the reports, settle conflicts and shared decisions with the user, and keep the overall plan.
-Settle with the user only what changes two or more topics and needs no research:
-When two topics wait for each other, settle that question here or make them one topic.
-Show the user the order for veto.
-- the intensity, the topic, the objective, the user's ideas and limits for it and for all topics with their ids, and the sources to start from;
-- the other topics, which run now and which wait, that the split is settled, and where this plan is;
-- any independent review the user already chose, with “effective review tier:
-The user's yes to new sessions covers the agreed topics.
-Report when the topic is done, which needs a [complete Confirm](components/advisor-rounds.md#when-confirm-is-complete), and at once when an answer others wait for is settled with the user or a shared decision looks wrong.
-Its `Decisions` rows name the user's answers in that session.
-When a shared decision changes, settle it with the user.
+## references/topic-advisors.md
+the user's questions, the conflicts and the overall plan.
+None starts without the user's yes.
+A topic the plan already settles does not count.
+- **Agent.** The user's own definition of a topic advisor wins, its model included.
+When the user's definition is not in your tool's list, for example because it was added during this session, or a project agent has the same name, give an ordinary agent the path of the user's file.
+- **Brief.** The role page or its “Limits”, the skill to follow (this one unless the user names another), mode, intensity, topic, the letters its question ids start with, which no other topic uses, objective, the confirmed decisions with their answer ids, the user's ideas on it and on all topics, the limits, where to look, any review the user chose, the other topics with the files each may change, and a private folder for its own plan.
+Give each advisor the user's answers unchanged, with their ids.
+While a `grant-authority` run is on, decide it yourself within the grant (optional integration:
+- **A settled topic** is built at once in Implement, when every confirmation its intensity needs is complete, Method Confirm included, and no open answer elsewhere could change it.
+Its advisor chooses how:
+- Settle a decision that touches two or more topics with the user, then tell each topic it touches.
 

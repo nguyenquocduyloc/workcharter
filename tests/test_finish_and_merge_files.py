@@ -46,8 +46,8 @@ CONFIRM_POINTER = "The owner's confirmation before a merge is in [Merge](merge.m
 STEPS = {
     "8": "8. **Merge** as `references/merge.md` says, read as step 3 says. Without that file, merge nothing and hand back. "
          "Do the same, without opening it, where your place file says so, where no merge "
-         "policy can be read on the default branch, unless the rules there were read, name none and the owner tells you in "
-         "this session to merge, and, stopping at `done`, under policy `owner` unless your session holds "
+         "policy can be read on the default branch, unless the rules there were read, name none and you hold the "
+         "owner's word to merge, and, stopping at `done`, under policy `owner` unless your session holds "
          "the owner's merge grant or is the invoking session of a confirmed `grant-authority` run whose plan covers the "
          "eligible pull request.",
     "9": "9. **If a merge breaks the default branch,** revert it as `references/merge.md` says, read as step 3 says.",

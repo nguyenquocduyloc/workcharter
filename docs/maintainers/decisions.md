@@ -102,7 +102,7 @@ the advisor's rule of [ADR 0018](../decisions/superseded/0018-fold-the-harness-i
 it builds nothing and merges nothing. The review tiers, the guard and the permissions do not change:
 whoever builds never reviews their own work above Tier 0, the advisor included.
 
-[ADR 0075](../decisions/0075-advisor-method.md) applies those routes to `advisor-partner`.
+[ADR 0082](../decisions/0082-advisor-method.md) applies those routes to `advisor-partner`.
 The standalone `advisor-associate` takes everyday work directly. Partner hardcore and extreme
 compare a build proposal with the current way before Confirm and wait for the user's
 explicit method choice before delivery.

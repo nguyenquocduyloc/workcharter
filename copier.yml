@@ -41,17 +41,17 @@ _tasks:
   - command: "{{ _copier_python }} tools/sync_indexes.py"
   - command: "{{ _copier_python }} tools/sync_agents.py"
 
-# Copier applies the project's patch after the generation tasks. Refresh the
-# adapter manifest after it removes the retired skill and reapplies local edits.
 _migrations:
-  - version: "0.13.0.post0"
-    after:
-      - "{{ _copier_python }} tools/sync_agents.py"
   # Since v0.17.0 the template has no work/HUMAN.md, so an update from an earlier version deletes it. This keeps the
-  # open questions. `when: true` runs it in both stages, before and after.
+  # open questions. `when: true` runs it in both stages, before and after. It stands first, so that a sync that fails
+  # below, for example on a conflict in a source, does not hold the questions back.
   - version: "0.17.0"
     command: ["{{ _copier_python }}", "{{ _copier_conf.src_path }}/migrations/keep_questions.py", "{{ _stage }}"]
     when: true
+  # Copier applies the project's patch after the generation tasks. Refresh the adapter manifest after it removes
+  # retired skill files and reapplies local edits. Without a version this runs after every update, so a release that
+  # removes a shipped file needs no entry of its own.
+  - "{{ _copier_python }} tools/sync_agents.py"
 
 _message_after_copy: |
   Created {{ project_name }} (profile: {{ profile }}, layout: {{ layout }}).
