@@ -2,14 +2,14 @@
 """Questions that wait for the human, in the private file work/HUMAN.md.
 
 Usage:
-  python3 tools/question.py ask "Title" --asked-by ROLE --why "why it came up" \\
+  python3 tools/question.py ask "Title" [--asked-by ROLE] --why "why it came up" \\
         --recommended "option" --on-hold "what waits, or: nothing" \\
         --if-no-answer "the safe choice that holds now" --cost "low|medium|high: why" \\
         [--options "A: what it leads to; B: ..."] [--item ITEM-ID] [--link "plan, item or PR"]
   python3 tools/question.py list
   python3 tools/question.py done ID
 
-A run without the human stores a decision only they can make (agents/protocols/escalation.md). A human
+A run without the human stores a decision only they can make (agents/cases/ask-the-user.md). A human
 who is in the chat is asked there, and nothing is stored. The entry must be clear without its links and
 hold no secrets. A stored question is never a yes, however long it waits.
 
@@ -84,7 +84,7 @@ def _add(folder: Path, block: list[str]) -> None:
 
 def _cut(folder: Path, blocks: list[list[str]]) -> None:
     """Remove whole entries, and the file when only its header is left. Everything else in it stays as it is."""
-    path = folder / QUEUE_FILE
+    path = (folder / QUEUE_FILE).resolve()  # a linked file stays a link: a write would replace it with a copy
     text = read_text(path)
     lines: list[str | None] = list(text.split("\n"))
     for q in parse_queue(text):
@@ -156,8 +156,8 @@ def rescue(root: Path, worktree: Path) -> None:
 def ask(root: Path, title: str, asked_by: str, recommended: str, if_no_answer: str, cost: str,
         options: str | None = None, item: str | None = None, *, why: str, on_hold: str, link: str | None = None) -> str:
     roles = load_roles(root)
-    if roles and asked_by not in roles:
-        raise ValueError(f"unknown role '{asked_by}' for --asked-by; roles: {', '.join(sorted(roles))}")
+    if roles and asked_by not in (*roles, "agent"):
+        raise ValueError(f"unknown role '{asked_by}' for --asked-by; roles: {', '.join(sorted(roles))}, or agent")
     required = {"the title": title, "--asked-by": asked_by, "--why": why, "--recommended": recommended,
                 "--on-hold": on_hold, "--if-no-answer": if_no_answer, "--cost": cost}
     for name, value in {**required, "--options": options or "", "--item": item or "", "--link": link or ""}.items():
@@ -190,7 +190,10 @@ def done(root: Path, qid: str) -> str:
     if any(q["lines"] != holders[0][1]["lines"] for _, q in holders):
         raise LookupError(f"{qid} names different questions in " + " and ".join(str(f / QUEUE_FILE) for f, _ in holders) +
                           ": change one id by hand first")
-    for folder in dict.fromkeys(f for f, _ in holders):
+    files: dict[Path, Path] = {}  # each real file once, under the lock of the first folder (the main checkout's first)
+    for folder, _ in holders:
+        files.setdefault((folder / QUEUE_FILE).resolve(), folder)
+    for folder in files.values():
         with file_lock(folder, LOCK):
             _cut(folder, [holders[0][1]["lines"]])
     return f"{qid} removed"
@@ -207,7 +210,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("ask", help="store one question in this checkout")
     a.add_argument("title", help="short question the human can answer in one word")
-    a.add_argument("--asked-by", required=True, help="your role (must exist in agents/roles/)")
+    a.add_argument("--asked-by", default="agent", help="your role in agents/roles/; leave it out without one")
     a.add_argument("--why", required=True, help="why it came up, in one or two sentences")
     a.add_argument("--recommended", required=True, help="the option you would pick; for a permission: 'none: grant question, default deny'")
     a.add_argument("--on-hold", required=True, help="what waits for the answer, or 'nothing'")

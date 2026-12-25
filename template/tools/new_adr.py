@@ -302,7 +302,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("title", nargs="?", help="may be left out with --supersedes, to keep the old title")
     ap.add_argument("--status", default="proposed")
     ap.add_argument("--supersedes")
-    ap.add_argument("--decider", default="human")
+    ap.add_argument("--decider", default="agent", help="who really chose; leave it out when you did")
     args = ap.parse_args(argv)
     if args.title is None and not args.supersedes:
         ap.error("give a title")

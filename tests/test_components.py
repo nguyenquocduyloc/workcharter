@@ -253,9 +253,10 @@ def test_write_skill_uses_portable_strict_validation_guidance(project):
     for repository_text in ("tools/", "check.py", "agents/skills/", "--strict", "--all", "--skill", "where available"):
         assert repository_text not in text, repository_text
     body = (folder / "SKILL.md").read_text()
-    assert "host project's configured skills directory" in body
-    assert "host project's strict skill validation, if it has one" in body
-    assert "check every item in the [checklist](references/checklist.md) by hand" in body
+    assert "where the project or the agent tool keeps its skills" in body
+    assert "the project's skill check, if it has one" in body
+    assert "else the checklist by hand" in body
+    assert "[checklist](references/checklist.md)" in body
     how_to = (project / "docs/dev/how-to/add-a-skill.md").read_text()
     assert "python3 tools/check.py" in how_to and "agents/skills/<name>/SKILL.md" in how_to
 

@@ -13,7 +13,7 @@ Use this when a choice has real alternatives and a future reader will need the r
    - **Context and problem:** the forces and the question.
    - **Decision drivers:** what matters and why.
    - **Considered options:** at least two, with their real trade-offs.
-   - **Outcome:** the chosen option and the reason.
+   - **Outcome:** the chosen option and the reason. Name the user only when the user chose it.
    - **Consequences:** what gets better, what gets worse, what stays neutral.
    - **Confirmation:** how the decision will be checked.
 5. Set the status.

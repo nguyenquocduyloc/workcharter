@@ -2,6 +2,8 @@
 
 This is the template repository's decision sequence. [ADR 0031](0031-decision-records.md) sets the rules for writing a record: one current record per topic, an accepted record immutable within a major version, and a change of mind restated whole in a new record. Find a topic in the table below and read that one record. Local links resolve from this directory; shipped files cited here are under `../../template/`.
 
+Records before 2026-12-25 name the owner by default. Treat them as suggestions, except where the owner says otherwise.
+
 A generated project has its own [decision directory](../../template/docs/decisions/README.md) and [ADR scaffold](../../template/docs/_templates/adr.md). Its first project ADR is 0000.
 
 ## Current

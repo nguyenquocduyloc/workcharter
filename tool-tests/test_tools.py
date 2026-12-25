@@ -1997,12 +1997,34 @@ class QueueTests(RepoTestCase):
         self.assertIn("over 2000 characters", self.fails("question", "ask", "x" * 2000, *self.ASK))
 
     def test_every_part_a_human_needs_is_required(self) -> None:
-        for flag in ("--asked-by", "--why", "--recommended", "--on-hold", "--if-no-answer", "--cost"):
+        for flag in ("--why", "--recommended", "--on-hold", "--if-no-answer", "--cost"):
             at = self.ASK.index(flag)
             self.assertIn(flag, self.fails("question", "ask", "T", *self.ASK[:at], *self.ASK[at + 2:]))
-            self.assertIn("must not be empty" if flag != "--asked-by" else "unknown role",
-                          self.fails("question", "ask", "T", *self.ASK[:at + 1], " ", *self.ASK[at + 2:]))
+            self.assertIn("must not be empty", self.fails("question", "ask", "T", *self.ASK[:at + 1], " ", *self.ASK[at + 2:]))
+        self.assertIn("unknown role", self.fails("question", "ask", "T", "--asked-by", " ", *self.ASK[2:]))
         self.assertIn("unknown role", self.fails("question", "ask", "T", "--asked-by", "wizard", *self.ASK[2:]))
+
+    def test_a_session_without_a_role_asks_as_agent(self) -> None:
+        for extra in ([], ["--asked-by", "agent"]):
+            self.ok("question", "ask", "T", *self.ASK[2:], *extra)
+        entries = _lib.parse_queue(self.queue().read_text(encoding="utf-8"))
+        self.assertEqual([e["fields"]["asked_by"] for e in entries], ["agent", "agent"])
+
+    def test_done_writes_through_a_linked_queue_file(self) -> None:
+        wt = self.worktree()
+        for here, there in ((wt, self.repo), (self.repo, wt)):  # the link in the worktree, then in the main checkout
+            with self.subTest(link=here.name):
+                first, second = self.ask("First?", folder=there), self.ask("Second?", folder=there)
+                self.queue(here).parent.mkdir(exist_ok=True)
+                self.queue(here).symlink_to(self.queue(there))
+                r = run(here, "question", "done", first)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertTrue(self.queue(here).is_symlink())
+                self.assertNotIn(first, self.queue(there).read_text(encoding="utf-8"))
+                r = run(here, "question", "done", second)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertFalse(self.queue(there).exists())
+                self.queue(here).unlink()
 
     def test_the_file_exists_only_while_a_question_waits(self) -> None:
         self.assertEqual(self.ok("question", "list"), "no open questions")
@@ -2203,6 +2225,14 @@ class AdrTests(RepoTestCase):
         self.assertEqual(_lib.read_fm(self.repo / third)["supersedes"], [n2])
         self.ok("check", "--strict")
 
+    def test_a_record_names_the_agent_unless_told_who_decided(self) -> None:
+        old = self.repo / self.ok("new_adr", "Use PostgreSQL", "--decider", "alice")
+        self.assertEqual(_lib.read_fm(old)["decision_makers"], "alice")
+        plain = self.repo / self.ok("new_adr", "Keep backups")
+        self.assertEqual(_lib.read_fm(plain)["decision_makers"], "agent")
+        new = self.repo / self.ok("new_adr", "--supersedes", old.name[:4])
+        self.assertEqual(_lib.read_fm(new)["decision_makers"], "agent")  # not taken over from the old record
+
     def test_a_restated_record_keeps_the_text_and_every_link_works(self) -> None:
         d = self.repo / "docs" / "decisions"
         old = self.repo / self.ok("new_adr", "Use PostgreSQL")
@@ -2271,7 +2301,7 @@ class AdrTests(RepoTestCase):
 
     def test_a_restatement_changes_only_what_it_must(self) -> None:
         old = self.repo / self.ok("new_adr", "Use PostgreSQL")
-        old.write_text(old.read_text().replace("decision_makers: human", "decision_makers:\n  - alice\n  # and\n  - bob"))
+        old.write_text(old.read_text().replace("decision_makers: agent", "decision_makers:\n  - alice\n  # and\n  - bob"))
         to = f"../../decisions/{old.name}"
         page = self.repo / "docs" / "dev" / "how-to" / "write-an-adr.md"
         page.write_bytes(start := page.read_bytes() + f"\ra\r\n\n[ ]: {to}\n\n[n]: ([A]({to})\n".encode())
@@ -2280,7 +2310,7 @@ class AdrTests(RepoTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(page.read_bytes(), start.replace(f"[A]({to}".encode(), b"[A](../../decisions/0001-use-sqlite.md"))
         self.assertEqual(re.findall(r"docs/x.md:(\d+)", result.stderr), ["1", "2"])
-        self.assertIn("decision_makers: human\nsupersedes:", (self.repo / result.stdout.strip()).read_text())
+        self.assertIn("decision_makers: agent\nsupersedes:", (self.repo / result.stdout.strip()).read_text())
 
     def test_a_restatement_finds_each_link_where_it_really_is(self) -> None:
         old = self.repo / self.ok("new_adr", "Use PostgreSQL")

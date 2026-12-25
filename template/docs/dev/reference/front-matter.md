@@ -103,7 +103,7 @@ metadata:
 
 A tracker-bound skill declares `requires: work-tracker` under `metadata:`, as shown above. A portable skill works with its own folder alone. Claude's adapter translates `invocation: user` to `disable-model-invocation: true` in the generated skill copy. It preloads a skill's full contents into a subagent only when exactly one role lists it and it is eligible for model invocation. Keep tool-specific fields in adapter output.
 
-A skill that others install alone keeps every file it needs in its own folder and names no command or path of this repository, apart from an [optional integration](../../../agents/skills/write-skill/references/checklist.md#optional-integrations).
+A skill that others install alone keeps every file it needs in its own folder and names no command or path of this repository, apart from an [optional integration](../../../agents/skills/write-skill/references/checklist.md#paths).
 
 `check.py` turns red when an agent tool would not load the skill, and notes the rest. See [skill checks](commands.md#skill-checks).
 
