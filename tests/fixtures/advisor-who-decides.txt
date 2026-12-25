@@ -270,13 +270,11 @@ Outside a governed workflow, get fresh independent verification for substantive 
 Include the objective and outcome picture, scope and non-goals, settled terms from the plan's `Terms` section, decisions and rationale, constraints, risks, facts to check first, acceptance checks, dependencies, role and authority, escalation route, and stop condition.
 When the user chose one or two independent reviews, every builder, reviewer and orchestrator brief says:
 at least Tier 1, by the user's choice.
-You merge it yourself by [an earlier word on merging](running.md#an-earlier-word-on-merging), and never pass the user's word on.
 Its brief tells it to report a point that is [the user's](questions.md#who-decides-an-open-point) instead of deciding it, [user-only choices](components/advisor-plan.md#show-your-own-choices) included, and to list the choices it made itself.
 Prefer models whose provider differs from the main advisor's when eligible options are available in the user's mapping.
 
 ## references/topic-advisor-role.md
 read in full what decides your topic.
-Only an answer of the user that the main advisor passes on settles a question.
 - Decide only inside your topic.
 - The user's confirmations and permissions bind you as they bind the main advisor.
 If the main advisor shows you another topic's reasons against yours, answer them once.

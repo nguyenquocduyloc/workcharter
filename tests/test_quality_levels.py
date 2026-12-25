@@ -148,9 +148,9 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/merge-work/SKILL.md":
         "e2c918632760569914b85e69646c45aa841b3e43b24218b8fd22bab013ff0165",
     "docs/decisions/0074-quality-levels-and-fix-loops.md":
-        "d5ea30adc25fbc26afcecce87705c346f92a57a290064ec0e161dac7482e84e8",
-    "docs/decisions/0075-advisor-method.md":
-        "d022de578b4124503c9d89196bd396c62cfe657fd2ca767c74595518b39eded9",
+        "2bf6f348e98e464fa3c5f75d5c53f520fc2b246c91973ef6f92dab9eef041402",
+    "docs/decisions/0082-advisor-method.md":
+        "3d0ac0013b5561ea03fb1d98afaf97bd767ac7012278eb8c8074d10f210309a2",
     "docs/decisions/0071-roles.md":
         "9266b6d6a4d1616a7e0d1e381ee946cc1f831467ce8dff541e80cb39c48c5cfd",
     "docs/decisions/0061-review-method.md":
@@ -583,6 +583,8 @@ def test_cb21_decision_index_supersession():
         ("0069", "0070", "advisor-method", "advisor-method"),
         ("0070", "0072", "advisor-method", "advisor-method"),
         ("0072", "0075", "advisor-method", "advisor-method"),
+        ("0075", "0082", "advisor-method", "advisor-method"),
+        ("0080", "0083", "advisor-merge-word-and-briefs", "advisor-merge-word-and-briefs"),
         ("0051", "0060", "roles", "roles"),
         ("0060", "0071", "roles", "roles"),
         ("0053", "0061", "review-method", "review-method"),

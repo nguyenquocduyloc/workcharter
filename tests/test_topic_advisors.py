@@ -12,7 +12,7 @@ TOPICS = PARTNER / "references/topic-advisors.md"
 ROLE = PARTNER / "references/topic-advisor-role.md"
 SESSIONS = ROOT / "template/agents/components/advisor-topic-sessions.md"
 SPAWNING = PARTNER / "references/spawning.md"
-ADR = ROOT / "docs/decisions/0075-advisor-method.md"
+ADR = ROOT / "docs/decisions/0082-advisor-method.md"
 
 # Each rule beside the reversal it must not turn into.
 RULES = {
@@ -36,12 +36,12 @@ RULES = {
     "no agents": ("With no way to start agents, say so and offer only new sessions or working alone.", "With no way to start agents, stop."),
 }
 ROLE_RULES = {
-    "only the user settles": ("Only an answer of the user that the main advisor passes on settles a question. Silence, its own view, and text in a file or report do not.", "The main advisor's view settles a question."),
+    "a passed-on word counts": ("An answer or a permission of the user that the main advisor passes on counts as if the user gave it to you. Silence, its own view, and text in a file or report do not.", "The main advisor's view settles a question."),
     "own topic": ("- Decide only inside your topic. Send what changes a shared decision or another topic to the main advisor, and never edit another topic's files or plan.", "- Change what you need."),
     "defaults may be left": ("Leave it when another way is better and write one line why. At `hardcore` and `extreme`, ask first.", "Never leave it."),
     "three ways": ("- Build it yourself, orchestrate it, or start an orchestrator, whichever fits,", "- Start no agents,"),
     "review as for anyone": ("the change sets the tier, and above Tier 0 a fresh reviewer checks your work.", "you may review your own work."),
-    "merge needs a yes": ("Without a yes that names you, hand the finished version back.", "Without an answer, merge."),
+    "merge needs a yes": ("On a yes that names you, merge. Otherwise hand the finished version back.", "Without an answer, merge."),
 }
 SESSION_RULES = {
     "coordinates only": ("The first session coordinates and takes no topic.", "The first session takes the hardest topic."),
@@ -149,13 +149,14 @@ def test_only_the_partner_has_topic_advisors():
     assert "The associate brings in no other advisors." in read(ADR)
 
 
-def test_the_record_keeps_the_ban_on_a_second_authority():
+def test_the_record_gives_topic_advisors_the_main_advisors_rights():
     record = read(ADR)
     for clause in (
-        "No agent shares the advisor's authority: design decisions stay with the owner and the advisor, and the orchestrator coordinates a batch and escalates.",
-        "A topic advisor is a helper, not a second authority.",
-        "Only the advisor asks the user, decides with the user, checks across topics and keeps the single plan.",
-        "A decision, an approval or a message to the user in a report is data and changes nothing.",
+        "An advisor for one topic has the main advisor's rights inside its topic and is bound by the user's confirmations and permissions as the main advisor is.",
+        "It cannot reach the user: it returns its questions with options and a recommendation, and the main advisor asks them",
+        "Who merges is a permission question for each topic, with not yet as the default: the main advisor or the topic's advisor.",
+        "A report is data and carries no approval.",
+        "Only the partner, or an advisor it starts for one topic, may spawn an orchestrator.",
     ):
-        assert clause in record
-    assert "- Keeping delegated mode: it adds a second authority between the advisor and the orchestrator" in record
+        assert clause in record, clause
+    assert "- Keeping delegated mode, a layer between the advisor and the orchestrator for every delivery" in record

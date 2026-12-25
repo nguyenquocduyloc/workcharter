@@ -206,7 +206,7 @@ def test_step_7_leaves_the_criteria_to_spawning_and_the_advisor_reads_its_plans(
     skill = flat(SKILL + "SKILL.md")
     assert "coordinate as little as fits" in skill and "[spawning](references/spawning.md)" in skill
     spawning = flat(SKILL + "references/spawning.md")
-    has(spawning, r"Only advisor-partner may spawn an orchestrator")
+    has(spawning, r"Only advisor-partner and \[an advisor for one topic\]\(topic-advisor-role\.md\) may spawn an orchestrator")
     has(spawning, r"Whoever builds never reviews above Tier 0")
     charter = read("template/agents/roles/advisor/ROLE.md")
     reads = re.search(r"^reads: \[(.*)\]$", charter, re.M)
@@ -472,4 +472,4 @@ def test_adr_0029_records_the_whole_batch():
         title = re.search(r"^title: (.*)$", record.read_text(encoding="utf-8").split("---", 2)[1], re.M).group(1)
         row = next(line for line in index.splitlines() if line.startswith(f"| [{number}]"))
         assert row.startswith(f"| [{number}](superseded/{record.name}) | {title} |"), row
-        assert "[0076](0076-asking-and-authority.md)" in row and "[0075](0075-advisor-method.md)" in row, row
+        assert "[0076](0076-asking-and-authority.md)" in row and "[0082](0082-advisor-method.md)" in row, row

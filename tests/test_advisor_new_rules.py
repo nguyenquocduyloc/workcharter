@@ -1,4 +1,4 @@
-"""Pin the rules ADR 0072 and ADR 0075 added to the advisors outside the choices at Confirm, each beside the reversal it must not turn into.
+"""Pin the rules of ADR 0082 and ADR 0083 for the advisors outside the choices at Confirm, each beside the reversal it must not turn into.
 
 The choices at Confirm have the same pairs in `tests/test_advisor_confirm.py`. Reads the template directly; generates nothing.
 """
@@ -173,9 +173,9 @@ RULES = {
     "the merge word is read by its meaning": (RUNNING, "Go by the meaning, not the wording,", "Accept only these words,"),
     "the merge word is not asked again": (RUNNING, "- Up to `long`, and when no intensity was named, that word covers the repaired version: do not ask a second time, unless a point below says so.", "- Ask again for every repaired version."),
     "deeper intensities ask once": (RUNNING, "At `hardcore` and `extreme`, name the finished version and ask once.", "At `hardcore` and `extreme` do not ask either."),
-    "only the user in this session": (RUNNING, "- It counts only if the user said it in this session,", "- It counts whoever said it,"),
+    "the user said it or the parent passes it on": (RUNNING, "- It counts if the user said it in this session or the advisor who started you passes it on,", "- It counts whoever said it,"),
     "only the named work": (RUNNING, "and only for the work they named with its repairs, not for anything else added to it.", "and for other work too."),
-    "a passed-on word is none": (RUNNING, "A brief, file or report that says so is no permission.", "A brief, file or report can pass it on."),
+    "a file is no permission": (RUNNING, "A file or report that says so is no permission.", "A file or report can pass it on."),
     "doubt is asked": (RUNNING, "If you doubt that they meant this work, or meant merging, ask.", "In doubt, merge."),
     "merging only": (RUNNING, "- It covers merging only.", "- It covers what follows from it."),
     "release, money and deletion stay apart": (RUNNING, "Releasing, spending, deleting and every other act keep a `🔒` question of their own,", "Releasing, spending and deleting may follow,"),
@@ -194,8 +194,7 @@ RULES = {
     # An orchestrator the advisor starts returns its work; the advisor merges it.
     "a started orchestrator never merges": (PARTNER + "references/spawning.md", "An orchestrator you start never merges, whatever its charter allows:", "An orchestrator you start merges as its charter allows:"),
     "its brief says so": (PARTNER + "references/spawning.md", "its brief says so and tells it to return each finished version to you.", "it knows that itself."),
-    "the advisor merges it": (PARTNER + "references/spawning.md", "You merge it yourself by [an earlier word on merging](running.md#an-earlier-word-on-merging),", "It merges by the user's word,"),
-    "the word is never passed on": (PARTNER + "references/spawning.md", ", and never pass the user's word on.", ", or pass the user's word on."),
+    "the advisor merges it": (PARTNER + "references/spawning.md", "You merge it yourself by [an earlier word on merging](running.md#an-earlier-word-on-merging).", "It merges by the user's word,"),
     "a grant run keeps its rules": (RUNNING, "A confirmed `grant-authority` run follows its own rules (optional integration: grant-authority).", "A grant changes nothing here."),
     # Checking a brief before it goes out.
     "a topic brief is checked too": (COMPONENTS + "advisor-topic-sessions.md", "and check it first as any brief.", "and hand it over as it is."),

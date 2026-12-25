@@ -37,7 +37,7 @@ Start them in parallel, before you read the sources, as in [where agents start](
 - **Questions.** Join the questions of all topics, drop doubles and look for conflicts with earlier answers. Ask them in your box with their options and recommendations, and say so where you would advise otherwise. Give each advisor the user's answers unchanged, with their ids.
 - **Two topics disagree.** Let each see the other's reasons once. If they still differ, ask the user, with both sides. While a `grant-authority` run is on, decide it yourself within the grant (optional integration: grant-authority).
 - **A settled topic** is built at once when its Confirm is complete and no open answer elsewhere could change it. Its advisor chooses how: build, orchestrate or start an orchestrator.
-- **Merging.** The merge permission is a `🔒` question of its own for each topic, as part of its advisor's questions: “Not yet (default)”, “Yes, the main advisor merges” or “Yes, the topic's advisor merges”.
+- **Merging.** The merge permission is a `🔒` question of its own for each topic, as part of its advisor's questions: “Not yet (default)”, “Yes, the main advisor merges” or “Yes, the topic's advisor merges”. Pass that last yes straight to the topic's advisor.
 
 ## What stays with you
 
