@@ -177,7 +177,11 @@ def install_hook(root: Path) -> str | None:
             or _ask(root, "config", "--get", HOOK_NOTE):
         return None
     path = root / os.fsdecode(_git(root, "rev-parse", "--git-path", "hooks/pre-push").rstrip(b"\n"))
-    own = _ask(root, "config", "--get", "core.hooksPath") or os.path.lexists(path) \
+    folder_set = _ask(root, "config", "--get", "core.hooksPath").strip()
+    if folder_set == b".githooks" and not os.path.lexists(root / ".githooks"):
+        return ("Git looks for hooks in .githooks, a folder of an earlier template version that is gone. "
+                "Run once: git config --unset core.hooksPath. The next check then adds its own hook for secrets.")
+    own = folder_set or os.path.lexists(path) \
         or any(os.path.lexists(root / name) for name in HOOK_MANAGERS)
     folder = shlex.quote(os.fsdecode(_ask(root, "rev-parse", "--show-prefix").rstrip(b"\n")) or ".")
     try:

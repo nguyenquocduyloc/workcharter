@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -249,8 +250,14 @@ def _previous_manifest(root: Path) -> dict[str, str]:
     if not p.exists() or _foreign_manifest(root):
         return {}
     try:
-        data = json.loads(read_text(p))
-    except (ValueError, OSError, RecursionError):
+        text = read_text(p)
+    except (ValueError, OSError):
+        return {}
+    if re.search(r"^<{7} ", text, re.M):  # an update or merge left both sides in it: together they name every file
+        return dict(re.findall(r'^\s*"([^"\\]+)": "([0-9a-f]{64})",?$', text, re.M))
+    try:
+        data = json.loads(text)
+    except (ValueError, RecursionError):
         return {}
     files = data.get("files") if isinstance(data, dict) else None
     return files if isinstance(files, dict) else {}
@@ -312,6 +319,7 @@ def sync(root: Path, force: bool = False) -> list[str]:
     changed_files = [rel for rel, data in want.items()
                      if rel in prev and (root / rel).is_file() and (root / rel).read_bytes() != data]
     edited = set() if force else _generated.edited(root, changed_files, prev)
+    lost = _generated.edited_in_head(root, changed_files, MANIFEST) if force else set()
     # First, so that a wanted file whose name reaches the same entry is written again below.
     for rel in sorted(set(prev) - set(want)):
         p = root / rel
@@ -354,7 +362,8 @@ def sync(root: Path, force: bool = False) -> list[str]:
             continue
         write_bytes(p, data)
         written[rel] = data
-        log.append(f"wrote {rel}")
+        log.append(f"wrote {rel}" if rel not in lost else
+                   f"replaced {rel}: it held an edit of yours. See it with `git show HEAD:./{rel}`, and move it to {_source_of(rel, claude_cfg)}")
     _generated.note_written(root, written)
     for parent in emptied:
         while parent != root:
@@ -401,7 +410,8 @@ def main(argv: list[str] | None = None) -> int:
             return 1 if problems else 0
         log = sync(root, args.force)
         print("\n".join(log) if log else "adapters already up to date")
-        return 1 if any(line.startswith("SKIPPED") for line in log) else 0
+        # An update of the template (--force) goes on with its next step; check.py names what was skipped.
+        return 1 if not args.force and any(line.startswith("SKIPPED") for line in log) else 0
     except TargetsError as exc:
         print(f"agents/adapters/targets.json: {exc}")
         return 1

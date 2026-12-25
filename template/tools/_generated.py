@@ -85,6 +85,16 @@ def edited(root: Path, rels: list[str], known: dict[str, str] | None = None) -> 
     return set(open_)
 
 
+def edited_in_head(root: Path, rels: list[str], manifest: str) -> set[str]:
+    """Those of `rels` that the last commit holds with an edit: not as its own `manifest` records them."""
+    held = _in_git(root, "HEAD", [manifest, *rels])
+    try:
+        hashes = json.loads(held.pop(manifest))["files"]
+        return {rel for rel, data in held.items() if hashes.get(rel, "") not in ("", sha256_bytes(data), sha256_bytes(_lines(data)))}
+    except (KeyError, ValueError, AttributeError, TypeError, RecursionError):
+        return set()
+
+
 def note_written(root: Path, files: dict[str, bytes]) -> None:
     """Remember what was just written, so that the next run knows its own files again."""
     if not files:

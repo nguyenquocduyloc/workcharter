@@ -463,6 +463,24 @@ class HealthTests(RepoTestCase):
         self.assertNotIn("conflict-marker", out)
         self.assertEqual(roster.read_bytes(), original)
 
+    def test_an_update_gets_through_a_conflict_in_a_copy_and_in_the_manifest(self) -> None:
+        copy, manifest = ".claude/skills/write-doc/SKILL.md", self.repo / "agents" / "adapters" / "manifest.json"
+        gone = self.repo / ".claude" / "skills" / "old-skill" / "SKILL.md"
+        original, listed = (self.repo / copy).read_bytes(), manifest.read_text(encoding="utf-8")
+        write(gone, "old\n")
+        old = f'    ".claude/skills/old-skill/SKILL.md": "{_lib.sha256_bytes(gone.read_bytes())}",\n'
+        (self.repo / copy).write_bytes(original + b"my own words\n")
+        git_init(self.repo)
+        (self.repo / copy).write_bytes(original + self.conflicted().encode())
+        head, rest = listed.split('"files": {\n', 1)
+        manifest.write_text(f'{head}"files": {{\n<<<<<<< before updating\n{old}=======\n>>>>>>> after updating\n{rest}', encoding="utf-8")
+        out = self.ok("sync_agents", "--force")
+        self.assertIn(f"replaced {copy}: it held an edit of yours. See it with `git show HEAD:./{copy}`, "
+                      "and move it to agents/skills/write-doc/SKILL.md", out)
+        self.assertEqual((self.repo / copy).read_bytes(), original)
+        self.assertFalse(gone.exists(), "a copy whose source went with the update goes too")
+        self.assertEqual(manifest.read_text(encoding="utf-8"), listed)
+
     def test_a_sync_tool_that_stops_is_an_error(self) -> None:
         (self.repo / "agents" / "ROSTER.md").unlink()
         (self.repo / "agents").chmod(0o555)
@@ -3648,7 +3666,7 @@ class SecretTests(unittest.TestCase):
 
     def test_own_hooks_are_left_alone(self) -> None:
         def config(repo: Path) -> None:
-            self.git("config", "core.hooksPath", ".githooks", repo=repo)
+            self.git("config", "core.hooksPath", "my-hooks", repo=repo)
 
         def file(repo: Path) -> None:
             write(repo / ".git" / "hooks" / "pre-push", "mine\n")
@@ -3665,7 +3683,14 @@ class SecretTests(unittest.TestCase):
                 self.assertIn(self.scan.HOOK_COMMAND, self.install(repo))
                 self.assertIsNone(self.install(repo), "said once")
                 self.assertEqual(file_bytes(repo / ".git" / "hooks"), before)
-                self.assertFalse((repo / ".githooks").exists())
+                self.assertFalse((repo / "my-hooks").exists())
+
+    def test_the_hook_folder_of_an_earlier_version_is_named_until_it_is_switched_off(self) -> None:
+        self.git("config", "core.hooksPath", ".githooks")
+        for _ in range(2):
+            self.assertIn("git config --unset core.hooksPath", self.install())
+        self.git("config", "--unset", "core.hooksPath")
+        self.assertIn("Added a check", self.install())
 
     @unittest.skipIf(os.name == "nt" or not hasattr(os, "geteuid") or os.geteuid() == 0, "needs file permissions")
     def test_a_git_folder_that_may_not_be_written_is_tried_again(self) -> None:
