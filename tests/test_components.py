@@ -242,7 +242,7 @@ def test_a_project_may_name_its_own_folders_in_its_own_skill(project):
         "Read `agents/protocols/lifecycle.md`. Keep records in work/items/.\n")
     (project / "scripts").mkdir()
     output = tool(project, "check").stdout
-    assert "ERROR" not in output and "house-rules" not in output
+    assert "ERROR" not in output and "NOTE   skill  " not in output
     assert {f["code"] for f in path_findings(project)} == {"skill-outside-path", "skill-bare-path"}
 
 
@@ -591,7 +591,7 @@ SCANNER_CORPUS = [
           expect=[("skill-normal-path", "note", f"{SKILLS}/write-skill/SKILL.md", None,
                    "references/../references/checklist.md")]),
     _case("r3-r31-escaping-parent", {ENTRY: "Normal-path read: `../../AGENTS.md`\n"},
-          expect=[("skill-normal-path", "warn", f"{WRITE_DOC}/SKILL.md", None, "../../AGENTS.md"),
+          expect=[("skill-normal-path", "note", f"{WRITE_DOC}/SKILL.md", None, "../../AGENTS.md"),
                   ("skill-outside-path", "error", ENTRY, 1, "../../AGENTS.md")]),
     # Round 3, R3-2: a network-path URL is a web URL in a code span too.
     _case("r3-r32-network-path-code-span", {ENTRY: "See `//example.org/?file=agents/x.md`.\n"}),
