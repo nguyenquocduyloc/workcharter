@@ -2,11 +2,11 @@
 
 ## Cases before Confirm
 
-At `long`, offer case analysis for a high-risk trigger in the trusted case catalog, or use the triggers below. Record a decline in the plan. At `hardcore` and `extreme`, run the analysis before Confirm. Use the installed case and lens catalog, row statuses and split gate when available (optional integration: case-breakdown).
+At `long`, offer case analysis for a high-risk trigger in the trusted case catalog or below. Record a decline in the plan. At `hardcore` and `extreme`, run the analysis before Confirm. Use the installed case and lens catalog, row statuses and split gate when available (optional integration: case-breakdown).
 
-Without it, walk fidelity, outcome, people, assumptions and consistency. Check changes to rules, tests, trust, evidence, use, engineering and operations wherever they affect the outcome. Treat irreversible actions, security, privacy or secrets, authority, money, legal, safety or material third-party harm as high risk. For each material case record the trigger, expected behavior, enforcing rule and independent check. A blocking case or unresolved split gate stops Confirm. For high-risk cases identify who owns the decision and how the check can fail on a regression before proceeding.
+Without it, walk fidelity, outcome, people, assumptions and consistency. Check changes to rules, tests, trust, evidence, use, engineering and operations if they affect the outcome. Treat irreversible actions, security, privacy or secrets, authority, money, legal, safety or material third-party harm as high risk. For each material case record the trigger, expected behavior, enforcing rule and independent check. A blocking case or unresolved split gate stops Confirm. For high-risk cases first identify who decides and how the check can fail on a regression.
 
-Standalone split gate: more than 30 distinct blocker or major cases forces a split before Confirm. Assign each case to a deliverable slice and recheck the gates for each slice.
+Standalone split gate: more than 30 distinct blocker or major cases forces a split before Confirm. Assign each case to a deliverable slice and recheck each slice's gates.
 
 ## Implementation at Confirm
 
@@ -14,12 +14,12 @@ Only Brief and Implement prepare execution. Present one proposed Implementation 
 
 - How it runs: “One agent builds, another reviews, and the builder fixes what the review finds.” Say it in these words, never `W1 Review loop`.
 - The delivery way and reason, any orchestrator with its model and, in Brief, who will build or coordinate.
-- Scope, success checks, required review, and integration or publishing steps.
+- Scope, success checks, required review and integration or publication steps.
 - In plain words: after how many review rounds it stops (the backstop from the [quality-level decision table](components/quality-levels.md)), and for each delivery item what would stop it and what happens then (its kill criterion and fallback). Use the table's fields for any accepted defect.
 
 ## Choices at Confirm
 
-Ask one question per choice, in this order. Label it with the heading, say plainly what it decides, and list the recommended default first.
+Ask one question per choice, in this order. Label it with the heading, say plainly what it decides and list the default first.
 
 | Heading | Decides | Options |
 |---|---|---|
@@ -47,8 +47,8 @@ Ask one question per choice, in this order. Label it with the heading, say plain
 - With 2 `Reviews`, name one landing reviewer, who meets the tier's reviewer rules. Dispatch only that one in the reviewer role, with the reviewer brief and the landing procedure. Give the second, in its own fresh session, its own brief without them: the same head, the checks to make, and “Return evidence and findings only; change no file, commit no record, move no item, post no comment or status.” Tell the landing reviewer to commit the record, move the item and post the joint verdict only after that report has arrived. Every unresolved blocking finding blocks. “No separate review” records zero reviews, whatever `The rest` showed, and `Reviews` becomes a line in the block.
 - In the first question, say that “Recommended” marks the default and picking it everywhere accepts every default. At `hardcore` and `extreme` add that the word after it is how sure you are.
 - [The last box](components/advisor-recommendations.md#the-last-box) holds only accepting, no choice from the table. At `hardcore` and `extreme`: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question. At `long` the second question also says what follows, in plain words, without a round count. “Accept” answers for the statement and the block only, and at `long` a yes only for what the box said; [the shared rule](components/advisor-rounds.md#when-confirm-is-complete) says when Confirm is complete. A preselected value without a submitted answer is no “Accept”.
-- Never put permission to merge, release or spend in the block or these boxes. Afterwards ask each one the work needs as its own `🔒` question. Accepting every default grants none of them; say so in the last box, with what accepting starts: the brief in Brief, the work in Implement, and at `hardcore` and `extreme` only the step to Method Confirm.
+- Never put permission to merge, release or spend in the block or these boxes. Afterwards ask each one the work needs as its own `🔒` question. Merging: [an earlier word](running.md#an-earlier-word-on-merging). Accepting every default grants none of them; say so in the last box, with what accepting starts: the brief in Brief, the work in Implement, and at `hardcore` and `extreme` only the step to Method Confirm.
 
-Record every answer in the plan's `Implementation` section. Preselect triggered lenses by slug and keep added ones in a plan field of their own. Follow any applicable lens-selection authority. A triggered lens stays in scope unless the user makes a permitted removal with recorded risk and date. Core areas, and trust and security at Tier 2, always apply.
+Record every answer in the plan's `Implementation` section. Preselect triggered lenses by slug and keep added ones in their own plan field. Follow any applicable lens-selection authority. A triggered lens stays in scope unless the user makes a permitted removal with recorded risk and date. Core areas, and trust and security at Tier 2, always apply.
 
 In Implement, read [running the work](running.md) in full before the work starts.

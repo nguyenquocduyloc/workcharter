@@ -12,7 +12,7 @@ AGENTS = ROOT / "template/agents"
 COMPONENT = "components/look-it-up.md"
 QUALITY = "components/quality-levels.md"
 SKILL = "skills/orchestrate-work/SKILL.md"
-FIX_LOOP = "skills/orchestrate-work/references/briefs.md"
+FIX_LOOP = "skills/orchestrate-work/references/findings.md"
 BUILDER_BRIEF = "skills/orchestrate-work/assets/builder-brief.md"
 REVIEWER_BRIEF = "skills/orchestrate-work/assets/reviewer-brief.md"
 REVIEW_WORK = "skills/review-work/SKILL.md"
@@ -63,8 +63,8 @@ RULES = {
                     [("After one failed fix", "After two failed fixes"), ("and does not replace", "and replaces")]),
     "fix-loop": (FIX_LOOP, r"After one failed fix, start no further fix round without its \[look-up\]\(components/look-it-up\.md\) line\.",
                  [("After one", "After two"), ("start no further", "start a further")]),
-    "orchestrator": (SKILL, r"This covers what is open before the build; the builder goes on from there at the moments in \[Look it up\]",
-                     [("the builder goes on", "the builder does not go on")]),
+    "orchestrator": (SKILL, r"During the build the builder looks things up at the moments in \[Look it up\]",
+                     [("the builder looks things up", "the builder looks nothing up")]),
     # Named, not linked: the charter has to stand in a project that removed the skill.
     "reviewer-charter": ("roles/reviewer/ROLE.md", r"The \"Look it up\" rule in `review-work` binds you as well as the builder\.",
                          [("binds you", "does not bind you")]),

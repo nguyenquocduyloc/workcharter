@@ -27,7 +27,7 @@ def test_cb16_confirm_uses_canonical_checklist(path, heading):
 def test_q_e5_confirm_uses_the_catalog_and_records_lens_choices():
     text = read(DELIVERY)
     assert_document(text, DELIVERY.relative_to(ROOT).as_posix())
-    assert "Preselect triggered lenses by slug and keep added ones in a plan field of their own." in text
+    assert "Preselect triggered lenses by slug and keep added ones in their own plan field." in text
     implementation = read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
     assert "- Lenses: <confirmed lens slugs>" in implementation
     assert "- Added lenses: <lens slugs explicitly added at Confirm, or none>" in implementation
@@ -81,12 +81,14 @@ def test_second_opinion_keeps_provider_preference_and_distinct_model_fallback():
 
 def test_confirmed_concurrency_bounds_dispatch_and_per_lens_checks():
     skill = read(MODES.parents[2] / "orchestrate-work/SKILL.md")
-    step = next(line for line in skill.splitlines() if line.startswith("2. **Plan.**"))
+    step = skill.split("\n2. **Plan.**", 1)[1].split("\n3. ", 1)[0]
     assert (
-        "Apply the confirmed parallelism level, when present, as an additional concurrency ceiling on dispatch. "
-        "Run parallel per-lens checks only when confirmed and within that ceiling and the quota limits, with one landing "
-        "reviewer responsible for the whole verdict, review record and status."
+        "Apply the confirmed parallelism level, when present, as an additional concurrency ceiling on dispatch."
     ) in step
+    assert (
+        "Run parallel per-lens checks only when confirmed and within the confirmed parallelism ceiling and the quota "
+        "limits, with one landing reviewer responsible for the whole verdict, review record and status."
+    ) in read(MODES.parents[2] / "orchestrate-work/references/request-review.md")
 
 
 def test_review_method_keeps_the_original_0046_followup():
@@ -225,6 +227,7 @@ OFFER_RULES = {
     "no list, not tried": ("If it gives no list, offer the mapped ones as “not tried here yet”.", "If it gives no list, leave the mapped ones out."),
     "another model reviews first": ("In every other case recommend one from sources 1 to 3 whose model differs from the builder's and that the review rules allow. Compare the models that will run, not the names of the agents.", "Put the cheapest first."),
     "same model is named": ("When those sources leave only the builder's model, recommend that and say on that option that it may miss the same mistakes.", "Say nothing when only the builder's model is left."),
+    "no reviewer qualifies": ("If none qualifies, recommend none, explain why and offer the eligible alternatives.", "If none qualifies, recommend the closest."),
     "required review follows its rules": ("For a review the project requires, the review rules decide first.", "The order above also decides a review the project requires."),
     "outside model needs an acceptance": ("If they call for a model from source 4, say so, recommend none, and offer another only with the user's recorded acceptance.", "If they call for a model from source 4, recommend one from sources 1 to 3."),
     "typing is always open": ("The user can always type another model or an agent of their own, within the same rules. A free-text field that is always in the box is enough; without one, add “I will type it”.", "The user picks from the list only."),
@@ -374,7 +377,7 @@ def test_a_pending_box_call_is_not_a_failed_one():
 def test_work_starts_only_once_confirm_is_complete():
     assert (
         "Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, "
-        "except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits."
+        "except for each `🔒` permission still missing and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits."
     ) in read(RUNNING)
 
 
