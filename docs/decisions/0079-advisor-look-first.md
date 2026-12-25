@@ -45,8 +45,9 @@ So the old text already looked things up and stopped where it had to. What it la
 ## Consequences
 
 - An older plan needs a `- Research:` line before it can be `done`.
-- The text both advisors load at the start does not grow, although it now includes the lookup component: 37,888 to 37,512 bytes for the associate and 54,898 to 54,532 for the partner. To pay for it, “What the answers do together” and “The fresh reader” moved into files of their own, unchanged but for one link, read when their step comes.
-- Not measured: this text has not been tried with real sessions, so whether the limit lowers the number of searches is open. The limit is per question, so many questions still add up. One run per case shows a direction, not a proof. The tests show only that the rules stand in the text and that the tool refuses what it should.
+- The text both advisors load at the start does not grow, although it now includes the lookup component: 37,925 to 37,777 bytes for the associate and 54,771 to 54,654 for the partner, against the default branch with #214 and #218. To pay for it, “What the answers do together” and “The fresh reader” moved into files of their own, unchanged but for one link, read when their step comes.
+- Fewer searches in the trial. The new text (`2718bfff`) got the same requests as the old one on 2026-12-25, one run per case. In the run with the two planted false claims both were caught again, and web calls fell from 189 to 81. In the run about a choice that is hard to undo they fell from 87 to 39, and what could not be checked stayed `UNCONFIRMED`. The question about the repository alone made no web call in either. The lead's own context did not shrink: at most 153K tokens before and 162K after. The unattended case was not finished when this was written.
+- Limits of that evidence: one run per case shows a direction, not a proof. The limit is per question, so many questions still add up. The merge with #214 and #218 and the repairs after `2718bfff` were not run in a session. The tests show only that the rules stand in the text and that the tool refuses what it should.
 
 ## Where it runs
 
