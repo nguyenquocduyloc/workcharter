@@ -11,7 +11,7 @@ SKILL = PARTNER / "SKILL.md"
 TOPICS = PARTNER / "references/topic-advisors.md"
 SESSIONS = PARTNER / "references/topic-sessions.md"
 SPAWNING = PARTNER / "references/spawning.md"
-ADR = ROOT / "docs/decisions/0072-advisor-method.md"
+ADR = ROOT / "docs/decisions/0075-advisor-method.md"
 
 # Each rule beside the reversal it must not turn into.
 RULES = {
@@ -28,7 +28,9 @@ RULES = {
     "no second split": ("A session started from a brief below skips it, unless the user later widens its topic.", "Every session offers the split again."),
     "ask first": ("Ask both questions in one box, before any other question except the model check and one you need to tell the topics apart.", "Ask when it fits."),
     "cost named": ("Say what it may bring (fewer lost ideas, missed conflicts and mixed-up decisions), that only one small test of topic advisors points that way and new sessions are untested, and what it costs (clearly more tokens).", "Say only what it brings."),
-    "both ways": ("“In this session”: topic advisors prepare, you keep the conversation. “New sessions”: each topic gets a session of its own that interviews the user, and you coordinate them as in [topic sessions](topic-sessions.md). Say who opens them.", "Always use this session."),
+    "both ways": ("“In this session”: topic advisors prepare, you keep the conversation. “A mix”: some topics here, others in new sessions. “New sessions”: each topic gets a session of its own that interviews the user, and you coordinate them as in [topic sessions](topic-sessions.md). “Not needed”: for a no above. Say who opens new sessions.", "Always use this session."),
+    "fixed order": ("When agents can be started, always these four in this order, with the recommended label on the one you advise, wherever it stands.", "List the recommended one first."),
+    "only here": ("Topics that differ: a mix. No other question has this fixed order.", "Every question has a fixed order."),
     "which way": ("Mostly reading: this session. Many decisions by the user, as for a whole product: new sessions, so that each topic gets a full conversation of its own.", "Always recommend this session."),
     "dependent topics": ("Topics that depend on each other can go to new sessions too, because this one keeps what they share.", "Topics that depend on each other never go to new sessions."),
     "scope of a yes": ("A yes covers only the topics named in the question.", "A yes covers every later topic."),
@@ -39,7 +41,7 @@ RULES = {
     "never decides": ("A topic advisor prepares one topic and never decides.", "A topic advisor decides its topic."),
     "no duplicate research": ("so start no research subagent for the same work.", "so start a research subagent beside it."),
     "before reading": ("Start one for each agreed topic, in parallel, before you read the sources.", "Start them after you read the sources."),
-    "tier": ("Each is a fresh session on a `medium-high` tier model, chosen as in [models](models.md).", "Each is a session on a `high` tier model."),
+    "tier": ("Each is a fresh session on a `medium-high` tier model, chosen as in [models](models.md) and", "Each is a session on a `high` tier model."),
     "brief content": ("Its brief holds one topic, the objective, the confirmed decisions that matter to it, the user's ideas on it and on all topics, the limits and the names of the other topics.", "Its brief holds the whole conversation."),
     "listed sources": ("- List the files, folders and outside sources it may read.", "- Let it read anything."),
     "private plans closed": ("It never opens an advisor plan, its attachments, an answer record or anything else off the list, and it names what is missing instead.", "It may open the advisor plan."),
@@ -63,7 +65,7 @@ RULES = {
     "conflicts recorded": ("Record every reported conflict, one line each, in the plan's `Cases and evidence` section, so that it survives a resume.", "Keep the reported conflicts in mind."),
     "reread evidence": ("Never reread a whole source. Just before you recommend something, reread the few lines that decide it, by line number.", "Trust the evidence in the reports."),
     "ideas and conflicts checked at the end": ("- Before Confirm or, in Explain, before you explain, check that every recorded idea, wish and limit and every reported conflict is in a decision, a question, the scope or the non-goals.", "- Skip ideas and conflicts nobody used."),
-    "no agents": ("With no way to start agents, say so and offer new sessions or working alone.", "With no way to start agents, stop."),
+    "no agents": ("With no way to start agents, say so and offer only new sessions or working alone.", "With no way to start agents, stop."),
 }
 # The same for sessions of their own, one per topic.
 SESSION_RULES = {
@@ -117,9 +119,9 @@ FILES = {TOPICS: RULES, SESSIONS: SESSION_RULES}
 RESEARCH = (
     '4. Also before the first round, even in a session from a brief, count the independent questions sources can answer '
     'and the primary documents to compare, and whether you know where to look. If that is broad research and no other advisor does '
-    'it, start a research subagent now and wait for its rows. Do it yourself only if none can start. Always put this line at the top of '
-    "the next box's first question, or, without a box, in your message: `Research: <n> questions, <n> documents -> <id of the "
-    'subagent>`, or, instead of the id, the reason: not broad, other advisors do it, or none can start. Until then ask only '
+    'it, start a research subagent now and wait for its rows. Do it yourself only if none can start. Always write in the plan, '
+    'once it exists: `Research: <n> questions, <n> documents -> <subagent id or why none: not broad, other advisors, none can '
+    'start>`. Tell the user in a plain sentence when broad research starts and when it ends, else nothing. Until then ask only '
     'about other advisors and what you need to understand the request. Recount when the scope grows.'
 )
 TRIGGER = (
@@ -165,8 +167,10 @@ def test_research_is_counted_before_the_first_questions():
     assert "The skill's Start says when: before the first question round." in read(PARTNER / "references/grounding.md")
     assert "A research subagent never opens an advisor plan, its attachments or an answer record." in read(PARTNER / "references/grounding.md")
     for rule, reversal in (("Also before the first round, even in a session from a brief", "Before you recommend"), ("start a research subagent now and wait for its rows", "consider a research subagent"),
-                           ("Do it yourself only if none can start.", ""), ("<id of the subagent>", "done"), ("Until then ask only about", "Ask freely, also about"),
-                           ("Always put this line at the top of the next box's first question", "Print this line when it fits")):
+                           ("Do it yourself only if none can start.", ""), ("<subagent id or why none", "<done"), ("Until then ask only about", "Ask freely, also about"),
+                           ("Always write in the plan", "Always put at the top of the next box's first question"),
+                           ("once it exists", "before the first answer too"), ("Tell the user in a plain sentence when broad research starts and when it ends", "Show the user the line"),
+                           ("else nothing", "else say that there is none")):
         changed = text.replace(RESEARCH, RESEARCH.replace(rule, reversal))
         assert changed != text
         with pytest.raises(AssertionError):
@@ -219,3 +223,10 @@ def test_the_record_keeps_the_ban_on_a_second_authority():
     ):
         assert clause in record
     assert "- Keeping delegated mode: it adds a second authority between the advisor and the orchestrator" in record
+
+
+def test_the_ways_stand_in_the_fixed_order():
+    """The recommended label moves, the order does not."""
+    line = next(line for line in read(TOPICS).splitlines() if line.startswith("- **How, if yes?**"))
+    ways = ["“In this session”:", "“A mix”:", "“New sessions”:", "“Not needed”:"]
+    assert sorted(ways, key=line.index) == ways

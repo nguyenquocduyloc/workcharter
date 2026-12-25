@@ -751,7 +751,7 @@ ADVISOR_CONTRACTS = (
         "SKILL.md", "assets/plan.md", "references/questions.md", "references/modes.md",
         "references/grounding.md", "references/hardcore.md", "references/extreme.md",
         "references/question-families.md", "references/delivery.md", "references/running.md", "references/spawning.md",
-        "references/models.md", "references/topic-advisors.md",
+        "references/models.md", "references/model-offers.md", "references/topic-advisors.md",
     )),
     advisor(ASSOCIATE) / "SKILL.md",
     advisor(ASSOCIATE) / "assets/plan.md",

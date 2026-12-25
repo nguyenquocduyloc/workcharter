@@ -1,6 +1,6 @@
 """The outcome questions: the advisor charter and the rounds reference must agree.
 
-Reads the template directly; generates nothing. See ADR 0072. The helpers follow `tests/test_advisor_plan.py`.
+Reads the template directly; generates nothing. See ADR 0075. The helpers follow `tests/test_advisor_plan.py`.
 """
 import re
 from pathlib import Path
