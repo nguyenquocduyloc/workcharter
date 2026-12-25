@@ -1,4 +1,8 @@
 {
+  "advisor-answers-together.md": [
+    "advisor-associate",
+    "advisor-partner"
+  ],
   "advisor-asking.md": [
     "advisor-associate",
     "advisor-partner"
@@ -20,6 +24,10 @@
     "advisor-partner"
   ],
   "advisor-evaluation.md": [
+    "advisor-associate",
+    "advisor-partner"
+  ],
+  "advisor-fresh-reader.md": [
     "advisor-associate",
     "advisor-partner"
   ],
@@ -58,6 +66,8 @@
     "orchestrate-work"
   ],
   "look-it-up.md": [
+    "advisor-associate",
+    "advisor-partner",
     "orchestrate-work",
     "review-work"
   ],

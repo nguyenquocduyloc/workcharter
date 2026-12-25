@@ -16,7 +16,7 @@ Check yourself, for each pair of topics, whether an answer in one could overturn
 
 ## The brief
 
-Write it when its session is about to start, as `brief.md` in a folder of its own for that topic, inside this plan's private directory. The draft plan is enough, because the brief starts an advisor, not a delivery. It holds:
+Read [spawning](spawning.md) before writing or handing over any brief, this one included: its [check before a brief goes out](spawning.md#briefs) counts here too. Write it when its session is about to start, as `brief.md` in a folder of its own for that topic, inside this plan's private directory. The draft plan is enough, because the brief starts an advisor, not a delivery. It holds:
 
 - the intensity, the topic, the objective, the user's ideas and limits for it and for all topics with their ids, and the sources to start from;
 - the other topics, which run now and which wait, that the split is settled, and where this plan is;

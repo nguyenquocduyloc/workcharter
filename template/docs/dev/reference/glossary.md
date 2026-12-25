@@ -23,7 +23,7 @@ summary: Terms for the template, generated projects, documentation, the agent ha
 | Grant | The human owner's own words authorizing an action within an exact scope, with the source and date recorded. |
 | Harness | Tool-neutral roles, protocols, skills and indexes under `agents/`. |
 | Human owner | The person who makes reserved decisions, accepts reserved risks and approves on the forge. |
-| Human queue | `work/HUMAN.md`, generated from questions pending the human owner's decision. |
+| Human queue | `work/HUMAN.md`: the private questions that wait for the human owner. Git ignores it, and it exists only while one waits. |
 | Independent review | Verification by a session separate from the build, following the review protocol's independence and fresh-session rules. |
 | Layout | The selection of initial code directories, such as `single` or `workspace`. |
 | Light item | A work item kept in a single Markdown file. |

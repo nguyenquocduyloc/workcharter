@@ -140,17 +140,17 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "01b99feb4f27a7a857766a7bdeb35dc4492faf05b35d61497c24959009c3c24c",
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "d8020bdd1ee0fc2065aa9f6a389c6383c530cada97752c40f5d4ec71da001148",
+        "608126fb27505dee06dfdf59778b6ebafe5e5a09255cfc404699c1576b4e0fe8",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
         "bf0d6b6ff8afb8c9d14b64240649bd7076ca243ffc48ca692dec38130ac70000",
     "template/agents/skills/review-work/SKILL.md":
         "1c2623ad21ead681b7a45de64bd5f5dd36844c7172d1951fdbf01faa106daacd",
     "template/agents/skills/merge-work/SKILL.md":
-        "35be25efc732464d2c289cbf20ccb15d4baff80fd914ce94ac774cf40aa80cf2",
+        "e2c918632760569914b85e69646c45aa841b3e43b24218b8fd22bab013ff0165",
     "docs/decisions/0074-quality-levels-and-fix-loops.md":
-        "fd16b2efc89b87b68b83a16155b28bc3a34ef96f7a7d64cbfa1fac9bef27dc81",
+        "d5ea30adc25fbc26afcecce87705c346f92a57a290064ec0e161dac7482e84e8",
     "docs/decisions/0075-advisor-method.md":
-        "51464f6d0e10b271a24cebffb2182bf206ba16e62eb6641a0cdde200fc766bda",
+        "d022de578b4124503c9d89196bd396c62cfe657fd2ca767c74595518b39eded9",
     "docs/decisions/0071-roles.md":
         "9266b6d6a4d1616a7e0d1e381ee946cc1f831467ce8dff541e80cb39c48c5cfd",
     "docs/decisions/0061-review-method.md":
@@ -164,7 +164,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/review-security/SKILL.md":
         "d4dd73d3d6e83df7c2f356d7c2fc7ba5862907353ecc4fde391cbbc59a6ec706",
     "template/docs/dev/explanation/ownership-and-handoffs.md":
-        "a715b7db739a6c564a8087acc8560deb3bc2efde66b6770a607965b64f6d1d11",
+        "fa586038c8ca915e26948d6c52dc6f328a9eb4cedec064ada7837d644b5d8d8a",
 }
 
 
@@ -575,6 +575,7 @@ def test_cb21_decision_index_supersession():
     current, superseded = index.split("## Superseded", 1)
     for old, new, slug, replacement in (
         ("0063", "0066", "asking-and-authority", "asking-and-authority"),
+        ("0066", "0076", "asking-and-authority", "asking-and-authority"),
         ("0048", "0058", "fix-loops", "quality-levels-and-fix-loops"),
         ("0058", "0074", "quality-levels-and-fix-loops", "quality-levels-and-fix-loops"),
         ("0064", "0067", "advisor-method", "advisor-method"),

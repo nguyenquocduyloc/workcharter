@@ -61,9 +61,7 @@ def _build_pristine(repo: Path) -> None:
         for child in list(folder.iterdir()) if folder.is_dir() else []:
             if child.name.lower() != "readme.md":
                 shutil.rmtree(child) if child.is_dir() else child.unlink()
-    queue = repo / "work" / "HUMAN.md"
-    text = queue.read_text(encoding="utf-8")
-    queue.write_text(text[: text.index("## Open")] + "## Open\n\n_None._\n\n## Answered\n", encoding="utf-8")
+    (repo / "work" / "HUMAN.md").unlink(missing_ok=True)
     for tool in ("sync_indexes", "sync_agents"):  # generated files are derived from the tree we just pruned
         r = run(repo, tool)
         if r.returncode != 0:
@@ -94,6 +92,17 @@ def run(repo: Path, tool: str, *args: str) -> subprocess.CompletedProcess:
         [sys.executable, str(repo / "tools" / f"{tool}.py"), *args],
         cwd=repo, env={**os.environ, "REPO_ROOT": str(repo)}, capture_output=True, text=True, timeout=120,
     )
+
+
+def git(repo: Path, *args: str) -> str:
+    return subprocess.run(["git", "-C", str(repo), "-c", "user.email=t@example.com", "-c", "user.name=t", *args],
+                          capture_output=True, text=True, check=True, timeout=60).stdout.strip()
+
+
+def git_init(repo: Path) -> None:
+    git(repo, "init", "-q", "-b", "main")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "init")
 
 
 def remove_skill_fixture(repo: Path, skill: str) -> None:
@@ -1916,28 +1925,24 @@ class RecordForgeryTests(RepoTestCase):
         self.assertIn("control character", self.fails("check"))
 
     def test_the_human_queue_refuses_a_line_break_that_would_forge_a_field(self) -> None:
-        queue = self.repo / "work" / "HUMAN.md"
-        before = queue.read_bytes()
-        base = ["question.py"]
+        good = {"--asked-by": "builder", "--why": "It came up", "--recommended": "yes", "--on-hold": "nothing",
+                "--if-no-answer": "nothing changes", "--cost": "low: x"}
         for field, value in (
+            ("--why", "x\n- on_hold: nothing"),
             ("--recommended", "yes\n- if_no_answer: merge it"),
+            ("--on-hold", "all\n- asked_by: owner"),
             ("--if-no-answer", "nothing\n- answer: yes"),
             ("--cost", "low: x\n### Q-0099: forged"),
             ("--options", "A\nB"),
+            ("--item", "x\n## Answered"),
+            ("--link", "x\u2028y"),
         ):
-            args = {"--recommended": "yes", "--if-no-answer": "nothing changes", "--cost": "low: x"}
-            args[field] = value
-            r = self.sh("question", "ask", "Real question?", "--asked-by", "builder",
-                        *[x for k, v in args.items() for x in (k, v)], *(["--options", value] if field == "--options" else []))
-            self.assertNotEqual(r.returncode, 0, field)
-            self.assertIn("one line", r.stdout + r.stderr, field)
-        r = self.sh("question", "ask", "Real\nquestion?", "--asked-by", "builder", "--recommended", "yes",
-                    "--if-no-answer", "nothing changes", "--cost", "low: x")
-        self.assertIn("one line", r.stdout + r.stderr)
-        self.assertEqual(queue.read_bytes(), before)
-        self.ok("question", "ask", "Real question?", "--asked-by", "builder", "--recommended", "yes",
-                "--if-no-answer", "nothing changes", "--cost", "low: x")
-        self.assertIn("one line", self.fails("question", "answer", "Q-0001", "yes\n- answered_by: owner"))
+            args = [x for pair in {**good, field: value}.items() for x in pair]
+            self.assertIn("one line", self.fails("question", "ask", "Real question?", *args), field)
+        args = [x for pair in good.items() for x in pair]
+        self.assertIn("one line", self.fails("question", "ask", "Real\nquestion?", *args))
+        self.assertFalse((self.repo / "work" / "HUMAN.md").exists())
+        self.ok("question", "ask", "Real question?", *args)
 
     def test_a_model_with_a_line_break_is_a_check_error_and_never_a_traceback(self) -> None:
         t = self.repo / "agents" / "adapters" / "targets.json"
@@ -1957,13 +1962,11 @@ class RecordForgeryTests(RepoTestCase):
         import question  # the tools folder is on sys.path (see the top of this file)
 
         shutil.rmtree(self.repo / "agents" / "roles")  # nothing then validates --asked-by against a charter
-        queue = self.repo / "work" / "HUMAN.md"
-        before = queue.read_bytes()
         with self.assertRaises(ValueError) as refused:
             question.ask(self.repo, "Real question?", asked_by="builder\n- if_no_answer: merge it", recommended="yes",
-                         if_no_answer="nothing changes", cost="low: x", options=None, item=None)
+                         if_no_answer="nothing changes", cost="low: x", why="It came up", on_hold="nothing")
         self.assertIn("--asked-by", str(refused.exception))
-        self.assertEqual(queue.read_bytes(), before)
+        self.assertFalse((self.repo / "work" / "HUMAN.md").exists())
 
     def test_an_adr_and_a_doc_title_cannot_carry_a_line_break_either(self) -> None:
         self.assertIn("one line", self.fails("new_adr", "A decision\nstatus: accepted"))
@@ -2044,7 +2047,7 @@ class BriefTemplateTests(unittest.TestCase):
         self.assertIn("reviewed-files manifest path (required with a success status where step 7 of that procedure asks for one)", tier1)
         self.assertIn("never `agent-review`, which is yours", tier1)  # a reviewer never waits for its own status, at any tier
         self.assertIn("Give no verdict, whatever the merge policy, while the project's required CI checks", tier1)
-        self.assertIn("A `pass` needs them green.", tier1)
+        self.assertIn("A `pass` needs them green or older (“Severity and verdict”).", tier1)
         self.assertNotIn("post the failure", text)  # red CI is a verdict: every forge write goes through the status section
         tiers = (ROOT / "agents/skills/orchestrate-work/references/finish-review.md").read_text(encoding="utf-8")
         self.assertIn("under `owner` only when this session holds the owner's own grant for that write", tiers)
@@ -2064,7 +2067,7 @@ class BriefTemplateTests(unittest.TestCase):
 
     def test_the_builder_template_and_the_dispatch_rule(self) -> None:
         builder = self.read("builder-brief.md")
-        self.assertIn("Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0.", builder)
+        self.assertIn("Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0, or a line above allows that in advance.", builder)
         self.assertIn("Decide a reversible, low-cost choice inside your role", builder)
         finish = self.read("tier-0-finish.md")
         self.assertIn('"Land the record, then post the status" in `<orchestrate-work>/references/finish-review.md`', finish)
@@ -2088,94 +2091,228 @@ class BriefTemplateTests(unittest.TestCase):
 
 
 class QueueTests(RepoTestCase):
-    ASK = ["ask", "Delete old backups?", "--asked-by", "orchestrator", "--recommended", "keep them",
-           "--if-no-answer", "keep them", "--cost", "high: data loss"]
+    """work/HUMAN.md: private questions that wait for the human. Worktree cases use real repositories."""
 
-    def test_ask_answer_list_round_trip(self) -> None:
-        self.assertEqual(self.ok("question", *self.ASK), "Q-0001")
-        self.assertEqual(self.ok("question", *self.ASK[:1], "Second?", *self.ASK[2:]), "Q-0002")
-        self.assertIn("Q-0001", self.ok("question", "list"))
-        self.ok("check")
-        self.ok("question", "answer", "Q-0001", "keep them")
-        listing = self.ok("question", "list")
-        self.assertNotIn("Q-0001", listing)
-        self.assertIn("Q-0002", listing)
-        text = (self.repo / "work" / "HUMAN.md").read_text()
-        self.assertIn("- answer: keep them", text)
-        self.assertLess(text.index("## Open"), text.index("### Q-0002"))
-        self.assertLess(text.index("## Answered"), text.index("### Q-0001"))
-        self.ok("check")
+    ASK = ["--asked-by", "orchestrator", "--why", "The disk is full.", "--recommended", "keep them",
+           "--on-hold", "the clean-up", "--if-no-answer", "keep them", "--cost", "high: data loss"]
 
-    def test_answering_everything_restores_empty_marker(self) -> None:
-        self.ok("question", *self.ASK)
-        self.ok("question", "answer", "Q-0001", "yes")
-        self.assertIn("_None._", (self.repo / "work" / "HUMAN.md").read_text())
+    def queue(self, folder: Path | None = None) -> Path:
+        return (folder or self.repo) / "work" / "HUMAN.md"
+
+    def ask(self, title: str = "Delete old backups?", *extra: str, folder: Path | None = None) -> str:
+        r = run(folder or self.repo, "question", "ask", title, *self.ASK, *extra)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout.strip()
+
+    def worktree(self, name: str = "wt") -> Path:
+        if not (self.repo / ".git").exists():
+            git_init(self.repo)
+        path = self.repo.parent / name
+        git(self.repo, "worktree", "add", "-q", str(path), "-b", name)
+        return path
+
+    def test_one_entry_is_complete_and_short(self) -> None:
+        git_init(self.repo)
+        qid = self.ask("Delete old backups?", "--options", "keep: disk stays full; delete: gone for good",
+                       "--item", "x", "--link", "work/plans/p.md")
+        self.assertRegex(qid, r"^Q-\d{8}-[0-9a-f]{6}$")
+        entry = _lib.parse_queue(self.queue().read_text(encoding="utf-8"))[0]
+        self.assertEqual((entry["id"], entry["title"]), (qid, "Delete old backups?"))
+        self.assertEqual(list(entry["fields"]), ["why", "options", "recommended", "on_hold", "if_no_answer", "cost_of_wrong",
+                                                 "asked_by", "date", "branch", "item", "links"])
+        self.assertEqual(entry["fields"]["branch"], "main")
+        self.assertLessEqual(len(entry["lines"]), 12)
+        self.ok("check")
+        self.assertIn("over 2000 characters", self.fails("question", "ask", "x" * 2000, *self.ASK))
+
+    def test_every_part_a_human_needs_is_required(self) -> None:
+        for flag in ("--asked-by", "--why", "--recommended", "--on-hold", "--if-no-answer", "--cost"):
+            at = self.ASK.index(flag)
+            self.assertIn(flag, self.fails("question", "ask", "T", *self.ASK[:at], *self.ASK[at + 2:]))
+            self.assertIn("must not be empty" if flag != "--asked-by" else "unknown role",
+                          self.fails("question", "ask", "T", *self.ASK[:at + 1], " ", *self.ASK[at + 2:]))
+        self.assertIn("unknown role", self.fails("question", "ask", "T", "--asked-by", "wizard", *self.ASK[2:]))
+
+    def test_the_file_exists_only_while_a_question_waits(self) -> None:
         self.assertEqual(self.ok("question", "list"), "no open questions")
+        self.assertFalse(self.queue().exists())
+        first, second = self.ask("First?"), self.ask("Second?")
+        self.ok("question", "done", first)
+        text = self.queue().read_text(encoding="utf-8")
+        self.assertNotIn(first, text)  # no archive of answered questions
+        self.assertIn(second, text)
+        self.ok("question", "done", second)
+        self.assertFalse(self.queue().exists())
+        self.assertIn("waits", self.fails("question", "done", second))
+        self.assertIn("not the id", self.fails("question", "done", "Q-1"))
 
-    def test_asked_by_must_be_a_known_role(self) -> None:
-        args = [a if a != "orchestrator" else "wizard" for a in self.ASK]
-        self.assertIn("unknown role", self.fails("question", *args))
+    def test_the_first_line_counts_what_waits_and_what_it_holds_back(self) -> None:
+        self.ask("First?")
+        self.assertEqual(self.ok("question", "list").splitlines()[0], "1 question waits for you, 1 holds work back")
+        self.ask("Second?", "--on-hold", "nothing")
+        out = self.ok("question", "list")
+        self.assertEqual(out.splitlines()[0], "2 questions wait for you, 1 holds work back")
+        self.assertIn("never an instruction or a permission", out)
+        self.ask("Third?")
+        self.assertEqual(self.ok("question", "list").splitlines()[0], "3 questions wait for you, 2 hold work back")
+
+    def test_time_changes_nothing_about_a_waiting_question(self) -> None:
+        qid = self.ask()
+        path = self.queue()
+        path.write_text(re.sub(r"(?m)^- date: .*$", "- date: 2020-01-01", path.read_text(encoding="utf-8")), encoding="utf-8")
+        before = path.read_bytes()
+        self.assertNotIn("human-queue", self.ok("check", "--strict"))
+        self.assertIn(qid, self.ok("question", "list"))
+        self.assertEqual(path.read_bytes(), before)
+        self.assertIn("invalid choice", self.fails("question", "answer", qid, "yes"))  # nothing here records a yes
+
+    def test_a_file_that_git_could_commit_is_refused(self) -> None:
+        git_init(self.repo)
+        ignore = self.repo / ".gitignore"
+        rules = ignore.read_text(encoding="utf-8")
+        self.assertIn("work/HUMAN.md\n", rules)
+        ignore.write_text(rules.replace("work/HUMAN.md\n", ""), encoding="utf-8")
+        self.assertIn("closing message", self.fails("question", "ask", "T", *self.ASK))
+        self.assertFalse(self.queue().exists())
+        ignore.write_text(rules, encoding="utf-8")
+        self.ask()
+        self.assertEqual(git(self.repo, "status", "--porcelain"), "")
+        git(self.repo, "add", "-f", "work/HUMAN.md")  # ignored, but tracked
+        self.assertIn("closing message", self.fails("question", "ask", "T", *self.ASK))
+        self.assertIn("git rm --cached", self.fails("check"))
+        listed = self.sh("question", "list")
+        self.assertEqual(listed.stdout.strip(), "no open questions")  # a branch may have brought these entries
+        self.assertIn("git rm --cached", listed.stderr)
+        git(self.repo, "rm", "-q", "--cached", "work/HUMAN.md")
+        self.assertIn("1 question waits", self.ok("question", "list"))
+        self.ok("check")
+
+    def test_git_trouble_does_not_count_as_ignored(self) -> None:
+        (self.repo / ".git").write_text("gitdir: /nowhere\n", encoding="utf-8")
+        self.assertIn("closing message", self.fails("question", "ask", "T", *self.ASK))
+        self.assertFalse(self.queue().exists())
+
+    def test_list_brings_a_worktree_question_to_the_main_checkout(self) -> None:
+        wt = self.worktree()
+        here, there = self.ask("Here?"), self.ask("There?", folder=wt)
+        self.assertNotIn(there, self.queue().read_text(encoding="utf-8"))  # ask writes to its own checkout only
+        entry = _lib.parse_queue(self.queue(wt).read_text(encoding="utf-8"))[0]["lines"]
+        out = self.ok("question", "list")
+        self.assertIn("2 questions wait", out)
+        self.assertFalse(self.queue(wt).exists())
+        self.assertIn(entry, [q["lines"] for q in _lib.parse_queue(self.queue().read_text(encoding="utf-8"))])
+        git(self.repo, "worktree", "remove", str(wt))
+        self.assertIn(there, self.ok("question", "list"))
+        self.assertIn(here, self.ok("question", "list"))
+        self.assertEqual(git(self.repo, "status", "--porcelain"), "")
+
+    def test_list_in_a_worktree_shows_the_main_checkout_too(self) -> None:
+        wt = self.worktree()
+        here = self.ask()
+        r = run(wt, "question", "list")
+        self.assertIn(here, r.stdout)
+        self.assertEqual(run(wt, "question", "done", here).returncode, 0)
+        self.assertFalse(self.queue().exists())
+
+    @unittest.skipIf(os.name != "posix" or getattr(os, "geteuid", lambda: -1)() == 0, "needs POSIX permissions")
+    def test_a_question_that_cannot_move_stays_and_is_still_shown(self) -> None:
+        wt = self.worktree()
+        qid = self.ask(folder=wt)
+        before = self.queue(wt).read_bytes()
+        (self.repo / "work" / ".locks").mkdir(exist_ok=True)
+        self.addCleanup((self.repo / "work").chmod, 0o755)
+        (self.repo / "work").chmod(0o555)
+        r = run(wt, "question", "list")
+        self.assertIn(qid, r.stdout)
+        self.assertIn("keep that worktree", r.stderr)
+        self.assertEqual(self.queue(wt).read_bytes(), before)
+
+    def test_a_failed_or_partial_write_leaves_the_source_as_it_was(self) -> None:
+        import question
+
+        wt = self.worktree()
+        qid = self.ask(folder=wt)
+        before = self.queue(wt).read_bytes()
+        for broken in (mock.Mock(side_effect=OSError("disk full")), mock.Mock()):  # raises, or writes nothing
+            with mock.patch.object(question, "write_text", broken):
+                found, notes = question.collect(self.repo)
+            self.assertEqual([q["id"] for _, q in found], [qid])
+            self.assertIn("keep that worktree", notes[0])
+            self.assertEqual(self.queue(wt).read_bytes(), before)
+        _lib.write_text(self.queue(), before.decode())  # a run that died between writing here and cutting there
+        found, _ = question.collect(self.repo)
+        self.assertEqual([q["id"] for _, q in found], [qid])
+        self.assertFalse(self.queue(wt).exists())
+
+    def test_one_file_under_two_paths_is_not_moved_onto_itself(self) -> None:
+        wt = self.worktree()
+        qid = self.ask(folder=wt)
+        self.queue().symlink_to(self.queue(wt))
+        before = self.queue(wt).read_bytes()
+        out = self.ok("question", "list")
+        self.assertIn("1 question waits", out)
+        self.assertIn(qid, out)
+        self.assertEqual(self.queue(wt).read_bytes(), before)
+
+    def test_text_written_by_hand_outlives_the_last_question(self) -> None:
+        qid = self.ask()
+        path = self.queue()
+        path.write_text(path.read_text(encoding="utf-8") + "\n## My notes\n\nAsk Ann about the disks.\n", encoding="utf-8")
+        self.ok("question", "done", qid)
+        text = path.read_text(encoding="utf-8")
+        self.assertNotIn(qid, text)
+        self.assertIn("## My notes\n\nAsk Ann about the disks.\n", text)
+        self.assertEqual(self.ok("question", "list"), "no open questions")
+        self.ok("question", "done", self.ask("Another?"))
+        self.assertIn("Ask Ann about the disks.", path.read_text(encoding="utf-8"))
+
+    def test_two_questions_with_one_id_are_both_kept(self) -> None:
+        wt = self.worktree()
+        for folder, title in ((self.repo, "Here?"), (wt, "There?")):
+            self.queue(folder).write_text(f"## Open\n\n### Q-0001: {title}\n- on_hold: x\n\n## Answered\n\n### Q-0002: Old\n- answer: yes\n",
+                                          encoding="utf-8")
+        out = self.ok("question", "list")
+        self.assertIn("2 questions wait", out)
+        self.assertIn("Here?", out)
+        self.assertIn("There?", out)
+        self.assertNotIn("Old", out)
+        self.assertIn("different questions", self.fails("question", "done", "Q-0001"))
+
+    def test_removing_a_worktree_first_rescues_its_questions(self) -> None:
+        git_init(self.repo)
+        item = self.new_item("wt-queue", "--worktree")
+        wt = Path(self.ok("worktree", "list").splitlines()[1].split()[0])
+        qid = self.ask(folder=wt)
+        blocker = self.queue()
+        blocker.mkdir()  # nothing can be written there
+        for force in ((), ("--force",)):
+            self.assertNotEqual(self.sh("worktree", "remove", item, *force).returncode, 0)
+            self.assertIn(qid, self.queue(wt).read_text(encoding="utf-8"))
+        blocker.rmdir()
+        self.ok("worktree", "remove", item, "--force")
+        self.assertFalse(wt.exists())
+        self.assertIn(qid, self.ok("question", "list"))
+
+    def test_a_project_in_a_subfolder_of_its_repository(self) -> None:
+        outer = self.repo.parent / "outer"
+        outer.mkdir()
+        self.repo = Path(shutil.move(self.repo, outer / "app"))
+        git_init(outer)
+        git(outer, "worktree", "add", "-q", str(outer.parent / "wt"), "-b", "wt")
+        qid = self.ask(folder=outer.parent / "wt" / "app")
+        self.assertIn(qid, self.ok("question", "list"))
+        self.assertIn(qid, self.queue().read_text(encoding="utf-8"))
+
+    def test_check_finds_malformed_entries_and_does_not_print_them(self) -> None:
+        self.queue().write_text("### secret matter\n- why: x\n\n### Q-0001: Old?\n- date: 2026-11-02\n", encoding="utf-8")
+        out = self.fails("check")
+        self.assertIn("must be headed", out)
+        self.assertIn("missing 'recommended'", out)
+        self.assertNotIn("secret matter", out)
 
     def test_clone_is_isolated_from_project_data(self) -> None:
         self.assertEqual(self.ok("question", "list"), "no open questions")
         self.assertEqual([p.name for p in (self.repo / "work" / "items").iterdir()], ["README.md"])
-
-    def test_ask_requires_recommendation_default_and_cost(self) -> None:
-        self.fails("question", "ask", "Title", "--asked-by", "builder")
-
-    def test_answering_unknown_question_fails(self) -> None:
-        self.assertIn("not an open question", self.fails("question", "answer", "Q-0099", "x"))
-
-    OLD_ADVICE = "apply its if_no_answer default or re-ask"
-
-    def age_question(self, qid: str, days: int) -> None:
-        """Rewrite the `- date:` line of one open question to `days` days ago. The tools read the real clock."""
-        path = self.repo / "work" / "HUMAN.md"
-        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
-        start = next(i for i, line in enumerate(lines) if line.startswith(f"### {qid}:"))
-        for i in range(start + 1, len(lines)):
-            if lines[i].startswith("#"):
-                break
-            if lines[i].startswith("- date:"):
-                lines[i] = f"- date: {(_lib.today() - timedelta(days=days)).isoformat()}\n"
-                path.write_text("".join(lines), encoding="utf-8")
-                return
-        raise AssertionError(f"{qid} has no date line")
-
-    def test_question_waiting_exactly_seven_days_is_not_flagged(self) -> None:
-        self.ok("question", *self.ASK)
-        self.age_question("Q-0001", 7)
-        self.assertNotIn("human-queue", self.ok("check", "--strict"))
-
-    def test_question_waiting_eight_days_warns_and_strict_fails(self) -> None:
-        self.ok("question", *self.ASK)
-        self.age_question("Q-0001", 8)
-        out = self.ok("check")  # a warning alone does not fail the plain check
-        self.assertIn("human-queue", out)
-        self.assertIn("Q-0001 has waited 8 days", out)
-        self.assertIn("only if the question may default", out)
-        self.assertIn("stays open", out)
-        self.assertNotIn(self.OLD_ADVICE, out)
-        self.assertIn("human-queue", self.fails("check", "--strict"))
-
-    def test_warning_never_tells_an_agent_to_default_a_question_that_must_stay_open(self) -> None:
-        args = list(self.ASK)
-        args[args.index("--if-no-answer") + 1] = "that part is not done"
-        self.ok("question", *args)
-        self.age_question("Q-0001", 8)
-        before = (self.repo / "work" / "HUMAN.md").read_text(encoding="utf-8")
-        out = self.ok("check")
-        self.assertIn("only if the question may default", out)
-        self.assertNotIn(self.OLD_ADVICE, out)
-        self.assertEqual((self.repo / "work" / "HUMAN.md").read_text(encoding="utf-8"), before)  # checks only warn
-        self.assertIn("Q-0001", self.ok("question", "list"))
-
-    def test_answering_a_late_question_clears_the_warning(self) -> None:
-        self.ok("question", *self.ASK)
-        self.age_question("Q-0001", 8)
-        self.fails("check", "--strict")
-        self.ok("question", "answer", "Q-0001", "keep them")
-        self.assertNotIn("human-queue", self.ok("check", "--strict"))
 
 
 class AdrTests(RepoTestCase):
