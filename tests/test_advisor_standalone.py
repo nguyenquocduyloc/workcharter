@@ -745,13 +745,14 @@ def test_associate_routes_both_delivery_reads(intensity, mode):
 ADVISOR_CONTRACTS = (
     *(COMPONENTS / f"advisor-{name}.md" for name in (
         "asking", "chat-questions", "rounds", "long", "recommendations", "plan", "evaluation",
-        "domain-design", "domain-marketing", "domain-product", "model-capability",
+        "domain-design", "domain-marketing", "domain-product", "model-capability", "topic-sessions",
     )),
     *(advisor(PARTNER) / path for path in (
         "SKILL.md", "assets/plan.md", "references/questions.md", "references/modes.md",
         "references/grounding.md", "references/hardcore.md", "references/extreme.md",
         "references/question-families.md", "references/delivery.md", "references/running.md", "references/spawning.md",
         "references/models.md", "references/model-offers.md", "references/topic-advisors.md",
+        "references/topic-advisor-role.md",
     )),
     advisor(ASSOCIATE) / "SKILL.md",
     advisor(ASSOCIATE) / "assets/plan.md",

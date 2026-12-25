@@ -176,7 +176,7 @@ def test_the_advisor_skill_and_spawning_reference_drop_delegation():
     assert "sub-advisor" not in skill and "delegated mode" not in skill
     spawning = read(ADVISOR + "references/spawning.md")
     assert "## Delegated mode" not in spawning and "sub-advisor" not in spawning
-    assert "Only advisor-partner may spawn an orchestrator." in spawning
+    assert "Only advisor-partner and [an advisor for one topic](topic-advisor-role.md) may spawn an orchestrator." in spawning
     assert "## Second opinion" in spawning
     has(spawning, r"Start one fresh session per group per model, in parallel")
     has(spawning, r"Phase 1 gives each session its group's open question, neutral facts and relevant excerpt of the advisor plan")
