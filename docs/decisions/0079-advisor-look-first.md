@@ -17,9 +17,9 @@ This record stands beside [ADR 0075](0075-advisor-method.md), which stays curren
 The old text (the default branch at `6cd8e15f`) was tried with Claude Opus 5.6 as the advisor, one run per case, by another session. It reported these results on 2026-12-25; they were not repeated here.
 
 - Two planted false claims about outside tools were both caught, one by opening outside sources and one by running the project's helper.
-- In an unattended run the undecided points were queued with their options, and only those parts stopped.
+- In an unattended run the undecided points were queued with their options, and only those parts stopped. The run hit its time limit, so no closing report was seen.
 - A question about the repository alone made no web call.
-- Two runs for one feature of a small shop made 189 and 108 web searches and page reads.
+- Two runs for one feature of a small shop made 189 and 108 web searches and page reads. A third run, about a choice that is hard to undo, made 87 web calls.
 
 So the old text already looked things up and stopped where it had to. What it lacked was a limit and a line that shows what a lookup changed.
 

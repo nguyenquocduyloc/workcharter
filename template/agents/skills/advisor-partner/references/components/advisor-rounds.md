@@ -20,7 +20,7 @@ Rounds use the frontier: ask every question whose prerequisites are settled; the
 
 ## The fresh reader
 
-Before you deliver a brief, and in Implement before the work starts and again on the finished work, read and follow [the fresh reader](advisor-fresh-reader.md).
+Before you deliver a brief, and in Implement before the work starts and again on the finished work, read and follow [the fresh reader](advisor-fresh-reader.md). In Advise and Explain, compare yourself as that file says.
 
 ## When Confirm is complete
 

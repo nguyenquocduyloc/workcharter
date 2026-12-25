@@ -474,6 +474,7 @@
 
 ## template/agents/components/advisor-rounds.md / The fresh reader
 001 | Before you deliver a brief, and in Implement before the work starts and again on the finished work, read and follow [the fresh reader](advisor-fresh-reader.md).
+002 | In Advise and Explain, compare yourself as that file says.
 
 ## template/agents/components/advisor-rounds.md / When Confirm is complete
 001 | In every mode, across boxes and chat: Confirm (in Explain, accepting the restated objective) is complete only when every question of the round is answered.
@@ -594,10 +595,11 @@
 003 | - `- Research: <question> — source: <what you opened, with version or date> — changed: <what, or nothing>`
 004 | - or, for these reasons only, `- Research: <question> — skipped: <reason>`: `internal` (only the project, the supplied material or the user can answer it: look or ask there, not on the web), `covered` (an earlier line or an accepted decision answers it for this version) or `unreachable` (the limit or missing access shuts the source out: the fact stays open).
 005 | Its limit on searches and pages holds for each question, for you and for every agent that reads for you.
-006 | Give each such agent its numbered questions and the paragraph “Open the source” of that file, word for word.
-007 | Only the user can allow more, for a question you name.
-008 | When much must be read and little of it is needed again, a cheaper model may find and quote it with line numbers, without a verdict.
-009 | Start it as in [where agents start](#where-agents-start), reopen what decides, and add who read to the line.
+006 | In a comparison, each candidate or document is its own question.
+007 | Give each such agent its numbered questions, the `Where to look` limit and the paragraphs “Open the source” and “Search with public names” of that file, word for word.
+008 | Only the user can allow more, for a question you name.
+009 | When much must be read and little of it is needed again, a cheaper model may find and quote it with line numbers, without a verdict.
+010 | Start it as in [where agents start](#where-agents-start), reopen what decides, and add who read to the line.
 
 ## template/agents/components/advisor-recommendations.md / The last box
 001 | Up to `long`, write the full statement and block in the plan.
@@ -1649,7 +1651,7 @@
 031 | At normal, settle must-haves with concise questions.
 032 | For **long**, follow the [shared intensity](references/components/advisor-long.md).
 033 | 3.
-034 | Use rounds for the outcome questions, clarification and decisions.
+034 | Use rounds for outcome questions, clarification and decisions.
 035 | Keep technical questions few: ask about results and [what becomes a question](references/components/advisor-asking.md#what-becomes-a-question), list other reversible details for veto.
 036 | Agree and record unclear terms (optional integration: model-domain).
 037 | 4.
