@@ -27,7 +27,7 @@ def test_review_eligibility_requires_role_session_strength_and_method_not_vendor
     )
     assert (
         f"| {FRESH_SESSION.capitalize()} in the reviewer role, with the security lens and mechanical evidence. "
-        "Apply reviewer strength below | The reviewer |"
+        "Apply [reviewer strength](reviewer-strength.md) | The reviewer |"
     ) in next(row for row in rows if row.startswith("| 2 |"))
 
     brief = _read(REVIEWER_BRIEF).split("[ONLY AT TIER 2]", 1)[1].split("[END]", 1)[0]
@@ -220,14 +220,14 @@ CONTRIBUTING_TEMPLATE = "template/CONTRIBUTING.md"
 BRIEF_TEMPLATE = "template/work/_templates/brief.md"
 FIRST_WORK_ITEM = "template/docs/dev/tutorials/first-work-item.md"
 DOCS_BEFORE_REVIEW_EVAL = AGENTS + "evals/tasks/docs-before-review.md"
-FINDINGS = AGENTS + "skills/orchestrate-work/references/findings.md"
+FIX_LOOP = AGENTS + "skills/orchestrate-work/references/fix-loop.md"
 GITHUB_PLACE = AGENTS + "skills/orchestrate-work/references/places/github.md"
 GIT_PLACE = AGENTS + "skills/orchestrate-work/references/places/git.md"
 
 REVIEWER_ELIGIBILITY = f"You must run in a {FRESH_SESSION} in a different role from the builder."
 TIER_2_STOP = (
     f"A Tier 2 review needs an independent reviewer in a {FRESH_SESSION}, the security lens and mechanical evidence. "
-    "Stop and escalate if no reviewer meets the applicable selection rules in `references/review-tiers.md`."
+    "Stop and escalate if no reviewer meets the applicable selection rules in `references/reviewer-strength.md`."
 )
 BUILDER_DOCS = "Write the item-specific docs on this branch under the ownership rules in `agents/protocols/parallel-work.md`."
 ROOT_DOCS = "Builders may edit item-specific docs on the item branch under the ownership exception in `agents/protocols/parallel-work.md`."
@@ -454,7 +454,7 @@ def test_standalone_dispatch_escalates_instead_of_splitting():
     _check_required_rule(limits, "The orchestrator, in Orchestrate mode and in Dispatch mode, " + PORTABLE_NEVER, SKILL)
     _check_required_rule(skill.split("\n2. ", 1)[1].split("\n3. ", 1)[0], "In Orchestrate mode, read "
                          "`references/split-work.md` only when there are more than three units,", SKILL)
-    _check_required_rule(_read(FINDINGS), "In Dispatch mode, escalate the stalled work to your parent or the user.", FINDINGS)
+    _check_required_rule(_read(FIX_LOOP), "In Dispatch mode, escalate the stalled work to your parent or the user.", FIX_LOOP)
 
 
 @pytest.mark.parametrize(("probe", "path", "before", "after"), [
@@ -482,12 +482,12 @@ def test_standalone_dispatch_escalates_instead_of_splitting():
                  "Do not escalate to your parent", id="dispatch-escalation-negated"),
     pytest.param(test_standalone_dispatch_escalates_instead_of_splitting, SKILL, PORTABLE_LIMITS,
                  PORTABLE_LIMITS.replace("Splitting work, classifying", "Classifying"), id="portable-split-allowed"),
-    pytest.param(test_standalone_dispatch_escalates_instead_of_splitting, FINDINGS,
+    pytest.param(test_standalone_dispatch_escalates_instead_of_splitting, FIX_LOOP,
                  "In Dispatch mode, escalate the stalled work to your parent or the user.",
                  "In Dispatch mode, split the stalled work.", id="fixture-split-allowed"),
     pytest.param(test_review_eligibility_requires_role_session_strength_and_method_not_vendor, TIERS,
-                 "with the security lens and mechanical evidence. Apply reviewer strength below |",
-                 "with the security lens. Apply reviewer strength below |", id="tier-table-evidence-removed"),
+                 "with the security lens and mechanical evidence. Apply [reviewer strength](reviewer-strength.md) |",
+                 "with the security lens. Apply [reviewer strength](reviewer-strength.md) |", id="tier-table-evidence-removed"),
     pytest.param(test_review_eligibility_requires_role_session_strength_and_method_not_vendor, REVIEWER_BRIEF,
                  "Give mechanical evidence for every behavioral check you rely on.",
                  "Do not give mechanical evidence for every behavioral check you rely on.", id="reviewer-evidence-negated"),

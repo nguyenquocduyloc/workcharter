@@ -715,7 +715,7 @@ METHOD_PROCEDURES: dict[str, tuple[str, ...]] = {
         r"^Start a fresh session with no shared conversation history, no brief, and no plan summary \(at Tier 0, a fresh session of the same model\)\.$",
         r"^Provide only the changed files \(or rendered rule/doc/skill files on the head\) and ask the reader to paraphrase what the rules require into concrete decisions and actions\.$",
         r"^Ask the cold reader to flag any ambiguous conditional, undefined term, missing prerequisite, or unclear stop/escalation path\.$",
-        r"^Compare the cold reader's concrete paraphrase against the brief, confirmed plan, and intended rules, and reuse that recorded comparison on fix rounds\.$",
+        r"^Compare the cold reader's concrete paraphrase against the brief, confirmed plan, and intended rules, and record the version it read\.$",
         r"^Treat real mismatches as findings: at Tier 0 the builder fixes them before finishing; at Tiers 1 and 2 the reviewer reports them before the main review begins\.$",
     ),
     "method-decision-table-bva.md": (

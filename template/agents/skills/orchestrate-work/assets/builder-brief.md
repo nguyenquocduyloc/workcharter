@@ -43,7 +43,7 @@ Copy these settings from the confirmed plan or parent brief.
 ## Constraints
 - <a rule it must follow, for example no new dependency>
 - Work in small batches and small commits.
-- Rerun a required check that fails now and then once, on the same head. If it fails again, it is red: fix it.
+- Rerun a required check that fails now and then once, on the same head. If it fails again, it is red: fix it, unless it fails the same way on the base: then report it once.
 - Before round 1, write the change's promise, what it leaves out and its situations (the case that caused it, the normal one, the likeliest misreading, a clash with another rule, an unattended run) into the pull request description, or into your report where there is none, as “What is enough” in `<orchestrate-work>/references/components/quality-levels.md` says. Rule text says what to do in uncovered cases: take the choice that can be undone, else stop and report.
 - Where the project has `merge-work`, with or without a work item: write a `Docs to update:` line naming the updated docs and any needed changelog line, or `none, behavior unchanged.`, in the pull request description, a light item's own section, else your final report.
 - Outside GitHub, do not solve an unmerged dependency yourself: report it, and the lead decides.
@@ -61,6 +61,9 @@ Handing over, keep the line for your place:
 - At each moment write one line in the pull request, else in your report: question, source and version, what you use or reject, and why. "Nothing found" counts with the places you looked. A missing line after a failed fix blocks. Write nothing when no moment applies.
 - Search with public names, versions and cleaned error text, never private code, names, paths or secrets. Do not copy outside code or add a dependency without the user's word. Take a find against a confirmed decision to your parent.
 
+[ONLY WITHOUT A WORK ITEM, WHEN TIER 0 IS LIKELY]
+- If your final version is Tier 0, finish it without a message from me, as `<orchestrate-work>/assets/tier-0-finish.md` says.
+
 ## Work item (delete this block if the project tracks no work items)
 Item <id> (<full or light>). Work it as your charter says. Before requesting review, write the item-specific docs your change needs under `docs/` (optional integration: project-docs) on this branch where `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) allows (`docs/decisions/` (optional integration: decision-records), `docs/security/` (optional integration: security-docs), and other separately held paths stay with their assigned role), write the `Docs to update:` line (naming the updated docs and any needed `CHANGELOG.md` (optional integration: changelog) line, or `none, behavior unchanged.`) in the pull request description (or `## Docs to update` for a light item; for a full item without a pull request, in your final report), move directly to `review` (`python3 tools/transition.py <id> review --by builder ...` (optional integration: work-tracker)), commit the record, push it on GitHub, and finish below. Keep each pull request to one topic, normally from the default branch.
 
@@ -74,7 +77,7 @@ Run at most 2 builder self-passes. Hand over any remaining findings as open (wha
 - When the result rests on sources, compute every figure again and trace every claim to its source.
 - Grep for retired terms, leftover placeholders, secrets, personal paths, or forbidden tool/model names, and reread every sentence you wrote for a single unambiguous meaning and zero contradictions with existing rules.
 - Without `case-breakdown`, apply every lens this brief adds.
-Commit, re-run checks and report the remaining findings. In a folder without Git, save instead of commit. Write no review record. Then stop: a separate review starts after your report. Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0.
+Commit, re-run checks and report the remaining findings. In a folder without Git, save instead of commit. Write no review record. Then stop: a separate review starts after your report. Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0, or a line above allows that in advance.
 
 ## Final report (self-contained: I did not see your work)
 1. What was done: pull request, branch or path, and the exact version (full SHA, or the SHA-256 with the file name).

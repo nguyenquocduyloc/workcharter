@@ -42,10 +42,11 @@ def test_the_count_travels_with_the_work():
     for role in ("builder", "reviewer"):
         lines = read(ORCHESTRATE / f"assets/{role}-brief.md").splitlines()
         assert COUNT_LINE in lines and AGREED_LINE in lines, role
-    findings = read(ORCHESTRATE / "references/findings.md")
-    assert_affirmative_match(findings, r"carry the count into every new brief\.")
+    record = read(ORCHESTRATE / "references/request-review.md")
+    assert_affirmative_match(read(ORCHESTRATE / "references/fix-loop.md"), r"carry the count into every new brief\.")
     assert_affirmative_match(
-        findings, r"Record the effective level and the number of `blocking` verdicts so far on this goal in the PR body\.")
+        record, r"The pull request description, or without one the record and the hand-back, also carries the effective level, "
+                r"the number of `blocking` verdicts so far on this goal, and the change's promise and situations\.")
     assert_affirmative_match(
         read(ORCHESTRATE / "SKILL.md"),
         r"Send a scope-reduced replacement through its own review and gates; it goes on with the goal's count\.")
@@ -66,7 +67,7 @@ def test_with_nobody_there_the_lead_chooses_and_never_waits():
     assert_affirmative_match(rule, r"It goes on with other work and never asks twice\.")
     # A spawned lead queues nothing itself: the question has one place and one hand.
     assert_affirmative_match(
-        read(ORCHESTRATE / "references/findings.md"), r"When you were spawned, your parent places the question it asks for\.")
+        read(ORCHESTRATE / "references/fix-loop.md"), r"When you were spawned, your parent places the question it asks for\.")
     assert_affirmative_match(rule, r"No choice hands over a held part or merges anything by itself\.")
 
 
@@ -104,7 +105,7 @@ def test_a_check_makes_no_round_by_itself():
         ):
             assert_affirmative_match(rule, re.escape(clause))
     assert_affirmative_match(
-        read(ORCHESTRATE / "references/findings.md"),
+        read(ORCHESTRATE / "references/fix-loop.md"),
         r"When a check does not end in time and the reviewer reports without a verdict, go on with other work\.")
     brief = read(ORCHESTRATE / "assets/reviewer-brief.md")
     assert "Give no verdict, whatever the merge policy, while the project's required CI checks" in brief

@@ -581,12 +581,12 @@ def test_d5_rf_cb01_orchestrator_task_coverage_map():
 
     step10 = step(skill, 10)
     assert_sentences(step10, [
-        "With more than one unit, add the task coverage map and the result of putting the units together.",
+        "With more than one unit, add the task coverage map and the result of putting them together.",
     ])
 
     verify = verify_section(skill)
     assert_sentences(verify, [
-        "- Every confirmed decision and case id has its unit and its evidence before the last hand-back. With more than one unit, the orchestrator's task coverage map covers each of them with its unit, consumer file(s), and evidence, each reviewer brief carried the map, the final unit or closeout sweep passed the full plan-vs-all-units check, and any unmapped decision fails the final check.",
+        "- Every confirmed decision and case id has its unit and its evidence before the last hand-back. With more than one unit, the orchestrator's task coverage map covers each, each reviewer brief carried it, and the full plan-vs-all-units check passed.",
     ])
 
 
@@ -690,8 +690,8 @@ def test_bulk_install_includes_orchestrate_work_with_its_standalone_guidance(tmp
             "- downgrade a reviewer's finding;",
             "- accept a finding that blocks, or merge over it (only the owner may merge that version, with their own hands);",
         ])
-        findings = (skills / "orchestrate-work" / "references" / "findings.md").read_text(encoding="utf-8")
-        assert_sentences(findings, ["In Dispatch mode, escalate the stalled work to your parent or the user."])
+        fix_loop = (skills / "orchestrate-work" / "references" / "fix-loop.md").read_text(encoding="utf-8")
+        assert_sentences(fix_loop, ["In Dispatch mode, escalate the stalled work to your parent or the user."])
         assert not (project / "agents" / "roles" / "orchestrator" / "ROLE.md").exists()
 
         delivery = (skills / "advisor-partner" / "references" / "spawning.md").read_text(encoding="utf-8")

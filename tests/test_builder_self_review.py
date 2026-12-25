@@ -114,7 +114,7 @@ def test_the_builder_brief_asks_for_the_self_review_and_its_result():
         r"when the change adds a rule, check, or test that a test can pin, mutate each one at a time in a disposable scratch copy and confirm a test fails \(`mutation`; not loaded for docs-only changes or projects without a test suite\)",
         r"Grep for retired terms, leftover placeholders, secrets, personal paths, or forbidden tool/model names, and reread every sentence you wrote for a single unambiguous meaning and zero contradictions with existing rules",
         r"Commit, re-run checks and report the remaining findings",
-        r"Write no review record\. Then stop: a separate review starts after your report\. Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0",
+        r"Write no review record\. Then stop: a separate review starts after your report\. Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0, or a line above allows that in advance",
     ):
         rule(block, pattern)
     # What only a Tier 0 builder needs reaches it in the message that lets it finish.

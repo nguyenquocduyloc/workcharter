@@ -1584,7 +1584,7 @@
 007 | Tier 1 and Tier 2 reviewers use a fresh session (a new session with no memory of the build).
 008 | The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md` (optional integration: model-mapping).
 009 | The personal mapping can supply model assignments but cannot declare or override that class.
-010 | For reviewer strength and recorded user choices at both tiers, including the Tier 2 no-class fallback and same-model conditions, see `orchestrate-work/references/review-tiers.md` (optional integration: orchestrate-work) on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation.
+010 | For reviewer strength and recorded user choices at both tiers, including the Tier 2 no-class fallback and same-model conditions, see `orchestrate-work/references/reviewer-strength.md` (optional integration: orchestrate-work) on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation.
 011 | If this project requires a governed review and neither source is available, stop and ask for the trusted reference before selecting a reviewer.
 012 | Outside such a workflow, choose a fresh independent reviewer at least as strong as the builder for substantive or risky work.
 

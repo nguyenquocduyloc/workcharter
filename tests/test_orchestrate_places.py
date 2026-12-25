@@ -49,8 +49,8 @@ def named_files(name):
 
 def test_every_file_has_a_reader_and_none_is_open_before_its_step():
     steps = section(read("SKILL.md"), "Steps")
-    late = {"references/request-review.md": 5, "references/findings.md": 7, "references/merge.md": 8}
-    for name, number in late.items():
+    late = [("references/request-review.md", 5), ("references/findings.md", 7), ("references/fix-loop.md", 7), ("references/merge.md", 8)]
+    for name, number in late:
         line = re.search(rf"(?m)^{number}\. .*$", steps)[0]
         assert f"`{name}`" in line and "read as step 3 says" in line, (number, name)
         assert name not in read_first("github")
@@ -99,7 +99,7 @@ def test_target_tip_and_manifest_path_reach_whoever_merges(name, rule):
 
 # Each of these rules is needed by somebody who does not open the file that holds it, so a pointer stands where they read.
 MET_BY_ITS_READER = (
-    ("references/findings.md", r"A lead that holds a grant reads it at every `blocking` verdict:"),
+    ("references/fix-loop.md", r"A lead that holds a grant reads it at every `blocking` verdict:"),
     ("assets/builder-brief.md", r"Outside GitHub, do not solve an unmerged dependency yourself: report it, and the lead decides\."),
     ("../../roles/builder/ROLE.md", r"or the higher one as \"Tools\" in `agents/skills/orchestrate-work/references/review-tiers\.md` says\."),
     ("assets/reviewer-brief.md", r"With a policy, finish through `<orchestrate-work>/references/finish-review\.md` \(\"Land the record, then post the status\"\) under either policy \(`agent` or `owner`\), with or without an item:"),
@@ -125,7 +125,7 @@ def test_the_definition_of_a_cold_reader_stands_where_a_reviewer_without_case_br
     line = next(line for line in read("assets/reviewer-brief.md").splitlines() if line.startswith("- Reduced assurance:"))
     assert f"with neither, this definition is enough: a cold reader {words}" in line
     assert f"A **cold reader** {words}" in section(read("references/request-review.md"), "The evidence before the review")
-    assert_affirmative_match(read("references/review-tiers.md"), r"If neither source is available, use the definition of a cold reader in "
+    assert_affirmative_match(read("references/reviewer-strength.md"), r"If neither source is available, use the definition of a cold reader in "
                              r"\[Request a review\]\(request-review\.md#the-evidence-before-the-review\)\.")
 
 

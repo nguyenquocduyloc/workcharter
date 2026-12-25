@@ -222,4 +222,4 @@ def test_every_way_to_the_tool_names_the_option():
     compute = (skill / "references/review-tiers.md").read_text(encoding="utf-8").split("\n## Compute it\n", 1)[1].split("\n## ", 1)[0]
     assert "In a repository that is not a template project, add `--plain-repository`, as [A plain repository]" in compute
     assert "`<orchestrate-work>/references/review-tiers.md` says for this kind of repository" in (
-        skill / "assets/reviewer-brief.md").read_text(encoding="utf-8")
+        skill / "references/fix-loop.md").read_text(encoding="utf-8")

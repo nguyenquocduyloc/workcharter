@@ -45,16 +45,25 @@ Land orchestrator-owned edits, including any changelog and docs shared by severa
 In Dispatch mode escalate if these edits are needed.
 Compute the review tier, from a trusted copy of the tool or by hand, and make the content check.
 **Independent review** as the tier requires, on the version pinned in step 5, with the brief that `references/request-review.md` describes.
-A Tier 2 review needs an independent reviewer in a fresh session (a new session with no memory of the build), the security lens and mechanical evidence. Stop and escalate if no reviewer meets the applicable selection rules in `references/review-tiers.md`.
+A Tier 2 review needs an independent reviewer in a fresh session (a new session with no memory of the build), the security lens and mechanical evidence. Stop and escalate if no reviewer meets the applicable selection rules in `references/reviewer-strength.md`.
 Without `grant-authority`, every exception that depends on it is off.
 
 ## template/agents/skills/orchestrate-work/references/review-tiers.md
 
 Apply this content check before reviewing, before a builder finishes at Tier 0, and at the two landing tier checks in [Finish a review](finish-review.md#land-the-record-then-post-the-status).
 Authority-bearing rule text sets who may act, merge, approve or use credentials, and under what conditions. Raise to Tier 2 at any size for a change to authority-bearing rule text (does it change who may do one of those things or on what terms?), a grader or evaluator (can it change how a result is scored or accepted?), or security code (can it change how a security control enforces its boundary?). Use sensitive-path patterns where paths identify these files. Otherwise raise from the diff. The reviewer or orchestrator also raises the tier for other risks. In doubt, raise it and name the concrete risk as the reason. Never lower the computed tier. A file that tells agents what to do is never Tier 0, whether the sensitive list names it or not.
-For a same-model Tier 2 review, follow `case-breakdown/references/method-cold-reader.md` before the first review, even for code-only changes. Read it from the trusted default branch or the `case-breakdown` sibling skill in a trusted installation. If neither source is available, use the definition of a cold reader in [Request a review](request-review.md#the-evidence-before-the-review). Reuse that comparison on fixes.
+| 0 | At most 50 changed lines, every changed file Markdown, no sensitive path, no deleted or renamed file, no binary file | Builder self-check and CI | The builder |
+| 1 | At most 300 changed lines, no sensitive path, no deleted or renamed file, no binary file, and either a non-Markdown file or more than 50 changed lines | Independent reviewer (different role from builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's and at least at the `medium` floor by default | The reviewer |
+| 2 | More than 300 changed lines, any sensitive path, any deleted or renamed file, or any binary file | Fresh session (a new session with no memory of the build) in the reviewer role, with the security lens and mechanical evidence. Apply [reviewer strength](reviewer-strength.md) | The reviewer |
+
+## template/agents/skills/orchestrate-work/references/tier-by-hand.md
+
 The local tier tool treats any binary file as Tier 2. The merge guards use GitHub's file records, which supply no binary line count, so their computed floor can be lower. Apply the local Tier 2 floor even when a guard computes Tier 0 or Tier 1.
 Every rename is Tier 2 because it counts as a deletion plus an addition, with or without edits.
+
+## template/agents/skills/orchestrate-work/references/reviewer-strength.md
+
+For a same-model Tier 2 review, follow `case-breakdown/references/method-cold-reader.md` before the first review, even for code-only changes. Read it from the trusted default branch or the `case-breakdown` sibling skill in a trusted installation. If neither source is available, use the definition of a cold reader in [Request a review](request-review.md#the-evidence-before-the-review).
 The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md` (optional integration: model-mapping). The personal mapping can supply model assignments but cannot declare or override that class.
 With a declared class, use a model the review tool can start from that class. Prefer a different model at least as strong as the builder's. Otherwise use the builder's model if it is in the class and can be started. If neither is possible, stop and ask unless the user-choice rule supplies a reviewer.
 With no declared class, use the strongest model the review tool can start. Prefer a different model if tied with the builder's. If the only startable model is weaker than the builder's, use it under this fallback and record reduced assurance. If no model can be started, stop and ask.
@@ -62,10 +71,7 @@ At Tier 2 only, using the builder's model requires its highest available effort 
 Reduced assurance labels a Tier 2 review in exactly three cases: the project has no declared strict-reviewer class, the reviewer uses the builder's model, or the user chooses a reviewer below the default Tier 2 model requirement with recorded acceptance. Record the label and every applicable reason in the review record and pull request text. The Tier 2 review still requires a fresh reviewer-role session, security lens and mechanical evidence.
 If the user chooses a reviewer who would not meet the tier's default model requirements, use that choice only with recorded acceptance. The review record and pull request text both name the model as the user's choice and carry a one-line dated English paraphrase of the user's acceptance. Keep the verbatim words private. Without recorded acceptance, apply the default model requirements.
 A Tier 1 choice is documented under the user's reviewer choice.
-Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor. Apply the recorded user-choice rule below.
-| 0 | At most 50 changed lines, every changed file Markdown, no sensitive path, no deleted or renamed file, no binary file | Builder self-check and CI | The builder |
-| 1 | At most 300 changed lines, no sensitive path, no deleted or renamed file, no binary file, and either a non-Markdown file or more than 50 changed lines | Independent reviewer (different role from builder) in a fresh session (a new session with no memory of the build), with a model at least as strong as the builder's and at least at the `medium` floor by default | The reviewer |
-| 2 | More than 300 changed lines, any sensitive path, any deleted or renamed file, or any binary file | Fresh session (a new session with no memory of the build) in the reviewer role, with the security lens and mechanical evidence. Apply reviewer strength below | The reviewer |
+Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor.
 
 ## template/agents/skills/orchestrate-work/references/finish-review.md
 
@@ -76,10 +82,10 @@ On a stop, push nothing. Replace success with failure only under step 7. Undo on
 At either tier check, if any floor (the trusted tool's, the builder's when its evidence reports one, as at Tier 0 or where its charter asks for it, the [content-risk check](review-tiers.md#tiers), or the briefed tier) is above that review, push nothing, post nothing and report that a higher-tier review is needed.
 **Initial tier check, with or without a tracker.** Compute the floor on `<reviewed-sha>` with the trusted tool and list ("Compute it" in [review tiers](review-tiers.md#compute-it)). Apply the tier rule above before a verdict or any move.
 **Final tier check.** Compute the floor on the resulting head with the same trusted tool, base and sensitive list, and apply the tier rule above again before any push.
-The tier you record is the tier of the review you performed: Tier 0 is the builder's own check; Tier 1 an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build); Tier 2 a fresh session (a new session with no memory of the build) in the reviewer role with the security lens and mechanical evidence. Apply the reviewer-strength rules in [review tiers](review-tiers.md#reviewer-strength) at both Tier 1 and Tier 2.
-The builder stops at `review` above Tier 0; when orchestrated it finishes at Tier 0 only after the orchestrator confirms Tier 0 for the prepared head.
+The tier you record is the tier of the review you performed: Tier 0 is the builder's own check; Tier 1 an independent reviewer (different role from the builder) in a fresh session (a new session with no memory of the build); Tier 2 a fresh session (a new session with no memory of the build) in the reviewer role with the security lens and mechanical evidence. Apply the reviewer-strength rules in [Reviewer strength](reviewer-strength.md) at both Tier 1 and Tier 2.
+The builder stops at `review` above Tier 0; when orchestrated it finishes at Tier 0 only after the orchestrator confirms Tier 0 for the prepared head or, without a work item, when its brief allowed that in advance.
 Pin `<reviewed-sha>` with `git rev-parse HEAD` and verify it matches the exact head in your brief.
-At Tier 0, pin the prepared SHA the orchestrator confirmed when orchestrated, or the exact head you self-checked otherwise.
+At Tier 0, pin the prepared SHA the orchestrator confirmed, or the exact head you self-checked when nobody had to confirm one.
 Use `<reviewed-sha>` as `<record-base-sha>`, including at Tier 0.
 **Whole-range check.** At Tier 0, start at the prepared `<reviewed-sha>` you self-checked.
 `git merge-base --is-ancestor <record-base-sha> HEAD` succeeds and `git rev-list --merges <record-base-sha>..HEAD` prints nothing.
@@ -112,10 +118,10 @@ When orchestrated, sync a clean tree to the prepared SHA, repeat your self-check
 ## template/agents/roles/orchestrator/ROLE.md.jinja
 
 never: [write product code, answer a question that is meant for the human, mark an item done, merge outside this project's `{{ merge_policy }}` merge policy (AGENTS.md rule 8 and merge-work), change an accepted ADR's decision, document something unverified, downgrade a reviewer's finding, "accept a finding that blocks, or merge over it (only the owner may merge that version, with their own hands)", clear a merge on a disputed severity]
-You do not build; you make sure the right role is working on the right item, and that what was built is briefed before, documented by its builder on its branch, and recorded cleanly across `CHANGELOG.md` and `docs/`.
+You do not build, except a Tier 0 unit where `orchestrate-work` allows it; you make sure the right role is working on the right item, and that what was built is briefed before, documented by its builder on its branch, and recorded cleanly across `CHANGELOG.md` and `docs/`.
 You own `CHANGELOG.md` and cross-PR coherence across `docs/` (`docs/decisions/` belongs to the advisor).
 **Orchestrate mode** (minimum `medium-high` model tier): planning, judgment calls, cross-PR coherence, and resolving ambiguous requests.
-It may split under the [fix-loop rules](../../skills/orchestrate-work/references/findings.md#fix-loop) and may request blind adjudication only for a genuinely disputed finding.
+It may split under the [fix-loop rules](../../skills/orchestrate-work/references/fix-loop.md) and may request blind adjudication only for a genuinely disputed finding.
 The never-list still holds.
 **Dispatch mode** (at least the `medium` model tier): permitted operations are only to dispatch from a confirmed plan, read results, and run the gates.
 On top of the never-list, never classify findings and never split.
@@ -176,11 +182,11 @@ If the user chooses a reviewer who would not meet the tier's default model requi
 | strict-reviewer | Undeclared | See Reviewer strength for the effort required when using the builder's model at Tier 2 | Use for Tier 2 reviews |
 The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class.
 Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor.
-For reviewer strength and recorded user choices at both tiers, including the Tier 2 no-class fallback and same-model conditions, see `orchestrate-work/references/review-tiers.md` on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation.
+For reviewer strength and recorded user choices at both tiers, including the Tier 2 no-class fallback and same-model conditions, see `orchestrate-work/references/reviewer-strength.md` on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation.
 
 ## template/agents/skills/advisor-partner/references/models.md
 
-For reviewer strength and recorded user choices at both tiers, including the Tier 2 no-class fallback and same-model conditions, see `orchestrate-work/references/review-tiers.md` (optional integration: orchestrate-work) on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation. If this project requires a governed review and neither source is available, stop and ask for the trusted reference before selecting a reviewer.
+For reviewer strength and recorded user choices at both tiers, including the Tier 2 no-class fallback and same-model conditions, see `orchestrate-work/references/reviewer-strength.md` (optional integration: orchestrate-work) on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation. If this project requires a governed review and neither source is available, stop and ask for the trusted reference before selecting a reviewer.
 The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md` (optional integration: model-mapping). The personal mapping can supply model assignments but cannot declare or override that class.
 Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor.
 Read the strict-reviewer class only from the committed `agents/models.md` (optional integration: model-mapping).
@@ -192,7 +198,7 @@ description: Gives a second, independent opinion in a fresh session on a decisio
 
 ## template/agents/skills/orchestrate-work/assets/builder-brief.md
 
-Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0.
+Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0, or a line above allows that in advance.
 
 ## template/docs/dev/reference/front-matter.md
 
@@ -267,7 +273,7 @@ User's reviewer choice: _if below the tier's required strength, name the model a
 
 ## template/agents/skills/case-breakdown/references/method-cold-reader.md
 
-**Trigger:** Follow [review method selection](selection.md#review-methods) and the trusted project's review policy. Run once per pull request, before the first review or Tier 0 finish, and reuse the comparison on fixes.
+**Trigger:** Follow [review method selection](selection.md#review-methods) and the trusted project's review policy. Run once per pull request, before the first review or Tier 0 finish, and after a fix repeat only what the fix could affect.
 
 ## template/agents/protocols/escalation.md
 
@@ -282,11 +288,14 @@ Choose models as in [model offers](model-offers.md), within [the model floors](m
 
 ## template/agents/skills/orchestrate-work/references/request-review.md
 
-Choose the reviewer's model by [reviewer strength](review-tiers.md#reviewer-strength). The reviewer is a fresh session that edited nothing in this unit.
+Choose the reviewer's model by [reviewer strength](reviewer-strength.md). The reviewer is a fresh session that edited nothing in this unit.
 Name the target branch and the head at every tier.
-send its exact SHA and the target branch to the builder, with the message in `assets/tier-0-finish.md`.
-In a Git repository, compute it from the resulting diff against the base with the review-tier tool, as [review tiers](review-tiers.md#compute-it) says: from a trusted copy of the tool, or by hand with doubt as Tier 2.
+In a Git repository, compute it from the resulting diff against the base as [review tiers](review-tiers.md#compute-it) says.
 Fill `assets/reviewer-brief.md`, read as `SKILL.md` step 3 says.
+
+## template/agents/skills/orchestrate-work/references/tier-0.md
+
+send its exact SHA and the target branch to the builder, with the message in `assets/tier-0-finish.md`.
 The message says when it confirms Tier 0 itself and when the builder needs a new confirmation from you.
 A confirmation includes the `done` move when there is an item.
 

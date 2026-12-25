@@ -343,7 +343,7 @@ def test_mutation_gating_cold_reader_cadence_safety_hold_and_security_single_hom
     # Finding 4 & round 2b Finding 1: cold-reader cadence across Tiers 0, 1, and 2 in one home
     cr = flat(read(REFS / "method-cold-reader.md"))
     assert re.search(
-        r"Run once per pull request, before the first review or Tier 0 finish, and reuse the comparison on fixes",
+        r"Run once per pull request, before the first review or Tier 0 finish, and after a fix repeat only what the fix could affect",
         cr,
         re.I,
     )
@@ -629,8 +629,8 @@ def test_review_tier_sibling_links_work_when_tracker_bound_skills_are_included(t
     )
     skills = tmp_path / folder / "skills"
     for consumer, sibling in (
-        ("advisor-partner/references/models.md", "orchestrate-work/references/review-tiers.md"),
-        ("orchestrate-work/references/review-tiers.md", "case-breakdown/references/method-cold-reader.md"),
+        ("advisor-partner/references/models.md", "orchestrate-work/references/reviewer-strength.md"),
+        ("orchestrate-work/references/reviewer-strength.md", "case-breakdown/references/method-cold-reader.md"),
     ):
         text = read(skills / consumer)
         assert f"`{sibling}`" in text

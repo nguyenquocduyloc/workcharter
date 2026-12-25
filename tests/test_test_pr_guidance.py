@@ -10,7 +10,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 BRIEFS = "template/agents/skills/orchestrate-work/references/briefs.md"
-FINDINGS = "template/agents/skills/orchestrate-work/references/findings.md"
+FIX_LOOP = "template/agents/skills/orchestrate-work/references/fix-loop.md"
 RULES = "template/AGENTS.md.jinja"
 ROOT_TEMPLATE = ".github/pull_request_template.md"
 SHIPPED_TEMPLATE = "template/.github/pull_request_template.md"
@@ -58,19 +58,19 @@ def md_links(text):
 # --- the fix loop -------------------------------------------------------------------------------
 
 def test_risky_uncertain_or_disputed_fixes_use_an_isolated_scratch_copy():
-    loop = section(read(FINDINGS), "Fix loop")
+    loop = read(FIX_LOOP)
     has(loop, r"Scratch-test the proposal only if uncertain, risky or disputed")
     has(loop, r"outside the worktree, and remove it afterwards")
     has(loop, r"reviewer never edits the worktree except its review notes and record landing")
 
 
 def test_parser_grader_and_validator_contract_checked_before_first_fix():
-    loop = section(read(FINDINGS), "Fix loop")
+    loop = read(FIX_LOOP)
     has(loop, r"Before the first fix of any parser, grader or validator finding, check its threat model and contract")
     has(loop, r"When patching stops, you are the lead .* carry the count into every new brief")
 
 
-@pytest.mark.parametrize("path", (BRIEFS, FINDINGS))
+@pytest.mark.parametrize("path", (BRIEFS, FIX_LOOP))
 def test_the_briefs_stay_tool_neutral_and_link_only_inside_the_skill_folder(path):
     text = read(path)
     lowered = text.lower()

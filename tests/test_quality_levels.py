@@ -17,6 +17,7 @@ DECISIONS = ROOT / "docs/decisions"
 ADR = DECISIONS / "0074-quality-levels-and-fix-loops.md"
 SECTIONS = ROOT / "tests/fixtures/quality-level-sections.md"
 FINDINGS = SKILLS / "orchestrate-work/references/findings.md"
+FIX_LOOP = SKILLS / "orchestrate-work/references/fix-loop.md"
 MERGE = SKILLS / "merge-work/SKILL.md"
 LEVELS = ("prototype", "usable", "solid", "polished")
 SEVERITIES = ("blocker", "major", "minor")
@@ -33,7 +34,7 @@ CONDITIONS = (
 )
 RED_LINES = CONDITIONS[2:]
 EVIDENCE_HEADER = ("Level", "Evidence before pass")
-ACTION_HEADER = ("Level", "Severity", "Condition", "Action", "Unattended grant-authority")
+ACTION_HEADER = ("Level", "Severity", "Condition", "Action", "Unattended grant")
 REPLAY_HEADER = (
     "Head", "Entry", "Reviewer", "Targeted threads (replay subset)",
     "Blocking tags (replay subset)", "First reports of fix regressions",
@@ -105,15 +106,23 @@ def expected_action(level, severity, condition, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
-        "eb9622b51132edb325bfdcdfa1952a496f61caa2ea4025f7c88b46c8f6889104",
+        "67beb02f58fe479db746f6a06a0b78ccb92cb78fcda3ea15179731332c7072b3",
     "template/agents/skills/orchestrate-work/assets/tier-0-finish.md":
-        "3aa42df8745dc7dbab9595d4261f97976ceb8fd19ae5fc7d7e013a08ca0051a2",
+        "4c747c1f603f7cd028aad2047472637b5078eaffd0f017ccad4074d1b5142c99",
     "template/agents/skills/orchestrate-work/references/findings.md":
-        "420bc87bb0d9643703085e63472b367d4416f6de80b04e5a2b655459db133c44",
+        "6bc71b70451a12c1a0b62eedf1c0c7197f7b0c0c947efd458352c620aa1c56d1",
+    "template/agents/skills/orchestrate-work/references/fix-loop.md":
+        "6f8df18162d20943a46060c1cdb8bb8fd572f30d2ce84bcef1158790992c256a",
+    "template/agents/skills/orchestrate-work/references/tier-0.md":
+        "adc692544bd335d1dd4cc0d19272969521bacc2af30434d1b1332c9a571d66a4",
+    "template/agents/skills/orchestrate-work/references/reviewer-strength.md":
+        "88cfe42935c21cf1a0d1e78f56f5b8e700317d1a79a8d2743bc35f64e8ec7a36",
+    "template/agents/skills/orchestrate-work/references/tier-by-hand.md":
+        "c4d66303e68ab9aabc37d8df56da383e81f5bc74a7a35d97930695e7168acb42",
     "template/agents/skills/orchestrate-work/references/request-review.md":
-        "647bb78fbe2b5d3b6e68aceabf9ece66a0635c86813aac2be46e7cde8823d2bd",
+        "b133e4418388352bd47562e58be2386fe197844a95948977d5b1e2213dfc7197",
     "template/agents/skills/orchestrate-work/references/places/folder.md":
-        "184f1bce3a9d165eecd0bb751c3fa4292a9f613965a384a75d636e25737af4fb",
+        "c5a27f38074d9359d258bd66850623b8739a7f8718e45137edae8697d9d458e9",
     "template/agents/skills/orchestrate-work/references/places/git.md":
         "a312c54eb868cf24ff07907e1e5195fdcfb264ecdef2d0c0322cfb6f19e02537",
     "template/agents/skills/orchestrate-work/references/places/github.md":
@@ -121,17 +130,17 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/split-work.md":
         "932429189495a1ecb05e3f9704dd364277fd1b8b829200619f647e67602f5064",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
-        "82e637e27b35b7a94a7825c9d2ecc4842b765597fdc1a352d4dbd74c8b23082b",
+        "c7ff3f32c201801a88e85033d75c2b14ed52773dc7cdc0a60a58fda19e762cb4",
     "template/agents/skills/orchestrate-work/references/finish-review.md":
-        "45aa66a32fa1079e0b196d67ea96bd64287e46ba542fb3df0f9a599228541def",
+        "d6e5a9de011e00972fb695cbd5376f186090ce6a1c44e8ee33c7e6e2b5e40060",
     "template/agents/skills/orchestrate-work/references/merge.md":
-        "807b38d909cc5459d71af8e90569505f07e77e2e6a61a39c541b4143565b534f",
+        "fd2f19242477cfb3178c30bdb16760b3d02b808880f9fc5e3565a0709cc313d1",
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "01b99feb4f27a7a857766a7bdeb35dc4492faf05b35d61497c24959009c3c24c",
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "ca276bb4224127603f9ec521c4719b7fb3e7aa44934632566cd30cccfee1f769",
+        "608126fb27505dee06dfdf59778b6ebafe5e5a09255cfc404699c1576b4e0fe8",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
-        "7eb4293d23748767e11e16296efa8cad0b405b06b21392c34a2d88c7d88619cf",
+        "9e82ef9d9b4aab32a3adcb4c62f495fd856bd863bddcc765db7b8da08dea77ea",
     "template/agents/skills/review-work/SKILL.md":
         "1c2623ad21ead681b7a45de64bd5f5dd36844c7172d1951fdbf01faa106daacd",
     "template/agents/skills/merge-work/SKILL.md":
@@ -145,7 +154,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "62511fc6b2348dcad182f287b708cd3d654995cf8cb140fed3d71223d48c1a6d",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "aab149b0d77e77f1328a6cb4a2690979397f59cd38c5c40883719ad47c9bc3f9",
+        "0940702fcc662bc8695637a381e72c46d9b5407adb171b444ddfe3b05b171801",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
@@ -261,21 +270,23 @@ def parse_component(text):
     """
     expected = [
         '# Quality levels',
-        'A level the confirmed brief names stands, and so does a limit the user set there. A "Review-round backstop" filled in from a table is no such limit: the stop below holds. If the level is omitted, use `usable`. List the effective level in the pull request body. The rest follows this edition, in started work too.',
+        'A level the confirmed brief names stands, and so does a limit the user set there. A "Review-round backstop" filled in from a table is no such limit: the stop below holds. If the level is omitted, use `usable`. List the level in the pull request. The rest follows this edition, in started work too.',
         'The hand-back and the pull request name every open major first, in plain words, security details never in public. Without a forge, a saved revision (a commit, or a copy with its SHA-256 or date) stands in for the pinned head, and the hand-back for the pull request or issue.',
-        'Apply the first matching row for each finding and condition. Check all applicable red lines. Evaluate the table after the review on the pinned head. For a mix of findings take the most restrictive action: Hold, Fix, Record. Use the evidence row even when there are no findings.',
-        '- **Use severity:** Apply the ordinary defect row for the level and severity. The security setting defaults to `block`. Only the user may set `allow` for the project, in their own words in session. An agent never changes the security setting. Read the setting from the trusted project rules in effect before the change. Missing, unreadable or unknown values mean `block`. Use `allow` only for an established defect with verified in-project impact and any separate named-risk consent required by project policy.',
+        "At review tier 0 below `polished`, a self-check is enough.",
+        'Older faults and red checks first go by “Older” in `findings.md` of `orchestrate-work`; a gate needing green stays shut.',
+        'Apply the first matching row per finding and condition. Check all red lines. Use the table after the review on the pinned head. For a mix take the strictest: Hold, Fix, Record. Use the evidence row also without findings.',
+        '- **Use severity:** Apply the ordinary defect row. The security setting defaults to `block`. Only the user may set `allow` for the project, in their own words in session. An agent never changes the security setting. Read the setting from the trusted project rules in effect before the change. Missing, unreadable or unknown values mean `block`. Use `allow` only for an established defect with verified in-project impact and any separate named-risk consent required by project policy.',
         '- **Hold:** Keep the merge for the user, report the red line and continue other work. Safe fixes within the brief may proceed until patching stops. An unattended grant never clears the hold or changes the setting.',
-        '- **Fix:** Continue the fix loop until patching stops. After one failed fix (a fix pushed or handed over that left the fault or caused a new one), the builder looks up the cause before the next fix and leaves one line (question, source and version, what it uses or rejects, and why); a missing line is Required evidence missing. This comes before the method change below and does not replace it.',
-        '- **Record:** Keep the finding open as an accepted defect with what it is, its severity, why it is accepted, the workaround and the paydown. The orchestrator files the follow-up within its authority or records it for the parent. The level sets this threshold and gives no authority to accept a separate risk.',
+        '- **Fix:** Until patching stops. After one failed fix (pushed or handed over; the fault stayed or a new one came) the builder looks up the cause before the next fix and leaves one line (question, source and version, used or rejected, why), else it is Required evidence missing. This comes before the method change below, not instead of it.',
+        '- **Record:** Keep it open as an accepted defect with what it is, severity, why accepted, workaround and paydown. The orchestrator files the follow-up if it may, else records it for the parent. The level sets this threshold and gives no authority to accept a separate risk.',
         "The reviewer gives `pass` only when the required evidence is present and every remaining finding resolves to Record. Otherwise give `blocking`. A red CI always blocks. Merge still requires the project's hard rules, never-list, exact-head review and CI gates, guard and authority.",
     ]
     top, marker, rest = text.partition("\n\n## ")
     assert marker + rest == "\n\n" + read_policy(SECTIONS), "a section after the table changed"
     blocks = top.split("\n\n")
-    assert len(blocks) == 8, "unexpected component block count"
-    title, intro, names, evidence_block, precedence, action_block, definitions, verdict = blocks
-    assert [title, intro, names, precedence, *definitions.split("\n"), verdict] == expected
+    assert len(blocks) == 10, "unexpected component block count"
+    title, intro, names, evidence_block, tier_zero, older, precedence, action_block, definitions, verdict = blocks
+    assert [title, intro, names, tier_zero, older, precedence, *definitions.split("\n"), verdict] == expected
     evidence = parse_table(evidence_block, EVIDENCE_HEADER, len(LEVELS))
     actions = parse_table(action_block, ACTION_HEADER, 16)
     for level, severity, condition, *outcomes in actions:
@@ -327,9 +338,9 @@ def test_component_copies_and_evidence():
     assert [level for level, _ in rows] == list(LEVELS)
     assert [evidence for _, evidence in rows] == [
         "The intended function works.",
-        "The intended function works. A fresh tester compares it with the old way on real tasks. Cold reader for changes to rules, documentation or skill text.",
-        "Usable evidence and a reasonable measurement of the intended result.",
-        "Solid evidence with testers on at least two models.",
+        "Prototype evidence. A fresh tester compares changed behaviour with the old way on real tasks. Cold reader for changed text that tells people or agents what to do.",
+        "Usable evidence, a reasonable measurement of the intended result.",
+        "Solid evidence, testers on at least two models, a cold reader for changed rules or docs.",
     ]
     for skill in CONSUMERS:
         copy = SKILLS / skill / "references/components/quality-levels.md"
@@ -454,7 +465,7 @@ def replay_actions(entries):
 
 
 def test_fix_loop_keeps_contract_review_and_root_cause_trace():
-    text = read_policy(FINDINGS)
+    text = read_policy(FIX_LOOP) + read_policy(FINDINGS)
     for clause in (
         "Before the first fix of any parser, grader or validator finding, check its threat model and contract.",
         "Scratch-test the proposal only if uncertain, risky or disputed, outside the worktree, and remove it afterwards.",
@@ -474,12 +485,12 @@ def test_fix_loop_keeps_contract_review_and_root_cause_trace():
 def test_verdict_and_exact_head_gate_follow_the_table():
     text = read_policy(COMPONENT)
     for clause in (
-        "If the level is omitted, use `usable`. List the effective level in the pull request body.",
-        "Apply the first matching row for each finding and condition. Check all applicable red lines.",
-        "For a mix of findings take the most restrictive action: Hold, Fix, Record.",
-        "Use the evidence row even when there are no findings.",
-        "Keep the finding open as an accepted defect with what it is, its severity, why it is accepted, the workaround and the paydown.",
-        "The orchestrator files the follow-up within its authority or records it for the parent.",
+        "If the level is omitted, use `usable`. List the level in the pull request.",
+        "Apply the first matching row per finding and condition. Check all red lines.",
+        "For a mix take the strictest: Hold, Fix, Record.",
+        "Use the evidence row also without findings.",
+        "Keep it open as an accepted defect with what it is, severity, why accepted, workaround and paydown.",
+        "The orchestrator files the follow-up if it may, else records it for the parent.",
         "The reviewer gives `pass` only when the required evidence is present and every remaining finding resolves to Record. Otherwise give `blocking`.",
         "A red CI always blocks.",
         "Merge still requires the project's hard rules, never-list, exact-head review and CI gates, guard and authority.",
