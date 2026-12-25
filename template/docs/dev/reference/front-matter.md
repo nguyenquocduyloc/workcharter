@@ -71,8 +71,8 @@ One charter lives at `agents/roles/<role>/ROLE.md`.
 | `never` | yes | Actions outside the role's limits |
 | `done_when` | yes | Observable completion criteria |
 | `escalate_when` | yes | Conditions for handing a decision back |
-| `item_files` | no | List of work-item files the role exclusively writes |
-| `writes_files` | no | List of root files, or of a folder with no `README.md` of its own, the role exclusively writes. Shown in the roster and in the role's adapter brief like an owned folder |
+| `item_files` | no | List of work-item files the role writes |
+| `writes_files` | no | List of root files, or of a folder with no `README.md` of its own, that the role looks after. Shown in the roster and in the role's adapter brief like a folder |
 | `access` | no | `full` (default) or `read-only` |
 | `use_when` | no | Nonempty phrase that completes “Use when …” for a callable role |
 

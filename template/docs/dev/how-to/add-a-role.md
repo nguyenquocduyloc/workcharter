@@ -2,7 +2,7 @@
 title: Add an agent role
 type: how-to
 status: active
-summary: Decide if a new role is warranted, write its charter and skill list, assign ownership, and verify the generated roster and adapters.
+summary: Decide if a new role is warranted, write its charter and skill list, name what it looks after, and verify the generated roster and adapters.
 related_code: [tools/_lib.py, tools/check.py, tools/sync_indexes.py, tools/sync_agents.py, tools/modules.json]
 ---
 # Add an agent role
