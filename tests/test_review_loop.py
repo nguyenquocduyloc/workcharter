@@ -111,20 +111,6 @@ def test_a_clean_pass_opens_no_fix_loop_file():
     assert "After a clean `pass` that is enough. Otherwise open `references/findings.md` and `references/fix-loop.md`" in step
 
 
-def test_a_fix_brief_carries_what_the_rules_require():
-    section = part("references/fix-loop.md", "Fix brief")
-    block = flat(re.search(r"```\n(.*?)```", section, re.S)[1])
-    assert len(block.split()) <= 80
-    for rule in (
-        "Findings to fix: <thread id, place, proposed fix>.",
-        "what else is broken for the same reason:",
-        "look up the cause and write the question, source and version, what you use or reject, and why. Without this line the change is blocked.",
-        "Blocking verdicts so far: <number>. The first brief still holds, except:",
-    ):
-        assert rule in block
-    assert "send the builder the [fix brief](#fix-brief)" in read("references/fix-loop.md")
-
-
 def test_a_later_round_keeps_the_red_lines_and_the_exact_version():
     fenced = re.search(r"```\n(.*?)```", part("references/fix-loop.md", "Later rounds"), re.S)[1]
     for rule in (

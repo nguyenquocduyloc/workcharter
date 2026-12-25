@@ -6,23 +6,12 @@ The lead reads this at step 7 of [the skill](../SKILL.md), except after a clean 
 
 1. Apply the [quality-level decision table](components/quality-levels.md) to the pinned head: check that the evidence in the entry is what the level asks for and belongs to that version. A tester's or cold reader's older result counts only when the entry names its version and the fix could not affect it. If something is missing, the verdict is not a pass. Append one consolidated verdict per round to the same review record, including the pinned head, its number for this goal, targeted thread ids and finding tags. Per-lens results feed that verdict. Preserve ranks.
 2. **Before the next fix,** ask for each blocking finding what else is broken for the same reason; the fix brief answers in one line. When the lines added outside tests have doubled since round 1, or a rule goes beyond the goal, cut, split, or say why in one line.
-3. Before the first fix of any parser, grader or validator finding, check its threat model and contract. For Fix, send the builder the [fix brief](#fix-brief). After one failed fix, start no further fix round without its [look-up](components/look-it-up.md) line. Scratch-test the proposal only if uncertain, risky or disputed, outside the worktree, and remove it afterwards. The reviewer never edits the worktree except its review notes and record landing through `finish-review.md`.
+3. Before the first fix of any parser, grader or validator finding, check its threat model and contract. For Fix, send the builder the thread, location and proposed fix. After one failed fix, start no further fix round without its [look-up](components/look-it-up.md) line. Scratch-test the proposal only if uncertain, risky or disputed, outside the worktree, and remove it afterwards. The reviewer never edits the worktree except its review notes and record landing through `finish-review.md`.
 4. **Minors.** Below `polished`, fix a minor only when it is a typo, a broken link or formatting, in a batch that fixes a blocking finding anyway. A changed word in a rule is no typo. The project or the confirmed brief may ask for more, for example that all minors are fixed.
 5. For a fix, pin the new head, recompute the tier and re-review; the reviewer finishes again as its brief says. The block under [Later rounds](#later-rounds) goes into that brief. When patching stops, you are the lead that [When patching stops](components/quality-levels.md#when-patching-stops) names: apply it within the brief and your role's authority, and carry the count into every new brief. When a check does not end in time and the reviewer reports without a verdict, go on with other work. When you were spawned, your parent places the question it asks for. In Dispatch mode, escalate the stalled work to your parent or the user.
 6. **When patching stops because a cause returned,** first write a root note of at most one page: why the fix did not hold, every copy of the rule or state of the code, and what happens in each. A fresh session that gets only the note and the text or code looks for a missed case. The note helps you choose among the ways that section names. It adds no round and no other way.
 
 If the person says yes to the batch of minors offered after a `pass`, change exactly what the reviewer worded and nothing else. That is a new version: the checks run again and the same reviewer confirms the difference.
-
-## Fix brief
-
-Fill this when you ask for a fix:
-
-```
-- Version: <SHA or SHA-256>. Findings to fix: <thread id, place, proposed fix>.
-- For each blocking one, what else is broken for the same reason: <one line>.
-- [AFTER A FAILED FIX] Before fixing, look up the cause and write the question, source and version, what you use or reject, and why. Without this line the change is blocked.
-- Blocking verdicts so far: <number>. The first brief still holds, except: <...>.
-```
 
 ## Later rounds
 

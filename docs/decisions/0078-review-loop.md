@@ -22,7 +22,6 @@ The owner confirmed the points below by 2026-12-25.
 - **Tier 0 costs less.** The lead may make a unit itself that is all Tier 0 and has no work item, never one that touches such text. Without a work item the builder's brief may allow the finish in advance. The lead still computes the tier of the finished version and checks its content.
 - **Older faults are recorded.** Older means that the same input or check fails in the same way on the base. Such a fault does not block, unless the change makes it newly reachable, wider or relied on. A secret that the change touches or relies on is never older. A merge gate that needs a red check green stays shut.
 - **Before the next fix** the lead asks what else is broken for the same reason. When a cause returned, it writes a root note, and a fresh session looks for a missed case. The note adds no round.
-- **A fix gets a short brief.** It carries the findings with places and proposed fixes, the version, what else is broken for the same reason, the look-up after a failed fix, the count, and what changes in the first brief. Four fix briefs in a row had left out a line that the rules require.
 - **Briefs are checked before they go out.** The lead compares its instructions with the rules and the confirmed decisions, their exceptions included. One first brief had contradicted an earlier decision.
 - **Later rounds** cover the fix, what calls it, the open findings, the red lines on the whole change and missing evidence. Tests and CI always run on the exact version. A tester or cold reader repeats only what the fix could affect.
 - **Two reviewers, one round.** At Tier 2 a second model reviews round 1 beside the strict reviewer, where there is one. They work blind to each other. The strict reviewer always finishes: it gets the second list, gives one verdict for both and posts the one status in its own name, a pass only when both pass. If the second is not done in the time the brief sets, the strict one goes on alone and says so.
@@ -44,6 +43,7 @@ Other records keep their text. Read these places in them as follows:
 - A pass that carries accepted blocking faults: whoever reads the status would take a blocked version for a good one.
 - Two reviewers in every round: later rounds cover little new text, and each one would cost a second review.
 - A lead that settles disputes itself: it wants the work to end, so it is the wrong judge.
+- A form of its own for the brief of a fix: in a trial it made no difference to what a brief leaves out.
 - Fixing every minor: each fix makes a new version, and a new version needs checks and a review.
 
 ## Consequences
