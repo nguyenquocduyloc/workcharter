@@ -18,7 +18,7 @@ The owner decided the points below. This record takes effect when it is merged.
 
 ## Decision
 
-The rules stand once, in the shared component [Quality levels](../../../template/agents/components/quality-levels.md). Everything else points to it. What lifts a block, and what never does, stands in [a component of its own](../../../template/agents/components/what-lifts-a-block.md), because the first one is full; every skill that carries the first carries this one too, `grant-authority` included, so the rules are there when one skill is installed alone. The steps for the person's own merge over a block stand in [a third component](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/components/merge-over-a-block.md), which only the merging skills carry.
+The rules stand once, in the shared component [Quality levels](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/components/quality-levels.md). Everything else points to it. What lifts a block, and what never does, stands in [a component of its own](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/components/what-lifts-a-block.md), because the first one is full; every skill that carries the first carries this one too, `grant-authority` included, so the rules are there when one skill is installed alone. The steps for the person's own merge over a block stand in [a third component](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/components/merge-over-a-block.md), which only the merging skills carry.
 
 - **Levels.** Four levels set the evidence and which findings block. A decision table names the action for each finding: Fix, Hold or Record. A level that a confirmed brief names stands, and so does a limit the user set there. Older templates told people to fill a "Review-round backstop" field from the table; such a number is nobody's choice and does not stand. What the brief leaves open follows this edition, also for work that has started.
 - **Default level.** `usable`, wherever a level is not named, rule text included. Changed rules, documentation and skill text keep the cold reader at `usable`. An ordinary major is then recorded instead of fixed, so the hand-back and the pull request name every open one first, in plain words.
@@ -28,11 +28,11 @@ The rules stand once, in the shared component [Quality levels](../../../template
 - **Who ranks.** The reviewer ranks. At `hardcore` and `extreme` the person settles how severe an ordinary fault is, after the reviewer has proposed a rank and said who is harmed and how. The answer may raise a fault, or settle it among faults that do not block. An answer that lets through a fault proposed as blocking is a decision over a block: the verdict stays, and only the person merges. So no rank opens a merge, as [ADR 0075](0075-advisor-method.md) already says for the advisors. The proposal counts until the answer comes.
 - **Unattended runs.** A `grant-authority` run follows the same rules for an absent person. It asks once at its start, each with a default, what an agent cannot settle well alone and no rule settles. One answer can take all defaults. The answers belong to the confirmed grant, and none lifts a rule.
 
-The look-up after one failed fix ([ADR 0073](../0073-looking-things-up.md)) comes before the stop and stays as it is. The project's security setting ships as `block`, and only the user sets `allow`. The merge guards and the review tiers in [ADR 0054](0054-merge-gate-and-governance.md) stay as strict as they are.
+The look-up after one failed fix ([ADR 0073](0073-looking-things-up.md)) comes before the stop and stays as it is. The project's security setting ships as `block`, and only the user sets `allow`. The merge guards and the review tiers in [ADR 0054](0054-merge-gate-and-governance.md) stay as strict as they are.
 
 Other records keep their text. Read these places in them as follows:
 
-- Where [ADR 0054](0054-merge-gate-and-governance.md), [ADR 0061](../0061-review-method.md), [ADR 0066](0066-asking-and-authority.md), [ADR 0075](0075-advisor-method.md), [ADR 0071](0071-roles.md) and ADR 0073 name ADR 0048 or ADR 0058, this record holds.
+- Where [ADR 0054](0054-merge-gate-and-governance.md), [ADR 0061](0061-review-method.md), [ADR 0066](0066-asking-and-authority.md), [ADR 0075](0075-advisor-method.md), [ADR 0071](0071-roles.md) and ADR 0073 name ADR 0048 or ADR 0058, this record holds.
 - The review-round backstop and the fallback chosen for each item, in ADR 0066 and ADR 0075, are now the stop and its three choices. A fallback that the user confirms says which choice comes first.
 - The owner's or a grant's acceptance of a major, and its carry-forward, in ADR 0071, are gone.
 
@@ -60,5 +60,5 @@ Other records keep their text. Read these places in them as follows:
 ## Where it runs
 
 - [Orchestrator briefs and fix loop](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/briefs.md) and [Merge](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/merge.md)
-- [Review work](../../../template/agents/skills/review-work/SKILL.md), [merge work](../../../template/agents/skills/merge-work/SKILL.md) and the [grant rules](../../../template/agents/skills/grant-authority/references/rules.md)
+- [Review work](../../../template/agents/skills/review-work/SKILL.md), [merge work](../../../template/agents/skills/merge-work/SKILL.md) and the [grant rules](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/grant-authority/references/rules.md)
 - [Tests](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/tests/test_quality_levels.py)

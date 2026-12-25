@@ -327,9 +327,6 @@ def _find_retired_term_hits(root: Path = ROOT) -> list[str]:
                     "template/agents/skills/advisor-partner/", "template/agents/components/advisor-",
                 )):
                     continue
-                # ADR 0061 preserves the study's own terminology from ADR 0047.
-                if slug == "fresh-context-second-term" and rel == "docs/decisions/0061-review-method.md" and line.startswith("- **Research grounding and local evidence.**"):
-                    continue
                 checked = line
                 # These literals name Git's object storage, where pack is current terminology.
                 if slug == "pack-vocabulary" and rel == "template/tools/eval_harness.py":

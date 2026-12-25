@@ -26,7 +26,7 @@ The owner decided these points by 2026-12-25 (paraphrase).
 - **The orchestrator's modes go.** What is left is advice in the model table: a lead that only passes on a finished plan can be a cheaper model and hands back what needs judgement.
 - **A new role** needs at least one of: other access than its caller, the checking half of a pair, or so much work that it needs a context of its own. Everything else is a skill. Owning files is no longer a reason.
 
-How advisors start other agents, and which tiers and statuses a review uses, stand in the records on those topics: [ADR 0082](0082-advisor-method.md), [ADR 0084](0084-who-checks-a-change.md) and [ADR 0086](0086-merging.md).
+How advisors start other agents, and which tiers and statuses a review uses, stand in the records on those topics: [ADR 0082](superseded/0082-advisor-method.md), [ADR 0084](0084-who-checks-a-change.md) and [ADR 0086](0086-merging.md).
 
 ## Considered and rejected
 

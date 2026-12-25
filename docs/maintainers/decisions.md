@@ -30,7 +30,7 @@ First `openai/gpt-6.3-astra`, named by the owner on 2026-12-20. If it is not ava
 [ADR 0033](../decisions/0033-agent-harness.md) governs the flat skill library and checked lists,
 and separates charter routing from skill method.
 
-[ADR 0082](../decisions/0082-advisor-method.md) applies those routes to `advisor-partner`.
+[ADR 0093](../decisions/0093-advisor-method.md) applies those routes to `advisor-partner`.
 The standalone `advisor-associate` takes everyday work directly. Partner hardcore and extreme
 compare a build proposal with the current way before Confirm and wait for the user's
 explicit method choice before delivery.

@@ -169,7 +169,7 @@ tiers.
 
 ## More information
 
-- [Advisor modes](../../../template/agents/skills/advisor-partner/references/modes.md), sections "Before you
+- [Advisor modes](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/advisor-partner/references/modes.md), sections "Before you
   recommend" and "Evaluation Lens"
 - [Escalation protocol](../../../template/agents/protocols/escalation.md), section "Worth and pushback"
 - [Advisor plan template](../../../template/agents/skills/advisor-partner/assets/plan.md)

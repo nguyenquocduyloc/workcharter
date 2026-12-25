@@ -1,16 +1,17 @@
 ---
 title: Advisors look first
 type: decision
-status: accepted
+status: superseded
 summary: Both advisors look for existing solutions and current sources before each recommendation and method and leave one line per investigation that the plan tool checks, within a limit per question that also binds every agent reading for them; a choice that is hard to undo or reaches outside becomes a question when sources did not settle it.
 date: 2026-12-25
 decision_makers: human
+superseded_by: ["0093"]
 ---
 # 0079: Advisors look first
 
 ## Context
 
-This record stands beside [ADR 0075](superseded/0075-advisor-method.md), which [ADR 0082](0082-advisor-method.md) has since replaced, and adds to it. ADR 0075 asks for outside sources only when the work rests on outside facts, and its asking rules let memory answer a factual question. The advisor judged that case by its own feeling, and nothing showed when it had not looked. Its plan line counted questions and documents, not what a source changed. [ADR 0073](0073-looking-things-up.md) gave builders and reviewers fixed moments for looking things up, in a component that the advisors did not use. On 2026-12-24 the owner decided that both advisors look before they advise, and which choices then become questions (paraphrase).
+This record stands beside [ADR 0075](0075-advisor-method.md), which [ADR 0082](0082-advisor-method.md) has since replaced, and adds to it. ADR 0075 asks for outside sources only when the work rests on outside facts, and its asking rules let memory answer a factual question. The advisor judged that case by its own feeling, and nothing showed when it had not looked. Its plan line counted questions and documents, not what a source changed. [ADR 0073](0073-looking-things-up.md) gave builders and reviewers fixed moments for looking things up, in a component that the advisors did not use. On 2026-12-24 the owner decided that both advisors look before they advise, and which choices then become questions (paraphrase).
 
 ## What the old text already did
 
@@ -25,7 +26,7 @@ So the old text already looked things up and stopped where it had to. What it la
 
 ## Decision
 
-- **Look first, within a limit.** Before each recommendation and each method the advisor looks for existing solutions and current sources, by the order, limits and privacy rules of the shared [Look it up](../../template/agents/components/look-it-up.md) component, which is unchanged. The limit on searches and pages holds for each question, for the advisor and for every agent that reads for it. The brief of a research subagent, a topic advisor or a cheaper reader carries the numbered questions and the limit. Only the user can allow more, for a named question.
+- **Look first, within a limit.** Before each recommendation and each method the advisor looks for existing solutions and current sources, by the order, limits and privacy rules of the shared [Look it up](../../../template/agents/components/look-it-up.md) component, which is unchanged. The limit on searches and pages holds for each question, for the advisor and for every agent that reads for it. The brief of a research subagent, a topic advisor or a cheaper reader carries the numbered questions and the limit. Only the user can allow more, for a named question.
 - **One line per investigation.** The plan's `Research:` line now names the question, the source with version or date, and what it changed. Instead of a source it may give one of three reasons: `internal`, `covered` or `unreachable`. The partner's count of questions and documents stays above these lines and does not replace them. The plan tool refuses a `done` plan in any mode without a valid line. It checks that the line is there and that the reason is listed, never that it is true.
 - **A cheaper reader is advice.** When much must be read and little of it is needed again, a cheaper model may find and quote. The advisor reopens what decides. Nobody grades this.
 - **What also becomes a question.** ADR 0075 already asks every user-only choice, and every technical choice at `hardcore` and `extreme`. New for both advisors is a choice whose wrong pick is hard to undo or reaches outside the work, when looking first left more than one sound option.
@@ -51,7 +52,7 @@ So the old text already looked things up and stopped where it had to. What it la
 
 ## Where it runs
 
-- [Look first](../../template/agents/components/advisor-recommendations.md#look-first) and [what becomes a question](../../template/agents/components/advisor-asking.md#what-becomes-a-question), used by both advisors.
-- The [plan tool](../../template/agents/components/scripts/advisor-plan-tool.py) and the [plan template](../../template/agents/components/assets/plan.md).
-- The choices at Confirm in the partner's [delivery reference](../../template/agents/skills/advisor-partner/references/delivery.md) and the block in the associate's [delivery reference](../../template/agents/skills/advisor-associate/references/delivery.md).
-- Tests: [new rules](../../tests/test_advisor_new_rules.py), [plan format](../../tests/test_advisor_plan_format.py), [advisor confirm](../../tests/test_advisor_confirm.py) and [look it up](../../tests/test_look_it_up.py).
+- [Look first](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/components/advisor-recommendations.md#look-first) and [what becomes a question](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/components/advisor-asking.md#what-becomes-a-question), used by both advisors.
+- The [plan tool](../../../template/agents/components/scripts/advisor-plan-tool.py) and the [plan template](../../../template/agents/components/assets/plan.md).
+- The choices at Confirm in the partner's [delivery reference](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/advisor-partner/references/delivery.md) and the block in the associate's [delivery reference](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/advisor-associate/references/delivery.md).
+- Tests: [new rules](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/tests/test_advisor_new_rules.py), [plan format](../../../tests/test_advisor_plan_format.py), [advisor confirm](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/tests/test_advisor_confirm.py) and [look it up](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/tests/test_look_it_up.py).

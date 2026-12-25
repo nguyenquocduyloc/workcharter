@@ -21,7 +21,7 @@ on shared state and how long that authorization lasts.
 ## Decision outcome
 
 Use the [escalation protocol](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/protocols/escalation.md#grants-and-delegation),
-the [review protocol](../../../template/agents/protocols/review.md#independence) and a single short
+the [review protocol](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/protocols/review.md#independence) and a single short
 pointer in the [generated root rules](../../../template/AGENTS.md.jinja). Keep the planner and
 other existing roles. An advisor is a kind of session. Its artifacts have owners in the
 existing roster, and a new role would have to pass the

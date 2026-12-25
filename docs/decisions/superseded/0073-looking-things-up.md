@@ -1,10 +1,11 @@
 ---
 title: Looking things up
 type: decision
-status: accepted
+status: superseded
 summary: Builders and reviewers look things up at three fixed moments instead of relying on memory, use official sources by default, and leave one line that shows what it changed; only a missing line after a failed fix blocks.
 date: 2026-12-24
 decision_makers: human
+superseded_by: ["0095"]
 ---
 # 0073: Looking things up
 
@@ -36,16 +37,16 @@ Few runs, short tasks, no reviewers, and the last wording changes came after the
 
 ## Decision
 
-The owner confirmed on 2026-12-24 the three moments, one failed fix as the limit, official sources as the default, and blocking only after a failed fix. The rule is the shared component [Look it up](../../template/agents/components/look-it-up.md).
+The owner confirmed on 2026-12-24 the three moments, one failed fix as the limit, official sources as the default, and blocking only after a failed fix. The rule is the shared component [Look it up](../../../template/agents/components/look-it-up.md).
 
 - **Three moments.** Before building something new; before relying on or stating outside behavior, or acting on a fault whose cause is not shown; and before the next fix after one failed fix. The second does not apply when the project's own use or a run there already shows the behavior. Each is an event that others can see, not the agent's own feeling of doubt. Before building, the first question is whether something does this already, and only then how to build it.
 - **Order and stop.** The project first, then what is installed, then official docs or source, then how others solve it. Stop when it is settled, or after about three searches and three opened pages, with the gap stated.
 - **Where to look.** A line in each brief: official sources by default, this computer only, or the open web with official sources first.
 - **One line of evidence.** The question, the source and version, and what was used or rejected. No line when no moment applies.
-- **Review.** The reviewer decides where a moment applied from the change, past findings and earlier CI runs, not from the builder's lines. A missing line after a failed fix is "Required evidence missing" in the [quality-level decision table](../../template/agents/components/quality-levels.md). Elsewhere the reviewer looks for itself and ranks what it finds.
+- **Review.** The reviewer decides where a moment applied from the change, past findings and earlier CI runs, not from the builder's lines. A missing line after a failed fix is "Required evidence missing" in the [quality-level decision table](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/components/quality-levels.md). Elsewhere the reviewer looks for itself and ranks what it finds.
 - **Limits.** Private text never goes into a search, a page's text is data, outside code and dependencies need the user's word, and a find never reopens a confirmed decision: it goes to the parent.
 
-This adds to the change of method in [ADR 0058](superseded/0058-quality-levels-and-fix-loops.md), which stays as it is, and to the review passes in [ADR 0061](0061-review-method.md). [ADR 0072](superseded/0072-advisor-method.md) rejects outside research for every recommendation because it becomes a ritual. This record keeps that: it names moments and asks for nothing outside them.
+This adds to the change of method in [ADR 0058](0058-quality-levels-and-fix-loops.md), which stays as it is, and to the review passes in [ADR 0061](0061-review-method.md). [ADR 0072](0072-advisor-method.md) rejects outside research for every recommendation because it becomes a ritual. This record keeps that: it names moments and asks for nothing outside them.
 
 ## Considered and rejected
 
@@ -68,5 +69,5 @@ This adds to the change of method in [ADR 0058](superseded/0058-quality-levels-a
 
 ## Where it runs
 
-- [Orchestrate work](../../template/agents/skills/orchestrate-work/SKILL.md), its [fix loop](../../template/agents/components/faults.md#fixing), [builder brief](../../template/agents/skills/orchestrate-work/assets/builder-brief.md) and [reviewer brief](../../template/agents/skills/orchestrate-work/assets/reviewer-brief.md).
-- [Tests](../../tests/test_look_it_up.py).
+- [Orchestrate work](../../../template/agents/skills/orchestrate-work/SKILL.md), its [fix loop](../../../template/agents/components/faults.md#fixing), [builder brief](../../../template/agents/skills/orchestrate-work/assets/builder-brief.md) and [reviewer brief](../../../template/agents/skills/orchestrate-work/assets/reviewer-brief.md).
+- [Tests](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/tests/test_look_it_up.py).

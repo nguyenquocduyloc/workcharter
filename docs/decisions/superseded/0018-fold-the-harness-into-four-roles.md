@@ -132,7 +132,7 @@ there.
   a change is a command, not a judgment.
 - Bad: the orchestrator now writes briefs, keeps the docs and merges, so it is the busiest role; the
   reviewer carries two methods; the brief's author is the orchestrator for a request, so the rule that
-  an author is never its only reviewer matters more ([review protocol](../../../template/agents/protocols/review.md#independence)).
+  an author is never its only reviewer matters more ([review protocol](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/protocols/review.md#independence)).
   A project generated from a released template (v0.1.0, v0.1.1) keeps eight charters until a later migration record.
 - Neutral: the state machine, `handoff.md`, the owner's grant in `merge-work` and the Copier questions
   are unchanged. A simpler state machine, repo memory and a `merge_policy` question are later records.

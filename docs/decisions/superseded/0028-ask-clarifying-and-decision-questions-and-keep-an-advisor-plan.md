@@ -116,6 +116,6 @@ review tiers.
 
 - [Escalation protocol](../../../template/agents/protocols/escalation.md), section "Two kinds of question"
 - [Advisor skill](../../../template/agents/skills/advisor-partner/SKILL.md) and its
-  [modes reference](../../../template/agents/skills/advisor-partner/references/modes.md)
+  [modes reference](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/advisor-partner/references/modes.md)
 - [Plan template](../../../template/agents/skills/advisor-partner/assets/plan.md)
 - [Decision index](../README.md)

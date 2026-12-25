@@ -1,19 +1,20 @@
 ---
 title: Asking the human and authority
 type: decision
-status: accepted
+status: superseded
 summary: Slim cross-role escalation, questions for an absent human kept private and shown by the next session, the native question box first, and time-bound authority for confirmed plans.
 date: 2026-12-25
 decision_makers: human
 supersedes: ["0066"]
+superseded_by: ["0094"]
 ---
 # 0076: Asking the human and authority
 
 ## What changed and why
 
-This record restates [ADR 0066](superseded/0066-asking-and-authority.md) whole and changes what happens to a question while the human is away. On 2026-12-24 the owner confirmed the points below. The queue was a tracked file. A question about security, data or authority stood in it for everyone who can read the repository, a question asked in a worktree stayed there unseen, answered entries piled up, and after seven days an unanswered question took its default.
+This record restates [ADR 0066](0066-asking-and-authority.md) whole and changes what happens to a question while the human is away. On 2026-12-24 the owner confirmed the points below. The queue was a tracked file. A question about security, data or authority stood in it for everyone who can read the repository, a question asked in a worktree stayed there unseen, answered entries piled up, and after seven days an unanswered question took its default.
 
-What changed: where a question is stored, who shows it and when, how it leaves, that no time limit decides, and how answers and merge grants are recorded. A risky decision asked in chat is no longer copied into the queue: its answer goes into the plan, pull request or decision record. The marker for risk and the place of the confidence are written as [ADR 0075](superseded/0075-advisor-method.md) already set them. Every other rule of ADR 0066 stands as it was. Where [ADR 0074](superseded/0074-quality-levels-and-fix-loops.md) and ADR 0075 name ADR 0066, this record holds.
+What changed: where a question is stored, who shows it and when, how it leaves, that no time limit decides, and how answers and merge grants are recorded. A risky decision asked in chat is no longer copied into the queue: its answer goes into the plan, pull request or decision record. The marker for risk and the place of the confidence are written as [ADR 0075](0075-advisor-method.md) already set them. Every other rule of ADR 0066 stands as it was. Where [ADR 0074](0074-quality-levels-and-fix-loops.md) and ADR 0075 name ADR 0066, this record holds.
 
 ## Context
 
@@ -71,7 +72,7 @@ The owner confirms the goal and scope before work starts. A grant lets the activ
 
 ## Where it runs
 
-- [Questions that wait](../../template/agents/protocols/waiting-questions.md) and the tool, [`question.py`](../../template/tools/question.py).
-- [Escalation protocol](../../template/agents/protocols/escalation.md) and the advisor’s [asking rules](../../template/agents/skills/advisor-partner/references/questions.md) and [rounds](../../template/agents/skills/advisor-partner/references/modes.md#questions-and-rounds), with the shared [question box](../../template/agents/components/advisor-asking.md) and [chat](../../template/agents/components/advisor-chat-questions.md) forms.
-- [Grant authority](../../template/agents/skills/grant-authority/SKILL.md) and [owner-policy review and merge](../../template/agents/skills/grant-authority/references/owner-merge.md).
-- [ADR 0054](superseded/0054-merge-gate-and-governance.md) for the gate and [ADR 0058](superseded/0058-quality-levels-and-fix-loops.md) for the quality levels.
+- [Questions that wait](../../../template/agents/protocols/waiting-questions.md) and the tool, [`question.py`](../../../template/tools/question.py).
+- [Escalation protocol](../../../template/agents/protocols/escalation.md) and the advisor’s [asking rules](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/advisor-partner/references/questions.md) and [rounds](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/advisor-partner/references/modes.md#questions-and-rounds), with the shared [question box](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/components/advisor-asking.md) and [chat](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/components/advisor-chat-questions.md) forms.
+- [Grant authority](../../../template/agents/skills/grant-authority/SKILL.md) and [owner-policy review and merge](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/grant-authority/references/owner-merge.md).
+- [ADR 0054](0054-merge-gate-and-governance.md) for the gate and [ADR 0058](0058-quality-levels-and-fix-loops.md) for the quality levels.

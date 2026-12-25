@@ -13,7 +13,7 @@ supersedes: ["0039", "0081"]
 
 This record replaces [ADR 0039](superseded/0039-generated-merge-policy.md) and [ADR 0081](superseded/0081-the-persons-word.md), and the merge rules of [ADR 0054](superseded/0054-merge-gate-and-governance.md). A second confirmation once held a pull request up for more than four hours. The script compared a pull request's recorded base with the default branch: of 17 merges that were behind `main`, it would have refused 16 without a fault in any of them.
 
-Until [ADR 0083](0083-advisor-merge-word-and-briefs.md) is restated, read its rules on merging as this record has them: every permission of the user may be passed on, not only the yes to one merge. The same holds for a grant in [ADR 0076](0076-asking-and-authority.md), which still says "No relay".
+Until [ADR 0083](superseded/0083-advisor-merge-word-and-briefs.md) is restated, read its rules on merging as this record has them: every permission of the user may be passed on, not only the yes to one merge. The same holds for a grant in [ADR 0076](superseded/0076-asking-and-authority.md), which still says "No relay".
 
 ## Decision
 

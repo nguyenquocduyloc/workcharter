@@ -50,7 +50,7 @@ So the wording of pull request 212 on where agents start has two trials, one per
 
 ## Where it runs
 
-- “An earlier word on merging” in the partner's [running reference](../../../template/agents/skills/advisor-partner/references/running.md) and, word for word, in the associate's [delivery reference](../../../template/agents/skills/advisor-associate/references/delivery.md).
-- Briefs in the partner's [spawning reference](../../../template/agents/skills/advisor-partner/references/spawning.md) and the associate's delivery reference.
-- [Where agents start and the last box](../../../template/agents/components/advisor-recommendations.md) and the partner's [model offers](../../../template/agents/skills/advisor-partner/references/model-offers.md).
-- Tests: [new rules](../../../tests/test_advisor_new_rules.py) and [advisor confirm](../../../tests/test_advisor_confirm.py).
+- “An earlier word on merging” in the partner's [running reference](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/advisor-partner/references/running.md) and, word for word, in the associate's [delivery reference](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/advisor-associate/references/delivery.md).
+- Briefs in the partner's [spawning reference](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/advisor-partner/references/spawning.md) and the associate's delivery reference.
+- [Where agents start and the last box](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/components/advisor-recommendations.md) and the partner's [model offers](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/advisor-partner/references/model-offers.md).
+- Tests: [new rules](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/tests/test_advisor_new_rules.py) and [advisor confirm](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/tests/test_advisor_confirm.py).
