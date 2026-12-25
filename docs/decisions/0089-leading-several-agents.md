@@ -22,7 +22,7 @@ The owner decided these points by 2026-12-26 (paraphrase).
 - **A brief has 150 to 400 words** for ordinary work, with an add-on for long and one for risky work. It keeps three things apart: what the user said, in the user's words; what the lead decided so that the parts fit; what is only suggested. The reviewer questions the second like the rest.
 - **Without Git, numbered copies** replace the hash: one from before, one for each review, and one comparison before the hand-over.
 - **Without GitHub** the steps are the same. Agents merge there only where the project lets them, after the same review. Else the work is handed over.
-- **A folder with the user's unfinished edits is left alone.** The branch is handed over, with the places where the edits touch.
+- **A folder with the user's unfinished edits is left alone.** The branch is handed over, with the places where the edits touch. The one exception: the user asked for a change in that very folder and the edits do not touch. Then the agent first keeps a copy of the user's file.
 - **A missing page** stops nothing, with one exception: without the page on merging there is no merge and no posted result.
 - **Fixed numbers become advice:** the quota at which to stop, one strong review at a time.
 - **The skill works when installed alone.** It carries the pages it needs, and a short paragraph of limits for a project that has none.
