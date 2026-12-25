@@ -125,9 +125,9 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/merge-work/SKILL.md":
         "35be25efc732464d2c289cbf20ccb15d4baff80fd914ce94ac774cf40aa80cf2",
     "docs/decisions/0074-quality-levels-and-fix-loops.md":
-        "188a9d8ef9b2bbeb8f8c6a14bb49c030e3a555094e574454140bc36fbba8c2df",
+        "8160764bc3edeebdd4de0bdaceedebd5104cf7ec16d9fbcdba72b1acc7a61233",
     "docs/decisions/0075-advisor-method.md":
-        "3c5491a6bb97d9ac67604872e23ba8581a60314a3f519cc68629f3f654081acd",
+        "51464f6d0e10b271a24cebffb2182bf206ba16e62eb6641a0cdde200fc766bda",
     "docs/decisions/0071-roles.md":
         "9266b6d6a4d1616a7e0d1e381ee946cc1f831467ce8dff541e80cb39c48c5cfd",
     "docs/decisions/0061-review-method.md":
