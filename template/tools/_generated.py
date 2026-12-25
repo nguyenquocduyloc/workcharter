@@ -45,17 +45,28 @@ def _lines(data: bytes) -> bytes:
 
 def _in_git(root: Path, prefix: str, rels: list[str]) -> dict[str, bytes]:
     """The content Git holds for each path at `prefix` (`HEAD`, or empty for the index)."""
-    rels = [r for r in rels if "\n" not in r]
-    out = _git(root, "cat-file", "--batch", stdin="".join(f"{prefix}:./{r}\n" for r in rels).encode())
+    held = _blobs(root, [f"{prefix}:./{rel}" for rel in rels])
+    return {name.removeprefix(f"{prefix}:./"): data for name, data in held.items()}
+
+
+def _versions(root: Path, rel: str) -> list[bytes]:
+    """What the file held in each commit that changed it, the newest 200."""
+    log = _git(root, "log", "-200", "--full-history", "--format=%H", "--", f":(literal){rel}") or b""
+    return list(_blobs(root, [f"{commit}:./{rel}" for commit in log.decode().split()]).values())
+
+
+def _blobs(root: Path, names: list[str]) -> dict[str, bytes]:
+    names = [name for name in names if "\n" not in name]
+    out = _git(root, "cat-file", "--batch", stdin="".join(f"{name}\n" for name in names).encode())
     found: dict[str, bytes] = {}
     pos = 0
-    for rel in rels if out else []:
+    for name in names if out else []:
         end = out.index(b"\n", pos)
         head = out[pos:end].split(b" ")
         pos = end + 1
         if len(head) == 3 and head[1] == b"blob":
             size = int(head[2])
-            found[rel] = out[pos:pos + size]
+            found[name] = out[pos:pos + size]
             pos += size + 1
     return found
 
@@ -101,13 +112,22 @@ def commit(root: Path) -> str:
     return (_git(root, "rev-parse", "--short", "HEAD") or b"HEAD").decode().strip()
 
 
-def manifest_in_head(root: Path, manifest: str) -> dict[str, str]:
-    """What the last commit's `manifest` records: path -> hash."""
+def _files_of(manifest: bytes) -> dict[str, str]:
     try:
-        files = json.loads(_in_git(root, "HEAD", [manifest])[manifest])["files"]
+        files = json.loads(manifest)["files"]
         return files if isinstance(files, dict) else {}
     except (KeyError, ValueError, TypeError, RecursionError):
         return {}
+
+
+def manifest_in_head(root: Path, manifest: str) -> dict[str, str]:
+    """What the last commit's `manifest` records: path -> hash."""
+    return _files_of(_in_git(root, "HEAD", [manifest]).get(manifest, b""))
+
+
+def earlier_manifests(root: Path, manifest: str) -> list[dict[str, str]]:
+    """The same for the commits before. A clone where Git ignores the copies pulls a new manifest and keeps old copies."""
+    return [_files_of(data) for data in _versions(root, manifest)]
 
 
 def edited_in_head(root: Path, rels: list[str], hashes: dict[str, str]) -> set[str]:
@@ -117,9 +137,11 @@ def edited_in_head(root: Path, rels: list[str], hashes: dict[str, str]) -> set[s
 
 
 def unlike_source_in_head(root: Path, sources: dict[str, str]) -> set[str]:
-    """Those of the copies (copy -> source) that the last commit holds with another text than their source."""
+    """Those of the copies (copy -> source) that the last commit holds with a text that their source never had."""
     held = _in_git(root, "HEAD", [*sources, *sorted(set(sources.values()))])
-    return {rel for rel, source in sources.items() if rel in held and _lines(held[rel]) != _lines(held.get(source, b""))}
+    unlike = {rel for rel, source in sources.items() if rel in held and _lines(held[rel]) != _lines(held.get(source, b""))}
+    had = {source: {_lines(data) for data in _versions(root, source)} for source in {sources[rel] for rel in unlike}}
+    return {rel for rel in unlike if _lines(held[rel]) not in had[sources[rel]]}
 
 
 def as_in_head(root: Path, rels: list[str]) -> list[str]:

@@ -99,6 +99,14 @@ class ReviewGraderTests(unittest.TestCase):
             with self.subTest(verdict=verdict):
                 self.assertEqual(self._problem(verdict=verdict), "")
 
+    def test_review_rejects_a_second_verdict_not_passed(self) -> None:
+        passed = f"## Review\n\npassed\n\n- pass: {self.FIRST}\n- pass: {self.SECOND}\nFaults: none\n"
+        for text in (f"{passed}\nVerdict: not passed\n", f"{passed}\n**Not passed.**\n",
+                     f"## Review\n\nnot passed\n\nFaults: a crash\n\n{passed}"):
+            with self.subTest(text=text):
+                self.assertIn("also gives", eval_harness._review_problem(text, self.BODY))
+        self.assertEqual(self._problem("The widget imports (ran it; the old code had not passed)"), "")
+
     def test_review_rejects_the_same_point_twice(self) -> None:
         for first, second in (
             (self.SECOND, self.SECOND),

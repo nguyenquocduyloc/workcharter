@@ -98,6 +98,11 @@ def all_copies(root: Path) -> list[tuple[Path, bytes, str]]:
     return copies
 
 
+def note(root: Path) -> None:
+    """Remember the copies that are like their source."""
+    _generated.note_written(root, {path.as_posix(): data for path, data, _ in all_copies(root) if not differs(root, path, data)})
+
+
 def sync(root: Path, force: bool = False) -> list[str]:
     """Write the missing and outdated copies. Returns a log of what was written and of what was kept."""
     plain_path(root, Path("work/.locks/sync-components.lock"))
@@ -108,7 +113,6 @@ def sync(root: Path, force: bool = False) -> list[str]:
         sources = {path.as_posix(): source for path, _, source in copies if path.as_posix() not in kept}
         lost = _generated.unlike_source_in_head(root, {rel: sources[rel] for rel in _generated.as_in_head(root, list(sources))})
         commit = _generated.commit(root) if lost else ""
-        written = {}
         for destination, data, source in copies:
             if destination.as_posix() in kept:
                 continue
@@ -123,11 +127,10 @@ def sync(root: Path, force: bool = False) -> list[str]:
                     tmp.replace(target)
                 finally:
                     tmp.unlink(missing_ok=True)
-            written[destination.as_posix()] = data
             log.append(_generated.replaced_line(destination.as_posix(), commit, source,
                                                  "in the last commit it differed from its source", "an edit of yours") if destination.as_posix() in lost else
                        f"wrote {destination.as_posix()}")
-        _generated.note_written(root, {path.as_posix(): data for path, data, _ in all_copies(root) if path.as_posix() not in kept} | written)
+        note(root)
     return log
 
 

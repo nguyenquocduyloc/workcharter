@@ -872,12 +872,14 @@ def secrets_only(root: Path, remote: str | None) -> int:
     except OSError as exc:
         print(f"could not look for secrets: {exc}")
         return 2
-    with contextlib.suppress(OSError):  # output that nobody can write must not let the push through
+    try:
         for hit in hits:
             print(hit)
         if left_out:
             print("Not looked at: " + ", ".join(left_out))
         print(secret_scan.ADVICE if hits else secret_scan.NOTHING, flush=True)
+    except OSError:  # Nobody reads it. Python would fail on the rest once more at its end, and let the push through.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
     return (1 if remote is None else secret_scan.FOUND) if hits else 0
 
 

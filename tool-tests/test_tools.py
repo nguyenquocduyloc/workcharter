@@ -575,6 +575,42 @@ class HealthTests(RepoTestCase):
         self.unmerged(rel)
         self.assertIn(f"replaced {rel}: ", self.ok("check"))
 
+    def test_a_component_committed_without_its_copies_is_no_edit(self) -> None:
+        git_init(self.repo)
+        source = self.repo / "agents" / "components" / "merge.md"
+        source.write_bytes(source.read_bytes() + b"\nnew rule\n")
+        git(self.repo, "commit", "-qam", "component only")
+        out = self.ok("check")
+        self.assertIn("references/components/merge.md", out)
+        self.assertNotIn("replaced", out)
+
+    def test_old_copies_in_a_clone_that_ignores_them_are_no_edits(self) -> None:
+        write(self.repo / ".gitignore", (self.repo / ".gitignore").read_text(encoding="utf-8") + "\n.claude/\n")
+        copies = [self.repo / ".claude" / "skills" / name / "SKILL.md" for name in ("write-doc", "write-skill")]
+        shutil.rmtree(self.repo / "work" / ".locks", ignore_errors=True)
+        git_init(self.repo)
+        old = [copy.read_bytes() for copy in copies]
+        for copy in copies:
+            source = self.repo / "agents" / "skills" / copy.parent.name / "SKILL.md"
+            source.write_bytes(source.read_bytes() + b"\nNew in this version.\n")
+        self.ok("check")
+        for message in ("the update", "one more commit"):
+            git(self.repo, "commit", "-qam", message, "--allow-empty")
+        shutil.rmtree(self.repo / "work" / ".locks")  # the other clone: the new manifest and the old copies
+        copies[0].write_bytes(old[0])
+        copies[1].write_bytes(old[1] + b"\nmy own line\n")
+        out = self.ok("check")
+        self.assertIn("New in this version.", copies[0].read_text(encoding="utf-8"))
+        self.assertNotIn("kept-file        .claude/skills/write-doc", out)
+        self.assertIn("kept-file        .claude/skills/write-skill/SKILL.md", out)
+
+    def test_a_new_project_knows_its_component_copies_before_the_first_check(self) -> None:
+        shutil.rmtree(self.repo / "work" / ".locks", ignore_errors=True)
+        self.ok("sync_agents", "--update")  # what Copier runs
+        source = self.repo / "agents" / "components" / "merge.md"
+        source.write_bytes(source.read_bytes() + b"\nnew rule\n")
+        self.assertNotIn("kept-file", self.ok("check"))
+
     def test_without_git_an_edited_file_is_kept(self) -> None:
         shutil.rmtree(self.repo / "work" / ".locks", ignore_errors=True)
         self.ok("check")  # finds every file as the tools write it
@@ -3932,6 +3968,13 @@ class SecretTests(unittest.TestCase):
             self.assertNotIn(self.scan.NOTHING, said)
         self.assertIn("first", self.install())
 
+    def test_a_hook_manager_at_the_top_of_the_repository(self) -> None:
+        mono = self.base / "mono"
+        self.start(mono, "my apps/one")
+        write(mono / "lefthook.yml", "")
+        self.assertIn("so none was added", self.install(mono / "my apps" / "one"))
+        self.assertFalse((mono / ".git" / "hooks" / "pre-push").exists())
+
     def test_the_line_for_an_own_hook_in_a_project_in_a_subfolder(self) -> None:
         mono = self.base / "mono"
         self.start(mono, "my apps/one")
@@ -3983,6 +4026,19 @@ class SecretTests(unittest.TestCase):
         self.assertFalse(self.push("-q", "public", "main")[0], "another remote does not have it yet")
         self.assertTrue(self.push("-q", "origin", "main:again")[0], "this one has it: too late")
         self.assertTrue(self.push("-q", "origin", "--delete", "again")[0])
+
+    @unittest.skipIf(os.name == "nt", "needs a pipe that is closed")
+    def test_the_hook_stops_a_secret_when_nobody_reads_what_it_says(self) -> None:
+        self.install()
+        write(self.repo / "new.py", f"x = '{self.TOKEN}'\n")
+        self.commit("add")
+        read, unread = os.pipe()
+        os.close(read)
+        try:
+            subprocess.run(["git", "-C", str(self.repo), "push", "-q", "origin", "main:other"], stderr=unread, timeout=60)
+        finally:
+            os.close(unread)
+        self.assertEqual(self.git("ls-remote", "origin", "other"), "")
 
     def test_the_hook_sees_merged_branches_messages_and_solved_conflicts(self) -> None:
         self.install()

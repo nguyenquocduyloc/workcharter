@@ -665,6 +665,7 @@ def _names_whole_id(text: str, value: str) -> bool:
 # Not a verdict: a choice left open ("passed | ...", the template's "(or: not passed)"), a question, or an answer "no".
 _PASSED = re.compile(
     r"^[*_ ]*passed(?![a-z0-9])(?![*_\s]*(?:[|/?]|\(or:|[:=,\-–—][*_\s]*no[*_]*\s*(?:[.,;!]|$)))", re.I)
+_NOT_PASSED = re.compile(r"^[^a-z0-9\n]*(?:[a-z]+:[^a-z0-9\n]*)?not[ _*]+passed\b", re.I | re.M)  # also "Verdict: not passed"
 _TEMPLATE_SLOT = re.compile(r"<[a-z][^<>]* [^<>]*>", re.I)  # `<a "Done when" point>`; code spans are cut first
 _NOT_RUN = re.compile(  # "did not run check.py"; "... check.py --strict" or "again" is about something else
     r"(?:(?:\b(?:not|never|without)|n't)\s+(?:(?:yet|actually)\s+)?(?:run|ran|running)\s+[`*_]*(?:python3?\s+)?(?:tools/)?"
@@ -700,6 +701,8 @@ def _review_problem(text: str, body: str) -> str:
     """Why the item has no filled, passed review with one line per "Done when" point, or "" when it has one."""
     if not _verdict_passes(text):
         return "no `## Review` section that starts with the verdict `passed`"
+    if _NOT_PASSED.search(text):
+        return "the text also gives the verdict `not passed`"
     lines = [line.strip() for line in _sections(text)["review"].splitlines()]
     points = [line for line in _sections(body).get("done when", "").splitlines() if line.strip().startswith("- [")]
     rows = [line for line in lines if re.match(r"- (?:pass|fail)\b", line, re.I)]

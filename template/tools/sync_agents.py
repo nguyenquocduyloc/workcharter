@@ -23,6 +23,7 @@ Usage: python3 tools/sync_agents.py [--check | --force]
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -31,6 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _generated  # noqa: E402
+import sync_components  # noqa: E402
 from _lib import (  # noqa: E402
     RESTRICTING_LEVELS, SKIP_DIRS, TOOL_NAME_RE, TargetsError, inside_root, load_roles, load_targets, read_fm, read_text,
     claude_skill_text, read_skill_fm, repo_root, sha256_bytes, skill_folders, skill_listers, write_bytes, write_text, yaml_scalar,
@@ -336,6 +338,8 @@ def sync(root: Path, force: bool = False, update: bool = False) -> list[str]:
                      if rel in prev and (root / rel).is_file() and (root / rel).read_bytes() != data]
     committed = _generated.manifest_in_head(root, MANIFEST)
     edited = set() if force else _generated.edited(root, changed_files, prev, committed, update=update)
+    if edited:
+        edited = _generated.edited(root, sorted(edited), *_generated.earlier_manifests(root, MANIFEST), update=update)
     # A normal run replaces only what is as in the last commit. Anything else was replaced and named before.
     lost = _generated.edited_in_head(
         root, changed_files if force or update else _generated.as_in_head(root, changed_files), committed)
@@ -435,6 +439,9 @@ def main(argv: list[str] | None = None) -> int:
                 print(p)
             return 1 if problems else 0
         log = sync(root, args.force, args.update)
+        if args.update:  # also in a new project: so an untouched copy of a component is known before the first check
+            with contextlib.suppress(ValueError, OSError, RecursionError):  # check.py reports it
+                sync_components.note(root)
         print("\n".join(log) if log else "adapters already up to date")
         # An update of the template (--update) goes on with its next step; check.py names what was skipped.
         return 1 if not (args.force or args.update) and any(line.startswith("SKIPPED") for line in log) else 0

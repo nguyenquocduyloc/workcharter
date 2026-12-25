@@ -48,6 +48,10 @@ _migrations:
   - version: "0.17.0"
     command: ["{{ _copier_python }}", "{{ _copier_conf.src_path }}/migrations/keep_questions.py", "{{ _stage }}"]
     when: true
+  # Copier deletes a generated file whose source is gone, also one that Git ignores and that holds an edit. This keeps it
+  # through both stages, so that the sync below names it.
+  - command: ["{{ _copier_python }}", "{{ _copier_conf.src_path }}/migrations/keep_edited.py", "{{ _stage }}"]
+    when: true
   # Copier applies the project's patch after the generation tasks. Refresh the adapter manifest after it removes
   # retired skill files and reapplies local edits. Without a version this runs after every update, so a release that
   # removes a shipped file needs no entry of its own.
@@ -74,7 +78,7 @@ _message_after_update: |
     1. python3 tools/check.py    # names each file that now holds your version and the new one
     2. In each of them keep what is right and delete the marker lines. Repeat until it prints "ok".
     3. git diff HEAD             # look it over and run your own tests
-       git diff HEAD --diff-filter=D --name-only    # files that are gone: did one hold an edit of yours?
+       git diff HEAD --diff-filter=D --name-only -- . ":(exclude).claude"    # gone: did one hold an edit of yours?
     4. git add -A && git commit
   A line above that starts with "replaced" names an edit of yours that is no longer in a generated copy.
   The release notes of the template say what changed and what to do by hand.

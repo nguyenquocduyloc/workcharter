@@ -198,8 +198,9 @@ def install_hook(root: Path) -> str | None:
     if folder_set == b".githooks" and not os.path.lexists(root / ".githooks"):
         return ("Git looks for hooks in .githooks, a folder of an earlier template version that is gone. "
                 "Run once: git config --unset core.hooksPath. The next check then adds its own hook for secrets.")
+    top = root / os.fsdecode(_git(root, "rev-parse", "--show-toplevel").rstrip(b"\n"))  # the project can lie below it
     own = folder_set or os.path.lexists(path) \
-        or any(os.path.lexists(root / name) for name in HOOK_MANAGERS)
+        or any(os.path.lexists(place / name) for place in (root, top) for name in HOOK_MANAGERS)
     folder = shlex.quote(os.fsdecode(_ask(root, "rev-parse", "--show-prefix").rstrip(b"\n")) or ".")
     try:
         _git(root, "config", "--local", HOOK_NOTE, "left to your own hooks" if own else "installed")
