@@ -662,7 +662,7 @@ def _names_whole_id(text: str, value: str) -> bool:
     return bool(re.search(rf"(?<![\w-]){re.escape(value)}(?![\w-])", text))
 
 
-_PASSED = re.compile(r"^[*_ ]*passed\b(?!\s*[|/])", re.I)
+_PASSED = re.compile(r"^[*_ ]*passed(?![a-z0-9])(?![*_\s]*[|/])", re.I)
 _SECURITY_LABELS = ("inputs", "access", "secrets and data", "dependencies", "findings", "threat model")
 
 
