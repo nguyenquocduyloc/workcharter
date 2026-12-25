@@ -193,7 +193,13 @@ def test_a_success_status_needs_the_checks_of_the_landed_head():
              "(its “report at once” is only for the first verdict). A red one ends the wait at once. "
              "With a red or unfinished one, post no `success`: report it and hand back the verdict and head.")
     assert green in step
-    assert step.index("reviewed_files.py reconcile") < step.index(green) < step.index("on `pass`, post success on that same SHA")
+    # A push during the wait would leave an earlier comparison stale, so it is made once, after the wait.
+    last = ("**After any wait, right before the status or the hand-back,** check that the pull request's live head "
+            "still equals the landed head (`git rev-parse HEAD`); with the tool, `reconcile` checks that and the files. "
+            "Then post, if nothing above stopped you.")
+    assert (step.index("run `reviewed_files.py manifest` now and `reviewed_files.py reconcile` last") < step.index(green)
+            < step.index(last) < step.index("on `pass`, post success on that same SHA"))
+    assert step.count("live head") == 1
     checks = next(line for line in read(SKILLS / "merge-work/SKILL.md").splitlines() if line.startswith("6. "))
     assert ("so wait until a new one has ended, at most the time the brief sets, or one hour after the push when none is named. "
             "A red check ends the wait at once. With a red or unfinished one, merge nothing, report it and hand back.") in checks

@@ -548,15 +548,15 @@ def test_without_the_reviewed_files_tool_there_is_no_success_and_a_failure_statu
     assert step[2].strip() == (
         "- **A gate, but no trusted copy of the reviewed-files tool can run** (it is missing, or there is no Python for it). "
         "Skip both commands below and post no `success`. Post the `failure` of a `blocking` verdict only when this "
-        "session may post it anyway, after checking that the pull request's live head still equals the landed head "
-        "(`git rev-parse HEAD`). Then hand back the verdict and head, and say in the handback that the changed files "
+        "session may post it anyway. Then hand back the verdict and head, and say that the changed files "
         "were not reconciled.")
     assert step[3].strip() == (
-        "- **A gate and the tool.** On the landed head (`git rev-parse HEAD`), run `reviewed_files.py manifest` and "
-        "`reviewed_files.py reconcile` as \"The status\" says. A tool that runs and reports a difference keeps the stop "
+        "- **A gate and the tool.** On the landed head, run `reviewed_files.py manifest` now and "
+        "`reviewed_files.py reconcile` last, as \"The status\" says. A tool that runs and reports a difference keeps the stop "
         "in \"The status\".")
-    assert step[5].strip().startswith(
-        "Then post, if nothing above stopped you. No readable merge policy still means no post at all.")
+    assert step[5].strip().startswith("No readable merge policy still means no post at all.")
+    # The check of the live head holds for all three cases, the failure without a tool included.
+    assert "Then post, if nothing above stopped you." in step[5]
     status = text_of("references/finish-review.md")
     assert ("and with neither, or no Python for it, post no `success` and take step 7's branch "
             "([Tools](review-tiers.md#tools)).") in status
@@ -571,8 +571,8 @@ def test_only_a_project_where_no_gate_reads_the_manifest_goes_without_it():
             "`tools/merge_guarded.py` (optional integration: merge-guard), its root rules name another guard, or "
             "`merge-work` is available, whose gate asks for the manifest without a guard too. If you cannot tell, treat "
             "the project as having one.") in text
-    assert ("**No such gate.** Make no manifest and skip both commands below. Check that the pull request's live head "
-            "still equals the landed head (`git rev-parse HEAD`). That exact SHA is the record of what was reviewed.") in text
+    assert ("**No such gate.** Make no manifest and skip both commands below. The landed SHA "
+            "is the record of what was reviewed.") in text
     gate = (TEMPLATE / "agents/skills/merge-work/references/github.md").read_text(encoding="utf-8")
     assert "manifest" in gate.split("## The gate under policy `agent`", 1)[1].split("\n## ", 1)[0]
 
