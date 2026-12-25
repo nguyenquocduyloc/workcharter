@@ -68,10 +68,15 @@
     "orchestrate-work",
     "review-work"
   ],
+  "merge-over-a-block.md": [
+    "merge-work",
+    "orchestrate-work"
+  ],
   "quality-levels.md": [
     "advisor-associate",
     "advisor-partner",
     "case-breakdown",
+    "grant-authority",
     "merge-work",
     "orchestrate-work",
     "review-security",
@@ -80,5 +85,15 @@
   "scripts/advisor-plan-tool.py": [
     "advisor-associate",
     "advisor-partner"
+  ],
+  "what-lifts-a-block.md": [
+    "advisor-associate",
+    "advisor-partner",
+    "case-breakdown",
+    "grant-authority",
+    "merge-work",
+    "orchestrate-work",
+    "review-security",
+    "review-work"
   ]
 }

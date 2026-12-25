@@ -54,4 +54,4 @@ The owner confirms the goal and scope before work starts. A grant lets the activ
 
 - [Escalation protocol](../../../template/agents/protocols/escalation.md) and [advisor](../../../template/agents/skills/advisor-partner/SKILL.md).
 - [Grant authority](../../../template/agents/skills/grant-authority/SKILL.md) and [owner-policy review and merge](../../../template/agents/skills/grant-authority/references/owner-merge.md).
-- [ADR 0054](../0054-merge-gate-and-governance.md) for the gate and [ADR 0058](../0058-quality-levels-and-fix-loops.md) for the quality levels.
+- [ADR 0054](../0054-merge-gate-and-governance.md) for the gate and [ADR 0058](0058-quality-levels-and-fix-loops.md) for the quality levels.

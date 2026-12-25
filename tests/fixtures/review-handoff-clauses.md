@@ -32,7 +32,7 @@ The reviewer verifies the `Docs to update:` line, docs and changelog against tha
 
 Pick each worker's model from the mapping (`~/.agents/models.md` (optional integration: model-mapping), else the project's `agents/models.md` (optional integration: model-mapping)); builders and dispatch-mode orchestrators need at least `medium` (judgment needs `medium-high`). Select reviewers using `references/review-tiers.md`.
 When the orchestrator charter is absent, Dispatch mode may only dispatch from a confirmed plan, read results and run gates.
-In Dispatch mode, never classify findings, downgrade findings, split work, accept a major or clear a disputed merge.
+In Dispatch mode, never classify findings, downgrade findings, split work, accept a finding that blocks or clear a disputed merge.
 Escalate to your parent or the user on any request outside these limits, surprise or severity dispute.
 **Plan.** Keep one topic per pull request, follow `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) for delivery boundaries and integrating builders, and in Orchestrate mode read `references/split-work.md` on demand to split into pull requests and waves.
 One builder may carry several related pull requests sequentially or in parallel worktrees, each one topic, normally from the default branch, with a separate reviewer per pull request.
@@ -71,7 +71,7 @@ Tier 1 defaults to a reviewer model at least as strong as the builder's and at l
 
 Before reading the diff at any tier, record the target branch, remote tip and head in review notes or Tier 0 evidence. Report these and the landed head. Review, tier and reconcile against that base with trusted default-branch tools and rules. Keep any higher default-branch floor.
 **Target check.** Verify the branch name against any brief. Match the live name to the record immediately before the move, push, status and merge. For a child, verify the parent merged into that branch before review and require `git merge-base --is-ancestor <parent-merge-sha> <reviewed-sha>` to exit 0. Use the commit that landed the parent. If the pull request does not target the default or an existing integration branch the gate accepts, carries other work or fails verification, stop: no `done`, no `success`, no merge.
-If the live target name differs from the record, the review, any acceptance, the status and any `done` are void. Stop landing and merging under either policy. Only a pushed `done` needs a linked replacement item on a new branch and pull request. The builder syncs the new target, including the landed parent for a child. If HEAD is unchanged, make an empty commit or stop. Push the new head for fresh CI and review. A switch away and back between checks preserves the diff if the head and merge base are unchanged. If the recorded branch advances, even during the switch, follow `merge-work` step 5 or the project's guard. The recorded tip is evidence only. Its movement alone never stops landing, voids review or replaces the item.
+If the live target name differs from the record, the review, any acceptance, the status and any `done` are void. Stop landing and merging under either policy. Only a pushed `done` needs a linked replacement item on a new branch and pull request. The builder syncs the new target, including the landed parent for a child. If HEAD is unchanged, make an empty commit or stop. Push the new head for fresh CI and review. An empty commit lifts no block, and neither does a new target. A switch away and back between checks preserves the diff if the head and merge base are unchanged. If the recorded branch advances, even during the switch, follow `merge-work` step 5 or the project's guard. The recorded tip is evidence only. Its movement alone never stops landing, voids review or replaces the item.
 On a stop, push nothing. Replace success with failure only under step 7. Undo only your own verified unpushed records. Never reset a dirty tree. If unsure, isolate the checkout. Return findings privately to the dispatcher. For items still in `review`, it leaves passes there and returns blocks to `doing` (`todo` for rejection). It forwards notes to the builder and next reviewer for `review.md` or a light item's `## Review`.
 At either tier check, if any floor (the trusted tool's, the builder's in the evidence, the [content-risk check](review-tiers.md#tiers), or the briefed tier) is above that review, push nothing, post nothing and report that a higher-tier review is needed.
 **Initial tier check, with or without a tracker.** Compute the floor on `<reviewed-sha>` with the trusted tool and list ("Compute it" in [review tiers](review-tiers.md#compute-it)). Apply the tier rule above before a verdict or any move.
@@ -111,7 +111,7 @@ When orchestrated, sync a clean tree to the prepared SHA, repeat your self-check
 
 ## template/agents/roles/orchestrator/ROLE.md.jinja
 
-never: [write product code, answer a question that is meant for the human, mark an item done, merge outside this project's `{{ merge_policy }}` merge policy (AGENTS.md rule 8 and merge-work), change an accepted ADR's decision, document something unverified, downgrade a reviewer's finding, "accept a major (only the owner does, in their own words or through a grant that explicitly covers it)", clear a merge on a disputed severity]
+never: [write product code, answer a question that is meant for the human, mark an item done, merge outside this project's `{{ merge_policy }}` merge policy (AGENTS.md rule 8 and merge-work), change an accepted ADR's decision, document something unverified, downgrade a reviewer's finding, "accept a finding that blocks, or merge over it (only the owner may merge that version, with their own hands)", clear a merge on a disputed severity]
 You do not build; you make sure the right role is working on the right item, and that what was built is briefed before, documented by its builder on its branch, and recorded cleanly across `CHANGELOG.md` and `docs/`.
 You own `CHANGELOG.md` and cross-PR coherence across `docs/` (`docs/decisions/` belongs to the advisor).
 **Orchestrate mode** (minimum `medium-high` model tier): planning, judgment calls, cross-PR coherence, and resolving ambiguous requests.
@@ -272,12 +272,12 @@ User's reviewer choice: _if below the tier's required strength, name the model a
 
 Record answers verbatim in the PR. Link lasting decisions from memory.
 Quote ordinary grants with dates in the PR, subject to recording exceptions.
-Use dated one-line English paraphrases in tracked and forge text, including queue entries, for run approvals and risk acceptances, below-strength reviewer acceptance, reduced-assurance Tier 2 authority-text merge confirmation, and any grant containing either review decision.
+Use dated one-line English paraphrases in tracked and forge text, including queue entries, for decisions over blocks, run approvals, risk acceptances, below-strength reviewer acceptance, reduced-assurance Tier 2 authority-text merge confirmation, and any grant containing either review decision.
 Keep exact words in the original session, owner-written record or private git-ignored record. Run approvals and risk acceptances stay verbatim only in that private record.
 
 ## template/work/HUMAN.md
 
-Outside those runs, use that paraphrase format for the owner's confirmation to merge changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance, the user's acceptance of a below-strength reviewer, or a whole grant containing either decision. Otherwise record the human's words, subject to the sensitive-content rule in `agents/protocols/escalation.md`.
+Outside those runs, use that paraphrase format for a decision over a block, the owner's confirmation to merge changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance, the user's acceptance of a below-strength reviewer, or a whole grant containing either decision. Otherwise record the human's words, subject to the sensitive-content rule in `agents/protocols/escalation.md`.
 
 ## template/agents/skills/advisor-partner/references/extreme.md
 

@@ -25,7 +25,7 @@ Before you start: the repo is on GitHub, you are an admin of it, and you kept th
 | `protect-default-branch.json` | The default branch cannot be deleted or force-pushed; changes arrive by pull request, merged with a merge commit; a push to the pull request dismisses stale approvals; the status `check` must pass, and so must `agent-review` when the merge policy is `agent`. **0 approvals required** |
 | `protect-release-tags.json` | Tags matching `v*` cannot be moved or deleted. Creating one is still allowed |
 
-Neither ruleset names a bypass actor, so while a ruleset is active even an administrator goes through it. An administrator can still edit or disable the ruleset; that is the escape hatch below. To cut a release tag you do not need a bypass. To fix a wrong tag, set the ruleset to **Disabled**, fix the tag, set it back to **Active**.
+Neither ruleset names a bypass actor, so while a ruleset is active even an administrator goes through it. An administrator can still edit or disable the ruleset; that is the escape hatch below. To cut a release tag you do not need a bypass. To fix a wrong tag, set the ruleset to **Disabled**, fix the tag, set it back to **Active**. The same holds when you decide to merge a pull request that a required status blocks: only you change the ruleset, and you set it back to **Active** right after the merge.
 
 The default-branch ruleset allows merge commits only. Keep **Allow merge commits** enabled under **Settings → General → Pull Requests**. If the project squashes or rebases, change `allowed_merge_methods` in the JSON before importing, or edit the ruleset after.
 

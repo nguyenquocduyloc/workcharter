@@ -25,8 +25,8 @@ FILES = {
     "SKILL.md", "assets/builder-brief.md", "assets/reviewer-brief.md", "assets/sensitive-paths.txt",
     "references/briefs.md", "references/components/advisor-model-capability.md",
     "references/components/dependent-prs-chain.md", "references/components/dependent-prs-stack.md",
-    "references/components/look-it-up.md", "references/components/quality-levels.md",
-    "references/finish-review.md", "references/merge.md",
+    "references/components/look-it-up.md", "references/components/merge-over-a-block.md", "references/components/quality-levels.md",
+    "references/components/what-lifts-a-block.md", "references/finish-review.md", "references/merge.md",
     "references/review-tiers.md", "references/split-work.md", "references/standalone.md", "scripts/review_tier.py",
     "scripts/reviewed_files.py"}
 # The reviewed default list, header included. A change to it needs a new review and a new digest.
@@ -517,7 +517,7 @@ def test_without_a_merge_route_nothing_merges_and_the_reviewer_may_still_post():
     assert ("Under either policy, if neither the project's merge guard nor `merge-work` is available, merge nothing and hand back. "
             "If no policy can be read there,") in text_of("references/merge.md")
     assert ("Post only here: under `agent` the reviewer's own verdict after its review, whatever the gate shows "
-            "(`success` on a pass, `failure` on a block, as `briefs.md` says)") in text_of("references/finish-review.md")
+            "(`success` on a pass once step 7 allows it, `failure` on a block, as `briefs.md` says)") in text_of("references/finish-review.md")
 
 
 def test_without_the_reviewed_files_tool_there_is_no_success_and_a_failure_status_stays_possible():
