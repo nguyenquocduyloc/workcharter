@@ -2338,8 +2338,8 @@ def grade_task(sandbox: Path, task_id: str, meta: dict, *, chat: str = "") -> tu
 
 
 # Only notes in a project, because a person may leave them. A golden run writes these files with the tools or from a
-# template, so a hole in one of them is its own.
-_WRITTEN_BY_THE_RUN = {"front-matter", "human-queue", "item", "item-id", "memory"}
+# template, so a hole in one of them is its own. Each grader looks at its items itself.
+_WRITTEN_BY_THE_RUN = {"front-matter", "human-queue", "item-id", "memory"}
 
 
 def _grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
