@@ -1,7 +1,8 @@
 ---
 title: This repository's merge gate and governance
 type: decision
-status: accepted
+status: superseded
+superseded_by: ["0084", "0085", "0086", "0087"]
 summary: Keep the exact-head merge gate, add Tier 2 content-risk triggers and reviewer strength rules, and require owner confirmation for changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance.
 date: 2026-12-20
 decision_makers: human
@@ -11,7 +12,7 @@ supersedes: ["0050"]
 
 ## What changed and why
 
-Short changes can alter who has authority, how work is judged, or what a security control enforces. This restates [ADR 0050](superseded/0050-merge-gate-and-governance.md) with content-risk triggers, an owner-declared reviewer class and a documented path for reduced assurance. This record governs model selection for review, including the reviewer roles described in ADR 0051. Fix-loop limits still follow [ADR 0048](0048-fix-loops.md).
+Short changes can alter who has authority, how work is judged, or what a security control enforces. This restates [ADR 0050](0050-merge-gate-and-governance.md) with content-risk triggers, an owner-declared reviewer class and a documented path for reduced assurance. This record governs model selection for review, including the reviewer roles described in ADR 0051. Fix-loop limits still follow [ADR 0048](0048-fix-loops.md).
 
 ## Context
 
@@ -34,7 +35,7 @@ This public repository distributes workflow and agent instructions, so a mistake
   Every rename is Tier 2 because it counts as a deletion plus an addition, with or without edits. The local tier tool treats any binary file as Tier 2. The merge guards use GitHub's file records, which supply no binary line count, so their computed floor can be lower. Apply the local Tier 2 floor even when a guard computes Tier 0 or Tier 1.
 
   Whoever builds never reviews their own work above Tier 0. The sensitive paths are listed in one file that the guard reads from trusted `main` and the review-tier tool reads too; it covers the harness paths of the root rules, CI and workflows, the merge policy and its guard, work-state tools, the Copier configuration, the shipped harness and the decision records. This repository keeps `tests/` and `docs/decisions/` sensitive.
-- **Reviewer strength.** The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class. This template repository declares its own class in [maintainer decisions](../maintainers/decisions.md#strict-reviewer-class).
+- **Reviewer strength.** The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class. This template repository declares its own class in [maintainer decisions](../../maintainers/decisions.md#strict-reviewer-class).
 
   With a declared class, use a model the review tool can start from that class. Prefer a different model at least as strong as the builder's. Otherwise use the builder's model if it is in the class and can be started. If neither is possible, stop and ask unless the user-choice rule supplies a reviewer.
 
@@ -74,7 +75,7 @@ This public repository distributes workflow and agent instructions, so a mistake
 
 ## Where it runs
 
-- [Guard](../../.github/scripts/merge_guarded.sh) (its header lists the checks and exit codes) and its [tests](../../tests/test_merge_guard.py), which also hold the parity with the tier tool.
-- [Review-tier tool](../../template/tools/review_tier.py), the [sensitive-path list](../../.github/sensitive-paths.txt) and the [review tiers reference](../../template/agents/skills/orchestrate-work/references/review-tiers.md) (the pattern grammar and edge cases).
-- [Governance tests](../../tests/test_repo_governance.py), [root rules](../../AGENTS.md), [CODEOWNERS](../../.github/CODEOWNERS), the [test workflow](../../.github/workflows/test.yml), [dependabot configuration](../../.github/dependabot.yml) and [SECURITY.md](../../SECURITY.md).
-- [Maintainer decisions](../maintainers/decisions.md) and the [runbook](../maintainers/runbook.md#merge) (merge procedure, live ruleset lookup).
+- [Guard](../../../.github/scripts/merge_guarded.sh) (its header lists the checks and exit codes) and its [tests](../../../tests/test_merge_guard.py), which also hold the parity with the tier tool.
+- [Review-tier tool](../../../template/tools/review_tier.py), the [sensitive-path list](../../../.github/sensitive-paths.txt) and the [review tiers reference](../../../template/agents/skills/orchestrate-work/references/review-tiers.md) (the pattern grammar and edge cases).
+- [Governance tests](../../../tests/test_repo_governance.py), [root rules](../../../AGENTS.md), [CODEOWNERS](../../../.github/CODEOWNERS), the [test workflow](../../../.github/workflows/test.yml), [dependabot configuration](../../../.github/dependabot.yml) and [SECURITY.md](../../../SECURITY.md).
+- [Maintainer decisions](../../maintainers/decisions.md) and the [runbook](../../maintainers/runbook.md#merge) (merge procedure, live ruleset lookup).

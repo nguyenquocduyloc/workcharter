@@ -6,7 +6,6 @@ from pathlib import Path
 ROOT_TOOL_TESTS = Path(__file__).resolve().parents[1] / "tool-tests"
 TOOL_TEST_FILES = {
     "test_tools.py": None,
-    "test_reviewed_files.py": None,
     "test_eval_harness.py": Path("agents/evals"),
 }
 

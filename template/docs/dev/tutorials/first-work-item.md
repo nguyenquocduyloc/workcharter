@@ -68,7 +68,7 @@ Try to skip the review:
 python3 tools/transition.py <id> done
 ```
 
-The tool refuses: `done` needs the review tier, `--tier 0`, `1` or `2` (`python3 tools/review_tier.py` computes the minimum from a diff). Add `--tier 1 --by builder --evidence x` and it refuses again, because no independent `review.md` exists yet. The lifecycle is enforced, not advisory.
+The tool refuses: `done` needs the review tier, `--tier 0`, `1` or `2` (what a mistake could cost decides it). Add `--tier 1 --by builder --evidence x` and it refuses again, because no independent `review.md` exists yet. The lifecycle is enforced, not advisory.
 
 ## 6. Review it
 
@@ -84,7 +84,7 @@ The builder still cannot sign off its own work at Tier 1: `done --by builder --t
 python3 tools/transition.py <id> done --by reviewer --tier 1 --evidence "criterion 1 checked" --next "Orchestrator: merge as the policy allows, then archive"
 ```
 
-The front matter now holds `reviewed_by: reviewer` and `review_tier: 1`. At Tier 0 (a short Markdown-only change) the builder may mark its own item `done` after its own check, with `--tier 0`. If the builder's `Docs to update:` line had listed docs, the builder would have written item-specific `docs/` updates inheriting orchestrator ownership on the branch before asking for `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their owners), the orchestrator would have landed any `CHANGELOG.md` line before pinning the review head, and the reviewer would have verified the line, docs, and changelog on the pinned review head.
+The front matter now holds `reviewed_by: reviewer` and `review_tier: 1`. At Tier 0 (such as text for people) the builder may mark its own item `done` after its own check, with `--tier 0`. If the builder's `Docs to update:` line had listed docs, the builder would have written item-specific `docs/` updates inheriting orchestrator ownership on the branch before asking for `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their owners), the orchestrator would have landed any `CHANGELOG.md` line before pinning the review head, and the reviewer would have verified the line, docs, and changelog on the pinned review head.
 
 ## 7. Archive it
 

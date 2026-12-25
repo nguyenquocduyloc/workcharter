@@ -108,7 +108,7 @@ An entry holds the version, the tier, the verdict and its number for this goal, 
 [ONLY ON GITHUB, UNLESS THE ROOT RULES WERE READ AND NAME NEITHER A MERGE POLICY NOR `agent-review`]
 - Read the merge policy as the "Policy" paragraph of `agents/skills/merge-work/SKILL.md` (optional integration: merge-work) says, from the default branch, never from the head you review; without `merge-work`, from the root rules on the default branch. If you cannot read it there, post nothing and return your verdict: there is no exception. With a policy, finish through `<orchestrate-work>/references/finish-review.md` ("Land the record, then post the status") under either policy (`agent` or `owner`), with or without an item: it says whether you may post, which head to use and when to compute the tier again. Name your own provider and model in any status.
 - The invoker's consent under policy `owner`: <none; or: from this confirmed `grant-authority` run, for pull request <number, or its plan line>, one pass-status write>. That file says when it counts and when it ends.
-- Report what you posted and the reviewed-files manifest path (required with a success status where step 7 of that procedure asks for one), or why you posted none.
+- Report what you posted, or why you posted none.
 [END]
 
 ## Stop and report

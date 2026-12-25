@@ -53,7 +53,7 @@ Open a later file only at its step, even when another links to it. If one of thi
 10. **Report to your parent.** It must make sense to somebody who saw nothing else:
     - what was done: pull request URL, branch or path; merge commit or reported handback, draft or hold; work item ID when tracked;
     - the exact version, as your place file names it, and, when record commits landed after the review, both the reviewed and the landed version;
-    - for whoever merges, as the reviewer reported them: the target branch, its tip, and the path of the reviewed-files manifest when there is one, which nobody makes at merge time;
+    - for whoever merges, as the reviewer reported them: the target branch and its tip;
     - the verdict, the status if one was posted, the tier, the reviewer's model, and who tested what;
     - the evidence (commands and results) and the path of the record; without a file for the record, the entry itself;
     - open findings, every open major first and in plain words, deviations, open questions and risks, and what was not checked; where a tester ranked a remark higher than the reviewer did, say so with the reason;

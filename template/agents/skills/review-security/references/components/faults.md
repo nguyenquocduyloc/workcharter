@@ -12,7 +12,7 @@ checked: 2026-12-25
 | What was asked for is missing or wrong, or something that worked is broken | Fix it. If the user would rather merge with it, see [merge](merge.md) |
 | It works but is fragile, unclear or could be nicer | One line in the report, no fix needed |
 | Paperwork or old evidence is missing | The reviewer fills it in. No fault |
-| It was there before the change | Tell the user. Fix it only when the change makes it worse or easier to reach. A secret or a serious hole does not wait: tell them at once, also when this change is fine |
+| It was there before the change | Tell the user. Fix it only when the change makes it worse or easier to reach. A secret or a serious hole does not wait: tell them at once, also when this change is fine. A secret has to be replaced; do not rewrite history unasked |
 | The wording can be misread | A fault only when an ordinary reading leads somebody to break a limit or to a wrong result |
 
 **The user chose a level?** It moves only the line between "fix" and "note":
@@ -26,6 +26,7 @@ No level relaxes a limit.
 ## Who decides
 - The reviewer says how serious a fault is, for whom, and how to see it happen.
 - The builder may answer with evidence. Whoever leads passes both on, and does not lower a fault or leave it out. While it stays open, do not merge: a fresh session looks at that one question, or the user decides. Only the reviewer changes its verdict.
+- A finding that needs a sentence to be read against its plain sense does not count: its reviewer withdraws it, or a second reader agrees, with one line why; the builder alone cannot dismiss it. That never goes for a finding about a limit of the project, or one that somebody showed by running it.
 - A doubt about lost data or security stays open until somebody shows that it is unfounded.
 - Where others can read it, name the place and the kind of such a fault, never how to provoke it.
 

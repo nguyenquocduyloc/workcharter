@@ -1,7 +1,7 @@
 # Maintainer runbook
 
-How to work on this repository. The rules and decisions behind it are in [decisions.md](decisions.md); the hard
-rules are in [AGENTS.md](../../AGENTS.md). Commands use `gh api` (the REST API) so they work from any shell.
+How to work on this repository. The rules and decisions behind it are in [decisions.md](decisions.md); the
+limits are in [AGENTS.md](../../AGENTS.md). Commands use `gh api` (the REST API) so they work from any shell.
 
 ## Set up and test
 ```
@@ -48,82 +48,50 @@ For a lean probe, use `--data profile=lean` and run the health and sync checks.
 - **Do not trust a check that ends in a counting pipe** (`grep -c`, `wc -l`): if the first command fails it still
   prints 0. Use a command with an exit code (`git diff --quiet ... && echo ok`).
 - **CI goes stale when `main` moves.** The `pull_request` run tests the merge with the `main` of that moment, and
-  `gh run rerun` reuses that old merge commit. For a PR with a green `agent-review`, close and reopen it
+  `gh run rerun` reuses that old merge commit. When `main` changed something the PR depends on, close and reopen it
   (`gh pr close <N> && gh pr reopen <N>`): the `reopened` run tests the merge with the current `main` on the same
   head, so the review status stays current. Then read the result with `.github/scripts/ci_result.sh <head>`. If
   the merge conflicts, merge `origin/main` into the branch instead; that push makes `agent-review` stale.
 - **`mergeable_state` reads `unknown` or null for a while** after `main` moves, and is null in the list endpoint.
   Read the single PR (`pulls/<N>`) and poll every 10 seconds, up to about 2 minutes.
-- **A push makes `agent-review` stale.** Say so on the PR first; a PR comment or a description edit does not make it current again.
 - **Reading Dependabot PR failures:** `gh api repos/nguyenquocduyloc/workcharter/actions/jobs/<job id>/logs` shows
   the log of a failed job. A floor above the Python floor shows up as a `pip install` failure.
 
-## Change a CI job name or the matrix
-A required check cannot be renamed or removed in the PR that needs it to merge: the PR would wait for a check that
-never appears. The matrix is safe to change because the ruleset requires `ci-gate`, not the matrix names.
-1. Change the matrix freely; `ci-gate` keeps its name. Update `EXPECTED_CI_CHECKS` in
-   `tests/test_repo_governance.py` in the same PR (it lists every name `test.yml` produces). Give a Python version all
-   of its parts (`1/N` to `N/N`); `tests/test_ci_parts.py` fails when one is missing and names the versions it expects.
-   The `copier-floor` part finds a test through the shared generated projects or through `generate(`, `copier(` or
-   `"copier"` in its module (`tests/conftest.py`): a test that runs Copier another way is left out without a warning.
-2. To rename `ci-gate` or add another required check: add the new job first in one PR and merge it; the owner then
-   edits the ruleset in the GitHub UI; only then change or remove the old job.
-3. To change the Python floor: edit the matrix, the README (badge, Quick start, Tooling row), `CONTRIBUTING.md`
-   and `template/.github/workflows/check.yml` together; `tests/test_supported_versions.py` fails if one is missed.
-   Release as a breaking change.
+## Merge
+The general way is in `template/agents/components/`: `review-tiers.md`, `faults.md`, `finish-review.md`, `merge.md`. Only this differs here:
 
-## Edit the Code Owner list and rule 3
-The path lines of `.github/CODEOWNERS` and the first line of `AGENTS.md` rule 3 are the Code Owner list of harness
-paths. `.github/sensitive-paths.txt` decides which paths are sensitive, so a path counts as sensitive only when it matches an
-entry in that file (a directory prefix, an exact path or a pattern). The tier also follows deleted or renamed files,
-binary files and size (see Merge).
-Adding or removing a harness path touches three places in one PR. The governance test enforces all three: it
-compares the first two, and fails when a harness path in either matches no entry in the third:
-1. the path lines of `.github/CODEOWNERS` (a directory needs a directory line, for example `/.github/workflows/`,
-   and no separate line for a file inside it);
-2. the first line of `AGENTS.md` rule 3 (keep the list on that one line; do not wrap it);
-3. `.github/sensitive-paths.txt`: a harness path must match an entry there (add one, or confirm an existing prefix or
-   pattern covers it). Without coverage, the tool can assign a tier below Tier 2, including Tier 0 for a small
-   Markdown edit, so the test fails. Every tracked file under a harness directory must match at least one sensitive-path entry. A prefix such as
-   `template/agents/` does.
+1. **Tier 2 whatever the size:** the files in `.github/sensitive-paths.txt`, that is the merge script, CI, the rules on who may do what, and `copier.yml` with `migrations/`. Every other code change gets a second reader, so at least Tier 1, even a small one with a test. Text goes by what a mistake could cost. Remember that generated projects run what is in `template/` on other people's machines.
+2. **Reviewer at Tier 2:** first `openai/gpt-6.3-astra`, then the next strongest that is available.
+3. **Post `agent-review`** on the reviewed commit, then merge:
+   ```
+   .github/scripts/merge_guarded.sh <number> <full commit id>
+   ```
+   CI must be green here: the script refuses any red check, and GitHub requires `ci-gate` and `agent-review`.
+4. **Exit codes:** 0 merged and checked, 1 a call failed (read the pull request first), 2 refused, 3 merged but something afterwards is wrong (do not repeat it, look at `main`).
+5. **`main` is broken after a merge:** tell the owner, revert it the same way, `git revert -m 1 <merge commit>`. For a file on the list the script asks for Tier 2 here too, so start a reviewer.
 
-The PR is Tier 2. A fresh session (a new session with no memory of the build) in the reviewer role applies
-the security lens and supplies mechanical evidence. Select that reviewer as ADR 0054 says. The reviewer posts
-`agent-review` on its latest head.
+A green `ci-gate` on `main` can mean that the suite was left out because the same files were already green on the pull request. The proof covers files, not the versions of dependencies.
 
-## Review a PR
-Use a separate worktree, not your working folder.
-1. Read `AGENTS.md`, then the PR description. List the files with
-   `gh api repos/nguyenquocduyloc/workcharter/pulls/<N>/files --jq '.[].filename'`; they must match the description.
-2. Check the head out in a worktree. Read the full-suite result from CI (`.github/scripts/ci_result.sh <head>`
-   must exit 0); do not run the full suite locally. Run the governance test and any named tests the change needs
-   there, and, if `template/` changed, the probe checks above, one probe at a time.
-3. For **any** change under `template/`, generate one project from `main` and one from the PR head with identical
-   answers and `diff -ru` the two generated trees. Read the diff as a new project would: nothing that belongs to the
-   template repository (maintainer changelog entries, release headings, internal notes) may land in a fresh project.
-   A root test pins the generated `CHANGELOG.md` to its pristine entry. Inspect the rest of the generated diff.
-4. Confirm no protected path changed outside the plan, and that the description's numbers match (recount them).
-5. Report what passed, what is missing and the decisions only the owner can make. Do not post `agent-review`
-   unless you are the assigned reviewer, and do not merge.
+## CI is red
+- Read it with `.github/scripts/ci_result.sh <full commit id>`: 0 passed, 1 failed with the log, 2 cancelled, 3 no run. `gh pr checks --watch` waits for the review status too, so it does not end.
+- A timeout, or a failure in one matrix part only: `gh run rerun <id> --failed` once.
+- Three failures in a row for the same reason: stop pushing, work out the cause.
 
-## Review habits
-Each of these found a real defect in an earlier PR.
-- **Recount before you write.** Re-measure every number (files, lines, tests, sizes) before it goes into a PR body,
-  commit message or note. Compare removed lines with `git diff --shortstat`: `grep -E '^-[^-]'` hides removed bullets.
-- **Tests first, and watch them fail** on unchanged code for the right reason. A test that asserts something is
-  absent passes trivially; say so.
-- **Attack new validation with odd inputs** (list, boolean, number, empty, wrong type), and run the same input on
-  untouched `main` before calling a crash yours.
-- **Attack a grader** that reads a path an agent controls with an absolute path and `../`; attack one that checks a
-  cited file "states the number" with a file that only contains the digits.
-- **A rule must hold in the consumer too.** When `check.py` rejects an input, run the same input through the tool
-  that consumes it (for example `sync_agents.py`).
-- **Mutation-test new rules:** remove one at a time, expect a test to fail, and check the unmutated baseline passes
-  first. A guard that generates from the committed `HEAD` cannot see a working-tree mutation: use a copy.
-- **Run new tests with an optional module cut** (`remove_module.py <module> --apply`).
-- **Do not state a source more strongly than it says:** re-read the sentence in the docs before it goes into an ADR,
-  a test comment or a commit message.
-- **Charter text has exceptions:** re-read `never`, `done_when` and `escalate_when` against the steps.
+## Change the template
+- Commit first: the tests and `--vcs-ref HEAD` build from the last commit, not from your open files.
+- Create one project from `main` and one from your branch with the same answers and compare them with `diff -ru`. Read the difference as somebody with a new project would.
+- Entry pages, rules and introductions: let a small or medium model use them on a real task, and a strong one look at permissions and safety.
+- Before a text is shortened, somebody other than its author lists the rules it must keep.
+- Nothing about this repository may land in a generated project.
+- New checks in `check.py`: give them a list, a number, an empty value and the wrong type. What `check.py` accepts, the tool that reads it must accept too.
+- A test for a new rule fails on the old code. A test that says something is absent passes for free: say so.
+
+## CI and settings
+- **A required check** cannot be renamed in the pull request that needs it. First add the new job and merge it, then the owner changes the ruleset, then remove the old one. The matrix can change freely, because only `ci-gate` is required.
+- **Workflows** set `permissions` and name actions by commit id, because a tag can be moved to other code.
+- **What GitHub enforces now:** `gh api 'repos/nguyenquocduyloc/workcharter/rulesets?includes_parents=true'`. Only the owner changes it.
+- **Dependabot:** read what changes and whether the Python versions still fit, then treat it as any other change.
+- **Matrix and Python floor:** update `EXPECTED_CI_CHECKS` in `tests/test_repo_governance.py` with the matrix, and give a Python version all of its parts (`1/N` to `N/N`). For the floor, change the matrix, `README.md`, `CONTRIBUTING.md` and `template/.github/workflows/check.yml` together; `tests/test_supported_versions.py` finds a missed one. The `copier-floor` part finds a test only when it generates through the shared projects, `generate(`, `copier(` or `"copier"` (`tests/conftest.py`).
 
 ## Replay historical reviews
 
@@ -132,110 +100,6 @@ Each of these found a real defect in an earlier PR.
 3. Reconstruct each round's brief from inputs known at that head. Remove later edits, prior verdicts and clues supplied by fixes. Check that the snapshot has the history, files, tools and permitted source access the brief needs. Give each fresh, read-only reviewer the pinned diff, sanitized brief and selected method revision. Withhold the keys, seed labels, other reviewers' outputs and repository review history. Run the strict reviewer on the same inputs as a control when comparing models.
 4. Freeze anonymized review outputs. Give two independent scorers those outputs, the pinned cases and the keys. Keep both scorers blind to reviewer identity and each other's scores. Score each keyed finding by mechanism and severity. Count full matches, partial matches, matches reported below the keyed severity and misses separately. Preserve both scores and reconcile disagreements against the evidence.
 5. Classify misses as web when source access prevented a check, setup when the snapshot, brief or tooling prevented it, and method when the reviewer had the needed inputs and still missed it. Record the evidence for each classification, the pinned inputs, model and effort, method revision, tool access, denominators and scorer agreement. Report catch rates by severity along with seed and control outcomes. Treat the answer key as bounded by what the original reviews found.
-
-## Merge
-Follow [ADR 0054](../decisions/0054-merge-gate-and-governance.md). A merge needs a successful
-`ci-gate` and a successful `agent-review` commit status on the exact head; required approvals are zero.
-Only a head branch in this repository is eligible.
-
-The reviewer posts the status after the review its tier requires. The `agent-review` description is `tier=<n> reviewer=<provider>/<model> verdict=<pass|blocking>` (maximum 140 characters). A pass uses `state=success` and `verdict=pass`. A failure status uses `state=failure` and `verdict=blocking` for the same tier and reviewer fields. The guards check the status state, tier and reviewer. The verdict field records the reviewer's outcome. For example:
-```
-head=$(gh api repos/nguyenquocduyloc/workcharter/pulls/<N> --jq .head.sha)
-gh api -X POST "repos/nguyenquocduyloc/workcharter/statuses/$head" \
-  -f state=success -f context=agent-review \
-  -f description="tier=<n> reviewer=<provider>/<model> verdict=pass"
-```
-The orchestrator never posts this status. A push makes it stale, so the reviewer reads the new head and posts a new status. On a blocking verdict, post failure when authorized to do so. Pass-only consent does not authorize a failure status.
-
-The tier is computed from the diff. Run the review-tier tool to get it and the reasons, from the main checkout on the
-default branch, so it uses the default branch's copies of the tool and the path list against the PR's pinned head.
-The tool compares `--base` with `--head` and `--head` defaults to `HEAD`, which on `main` is `main` itself (Tier 0), so
-fetch the PR head and pass its sha:
-```
-git fetch origin main "pull/<N>/head"
-python3 template/tools/review_tier.py --base origin/main --head <head sha> --sensitive .github/sensitive-paths.txt
-```
-The guard computes its floor from GitHub's changed files: a sensitive path, a deleted or renamed
-file (a rename is a deletion plus an addition, and both paths are matched), or more than 300 changed
-lines needs Tier 2; a non-Markdown file (the old path of a rename or copy counts too) or more than 50
-changed lines needs at least Tier 1, so Tier 0 is Markdown-only. It refuses a status below that floor.
-The list of sensitive paths is `.github/sensitive-paths.txt`, read from trusted `main` by the guard and
-from the working tree by the tool. A parity test in `tests/test_merge_guard.py` feeds both the same
-files and lists, so they agree. The local tier tool treats any binary file as Tier 2. The merge guards use GitHub's file records, which supply no binary line count, so their computed floor can be lower. Apply the local Tier 2 floor even when a guard computes Tier 0 or Tier 1. Every rename is Tier 2 because it counts as a deletion plus an addition, with or without edits.
-
-Apply the content-risk raise from root rule 4 to the pinned diff. Read the review record and PR text for reduced assurance and recorded user choices. Before merging changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance, obtain the owner's confirmation for the exact reviewed head. Read the owner's confirmation in your own session or in a record the owner wrote. Record a one-line dated English paraphrase in the pull request text naming the reviewed head. Keep the verbatim words private. Ask the owner and stop before invoking the guard until it is recorded.
-
-With one scored review per head per round across six Tier 2 heads, the weaker single reviewer re-found 7–12 of 28 known blockers in full, well under half, while the strict reviewer re-found 21 of 28 in full, about three quarters. [K3 reviewer replay](https://github.com/nguyenquocduyloc/workcharter/blob/a0cac37bac8cb6ae0a3b62e649b9b1771a978ddd/work/research/2026-12-20-k3-reviewer-replay.md)
-
-Before merging a Tier 2 pull request reviewed outside the strict-reviewer class by the user's recorded choice, open the [strict re-review issue](decisions.md#strict-reviewer-class).
-
-The orchestrator merges through the guard:
-```
-gh api --paginate repos/nguyenquocduyloc/workcharter/pulls/<N>/files --jq '.[].filename' | sort > /tmp/reviewed-files.txt
-.github/scripts/merge_guarded.sh <N> <reviewed head sha> /tmp/reviewed-files.txt
-```
-Run the guard from a verified checkout with the canonical remote and normal `origin/main` tracking. It
-fetches main and reads the sensitive-path list from the resolved commit, so a stale local list cannot
-change the tier floor. The merge policy is a constant. The files
-file must list exactly the changed files the reviewer saw; the guard refuses a file name containing a
-newline or carriage return, which a line-per-file list cannot represent. Exit codes:
-- **0:** merged and verified: two parents, branch deleted, `ci-gate` green on `main`.
-- **2:** refused; the `REFUSE:` line says why. Nothing was merged: the guard either refused before calling merge,
-  or GitHub declined the merge. Fix the cause and retry, or leave it to the owner.
-- **1:** a GitHub read or call failed. Read the PR before retrying; a failed merge call may or may not have merged.
-- **3:** merged, but a post-merge check failed. Do not retry or force anything: check the branch and `main` CI by
-  hand and tell the owner.
-
-A green `ci-gate` on `main` can mean that the suite was left out: `already-tested` succeeded and the `template` job
-is skipped. The suite's evidence is then the `test` run on the merge's second parent, the pull request's head, which had
-the same files. The proof covers files, not dependency versions, and running the `main` run again leaves the suite out
-again. To run the suite on those files once more, open a draft pull request with an empty commit on top of `main`.
-
-The guard checks, in order: the PR is open, not a draft and on a branch of this repository; base `main`; head equals
-the reviewed commit; the changed-file list equals the reviewed list (fewer than 3000 entries, no name containing a
-newline or carriage return); a non-empty sensitive-path list on trusted main; the latest run of every
-check is completed success, neutral or skipped and `ci-gate` is completed success;
-the `agent-review` commit status on the head is success, names a tier and a reviewer, and is not below the tier floor
-computed from the changed files; and `mergeable_state` is clean. Then it merges with
-`merge_method=merge`, pins `sha=<head>`, appends `Merged-under: merge_policy=agent`, and verifies the result.
-Delegated merges made before this change carry a `Delegated-under: ADR-0011`, `ADR-0015` or `ADR-0017` trailer; it names the decision record that governed the merge at the time. Branch-sync and early merges carry none, and history is not rewritten.
-
-Without the guard, the owner merges in the UI. For the manual API path, right before merging re-read the live PR:
-```
-gh api repos/nguyenquocduyloc/workcharter/pulls/<N> --jq '{state,base:.base.ref,head:.head.sha,mergeable_state}'
-gh api --paginate repos/nguyenquocduyloc/workcharter/commits/<head>/check-runs --jq '.check_runs[] | [.name,.conclusion] | @tsv'
-gh api repos/nguyenquocduyloc/workcharter/commits/<head>/status \
-  --jq '{state,statuses:[.statuses[]|{context,state,description}]}'
-```
-Merge only if all of this holds: the PR is open on `main`; its head is the one you reviewed and the file list is
-unchanged; `ci-gate` and `agent-review` are green on that head; every other check is completed green, neutral or
-skipped; `mergeable_state` is `clean`. Then merge with a merge commit pinned to the head, so the call fails if
-anything was pushed after the review:
-```
-gh api -X PUT repos/nguyenquocduyloc/workcharter/pulls/<N>/merge -f merge_method=merge -f sha=<head>
-```
-To record the review, add `-F commit_message=@<file>`. Afterwards check that the branch was deleted
-(`git ls-remote --exit-code --heads origin <branch>` exits 2) and that the `test` workflow on `main` succeeded.
-
-## Dependabot PRs
-Read the PR before posting `agent-review`. Check the changed file, the `template (3.13, …)` parts and the package's `Requires-Python`
-against the floor. To close one the owner does not want: comment why (and that `@dependabot reopen` brings it
-back), then `gh api -X PATCH repos/nguyenquocduyloc/workcharter/pulls/<N> -f state=closed`.
-
-## Check live rulesets
-
-Read the repository's rulesets, including inherited rulesets, before relying on a live control.
-
-```bash
-gh api --paginate 'repos/nguyenquocduyloc/workcharter/rulesets?includes_parents=true' \
-  --jq '.[] | [.name, .target, .enforcement, ._links.self.href] | @tsv'
-```
-
-Find `protect-main` by name. Open the matching ruleset in GitHub or query the ruleset URL from
-its response to inspect the required checks. For release tags, check active rulesets targeting
-`tag` and their matching refs. The owner manages live settings. The
-[optional generated-project tag ruleset](../../template/.github/rulesets/protect-release-tags.json)
-is part of the `github` module and takes effect only if a generated project's owner imports it.
 
 ## Release
 
@@ -268,7 +132,7 @@ writing.
    A Copier migration is optional (ADR 0040): ship one only when it is cheap and safe, and then test
    that it updates a real generated project across the change.
 3. Compare the pins in `template/.github/workflows/` with `.github/workflows/` and bump by hand where they differ.
-   `workflow-lint` lints both sets. [Check live rulesets](#check-live-rulesets) for tag controls.
+   `workflow-lint` lints both sets. [Read what GitHub enforces](#ci-and-settings) for tag controls.
 4. The owner creates and pushes the annotated tag on the verified merge commit. Treat a published tag as
    permanent. Keep its annotation to a summary line and one short paragraph. Set `release_sha` to the full
    verified commit SHA and substitute the release version for `vX.Y.Z`.

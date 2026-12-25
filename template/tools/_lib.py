@@ -23,8 +23,8 @@ from pathlib import Path
 from typing import Any, Iterator
 
 # Where the minimum Python is declared. Every other tool imports this module before it does anything else, so a too-old
-# interpreter stops there with one clear line. review_tier.py and reviewed_files.py repeat the value and the check
-# instead, so that they run on their own; a test ties their number to this one.
+# interpreter stops there with one clear line. review_tier.py repeats the value and the check
+# instead, so that it runs on its own; a test ties its number to this one.
 # tests/test_supported_versions.py checks the CI matrix and the
 # docs against this value; tool-tests/test_tools.py checks that every tool stops.
 MIN_PYTHON = (3, 13)
@@ -57,7 +57,7 @@ DEFAULT_OWNER = {
     "todo": "orchestrator", "doing": "builder", "review": "reviewer", "done": "orchestrator",
     "blocked": "orchestrator", "canceled": "orchestrator",
 }
-# The review tier recorded on `done` (tools/review_tier.py computes the minimum from the diff).
+# The review tier recorded on `done` (tools/review_tier.py names the files the project's list puts at Tier 2).
 REVIEW_TIERS = (0, 1, 2)
 # A tier at or above this needs a reviewer who is not the builder (by role, and by session when both record one).
 INDEPENDENT_TIER = 1

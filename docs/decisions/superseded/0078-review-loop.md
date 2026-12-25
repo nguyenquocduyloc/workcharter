@@ -1,7 +1,8 @@
 ---
 title: The review loop
 type: decision
-status: accepted
+status: superseded
+superseded_by: ["0084"]
 summary: Evidence follows the size of a change, two models may share the first Tier 2 round, older faults are recorded, a hold ends by a fresh review, and the lead reads no fix-loop file after a clean pass.
 date: 2026-12-24
 decision_makers: human
@@ -12,7 +13,7 @@ decision_makers: human
 
 A one-line Markdown fix asked for the same tester and cold reader as a large change. The lead read about 8,850 words of review text after the first build, also when the reviewer found nothing. Fixes patched the reported place and left the same fault in its copies, so a cause came back a round later. No text said how a hold ends, who may dispute a finding, or what happens to a fault that was there before the change.
 
-[ADR 0074](0074-quality-levels-and-fix-loops.md) says when patching stops, what is enough and who decides over a block. [ADR 0077](0077-orchestrating-in-four-places.md) says which file opens at which step. Both stay in force. This record adds what happens around and between the rounds.
+[ADR 0074](0074-quality-levels-and-fix-loops.md) says when patching stops, what is enough and who decides over a block. [ADR 0077](../0077-orchestrating-in-four-places.md) says which file opens at which step. Both stay in force. This record adds what happens around and between the rounds.
 
 ## Decision
 
@@ -25,7 +26,7 @@ The owner confirmed the points below by 2026-12-25.
 - **Briefs are checked before they go out.** The lead compares its instructions with the rules and the confirmed decisions, their exceptions included. One first brief had contradicted an earlier decision.
 - **Later rounds** cover the fix, what calls it, the open findings, the red lines on the whole change and missing evidence. Tests and CI always run on the exact version. A tester or cold reader repeats only what the fix could affect.
 - **Two reviewers, one round.** At Tier 2 a second model reviews round 1 beside the strict reviewer, where there is one. They work blind to each other. The strict reviewer always finishes: it gets the second list, gives one verdict for both and posts the one status in its own name, a pass only when both pass. If the second is not done in the time the brief sets, the strict one goes on alone and says so.
-- **Holds and disputes.** A hold ends when a fresh review of the current version confirms that every red-line defect is remedied. It waits for the person when nothing was fixed, when harm lies outside the change, or when a permission is missing. A finding shown to be wrong no longer blocks the verdict, as [What lifts a block](../../template/agents/components/what-lifts-a-block.md) says, but on a red line the merge still waits for the person, and until then nobody posts a `success` status. The builder with evidence, or a reviewer, may dispute a finding. The lead never may, but it may ask for an adjudication of what they dispute.
+- **Holds and disputes.** A hold ends when a fresh review of the current version confirms that every red-line defect is remedied. It waits for the person when nothing was fixed, when harm lies outside the change, or when a permission is missing. A finding shown to be wrong no longer blocks the verdict, as [What lifts a block](../../../template/agents/components/what-lifts-a-block.md) says, but on a red line the merge still waits for the person, and until then nobody posts a `success` status. The builder with evidence, or a reviewer, may dispute a finding. The lead never may, but it may ask for an adjudication of what they dispute.
 - **Minors.** Below `polished` a minor is fixed only when it is a typo, a broken link or formatting, together with a blocking fix. After a pass the person is offered the open minors as one batch, and the offer holds nothing up.
 - **Findings about tests** rank by their consequences. A project's root rules or a confirmed brief may let a test-only improvement wait. A loosened test is no improvement.
 - **An exact revert** that changes no data and publishes nothing needs no other evidence than equality with the earlier content and green checks, unless the reverted change fixed a security, data-loss or authority defect. Then it gets a full review. Either way an independent reviewer gives the verdict above Tier 0.
@@ -33,9 +34,9 @@ The owner confirmed the points below by 2026-12-25.
 
 Other records keep their text. Read these places in them as follows:
 
-- Where [ADR 0074](0074-quality-levels-and-fix-loops.md) and [ADR 0061](0061-review-method.md) speak of the tester's and the cold reader's evidence, the first point above says when it is needed.
-- Where [ADR 0073](0073-looking-things-up.md), ADR 0074 or ADR 0077 place the fix loop in `briefs.md` or `findings.md`, it now stands in [The fix loop](../../template/agents/skills/orchestrate-work/references/fix-loop.md). The old headings point there.
-- Where [ADR 0071](0071-roles.md) asks for a separate reviewer per pull request, the person may choose one for several related ones, with one verdict per version.
+- Where [ADR 0074](0074-quality-levels-and-fix-loops.md) and [ADR 0061](../0061-review-method.md) speak of the tester's and the cold reader's evidence, the first point above says when it is needed.
+- Where [ADR 0073](../0073-looking-things-up.md), ADR 0074 or ADR 0077 place the fix loop in `briefs.md` or `findings.md`, it now stands in [The fix loop](../../../template/agents/skills/orchestrate-work/references/fix-loop.md). The old headings point there.
+- Where [ADR 0071](../0071-roles.md) asks for a separate reviewer per pull request, the person may choose one for several related ones, with one verdict per version.
 
 ## Considered and rejected
 
@@ -56,5 +57,5 @@ Other records keep their text. Read these places in them as follows:
 
 ## Where it runs
 
-- [Request a review](../../template/agents/skills/orchestrate-work/references/request-review.md), [Findings](../../template/agents/skills/orchestrate-work/references/findings.md), [The fix loop](../../template/agents/skills/orchestrate-work/references/fix-loop.md), [Tier 0](../../template/agents/skills/orchestrate-work/references/tier-0.md) and the [quality levels](../../template/agents/components/quality-levels.md)
-- [Tests of the review loop](../../tests/test_review_loop.py)
+- [Request a review](../../../template/agents/skills/orchestrate-work/references/request-review.md), [Findings](../../../template/agents/skills/orchestrate-work/references/findings.md), [The fix loop](../../../template/agents/skills/orchestrate-work/references/fix-loop.md), [Tier 0](../../../template/agents/skills/orchestrate-work/references/tier-0.md) and the [quality levels](../../../template/agents/components/quality-levels.md)
+- [Tests of the review loop](../../../tests/test_review_loop.py)

@@ -14,6 +14,8 @@ Five lines under the limits in `AGENTS.md` say it. A preset only fills them in. 
 | Serious known fault | merged after a yes to that fault | the user merges it by hand |
 | More authority for agents | ask again if it grew | yes to the finished text |
 
+With a second person, also read "When a team answers for it" in `docs/dev/explanation/merge-policy.md`. Only the person whose project it is changes the limits.
+
 **What holds a line:** the merge script reads the first two from the limits part on the default branch, so they need exactly the words above. If it cannot read "Who may merge", the user merges. If "Red CI" is missing, a reason is enough; if it says something else, CI must be green. Nothing checks the other three: they work only because agents read them.
 
 An ordinary known fault is the same in both sets: the agent stops, says it once, and merges on the user's word.

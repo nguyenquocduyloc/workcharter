@@ -13,6 +13,7 @@ A red check is a sign to look. The line `Red CI` in `AGENTS.md` says whether it 
 4. To merge with such a check red, where the line allows it: `tools/merge_guarded.py … --accept-red "<check>=<reason>"`.
 
 ## Other cases
+- **It fails on the default branch too, without your change:** not yours to repair here. Tell the user, and use step 3, with that as the reason.
 - **GitHub itself refuses:** the repository requires that check. Fix it, or ask the user.
 - **You cannot tell which kind it is:** treat it as real.
 - **The tests are slow:** run the ones your change touches here, and the whole set in CI on a draft pull request.
