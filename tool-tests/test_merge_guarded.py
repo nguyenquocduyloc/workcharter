@@ -823,6 +823,7 @@ class SteeringTests(GuardTestCase):
 class RevertTests(GuardTestCase):
     """The pull request against a merge: PARENT -> UNDONE is the merge, BASE -> HEAD is the change."""
     UNDONE, PARENT = "b" * 40, "c" * 40
+    PULLS = f"{API}/commits/{UNDONE}/pulls?per_page=100"
     LONG = "".join(f"{n}\n" for n in range(40))
     BEFORE = {"src/auth/a.py": "one\n", "p.bin": b"\0\1", "old.txt": "x\n", "long.txt": LONG, "same.txt": "s\n"}
     AFTER = {"src/auth/a.py": ("100755", b"two\n"), "p.bin": b"\0\2", "new.txt": "x\n",
@@ -838,9 +839,14 @@ class RevertTests(GuardTestCase):
             routes.update(tree_routes(files, commit))
         routes[f"{API}/commits/{self.UNDONE}"] = [{"sha": self.UNDONE, "parents": [
             {"sha": sha} for sha in (parents or [self.PARENT, OTHER])]}]
+        routes[self.PULLS] = [[[self.merged()]]]
         routes.update(comparison(self.UNDONE, DEFAULT_SHA, on or self.UNDONE))
         routes.update(comparison(DEFAULT_SHA, HEAD, BASE))
         return routes
+
+    def merged(self, base: str = "main", repo: str = REPO, **over) -> dict:
+        return {"merge_commit_sha": self.UNDONE, "merged_at": "2026-01-01T00:00:00Z",
+                "base": {"ref": base, "repo": {"full_name": repo}}, **over}
 
     def revert(self, routes, granted: bool = False):
         return self.guard(routes, "--revert-of", self.UNDONE, granted=granted)
@@ -881,6 +887,39 @@ class RevertTests(GuardTestCase):
         self.assertRefused(self.revert(self.scene(parents=[self.PARENT])), "no merge commit")
         self.assertRefused(self.revert(self.scene(parents=[self.PARENT, OTHER, BASE])), "no merge commit")
         self.assertRefused(self.revert(self.scene(on=OTHER)), "not on main")
+
+    def test_only_the_merge_commit_of_a_merged_pull_request_can_be_taken_back(self):
+        cases = {
+            "main merged into a feature branch": [self.merged(merge_commit_sha=OTHER)],
+            "no pull request": [],
+            "a pull request that is not merged": [self.merged(merged_at=None)],
+            "merged into another branch": [self.merged("feature")],
+            "merged in another repository": [self.merged(repo="someone/fork")],
+        }
+        for name, pulls in cases.items():
+            for who, granted in (("agents", False), (WHO, False), (WHO, True)):
+                with self.subTest(name, who=who, granted=granted):
+                    routes = self.scene(who=who)
+                    routes[self.PULLS] = [[pulls]]
+                    self.assertRefused(self.revert(routes, granted), "get the user's yes")
+        routes = self.scene()
+        routes[self.PULLS] = [[[self.merged(merge_commit_sha=OTHER)], [self.merged()]]]
+        self.assertMerged(self.revert(routes))
+
+    def test_an_odd_answer_about_the_pull_requests_is_an_error(self):
+        good = self.merged()
+        broken = [{k: v for k, v in good.items() if k != key} for key in good]
+        broken += [None, "x", {**good, "merged_at": True}, {**good, "merge_commit_sha": 1}, {**good, "base": {"ref": "main"}}]
+        answers = [[[good, item]] for item in broken] + [[], [{"message": "x"}], {"__raw__": "nope"},
+                                                         {"__status__": 1, "__stderr__": "boom\n"}]
+        for answer in answers:
+            with self.subTest(answer=answer):
+                routes = self.scene()
+                routes[self.PULLS] = [answer]
+                code, _, err, fake = self.revert(routes)
+                self.assertEqual(code, 1, err)
+                self.assertIn("the pull requests of", err)
+                self.assertFalse([c for c in fake.calls if "PUT" in c])
 
     def test_a_shortened_tree_is_not_exact(self):
         for commit in (self.UNDONE, self.PARENT, BASE, HEAD):
