@@ -43,6 +43,7 @@ Settled terms for the orchestrator, who owns the glossary: one row each, meaning
 <!-- One line per PR: - PR1 <pointer and status>. -->
 
 ## Cases and evidence
+<!-- One line per investigation: - Research: <question> — source: <opened, version or date> — changed: <what>; or — skipped: internal, covered or unreachable. -->
 <!-- Brief and Implement: - Fresh reader: <model, each finding and what became of it, or why none ran>. -->
 Material cases or declined offer, sources with dates and versions, accepted risks and dates. Cite answer ids for the user's words. At hardcore and extreme record candidate methods, baseline and comparative checks, results and Method Confirm picks. At extreme add the blueprint and adversarial stress-test result.
 
@@ -57,6 +58,7 @@ Brief or Implement only.
 - Review-round backstop: <from the quality-level decision table>
 - By delivery item: <kill criterion, fallback and evidence that triggers it>
 - Quality: <level, or "default, not chosen">; deadline: <YYYY-MM-DD or "no deadline">
+- Where to look: <official sources; this computer only; or the open web, official sources first>
 - Faults the user judges: <those agreed, or none>
 - Parallelism level: <confirmed level and whether per-lens reviews run in parallel>
 - Lenses: <confirmed lens slugs>

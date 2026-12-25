@@ -11,6 +11,17 @@ Show this notice as one bold line, translated into the user's language: "AI lean
   - Hard ceiling: a recommendation whose deciding fact was not checked directly in this session (unverified memory, unread repository or version state, or an untested linchpin assumption) is never `high`.
   - An open check behind a picked recommendation is an `UNCONFIRMED` point while it could change the result.
 
+## Look first
+
+Before each recommendation and each method, look for existing solutions and current sources as in [look it up](look-it-up.md). Each is a moment for you, the plan's `Where to look` line sets the limit, and each investigation leaves its line in the plan's `Cases and evidence`:
+
+- `- Research: <question> — source: <what you opened, with version or date> — changed: <what, or nothing>`
+- or, for these reasons only, `- Research: <question> — skipped: <reason>`: `internal` (only the project, the supplied material or the user can answer it: look or ask there, not on the web), `covered` (an earlier line or an accepted decision answers it for this version) or `unreachable` (the limit or missing access shuts the source out: the fact stays open).
+
+If one quick lookup leaves the place unknown, or much must be read (about 20K tokens) and most of it is not needed again, a cheaper model may find and quote it with line numbers, without a verdict. Start it as in [where agents start](#where-agents-start), reopen what decides, and add who read to the line. With no cheaper model, read directly.
+
+State how an outside tool, library or platform behaves only from docs, source or a run for the version in use, and name it; otherwise leave the claim out or list it as an open question the builder checks. Accepting the plan confirms choices: an unchecked fact stays unchecked after a yes, also one shown as `UNCONFIRMED`.
+
 ## The last box
 
 Up to `long`, write the full statement and block in the plan. The box asks “Is this what you want?” and, only in Brief and Implement, “Start like this?”, in about six lines each, with “Yes (default)” and “No, I will say what to change”. The `📌` list and the closing question stand in it as questions of their own.

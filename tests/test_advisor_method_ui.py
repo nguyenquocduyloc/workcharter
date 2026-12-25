@@ -132,7 +132,7 @@ def test_research_is_delegated_only_when_broad_and_returns_evidence_rows():
     has(grounding, r"evidence rows: claim \| short verbatim quote \| path:line or URL \+ date \+ version \| gaps")
     has(grounding, r"Reread the evidence that decides the recommendation before you recommend")
     has(grounding, r"A research subagent is allowed in Brief mode; Brief's no-spawn rule is about builders")
-    has(grounding, r"With no tool to spawn a subagent, research directly and say so")
+    assert "Do it yourself only if none can start." in read(ROOT / "template/agents/skills/advisor-partner/SKILL.md")
     modes_text = flat(GROUNDING)
     assert "researcher" not in modes_text and "research subagent" in modes_text, "no removed role name under template/"
     assert "at most five lines" not in modes_text and "evidence rows" in modes_text
@@ -175,7 +175,7 @@ def test_second_opinions_fan_out_one_session_per_group_per_model():
 
 def test_the_skill_is_described_honestly():
     skill = flat(SKILL)
-    has(skill, r"You help the user clarify intent, explore trade-offs and deliver the chosen work. You can be wrong.")
+    has(skill, r"You help the user \(in a workcharter project, the owner\) clarify intent, explore trade-offs and deliver the work. You can be wrong.")
     assert "never decides" not in skill.lower() and "proven by research" not in skill.lower()
     readme = flat(README)
     assert "workcharter manages the workflow between you and your agents." in readme

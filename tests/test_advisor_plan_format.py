@@ -24,11 +24,14 @@ def run(*args, input=None):
     return subprocess.run([sys.executable, "-B", str(TOOL), *map(str, args)],
                           input=input, capture_output=True)
 
+CASES = b"## Cases and evidence\n"
+LOOKED_UP = b"- Research: Which files hold the names? \xe2\x80\x94 skipped: internal\n"
+
 
 @pytest.fixture
 def plan(tmp_path):
     path = tmp_path / "plan.md"
-    path.write_bytes(TEMPLATE.read_bytes().replace(OPEN, OPEN + QUESTION))
+    path.write_bytes(TEMPLATE.read_bytes().replace(OPEN, OPEN + QUESTION).replace(CASES, CASES + LOOKED_UP))
     return path
 
 
@@ -410,6 +413,54 @@ def test_the_list_holds_no_user_only_choice_in_any_status(plan, line, accepted, 
         assert b"touches: nothing" in result.stderr
 
 
+SOURCED = "- Research: Does the tool resume a copy? — source: rsync manual 3.4.1 — changed: nothing"
+COUNTED = "- Research: 2 questions, 1 documents -> not broad"
+
+
+@pytest.mark.parametrize(("lines", "accepted"), [
+    ([SOURCED], True),
+    ([COUNTED, SOURCED], True),
+    (["- Research: Does it resume? — source: https://example.org/docs, 2026-01-02 (read by a cheaper model) — changed: way 2 dropped"], True),
+    (["- Research: Which names stay? — skipped: internal"], True),
+    (["- Research: Does it resume? — skipped: covered (the line above)"], True),
+    (["- Research: Does it resume? — skipped: unreachable"], True),
+    ([], False),
+    ([COUNTED], False),
+    (["- Research:"], False),
+    (["- Research: yes"], False),
+    (["- Research: <question> — source: <what you opened, with version or date> — changed: <what, or nothing>"], False),
+    (["- Research: <question> — skipped: internal"], False),
+    (["- Research: Does it resume? — source: rsync manual — changed: nothing"], False),
+    (["- Research: Does it resume? — source: rsync manual 3.4.1"], False),
+    (["- Research: Does it resume? — source: rsync manual 3.4.1 — changed: "], False),
+    (["- Research: Does it resume? — skipped: well known"], False),
+    (["- Research: Does it resume? — skipped: from memory (internal)"], False),
+    (["- Research: Does it resume? — skipped: "], False),
+    ([SOURCED, "- Research: Does it keep links? — skipped: no time"], False),
+])
+@pytest.mark.parametrize("mode", ["explain", "advise", "brief", "implement"])
+def test_a_done_plan_says_what_was_looked_up(plan, lines, accepted, mode):
+    """The tool checks that each line is there and gives a listed reason, never that it is true. A draft may still lack it."""
+    text = re.sub(r"^mode: .*$", f"mode: {mode}", plan.read_text(encoding="utf-8"), count=1, flags=re.M)
+    text = text.replace(CASES.decode() + LOOKED_UP.decode(), CASES.decode() + "\n".join(["- Fresh reader: small model, no finding", *lines]) + "\n")
+    assert LOOKED_UP.decode() not in text
+    plan.write_text(text, encoding="utf-8")
+    assert run("check", plan).returncode == 0
+    plan.write_text(text.replace("status: draft", "status: done"), encoding="utf-8")
+    result = run("check", plan)
+    assert (result.returncode == 0) is accepted, result.stderr.decode()
+    if not accepted:
+        assert b"what was looked up" in result.stderr
+
+
+def test_the_rule_the_template_and_the_tool_name_the_same_reasons():
+    rule = (COMPONENTS / "advisor-recommendations.md").read_text(encoding="utf-8").split("## Look first\n", 1)[1].split("\n## ", 1)[0]
+    tool = (COMPONENTS / "scripts/advisor-plan-tool.py").read_text(encoding="utf-8")
+    listed = re.search(r'^SKIPPED = \((.*)\)$', tool, re.M)[1].replace('"', "").split(", ")
+    assert re.findall(r"`(\w+)` \(", rule) == listed == ["internal", "covered", "unreachable"]
+    assert all(reason in TEMPLATE.read_text(encoding="utf-8") for reason in listed)
+
+
 PLACES = {
     "lines": "- Server, administrator password: where Q1, who Q1, lost Q2\n- Mail service, login (only needed): where Q2, who open, lost open\n- Limit, 200 changed files stop the erasing: Q1",
     "table": "| Place, password, key, login or limit | Named or needed | Answers |\n|---|---|---|\n| Backup provider, login | needed | Q1, Q2 |",
@@ -420,7 +471,7 @@ PLACES = {
 @pytest.mark.parametrize(("mode", "status"), [("brief", "draft"), ("implement", "confirmed"), ("brief", "done"), ("advise", "done")])
 def test_a_plan_holds_the_list_of_places_and_logins(plan, places, mode, status):
     """The advisor went only by the logins its own text named; the rule sends the list to this section."""
-    assert "write a list into the plan's `Cases and evidence`" in (COMPONENTS / "advisor-asking.md").read_text(encoding="utf-8")
+    assert "write a list into the plan's `Cases and evidence`" in (COMPONENTS / "advisor-answers-together.md").read_text(encoding="utf-8")
     text = re.sub(r"^mode: .*$", f"mode: {mode}", plan.read_text(encoding="utf-8"), count=1, flags=re.M).replace("status: draft", f"status: {status}")
     assert text.count("## Cases and evidence\n") == 1
     text = text.replace("## Cases and evidence\n", f"## Cases and evidence\n- Fresh reader: small model, no finding\n{places}\n")
