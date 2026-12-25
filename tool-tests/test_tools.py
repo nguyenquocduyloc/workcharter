@@ -272,7 +272,7 @@ class HealthTests(RepoTestCase):
 
     def test_a_file_that_is_not_utf8_is_named_and_the_check_goes_on(self) -> None:
         for name in ("work/items/2026-12-26-cafe.md", "docs/dev/cafe.md", "agents/cafe.md"):
-            (self.root / name).write_bytes(b"---\ntitle: caf\xe9\nstatus: todo\n---\n# caf\xe9\n\n[gone](missing.md)\n")
+            (self.repo / name).write_bytes(b"---\ntitle: caf\xe9\nstatus: todo\n---\n# caf\xe9\n\n[gone](missing.md)\n")
         out = self.fails("check", "--verbose")
         for name in ("work/items/2026-12-26-cafe.md", "docs/dev/cafe.md", "agents/cafe.md"):
             self.assertRegex(out, rf"not-utf-8\W+{name}")
