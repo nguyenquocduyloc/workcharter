@@ -55,7 +55,7 @@ Tools that create or move things also regenerate the indexes, so `docs/INDEX.md`
 | `skill-portable` | error | An inline Markdown link in a portable skill points to a file or directory outside its folder |
 | `skill-stub` | warn | Unfinished text remains in the skill or a Markdown reference |
 | `skill-size` | note | The entry body or a reference exceeds its estimated token budget |
-| `skill-outside-path` | warn | A backticked path in a portable skill points outside its folder without the [optional-integration annotation](../../../agents/skills/write-skill/references/checklist.md#optional-integrations) |
+| `skill-outside-path` | warn | A backticked path in a portable skill points outside its folder without the [optional-integration annotation](../../../agents/skills/write-skill/references/checklist.md#paths) |
 | `skill-bare-path` | warn | An unmarked [repository path](#bare-paths) appears in a portable skill's prose, including paths inside the skill folder |
 | `skill-tokens` | note | One estimated normal-path load per skill |
 | `skill-normal-path` | warn / note | A normal-path declaration is absolute, contains a `..` component or fails to name a readable UTF-8 file in the skill. It warns when the path resolves outside the folder of a portable skill. Otherwise it is a note, including a `..` path that stays inside |
@@ -83,7 +83,7 @@ In a portable skill's Markdown files, a local inline link that resolves outside 
 
 ### Backticked paths
 
-The checker warns when a backticked path points outside a portable skill's folder. With `--strict`, the warning fails the check. Use the [optional-integration annotation](../../../agents/skills/write-skill/references/checklist.md#optional-integrations) for an optional outside reference.
+The checker warns when a backticked path points outside a portable skill's folder. With `--strict`, the warning fails the check. Use the [optional-integration annotation](../../../agents/skills/write-skill/references/checklist.md#paths) for an optional outside reference.
 
 The check reads single-line code spans, including spans inside fenced code. It recognizes paths containing a slash and existing repository-root filenames. It skips web URLs, including network-path URLs beginning with `//`. Absolute paths, home-relative paths and `file://` URLs count as outside. Use one literal path per code span. Paths beginning with `./` or `../` resolve from the source file's directory. For remaining paths, the checker tries the following locations in order.
 
