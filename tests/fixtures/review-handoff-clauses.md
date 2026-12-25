@@ -271,7 +271,7 @@ User's reviewer choice: _if below the tier's required strength, name the model a
 
 ## template/agents/protocols/escalation.md
 
-Record answers verbatim in their plan, PR or ADR; then `question.py done`. Link lasting decisions from memory.
+Record answers verbatim in private plans, paraphrased in PRs and ADRs; then `question.py done`. Link lasting decisions from memory.
 Record ordinary grants in the PR as dated English paraphrases naming the PR or branch.
 Use dated one-line English paraphrases in tracked and forge text for decisions over blocks, run approvals, risk acceptances, below-strength reviewer acceptance, reduced-assurance Tier 2 authority-text merge confirmation, and grants.
 Keep exact words in the original session, owner-written record or private git-ignored record. Run approvals and risk acceptances stay verbatim only in that private record.

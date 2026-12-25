@@ -4,7 +4,7 @@
 
 ### Breaking
 
-- `work/HUMAN.md`, the list of questions that wait for you, is now private: Git ignores it, and it exists only while a question waits. If your project tracked the file, `copier update` deletes it, open questions included. To carry open questions over, run this in the project after the update and before you commit: `git show HEAD:work/HUMAN.md > work/HUMAN.md`, then `git rm --cached work/HUMAN.md`. If nothing was open, commit the deletion. Old commits keep their copies.
+- `work/HUMAN.md`, the list of questions that wait for you, is now private: Git ignores it, and it exists only while a question waits. If your project tracked the file, `copier update` deletes it, open questions included. To carry open questions over, run this in the project after the update and before you commit: `git show HEAD:work/HUMAN.md > work/HUMAN.md`, then `git rm --cached work/HUMAN.md`. If nothing was open, commit the deletion. Old commits keep their copies. Switching to a branch from before the update and back removes the questions that wait: copy `work/HUMAN.md` first.
 
 - `python3 tools/question.py answer` is gone: write the answer where it belongs, then run `question.py done <id>`. `question.py ask` now also needs `--why` and `--on-hold`. An unanswered question no longer takes its default after seven days: the safe choice holds until you answer.
 

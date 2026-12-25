@@ -2244,6 +2244,28 @@ class QueueTests(RepoTestCase):
         self.assertEqual([q["id"] for _, q in found], [qid])
         self.assertFalse(self.queue(wt).exists())
 
+    def test_one_file_under_two_paths_is_not_moved_onto_itself(self) -> None:
+        wt = self.worktree()
+        qid = self.ask(folder=wt)
+        self.queue().symlink_to(self.queue(wt))
+        before = self.queue(wt).read_bytes()
+        out = self.ok("question", "list")
+        self.assertIn("1 question waits", out)
+        self.assertIn(qid, out)
+        self.assertEqual(self.queue(wt).read_bytes(), before)
+
+    def test_text_written_by_hand_outlives_the_last_question(self) -> None:
+        qid = self.ask()
+        path = self.queue()
+        path.write_text(path.read_text(encoding="utf-8") + "\n## My notes\n\nAsk Ann about the disks.\n", encoding="utf-8")
+        self.ok("question", "done", qid)
+        text = path.read_text(encoding="utf-8")
+        self.assertNotIn(qid, text)
+        self.assertIn("## My notes\n\nAsk Ann about the disks.\n", text)
+        self.assertEqual(self.ok("question", "list"), "no open questions")
+        self.ok("question", "done", self.ask("Another?"))
+        self.assertIn("Ask Ann about the disks.", path.read_text(encoding="utf-8"))
+
     def test_two_questions_with_one_id_are_both_kept(self) -> None:
         wt = self.worktree()
         for folder, title in ((self.repo, "Here?"), (wt, "There?")):

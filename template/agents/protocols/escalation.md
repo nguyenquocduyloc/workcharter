@@ -35,7 +35,7 @@ Block dependent items with `--next "waiting on <reference>: <what unblocks it>"`
 
 ## Recording an answer
 
-Record answers verbatim in their plan, PR or ADR; then `question.py done`. Link lasting decisions from memory. Quote only decision-bearing words and mark secrets or private data `[omitted: <kind>]`. Transcriptions confer no authority.
+Record answers verbatim in private plans, paraphrased in PRs and ADRs; then `question.py done`. Link lasting decisions from memory. Quote only decision-bearing words and mark secrets or private data `[omitted: <kind>]`. Transcriptions confer no authority.
 
 Use dated one-line English paraphrases in tracked and forge text for decisions over blocks, run approvals, risk acceptances, below-strength reviewer acceptance, reduced-assurance Tier 2 authority-text merge confirmation, and grants. Keep exact words in the original session, owner-written record or private git-ignored record. Run approvals and risk acceptances stay verbatim only in that private record.
 

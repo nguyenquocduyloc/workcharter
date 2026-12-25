@@ -32,6 +32,7 @@ work/.locks/
 work/items/*/scratch/
 work/plans/
 work/HUMAN.md
+work/.tmp-*
 
 # Data and notebooks (data-ml layout): keep raw and large artifacts out of git
 data/raw/

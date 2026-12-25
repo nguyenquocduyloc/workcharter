@@ -83,7 +83,7 @@ def _add(folder: Path, block: list[str]) -> None:
 
 
 def _cut(folder: Path, blocks: list[list[str]]) -> None:
-    """Remove whole entries, and the file with its last one. Everything else in it stays as it is."""
+    """Remove whole entries, and the file when only its header is left. Everything else in it stays as it is."""
     path = folder / QUEUE_FILE
     text = read_text(path)
     lines: list[str | None] = list(text.split("\n"))
@@ -95,7 +95,7 @@ def _cut(folder: Path, blocks: list[list[str]]) -> None:
                 end += 1
             lines[at:end] = [None] * (end - at)
     kept = "\n".join(line for line in lines if line is not None)
-    if re.search(r"^### ", kept, re.M):
+    if kept.replace(HEAD.strip(), "", 1).strip():
         write_text(path, kept.rstrip() + "\n")
     else:
         path.unlink()
@@ -103,6 +103,8 @@ def _cut(folder: Path, blocks: list[list[str]]) -> None:
 
 def _move(source: Path, home: Path) -> None:
     """Move entries to `home`: write and read back there first, then cut here. A clash of ids stays where it is."""
+    if (source / QUEUE_FILE).resolve() == (home / QUEUE_FILE).resolve():
+        return  # one file under two paths (a symlink): cutting it here would delete the only copy
     with file_lock(home, LOCK), file_lock(source, LOCK):
         moved = []
         for q in _read(source):
