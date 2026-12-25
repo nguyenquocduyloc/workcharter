@@ -150,7 +150,7 @@ def test_copier_update_closes_old_rule_item_in_review_cb17(tmp_path):
     # The old items do not fail the new check, which leaves them as they are
     records = {i: proj / "work" / "items" / i / "brief.md" for i in (legacy_id, done_id)}
     before = {i: path.read_bytes() for i, path in records.items()}
-    chk = py(proj, "tools/check.py", "--strict")
+    chk = py(proj, "tools/check.py")
     assert chk.returncode == 0, f"{chk.stdout}\n{chk.stderr}"
     assert {i: path.read_bytes() for i, path in records.items()} == before
 
@@ -160,7 +160,7 @@ def test_copier_update_closes_old_rule_item_in_review_cb17(tmp_path):
     record = records[legacy_id].read_text(encoding="utf-8")
     assert "status: done" in record and "built_agent: vendor-a/model-1" in record
     assert (records[legacy_id].parent / "review.md").is_file()
-    assert py(proj, "tools/check.py", "--strict").returncode == 0
+    assert py(proj, "tools/check.py").returncode == 0
 
 
 

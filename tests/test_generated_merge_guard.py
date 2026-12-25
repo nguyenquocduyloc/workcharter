@@ -47,7 +47,7 @@ def py(project: Path, *args: str) -> subprocess.CompletedProcess:
 
 
 def _healthy(project: Path) -> None:
-    for args in (("tools/check.py", "--strict"), ("tools/sync_indexes.py", "--check"), ("tools/sync_agents.py", "--check")):
+    for args in (("tools/check.py"), ("tools/sync_indexes.py", "--check"), ("tools/sync_agents.py", "--check")):
         r = py(project, *args)
         assert r.returncode == 0, f"{project.name}: {' '.join(args)}\n{r.stdout}{r.stderr}"
 
@@ -114,7 +114,7 @@ def test_a_project_without_the_github_module_has_no_guard(tmp_path, answers):
     assert not (project / "tools/merge_guarded.py").exists()
     for rel in GUARD_ROWS:
         assert "merge_guarded.py" not in (project / rel).read_text(encoding="utf-8"), rel
-    assert py(project, "tools/check.py", "--strict").returncode == 0
+    assert py(project, "tools/check.py").returncode == 0
 
 
 def test_cutting_the_github_module_removes_the_guard_and_its_rows(agent_project, tmp_path):
@@ -127,7 +127,7 @@ def test_cutting_the_github_module_removes_the_guard_and_its_rows(agent_project,
     assert not (project / "tools/merge_guarded.py").exists() and not (project / ".github").exists()
     for rel in GUARD_ROWS:
         assert "merge_guarded" not in (project / rel).read_text(encoding="utf-8"), rel
-    assert py(project, "tools/check.py", "--strict").returncode == 0
+    assert py(project, "tools/check.py").returncode == 0
 
 
 def test_the_guard_is_a_github_module_path_with_a_copier_exclude():

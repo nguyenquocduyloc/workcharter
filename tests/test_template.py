@@ -114,7 +114,7 @@ def assert_four_roles_ship(p: Path) -> None:
 ])
 def test_profile_generates_a_healthy_repo(tmp_path, profile, layout):
     p = generate(tmp_path / "p", profile=profile, layout=layout)
-    r = py(p, "tools/check.py", "--strict")
+    r = py(p, "tools/check.py")
     assert r.returncode == 0, r.stdout
     assert_four_roles_ship(p)
     orchestration = (p / "agents/skills/orchestrate-work/SKILL.md").read_text()
@@ -169,7 +169,7 @@ def test_new_projects_default_to_standard_profile_and_owner_merges(default_proje
     assert not (p / "docs/security").exists()
     assert not (p / "infra").exists()
     assert not (p / "agents/evals").exists()
-    assert py(p, "tools/check.py", "--strict").returncode == 0
+    assert py(p, "tools/check.py").returncode == 0
 
 
 def test_template_does_not_ship_the_maintainers_design_reasoning(full):
@@ -197,7 +197,7 @@ def test_custom_profile_picks_exactly_the_chosen_modules(tmp_path, modules):
     assert (dest / ".claude" / "skills" / "review-security").is_dir()
     assert not (dest / ".claude" / "agents" / "security.md").exists()
     assert (dest / "SECURITY.md").exists() == ("security" in modules)
-    assert py(dest, "tools/check.py", "--strict").returncode == 0
+    assert py(dest, "tools/check.py").returncode == 0
 
 
 _REMOVED_ROLE_NAMES = re.compile(r"\b(?:planners?|scribes?|researchers?|architects?)\b|security role|roles/security", re.I)
@@ -865,7 +865,7 @@ def test_cutting_evals_removes_the_eval_harness_tests(full, tmp_path):
         "the command reference survived the cut"
     assert "eval_harness.py" not in (p / "tools/README.md").read_text(encoding="utf-8"), \
         "the tools README survived the cut"
-    assert py(p, "tools/check.py", "--strict").returncode == 0
+    assert py(p, "tools/check.py").returncode == 0
     install_tool_tests(p)  # after the cut, only the tools tests are copied in
     assert not (p / EVAL_TESTS).exists(), "a project without evals must not copy the eval tests"
     tools_text = (p / "tools/tests/test_tools.py").read_text(encoding="utf-8")
@@ -881,7 +881,7 @@ def test_cut_records_choice_in_an_evals_only_project(tmp_path):
     data.write_text("custom_modules: [evals]\n")
     p = generate(tmp_path / "p", TEMPLATE, "--data-file", str(data), profile="custom")
     assert (p / "agents" / "evals").is_dir() and not (p / ".github").exists()
-    assert py(p, "tools/check.py", "--strict").returncode == 0
+    assert py(p, "tools/check.py").returncode == 0
     install_tool_tests(p)
     r = py(p, "-m", "unittest", "tools.tests.test_tools.ModuleTests.test_cut_records_choice_in_copier_answers", "-q")
     assert r.returncode == 0, r.stderr[-3000:]
@@ -981,7 +981,7 @@ def test_copier_update_merges_improvements_and_respects_cuts(tmp_path):
     assert not (proj / "agents/evals").exists(), "cut module was resurrected by the update"
     assert "new-guide.md" in (proj / "docs/INDEX.md").read_text(), "tasks did not regenerate the index"
     assert_no_conflict_markers(proj)
-    r = py(proj, "tools/check.py", "--strict")
+    r = py(proj, "tools/check.py")
     assert r.returncode == 0, r.stdout
     # the update asked the new question and took its owner-grant default, and the files that follow the policy changed with it
     assert "merge_policy: owner" in (proj / ".copier-answers.yml").read_text(), "an update must record the default"
@@ -1000,7 +1000,7 @@ def test_copier_update_merges_improvements_and_respects_cuts(tmp_path):
     assert "tabs are banned" in note.read_text(), "local edit was lost"
     assert not (proj / "agents/evals").exists(), "cut module was resurrected by the update"
     assert_no_conflict_markers(proj)
-    r = py(proj, "tools/check.py", "--strict")
+    r = py(proj, "tools/check.py")
     assert r.returncode == 0, r.stdout
 
 
@@ -1215,7 +1215,7 @@ def test_cutting_the_github_module_leaves_neither_rulesets_nor_how_to(full, tmp_
     assert (full / ".github/rulesets/protect-default-branch.json").is_file() and (full / HOW_TO).is_file()
     lean = generate(tmp_path / "lean", profile="lean")
     assert not (lean / ".github").exists() and not (lean / HOW_TO).exists()
-    assert py(lean, "tools/check.py", "--strict").returncode == 0
+    assert py(lean, "tools/check.py").returncode == 0
 
 
 def test_the_how_to_names_every_setting_a_file_cannot_set(full):
@@ -1255,7 +1255,7 @@ def test_merge_policy_is_a_question_that_defaults_to_owner(default_project):
 def test_each_merge_policy_generates_a_healthy_project(full, full_owner, policy):
     project = {"agent": full, "owner": full_owner}[policy]
     assert f"merge_policy: {policy}" in _answers(project)
-    for args in (("tools/check.py", "--strict"), ("tools/sync_indexes.py", "--check"), ("tools/sync_agents.py", "--check")):
+    for args in (("tools/check.py"), ("tools/sync_indexes.py", "--check"), ("tools/sync_agents.py", "--check")):
         r = py(project, *args)
         assert r.returncode == 0, f"{policy}: {' '.join(args)}\n{r.stdout}{r.stderr}"
     assert_no_template_syntax(project)
@@ -1400,7 +1400,7 @@ def test_template_ships_no_numbered_decision_record(tmp_path):
     r = py(p, "tools/new_adr.py", "Our first decision")
     assert r.returncode == 0, r.stderr
     assert Path(r.stdout.strip()).name.startswith("0000-"), r.stdout
-    assert py(p, "tools/check.py", "--strict").returncode == 0
+    assert py(p, "tools/check.py").returncode == 0
 
 
 def test_no_shipped_file_cites_a_decision_record():
@@ -1476,7 +1476,7 @@ def test_license_defaults_to_no_file_and_locks_the_year(default_project):
     assert "license: none" in answers
     assert "copyright_holder" not in answers
     assert f"copyright_year: {date.today().year}" in answers
-    assert py(p, "tools/check.py", "--strict").returncode == 0
+    assert py(p, "tools/check.py").returncode == 0
     changelog = (p / "CHANGELOG.md").read_text(encoding="utf-8")
     assert changelog == PRISTINE_CHANGELOG
     assert not re.search(r"^## \[[0-9]+\.[0-9]+", changelog, re.M), "a release heading leaked into a new project"
@@ -1490,7 +1490,7 @@ def test_spdx_license_is_generated_with_holder_and_year(tmp_path, choice, marker
     assert f"{date.today().year} Ada Lovelace" in lic
     assert "## License" in (p / "README.md").read_text()
     assert "](LICENSE)." in (p / "README.md").read_text()
-    assert py(p, "tools/check.py", "--strict").returncode == 0
+    assert py(p, "tools/check.py").returncode == 0
     changelog = (p / "CHANGELOG.md").read_text(encoding="utf-8")
     assert changelog == PRISTINE_CHANGELOG
     assert not re.search(r"^## \[[0-9]+\.[0-9]+", changelog, re.M), "a release heading leaked into a new project"
@@ -1510,7 +1510,7 @@ def test_other_license_records_the_name_without_shipping_a_file(tmp_path):
     answers = _answers(p)
     assert "license_other: BSD-3-Clause" in answers
     assert "copyright_holder" not in answers
-    assert py(p, "tools/check.py", "--strict").returncode == 0
+    assert py(p, "tools/check.py").returncode == 0
     changelog = (p / "CHANGELOG.md").read_text(encoding="utf-8")
     assert changelog == PRISTINE_CHANGELOG
     assert not re.search(r"^## \[[0-9]+\.[0-9]+", changelog, re.M), "a release heading leaked into a new project"

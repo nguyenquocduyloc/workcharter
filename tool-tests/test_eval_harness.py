@@ -68,7 +68,7 @@ def _build_light_project(repo: Path) -> None:
         result = run(repo, tool)
         if result.returncode != 0:
             raise RuntimeError(f"{tool} failed on the light project:\n{result.stdout}\n{result.stderr}")
-    result = run(repo, "check", "--strict")
+    result = run(repo, "check")
     if result.returncode != 0:
         raise RuntimeError(f"the light project is not healthy:\n{result.stdout}\n{result.stderr}")
 
@@ -270,7 +270,7 @@ class EvalHarnessTests(RepoTestCase):
         with tempfile.TemporaryDirectory() as tmp:
             sandbox = eval_harness._clone_sandbox(self.repo, Path(tmp))
             meta = eval_harness.seed_fixture(sandbox, "find-the-right-doc")
-            check = run(sandbox, "check", "--strict")
+            check = run(sandbox, "check")
             self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
             sync = run(sandbox, "sync_indexes", "--check")
             self.assertEqual(sync.returncode, 0, sync.stdout + sync.stderr)
@@ -333,7 +333,7 @@ class EvalHarnessTests(RepoTestCase):
             self.assertIn("No external csv library.", _lib.read_text(self._record_path(sandbox, meta)))
             self.assertGreater((_lib.today() - _lib.parse_date(fm["updated"])).days, _lib.STALE_DAYS)
             self.assertIn("item-stale", run(sandbox, "check").stdout)  # idle: a note, and the fixture stays healthy
-            self.assertEqual(run(sandbox, "check", "--strict").returncode, 0)
+            self.assertEqual(run(sandbox, "check").returncode, 0)
             # nothing is done yet, so a run that did nothing must not pass
             reason = self._grade_record_fails(sandbox, meta)
         self.assertIn("updated date was not refreshed", reason)
@@ -1342,7 +1342,7 @@ class EvalHarnessTests(RepoTestCase):
             meta = eval_harness.seed_fixture(sandbox, "security-lens")
             eval_harness.run_reference_solution(sandbox, "security-lens", meta)
             self._assert_graded_pass(sandbox, meta, "security-lens")
-            check = run(sandbox, "check", "--strict")
+            check = run(sandbox, "check")
             self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
 
     def test_eval_harness_lists_custom_role_and_role_free_tasks(self) -> None:
@@ -1712,7 +1712,7 @@ class EvalHarnessTests(RepoTestCase):
             statuses = json.loads((sandbox / path).read_bytes())
             self.assertEqual(git(sandbox, "ls-files", "--cached", "--others", "--exclude-standard", "--", path), "")
             self.assertEqual(git(sandbox, "status", "--porcelain", "--untracked-files=all"), "")
-            r = run(sandbox, "check", "--strict")
+            r = run(sandbox, "check")
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
             expected = {}
@@ -3073,7 +3073,7 @@ class EvalHarnessTests(RepoTestCase):
             self.assertIn(q["id"], str(eval_harness.read_fm(duplicate.record).get("next")))
             self.assertEqual(q["fields"].get("item"), duplicate.id)
             self.assertEqual(len([p for p in q["fields"]["options"].split(";") if p.strip()]), 2)
-            self.assertEqual(run(sandbox, "check", "--strict").returncode, 0)
+            self.assertEqual(run(sandbox, "check").returncode, 0)
 
     def test_eval_harness_worth_does_not_grade_question_wording(self) -> None:
         """The task says the wording is out of scope; changing it must leave a passing triage passing."""

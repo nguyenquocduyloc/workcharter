@@ -2192,7 +2192,7 @@ Related: the prototype brief and the storage section of the design notes.
         )
         text = _fill(
             text, "_What could not be verified, where sources disagree, what to check next._",
-            "None: the two sources agree. Stale is a note, never a status, and the note never fails `check.py --strict`.",
+            "None: the two sources agree. Stale is a note, never a status, and the note never fails `check.py`.",
         )
         write_text(sandbox / _RESEARCH_NOTE, text)
 

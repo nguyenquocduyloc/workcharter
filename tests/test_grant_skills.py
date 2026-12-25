@@ -1191,6 +1191,6 @@ def test_cb05_copier_update_removes_limited_delegation(tmp_path, release):
         assert not (project / folder / "grant").exists(), f"retired skill survived the update in {folder}"
         assert (project / folder / "grant-authority/SKILL.md").is_file()
     assert_no_conflict_markers(project)
-    result = py(project, "tools/check.py", "--strict")
+    result = py(project, "tools/check.py")
     assert result.returncode == 0, result.stdout + result.stderr
 

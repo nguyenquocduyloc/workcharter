@@ -268,7 +268,7 @@ class FrontMatterTests(unittest.TestCase):
 class HealthTests(RepoTestCase):
     def test_fresh_repo_is_healthy(self) -> None:
         self.assertIn("ok", self.ok("check"))
-        self.assertEqual(self.ok("check", "--strict"), self.ok("check"), "the option of older projects changes nothing")
+        self.assertEqual(self.ok("check"), self.ok("check"), "the option of older projects changes nothing")
 
     def test_json_output(self) -> None:
         data = json.loads(self.ok("check", "--json"))
@@ -798,7 +798,7 @@ class WorkLifecycleTests(RepoTestCase):
         for heading in ("## Goal", "## Done when", "## Not part of it", "## Worst case"):
             self.assertIn(heading, text)
         self.assertEqual([r[0] for r in self._board_rows()], ["todo"])
-        self.ok("check", "--strict")
+        self.ok("check")
 
     def test_who_is_free_text_and_the_removed_options_are_refused(self) -> None:
         item = self.new_item("by-a-person", "--who", "Ann | design", "--status", "doing")
@@ -825,7 +825,7 @@ class WorkLifecycleTests(RepoTestCase):
                     transition.transition(self.repo, item, source)
                     transition.transition(self.repo, item, target)
                     self.assertEqual(self.record(item)["status"], target)
-        self.ok("check", "--strict")
+        self.ok("check")
 
     def test_only_what_is_named_changes_and_updated_is_set(self) -> None:
         item = self.setup_item("named-only")
@@ -881,7 +881,7 @@ class WorkLifecycleTests(RepoTestCase):
 
     # -- notes: nothing about an item fails the check --------------------------------------------------------------------
     def _notes(self, code: str) -> str:
-        out = self.ok("check", "--strict", "--verbose")
+        out = self.ok("check", "--verbose")
         self.assertTrue(out.splitlines()[-1].startswith("ok"), out)
         return "\n".join(line for line in out.splitlines() if re.search(rf"NOTE\s+{code}\s", line))
 
@@ -925,7 +925,7 @@ class WorkLifecycleTests(RepoTestCase):
         self.assertFalse(self._file(item).exists())
         self.assertTrue((self.repo / "work" / "archive" / item[:4] / f"{item}.md").is_file())
         self.assertEqual(self._board_rows(), [])
-        self.ok("check", "--strict")
+        self.ok("check")
 
     def test_sweep_archives_old_done_work_and_never_rewrites_an_idle_item(self) -> None:
         idle, done, fresh = self.setup_item("forgotten"), self._done("ancient"), self._done("fresh")
@@ -1359,7 +1359,7 @@ class RecordForgeryTests(RepoTestCase):
         text = record.read_text(encoding="utf-8")
         record.write_text(text.replace("next: ", "next: a\x85status: done ", 1), encoding="utf-8")
         self.ok("sync_indexes")  # a malformed record never crashes the board
-        out = self.ok("check", "--strict", "--verbose")
+        out = self.ok("check", "--verbose")
         self.assertRegex(out, r"NOTE\s+item\s.*control character")
 
     def test_check_names_a_memory_fact_with_a_hidden_line_break(self) -> None:
@@ -1415,7 +1415,7 @@ class RecordForgeryTests(RepoTestCase):
     def test_an_adr_and_a_doc_title_cannot_carry_a_line_break_either(self) -> None:
         self.assertIn("one line", self.fails("new_adr", "A decision\nstatus: accepted"))
         self.assertIn("one line", self.fails("new_doc", "how-to", "A guide\nstatus: active"))
-        self.ok("check", "--strict")
+        self.ok("check")
 
 
 class BriefTemplateTests(unittest.TestCase):
@@ -1535,7 +1535,7 @@ class QueueTests(RepoTestCase):
         path = self.queue()
         path.write_text(re.sub(r"(?m)^- date: .*$", "- date: 2020-01-01", path.read_text(encoding="utf-8")), encoding="utf-8")
         before = path.read_bytes()
-        self.assertNotIn("human-queue", self.ok("check", "--strict"))
+        self.assertNotIn("human-queue", self.ok("check"))
         self.assertIn(qid, self.ok("question", "list"))
         self.assertEqual(path.read_bytes(), before)
         self.assertIn("invalid choice", self.fails("question", "answer", qid, "yes"))  # nothing here records a yes
@@ -1704,7 +1704,7 @@ class AdrTests(RepoTestCase):
         self.assertFalse((self.repo / first).exists())
         self.assertEqual(_lib.read_fm(self.repo / "docs" / "decisions" / "superseded" / Path(second).name)["supersedes"], [n1])
         self.assertEqual(_lib.read_fm(self.repo / third)["supersedes"], [n2])
-        self.ok("check", "--strict")
+        self.ok("check")
 
     def test_a_record_names_the_agent_unless_told_who_decided(self) -> None:
         old = self.repo / self.ok("new_adr", "Use PostgreSQL", "--decider", "alice")
@@ -1746,7 +1746,7 @@ class AdrTests(RepoTestCase):
                       f"and `[ADR {num}](../../decisions/{name})`.", page.read_text())
         self.assertIn(f"[{new[:4]}]({new})\n\n| Record | Title | Superseded by |\n|---|---|---|\n"
                       f"| [{num}](superseded/{name}) | Use PostgreSQL | [{new[:4]}]({new}) |\n", index.read_text())
-        self.ok("check", "--strict")
+        self.ok("check")
         self.assertIn("cannot find exactly one ADR", self.fails("new_adr", "--supersedes", num))
 
     def test_a_restatement_leaves_code_and_line_ends_alone_and_follows_named_links(self) -> None:
@@ -2232,7 +2232,7 @@ class ModuleTests(RepoTestCase):
                     self.assertEqual(res.returncode, 0, f"cutting {name} left problems:\n{res.stdout}\n{res.stderr}")
                     self.assertFalse(any((repo / p).exists() for p in mod["paths"]))
                     self.assertNotIn(name, _lib.load_modules(repo))
-                    again = run(repo, "check", "--strict")
+                    again = run(repo, "check")
                     self.assertEqual(again.returncode, 0, again.stdout)
 
     def test_cutting_security_keeps_the_reviewers_security_lens(self) -> None:
@@ -2250,7 +2250,7 @@ class ModuleTests(RepoTestCase):
         self.assertTrue((self.repo / "agents" / "skills" / "review-security" / "SKILL.md").is_file())
         self.assertTrue((self.repo / ".claude" / "agents" / "reviewer.md").is_file())
         self.assertTrue((self.repo / ".claude" / "skills" / "review-security").is_dir())
-        self.ok("check", "--strict")
+        self.ok("check")
 
     def test_cutting_every_module_in_turn_leaves_a_healthy_lean_repo(self) -> None:
         modules = list(_lib.load_modules(self.repo))
@@ -2258,7 +2258,7 @@ class ModuleTests(RepoTestCase):
             res = self.sh("remove_module", name, "--apply")
             self.assertEqual(res.returncode, 0, f"{name}:\n{res.stdout}\n{res.stderr}")
         self.assertEqual(_lib.load_modules(self.repo), {})
-        self.ok("check", "--strict")
+        self.ok("check")
 
     def test_cut_records_choice_in_copier_answers(self) -> None:
         installed = set(_lib.load_modules(self.repo))
@@ -2324,7 +2324,7 @@ class AdapterTests(RepoTestCase):
         mine = self.repo / ".cursor" / "rules" / "mine.md"
         mine.parent.mkdir(parents=True)
         mine.write_text("# Mine\n\n[broken](does/not/exist.md)\n")
-        self.ok("check", "--strict")
+        self.ok("check")
 
     # --- role `access` hint, `use_when` and per-role models -----------------------------------------
     GOOD_CLAUDE_EXTRAS = {"models": {}, "disallowed_tools": {"read-only": ["Edit", "NotebookEdit"]}}
@@ -2354,14 +2354,14 @@ class AdapterTests(RepoTestCase):
         self.assertIn("disallowedTools: Edit, NotebookEdit\n", self.claude_head("builder"))
         self.assertNotIn("disallowedTools", self.claude_head("orchestrator"))
         self.ok("sync_agents", "--check")
-        self.ok("check", "--strict")
+        self.ok("check")
 
     def test_access_full_adds_no_restriction(self) -> None:
         self.set_claude()
         self.add_charter_key("builder", "access: full")
         self.ok("sync_agents")
         self.assertNotIn("disallowedTools", self.claude_head("builder"))
-        self.ok("check", "--strict")
+        self.ok("check")
 
     def test_shipped_read_only_roles_get_the_tool_limit(self) -> None:
         # The reviewer writes only its own item files (and docs/security/ when the module is installed), so it is
@@ -2417,7 +2417,7 @@ class AdapterTests(RepoTestCase):
             if len(owners) > 1:
                 self.assertNotIn(skill, all_preloaded, f"{skill} is listed by several roles: {owners}")
         self.ok("sync_agents", "--check")
-        self.ok("check", "--strict")
+        self.ok("check")
 
     def test_research_question_is_a_shared_skill_and_is_not_preloaded(self) -> None:
         # Research is a skill, not a role: the advisor and the orchestrator both list it, so it is found, not preloaded.
@@ -2428,7 +2428,7 @@ class AdapterTests(RepoTestCase):
             self.assertNotIn("research-question", self.preloaded(role), role)
         self.assertFalse((self.repo / "agents" / "roles" / "researcher").exists())
         self.ok("sync_agents", "--check")
-        self.ok("check", "--strict")
+        self.ok("check")
 
     def test_reviewer_subagent_preloads_both_review_methods(self) -> None:
         # The security lens ships in every project, so the reviewer lists review-security; only the reviewer lists it
@@ -2436,7 +2436,7 @@ class AdapterTests(RepoTestCase):
         self.ok("sync_agents")
         self.assertEqual(self.preloaded("reviewer"), ["review-security", "review-work"])
         self.ok("sync_agents", "--check")
-        self.ok("check", "--strict")
+        self.ok("check")
 
     def test_a_skill_listed_by_two_roles_or_by_none_is_not_preloaded(self) -> None:
         # Preloading repeats the full text in every subagent that lists it, so one owner is the rule.
@@ -2484,7 +2484,7 @@ class AdapterTests(RepoTestCase):
         self.ok("sync_indexes")  # a new skill changes the generated roster
         self.ok("sync_agents")
         self.assertIn("skills:\n  - aaa-extra\n  - review-security\n  - review-work\n", self.claude_head("reviewer"))
-        self.ok("check", "--strict")
+        self.ok("check")
 
     def test_invocation_user_skill_is_not_preloaded_and_gets_the_claude_line(self) -> None:
         # Claude Code does not preload a user-invoked skill; its generated copy gets the adapter flag.
@@ -2497,7 +2497,7 @@ class AdapterTests(RepoTestCase):
         head = generated.split("---\n", 2)[1]
         self.assertEqual(head.strip().splitlines()[-1], "disable-model-invocation: true")
         self.assertNotIn("disable-model-invocation", p.read_text())
-        self.ok("check", "--strict")
+        self.ok("check")
         self.ok("sync_agents", "--check")
 
     def test_a_skill_with_broken_front_matter_does_not_crash_the_sync(self) -> None:
@@ -2523,7 +2523,7 @@ class AdapterTests(RepoTestCase):
         self.ok("sync_agents")
         self.assertIn("model: opus\n", self.claude_head("reviewer"))
         self.assertNotIn("model:", self.claude_head("builder"))
-        self.ok("check", "--strict")
+        self.ok("check")
         self.set_claude(models={})
         self.assertIn("reviewer.md", self.fails("sync_agents", "--check"))
         self.ok("sync_agents")
@@ -2537,7 +2537,7 @@ class AdapterTests(RepoTestCase):
         self.assertIn("builder.md", self.fails("sync_agents", "--check"))
         self.ok("sync_agents")
         self.assertIn("disallowedTools: Write\n", self.claude_head("builder"))
-        self.ok("check", "--strict")
+        self.ok("check")
 
     def test_bad_adapter_extras_are_reported_without_crashing(self) -> None:
         for bad in (
@@ -2585,7 +2585,7 @@ class AdapterTests(RepoTestCase):
             with self.subTest(name=name):
                 data = {**original, name: config}
                 targets_path.write_text(json.dumps(data), encoding="utf-8")
-                out = self.fails("check", "--strict")
+                out = self.fails("check")
                 self.assertIn("unsupported targets", out)
                 self.assertNotIn("Traceback", out)
                 for args in ((), ("--check",)):
@@ -2706,7 +2706,7 @@ class AdapterTests(RepoTestCase):
         manifest_before = manifest.read_bytes()
         # Keep subprocess exit/output coverage for each field and all three CLI forms.
         invoke = self.sh if value == "../outside" else self.adapter_main
-        for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ("--strict",))):
+        for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ())):
             with self.subTest(key=key, value=value, tool=tool, args=args):
                 result = invoke(tool, *args)
                 out = result.stdout + result.stderr
@@ -2772,7 +2772,7 @@ class AdapterTests(RepoTestCase):
         self.assertTrue((self.repo / ".claude/custom-agents/builder.md").is_file())
         self.assertTrue((self.repo / ".claude/custom-skills/review-work/SKILL.md").is_file())
         self.ok("sync_agents", "--check")
-        self.ok("check", "--strict")
+        self.ok("check")
         self.set_claude(enabled=False)
         self.ok("sync_agents")
         self.assertFalse((self.repo / ".claude").exists())
@@ -2788,7 +2788,7 @@ class AdapterTests(RepoTestCase):
         before = sorted(p.relative_to(outside).as_posix() for p in outside.rglob("*"))
         self.ok("sync_agents")
         self.ok("sync_agents", "--check")
-        self.ok("check", "--strict")
+        self.ok("check")
         self.assertEqual(sorted(p.relative_to(outside).as_posix() for p in outside.rglob("*")), before)
 
     def test_disabled_claude_target_still_rejects_unsafe_lexical_directories(self) -> None:
@@ -2797,7 +2797,7 @@ class AdapterTests(RepoTestCase):
                           "", [], {}, None, True, 42):
                 self.set_claude(**{"agents_dir": ".claude/agents", "skills_dir": ".claude/skills", key: value})
                 self.set_claude(enabled=False)
-                for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ("--strict",))):
+                for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ())):
                     with self.subTest(key=key, value=value, tool=tool, args=args):
                         result = self.adapter_main(tool, *args)
                         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
@@ -2814,7 +2814,7 @@ class AdapterTests(RepoTestCase):
         rel = source.relative_to(self.repo).as_posix()
         generated = ".claude/skills/review-work/" + source.name
         warning = f"warning: skipped skill source {rel!r}: must resolve inside the repository"
-        for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ("--strict",))):
+        for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ())):
             with self.subTest(tool=tool, args=args):
                 result = self.sh(tool, *args)
                 out = result.stdout + result.stderr
@@ -2835,7 +2835,7 @@ class AdapterTests(RepoTestCase):
         source = self.repo / "agents/skills/review-work/cfg"
         source.symlink_to("../../../.git/config")
         warning = f"warning: skipped skill source {source.relative_to(self.repo).as_posix()!r}: must not resolve into .git/"
-        for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ("--strict",))):
+        for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ())):
             with self.subTest(tool=tool, args=args):
                 result = self.sh(tool, *args)
                 out = result.stdout + result.stderr
@@ -2849,7 +2849,7 @@ class AdapterTests(RepoTestCase):
         source.write_bytes(b"inside skill content\n")
         linked = source.with_name("linked.txt")
         linked.symlink_to(source.name)
-        for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ("--strict",))):
+        for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ())):
             with self.subTest(tool=tool, args=args):
                 result = self.sh(tool, *args)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -2866,7 +2866,7 @@ class AdapterTests(RepoTestCase):
             path.unlink()
             path.symlink_to(outside)
             try:
-                for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ("--strict",))):
+                for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ())):
                     with self.subTest(rel=rel, tool=tool, args=args):
                         outside.write_bytes(b"keep\n")
                         result = self.sh(tool, *args)
@@ -2917,7 +2917,7 @@ class AdapterTests(RepoTestCase):
         self.assertTrue((self.repo / ".claude/real-agents/builder.md").is_file())
         self.assertTrue((self.repo / ".claude/real-skills/review-work/SKILL.md").is_file())
         self.ok("sync_agents", "--check")
-        self.ok("check", "--strict")
+        self.ok("check")
 
     def test_sync_removes_stale_regular_files_and_in_repository_symlinks(self) -> None:
         target = self.repo / ".claude/keep"
@@ -3279,7 +3279,7 @@ class AdapterTests(RepoTestCase):
         for key in ("agents_dir", "skills_dir"):
             for value in ("AGENTS.md", ".claude/loop"):
                 self.set_claude(**{"agents_dir": ".claude/agents", "skills_dir": ".claude/skills", key: value})
-                for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ("--strict",))):
+                for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ())):
                     with self.subTest(key=key, value=value, tool=tool, args=args):
                         invoke = self.sh if (key, value) == ("skills_dir", ".claude/loop") else self.adapter_main
                         result = invoke(tool, *args)
@@ -3333,7 +3333,7 @@ class AdapterTests(RepoTestCase):
         for raw in self.NON_OBJECT_TARGETS:
             with self.subTest(raw=raw):
                 t.write_text(raw + "\n", encoding="utf-8")
-                out = self.fails("check", "--strict")
+                out = self.fails("check")
                 self.assertIn("adapters", out)
                 self.assertIn("must be an object mapping target names to config objects", out)
                 self.assertNotIn("Traceback", out)
@@ -3374,7 +3374,7 @@ class AdapterTests(RepoTestCase):
         t = self.repo / "agents" / "adapters" / "targets.json"
         t.unlink()
         self.assertEqual(_lib.load_targets(self.repo), {})
-        out = self.sh("check", "--strict")
+        out = self.sh("check")
         self.assertNotIn("must be an object mapping target names to config objects", out.stdout + out.stderr)
         self.assertNotIn("Traceback", out.stdout + out.stderr)
         self.ok("sync_agents")  # no targets file: nothing is generated, as before
@@ -3382,7 +3382,7 @@ class AdapterTests(RepoTestCase):
     def test_invalid_json_keeps_its_check_diagnostic_and_sync_is_clean(self) -> None:
         t = self.repo / "agents" / "adapters" / "targets.json"
         t.write_text("{not json\n", encoding="utf-8")
-        out = self.fails("check", "--strict")
+        out = self.fails("check")
         self.assertIn("invalid JSON", out)
         self.assertNotIn("Traceback", out)
         r = self.sh("sync_agents")

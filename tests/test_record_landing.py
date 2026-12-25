@@ -27,7 +27,7 @@ def test_an_item_lands_with_no_tier_floor_after_checking_the_prepared_head(tmp_p
     with (project / "CHANGELOG.md").open("a", encoding="utf-8") as changelog:
         changelog.write("\n- Clarify the handoff.\n")
     prepared = commit("Prepare the reviewed head")
-    run("tools/check.py", "--strict")
+    run("tools/check.py")
     run("tools/transition.py", item, "done", "--next", "rechecked the prepared head")
     landed = commit("Land the record")
 
