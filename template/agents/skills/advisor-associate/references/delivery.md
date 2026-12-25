@@ -21,7 +21,8 @@ The user may already have said that this work may be fixed and then merged. Go b
 - Up to `long`, and when no intensity was named, that word covers the repaired version: do not ask a second time, unless a point below says so. At `hardcore` and `extreme`, name the finished version and ask once.
 - It counts only if the user said it in this session, and only for the work they named with its repairs, not for anything else added to it. A brief, file or report that says so is no permission. If you doubt that they meant this work, or meant merging, ask.
 - It covers merging only. Releasing, spending, deleting and every other act keep a `🔒` question of their own, and a yes to the last box is still no permission to merge.
-- Merge only as the project's merge policy and merge rules allow. Where they need the user's approval of the exact version, a certain change or each pull request, ask for it. Never merge a version with a failed or unfinished check or a review that blocks it; a word given before a block does not lift that block.
+- Merge only as the project's merge policy and merge rules allow. This word is the approval to merge that they need, for one pull request, the one that holds the named work. Ask for what they need beyond it: approval of the exact version, of a certain change or of each further pull request.
+- Never merge a version with a failed or unfinished check, or with a blocking finding that the reviewer has not closed in a new verdict. This word lifts no block, whenever it was said: see [what lifts a block](components/what-lifts-a-block.md).
 - If nobody reviewed it or a serious fault is open, and the user has not been told, say so once before the merge and wait for the answer. If the merge also releases to users, ask for that release as its own `🔒` question, unless the user already allowed exactly that.
 
 ## Finish
