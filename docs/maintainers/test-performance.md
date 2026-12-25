@@ -18,6 +18,8 @@ Pytest's own time on GitHub's Ubuntu runners with `-n auto` on 2026-12-25. Befor
 (3,256 passed, 3 skipped). After is runs `51716790738` on `4c5ea3a3`, `51718138683` on `0673d27d` and `51720388965` on
 `644792aa`, with the light project and shared solutions described below (3,144 or 3,145 passed, 3 skipped).
 
+Every leg ran the whole suite on one machine in these runs, before the split:
+
 | Python / Copier | Before | After, run 1 | After, run 2 | After, run 3 |
 |---|---:|---:|---:|---:|
 | 3.13, slower of the two legs | 717 s | 333 s | 632 s | 582 s |
@@ -26,6 +28,18 @@ Pytest's own time on GitHub's Ubuntu runners with `-n auto` on 2026-12-25. Befor
 
 The same tests took almost twice as long on some machines as on others, unchanged ones included. Compare several runs
 before reading a difference below that as a gain or a regression.
+
+Since the split, run `51723730113` on `8e732b71` took 4 min 50 s from start to a green `ci-gate`, with no part waiting more
+than 19 s for a machine:
+
+| Python / Copier | Slowest part |
+|---|---:|
+| 3.13 / latest | 260 s |
+| 3.13 / floor, Copier tests only | 210 s |
+| 3.14 / latest | 192 s |
+| 3.15 / latest | 186 s |
+
+The account runs about 20 jobs at once, so the parts of a run wait for each other when several branches are busy.
 
 ## Sharding results, 2026-12-05
 
@@ -73,7 +87,9 @@ sample. The shard table has changed since: `TOOL_TEST_SHARDS` has the current on
   checks that Copier delivers an upstream change, preserves a local edit and keeps a cut module
   absent. Use it to isolate regressions in the update path.
 - `pytest.ini` limits collection to `tests/` and sets no xdist flags, so a local run is serial. CI runs
-  the suite with `-n auto --maxprocesses 8 --dist worksteal`. `tests/conftest.py` refuses a whole-suite
+  the suite with `-n auto --maxprocesses 8 --dist worksteal`. It splits the suite over three machines per Python
+  version (`--part K/N` in `tests/conftest.py` takes every N-th test) and leaves it out of a push to `main` whose files
+  were proven green on the pull request. `tests/conftest.py` refuses a whole-suite
   run outside GitHub Actions; keep full-suite timing runs in CI and use named tests locally.
 
 ## Reproduce
