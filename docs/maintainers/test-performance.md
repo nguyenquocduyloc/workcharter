@@ -15,14 +15,14 @@ The measured runs had no skips and included both workflow linters.
 ## Current CI times
 
 Pytest's own time on GitHub's Ubuntu runners with `-n auto` on 2026-12-25. Before is run `51708278283` on `89679c13`
-(3,256 passed, 3 skipped). After is runs `51716790738` on `4c5ea3a3` and `51718138683` on `0673d27d`, with the light
-project and shared solutions described below (3,144 passed, 3 skipped in both).
+(3,256 passed, 3 skipped). After is runs `51716790738` on `4c5ea3a3`, `51718138683` on `0673d27d` and `51720388965` on
+`644792aa`, with the light project and shared solutions described below (3,144 or 3,145 passed, 3 skipped).
 
-| Python / Copier | Before | After, first run | After, second run |
-|---|---:|---:|---:|
-| 3.13, slower of the two legs | 717 s | 333 s | 632 s |
-| 3.14 / latest | 1,036 s | 333 s | 326 s |
-| 3.15 / latest | 945 s | 527 s | 445 s |
+| Python / Copier | Before | After, run 1 | After, run 2 | After, run 3 |
+|---|---:|---:|---:|---:|
+| 3.13, slower of the two legs | 717 s | 333 s | 632 s | 582 s |
+| 3.14 / latest | 1,036 s | 333 s | 326 s | 603 s |
+| 3.15 / latest | 945 s | 527 s | 445 s | 577 s |
 
 The same tests took almost twice as long on some machines as on others, unchanged ones included. Compare several runs
 before reading a difference below that as a gain or a regression.

@@ -167,7 +167,8 @@ class EvalHarnessTests(RepoTestCase):
 
         with mock.patch.object(eval_harness.check, "run_all", check_the_queue):
             yield
-        self.assertEqual(others(), before, "the loop changed more than the record and the queue")
+        self.assertEqual(eval_harness._changed_paths(before, others()), [],
+                         "the loop changed more than the record and the queue")
         self.assertEqual(run_all(sandbox).count("error"), 0)
 
     def test_eval_harness_lists_golden_tasks_with_their_policy(self) -> None:
