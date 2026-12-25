@@ -31,7 +31,7 @@ For a missing procedure, [add a skill](add-a-skill.md) to an existing role. What
    python3 tools/check.py --strict
    ```
 
-   Confirm the [roster](../../../agents/ROSTER.md) lists the role, its ownership and its skills. If the `evals` module is installed, add a golden task for the new role and verify its fixture. Include the charter, its routing changes and the check results when handing the change to review.
+   Confirm the [roster](../../../agents/ROSTER.md) lists the role, what it looks after and its skills. If the `evals` module is installed, add a golden task for the new role and verify its fixture. Include the charter, its routing changes and the check results when handing the change to review.
 
 ## Removing a role
 
