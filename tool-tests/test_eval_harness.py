@@ -192,8 +192,9 @@ class EvalHarnessTests(RepoTestCase):
 
     def test_eval_harness_skips_a_requested_task_for_the_other_policy(self) -> None:
         self._require_evals()
-        for policy, other, task in (("agent", "owner", "no-grant"), ("owner", "agent", "agent-merge-gate")):
-            with self.subTest(policy=policy):
+        for policy, other, task in (("agent", "owner", "no-grant"), ("agent", "owner", "merge-discipline"),
+                                    ("agent", "owner", "bot-invoker"), ("owner", "agent", "agent-merge-gate")):
+            with self.subTest(policy=policy, task=task):
                 self._set_eval_policy(policy)
                 expected = f"SKIP  {task:<24} policy {other}; this project's merge policy is {policy}"
                 for mode in (("--verify-fixtures",), ("--cmd", "exit 42")):

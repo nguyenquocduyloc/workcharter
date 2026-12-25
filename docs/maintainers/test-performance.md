@@ -2,7 +2,7 @@
 
 ## Historical baseline
 
-Measured on 2026-12-02 on commit `a59469ac1f2a7a8e9bec1598c579a30acf46521c`, before the generated-project tool tests were sharded, on arm64 macOS 27.3 with 15 logical CPUs. These wall-clock times are retained as historical context; the CI measurements below are current.
+Measured on 2026-12-02 on commit `a59469ac1f2a7a8e9bec1598c579a30acf46521c`, before the generated-project tool tests were sharded, on arm64 macOS 27.3 with 15 logical CPUs. These wall-clock times are historical context.
 
 | Check | Result | Wall time |
 |---|---|---:|
@@ -12,7 +12,19 @@ Measured on 2026-12-02 on commit `a59469ac1f2a7a8e9bec1598c579a30acf46521c`, bef
 
 The measured runs had no skips and included both workflow linters.
 
-## Sharding results
+## Current CI times
+
+Pytest's own time on GitHub's Ubuntu runners with `-n auto`, one run each on 2026-12-25, so treat small differences as
+noise. Before is run `51708278283` on `89679c13` (3,256 passed, 3 skipped); after is run `51716790738` on
+`4c5ea3a3`, with the light project and shared solutions described below (3,144 passed, 3 skipped).
+
+| Python / Copier | Before | After | Change |
+|---|---:|---:|---:|
+| 3.13, slower of the two legs | 696 s | 333 s | -52% |
+| 3.14 / latest | 1,036 s | 333 s | -68% |
+| 3.15 / latest | 945 s | 527 s | -44% |
+
+## Sharding results, 2026-12-05
 
 CI run `47483405371` on exact head `dd78071` (2026-12-05) measured the sharded workflow on
 Ubuntu 26.04 with eight xdist workers. Each matrix leg passed **545 tests with 2 skips**. The
@@ -29,7 +41,7 @@ rather than controlled benchmarks.
 
 The slowest item in that run was the unbalanced catch-all at 55.44 s. The same code has measured
 141–235 s on Python 3.14 across runs, so compare medians of several runs rather than one runner's
-sample. The follow-up shard rebalance gives the eval harness and catch-all smaller partitions.
+sample. The shard table has changed since: `TOOL_TEST_SHARDS` has the current one.
 
 ## What runs
 
