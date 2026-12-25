@@ -1,7 +1,8 @@
 ---
 title: The person's word
 type: decision
-status: accepted
+status: superseded
+superseded_by: ["0086"]
 summary: Without a merge policy an agent merges on the direct word of the person who decides, after one warning and never a blocked or red version; one file says what such a word can do, and a table sets how often the person is asked.
 date: 2026-12-25
 decision_makers: human
@@ -25,12 +26,12 @@ The owner confirmed the points below by 2026-12-24.
 - **A local merge spares the person's files.** Git overwrites ignored files in a merge without a word. So the merge is made in a new worktree, and the person's folder only moves forward to it, in a way that git refuses when a file lies in the way.
 - **The merge is pinned and says what it is.** It names the exact head. Its message says that an agent merged on a direct word, and whether the version was reviewed.
 - **Who decides** is the person the root rules name, else the owner of the repository by the logged-in account, in an organization an admin of the repository who says that they answer for it, and in a local repository or a folder the person who opened the session. Signs that disagree give no permission.
-- **One place for the word.** [The person's word](../../template/agents/skills/orchestrate-work/references/persons-word.md) says what it can do for a merge, a reviewer, a lens or check, and a blocked version. Somebody who does not decide may use a weaker reviewer for a labelled hand-back only.
+- **One place for the word.** [The person's word](../../../template/agents/skills/orchestrate-work/references/persons-word.md) says what it can do for a merge, a reviewer, a lens or check, and a blocked version. Somebody who does not decide may use a weaker reviewer for a labelled hand-back only.
 - **Control levels.** A person may choose once between "Ask me", "Middle" and "Agent decides", row by row. Merging, deleting, spending, publishing, security and grants have no row. During the work the level gets stricter at any time and looser only on the person's own word.
 
 Other records keep their text. Read these places in them as follows:
 
-- Where [ADR 0077](0077-orchestrating-in-four-places.md) says "No merge gate, no merge", this record adds the one route above, on GitHub and in Git without a forge. In a folder and on another forge the work still ends in a hand-back.
+- Where [ADR 0077](../0077-orchestrating-in-four-places.md) says "No merge gate, no merge", this record adds the one route above, on GitHub and in Git without a forge. In a folder and on another forge the work still ends in a hand-back.
 
 A project made from the template always has a policy, so nothing changes there, and `merge-work` still stops when it finds none.
 
@@ -56,5 +57,5 @@ A project made from the template always has a policy, so nothing changes there, 
 
 ## Where it runs
 
-- [The person's word](../../template/agents/skills/orchestrate-work/references/persons-word.md), [Merge](../../template/agents/skills/orchestrate-work/references/merge.md#without-a-merge-policy) and the [control levels](../../template/agents/components/control-levels.md)
-- [Tests of the person's word](../../tests/test_persons_word.py)
+- [The person's word](../../../template/agents/skills/orchestrate-work/references/persons-word.md), [Merge](../../../template/agents/skills/orchestrate-work/references/merge.md#without-a-merge-policy) and the [control levels](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/components/control-levels.md)
+- [Tests of the person's word](../../../tests/test_persons_word.py)

@@ -1,15 +1,3 @@
-# This file names the owner account; it does not drive a required review. Required approvals are zero and
-# no Code Owner review is required: a merge needs `ci-gate` and the `agent-review` commit status (AGENTS.md
-# rule 1, ADR 0054). The harness paths are listed on their own below because they change how every
-# agent behaves; `.github/sensitive-paths.txt` decides their review tier.
-# Keep the harness paths here in step with AGENTS.md rule 3.
-# The last matching pattern wins, so the catch-all comes first.
+# Names the owner's account. It asks for nothing by itself: a merge needs `ci-gate` and `agent-review`.
+# Which files get the strongest review stands in `.github/sensitive-paths.txt`.
 *                                       @nguyenquocduyloc
-/AGENTS.md                              @nguyenquocduyloc
-/CLAUDE.md                              @nguyenquocduyloc
-/template/AGENTS.md.jinja               @nguyenquocduyloc
-/template/agents/                       @nguyenquocduyloc
-/.github/CODEOWNERS                     @nguyenquocduyloc
-/.github/scripts/merge_guarded.sh       @nguyenquocduyloc
-/.github/workflows/                     @nguyenquocduyloc
-/.github/dependabot.yml                 @nguyenquocduyloc

@@ -6,7 +6,7 @@ Thanks for your interest. This repository is the Copier template; the projects i
 
 - **Found a bug or have an idea?** Open an issue with the bug report or feature request form. Check the open issues first.
 - **Found a security problem?** Do not open a public issue. Follow the [security policy](SECURITY.md).
-- **The rules for working in this repository** apply to humans and agents alike and are written in [AGENTS.md](AGENTS.md). If this page and `AGENTS.md` ever disagree, `AGENTS.md` wins.
+- **The rules for working in this repository** apply to humans and agents alike and are written in [AGENTS.md](AGENTS.md). Its section "Limits" is binding; the rest, this page included, is guidance.
 - **Changing the shipped agent harness?** Read the [skill authoring guide](template/docs/dev/how-to/add-a-skill.md) before proposing a new or revised skill.
 
 ## Make a change
@@ -21,7 +21,7 @@ Thanks for your interest. This repository is the Copier template; the projects i
    python -m pytest tests/test_repo_governance.py -q
    ```
 
-   Create the environment with Python 3.13: that is the fixed minimum for the project tools and for the interpreter that starts Copier. The full suite generates real projects and runs in CI on your pull request; `tests/conftest.py` refuses a whole-suite run elsewhere. The escape `WORKCHARTER_ALLOW_FULL_SUITE=1` is only for a local full run explicitly requested by the owner. Locally, name the test files or tests you need; a local run is serial unless you add `-n 2`. CI runs the suite on Python 3.13 and 3.14, each in parts on several machines, and the tests that depend on what Copier generates once more with the floor from `requirements-dev.txt` (`copier>=9.6`, matching the 9.6.0 minimum in `copier.yml`). `ci-gate` needs all of these. An informational Python 3.15 run cannot turn it red. See the CI section of `docs/maintainers/decisions.md`.
+   Create the environment with Python 3.13: that is the fixed minimum for the project tools and for the interpreter that starts Copier. The full suite generates real projects and runs in CI on your pull request; `tests/conftest.py` refuses a whole-suite run elsewhere. The escape `WORKCHARTER_ALLOW_FULL_SUITE=1` is only for a local full run explicitly requested by the owner. Locally, name the test files or tests you need; a local run is serial unless you add `-n 2`. CI runs the suite on Python 3.13 and 3.14, each in parts on several machines, and the tests that depend on what Copier generates once more with the floor from `requirements-dev.txt` (`copier>=9.6`, matching the 9.6.0 minimum in `copier.yml`). `ci-gate` needs all of these. An informational Python 3.15 run cannot turn it red. See "Supported versions" in `docs/maintainers/decisions.md`.
 3. To try your branch by hand, always pass `--vcs-ref HEAD`:
 
    ```
@@ -34,9 +34,9 @@ Thanks for your interest. This repository is the Copier template; the projects i
 
 ## What happens next
 
-A reviewer who did not write the change runs the tests and checks the pull request against its description. Compute the review tier and apply the reviewer-strength rules in [ADR 0054](docs/decisions/0054-merge-gate-and-governance.md). The reviewer posts the `agent-review` commit status on the exact head. The orchestrator checks the [merge prerequisites](docs/maintainers/runbook.md#merge) and merges through the guard with a merge commit. A push makes the status stale, so say so on the pull request before you push. Keep one topic per pull request, branched from `main` and not stacked on another pull request. The owner sets direction and policy; agents implement, review and merge under the rules.
+A reviewer who did not write the change runs the tests and checks the pull request against its description. How strong the check is follows from what a mistake could cost ([review tiers](template/agents/components/review-tiers.md)). The result stands as the `agent-review` status on the commit that was read; after another push only the difference is read. Then an agent merges with a merge commit, as the [runbook](docs/maintainers/runbook.md#merge) says. A pull request from a fork is merged only after the owner said yes to that very one.
 
-Changes to the agent harness are Tier 2. The list of protected paths is in rule 3 of [AGENTS.md](AGENTS.md).
+The files that always get the strongest review are listed in [.github/sensitive-paths.txt](.github/sensitive-paths.txt).
 
 ## Supported Python versions
 

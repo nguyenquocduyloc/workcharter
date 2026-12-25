@@ -1,7 +1,8 @@
 ---
 title: Generated projects' merge policy and guard
 type: decision
-status: accepted
+status: superseded
+superseded_by: ["0086"]
 summary: A generated project chooses its merge policy with a Copier question (owner by default, or agent), gets a Python merge guard with the github module, and under agent merges through that guard routed from the default branch.
 date: 2026-12-10
 decision_makers: human
@@ -43,7 +44,7 @@ This repository removed the owner from the per-pull-request path (see the merge 
 
 ## Where it runs
 
-- [Copier questions](../../copier.yml); [merge policy page](../../template/docs/dev/explanation/merge-policy.md).
-- [Guard](../../template/tools/merge_guarded.py) (its help and header hold the checks, the manifest format, the policy grammar and the exit codes) and its shipped tests, [`tool-tests/test_merge_guarded.py`](../../tool-tests/test_merge_guarded.py).
-- [`merge-work`](../../template/agents/skills/merge-work/SKILL.md) and its [GitHub reference](../../template/agents/skills/merge-work/references/github.md) (bootstrap, policy check and merge recipe); [review tiers](../../template/agents/skills/orchestrate-work/references/review-tiers.md) ("The status": manifest creation and reconciliation).
-- [Template-level guard tests](../../tests/test_generated_merge_guard.py) and [template tests](../../tests/test_template.py); [module manifest](../../template/tools/modules.json).
+- [Copier questions](../../../copier.yml); [merge policy page](../../../template/docs/dev/explanation/merge-policy.md).
+- [Guard](../../../template/tools/merge_guarded.py) (its help and header hold the checks, the manifest format, the policy grammar and the exit codes) and its shipped tests, [`tool-tests/test_merge_guarded.py`](../../../tool-tests/test_merge_guarded.py).
+- [`merge-work`](../../../template/agents/skills/merge-work/SKILL.md) and its [GitHub reference](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/merge-work/references/github.md) (bootstrap, policy check and merge recipe); [review tiers](../../../template/agents/skills/orchestrate-work/references/review-tiers.md) ("The status": manifest creation and reconciliation).
+- [Template-level guard tests](../../../tests/test_generated_merge_guard.py) and [template tests](../../../tests/test_template.py); [module manifest](../../../template/tools/modules.json).

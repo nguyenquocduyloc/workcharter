@@ -99,14 +99,10 @@ These follow-ups came out of the v0.12.0 review-pipeline work (#128–#142), and
 
 **Why it matters.** A maintainer can apply the wrong tier or trust an audit record for more than it proves.
 
-- `.github/CODEOWNERS:4` — **F03.** The header makes the sensitive-path list sound like the whole tier rule. Explain that it sets a minimum based on paths, and check that the revised header also leads readers to Tier 2 for an authority change outside the list (#137 K3 round 4, H2).
-- `docs/maintainers/decisions.md:36`, `template/agents/skills/orchestrate-work/references/findings.md:7–11` — **F24.** The maintainer list can read as exhaustive and miss a major finding on code that meets the letter of the spec but misses its intent. Check a fragile implementation and a cosmetic finding against the linked severity rules (#132, opening cold-reader round).
-- `AGENTS.md:21`, `docs/decisions/0054-merge-gate-and-governance.md:55` — **F25.** The ADR can make an owner request sound like permission for an agent to force-push, which rewrites branch history. Decision needed: can an explicit owner request ever let an agent force-push, or is force-push owner-only? Check that both documents identify who may act when an agent receives such a request (#133, fix round 1).
-- `docs/decisions/0054-merge-gate-and-governance.md:23` — **F26.** The summary leaves it unclear whether the status goes on the reviewed code commit or the later commit that includes the review record. `template/agents/skills/orchestrate-work/references/finish-review.md:41` already states the landed-head rule. Link it from the ADR and trace both commit IDs through the record and status checks (#133, fix round 1).
 - `template/agents/roles/reviewer/ROLE.md:33` — **F36.** The charter overstates the check on session aliases, which are optional identifiers for agent sessions. Check missing, matching, and distinct aliases while keeping the requirement for a fresh reviewer session (#140, opening cold-reader round and fix round 1 deferral).
 - `README.md:55`, `README.md:83` — **F37.** The README can leave readers thinking a green status or work record proves who reviewed, when callers supply their own details. Explain the limits already stated in `template/agents/protocols/lifecycle.md:56` and check the lifecycle description against the command-line inputs (#140, opening cold-reader round, C8 and C13).
 
-**First step.** Fix the tier wording in `CODEOWNERS` and check it against ADR 0054. Tier 2.
+**First step.** Say in the README what a green status proves.
 
 ### Review method and lens wording
 
