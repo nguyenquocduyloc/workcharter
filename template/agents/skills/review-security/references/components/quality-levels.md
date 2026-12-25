@@ -1,14 +1,14 @@
 # Quality levels
 
-A level the confirmed brief names stands, and so does a limit the user set there. A "Review-round backstop" filled in from a table is no such limit: the stop below holds. If the level is omitted, use `usable`. List the effective level in the pull request body. The rest follows this edition, in started work too.
+A level the confirmed brief names stands, and so does a limit the user set there. A "Review-round backstop" filled in from a table is no such limit: the stop below holds. If the level is omitted, use `solid`. List the effective level in the pull request body. The rest follows this edition, in started work too.
 
 The hand-back and the pull request name every open major first, in plain words, security details never in public. Without a forge, a saved revision (a commit, or a copy with its SHA-256 or date) stands in for the pinned head, and the hand-back for the pull request or issue.
 
 | Level | Evidence before pass |
 | --- | --- |
 | prototype | The intended function works. |
-| usable | The intended function works. A fresh tester compares it with the old way on real tasks. Cold reader for changes to rules, documentation or skill text. |
-| solid | Usable evidence and a reasonable measurement of the intended result. |
+| usable | The intended function works. A fresh tester compares it with the old way on real tasks. |
+| solid | Usable evidence and a reasonable measurement of the intended result. Cold reader for changes to rules, documentation or skill text. |
 | polished | Solid evidence with testers on at least two models. |
 
 Apply the first matching row for each finding and condition. Check all applicable red lines. Evaluate the table after the review on the pinned head. For a mix of findings take the most restrictive action: Hold, Fix, Record. Use the evidence row even when there are no findings.
