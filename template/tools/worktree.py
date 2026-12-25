@@ -11,6 +11,9 @@ building agents never share a working directory or step on each other's index. W
 first worktree is created and the folder that holds the clone also holds other git repos, it
 prints one warning (it never blocks): the owner should keep the project in its own folder,
 <name>/<name>, so its worktrees stay together.
+
+`remove` first moves the questions that wait in that worktree's work/HUMAN.md to the main checkout.
+When it cannot, it removes nothing, also with --force.
 """
 from __future__ import annotations
 
@@ -20,7 +23,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _lib import find_item, read_fm, repo_root  # noqa: E402
+import question  # noqa: E402
+from _lib import find_item, read_fm, repo_root, worktree_entries  # noqa: E402
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
@@ -42,27 +46,10 @@ def branch_exists(root: Path, item_id: str) -> bool:
     return _git(root, "rev-parse", "--verify", f"refs/heads/{branch_name(item_id)}").returncode == 0
 
 
-def _worktree_entries(root: Path) -> list[dict[str, str]]:
-    res = _git(root, "worktree", "list", "--porcelain")
-    if res.returncode != 0:
-        raise RuntimeError(res.stderr.strip() or "git worktree list failed")
-    entries: list[dict[str, str]] = []
-    current: dict[str, str] = {}
-    for line in res.stdout.splitlines() + [""]:
-        if not line.strip():
-            if current:
-                entries.append(current)
-                current = {}
-            continue
-        key, _, value = line.partition(" ")
-        current[key] = value
-    return entries
-
-
 def registered_worktree(root: Path, item_id: str) -> Path | None:
     """Return the worktree currently checked out on item/<id>, wherever it lives."""
     wanted = f"refs/heads/{branch_name(item_id)}"
-    for entry in _worktree_entries(root):
+    for entry in worktree_entries(root):
         if entry.get("branch") == wanted:
             return Path(entry["worktree"]).resolve()
     return None
@@ -77,7 +64,7 @@ def crowded_parent(root: Path) -> int:
     a worktree from being created."""
     try:
         me = root.resolve()
-        if {Path(e["worktree"]).resolve() for e in _worktree_entries(root)} - {me}:
+        if {Path(e["worktree"]).resolve() for e in worktree_entries(root)} - {me}:
             return 0
         count = 0
         for child in root.parent.iterdir():
@@ -108,7 +95,7 @@ def _resolve_item(root: Path, query: str) -> tuple[str, Path]:
     except LookupError as original:
         prefix = "refs/heads/item/"
         matches: list[tuple[str, Path]] = []
-        for entry in _worktree_entries(root):
+        for entry in worktree_entries(root):
             ref = entry.get("branch", "")
             if not ref.startswith(prefix):
                 continue
@@ -167,6 +154,7 @@ def remove(root: Path, query: str, force: bool = False) -> str:
     wt_path = registered_worktree(root, item_id)
     if wt_path is None:
         raise ValueError(f"no registered worktree for branch {branch_name(item_id)}")
+    question.rescue(root, wt_path)  # Git deletes ignored files with the worktree and says nothing
     args = ["worktree", "remove"] + (["--force"] if force else []) + [str(wt_path)]
     res = _git(root, *args)
     if res.returncode != 0:

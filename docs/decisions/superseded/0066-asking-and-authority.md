@@ -1,7 +1,8 @@
 ---
 title: Asking the human and authority
 type: decision
-status: accepted
+status: superseded
+superseded_by: ["0076"]
 summary: Slim cross-role escalation, ask through the native question box first with chat text as the fallback, and keep time-bound authority for confirmed plans.
 date: 2026-12-22
 decision_makers: human
@@ -11,7 +12,7 @@ supersedes: ["0063"]
 
 ## What changed and why
 
-This record restates [ADR 0063](superseded/0063-asking-and-authority.md) whole. On 2026-12-22 the owner chose to ask through the harness's native question box first. Chat text is the fallback, in its own component that loads only when needed. The old rule asked for fenced plain text, which hid bold text and links and made questions harder to scan. The icons for single and multiple choice go, because their labels already say it. Every box or chat round now ends with an open question, so the user can add an idea at any point. Authority rules are unchanged.
+This record restates [ADR 0063](0063-asking-and-authority.md) whole. On 2026-12-22 the owner chose to ask through the harness's native question box first. Chat text is the fallback, in its own component that loads only when needed. The old rule asked for fenced plain text, which hid bold text and links and made questions harder to scan. The icons for single and multiple choice go, because their labels already say it. Every box or chat round now ends with an open question, so the user can add an idea at any point. Authority rules are unchanged.
 
 ## Context
 
@@ -55,6 +56,6 @@ The owner confirms the goal and scope before work starts. A grant lets the activ
 
 ## Where it runs
 
-- [Escalation protocol](../../template/agents/protocols/escalation.md) and the advisor’s [asking rules](../../template/agents/skills/advisor-partner/references/questions.md) and [rounds](../../template/agents/skills/advisor-partner/references/modes.md#questions-and-rounds), with the shared [question box](../../template/agents/components/advisor-asking.md) and [chat](../../template/agents/components/advisor-chat-questions.md) forms.
-- [Grant authority](../../template/agents/skills/grant-authority/SKILL.md) and [owner-policy review and merge](../../template/agents/skills/grant-authority/references/owner-merge.md).
-- [ADR 0054](0054-merge-gate-and-governance.md) for the gate and [ADR 0058](superseded/0058-quality-levels-and-fix-loops.md) for the quality levels.
+- [Escalation protocol](../../../template/agents/protocols/escalation.md) and the advisor’s [asking rules](../../../template/agents/skills/advisor-partner/references/questions.md) and [rounds](../../../template/agents/skills/advisor-partner/references/modes.md#questions-and-rounds), with the shared [question box](../../../template/agents/components/advisor-asking.md) and [chat](../../../template/agents/components/advisor-chat-questions.md) forms.
+- [Grant authority](../../../template/agents/skills/grant-authority/SKILL.md) and [owner-policy review and merge](../../../template/agents/skills/grant-authority/references/owner-merge.md).
+- [ADR 0054](../0054-merge-gate-and-governance.md) for the gate and [ADR 0058](0058-quality-levels-and-fix-loops.md) for the quality levels.

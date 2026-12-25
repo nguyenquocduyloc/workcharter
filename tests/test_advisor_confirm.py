@@ -99,7 +99,7 @@ def test_review_method_keeps_the_original_0046_followup():
     ) in review_method.splitlines()
 
 def test_0059_keeps_its_answer_format_reference():
-    assert "Use the advisor's question formats and authority rules under [ADR 0066](0066-asking-and-authority.md)." in read(ADR)
+    assert "Use the advisor's question formats and authority rules under [ADR 0066](superseded/0066-asking-and-authority.md)." in read(ADR)
 
 
 def test_orchestrator_charter_defines_dispatch_mode():

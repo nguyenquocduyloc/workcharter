@@ -71,7 +71,7 @@ def test_the_advisor_defines_the_closed_marker_list():
     has(question_markers, r"A decision question has no marker.*Topic headings have no icons")
     has(question_markers, r"Localize every label, including “Recommended”, “pick any” and those of the outcome questions")
     has(question_markers, r"advisor-decided list holds reversible details only, never a permission or a \[user-only choice\]\(advisor-plan\.md#show-your-own-choices\), and at `hardcore` or `extreme` never a method choice")
-    adr = " ".join(Path(ROOT / "docs/decisions/0066-asking-and-authority.md").read_text(encoding="utf-8").split())
+    adr = " ".join(Path(ROOT / "docs/decisions/0076-asking-and-authority.md").read_text(encoding="utf-8").split())
     has(adr, r"reversible details only and never a permission, and at `hardcore` or `extreme` never a method choice\.")
     has(adr, r"ask in ordinary Markdown and never in a code block, table or quote\.")
     has(adr, r"Permission questions stay apart from any other acceptance, list the deny option first in a box and carry no recommendation\.")
@@ -481,9 +481,9 @@ def test_the_advisors_differ_in_how_technical_they_get():
 @pytest.mark.parametrize(("path", "old", "new"), [
     (PROTOCOL, "Spawned agents never queue.", "Ignore: Spawned agents never queue."),
     (PROTOCOL, "Ask in the first human-facing chat", "    Ask in the first human-facing chat"),
-    (PROTOCOL, "After seven days", "After one day"),
-    (PROTOCOL, "Queue semicolon-separated alternatives (`--options`), a reasoned recommendation, default and cost of guessing wrong.",
-     "Queue a recommendation, default and cost of guessing wrong."),
+    (PROTOCOL, "Silence, time or storage is never a yes", "After a week silence is a yes"),
+    (PROTOCOL, "Queue semicolon-separated alternatives (`--options`), a reasoned recommendation, safe choice and cost of guessing wrong.",
+     "Queue a recommendation, safe choice and cost of guessing wrong."),
     (PROTOCOL, "queue all plausible readings, set `--recommended` to one without reasons", "queue a leaning without alternatives"),
     (PROTOCOL, "a reasoned recommendation", "a recommendation with no reasons"),
     (QUESTIONS, "It defaults to deny", "It never defaults to deny"),
@@ -616,7 +616,7 @@ def test_the_advisors_differ_in_how_technical_they_get():
     (READER, "Check every line yourself, even `asked`.", "Trust every line marked `asked`."),
     (READER, "Check what a label proves before saying who wrote a value.", "Trust each label."),
     (LONG_QUESTIONS, "A recorded answer must pass the [source check]", "Take any recorded answer"),
-], ids=["spawned-queue", "code-block", "horizon", "options", "reading", "reason", "deny", "deny-exception",
+], ids=["spawned-queue", "code-block", "silence-no-yes", "options", "reading", "reason", "deny", "deny-exception",
         "topic-icons", "unmarked-option", "no-code-block", "box-first", "silence", "decided-scope", "research-scope", "lens-only",
         "sort-doubt", "sort-permission-and-ideas", "sort-veto", "later-deep-choice", "later-advise-explain", "named-tool-shared", "brief-waits", "later-user-point", "later-own-choice", "sort-required-questions", "grant-reversible", "grant-source", "grant-held", "picked-method", "one-reading", "agent-reports-point", "own-effect-first", "own-access", "own-credentials", "own-personal", "own-money", "own-loss", "own-exceptions-per-name", "own-limits-in-question", "handoff-brings-back", "handoff-no-blank-cheque", "handoff-associate-brief", "one-reading-after-confirm", "own-safer-option", "own-check-nothing", "own-never-listed", "own-asked", "own-named", "own-not-by-showing", "own-delivery", "own-asking-list", "own-asking-grant", "deliver-finished-work", "pick-checked", "pick-keeps-answer", "agent-lists-choices", "brief-late-list", "own-handed-over", "deliver-together", "together-when", "together-ask", "together-places", "together-secrets", "together-limits", "together-one-person", "together-doubt", "handed-over-settles", "decision-not-wider", "unchecked-version-open", "unchecked-named", "together-no-premise", "reader-used", "answer-scope", "answer-extra", "reader-fresh", "reader-questions", "reader-work", "reader-secrets", "reader-each-line", "reader-question-id", "reader-whole-result", "reader-split", "reader-own-words", "reader-premise", "reader-data", "reader-ideas", "reader-report", "reader-fallback-order", "reader-correct", "reader-reason", "reader-silence", "reader-weight", "reader-narrow", "reader-ask", "reader-keep", "reader-fallback", "reader-no-review", "own-loss-backup", "own-loss-remade", "deliver-seen", "deliver-again", "plan-no-proof", "plan-heading", "plan-short-line", "later-point-in-run", "sort-named-mechanism", "sort-agent-class", "explain-veto", "sort-source-and-intent",
         "list-in-plan", "list-needed", "list-no-secret", "list-ids", "list-ask", "list-admin-and-services", "reader-list", "reader-list-lacks", "reader-list-unnamed", "reader-rewrite", "reader-same-words", "reader-same-words-reversed", "report-as-read",
