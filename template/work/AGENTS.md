@@ -1,10 +1,6 @@
-# work/ rules
+# work/
 
-- This folder is volatile state, not knowledge. Anything that must stay true belongs in `docs/` (promote it, then delete it here).
-- Create and move work only with the tools: `new_item.py`, `transition.py`, `archive_item.py`. They enforce the lifecycle and refresh `ACTIVE.md`.
-- One item, one folder: `items/<date>-<slug>/`; a light item is one file, `items/<id>.md`.
-- The front matter of `brief.md` is the single source of truth for an item's state and its machine record (a light item's single file is both). `transition.py` writes it; never edit it by hand. Decisions and dead ends go in the pull request description, not in the item.
-- Per-item scratch notes go in `items/<id>/scratch/`. They are git-ignored and invisible to the checks.
-- Questions for the human follow `agents/cases/ask-the-user.md`. The queue (`python3 tools/question.py ask`, `HUMAN.md`) is storage for work with no human-facing session in the chain. The file is private, ignored by Git, and exists only while a question waits; the next advisor or orchestrator session shows what waits. Never put a question only into an item. Every queued question carries why it came up, a recommendation (for a clarifying question, the reading you lean to), what is on hold, the safe choice that holds meanwhile, and the cost of guessing wrong, except a grant question (one that asks to allow an action): it carries `--recommended "none: grant question, default deny"`, `--if-no-answer "not granted"` and still its own cost.
-- Advisor plans may live in `plans/` when Git ignores the destination. See the plan storage guidance in `advisor-associate` or `advisor-partner`. Plans hold what the owner confirmed. A plan with status `draft` is not a grant. An advisor plan is not an item's `plan.md`, the orchestrator's plan for that item.
-- Never edit `ACTIVE.md` by hand; it is generated.
+- Notes for the next session, one file per piece of work. What must stay true goes to `docs/` or `memory/`.
+- States and commands: `agents/protocols/lifecycle.md`. `ACTIVE.md` is made from the items: edit the item.
+- `HUMAN.md` and `plans/` are private and ignored by Git (root `AGENTS.md`, limit on private data). Questions go through `python3 tools/question.py`.
+- Never put a question only into an item: ask it as `agents/cases/ask-the-user.md` says. Advisor plans may live in `plans/` when Git ignores the destination (see `advisor-associate` or `advisor-partner`). A plan with status `draft` is not a grant.

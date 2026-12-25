@@ -148,8 +148,8 @@ def discard(root: Path, item_id: str) -> None:
 def remove(root: Path, query: str, force: bool = False) -> str:
     item_id, record = _resolve_item(root, query)
     status = str(read_fm(record).get("status") or "") if record.exists() else ""
-    if not force and status not in ("done", "canceled"):
-        raise ValueError(f"{item_id} is '{status}'; only done or canceled items should have their worktree removed (pass --force to override)")
+    if not force and status not in ("done", "canceled"):  # the second from an earlier version
+        raise ValueError(f"{item_id} is '{status}'; only a done item should have its worktree removed (pass --force to override)")
     wt_path = registered_worktree(root, item_id)
     if wt_path is None:
         raise ValueError(f"no registered worktree for branch {branch_name(item_id)}")
@@ -186,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_remove = sub.add_parser("remove", help="remove a work item's sibling worktree")
     p_remove.add_argument("item")
-    p_remove.add_argument("--force", action="store_true", help="remove even if item is not done/canceled or has uncommitted changes")
+    p_remove.add_argument("--force", action="store_true", help="remove even if the item is not done or has uncommitted changes")
 
     sub.add_parser("list", help="list active git worktrees")
 

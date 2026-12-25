@@ -89,11 +89,13 @@ READ_ONLY_INTRO = (
 SKILL_SECTIONS = {
     'Steps': (
         (
-            '2. Check for a `## Todo` section. If there is none (for example an Explain plan), report '
-            'that there is nothing to measure and stop.'
+            '2. Find the list of tasks: a section `Todo`, `Work` or `Done when`, else any list with '
+            'check boxes. If there is none (for example an Explain plan), report that there is '
+            'nothing to measure and stop.'
         ),
         (
-            '3. Check the weight on every Todo line. If any Todo line has an invalid or missing '
+            '3. Check the weight on every Todo line. If no line has one, go on without weights and '
+            'count the tasks instead. If some have one and any Todo line has an invalid or missing '
             'weight or the weights do not sum to 100, report the error at the top, compute nothing as '
             'a percent, and recommend confirming corrected weights with the plan owner.'
         ),
@@ -115,7 +117,8 @@ SKILL_SECTIONS = {
             '6. Output the report table with columns `task`, `weight`, `status`, `evidence`, `decided '
             'for the user`, `next step`, show in-progress work apart (never counted), and give the '
             'overall percentage (the sum of the weights of `done` lines with verified evidence, when '
-            'weights sum to 100).'
+            'weights sum to 100). Without weights give the count, such as "3 of 7 done", and no '
+            'percentage.'
         ),
     ),
     'Verify': (
@@ -131,7 +134,7 @@ SKILL_SECTIONS = {
             '- In-progress work is shown apart and does not count toward the overall percentage.'
         ),
         (
-            '- Missing weights or weights not summing to 100 produced no percentage.'
+            '- Without weights, or with weights that do not sum to 100, there is no percentage.'
         ),
     ),
     'Stop and ask': (
@@ -139,8 +142,9 @@ SKILL_SECTIONS = {
             '- No plan file was found or pointed to by the user.'
         ),
         (
-            '- Weights are invalid or missing, or do not sum to 100: report it at the top, compute '
-            'nothing as percent, and recommend confirming corrected weights with the plan owner.'
+            '- Only some lines have a weight, one is invalid, or they do not sum to 100: report it at '
+            'the top, compute nothing as percent, and recommend confirming corrected weights with the '
+            'plan owner.'
         ),
     ),
 }
@@ -169,17 +173,21 @@ RULE_SECTIONS = {
     'Plan and Todo validation': (
         (
             '- **Plan with no Todo section:** any advisor plan can be checked, including an Explain '
-            'plan. If the plan has no `## Todo` section (or no Todo lines inside it), report that '
-            'there is nothing to measure and stop without computing a table or percentage.'
+            'plan. If the plan has no list of tasks, report that there is nothing to measure and '
+            'stop without computing a table or percentage.'
         ),
         (
-            '- **Confirmed weights:** each Todo line carries a numeric percentage weight agreed when '
+            '- **No weights at all:** count the tasks ("3 of 7 done") and give no percentage. That is '
+            'no fault of the plan.'
+        ),
+        (
+            '- **Confirmed weights:** a weighted Todo line carries a numeric percentage weight agreed when '
             'the plan is approved (for example `- [ ] 40% <task> — evidence: <merged pull request '
             'with green CI, or delivered file>`), and the weights across all Todo lines sum to 100.'
         ),
         (
-            '- **Invalid or missing weights:** if any Todo line has no weight (or a '
-            'non-numeric/negative weight), or if the weights do not sum to 100:'
+            '- **Invalid or partly missing weights:** if some Todo lines have a weight and any has '
+            'none (or a non-numeric/negative weight), or if the weights do not sum to 100:'
         ),
         (
             '  - report the problem at the top of the report;'

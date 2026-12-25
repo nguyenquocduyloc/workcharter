@@ -7,33 +7,36 @@ Outputs (deterministic, so `--check` can detect drift):
                              SPLIT_THRESHOLD docs; it then lists every doc of that folder
   docs/dev/reference/repo-map.md top-level folders and workspace components, from each folder README `summary`
   docs/dev/reference/modules.md  installed modules and how to cut them
-  work/ACTIVE.md             board of work items, from each item's record (the front matter of brief.md or the item file)
-  agents/ROSTER.md           roles, the skills each lists, ownership and item files, from agents/roles/<role>/ROLE.md
+  work/ACTIVE.md             board of work items, from the front matter of each item
+  agents/ROSTER.md           roles and the skills each lists, from agents/roles/<role>/ROLE.md
   memory/MEMORY.md           one line per fact file in memory/, from each fact's front matter
 
 A docs/<folder>/INDEX.md that this tool did not generate is kept as it is.
 Such a folder is not split: its docs are listed in docs/INDEX.md.
+A generated file that somebody edited by hand is kept and named, never overwritten.
 
-Usage: python3 tools/sync_indexes.py [--check]
+Usage: python3 tools/sync_indexes.py [--check | --force]
 """
 from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _generated  # noqa: E402
 from _lib import (  # noqa: E402
-    DOCS_FOLDER_AUDIENCE, GENERATED_BANNER, MEMORY_DIR, MEMORY_INDEX, MEMORY_TYPES, SKIP_DIRS, TYPE_FOLDERS,
-    TYPED_AUDIENCE_DIRS, FrontMatterError, doc_audience, doc_type_dir, folder_owners, iter_docs, iter_items,
-    load_modules, load_roles, parse_front_matter, read_fm, read_text, repo_root, write_text,
+    DOCS_FOLDER_AUDIENCE, FM_RE, GENERATED_BANNER, MEMORY_DIR, MEMORY_INDEX, MEMORY_TYPES, SKIP_DIRS, TYPE_FOLDERS,
+    TYPED_AUDIENCE_DIRS, FrontMatterError, doc_audience, doc_type_dir, iter_docs, iter_items,
+    load_modules, load_roles, parse_front_matter, read_fm, read_text, repo_root, write_bytes,
 )
 
 SPLIT_THRESHOLD = 40
 BOARD_LIMIT = 60
-STATUS_ORDER = ["blocked", "review", "doing", "todo", "done", "canceled"]
+STATUS_ORDER = ["doing", "todo", None, "done"]  # None: a status an earlier version had, or an unknown one
 AUDIENCE_ORDER = ["dev", "user", "product", "ops", "security"]
 AUDIENCE_TITLES = {
     "dev": "Contributors (dev)",
@@ -56,14 +59,13 @@ FALLBACK_SUMMARY = {
 }
 
 
-def _front(title: str, type_: str, summary: str, owner: str) -> str:
+def _front(title: str, type_: str, summary: str) -> str:
     return (
         "---\n"
         f"title: {title}\n"
         f"type: {type_}\n"
         "status: generated\n"
         f"summary: {summary}\n"
-        f"owner_role: {owner}\n"
         "---\n"
         f"{GENERATED_BANNER}\n"
     )
@@ -87,6 +89,32 @@ def _fm_of(text: str) -> dict:
     except FrontMatterError:
         return {}
     return fm or {}
+
+
+def _opening(path: Path) -> tuple[str, str]:
+    """The first heading and the first sentence of a page: what an index shows when the top lines do not say it."""
+    try:
+        text = read_text(path)
+        try:
+            text = parse_front_matter(text)[1]
+        except FrontMatterError:
+            text = FM_RE.sub("", text, count=1)
+    except (OSError, UnicodeDecodeError):
+        return "", ""
+    heading = ""
+    for block in re.split(r"\n[ \t]*\n", re.sub(r"<!--.*?-->|^(`{3,}|~{3,}).*?^\1", "", text, flags=re.S | re.M)):
+        lines = [line.strip() for line in block.strip().splitlines()]
+        if lines and (m := re.match(r"#{1,6}\s+(.+?)\s*#*$", lines[0])):
+            heading = heading or m[1]
+            lines = lines[1:]
+        words = " ".join(lines)
+        # A link is written for the page itself: in the index it would point somewhere else.
+        words = re.sub(r"(?<!!)\[([^\[\]]*)\]\([^)]*\)", r"\1", words)
+        if not words or words[0] in "|>#-*+![=<" or re.match(r"\d+[.)] ", words):
+            continue
+        sentence = re.split(r"(?<=[.!?])\s", words, maxsplit=1)[0]
+        return heading, sentence if len(sentence) <= 240 else sentence[:239].rstrip() + "…"
+    return heading, ""
 
 
 @dataclass
@@ -134,10 +162,11 @@ def _doc_entries(root: Path, virtual: dict[Path, str]) -> list[Entry]:
         if rel.name == "INDEX.md" or _is_folder_guide(rel.parts):
             continue
         fm = _fm_of(virtual[p]) if p in virtual else read_fm(p)
+        heading, sentence = ("", "") if fm.get("title") and fm.get("summary") else _opening(p)
         entries.append(Entry(
-            title=str(fm.get("title") or rel.stem.replace("-", " ").title()),
+            title=str(fm.get("title") or heading or rel.stem.replace("-", " ").title()),
             rel=rel.as_posix(),
-            summary=str(fm.get("summary") or "(no summary)"),
+            summary=str(fm.get("summary") or sentence or "(no summary)"),
             status=str(fm.get("status") or ""),
             group=_group_of(rel.parts),
             audience=doc_audience(rel.parts, fm),
@@ -146,9 +175,14 @@ def _doc_entries(root: Path, virtual: dict[Path, str]) -> list[Entry]:
     return entries
 
 
+def _href(path: str) -> str:
+    """A path as a link target: what would end the link early is written as `%20` and the like."""
+    return re.sub(r"[ ()<>%\\#?]", lambda m: f"%{ord(m[0]):02X}", path)
+
+
 def _line(title: str, path: str, summary: str, status: str) -> str:
     tag = f" _({status})_" if status in TAGGED else ""
-    return f"- [{title}]({path}) — {summary}{tag}"
+    return f"- [{title}]({_href(path)}) — {summary}{tag}"
 
 
 def _section_title(section: str) -> str:
@@ -167,7 +201,7 @@ def _guide(root: Path, groups: set[str]) -> str:
     if len(groups) == 1:
         g = next(iter(groups))
         if g != "(top level)" and (root / "docs" / g / "README.md").exists():
-            return f" — [folder guide]({g}/README.md)"
+            return f" — [folder guide]({_href(g)}/README.md)"
     return ""
 
 
@@ -192,12 +226,12 @@ def build_docs_indexes(root: Path, virtual: dict[Path, str]) -> dict[Path, str]:
             # A big folder keeps its own index listing all of its docs; the main index points to it under the
             # audience the folder implies (an `audience:` key only regroups docs that the main index lists).
             key = (items[0].implied, section)
-            pointer = f"- [{len(items)} documents — see the section index]({group}/INDEX.md)"
+            pointer = f"- [{len(items)} documents — see the section index]({_href(group)}/INDEX.md)"
             placed.setdefault(key, []).append((group, pointer))
             feeders.setdefault(key, set()).add(group)
             title = f"{_section_title(section)} index ({group})"
             sub = [
-                _front(title, "index", f"Generated one-line-per-doc map of docs/{group}/.", "orchestrator"),
+                _front(title, "index", f"Generated one-line-per-doc map of docs/{group}/."),
                 f"# {title}",
                 "",
             ]
@@ -211,8 +245,7 @@ def build_docs_indexes(root: Path, virtual: dict[Path, str]) -> dict[Path, str]:
 
     lines = [
         _front("Docs index", "index",
-               "Generated one-line-per-doc map of docs/. Read this first, then open only what the task needs.",
-               "orchestrator"),
+               "Generated one-line-per-doc map of docs/. Read this first, then open only what the task needs."),
         "# Docs index",
         "",
         "Pick your audience, then what you need: learn, do a task, look up a fact, or understand why.",
@@ -224,7 +257,7 @@ def build_docs_indexes(root: Path, virtual: dict[Path, str]) -> dict[Path, str]:
     for a in known + other:
         sections = sorted({k[1] for k in placed if k[0] == a}, key=_section_key)
         folders = _audience_folders(root, a)
-        home = (f" — [folder guide]({folders[0]}/README.md)"
+        home = (f" — [folder guide]({_href(folders[0])}/README.md)"
                 if len(folders) == 1 and (root / "docs" / folders[0] / "README.md").exists() else "")
         lines += [f"## {AUDIENCE_TITLES.get(a, a.title())}{home}", ""]
         if not sections:
@@ -286,7 +319,7 @@ def build_repo_map(root: Path) -> str:
             + "\n".join(ws_rows) + "\n"
         )
     return (
-        _front("Repo map", "reference", "Generated table of top-level folders, workspace components, and what each is for.", "orchestrator")
+        _front("Repo map", "reference", "Generated table of top-level folders, workspace components, and what each is for.")
         + "# Repo map\n\n| Folder | Purpose |\n|---|---|\n" + "\n".join(rows) + "\n" + ws_section
     )
 
@@ -295,7 +328,7 @@ def build_modules_doc(root: Path) -> str:
     modules = load_modules(root)
     lines = [
         _front("Modules", "reference",
-               "Generated registry of the optional modules installed here and how to cut each one.", "orchestrator"),
+               "Generated registry of the optional modules installed here and how to cut each one."),
         "# Modules",
         "",
         "Optional capabilities live in self-contained paths. Core never links into them (`check.py` enforces it).",
@@ -317,41 +350,55 @@ def build_modules_doc(root: Path) -> str:
 
 
 # ----------------------------------------------------------------- work board
+def _cell(value: object) -> str:
+    """One table cell: a pipe or a backslash must not end it, and a missing value shows as a dash."""
+    text = "" if value is None else str(value).strip()
+    return text.replace("\\", "\\\\").replace("|", "\\|") or "-"
+
+
 def build_board(root: Path) -> str:
     rows = []
     for item in iter_items(root):
-        fm = {}
+        fm, unreadable = None, ""
         if item.record.exists():
             try:
                 fm, _ = parse_front_matter(read_text(item.record))
             except FrontMatterError:
-                fm = {}
+                pass
+            except (OSError, UnicodeDecodeError):
+                unreadable = "unreadable"
         fm = fm or {}
         rows.append({
             "id": item.id,
-            "status": str(fm.get("status", "?")),
-            "owner": str(fm.get("owner_role", "?")),
-            "next": str(fm.get("next_action", "")).replace("|", "/"),
-            "updated": str(fm.get("updated", "")),
-            "light": item.light,
+            "status": unreadable or str(fm.get("status") or "?"),
+            "title": fm.get("title") or item.id,
+            # an item from an earlier version has owner_role and next_action
+            "who": fm.get("who") or fm.get("owner_role"),
+            "next": fm.get("next") or fm.get("next_action"),
+            "pull_request": fm.get("pull_request"),
+            # a folder without brief.md is linked as a folder: the board must never hold a broken link
+            "link": (f"items/{item.record.name}" if item.light else
+                     f"items/{item.id}/brief.md" if item.record.exists() else f"items/{item.id}/"),
         })
-    rank = {s: i for i, s in enumerate(STATUS_ORDER)}
-    rows.sort(key=lambda r: (rank.get(r["status"], 99), r["id"]))
+    other = STATUS_ORDER.index(None)
+    rows.sort(key=lambda r: (STATUS_ORDER.index(r["status"]) if r["status"] in STATUS_ORDER else other,
+                             r["status"], r["id"]))
     lines = [
         _front("Active work board", "index",
-               "Generated board of in-flight work items. The orchestrator dispatches from this.", "orchestrator"),
+               "Generated board of the work items."),
         "# Active work board",
         "",
-        "Dispatch rule: `agents/README.md`; states and moves: `agents/protocols/lifecycle.md`. Move items with `python3 tools/transition.py`.",
+        "States: `agents/protocols/lifecycle.md`. Change an item with `python3 tools/transition.py`.",
         "",
     ]
     if not rows:
         lines.append("_No work items yet. Create one with `python3 tools/new_item.py <slug>`._")
     else:
-        lines += ["| Item | Status | Owner | Next action | Updated |", "|---|---|---|---|---|"]
+        lines += ["| State | Title | Who | Next step | Pull request |", "|---|---|---|---|---|"]
         for r in rows[:BOARD_LIMIT]:
-            link = f"items/{r['id']}.md" if r["light"] else f"items/{r['id']}/brief.md"
-            lines.append(f"| [{r['id']}]({link}) | {r['status']} | {r['owner']} | {r['next']} | {r['updated']} |")
+            title = _cell(r["title"]).replace("[", "\\[").replace("]", "\\]")
+            lines.append(f"| {_cell(r['status'])} | [{title}]({r['link']}) | {_cell(r['who'])} | {_cell(r['next'])} "
+                         f"| {_cell(r['pull_request'])} |")
         if len(rows) > BOARD_LIMIT:
             lines.append(f"\n_{len(rows) - BOARD_LIMIT} more not shown. Archive finished work: `python3 tools/archive_item.py --sweep`._")
     return "\n".join(lines) + "\n"
@@ -359,32 +406,22 @@ def build_board(root: Path) -> str:
 
 # --------------------------------------------------------------------- roster
 def build_roster(root: Path) -> str:
-    roles = load_roles(root)
-    owners = folder_owners(root)
-    owned: dict[str, list[str]] = {}
-    for folder, role in sorted(owners.items()):
-        owned.setdefault(role, []).append(f"`{folder}/`" if folder else "`/`")
     lines = [
-        _front("Agent roster", "reference",
-               "Generated table of agent roles, the skills each lists, what each looks after, and which work-item files each writes.",
-               "advisor"),
+        _front("Agent roster", "reference", "Generated table of agent roles and the skills each lists."),
         "# Agent roster",
         "",
-        "Who looks after a folder comes from its README's `owner_role` (nearest ancestor wins) plus each role's `ROLE.md` in `roles/<role>/`; a role's explicit `writes_files` claim takes precedence over an inherited folder owner. It keeps nobody else from changing the folder.",
         "A role's skills are the ones its charter lists in `skills:`; every skill lives in `skills/<name>/`.",
-        "Dispatch rule: `README.md`; states and moves: `protocols/lifecycle.md`.",
         "",
-        "| Role | Mission | Looks after | Item files | Skills |",
-        "|---|---|---|---|---|",
+        "| Role | Mission | Skills |",
+        "|---|---|---|",
     ]
-    for name, r in sorted(roles.items()):
+    for name, r in sorted(load_roles(root).items()):
         fm = r["fm"] or {}
-        own = list(owned.get(name, []))
-        own += [f"`{f}`" for f in (fm.get("writes_files") or [])]
-        items = ", ".join(f"`{f}`" for f in (fm.get("item_files") or [])) or "—"
         listed = fm.get("skills")
-        skills = ", ".join(f"[`{s}`](skills/{s}/SKILL.md)" for s in (listed if isinstance(listed, list) else [])) or "—"
-        lines.append(f"| [`{name}`](roles/{name}/ROLE.md) | {fm.get('mission', '(missing)')} | {', '.join(own) or '—'} | {items} | {skills} |")
+        # a skill that is gone gets no link: check.py names the charter, not this generated file too
+        skills = ", ".join(f"[`{s}`](skills/{s}/SKILL.md)" if (root / "agents" / "skills" / str(s) / "SKILL.md").is_file() else f"`{s}`"
+                           for s in (listed if isinstance(listed, list) else [])) or "—"
+        lines.append(f"| [`{name}`](roles/{name}/ROLE.md) | {fm.get('mission', '(missing)')} | {skills} |")
     return "\n".join(lines) + "\n"
 
 
@@ -398,20 +435,20 @@ def build_memory_index(root: Path) -> str:
             continue
         fm = read_fm(p)
         kind = str(fm.get("type") or "").strip()
-        facts.append((p.stem, str(fm.get("description") or "").strip() or "(no description)", kind if kind in MEMORY_TYPES else "?"))
+        facts.append((p.stem, str(fm.get("description") or "").strip() or _opening(p)[1] or "(no description)", kind if kind in MEMORY_TYPES else "?"))
     lines = [
         "# Memory index",
         "",
         GENERATED_BANNER,
         "",
-        "One line per fact, from each fact file's front matter. Read this at the start of a session, open only the facts the task needs."
+        "One line per fact, from each fact file's front matter. Read this before you ask, resume earlier work or touch what may be settled, and open only the facts the task needs."
         " What belongs here and how to add or retire a fact: [README.md](README.md).",
         "",
     ]
     if not facts:
         lines.append("_No facts yet._")
     else:
-        lines += [f"- [{name}]({name}.md) ({kind}): {description}" for name, description, kind in facts]
+        lines += [f"- [{name}]({_href(name)}.md) ({kind}): {description}" for name, description, kind in facts]
     return "\n".join(lines) + "\n"
 
 
@@ -449,23 +486,43 @@ def stale_outputs(root: Path) -> tuple[list[Path], list[Path]]:
     return stale, orphan_indexes(root, outputs)
 
 
-def write_outputs(root: Path) -> list[str]:
-    """Bring every generated file up to date. Returns a log of what changed."""
+def _source_of(rel: str) -> str:
+    """Where the text of a generated file comes from."""
+    name = rel.rsplit("/", 1)[-1]
+    return {
+        "ACTIVE.md": "the item in work/items/", "ROSTER.md": "the charter in agents/roles/",
+        MEMORY_INDEX: "the top lines of the fact in memory/", "modules.md": "tools/modules.json",
+        "repo-map.md": "the README.md of the folder",
+    }.get(name, "the top lines of the page in docs/")
+
+
+def write_outputs(root: Path, force: bool = False, update: bool = False) -> list[str]:
+    """Bring every generated file up to date. Returns a log of what changed and of what was kept."""
     outputs = build_outputs(root)
-    log: list[str] = []
-    for p, c in outputs.items():
-        if not p.exists() or read_text(p) != c:
-            write_text(p, c)
-            log.append(f"updated {p.relative_to(root).as_posix()}")
-    for p in orphan_indexes(root, outputs):
-        p.unlink()
-        log.append(f"removed {p.relative_to(root).as_posix()}")
+    all_ = {p.relative_to(root).as_posix(): c.encode("utf-8") for p, c in outputs.items()}
+    stale = {rel: data for rel, data in all_.items()
+             if not (root / rel).exists() or (root / rel).read_bytes().replace(b"\r\n", b"\n") != data}
+    orphans = [p.relative_to(root).as_posix() for p in orphan_indexes(root, outputs)]
+    kept = set() if force else _generated.edited(root, [*stale, *orphans], update=update)
+    log = [_generated.kept_line(rel, _source_of(rel)) for rel in sorted(kept)]
+    for rel in kept:
+        stale.pop(rel, None)
+    for rel, data in stale.items():
+        write_bytes(root / rel, data)
+        log.append(f"updated {rel}")
+    for rel in orphans:
+        if rel not in kept:
+            (root / rel).unlink()
+            log.append(f"removed {rel}")
+    _generated.note_written(root, {rel: data for rel, data in all_.items() if rel not in kept})
     return log
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="exit 1 if any generated file is out of date")
+    ap.add_argument("--force", action="store_true", help="also replace a generated file that somebody edited")
+    ap.add_argument("--update", action="store_true", help=argparse.SUPPRESS)  # copier.yml
     args = ap.parse_args(argv)
     root = repo_root()
     if args.check:
@@ -475,7 +532,7 @@ def main(argv: list[str] | None = None) -> int:
         for p in orphans:
             print(f"orphan generated index: {p.relative_to(root).as_posix()}")
         return 1 if (stale or orphans) else 0
-    log = write_outputs(root)
+    log = write_outputs(root, args.force, args.update)
     print("\n".join(log) if log else "indexes already up to date")
     return 0
 

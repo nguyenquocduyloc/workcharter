@@ -17,37 +17,29 @@ Front matter is a small YAML subset at the top of a Markdown file between `---` 
 | `type` | yes | `tutorial` `how-to` `reference` `explanation` `decision` `index` `meta` |
 | `status` | yes | `placeholder` `draft` `active` `deprecated` `generated`; ADRs also `proposed` `accepted` `rejected` `superseded` |
 | `summary` | yes | One sentence, at most 240 characters; the index is built from it |
-| `related_code` | no | List of repo paths the doc describes; each must exist |
-| `last_verified` | no | ISO date the doc was last checked against its code; a warning fires if a related path changed after it |
+| `related_code` | no | List of repo paths the doc describes |
+| `last_verified` | no | ISO date the doc was last checked against its code |
 | `audience` | no | `dev` `user` `product` `ops` `security`. Overrides the audience the folder implies, so the generated index lists the doc under that audience; the file stays where it is |
 
-In the type folders `tutorials/`, `how-to/`, `reference/` and `explanation/` (under `docs/dev/` or `docs/user/`) and in `docs/decisions/`, `type` must match the folder unless it is `index` or `meta`. A type folder directly under `docs/` is an error (`docs-layout`).
+In the type folders `tutorials/`, `how-to/`, `reference/` and `explanation/` (under `docs/dev/` or `docs/user/`) and in `docs/decisions/`, `type` matches the folder unless it is `index` or `meta`. A type folder directly under `docs/` is noted (`docs-layout`).
 
 ## ADRs (`docs/decisions/NNNN-title.md`)
 
 Docs keys plus: `date` (required once `accepted`), `decision_makers`, `supersedes` (list of numbers), `superseded_by` (required when `superseded`).
 
-## Work item record (the top of `work/items/<id>/brief.md`, or of `<id>.md` for a light item)
-
-A model id is the full `<provider>/<model>` pair. The provider is the namespace the runner reports for the model, and the model is its name within that namespace.
+## Work item (the top of `work/items/<id>.md`)
 
 | Key | Required | Meaning |
 |---|---|---|
-| `id` | yes | Equals the folder or file name: `YYYY-MM-DD-kebab-slug` |
+| `id` | yes | Equals the file name: `YYYY-MM-DD-kebab-slug` |
 | `title` | yes | Human title |
-| `status` | yes | `todo` `doing` `review` `done` `blocked` `canceled` (idle is a note from `check.py`, not a status) |
-| `owner_role` | yes | The role that must act next; must exist in `agents/roles/` |
-| `next_action` | yes unless `done` | One sentence for the next role (or reason when `blocked` / `canceled`) |
-| `do_not` | no | List of things to avoid |
-| `evidence` | required from `review` on | List of commands run or links |
-| `built_by` | yes from `review` on | Role recorded by `transition.py --by` when the item first enters `doing`; set once, never overwritten |
-| `built_agent` `reviewed_agent` | no | Audit model id recorded via `--agent`. May the builder's model review too? See [who checks](../../../agents/components/review-tiers.md) |
-| `built_session` `reviewed_session` | no | Public session alias recorded via `--session`. At Tier 1 and Tier 2, when both aliases are present they must differ |
-| `reviewed_by` | yes for `done` | Role recorded by `transition.py --by` on `done`; at Tier 1 and 2 it must differ from `built_by` |
-| `review_tier` | yes for `done` | `0`, `1` or `2`, recorded with `--tier` on `done` |
+| `status` | yes | `todo` `doing` `done` (idle is a note from `check.py`, not a status) |
+| `next` | yes unless `done` | What happens next, or what the item waits for |
+| `who` | no | A person, a role or an agent, never a private session id |
+| `pull_request` | no | Link to the pull request |
 | `created` `updated` | yes | ISO dates |
 
-Generate a public random alias once per session with `python3 -c 'import secrets; print("alias-" + secrets.token_hex(16))'`. Reuse that alias for every move made in the session. An alias has the prefix `alias-` followed by exactly 32 lowercase hexadecimal digits. Never supply a private session ID. The tools accept older records with no session fields.
+An item from an earlier version keeps its keys. `next_action` and `owner_role` are read as `next` and `who` where those are missing, and other old keys are ignored.
 
 ## Memory fact (`memory/<name>.md`)
 
@@ -71,12 +63,10 @@ One charter lives at `agents/roles/<role>/ROLE.md`.
 | `never` | yes | Actions outside the role's limits |
 | `done_when` | yes | Observable completion criteria |
 | `escalate_when` | yes | Conditions for handing a decision back |
-| `item_files` | no | List of work-item files the role writes |
-| `writes_files` | no | List of root files, or of a folder with no `README.md` of its own, that the role looks after. Shown in the roster and in the role's adapter brief like a folder |
 | `access` | no | `full` (default) or `read-only` |
 | `use_when` | no | Nonempty phrase that completes “Use when …” for a callable role |
 
-A `read-only` role can write its declared item files, its `writes_files` and files in folders it looks after. The [adapter guide](../../../agents/adapters/README.md) explains how Claude Code translates the hint to `disallowedTools` and where that control is limited. For a role handed items, omit `use_when` to generate the default description based on the item's `owner_role`; for a role the owner starts or another role calls, such as the advisor, set it. See [the generated roster](../../../agents/ROSTER.md) for each role's skill list.
+A `read-only` role can still write its verdict and a work item. The [adapter guide](../../../agents/adapters/README.md) explains how Claude Code translates the hint to `disallowedTools` and where that control is limited. For a role handed items, omit `use_when` to get the default description; for a role the owner starts or another role calls, such as the advisor, set it. See [the generated roster](../../../agents/ROSTER.md) for each role's skill list.
 
 ## Skills
 
@@ -103,10 +93,10 @@ metadata:
 
 A tracker-bound skill declares `requires: work-tracker` under `metadata:`, as shown above. A portable skill works with its own folder alone. Claude's adapter translates `invocation: user` to `disable-model-invocation: true` in the generated skill copy. It preloads a skill's full contents into a subagent only when exactly one role lists it and it is eligible for model invocation. Keep tool-specific fields in adapter output.
 
-Write file references as inline Markdown links or in backticks. These rules apply to portable skills, meaning skills without `requires: work-tracker`, which turns them off. In a portable skill's Markdown files, a local link outside the skill folder is an error. A backticked path outside the folder warns unless it has the [optional-integration annotation](../../../agents/skills/write-skill/references/checklist.md#optional-integrations). [Bare paths](commands.md#bare-paths) warn even inside the folder. Warnings fail with `--strict`. A portable skill also names no repository commands or repository paths, apart from a command that belongs to an annotated optional integration or to a script the skill ships: `write-skill` points authors to the host project's skills directory and strict validation, with a manual checklist fallback. The [add-a-skill how-to](../how-to/add-a-skill.md) gives this project's skill path and commands.
+A skill that others install alone keeps every file it needs in its own folder and names no command or path of this repository, apart from an [optional integration](../../../agents/skills/write-skill/references/checklist.md#paths).
 
-The checker requires a charter listing and warns about unfinished text in `SKILL.md` or a Markdown reference. Size findings above 1,000 estimated tokens for the body or 2,000 per reference file remain notes. See [skill checks](commands.md#skill-checks).
+`check.py` turns red when an agent tool would not load the skill, and notes the rest. See [skill checks](commands.md#skill-checks).
 
-## Folder README (top-level folders, workspace components, and any folder that owns something)
+## Folder README (top-level folders and workspace components)
 
-Required for top-level folders: `summary`, `owner_role`. Required for subfolders of `apps/` and `packages/`: `summary`. Optional elsewhere: `owner_role` (nearest ancestor README wins), `status: placeholder` (marks an unfilled folder), and `depends_on` (list of packages in `packages/` that a workspace app or package depends on; `check.py` verifies that neither apps nor packages depend on apps and that no cycles exist).
+Expected in top-level folders and in subfolders of `apps/` and `packages/`: `summary`. Optional elsewhere: `status: placeholder` (marks an unfilled folder), and `depends_on` (list of packages in `packages/` that a workspace app or package depends on; `check.py` verifies that neither apps nor packages depend on apps and that no cycles exist).

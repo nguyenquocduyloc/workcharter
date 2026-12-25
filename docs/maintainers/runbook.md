@@ -31,7 +31,7 @@ python -m copier copy --defaults --trust --vcs-ref HEAD \
 python -m copier copy --defaults --trust --vcs-ref HEAD \
   --data project_name=FullAgentProbe --data profile=full --data merge_policy=agent . "$full_agent_probe"
 for probe in "$default_probe" "$full_probe" "$full_agent_probe"; do
-  (cd "$probe" && python -B tools/check.py --strict)
+  (cd "$probe" && python -B tools/check.py)
   (cd "$probe" && python -B tools/sync_indexes.py --check)
   (cd "$probe" && python -B tools/sync_agents.py --check)
 done
@@ -127,7 +127,7 @@ writing.
    # add open items of the old shape with the old tools, and commit them
    (cd "$probe" && python -m copier update --defaults --trust --vcs-ref <release commit>)
    # follow the notes literally, then:
-   (cd "$probe" && python -B tools/check.py --strict)
+   (cd "$probe" && python -B tools/check.py)
    ```
 
    A Copier migration is optional (ADR 0040): ship one only when it is cheap and safe, and then test

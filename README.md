@@ -47,7 +47,7 @@ python -m pip install 'copier>=9.6.0'
 python -m copier copy --trust gh:nguyenquocduyloc/workcharter projects/my-app/my-app
 cd projects/my-app/my-app
 git init && git add -A && git commit -m "Initial commit from workcharter"
-python -B tools/check.py --strict
+python -B tools/check.py
 python -B tools/check.py --stubs
 ```
 

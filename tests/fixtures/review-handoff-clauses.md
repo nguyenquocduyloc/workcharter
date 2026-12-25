@@ -2,30 +2,19 @@
 
 ## template/agents/protocols/lifecycle.md
 
-| `built_agent` | the same move, with `--agent` | `<provider>/<model>` (audit field) |
-| `built_session` | the same move, with `--session` | optional public session alias |
-| `reviewed_agent` | `done`, with `--agent` | `<provider>/<model>` (audit field) |
-| `reviewed_session` | `done`, with `--session` | optional public session alias |
-`done` comes only from `review` and needs `--tier` and evidence.
-At Tier 1 and Tier 2, both `built_by` and `reviewed_by` must be recorded and must differ.
-The tools refuse a missing role.
-They compare `built_session` and `reviewed_session` only when both are recorded and refuse matching session aliases.
-A full item needs `review.md`.
-Older records without session fields stay valid.
-An agent records only the role it actually holds and the alias generated for its own session.
-A false attestation is a security finding.
-At Tier 0 the builder may mark its own item `done` after a self-check, and `review.md` is optional.
-Generate one public random alias per session and reuse it for every move in that session.
-Follow the [work item record reference](../../docs/dev/reference/front-matter.md) for the format and generator.
-Never supply a private session ID.
-The record is an audit aid, like the `agent-review` status: `--by`, `--agent` and `--session` are self-declared, so it shows who claimed to build and review at which tier, not proof of identity.
-The builder states one line in the pull request description every time (a light item: in its `## Docs to update` section).
+An item is a note for the next session.
+Create one when the work outlives this session, passes through several agents, or the user wants it tracked.
+Any state can follow any other.
+Four lines at the top of the file say the rest: `status`, `next`, `who` (a person, a role or an agent, never a private session id) and `pull_request`.
+Check old claims before you rely on them.
+**`done`** comes after the merge.
+Work without a merge is done when it is there and was checked.
+Say in the item what shows it, or link the pull request that does.
+A fault that the user accepted at the merge is named there too.
+Before asking for review, the builder updates the docs and the changelog that the change makes wrong, on the same branch, and says so in one line in the pull request description:
 otherwise `Docs to update: <the docs updated on this branch, and any CHANGELOG.md line>`.
-The reviewer verifies the `Docs to update:` line, docs and changelog against that diff, and sends the item back to `doing` when they are missing or wrong.
+The reviewer checks the line, the docs and the changelog against the diff.
 
-## template/docs/dev/reference/front-matter.md
-
-A model id is the full `<provider>/<model>` pair. The provider is the namespace the runner reports for the model, and the model is its name within that namespace.
 
 ## docs/maintainers/runbook.md
 

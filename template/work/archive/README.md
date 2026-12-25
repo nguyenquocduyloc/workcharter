@@ -3,7 +3,6 @@ title: Archive
 type: meta
 status: active
 summary: Finished work items moved here by tools/archive_item.py, grouped by year; safe to prune.
-owner_role: orchestrator
 ---
 # work/archive/
 

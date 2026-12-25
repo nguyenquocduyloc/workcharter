@@ -3,7 +3,6 @@ title: Packages
 type: meta
 status: placeholder
 summary: Shared libraries of the workspace, consumed by apps; one folder per package. Replace this placeholder when the first package lands.
-owner_role: builder
 ---
 # packages/
 

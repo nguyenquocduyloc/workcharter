@@ -52,7 +52,7 @@ body:
     id: output
     attributes:
       label: Output or logs
-      description: If `python -B tools/check.py --strict` is involved, include its full output.
+      description: If `python -B tools/check.py` is involved, include its full output.
       render: shell
   - type: checkboxes
     id: confirm

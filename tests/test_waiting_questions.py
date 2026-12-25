@@ -22,7 +22,7 @@ def flat(path):
 
 def test_the_answer_is_written_before_the_question_leaves_and_the_work_is_only_reopened():
     text = flat(WAITING)
-    steps = [text.index(part) for part in ("Write the answer where it belongs", "question.py done <id>", "one line to paste that reopens")]
+    steps = [text.index(part) for part in ("Write it, in your own words, where the entry says", "question.py done <id>", "one line to paste that reopens")]
     assert steps == sorted(steps)
 
 

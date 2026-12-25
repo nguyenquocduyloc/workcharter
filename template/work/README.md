@@ -2,28 +2,21 @@
 title: Work
 type: meta
 status: active
-summary: Volatile state of the project - work items, the private questions that wait for the human, inbox and raw research. Expected to be pruned; nothing here is long-term knowledge.
-owner_role: orchestrator
+summary: What is happening now - work items, questions that wait for the human, plans, raw requests and research. Nothing here has to last.
 ---
 # work/
 
-Everything here answers "what is happening now?". It is state, not knowledge: when something must outlive its work item, promote it into `docs/` (or into `memory/`, for a short durable fact) and delete the original.
+What is happening now. What has to outlive a piece of work goes to `docs/`, or to `memory/` when it is one short fact.
 
-| Path | Purpose | Lifecycle |
+| Path | What it is | When it goes |
 |---|---|---|
-| `ACTIVE.md` | Generated board of in-flight items; the orchestrator dispatches from it | Rebuilt by the tools |
-| `HUMAN.md` | Private, ignored by Git, there only while a question waits for the human | Add with `question.py ask`; the next advisor or orchestrator session shows what waits; `question.py done` removes an answered one |
-| `inbox/` | Raw requests and ideas, not yet items | Triaged into items, then deleted |
-| `items/` | One folder (or one file) per unit of work | Active until `done`, then archived |
-| `plans/` | Advisor plans: the owner's confirmed decisions and the todo, from which briefs are cut. Not an item's `plan.md`. Git-ignored | Status `draft`, `confirmed`, `done`; prune when done |
-| `research/` | Raw research notes before promotion | Promote or delete |
-| `archive/<year>/` | Finished items, moved not deleted | Prune freely; git has history |
-| `_templates/` | Starting points for item files | Edit to taste |
+| `ACTIVE.md` | The board: a list made from the items | Never, a tool makes it again |
+| `items/` | One file for each piece of work: `agents/protocols/lifecycle.md` | To `archive/` some days after it is done |
+| `HUMAN.md` | Questions that wait for the human. Private: Git ignores it | With its last question |
+| `inbox/` | Raw requests and ideas | When they became items, or were dropped |
+| `plans/` | Plans of the advisors. Private: Git ignores them | When they are done |
+| `research/` | Raw notes | When what counts stands in `docs/` |
+| `archive/<year>/` | Items that are done | Whenever you like: Git still has them |
+| `_templates/` | What new files start from | |
 
-Rules for this folder: `work/AGENTS.md`. State machine: `agents/protocols/lifecycle.md`.
-
-## If the history gets noisy
-
-Commit churn here can bury code history. If that happens, move `work/` to its own branch or repository; every path in the tools is relative to the repo root, so the change is a few lines in `tools/_lib.py`.
-
-The trade-offs: one checkout gives agents everything and the reasoning sits next to the change, but the history gets noisier and many agents writing at once can conflict (mitigated by one folder per item, single-writer files and locked tools). Internal notes also ship with the repo if it is ever made public: git-ignore scratch files and review them before publishing.
+If the repository becomes public, the items go with it: read them first.

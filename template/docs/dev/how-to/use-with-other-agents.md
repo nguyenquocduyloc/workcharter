@@ -12,12 +12,12 @@ Claude Code, OpenCode and Codex are the supported tools. The harness source is p
 ## Start a session
 
 1. Have the agent read the project's [root instructions](../../../AGENTS.md) and any scoped rules for the files it will touch. Open those files explicitly if the client does not discover them.
-2. Name the role and its charter, for example `agents/roles/builder/ROLE.md`. Give the agent the work item's brief, which carries its record, and the pull request description.
+2. Name the role and its charter, for example `agents/roles/builder/ROLE.md`. Give the agent the work item, where there is one, and the pull request description.
 3. Give the agent the checks for the task. Use the [command reference](../reference/commands.md) to confirm the project's tool commands.
 
 ## Use the Claude Code adapter
 
-When Claude is enabled in `agents/adapters/targets.json` (the default), `tools/sync_agents.py` generates subagents under `.claude/agents/`, skills under `.claude/skills/` and `CLAUDE.md` shims that import the corresponding `AGENTS.md`. Edit the Markdown source, then run `python3 tools/sync_agents.py`. Run `python3 tools/check.py --strict` to catch drift. The [adapter guide](../../../agents/adapters/README.md) covers preload rules, how to turn the adapter off and how to manage your own files.
+When Claude is enabled in `agents/adapters/targets.json` (the default), `tools/sync_agents.py` generates subagents under `.claude/agents/`, skills under `.claude/skills/` and `CLAUDE.md` shims that import the corresponding `AGENTS.md`. Edit the Markdown source, then run `python3 tools/check.py`: it writes the copies again. The [adapter guide](../../../agents/adapters/README.md) covers preload rules, how to turn the adapter off and how to manage your own files.
 
 OpenCode can use the same plain Markdown harness. Use the installer below when you want skills in its native project folder. To generate Cursor, GitHub Copilot or Gemini CLI configuration from `AGENTS.md`, use a dedicated compiler such as rulesync or ruler.
 
@@ -27,7 +27,7 @@ Start Codex from the generated project's Git root. In the desktop app, open that
 
 Codex loads `AGENTS.md` files along the path from the project root to its starting directory. When starting at the root, point Codex to the scoped `AGENTS.md` files for the directories it will touch. [How Codex discovers guidance](https://learn.chatgpt.com/docs/agent-configuration/agents-md#how-codex-discovers-guidance)
 
-Give Codex the path to the Markdown role charter in `agents/roles/`, the work item's brief and the pull request description. See [Start a session](#start-a-session).
+Give Codex the path to the Markdown role charter in `agents/roles/`, the work item and the pull request description. See [Start a session](#start-a-session).
 
 For optional native skill discovery, run this command from the project root.
 
@@ -71,7 +71,7 @@ python3 tools/install_skills.py --target opencode --all --project ../my-app
 | `opencode` | `.opencode/skills/<name>/` |
 | `agents` | `.agents/skills/<name>/` |
 
-With the shipped full skill set, `--all` selects `advisor-associate`, `advisor-partner`, `grant-authority`, `merge-work`, `model-domain`, `orchestrate-work`, `progress-report`, `record-decision`, `research-question`, `review-security`, `review-work`, `second-opinion`, `write-doc` and `write-skill`. Pair `--all` with `--include-tracker-bound` to also copy tracker-bound skills such as `plan-work`. To choose individual skills, replace `--all` with one `--skill NAME` per skill, including tracker-bound skills if needed. A tracker-bound skill still needs a project with the work tracker. The [skill schema](../reference/front-matter.md#skills) explains the dependency.
+With the shipped full skill set, `--all` selects `advisor-associate`, `advisor-partner`, `grant-authority`, `merge-work`, `model-domain`, `orchestrate-work`, `plan-work`, `progress-report`, `record-decision`, `research-question`, `review-security`, `review-work`, `second-opinion`, `write-doc` and `write-skill`. Pair `--all` with `--include-tracker-bound` to also copy the tracker-bound `tailor-template`. To choose individual skills, replace `--all` with one `--skill NAME` per skill, including tracker-bound skills if needed. A tracker-bound skill still needs a project with the work tracker. The [skill schema](../reference/front-matter.md#skills) explains the dependency.
 
 The installer copies whole folders. An existing destination is skipped with exit 1 unless you pass `--force`, which replaces the folder. A dry run writes nothing and gives the same exit for a would-be skip. Confirm the expected folders after copying and start a fresh client session to try a skill. The [command reference](../reference/commands.md) lists every flag.
 

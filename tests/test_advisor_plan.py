@@ -28,12 +28,12 @@ def test_check_skips_work_plans_and_would_not_skip_anything_else(full, tmp_path)
     sample = plan + "\nSee [a missing page](no-such-page.md).\n"
     stray = p / "work" / "research" / "2026-12-05-not-a-plan.md"
     stray.write_text(sample, encoding="utf-8")
-    r = py(p, "tools/check.py", "--strict")
+    r = py(p, "tools/check.py")
     assert r.returncode != 0, "the sample must be rejected outside work/plans/, or this test proves nothing"
     stray.unlink()
     (p / "work" / "plans").mkdir()
     (p / "work" / "plans" / "2026-12-05-example.md").write_text(sample, encoding="utf-8")
-    r = py(p, "tools/check.py", "--strict")
+    r = py(p, "tools/check.py")
     assert r.returncode == 0, r.stdout + r.stderr
 
 
@@ -75,8 +75,3 @@ def test_bulk_install_includes_portable_research_question(tmp_path):
     assert (tmp_path / ".agents/skills/research-question/SKILL.md").is_file()
     assert not (tmp_path / "agents").exists()
     assert not (tmp_path / "work").exists()
-
-
-def test_the_generated_roster_states_the_precedence(full):
-    roster = (full / "agents" / "ROSTER.md").read_text(encoding="utf-8")
-    assert "`writes_files` claim takes precedence over an inherited folder owner" in " ".join(roster.split())

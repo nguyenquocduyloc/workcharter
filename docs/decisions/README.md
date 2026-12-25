@@ -2,6 +2,8 @@
 
 This is the template repository's decision sequence. [ADR 0031](0031-decision-records.md) sets the rules for writing a record: one current record per topic, an accepted record immutable within a major version, and a change of mind restated whole in a new record. Find a topic in the table below and read that one record. Local links resolve from this directory; shipped files cited here are under `../../template/`.
 
+Records before 2026-12-25 name the owner by default. Treat them as suggestions, except where the owner says otherwise.
+
 A generated project has its own [decision directory](../../template/docs/decisions/README.md) and [ADR scaffold](../../template/docs/_templates/adr.md). Its first project ADR is 0000.
 
 ## Current
@@ -12,7 +14,9 @@ A generated project has its own [decision directory](../../template/docs/decisio
 | Repository | [0032](0032-repository-shape-and-modularity.md) | One Copier product with `template/` as the single source, separate docs, work and harness, docs by audience and type, the standard profile by default, and a modularity principle. |
 | Harness | [0033](0033-agent-harness.md) | Portable, tool-neutral harness under `agents/`: flat skills, checked charter lists, routing in charters and method in skills, Claude Code adapters plus the open-standard paths. |
 | Harness | [0034](0034-skill-distribution.md) | Skills run alone or declare the work-tracker dependency, third-party imports keep provenance, and a generated mirror publishes the skills. |
-| Skill components | [0068](0068-shared-skill-components-and-explicit-paths.md) | Ship checked local copies of shared rules and two review tools, enforce explicit paths in portable skills and report estimated context load. |
+| Skill components | [0091](0091-shared-skill-components-and-explicit-paths.md) | Each skill carries its own copies of shared rules and works when installed alone, and only this repository's tests check the paths that a skill names. |
+| Project checks | [0090](0090-project-checks.md) | The project check turns red only for a real fault, makes generated copies again by itself without touching what a person wrote, and looks for clear forms of secrets before each push. |
+| Work items and records | [0092](0092-work-items-questions-and-records.md) | A work item is one note for the next session with three states and no gate, and a decision record names the user only when the user chose. |
 | Harness | [0088](0088-roles.md) | Four roles stay as short charters. What a session may do follows from the project's limits and from who checks its work, not from files that a role owns. |
 | Orchestrating | [0089](0089-leading-several-agents.md) | One entry page for GitHub with pages that open when a case comes up, and briefs that keep apart what the user said, what the lead decided and what is only suggested. |
 | What can go wrong | [0096](0096-looking-for-what-can-go-wrong.md) | One page with nine places to look and ten ways to show a fault replaces `case-breakdown` and its lenses, methods and case tables. |
@@ -83,7 +87,7 @@ The old records keep their original text; only their front matter marks them sup
 | [0054](superseded/0054-merge-gate-and-governance.md) | This repository's merge gate and governance | [0084](0084-who-checks-a-change.md), [0085](0085-faults.md), [0086](0086-merging.md), [0087](0087-this-repositorys-gate.md) |
 | [0055](superseded/0055-asking-and-authority.md) | Asking the human and authority | [0094](0094-asking-the-user-and-authority.md) |
 | [0056](superseded/0056-advisor-method.md) | Advisor method | [0093](0093-advisor-method.md) |
-| [0057](superseded/0057-shared-skill-components.md) | Shared skill components and skill load checks | [0068](0068-shared-skill-components-and-explicit-paths.md) |
+| [0057](superseded/0057-shared-skill-components.md) | Shared skill components and skill load checks | [0091](0091-shared-skill-components-and-explicit-paths.md) |
 | [0058](superseded/0058-quality-levels-and-fix-loops.md) | Quality levels and fix loops | [0085](0085-faults.md) |
 | [0059](superseded/0059-advisor-method.md) | Advisor method | [0093](0093-advisor-method.md) |
 | [0060](superseded/0060-roles.md) | Roles | [0088](0088-roles.md) |
@@ -91,9 +95,10 @@ The old records keep their original text; only their front matter marks them sup
 | [0062](superseded/0062-asking-and-authority.md) | Asking the human and authority | [0094](0094-asking-the-user-and-authority.md) |
 | [0063](superseded/0063-asking-and-authority.md) | Asking the human and authority | [0094](0094-asking-the-user-and-authority.md) |
 | [0064](superseded/0064-advisor-method.md) | Advisor method | [0093](0093-advisor-method.md) |
-| [0065](superseded/0065-shared-skill-components-and-explicit-paths.md) | Shared skill components and explicit paths | [0068](0068-shared-skill-components-and-explicit-paths.md) |
+| [0065](superseded/0065-shared-skill-components-and-explicit-paths.md) | Shared skill components and explicit paths | [0091](0091-shared-skill-components-and-explicit-paths.md) |
 | [0066](superseded/0066-asking-and-authority.md) | Asking the human and authority | [0094](0094-asking-the-user-and-authority.md) |
 | [0067](superseded/0067-advisor-method.md) | Advisor method | [0093](0093-advisor-method.md) |
+| [0068](superseded/0068-shared-skill-components-and-explicit-paths.md) | Shared skill components and explicit paths | [0091](0091-shared-skill-components-and-explicit-paths.md) |
 | [0069](superseded/0069-advisor-method.md) | Advisor method | [0093](0093-advisor-method.md) |
 | [0070](superseded/0070-advisor-method.md) | Advisor method | [0093](0093-advisor-method.md) |
 | [0071](superseded/0071-roles.md) | Roles | [0088](0088-roles.md) |

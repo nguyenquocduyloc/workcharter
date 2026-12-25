@@ -17,6 +17,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+import skill_paths
 from tool_test_fixtures import ROOT_TOOL_TESTS, TOOL_TEST_FILES, install_tool_tests
 
 TEMPLATE = Path(__file__).resolve().parents[1]
@@ -45,9 +46,9 @@ def generate(dest: Path, src: Path = TEMPLATE, *extra: str, **answers: str) -> P
     return dest
 
 
-def py(project: Path, *args: str) -> subprocess.CompletedProcess:
+def py(project: Path, *args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, "-B", *args], cwd=project, capture_output=True, text=True, timeout=300,
-                          env={**os.environ, "REPO_ROOT": str(project)})
+                          env={**os.environ, "REPO_ROOT": str(project), **(env or {})})
 
 
 def suite_size(project: Path, pattern: str = "test_*.py") -> int:
@@ -71,9 +72,10 @@ def suite_size(project: Path, pattern: str = "test_*.py") -> int:
 
 
 def tree(project: Path) -> dict[str, str]:
+    """The hash of every file, without what stays on this machine: Git's own data, caches and locks."""
     out = {}
     for p in sorted(project.rglob("*")):
-        if p.is_file() and ".git" not in p.relative_to(project).parts and "__pycache__" not in p.parts:
+        if p.is_file() and not {".git", "__pycache__", ".locks"} & set(p.relative_to(project).parts):
             out[p.relative_to(project).as_posix()] = hashlib.sha256(p.read_bytes()).hexdigest()
     return out
 
@@ -112,12 +114,12 @@ def assert_four_roles_ship(p: Path) -> None:
 ])
 def test_profile_generates_a_healthy_repo(tmp_path, profile, layout):
     p = generate(tmp_path / "p", profile=profile, layout=layout)
-    r = py(p, "tools/check.py", "--strict")
+    r = py(p, "tools/check.py")
     assert r.returncode == 0, r.stdout
     assert_four_roles_ship(p)
     orchestration = (p / "agents/skills/orchestrate-work/SKILL.md").read_text()
     assert "requires:" not in orchestration.split("---", 2)[1]
-    assert "skill-outside-path" not in r.stdout and "skill-bare-path" not in r.stdout
+    assert skill_paths.findings(p) == [], "a shipped skill must work when it is installed alone"
     for module, path in MODULE_PATHS.items():
         assert (p / path).exists() == (module in PROFILES[profile]), f"{module} wrong for profile {profile}"
     assert (p / "src").exists() == (layout in ("single", "data-ml"))
@@ -167,7 +169,7 @@ def test_new_projects_default_to_standard_profile_and_owner_merges(default_proje
     assert not (p / "docs/security").exists()
     assert not (p / "infra").exists()
     assert not (p / "agents/evals").exists()
-    assert py(p, "tools/check.py", "--strict").returncode == 0
+    assert py(p, "tools/check.py").returncode == 0
 
 
 def test_template_does_not_ship_the_maintainers_design_reasoning(full):
@@ -191,11 +193,11 @@ def test_custom_profile_picks_exactly_the_chosen_modules(tmp_path, modules):
     # the reviewer's security lens ships with every project: the module is only the threat model and the policy
     assert not (dest / "agents" / "roles" / "security").exists()
     assert (dest / "agents" / "skills" / "review-security" / "SKILL.md").is_file()
-    assert (dest / "work" / "_templates" / "security-review.md").is_file()
+    assert (dest / "work" / "_templates" / "item.md").is_file()
     assert (dest / ".claude" / "skills" / "review-security").is_dir()
     assert not (dest / ".claude" / "agents" / "security.md").exists()
     assert (dest / "SECURITY.md").exists() == ("security" in modules)
-    assert py(dest, "tools/check.py", "--strict").returncode == 0
+    assert py(dest, "tools/check.py").returncode == 0
 
 
 _REMOVED_ROLE_NAMES = re.compile(r"\b(?:planners?|scribes?|researchers?|architects?)\b|security role|roles/security", re.I)
@@ -255,7 +257,7 @@ def _charter_skills_with_repo_parser(project: Path) -> dict[str, list[str]]:
 
 def test_roster_skills_column_follows_each_charter(full):
     text = (full / "agents" / "ROSTER.md").read_text(encoding="utf-8")
-    assert "| Role | Mission | Looks after | Item files | Skills |" in text
+    assert "| Role | Mission | Skills |" in text
     assert "Shared skills (any role)" not in text, "there is one flat skills folder, not a shared lane"
     skills_by_role = _charter_skills_with_repo_parser(full)
     assert skills_by_role, "no charters found"
@@ -439,7 +441,7 @@ def test_root_only_copier_excludes_are_anchored():
     for path in ("docs/product", "docs/operations", "docs/security", "SECURITY.md", "docs/release",
                  "infra", "agents/evals", ".github", "apps", "packages"):
         assert f'/{path}' in text, path
-    for path in ("agents/roles/security", "agents/skills/review-security", "work/_templates/security-review.md"):
+    for path in ("agents/roles/security", "agents/skills/review-security"):
         assert f'/{path}' not in text, f"{path} ships with every project: the reviewer's security lens is not optional"
 
 
@@ -478,15 +480,14 @@ def test_every_tool_is_documented_in_tools_readme_and_commands_ref():
     tools_readme = (tools_dir / "README.md.jinja").read_text(encoding="utf-8")
     commands_doc = (TEMPLATE / "template" / "docs" / "dev" / "reference" / "commands.md.jinja").read_text(encoding="utf-8")
     for p in sorted(tools_dir.glob("*.py")):
-        if p.name == "_lib.py":
+        if p.name.startswith("_"):
             continue
         assert p.name in tools_readme, f"tools/README.md does not document {p.name}"
         assert p.name in commands_doc, f"docs/dev/reference/commands.md does not document {p.name}"
 
 
 def test_template_ships_no_hardcoded_last_verified_date():
-    """A date baked into a template doc is older than any project's first commit, so `check --strict` would
-    warn `doc-stale` in every generated project (and fail its CI) as soon as the related code is committed."""
+    """Nobody in the new project has checked the page against its code on that date."""
     bad = [
         p.relative_to(TEMPLATE).as_posix()
         for p in (TEMPLATE / "template").rglob("*")
@@ -623,20 +624,15 @@ def test_tutorial_runs_end_to_end(full, tmp_path):
     assert findings[-1].startswith("ok")
     assert any(line.startswith("NOTE   skill-tokens ") for line in findings)
     path = run("tools/new_item.py", "hello-world", "--title", "Say hello")
-    item = Path(path).parent.name
+    item = Path(path).stem
     assert "todo" in (project / "work/ACTIVE.md").read_text()
-    run("tools/transition.py", item, "--owner", "builder", "--next", "Builder: create the greeting file and verify it exists")
-    run("tools/transition.py", item, "doing", "--next", "Creating the file", "--by", "builder")
-    assert "built_by: builder" in (project / "work/items" / item / "brief.md").read_text()
-    run("tools/transition.py", item, "review", "--next", "Reviewer: verify criterion 1", "--evidence", "python3 tools/check.py", "--by", "builder")
-    refuses("tools/transition.py", item, "done")  # no review tier
-    refuses("tools/transition.py", item, "done", "--by", "builder", "--tier", "1", "--evidence", "x")  # no review.md yet
-    run("tools/item_file.py", item, "review")
-    refuses("tools/transition.py", item, "done", "--by", "builder", "--tier", "1", "--evidence", "x")  # the builder is not independent
-    run("tools/transition.py", item, "done", "--next", "Orchestrator: merge as the policy allows, then archive", "--evidence", "criterion 1 checked",
-        "--by", "reviewer", "--tier", "1")
-    record = (project / "work/items" / item / "brief.md").read_text()
-    assert "reviewed_by: reviewer" in record and "review_tier: 1" in record
+    run("tools/transition.py", item, "doing", "--next", "Creating the file", "--who", "builder")
+    run("tools/transition.py", item, "--next", "Reviewer: check the file", "--pr", "https://example.com/pull/1")
+    refuses("tools/transition.py", item, "review")  # no such state
+    refuses("tools/archive_item.py", item)  # not done yet
+    run("tools/transition.py", item, "done")
+    record = (project / "work/items" / f"{item}.md").read_text()
+    assert "status: done" in record and "who: builder" in record
     run("tools/archive_item.py", item)
     assert run("tools/check.py").splitlines()[-1].startswith("ok")
 
@@ -645,17 +641,11 @@ _REMOVED_LIFECYCLE_WORDS = re.compile(
     r"write-handoff|handoff\.md|protocols/handoff|`(?:in-progress|in-review|verified|planned|stale)`"
     r"|--status (?:planned|draft|in-progress)|\bverified_by\b|\bSTALE_REWARN_DAYS\b"
 )
-# The tools and the command reference name handoff.md on purpose: they refuse an item folder from the earlier lifecycle and say
-# how to move its front matter into brief.md. Nothing else that ships may name it.
-_LEGACY_HANDOFF_REFUSAL = {
-    "template/tools/_lib.py", "template/tools/archive_item.py", "template/tools/check.py",
-    "template/docs/dev/reference/commands.md.jinja",
-}
 
 
 def test_nothing_that_ships_names_the_removed_handoff_or_a_removed_status():
-    """The lifecycle is todo, doing, review, done, blocked and canceled, and the item's record lives in its brief. A shipped
-    file that still names the handoff file, its skill or an old status sends an agent to something that is not there."""
+    """A shipped file that still names the handoff file, its skill or a status of an earlier lifecycle sends an agent to
+    something that is not there."""
     hits = []
     for path in sorted((TEMPLATE / "template").rglob("*")):
         if not path.is_file() or "__pycache__" in path.parts:
@@ -666,16 +656,12 @@ def test_nothing_that_ships_names_the_removed_handoff_or_a_removed_status():
             continue
         rel = path.relative_to(TEMPLATE).as_posix()
         pattern = _REMOVED_LIFECYCLE_WORDS
-        if rel in _LEGACY_HANDOFF_REFUSAL:
-            pattern = re.compile(pattern.pattern.replace(r"|handoff\.md", ""))
         for number, line in enumerate(text.splitlines(), 1):
             if pattern.search(line):
                 hits.append(f"{rel}:{number}: {line.strip()[:80]}")
     assert not hits, "\n".join(hits)
     for gone in ("agents/protocols/handoff.md", "agents/skills/write-handoff", "work/_templates/handoff.md"):
         assert not (TEMPLATE / "template" / gone).exists(), gone
-    for rel in _LEGACY_HANDOFF_REFUSAL:
-        assert (TEMPLATE / rel).is_file(), f"{rel} is allowed to name handoff.md, so it must exist"
 
 
 def test_memory_is_vendor_neutral(full):
@@ -874,7 +860,7 @@ def test_cutting_evals_removes_the_eval_harness_tests(full, tmp_path):
         "the command reference survived the cut"
     assert "eval_harness.py" not in (p / "tools/README.md").read_text(encoding="utf-8"), \
         "the tools README survived the cut"
-    assert py(p, "tools/check.py", "--strict").returncode == 0
+    assert py(p, "tools/check.py").returncode == 0
     install_tool_tests(p)  # after the cut, only the tools tests are copied in
     assert not (p / EVAL_TESTS).exists(), "a project without evals must not copy the eval tests"
     tools_text = (p / "tools/tests/test_tools.py").read_text(encoding="utf-8")
@@ -890,7 +876,7 @@ def test_cut_records_choice_in_an_evals_only_project(tmp_path):
     data.write_text("custom_modules: [evals]\n")
     p = generate(tmp_path / "p", TEMPLATE, "--data-file", str(data), profile="custom")
     assert (p / "agents" / "evals").is_dir() and not (p / ".github").exists()
-    assert py(p, "tools/check.py", "--strict").returncode == 0
+    assert py(p, "tools/check.py").returncode == 0
     install_tool_tests(p)
     r = py(p, "-m", "unittest", "tools.tests.test_tools.ModuleTests.test_cut_records_choice_in_copier_answers", "-q")
     assert r.returncode == 0, r.stderr[-3000:]
@@ -990,7 +976,7 @@ def test_copier_update_merges_improvements_and_respects_cuts(tmp_path):
     assert not (proj / "agents/evals").exists(), "cut module was resurrected by the update"
     assert "new-guide.md" in (proj / "docs/INDEX.md").read_text(), "tasks did not regenerate the index"
     assert_no_conflict_markers(proj)
-    r = py(proj, "tools/check.py", "--strict")
+    r = py(proj, "tools/check.py")
     assert r.returncode == 0, r.stdout
     # the update asked the new question and took its owner-grant default, and the files that follow the policy changed with it
     assert "merge_policy: owner" in (proj / ".copier-answers.yml").read_text(), "an update must record the default"
@@ -1008,7 +994,7 @@ def test_copier_update_merges_improvements_and_respects_cuts(tmp_path):
     assert "tabs are banned" in note.read_text(), "local edit was lost"
     assert not (proj / "agents/evals").exists(), "cut module was resurrected by the update"
     assert_no_conflict_markers(proj)
-    r = py(proj, "tools/check.py", "--strict")
+    r = py(proj, "tools/check.py")
     assert r.returncode == 0, r.stdout
 
 
@@ -1077,21 +1063,19 @@ def test_template_has_no_stray_artifacts():
     assert not empty, f"empty dirs are not tracked by git and will vanish: {empty}"
 
 
-@pytest.mark.parametrize("profile,layout", [("lean", "minimal"), ("full", "workspace")])
-def test_pre_commit_hook_ships_in_every_profile_executable_and_never_switched_on(tmp_path, profile, layout):
-    p = generate(tmp_path / "p", profile=profile, layout=layout)
-    hook = p / ".githooks" / "pre-commit"
-    assert hook.is_file() and os.access(hook, os.X_OK), "the hook must ship with its executable bit"
-    assert hook.read_text().startswith("#!/bin/sh\n")
-    assert "hooks:\n    git config core.hooksPath .githooks" in (p / "justfile").read_text()
+def test_the_first_check_of_a_new_project_adds_the_hook_for_secrets(tmp_path):
+    p = generate(tmp_path / "p", profile="lean", layout="minimal")
+    assert not (p / ".githooks").exists()
     git(p, "init", "-q")
-    r = subprocess.run(["git", "-C", str(p), "config", "--local", "--get", "core.hooksPath"], capture_output=True, text=True)
-    assert r.stdout.strip() == "", "the template must not turn the hook on by itself"
-    assert py(p, "tools/check.py", "--strict").returncode == 0
+    hook = p / ".git" / "hooks" / "pre-push"
+    assert not hook.exists()
+    r = py(p, "tools/check.py")
+    assert r.returncode == 0 and f"Added a check for secrets before each push from this clone: {hook.resolve()}" in r.stdout, r.stdout
+    assert os.access(hook, os.X_OK)
 
 
 def test_only_the_claude_adapter_is_shipped(full):
-    rel = "agents/AGENTS.md"
+    rel = "agents/adapters/README.md"
     text = (TEMPLATE / "template" / rel).read_text(encoding="utf-8")
     for token in (".claude/", "CLAUDE.md"):
         assert token in text, f"{rel} does not mention {token}"
@@ -1225,7 +1209,7 @@ def test_cutting_the_github_module_leaves_neither_rulesets_nor_how_to(full, tmp_
     assert (full / ".github/rulesets/protect-default-branch.json").is_file() and (full / HOW_TO).is_file()
     lean = generate(tmp_path / "lean", profile="lean")
     assert not (lean / ".github").exists() and not (lean / HOW_TO).exists()
-    assert py(lean, "tools/check.py", "--strict").returncode == 0
+    assert py(lean, "tools/check.py").returncode == 0
 
 
 def test_the_how_to_names_every_setting_a_file_cannot_set(full):
@@ -1264,7 +1248,7 @@ def test_merge_policy_is_a_question_that_defaults_to_owner(default_project):
 def test_each_merge_policy_generates_a_healthy_project(full, full_owner, policy):
     project = {"agent": full, "owner": full_owner}[policy]
     assert f"merge_policy: {policy}" in _answers(project)
-    for args in (("tools/check.py", "--strict"), ("tools/sync_indexes.py", "--check"), ("tools/sync_agents.py", "--check")):
+    for args in (("tools/check.py",), ("tools/sync_indexes.py", "--check"), ("tools/sync_agents.py", "--check")):
         r = py(project, *args)
         assert r.returncode == 0, f"{policy}: {' '.join(args)}\n{r.stdout}{r.stderr}"
     assert_no_template_syntax(project)
@@ -1402,7 +1386,7 @@ def test_template_ships_no_numbered_decision_record(tmp_path):
     r = py(p, "tools/new_adr.py", "Our first decision")
     assert r.returncode == 0, r.stderr
     assert Path(r.stdout.strip()).name.startswith("0000-"), r.stdout
-    assert py(p, "tools/check.py", "--strict").returncode == 0
+    assert py(p, "tools/check.py").returncode == 0
 
 
 def test_no_shipped_file_cites_a_decision_record():
@@ -1478,7 +1462,7 @@ def test_license_defaults_to_no_file_and_locks_the_year(default_project):
     assert "license: none" in answers
     assert "copyright_holder" not in answers
     assert f"copyright_year: {date.today().year}" in answers
-    assert py(p, "tools/check.py", "--strict").returncode == 0
+    assert py(p, "tools/check.py").returncode == 0
     changelog = (p / "CHANGELOG.md").read_text(encoding="utf-8")
     assert changelog == PRISTINE_CHANGELOG
     assert not re.search(r"^## \[[0-9]+\.[0-9]+", changelog, re.M), "a release heading leaked into a new project"
@@ -1492,7 +1476,7 @@ def test_spdx_license_is_generated_with_holder_and_year(tmp_path, choice, marker
     assert f"{date.today().year} Ada Lovelace" in lic
     assert "## License" in (p / "README.md").read_text()
     assert "](LICENSE)." in (p / "README.md").read_text()
-    assert py(p, "tools/check.py", "--strict").returncode == 0
+    assert py(p, "tools/check.py").returncode == 0
     changelog = (p / "CHANGELOG.md").read_text(encoding="utf-8")
     assert changelog == PRISTINE_CHANGELOG
     assert not re.search(r"^## \[[0-9]+\.[0-9]+", changelog, re.M), "a release heading leaked into a new project"
@@ -1512,7 +1496,7 @@ def test_other_license_records_the_name_without_shipping_a_file(tmp_path):
     answers = _answers(p)
     assert "license_other: BSD-3-Clause" in answers
     assert "copyright_holder" not in answers
-    assert py(p, "tools/check.py", "--strict").returncode == 0
+    assert py(p, "tools/check.py").returncode == 0
     changelog = (p / "CHANGELOG.md").read_text(encoding="utf-8")
     assert changelog == PRISTINE_CHANGELOG
     assert not re.search(r"^## \[[0-9]+\.[0-9]+", changelog, re.M), "a release heading leaked into a new project"

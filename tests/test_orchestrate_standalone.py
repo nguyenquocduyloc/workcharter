@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+import skill_paths
 from test_template import generate
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,7 +43,7 @@ def install_alone(tmp_path, target="agents", select=("--skill", "orchestrate-wor
 
 def path_findings(root, folder):
     report = check.Report()
-    check.check_skill_paths(root, folder, check.skill_sources(root, folder), report)
+    skill_paths.check_skill_paths(root, folder, check.skill_sources(root, folder), report)
     return [f"{item.where} {item.code} {item.msg}" for item in report.items]
 
 

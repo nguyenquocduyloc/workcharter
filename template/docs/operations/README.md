@@ -3,7 +3,6 @@ title: Operations docs
 type: index
 status: active
 summary: Optional module with runbooks for running the system and postmortems for learning from incidents.
-owner_role: builder
 ---
 # docs/operations/
 
