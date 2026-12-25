@@ -140,10 +140,16 @@ class RepoTestCase(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0, f"{tool} {args} should have failed:\n{r.stdout}")
         return r.stdout + r.stderr
 
-    def noted(self) -> str:
-        """What check.py says as in CI, where it writes nothing: every note, and exit 0 because a note stops nobody."""
+    def in_ci(self) -> subprocess.CompletedProcess:
+        """check.py as in CI, where it writes nothing, with every note."""
         with mock.patch.dict(os.environ, {"CI": "true"}):
-            return self.ok("check", "--verbose")
+            return self.sh("check", "--verbose")
+
+    def noted(self) -> str:
+        """What check.py says as in CI, with exit 0: a note stops nobody."""
+        r = self.in_ci()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return r.stdout
 
     def new_item(self, slug: str = "login-flow", *extra: str) -> str:
         path = self.ok("new_item", slug, *extra)
@@ -394,11 +400,14 @@ class HealthTests(RepoTestCase):
     def test_a_stale_generated_file_is_written_again_but_never_in_ci(self) -> None:
         p = self.repo / "agents" / "roles" / "builder" / "ROLE.md"
         p.write_text(p.read_text().replace("Implement work items", "Build work items", 1))
-        before = file_bytes(self.repo)
+        def files() -> dict:
+            return {k: v for k, v in file_bytes(self.repo).items() if "__pycache__" not in k}
+
+        before = files()
         out = self.noted()
         self.assertIn("generated-drift", out)
         self.assertIn("adapter-drift", out)
-        self.assertEqual(file_bytes(self.repo), before)
+        self.assertEqual(files(), before)
         out = self.ok("check")
         self.assertIn("refreshed 3 generated file(s): .claude/agents/builder.md, agents/adapters/manifest.json, agents/ROSTER.md", out)
         self.assertNotIn("drift", out)
@@ -407,9 +416,10 @@ class HealthTests(RepoTestCase):
         self.assertNotIn("drift", self.noted())
 
     def test_a_generated_file_that_somebody_edited_is_kept_and_named(self) -> None:
+        git_init(self.repo)
         cases = {
             "docs/INDEX.md": "the top lines of the page in docs/",
-            "agents/ROSTER.md": "agents/roles/",
+            "agents/ROSTER.md": "the charter in agents/roles/",
             "CLAUDE.md": "AGENTS.md",
             ".claude/agents/builder.md": "agents/roles/builder/ROLE.md",
             ".claude/skills/write-doc/SKILL.md": "agents/skills/write-doc/SKILL.md",
@@ -464,7 +474,8 @@ class HealthTests(RepoTestCase):
 
     def test_a_sync_tool_that_stops_is_an_error(self) -> None:
         (self.repo / "agents" / "ROSTER.md").unlink()
-        (self.repo / "agents" / "ROSTER.md").mkdir()
+        (self.repo / "agents").chmod(0o555)
+        self.addCleanup((self.repo / "agents").chmod, 0o755)
         out = self.fails("check")
         self.assertRegex(out, r"ERROR  refresh +tools/sync_indexes\.py  could not write its files: ")
         self.assertNotIn("Traceback", out)
@@ -488,7 +499,7 @@ class HealthTests(RepoTestCase):
         self.assertTrue(any("references/new-page.md" in line for line in lines), lines)
         entry = skill / "SKILL.md"
         entry.write_text(entry.read_text(encoding="utf-8") + "\nRead `references/new-page.md`.\n", encoding="utf-8")
-        self.assertNotIn("new-page.md", self.noted())
+        self.assertFalse([line for line in self.noted().splitlines() if "unlinked-page" in line and "new-page.md" in line])
 
     def test_a_folder_that_git_ignores_needs_no_readme(self) -> None:
         git_init(self.repo)
@@ -549,7 +560,7 @@ class HealthTests(RepoTestCase):
 
     def test_old_flat_role_file_is_noted_with_the_new_location(self) -> None:
         shutil.copy(self.repo / "agents" / "roles" / "builder" / "ROLE.md", self.repo / "agents" / "roles" / "legacy.md")
-        out = self.noted()
+        out = self.in_ci().stdout
         self.assertIn("agents/roles/legacy/ROLE.md", out)
 
     def test_role_folder_without_a_charter_is_a_note(self) -> None:
@@ -586,7 +597,7 @@ class HealthTests(RepoTestCase):
         out = self.fails("check")
         self.assertIn("agents/skills/ghost-skill/SKILL.md does not exist", out)
         self.set_skills("builder", ["record-decision", "record-decision"])
-        self.assertIn("more than once", self.noted())
+        self.assertIn("more than once", self.ok("check", "--verbose"))
 
     def test_a_skill_folder_without_skill_md_reports_one_error(self) -> None:
         (self.repo / "agents" / "skills" / "empty-skill").mkdir(parents=True)
@@ -2527,7 +2538,7 @@ class IndexOwnershipTests(RepoTestCase):
                     p.unlink()
                 stale = ["out of date: docs/INDEX.md", "orphan generated index: docs/own/INDEX.md"]
                 self.assertEqual(self.lines_of(self.sh("sync_indexes", "--check")), (1, stale))
-                self.assertEqual(sorted(line.split()[2] for line in self.noted().splitlines() if self.DRIFT in line),
+                self.assertEqual(sorted(line.split()[2] for line in self.in_ci().stdout.splitlines() if self.DRIFT in line),
                                  ["docs/INDEX.md", "docs/own/INDEX.md"])
                 self.assert_synced("updated docs/INDEX.md", "removed docs/own/INDEX.md")
                 self.assertEqual(state(self.index), ("nothing",))

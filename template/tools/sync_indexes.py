@@ -493,7 +493,7 @@ def write_outputs(root: Path, force: bool = False) -> list[str]:
     """Bring every generated file up to date. Returns a log of what changed and of what was kept."""
     outputs = build_outputs(root)
     stale = {p.relative_to(root).as_posix(): c.encode("utf-8") for p, c in outputs.items()
-             if not p.exists() or p.read_bytes() != c.encode("utf-8")}
+             if not p.exists() or read_text(p) != c}
     orphans = [p.relative_to(root).as_posix() for p in orphan_indexes(root, outputs)]
     kept = set() if force else _generated.edited(root, [*stale, *orphans])
     log = [_generated.kept_line(rel, _source_of(rel)) for rel in sorted(kept)]
