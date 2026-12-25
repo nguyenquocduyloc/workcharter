@@ -255,7 +255,7 @@ def _charter_skills_with_repo_parser(project: Path) -> dict[str, list[str]]:
 
 def test_roster_skills_column_follows_each_charter(full):
     text = (full / "agents" / "ROSTER.md").read_text(encoding="utf-8")
-    assert "| Role | Mission | Owns (exclusive writes) | Item files | Skills |" in text
+    assert "| Role | Mission | Looks after | Item files | Skills |" in text
     assert "Shared skills (any role)" not in text, "there is one flat skills folder, not a shared lane"
     skills_by_role = _charter_skills_with_repo_parser(full)
     assert skills_by_role, "no charters found"
@@ -1248,8 +1248,7 @@ def test_the_how_to_names_every_setting_a_file_cannot_set(full):
 
 # --- the merge policy question: `owner` (default) or `agent` ---------------------------------------------------------
 POLICY_FILES = {  # the only files that may differ between two projects that differ in `merge_policy` alone
-    "AGENTS.md", ".copier-answers.yml", "agents/roles/orchestrator/ROLE.md", ".claude/agents/orchestrator.md",
-    "agents/adapters/manifest.json", ".github/rulesets/protect-default-branch.json",
+    "AGENTS.md", ".copier-answers.yml", ".github/rulesets/protect-default-branch.json",
 }
 
 
