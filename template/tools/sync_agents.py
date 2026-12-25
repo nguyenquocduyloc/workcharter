@@ -297,7 +297,8 @@ def drift(root: Path) -> list[str]:
     _validate_destinations(root, want)
     problems = []
     prev = _previous_manifest(root)
-    waiting = _waiting(root, load_targets(root).get("claude", {}), prev, want)
+    cfg = load_targets(root).get("claude", {})
+    waiting = _waiting(root, cfg, prev, want)
     held = {rel: prev[rel] for rel in waiting}
     for rel, data in sorted(want.items()):
         p = root / rel
@@ -310,6 +311,8 @@ def drift(root: Path) -> list[str]:
     for rel in sorted(set(prev) - set(want) - set(waiting)):
         if (root / rel).exists():
             problems.append(f"stale generated file (source removed): {rel}")
+            if cfg.get("enabled") and (root / rel).is_file() and sha256_bytes((root / rel).read_bytes()) != prev[rel]:
+                held[rel] = prev[rel]
     mp = root / MANIFEST
     if want or mp.exists():
         if not mp.exists() or read_text(mp) not in (manifest_for(want), manifest_for(
@@ -332,6 +335,7 @@ def sync(root: Path, force: bool = False) -> list[str]:
                      if rel in prev and (root / rel).is_file() and (root / rel).read_bytes() != data]
     edited = set() if force else _generated.edited(root, changed_files, prev)
     lost = _generated.edited_in_head(root, changed_files, MANIFEST)
+    commit = _generated.commit(root) if lost else ""
     log += [f"kept {rel}: waits until {source} can be read again" for rel, source in sorted(waiting.items())]
     # First, so that a wanted file whose name reaches the same entry is written again below.
     for rel in sorted(set(prev) - set(want) - set(waiting)):
@@ -351,6 +355,9 @@ def sync(root: Path, force: bool = False) -> list[str]:
             except OSError:
                 why = "cannot be read"
         if why:
+            if why.startswith("edited") and claude_cfg.get("enabled"):
+                held[rel] = prev[rel]  # named again until somebody deletes it
+                why += ". Delete it when nobody needs it"
             log.append(f"kept {rel}: no longer generated; {why}")
         else:
             p.unlink()
@@ -360,7 +367,7 @@ def sync(root: Path, force: bool = False) -> list[str]:
         p = root / rel
         if p.exists() and p.read_bytes() == data:
             continue
-        if os.path.lexists(p) and rel not in prev and (_through_link(root, rel) or not _generated.conflicted(p)):
+        if os.path.lexists(p) and rel not in prev and (_through_link(root, rel) or not _generated.conflicted(root, rel)):
             fix = "remove the folder link, or move the file" if _through_link(root, rel) else "move or delete it"
             log.append(f"SKIPPED {rel}: exists and is not generated; {fix}, then re-run")
             continue
@@ -376,7 +383,7 @@ def sync(root: Path, force: bool = False) -> list[str]:
         write_bytes(p, data)
         written[rel] = data
         log.append(f"wrote {rel}" if rel not in lost else
-                   f"replaced {rel}: it held an edit of yours. See it with `git show HEAD:./{rel}`, and move it to {_source_of(rel, claude_cfg)}")
+                   f"replaced {rel}: it held an edit of yours. See it with `git show {commit}:./{rel}`, and move it to {_source_of(rel, claude_cfg)}")
     _generated.note_written(root, written)
     for parent in emptied:
         while parent != root:

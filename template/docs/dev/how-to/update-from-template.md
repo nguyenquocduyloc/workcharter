@@ -17,14 +17,14 @@ To pin a release or preview an unreleased ref, see [how to choose a template ref
 2. Read the release notes for the versions you will cross. A breaking release is labelled `breaking`, and its notes list the affected paths and the exact manual steps. Copier does not promise a migration for it: the update brings the new template files, and you do the manual steps by hand. Some releases carry a migration when one is cheap and safe.
 3. Commit or stash local changes and check that `git status` is clean.
 4. Run `python3 -m copier update --trust`. Use `--vcs-ref <tag>` to choose a specific release. Copier compares the old and new template versions with your project changes. Pass `--trust` for a trusted template so Copier can run the sync tasks and any migration a release ships. Copier asks the questions added since your version once (for example `merge_policy`); `--defaults` takes their defaults. These answers only fill lines in `AGENTS.md`. To change who merges or how much is checked later, edit the line there (`agents/cases/how-careful.md`), not the answer.
-5. Resolve conflict markers in source files. If you chose `--conflict rej` at the update step, review the `.rej` files and apply the relevant changes. `check.py` reports remaining conflict markers. Recover project edits from Git if a move or replacement obscures them.
+5. Resolve conflict markers in source files; the generated copies follow by themselves. If you chose `--conflict rej` at the update step, review the `.rej` files and apply the relevant changes. `check.py` reports remaining conflict markers. Recover project edits from Git if a move or replacement obscures them.
 6. Run the check after Copier and any conflict resolution. It also writes the generated copies.
 
    ```bash
    python3 tools/check.py
    ```
 
-7. Review the diff, including renamed files, and commit. Run the project's tests for any behavior affected by the update.
+7. Review the diff, including renamed files, then `git add -A` and commit. Run the project's tests for any behavior affected by the update.
 
 ## If something goes wrong
 

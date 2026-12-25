@@ -388,7 +388,7 @@ def check_conflict_markers(root: Path, rep: Report) -> None:
         if line:
             r = rel(root, p)
             rep.error("conflict-marker", f"{r}:{line}", "unresolved merge conflict: " + (
-                f"a generated copy, so resolve {copies[r]} and run this check again" if r in copies else
+                f"a generated copy. Resolve {copies[r]}, delete the copy and run this check again" if r in copies else
                 "resolve it and remove the conflict markers"))
 
 
@@ -714,12 +714,10 @@ def check_components(root: Path, rep: Report) -> None:
 
 
 def check_secrets(root: Path, rep: Report) -> None:
-    if not secret_scan.in_git(root):
-        return
     try:
         hits = secret_scan.scan(root)
     except OSError as exc:
-        rep.note("secret", ".git", f"could not look for secrets: {exc}")
+        rep.note("secret", ".", f"could not look for secrets: {exc}")
         return
     for hit in hits:
         rep.error("secret", f"{hit.where}:{hit.line}" if hit.line else hit.where, f"{hit.kind}. {secret_scan.ADVICE}")

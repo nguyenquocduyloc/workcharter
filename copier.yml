@@ -72,7 +72,9 @@ _message_after_update: |
   The new template files are in. Next:
     1. python3 tools/check.py    # names each file that now holds your version and the new one
     2. In each of them keep what is right and delete the marker lines. Repeat until it prints "ok".
-    3. git diff                  # look it over, run your own tests, then commit
+    3. git diff                  # look it over and run your own tests
+    4. git add -A && git commit
+  A line above that starts with "replaced" names an edit of yours that is no longer in a generated copy.
   The release notes of the template say what changed and what to do by hand.
   More: docs/dev/how-to/update-from-template.md
 

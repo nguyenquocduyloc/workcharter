@@ -321,6 +321,12 @@ class HealthTests(RepoTestCase):
     # The markers are built here, so this file never has one at the start of a line.
     START, MID, END = "<" * 7 + " ours", "=" * 7, ">" * 7 + " theirs"
 
+    def unmerged(self, rel: str) -> None:
+        """Let Git list the path as not merged yet, as a merge or `copier update` leaves it."""
+        entry = git(self.repo, "rev-parse", f"HEAD:{rel}").strip()
+        lines = f"0 {'0' * 40}\t{rel}\n" + "".join(f"100644 {entry} {stage}\t{rel}\n" for stage in (1, 2, 3))
+        subprocess.run(["git", "-C", str(self.repo), "update-index", "--index-info"], input=lines, text=True, check=True)
+
     def conflicted(self) -> str:
         return f"keep\n{self.START}\nours\n{self.MID}\ntheirs\n{self.END}\nafter\n"
 
@@ -467,10 +473,17 @@ class HealthTests(RepoTestCase):
         roster = self.repo / "agents" / "ROSTER.md"
         original = roster.read_bytes()
         git_init(self.repo)
-        roster.write_bytes(original + self.conflicted().encode())
-        out = self.ok("check")
-        self.assertNotIn("conflict-marker", out)
-        self.assertEqual(roster.read_bytes(), original)
+        for path in (roster, self.repo / ".claude" / "agents" / "builder.md"):
+            original, rel = path.read_bytes(), path.relative_to(self.repo).as_posix()
+            path.write_bytes(original + self.conflicted().encode())
+            # Git does not hold what somebody typed or pasted: it stays.
+            self.assertIn(f"kept-file        {rel}", self.fails("check"))
+            self.assertIn("theirs", path.read_text(encoding="utf-8"))
+            self.unmerged(rel)
+            out = self.ok("check")
+            self.assertNotIn("conflict-marker", out)
+            self.assertEqual(path.read_bytes(), original)
+            git(self.repo, "add", rel)
 
     def test_an_update_gets_through_a_conflict_in_a_copy_and_in_the_manifest(self) -> None:
         copy, manifest = ".claude/skills/write-doc/SKILL.md", self.repo / "agents" / "adapters" / "manifest.json"
@@ -484,8 +497,8 @@ class HealthTests(RepoTestCase):
         head, rest = listed.split('"files": {\n', 1)
         manifest.write_text(f'{head}"files": {{\n<<<<<<< before updating\n{old}=======\n>>>>>>> after updating\n{rest}', encoding="utf-8")
         out = self.ok("sync_agents", "--force")
-        self.assertIn(f"replaced {copy}: it held an edit of yours. See it with `git show HEAD:./{copy}`, "
-                      "and move it to agents/skills/write-doc/SKILL.md", out)
+        self.assertRegex(out, rf"replaced {re.escape(copy)}: it held an edit of yours\. See it with `git show [0-9a-f]+:\./{re.escape(copy)}`, "
+                              r"and move it to agents/skills/write-doc/SKILL\.md")
         self.assertEqual((self.repo / copy).read_bytes(), original)
         self.assertFalse(gone.exists(), "a copy whose source went with the update goes too")
         self.assertEqual(manifest.read_text(encoding="utf-8"), listed)
@@ -498,12 +511,13 @@ class HealthTests(RepoTestCase):
         lines = source.splitlines(keepends=True)
         charter.write_text("".join([lines[0], f"{self.START}\n", lines[1], f"{self.MID}\n", lines[1], f"{self.END}\n", *lines[2:]]), encoding="utf-8")
         copy.write_bytes(original + self.conflicted().encode())
+        self.unmerged(".claude/agents/builder.md")
         out = self.ok("sync_agents", "--force")
         self.assertIn("kept .claude/agents/builder.md: waits until agents/roles/builder/ROLE.md can be read again", out)
         self.assertEqual(manifest.read_bytes(), listed)
         out = self.fails("check")
         self.assertRegex(out, r"conflict-marker +agents/roles/builder/ROLE\.md:2 ")
-        self.assertRegex(out, r"conflict-marker +\.claude/agents/builder\.md:\d+  .*resolve agents/roles/builder/ROLE\.md")
+        self.assertRegex(out, r"conflict-marker +\.claude/agents/builder\.md:\d+  .*Resolve agents/roles/builder/ROLE\.md")
         charter.write_text(source, encoding="utf-8")
         self.ok("check")
         self.assertEqual(copy.read_bytes(), original)
@@ -516,6 +530,7 @@ class HealthTests(RepoTestCase):
         del listed["files"][rel]
         manifest.write_text(json.dumps(listed, indent=2) + "\n", encoding="utf-8")
         copy.write_bytes(original + self.conflicted().encode())
+        git(self.repo, "commit", "-qam", "both sides")
         r = self.in_ci()
         self.assertEqual(r.returncode, 1)
         self.assertIn("conflict-marker", r.stdout)
@@ -528,9 +543,27 @@ class HealthTests(RepoTestCase):
         original = copy.read_bytes()
         copy.write_bytes(original + b"\nmy own line\n")
         git(self.repo, "commit", "-qam", "edit")
-        self.assertIn("replaced .claude/agents/builder.md: it held an edit of yours. See it with `git show HEAD:./.claude/agents/builder.md`, "
-                      "and move it to agents/roles/builder/ROLE.md", self.ok("check"))
+        out = self.ok("check")
+        self.assertRegex(out, r"replaced \.claude/agents/builder\.md: it held an edit of yours\. See it with `git show [0-9a-f]+:\./\.claude/agents/builder\.md`, "
+                              r"and move it to agents/roles/builder/ROLE\.md")
         self.assertEqual(copy.read_bytes(), original)
+        git(self.repo, "commit", "-qam", "next")
+        self.assertIn("my own line", git(self.repo, "show", re.search(r"git show ([^`]+)", out)[1]))
+
+    def test_an_edited_copy_without_a_source_is_named_until_it_is_gone(self) -> None:
+        git_init(self.repo)
+        copy = self.repo / ".claude" / "agents" / "tester.md"
+        write(self.repo / "agents" / "roles" / "tester" / "ROLE.md",
+              (self.repo / "agents" / "roles" / "builder" / "ROLE.md").read_text(encoding="utf-8").replace("role: builder", "role: tester"))
+        self.ok("check")
+        copy.write_bytes(copy.read_bytes() + b"\nmy own line\n")
+        shutil.rmtree(self.repo / "agents" / "roles" / "tester")
+        for _ in range(2):
+            self.assertRegex(self.ok("check"), r"kept-file +\.claude/agents/tester\.md  no longer generated; edited since the last sync\. Delete it")
+        copy.unlink()
+        self.assertNotIn("tester", self.ok("check"))
+        self.assertNotIn("agents/tester.md", (self.repo / "agents" / "adapters" / "manifest.json").read_text(encoding="utf-8"))
+        self.assertNotIn("drift", self.noted())
 
     def test_a_link_to_a_name_with_a_space(self) -> None:
         folder = self.repo / "docs" / "dev" / "reference"
@@ -3713,7 +3746,7 @@ class SecretTests(unittest.TestCase):
         shutil.rmtree(self.repo / ".git")
         r = self.secrets()
         self.assertEqual((r.returncode, r.stdout), (2, "could not look for secrets: this folder is not in Git, so nothing was checked\n"))
-        self.assertNotIn("secret", run(self.repo, "check").stdout)
+        self.assertIn("could not look for secrets", run(self.repo, "check", "--verbose").stdout)
         self.assertIsNone(self.install())
 
     # --- the hook

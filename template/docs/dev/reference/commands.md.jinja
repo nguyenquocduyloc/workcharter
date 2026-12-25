@@ -34,7 +34,7 @@ Run `python3 tools/<name>.py` with Python 3.13 or newer, unless the command's ow
 
 `check.py` and the tools that create or move things bring the generated files up to date, so `docs/INDEX.md`, `work/ACTIVE.md`, `agents/ROSTER.md`, `memory/MEMORY.md` and the copies in `.claude/` may change as a side effect.
 
-A copy that somebody edited by hand and has not committed is kept, and the tool names it with its source: move the change there, then delete the copy. A committed edit is replaced: the tool names the file, and `git log -p -- <file>` still shows the edit. A copy with conflict markers is written again. `--force` on a sync tool also replaces edited copies.
+A copy that somebody edited by hand and has not committed is kept, and the tool names it with its source: move the change there, then delete the copy. A committed edit is replaced: the tool names the file, and `git log -p -- <file>` still shows the edit. A copy that an update or a merge left with conflict markers is written again, because Git holds both sides. `--force` on a sync tool also replaces edited copies.
 
 ## Secrets
 
