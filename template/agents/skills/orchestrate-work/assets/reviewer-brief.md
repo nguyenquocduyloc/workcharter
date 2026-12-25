@@ -1,5 +1,7 @@
 # Reviewer brief: <short title>, Tier <1 or 2>
 
+Limits and permissions: the project's root rules. Tiers, faults, status and merging: `<orchestrate-work>/references/components/` (`review-tiers.md`, `faults.md`, `finish-review.md`, `merge.md`). Where a line below says something else, those win.
+
 You are the reviewer in a fresh session (a new session with no memory of the build). A field that is missing here means none, or the default. Your parent is <orchestrator, advisor or the user>.
 
 Of the skill `orchestrate-work`, read "Severity and verdict" in `<orchestrate-work>/references/findings.md` and the decision table, `<orchestrate-work>/references/components/quality-levels.md`. Open another of its files only when a line below sends you there, and for a person's word `<orchestrate-work>/references/persons-word.md`. If one you are sent to is missing there, land nothing, post nothing and tell me which.

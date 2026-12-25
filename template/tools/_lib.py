@@ -1595,3 +1595,66 @@ def parse_queue(text: str) -> list[dict[str, Any]]:
         while not q["lines"][-1].strip():
             q["lines"].pop()
     return out
+
+
+# The two lines under "## Limits" in the root AGENTS.md that scripts read, with the values they know.
+PROJECT_LINES = {
+    "Who may merge": ("the user", "agents"),
+    "Red CI": ("may be merged with a reason", "must be green"),
+}
+# value when the line is missing, value when it is there but cannot be read
+_LINE_MISSING = {"Who may merge": "the user", "Red CI": "may be merged with a reason"}
+_LINE_UNREADABLE = {"Who may merge": "the user", "Red CI": "must be green"}
+
+
+def limits_part(text: str) -> str:
+    """The lines from the heading `## Limits` up to the next line that starts with `## `. Without that heading the
+    whole file counts as limits. A heading inside a code block or a comment is none. A second `## Limits` counts too."""
+    kept, inside, fence, comment = [], False, "", False
+    for line in text.splitlines():
+        mark = re.match(r"[ \t]*(```|~~~)", line)
+        was_open = bool(fence) or comment
+        if mark and not comment and (not fence or fence == mark.group(1)):
+            fence = "" if fence else mark.group(1)
+        if not fence and not mark:
+            for token in re.findall(r"<!--|-->", line):
+                comment = token == "<!--"
+        if not was_open and not mark and re.match(r"##[ \t]", line):
+            inside = re.fullmatch(r"##[ \t]+limits[ \t]*#*[ \t]*", line, re.I) is not None
+        if inside:
+            kept.append(line.rstrip())
+    return "\n".join(kept or [line.rstrip() for line in text.splitlines()]).strip()
+
+
+def limits_changed(before: str | None, after: str | None) -> bool:
+    """Does a change to AGENTS.md need the one look by a second agent? None stands for a file that is not there."""
+    return limits_part(before or "") != limits_part(after or "")
+
+
+def project_lines(text: str) -> tuple[dict[str, str], list[str]]:
+    """(values, notes), read from the limits part only: that part gets the second look. A line counts when it is
+    a list entry `- <name>: <value>`; bold, capitals, spaces and one final full stop do not matter. Two entries with one
+    name, or any other value, are unreadable."""
+    values: dict[str, str] = {}
+    notes: list[str] = []
+    whole, text = text, limits_part(text)
+    # An example or a line that somebody switched off gives no permission. An unclosed one runs to the end.
+    text = re.sub(r"<!--.*?(?:-->|\Z)", "", text, flags=re.S)
+    text = re.sub(r"^[ \t]*(```|~~~).*?(?:^[ \t]*\1[^\n]*$|\Z)", "", text, flags=re.S | re.M)
+    for name, allowed in PROJECT_LINES.items():
+        entry = re.compile(r"[ \t]*[-*+][ \t]+" + re.escape(name) + r"[ \t]*:(.*)", re.I)
+        found = [m.group(1) for line in text.splitlines() if (m := entry.fullmatch(re.sub(r"\*\*|__|`", "", line)))]
+        cleaned = [" ".join(v.lower().split()).removesuffix(".") for v in found]
+        if not found and re.search(r"^[ \t]*[-*+][ \t*_`]*" + re.escape(name) + r"[ \t*_`]*:", whole, re.I | re.M):
+            values[name] = _LINE_UNREADABLE[name]
+            notes.append(f'the line "{name}" stands outside "## Limits": using "{values[name]}"')
+        elif not found:
+            values[name] = _LINE_MISSING[name]
+            notes.append(f'no line "{name}": using "{values[name]}"')
+        elif len(found) == 1 and cleaned[0] in allowed:
+            values[name] = cleaned[0]
+        else:
+            values[name] = _LINE_UNREADABLE[name]
+            notes.append(f'cannot read the line "{name}" ({"; ".join(v.strip() for v in found)}): using '
+                         f'"{values[name]}". Possible: ' + " / ".join(allowed))
+    return values, notes

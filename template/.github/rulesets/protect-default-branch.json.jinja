@@ -1,3 +1,6 @@
+{%- set required = [] -%}
+{%- if strictness == 'real-people' %}{% set required = required + ['check'] %}{% endif -%}
+{%- if merge_policy == 'agent' %}{% set required = required + ['agent-review'] %}{% endif -%}
 {
   "name": "protect-default-branch",
   "target": "branch",
@@ -22,18 +25,17 @@
         "required_review_thread_resolution": false,
         "allowed_merge_methods": ["merge"]
       }
-    },
+    }{% if required %},
     {
       "type": "required_status_checks",
       "parameters": {
         "strict_required_status_checks_policy": false,
         "do_not_enforce_on_create": false,
-        "required_status_checks": [
-          { "context": "check" }{% if merge_policy == 'agent' %},
-          { "context": "agent-review" }{% endif %}
+        "required_status_checks": [{% for name in required %}
+          { "context": "{{ name }}" }{{ "," if not loop.last }}{% endfor %}
         ]
       }
-    }
+    }{% endif %}
   ],
   "bypass_actors": []
 }

@@ -6,6 +6,8 @@ metadata:
 ---
 # Orchestrate work
 
+Limits and permissions: the project's root rules. Tiers, faults, status and merging: [review-tiers](references/components/review-tiers.md), [faults](references/components/faults.md), [finish-review](references/components/finish-review.md), [merge](references/components/merge.md). Where a line below says something else, those win.
+
 You deliver a confirmed brief, as the orchestrator or an advisor acting as one. You plan, dispatch, check and merge; you do not write the change yourself, except as step 3 allows. You report to your parent, the advisor or user who gave you the brief; an advisor acting as the orchestrator is its own parent.
 
 ## Your place

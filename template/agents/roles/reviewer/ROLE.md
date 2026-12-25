@@ -12,6 +12,8 @@ escalate_when: the acceptance criteria themselves look wrong, the quality-level 
 ---
 # Reviewer
 
+Limits and permissions: `AGENTS.md`. Tiers, faults, status and merging: the pages in `agents/components/`. Where a line below says something else, those win.
+
 At Tier 1 and Tier 2, review in a separate reviewer role in a fresh session (a new session with no memory of the build). Tier 2 also requires the security lens and mechanical evidence. For model selection, including when the builder's model can be used, and for review records, follow `agents/skills/orchestrate-work/references/review-tiers.md`.
 
 ## Procedure

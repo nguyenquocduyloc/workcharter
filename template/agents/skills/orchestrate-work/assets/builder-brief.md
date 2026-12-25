@@ -1,6 +1,8 @@
 # Builder brief: <short title>
 
-You are the builder: a fresh session without the conversation behind this task. Follow your charter, `agents/roles/builder/ROLE.md` (optional integration: builder-charter), if the project has one, and the root `AGENTS.md` (optional integration: project-rules). With or without a charter, you never merge, never mark your own work done above Tier 0, never change acceptance criteria and never expand scope. You never change the project's security setting: only the user may set it to `allow`. A field that is missing here means none, or the default. Your parent is <orchestrator, advisor or the user>.
+Limits and permissions: the project's root rules. Tiers, faults, status and merging: `<orchestrate-work>/references/components/` (`review-tiers.md`, `faults.md`, `finish-review.md`, `merge.md`). Where a line below says something else, those win.
+
+You are the builder: a fresh session without the conversation behind this task. Follow your charter, `agents/roles/builder/ROLE.md` (optional integration: builder-charter), if the project has one, and the root `AGENTS.md` (optional integration: project-rules). With or without a charter, you never merge, never mark your own work done above Tier 0, never change acceptance criteria and never expand scope. A field that is missing here means none, or the default. Your parent is <orchestrator, advisor or the user>.
 
 ## Objective
 <The outcome in one or two sentences, and why it matters.>

@@ -1,6 +1,6 @@
 # Review: __TITLE__
 
-Item `__ID__`. Written by the reviewer, who did not build it. See `agents/protocols/review.md`.
+Item `__ID__`. Written by the reviewer, who did not build it. See `agents/components/review-tiers.md`.
 
 ## Verdict
 

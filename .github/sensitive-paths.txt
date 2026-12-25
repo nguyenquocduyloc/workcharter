@@ -1,27 +1,30 @@
-# Paths whose change needs Tier 2 review. One path per line.
-# A directory ends with "/"; "*" matches within one path segment and "**" crosses directories. A glob
-# that ends with "/" is a prefix too. Every other regex character is literal.
-# The guard reads this file from trusted origin/main. The review-tier tool
-# (template/tools/review_tier.py) reads the same file here, with the same rules.
+# A change to one of these gets the strongest review (Tier 2), however small it is.
+# Everything else is judged by what a mistake could cost: template/agents/components/review-tiers.md.
+# One path per line. A name ending in "/" covers the folder; "*" stays inside one folder, "**" crosses folders.
+# The merge script reads this file from main, never from the change.
+
+# The merge script, CI, and what sets this list
+.github/scripts/
+.github/workflows/
+.github/sensitive-paths.txt
+template/.github/workflows/
+template/.github/rulesets/
+template/tools/merge_guarded.py
+template/tools/review_tier.py
+template/agents/sensitive-paths.txt
+
+# The rules on who may do what
 AGENTS.md
 CLAUDE.md
-copier.yml
-pytest.ini
-requirements-dev.txt
-.github/
-docs/decisions/
-docs/maintainers/
+.github/CODEOWNERS
 template/AGENTS.md.jinja
-template/.github/
-template/**/AGENTS.md
-template/agents/
-template/tools/
-tests/
+template/agents/components/merge.md
+template/agents/cases/ask-the-user.md
+template/agents/cases/how-careful.md
+template/agents/components/review-tiers.md
+template/agents/components/finish-review.md
+template/agents/skills/grant-authority/
 
-# Authority rules, grading and evaluation, and security controls outside the harness prefixes.
-SECURITY.md
-template/SECURITY.md
-template/docs/dev/explanation/merge-policy.md
-evals/graders/
-evals/evaluators/
-src/security/
+# Runs commands on the machine of everybody who creates or updates a project
+copier.yml
+migrations/

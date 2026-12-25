@@ -124,6 +124,14 @@ merge_policy:
     "owner: the owner approves and grants each merge": owner
   default: owner
 
+strictness:
+  type: str
+  help: Who is this for right now? It decides how much is checked before a change goes in. You can change each point later in AGENTS.md
+  choices:
+    "Just me: few stops, a small tested change needs no second reader": just-me
+    "Real people use it: green CI, a second reader for all code, you merge over serious faults": real-people
+  default: just-me
+
 license:
   type: str
   help: License for the generated project (no LICENSE file for none or other)
