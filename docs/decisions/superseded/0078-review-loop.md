@@ -13,7 +13,7 @@ decision_makers: human
 
 A one-line Markdown fix asked for the same tester and cold reader as a large change. The lead read about 8,850 words of review text after the first build, also when the reviewer found nothing. Fixes patched the reported place and left the same fault in its copies, so a cause came back a round later. No text said how a hold ends, who may dispute a finding, or what happens to a fault that was there before the change.
 
-[ADR 0074](0074-quality-levels-and-fix-loops.md) says when patching stops, what is enough and who decides over a block. [ADR 0077](../0077-orchestrating-in-four-places.md) says which file opens at which step. Both stay in force. This record adds what happens around and between the rounds.
+[ADR 0074](0074-quality-levels-and-fix-loops.md) says when patching stops, what is enough and who decides over a block. [ADR 0077](0077-orchestrating-in-four-places.md) says which file opens at which step. Both stay in force. This record adds what happens around and between the rounds.
 
 ## Decision
 
@@ -35,8 +35,8 @@ The owner confirmed the points below by 2026-12-25.
 Other records keep their text. Read these places in them as follows:
 
 - Where [ADR 0074](0074-quality-levels-and-fix-loops.md) and [ADR 0061](../0061-review-method.md) speak of the tester's and the cold reader's evidence, the first point above says when it is needed.
-- Where [ADR 0073](../0073-looking-things-up.md), ADR 0074 or ADR 0077 place the fix loop in `briefs.md` or `findings.md`, it now stands in [The fix loop](../../../template/agents/skills/orchestrate-work/references/fix-loop.md). The old headings point there.
-- Where [ADR 0071](../0071-roles.md) asks for a separate reviewer per pull request, the person may choose one for several related ones, with one verdict per version.
+- Where [ADR 0073](../0073-looking-things-up.md), ADR 0074 or ADR 0077 place the fix loop in `briefs.md` or `findings.md`, it now stands in [The fix loop](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/fix-loop.md). The old headings point there.
+- Where [ADR 0071](0071-roles.md) asks for a separate reviewer per pull request, the person may choose one for several related ones, with one verdict per version.
 
 ## Considered and rejected
 
@@ -57,5 +57,5 @@ Other records keep their text. Read these places in them as follows:
 
 ## Where it runs
 
-- [Request a review](../../../template/agents/skills/orchestrate-work/references/request-review.md), [Findings](../../../template/agents/skills/orchestrate-work/references/findings.md), [The fix loop](../../../template/agents/skills/orchestrate-work/references/fix-loop.md), [Tier 0](../../../template/agents/skills/orchestrate-work/references/tier-0.md) and the [quality levels](../../../template/agents/components/quality-levels.md)
+- [Request a review](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/request-review.md), [Findings](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/findings.md), [The fix loop](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/fix-loop.md), [Tier 0](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/tier-0.md) and the [quality levels](../../../template/agents/components/quality-levels.md)
 - [Tests of the review loop](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/tests/test_review_loop.py)

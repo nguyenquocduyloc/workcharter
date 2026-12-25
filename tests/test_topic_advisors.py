@@ -176,18 +176,6 @@ def test_the_record_gives_topic_advisors_the_main_advisors_rights():
 
 
 PASSED_ON = "the merge yes that a main advisor passes to the advisor it started for one topic, for the pull request it names"
-MERGE_RULES = {
-    "template/agents/roles/orchestrator/ROLE.md.jinja": "An advisor for one topic may merge on the merge yes that the main advisor who started it passes on, for the pull request it names; an orchestrator that an advisor started may not.",
-    "docs/decisions/0083-advisor-merge-word-and-briefs.md": "the merge yes that a main advisor passes straight to the advisor it started for one topic, for the pull request it names. It covers that merge only.",
-}
-
-
-@pytest.mark.parametrize("rel", MERGE_RULES)
-def test_the_merge_rules_accept_the_yes_that_the_main_advisor_passes_on(rel):
-    """Where only the advisor skill allowed it, the topic's advisor stopped at the merge rules or broke them."""
-    assert read(ROOT / rel).count(MERGE_RULES[rel]) == 1
-
-
 def test_a_passed_on_yes_goes_no_further():
     """The exception is for one advisor and one pull request: no file, report or orchestrator gets a merge from it."""
     record = read(ROOT / "docs/decisions/0083-advisor-merge-word-and-briefs.md")
@@ -201,5 +189,4 @@ def test_a_passed_on_yes_goes_no_further():
     assert "a merge by a topic's advisor needs a yes that names it and the pull request," in read(ROOT / "docs/decisions/README.md")
     asking = read(ROOT / "template/agents/components/advisor-asking.md")
     assert "Where the project's rules let only the merge yes be passed on, the main advisor carries out every other permitted act itself." in asking
-    advisor = read(ROOT / "template/agents/roles/advisor/ROLE.md")
-    assert "Only `advisor-partner`, or an advisor it starts for one topic, can spawn an orchestrator." in advisor
+    assert "only that one starts an orchestrator" in read(ROOT / "template/agents/roles/advisor/ROLE.md")

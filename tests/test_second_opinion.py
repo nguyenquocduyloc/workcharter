@@ -189,16 +189,11 @@ def test_the_advisor_skill_and_spawning_reference_drop_delegation():
 
 def test_both_model_tables_put_the_advisor_and_second_opinion_at_high():
     project = read("template/agents/models.md")
-    advisor = next(line for line in project.splitlines() if line.startswith("| advisor-partner |"))
-    has(advisor, r"strongest generally available model.*at least high")
-    row = next(line for line in project.splitlines() if line.startswith("| second-opinion |"))
-    has(row, r"at least high.*fresh session that runs the second-opinion skill")
-    orchestrator = next(line for line in project.splitlines() if line.startswith("| orchestrator |"))
-    has(orchestrator, r"at least medium-high")
+    has(project, r"\| Advising the user \| The strongest you have \|")
+    has(project, r"\| Second opinion \| As strong as the advisor.*\| Fresh session \|")
     reference = read(ADVISOR + "references/models.md")
     assert "| advisor-partner, second-opinion | high |" in reference
     assert "| orchestrator | medium-high |" in reference
-    assert "| advisor-associate | At least medium-high |" in project
     assert "| advisor, orchestrator, second-opinion | medium-high |" not in reference
     assert "sub-advisor" not in project + reference
 

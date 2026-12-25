@@ -31,8 +31,7 @@ def test_the_rounds_define_the_outcome_questions():
 
 def test_the_advisor_charter_points_to_the_same_rounds():
     role = flat(ROLE)
-    assert "The owner starts `advisor-associate`" in role
-    assert "Follow the selected skill for the rounds, Confirm, delivery and private plan location." in role
+    assert "`advisor-associate`" in role and "`advisor-partner`" in role
     for name in ("advisor-associate", "advisor-partner"):
         entry = ROOT / f"template/agents/skills/{name}/SKILL.md"
         assert (entry.parent / "references/components/advisor-rounds.md").read_bytes() == (ROOT / MODES).read_bytes()
@@ -41,11 +40,5 @@ def test_the_advisor_charter_points_to_the_same_rounds():
 
 def test_the_brief_cut_from_the_plan_carries_the_outcome_picture_to_both_briefs():
     text = flat(SPAWNING)
-    assert "In the project templates, put the outcome picture under Objective in a builder brief and under What to review in a reviewer brief." in text
+    assert "In the project templates, put the outcome picture at Goal in a builder brief and at What was asked in a reviewer brief." in text
     assert "Cite the plan and give decision-bearing excerpts only when safe and necessary for the recipient." in text
-
-
-def test_the_named_destinations_exist_in_the_brief_templates():
-    assets = ROOT / "template/agents/skills/orchestrate-work/assets"
-    has((assets / "builder-brief.md").read_text(encoding="utf-8"), r"(?m)^## Objective$")
-    has((assets / "reviewer-brief.md").read_text(encoding="utf-8"), r"(?m)^## What to review$")

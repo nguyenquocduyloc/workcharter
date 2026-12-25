@@ -27,9 +27,9 @@ Any state can follow any other. Four lines at the top of the file say the rest: 
 
 ## Docs to update
 
-Before asking for review, the builder writes the docs the change needs on the same branch, within the ownership rules in `agents/protocols/parallel-work.md`, and states one line in the pull request description:
+Before asking for review, the builder updates the docs and the changelog that the change makes wrong, on the same branch, and says so in one line in the pull request description:
 
 - `Docs to update: none, behavior unchanged.` when no behavior changed and no doc describes what you touched (for each changed path, `git grep -n -F "<path>" -- docs` finds nothing);
 - otherwise `Docs to update: <the docs updated on this branch, and any CHANGELOG.md line>`.
 
-The orchestrator lands the `CHANGELOG.md` line and the other edits it owns before the review head is pinned. The reviewer checks the line, the docs and the changelog against that diff. No tool reads the line, and nobody rewrites another role's line.
+The reviewer checks the line, the docs and the changelog against the diff. No tool reads the line.

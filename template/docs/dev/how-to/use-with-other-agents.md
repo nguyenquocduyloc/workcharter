@@ -35,7 +35,7 @@ For optional native skill discovery, run this command from the project root.
 python3 tools/install_skills.py --target agents --all
 ```
 
-This copies portable skills to the project's `.agents/skills/`. Use `--skill NAME` in place of `--all` to install a specific skill, including a tracker-bound one in a project with the work tracker. A skill with `invocation: user` under `metadata:` also gets the adapter setting that stops an agent starting it by itself. The canonical files stay in `agents/skills/`. When the user (the owner or a collaborator) starts a user-invoked workflow, give Codex the path to its canonical file, such as `agents/skills/orchestrate-work/SKILL.md`.
+This copies portable skills to the project's `.agents/skills/`. Use `--skill NAME` in place of `--all` to install a specific skill, including a tracker-bound one in a project with the work tracker. A skill with `invocation: user` under `metadata:` also gets the adapter setting that stops an agent starting it by itself. The canonical files stay in `agents/skills/`. When the user (the owner or a collaborator) starts a user-invoked workflow, give Codex the path to its canonical file, such as `agents/skills/advisor-partner/SKILL.md`.
 
 Codex discovers `.agents/skills/` from its working directory up to the Git root. In the Codex CLI or IDE extension, use `/skills` to browse skills or type `$` and select a skill such as `$write-doc`. [Where Codex loads local skills](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills)
 

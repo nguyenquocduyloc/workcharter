@@ -52,23 +52,9 @@ def test_confirm_resolves_authoritative_references_before_dispatch():
     assert "Without a charter use those built-in briefs." in read(SPAWNING)
 
 
-def test_confirmed_implementation_reaches_each_brief():
-    assert_document(read(SPAWNING), SPAWNING.relative_to(ROOT).as_posix())
-    assert "Include workflow, quality level, the confirmed builder and reviewer, number of independent reviews and, with 2, the landing reviewer and [the rule for 2 `Reviews`](delivery.md#choices-at-confirm) copied in full, review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, per-lens review choice when relevant, and the plan's `Where to look:` line." in read(SPAWNING)
-    associate_delivery = ROOT / "template/agents/skills/advisor-associate/references/delivery.md"
-    assert "each item's measurable kill criterion and fallback into the handoff" in read(associate_delivery)
-    for role in ("builder", "reviewer"):
-        brief = read(MODES.parents[2] / f"orchestrate-work/assets/{role}-brief.md").split("## Confirmed implementation\n", 1)[1].split("\n## ", 1)[0]
-        assert "- Quality level: <confirmed level or usable by default>" in brief
-        assert "- Blocking verdicts so far on this goal: <number and their finding threads, or 0; earlier pull requests, splits and sessions count>" in brief
-        assert "- Promise, what it leaves out, situations: <" in brief
-        assert "- Intensity and the ordinary faults whose rank the user decides: <`hardcore`: those that block, or majors too; `extreme`: all; any other intensity: none>" in brief
-        assert "- Parallelism: <confirmed concurrency ceiling and whether per-lens review runs in parallel>" in brief
-
-
 def test_added_lenses_reach_builder_and_reviewer_briefs():
     assert_document(read(SPAWNING), SPAWNING.relative_to(ROOT).as_posix())
-    assert "Put added lenses in Added lenses." in read(SPAWNING)
+    assert "Name added lenses under Must." in read(SPAWNING)
 
 
 def test_second_opinion_keeps_provider_preference_and_distinct_model_fallback():
@@ -76,15 +62,6 @@ def test_second_opinion_keeps_provider_preference_and_distinct_model_fallback():
     assert_document(text, SPAWNING.relative_to(ROOT).as_posix())
     assert "Prefer models whose provider differs from the main advisor's when eligible options are available" in text
     assert "When the advisor's provider is the only eligible one, use a distinct model and report that fallback." in text
-    assert "`references/briefs.md` (optional integration: orchestrate-work)" in text
-
-
-def test_confirmed_concurrency_bounds_dispatch():
-    skill = read(MODES.parents[2] / "orchestrate-work/SKILL.md")
-    step = skill.split("\n2. **Plan.**", 1)[1].split("\n3. ", 1)[0]
-    assert (
-        "Apply the confirmed parallelism level, when present, as an additional concurrency ceiling on dispatch."
-    ) in step
 
 
 def test_review_method_keeps_the_original_0046_followup():
@@ -96,15 +73,6 @@ def test_review_method_keeps_the_original_0046_followup():
 
 def test_0059_keeps_its_answer_format_reference():
     assert "Use the advisor's question formats and authority rules under [ADR 0066](superseded/0066-asking-and-authority.md)." in read(ADR)
-
-
-def test_orchestrator_charter_defines_dispatch_mode():
-    charter = read(ROOT / "template/agents/roles/orchestrator/ROLE.md.jinja")
-    dispatch = re.search(r"^- \*\*Dispatch mode\*\* (?P<definition>[^\n]+)$", charter, re.M)
-    assert dispatch, "The orchestrator charter must define dispatch mode"
-    definition = dispatch.group("definition")
-    assert "`medium` model tier" in definition
-    assert "dispatch from a confirmed plan, read results, and run the gates" in definition
 
 
 def record_points(body: str) -> dict[str, str]:
@@ -564,17 +532,6 @@ def test_a_chosen_review_is_never_finished_below_the_choice(path, rule, reversal
 def test_the_associate_opens_with_a_plain_banner():
     skill = read(ROOT / "template/agents/skills/advisor-associate/SKILL.md")
     assert "“This is advisor-associate, for models at medium-high or above. Please check your model before continuing. Running on: <your model>.”" in skill
-
-
-def test_the_advisor_charter_takes_accept_in_the_box_as_acceptance():
-    charter = read(ROOT / "template/agents/roles/advisor/ROLE.md")
-    done_when = next(line for line in charter.splitlines() if line.startswith("done_when: "))
-    assert done_when == (
-        "done_when: the owner has explicitly accepted the shared understanding, "
-        "by accepting in the question box or in chat, a lettered answer included, and the confirmed work is delivered "
-        "the way the statement names, with every brief self-contained for the agent that receives it; "
-        "a decision that needed a record is an ADR with considered options and consequences"
-    )
 
 
 def test_the_decision_record_keeps_permission_out_of_the_choices():

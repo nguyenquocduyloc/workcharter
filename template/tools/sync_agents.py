@@ -139,15 +139,15 @@ def _role_brief(role: str, fm: dict, body: str, owned: list[str]) -> list[str]:
         v = fm.get(key) or []
         return ", ".join(str(x) for x in v) if isinstance(v, list) and v else "(none)"
 
-    folders = ", ".join(owned + [str(f) for f in (fm.get("writes_files") or [])]) or "(none)"
+    folders = ", ".join(owned + [str(f) for f in (fm.get("writes_files") or [])])
     return [
         f"You are the **{role}** role for this repository.",
         "",
-        f"Before acting, read `AGENTS.md`, your charter `agents/roles/{role}/ROLE.md`, and `agents/protocols/lifecycle.md`.",
+        f"Before acting, read `AGENTS.md` and your charter `agents/roles/{role}/ROLE.md`. For a tracked item, also read `agents/protocols/lifecycle.md`.",
         "",
         f"- Reads: {lst('reads')}",
-        f"- Folders and files you exclusively own: {folders}",
-        f"- Work-item files you exclusively write: {lst('item_files')}",
+        *([f"- You look after: {folders}. Others may change them too."] if folders else []),
+        *([f"- Work-item files you write: {lst('item_files')}"] if fm.get("item_files") else []),
         f"- Never: {lst('never')}",
         f"- Done when: {fm.get('done_when', '')}",
         f"- Escalate when: {fm.get('escalate_when', '')}",

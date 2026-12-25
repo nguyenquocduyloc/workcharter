@@ -410,15 +410,15 @@ def build_roster(root: Path) -> str:
         owned.setdefault(role, []).append(f"`{folder}/`" if folder else "`/`")
     lines = [
         _front("Agent roster", "reference",
-               "Generated table of agent roles, the skills each lists, what each owns, and which work-item files each writes.",
+               "Generated table of agent roles, the skills each lists, what each looks after, and which work-item files each writes.",
                "advisor"),
         "# Agent roster",
         "",
-        "Ownership comes from each folder README's `owner_role` (nearest ancestor wins) plus each role's `ROLE.md` in `roles/<role>/`; a role's explicit `writes_files` claim takes precedence over an inherited folder owner.",
+        "Who looks after a folder comes from its README's `owner_role` (nearest ancestor wins) plus each role's `ROLE.md` in `roles/<role>/`; a role's explicit `writes_files` claim takes precedence over an inherited folder owner. It keeps nobody else from changing the folder.",
         "A role's skills are the ones its charter lists in `skills:`; every skill lives in `skills/<name>/`.",
         "Dispatch rule: `README.md`; states and moves: `protocols/lifecycle.md`.",
         "",
-        "| Role | Mission | Owns (exclusive writes) | Item files | Skills |",
+        "| Role | Mission | Looks after | Item files | Skills |",
         "|---|---|---|---|---|",
     ]
     for name, r in sorted(roles.items()):
