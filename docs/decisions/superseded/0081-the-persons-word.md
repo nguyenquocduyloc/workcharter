@@ -58,4 +58,4 @@ A project made from the template always has a policy, so nothing changes there, 
 ## Where it runs
 
 - [The person's word](../../../template/agents/skills/orchestrate-work/references/persons-word.md), [Merge](../../../template/agents/skills/orchestrate-work/references/merge.md#without-a-merge-policy) and the [control levels](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/components/control-levels.md)
-- [Tests of the person's word](../../../tests/test_persons_word.py)
+- [Tests of the person's word](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/tests/test_persons_word.py)

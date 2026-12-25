@@ -58,4 +58,4 @@ Other records keep their text. Read these places in them as follows:
 ## Where it runs
 
 - [Request a review](../../../template/agents/skills/orchestrate-work/references/request-review.md), [Findings](../../../template/agents/skills/orchestrate-work/references/findings.md), [The fix loop](../../../template/agents/skills/orchestrate-work/references/fix-loop.md), [Tier 0](../../../template/agents/skills/orchestrate-work/references/tier-0.md) and the [quality levels](../../../template/agents/components/quality-levels.md)
-- [Tests of the review loop](../../../tests/test_review_loop.py)
+- [Tests of the review loop](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/tests/test_review_loop.py)

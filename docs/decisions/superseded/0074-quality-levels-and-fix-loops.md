@@ -61,4 +61,4 @@ Other records keep their text. Read these places in them as follows:
 
 - [Orchestrator briefs and fix loop](../../../template/agents/skills/orchestrate-work/references/briefs.md) and [Merge](../../../template/agents/skills/orchestrate-work/references/merge.md)
 - [Review work](../../../template/agents/skills/review-work/SKILL.md), [merge work](../../../template/agents/skills/merge-work/SKILL.md) and the [grant rules](../../../template/agents/skills/grant-authority/references/rules.md)
-- [Tests](../../../tests/test_quality_levels.py)
+- [Tests](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/tests/test_quality_levels.py)
