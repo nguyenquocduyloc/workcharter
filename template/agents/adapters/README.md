@@ -23,11 +23,13 @@ Any agent that can read files and run shell commands can use this harness. Point
 
 ```
 python3 tools/sync_agents.py            # regenerate
-python3 tools/sync_agents.py --check    # fail if generated files differ from their source (CI runs this via check.py)
+python3 tools/sync_agents.py --check    # only report what differs from its source
+python3 tools/sync_agents.py --force    # also replace a file that somebody edited
 ```
 
-`manifest.json` records a hash of every current generated file. The sync keeps to these rules:
+`python3 tools/check.py` runs the sync too. `manifest.json` records a hash of every current generated file. The sync keeps to these rules:
 
+- A listed file that somebody edited is kept and named (`kept:`, exit 0). It counts as edited when it has neither the recorded hash nor the content of the last commit. Move the change to the source, then delete the file.
 - A file is replaced in one step and keeps its mode. A symlink at a listed place that has to change is itself replaced; its target is left alone.
 - A file or symlink at a generated place that is not listed and holds other content is skipped (`SKIPPED`, exit 1).
 - A listed file inside the repository that is no longer generated is removed only when it has the recorded hash (a symlink: it is removed as a link), is in an output folder and is not behind a symlinked folder. Otherwise it stays, is named with the reason and leaves the manifest; this is no error.
@@ -46,11 +48,11 @@ Four inputs shape the generated `.claude/agents/<role>.md` front matter; the fir
 | `use_when` | a role's `ROLE.md` | Completes "Use when ..." in the subagent description. Without it the description says "Use when a work item's owner_role is `<role>`", which fits a role that is handed items and never fits a role that is only called |
 | skills list (generated, nothing to set) | the role's `skills:` field | Writes `skills:` with the names of the skills that only this role lists, so Claude Code preloads them in full into the subagent at startup. A subagent preloads only the skills it lists. It can still find other project skills through the Skill tool, but only if it decides to, so without this line the method a charter hands to a skill might never reach it. A skill that several roles list is not preloaded. A skill whose `metadata.invocation` is `user` is left out, because Claude Code does not preload those; its generated copy gets `disable-model-invocation: true` |
 
-`disallowedTools` guards against accidents: it stops a read-only role from editing work it does not own in place. It is not a security boundary. These roles still need `Write` to fill the item file `tools/item_file.py` creates and to write their owned files, and a shell can change files anyway. Command-level limits belong in Claude Code permission rules or hooks, which this tool does not generate. `check.py` fails on an unknown `access` value, an unknown role in `models`, a tool name that is not a plain name such as `Edit`, and a `disallowed_tools` entry for `full` (the default level cannot restrict).
+`disallowedTools` guards against accidents: it stops a read-only role from editing work it does not own in place. It is not a security boundary. These roles still need `Write` to fill the item file `tools/item_file.py` creates and to write their owned files, and a shell can change files anyway. Command-level limits belong in Claude Code permission rules or hooks, which this tool does not generate. `check.py` notes an unknown `access` value and fails on an unknown role in `models`, a tool name that is not a plain name such as `Edit`, and a `disallowed_tools` entry for `full` (the default level cannot restrict).
 
 ## Turn a target on or off
 
-Set `"enabled"` to `true` or `false` for `claude` in `targets.json`, then run `python3 tools/sync_agents.py`. Turning it off removes the unchanged files it generated that are not behind a symlinked folder (and any folder left empty).
+Set `"enabled"` to `true` or `false` for `claude` in `targets.json`, then run `python3 tools/check.py`. Turning it off removes the unchanged files it generated that are not behind a symlinked folder (and any folder left empty).
 
 To manage Claude Code files yourself: keep a copy of the files you want outside `.claude/`, set `enabled` to `false`, run the sync, then put your copies back. The manifest then lists none of them, so the sync leaves them alone.
 

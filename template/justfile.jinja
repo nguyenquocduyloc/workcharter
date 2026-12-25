@@ -5,13 +5,9 @@
 default:
     @just --list
 
-# Health check (run before you stop)
+# Refresh the generated copies and check (run before you stop)
 check:
     python3 tools/check.py
-
-# Health check, warnings fail too (CI)
-check-strict:
-    python3 tools/check.py --strict
 
 # List unfilled placeholders
 stubs:
@@ -19,16 +15,13 @@ stubs:
 
 # Regenerate indexes and agent adapters
 sync:
-    python3 tools/sync_indexes.py
+    python3 tools/sync_components.py
     python3 tools/sync_agents.py
+    python3 tools/sync_indexes.py
 
 # Is a newer template release available? (no network failure ever fails it)
 template-status:
     python3 tools/template_status.py
-
-# Turn on the optional pre-commit health check for this clone (worktrees share it)
-hooks:
-    git config core.hooksPath .githooks
 
 # The tools in tools/ are template-owned: their tests live in the template repository, not here.
 # Project-specific tools get their tests under the project's own tests/ folder.

@@ -26,14 +26,13 @@ Every status change goes through `python3 tools/transition.py`, which enforces t
 ## Before you hand off
 
 ```
-python3 tools/sync_indexes.py && python3 tools/sync_agents.py
 python3 tools/check.py
 ```
 
 The tools in `tools/` are template-owned: their tests live in the template repository, not in this project.
 Put tests for your project's own tools under this project's `tests/`.
 
-Optional: `just hooks` (or `git config core.hooksPath .githooks`) runs the health check before every commit, in every worktree of the clone. It is never on by default, and `git commit --no-verify` skips it once; with the `github` module, CI is the gate.
+The first `check.py` in a clone adds a check for secrets before each push (`docs/dev/reference/commands.md`, section Secrets).
 
 ## Changing the harness itself
 

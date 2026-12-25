@@ -17,7 +17,7 @@ When referring to the upstream Copier source, use “the template.” Use “thi
 | Decision records | Number files `NNNN-kebab-title.md` from `0000` in this project's `docs/decisions/`. Put the number and sentence-case title in the H1. Link from “ADR NNNN” to the exact file. | `0007-use-postgresql.md`, `# 0007: Use PostgreSQL` |
 | Roles | Use a lowercase role name matching the folder and the charter's `role` field. | `agents/roles/reviewer/ROLE.md`, `role: reviewer` |
 | Skills | Use 1–64 lowercase ASCII letters or digits separated by single hyphens. The folder and `name` must match. List the skill by name in the charter's `skills` field. | `agents/skills/review-work/SKILL.md`, `skills: [review-work]`. The security skill is `agents/skills/review-security/SKILL.md`. |
-| Commands | Spell filenames and flags as the tools accept them. Python scripts use snake_case. | `python3 tools/new_skill.py`, `python3 tools/check.py --strict` |
+| Commands | Spell filenames and flags as the tools accept them. Python scripts use snake_case. | `python3 tools/new_skill.py`, `python3 tools/check.py --verbose` |
 | Human titles and commit messages | Use sentence case. Use the imperative for how-tos and commits. Put the item ID in the commit message for tracked work. | `Add login form (2026-11-01-add-login)` |
 | Dates | Use ISO 8601 calendar dates in fields such as `created` and `updated`. | `2026-11-01` |
 

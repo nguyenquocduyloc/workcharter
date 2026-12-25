@@ -17,11 +17,11 @@ Front matter is a small YAML subset at the top of a Markdown file between `---` 
 | `type` | yes | `tutorial` `how-to` `reference` `explanation` `decision` `index` `meta` |
 | `status` | yes | `placeholder` `draft` `active` `deprecated` `generated`; ADRs also `proposed` `accepted` `rejected` `superseded` |
 | `summary` | yes | One sentence, at most 240 characters; the index is built from it |
-| `related_code` | no | List of repo paths the doc describes; each must exist |
-| `last_verified` | no | ISO date the doc was last checked against its code; a warning fires if a related path changed after it |
+| `related_code` | no | List of repo paths the doc describes |
+| `last_verified` | no | ISO date the doc was last checked against its code |
 | `audience` | no | `dev` `user` `product` `ops` `security`. Overrides the audience the folder implies, so the generated index lists the doc under that audience; the file stays where it is |
 
-In the type folders `tutorials/`, `how-to/`, `reference/` and `explanation/` (under `docs/dev/` or `docs/user/`) and in `docs/decisions/`, `type` must match the folder unless it is `index` or `meta`. A type folder directly under `docs/` is an error (`docs-layout`).
+In the type folders `tutorials/`, `how-to/`, `reference/` and `explanation/` (under `docs/dev/` or `docs/user/`) and in `docs/decisions/`, `type` matches the folder unless it is `index` or `meta`. A type folder directly under `docs/` is noted (`docs-layout`).
 
 ## ADRs (`docs/decisions/NNNN-title.md`)
 
@@ -103,9 +103,9 @@ metadata:
 
 A tracker-bound skill declares `requires: work-tracker` under `metadata:`, as shown above. A portable skill works with its own folder alone. Claude's adapter translates `invocation: user` to `disable-model-invocation: true` in the generated skill copy. It preloads a skill's full contents into a subagent only when exactly one role lists it and it is eligible for model invocation. Keep tool-specific fields in adapter output.
 
-Write file references as inline Markdown links or in backticks. These rules apply to portable skills, meaning skills without `requires: work-tracker`, which turns them off. In a portable skill's Markdown files, a local link outside the skill folder is an error. A backticked path outside the folder warns unless it has the [optional-integration annotation](../../../agents/skills/write-skill/references/checklist.md#optional-integrations). [Bare paths](commands.md#bare-paths) warn even inside the folder. Warnings fail with `--strict`. A portable skill also names no repository commands or repository paths, apart from a command that belongs to an annotated optional integration or to a script the skill ships: `write-skill` points authors to the host project's skills directory and strict validation, with a manual checklist fallback. The [add-a-skill how-to](../how-to/add-a-skill.md) gives this project's skill path and commands.
+A skill that others install alone keeps every file it needs in its own folder and names no command or path of this repository, apart from an [optional integration](../../../agents/skills/write-skill/references/checklist.md#optional-integrations).
 
-The checker requires a charter listing and warns about unfinished text in `SKILL.md` or a Markdown reference. Size findings above 1,000 estimated tokens for the body or 2,000 per reference file remain notes. See [skill checks](commands.md#skill-checks).
+`check.py` turns red when an agent tool would not load the skill, and notes the rest. See [skill checks](commands.md#skill-checks).
 
 ## Folder README (top-level folders, workspace components, and any folder that owns something)
 

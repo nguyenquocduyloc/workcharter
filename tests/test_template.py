@@ -479,15 +479,14 @@ def test_every_tool_is_documented_in_tools_readme_and_commands_ref():
     tools_readme = (tools_dir / "README.md.jinja").read_text(encoding="utf-8")
     commands_doc = (TEMPLATE / "template" / "docs" / "dev" / "reference" / "commands.md.jinja").read_text(encoding="utf-8")
     for p in sorted(tools_dir.glob("*.py")):
-        if p.name == "_lib.py":
+        if p.name.startswith("_"):
             continue
         assert p.name in tools_readme, f"tools/README.md does not document {p.name}"
         assert p.name in commands_doc, f"docs/dev/reference/commands.md does not document {p.name}"
 
 
 def test_template_ships_no_hardcoded_last_verified_date():
-    """A date baked into a template doc is older than any project's first commit, so `check --strict` would
-    warn `doc-stale` in every generated project (and fail its CI) as soon as the related code is committed."""
+    """Nobody in the new project has checked the page against its code on that date."""
     bad = [
         p.relative_to(TEMPLATE).as_posix()
         for p in (TEMPLATE / "template").rglob("*")
@@ -1084,17 +1083,15 @@ def test_template_has_no_stray_artifacts():
     assert not empty, f"empty dirs are not tracked by git and will vanish: {empty}"
 
 
-@pytest.mark.parametrize("profile,layout", [("lean", "minimal"), ("full", "workspace")])
-def test_pre_commit_hook_ships_in_every_profile_executable_and_never_switched_on(tmp_path, profile, layout):
-    p = generate(tmp_path / "p", profile=profile, layout=layout)
-    hook = p / ".githooks" / "pre-commit"
-    assert hook.is_file() and os.access(hook, os.X_OK), "the hook must ship with its executable bit"
-    assert hook.read_text().startswith("#!/bin/sh\n")
-    assert "hooks:\n    git config core.hooksPath .githooks" in (p / "justfile").read_text()
+def test_the_first_check_of_a_new_project_adds_the_hook_for_secrets(tmp_path):
+    p = generate(tmp_path / "p", profile="lean", layout="minimal")
+    assert not (p / ".githooks").exists()
     git(p, "init", "-q")
-    r = subprocess.run(["git", "-C", str(p), "config", "--local", "--get", "core.hooksPath"], capture_output=True, text=True)
-    assert r.stdout.strip() == "", "the template must not turn the hook on by itself"
-    assert py(p, "tools/check.py", "--strict").returncode == 0
+    hook = p / ".git" / "hooks" / "pre-push"
+    assert not hook.exists()
+    r = py(p, "tools/check.py")
+    assert r.returncode == 0 and f"Added a check for secrets before each push from this clone: {hook.resolve()}" in r.stdout, r.stdout
+    assert os.access(hook, os.X_OK)
 
 
 def test_only_the_claude_adapter_is_shipped(full):

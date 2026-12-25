@@ -29,7 +29,7 @@ Thanks for your interest. This repository is the Copier template; the projects i
    ```
 
    Without it Copier builds from the newest release tag, so you would test the tag, not your branch.
-   In the generated project, run `python -B tools/check.py --strict` and keep its output as evidence in the pull request description; CI runs the same strict check on generated projects.
+   In the generated project, run `python -B tools/check.py` and keep its output as evidence in the pull request description; CI runs the same check on generated projects.
 4. Open a pull request. The description follows the pull request template: what changed, the evidence (the commands you ran and their results), and the decisions only the owner can make.
 
 ## What happens next

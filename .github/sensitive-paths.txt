@@ -27,6 +27,7 @@ template/agents/components/review-tiers.md
 template/agents/components/finish-review.md
 template/agents/skills/grant-authority/
 
-# Runs commands on the machine of everybody who creates or updates a project
+# Runs commands on the machine of everybody who creates or updates a project, or puts a hook there
 copier.yml
+template/tools/secret_scan.py
 migrations/

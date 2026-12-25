@@ -21,7 +21,7 @@ Docs to update: <!-- none, behavior unchanged. | the docs to update, and the CHA
 ## Evidence
 
 <!-- Paste exact commands and results from the current head commit. -->
-- [ ] `python3 tools/check.py --strict` passes
+- [ ] `python3 tools/check.py` passes
 - [ ] Project tests pass (tool tests are template-owned and do not ship here)
 - [ ] Generated files in sync (`python3 tools/sync_indexes.py --check && python3 tools/sync_agents.py --check`)
 - [ ] Docs and `CHANGELOG.md` updated where behavior changed

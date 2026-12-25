@@ -74,7 +74,7 @@ sample. The shard table has changed since: `TOOL_TEST_SHARDS` has the current on
   task (`_one_test_per_task` in `tool-tests/test_eval_harness.py`).
 - The lean, full-discovery and cut-evals tests use `unittest.TestLoader` to check test discovery.
   Discovery catches missing cases or import errors; the shard items execute the cases against
-  a seeded project. Profile tests run `check.py --strict` for every profile and every layout, not for every
+  a seeded project. Profile tests run `check.py` for every profile and every layout, not for every
   combination.
 - The eval-harness tests grade on a light project: long skill prose cut to outlines, generated `.claude/` copies off.
   Cases that start from a passing solution share it: it runs and is graded once per task and process, and each case
