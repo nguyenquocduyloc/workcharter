@@ -132,7 +132,7 @@ writing.
    A Copier migration is optional (ADR 0040): ship one only when it is cheap and safe, and then test
    that it updates a real generated project across the change.
 3. Compare the pins in `template/.github/workflows/` with `.github/workflows/` and bump by hand where they differ.
-   `workflow-lint` lints both sets. [Check live rulesets](#check-live-rulesets) for tag controls.
+   `workflow-lint` lints both sets. [Read what GitHub enforces](#ci-and-settings) for tag controls.
 4. The owner creates and pushes the annotated tag on the verified merge commit. Treat a published tag as
    permanent. Keep its annotation to a summary line and one short paragraph. Set `release_sha` to the full
    verified commit SHA and substitute the release version for `vX.Y.Z`.
