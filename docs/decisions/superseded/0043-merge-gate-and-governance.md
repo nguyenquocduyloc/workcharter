@@ -59,6 +59,6 @@ This public repository distributes workflow and agent instructions, so a mistake
 ## Where it runs
 
 - [Guard](../../../.github/scripts/merge_guarded.sh) (its header lists the checks and exit codes) and its [tests](../../../tests/test_merge_guard.py), which also hold the parity with the tier tool.
-- [Review-tier tool](../../../template/tools/review_tier.py), the [sensitive-path list](../../../.github/sensitive-paths.txt) and the [review tiers reference](../../../template/agents/skills/orchestrate-work/references/review-tiers.md) (the pattern grammar and edge cases).
+- [Review-tier tool](../../../template/tools/review_tier.py), the [sensitive-path list](../../../.github/sensitive-paths.txt) and the [review tiers reference](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/review-tiers.md) (the pattern grammar and edge cases).
 - [Governance tests](../../../tests/test_repo_governance.py), [root rules](../../../AGENTS.md), [CODEOWNERS](../../../.github/CODEOWNERS), the [test workflow](../../../.github/workflows/test.yml), [dependabot configuration](../../../.github/dependabot.yml) and [SECURITY.md](../../../SECURITY.md).
 - [Maintainer decisions](../../maintainers/decisions.md) and the [runbook](../../maintainers/runbook.md#merge) (merge procedure, live ruleset lookup).

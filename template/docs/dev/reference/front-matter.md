@@ -71,12 +71,12 @@ One charter lives at `agents/roles/<role>/ROLE.md`.
 | `never` | yes | Actions outside the role's limits |
 | `done_when` | yes | Observable completion criteria |
 | `escalate_when` | yes | Conditions for handing a decision back |
-| `item_files` | no | List of work-item files the role exclusively writes |
-| `writes_files` | no | List of root files, or of a folder with no `README.md` of its own (the advisor's git-ignored `work/plans/`), the role exclusively writes. Shown in the roster and in the role's adapter brief like an owned folder |
+| `item_files` | no | List of work-item files the role writes |
+| `writes_files` | no | List of root files, or of a folder with no `README.md` of its own, that the role looks after. Shown in the roster and in the role's adapter brief like a folder |
 | `access` | no | `full` (default) or `read-only` |
 | `use_when` | no | Nonempty phrase that completes “Use when …” for a callable role |
 
-A `read-only` role can write its declared item files, its `writes_files` and files in folders it owns. The [adapter guide](../../../agents/adapters/README.md) explains how Claude Code translates the hint to `disallowedTools` and where that control is limited. For a role handed items, omit `use_when` to generate the default description based on the item's `owner_role`; for a role the owner starts or another role calls, such as the advisor, set it. See [the generated roster](../../../agents/ROSTER.md) for each role's skill list.
+A `read-only` role can write its declared item files, its `writes_files` and files in folders it looks after. The [adapter guide](../../../agents/adapters/README.md) explains how Claude Code translates the hint to `disallowedTools` and where that control is limited. For a role handed items, omit `use_when` to generate the default description based on the item's `owner_role`; for a role the owner starts or another role calls, such as the advisor, set it. See [the generated roster](../../../agents/ROSTER.md) for each role's skill list.
 
 ## Skills
 

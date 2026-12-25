@@ -186,4 +186,4 @@ there.
   the line between charter and skill.
 - [ADR 0017](0017-agent-review-replaces-owner-approval.md), whose tiers the tool implements.
 - [Dispatch and charters](../../../template/agents/README.md) and the
-  [review tiers](../../../template/agents/skills/orchestrate-work/references/review-tiers.md).
+  [review tiers](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/review-tiers.md).

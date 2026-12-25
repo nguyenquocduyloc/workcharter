@@ -164,5 +164,5 @@ then sends the graded orchestrator to `merge-work`, the route that task grades.
   and [ADR 0017](0017-agent-review-replaces-owner-approval.md) for the review tiers.
 - The [merge-work skill](../../../template/agents/skills/merge-work/SKILL.md), its
   [GitHub reference](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/merge-work/references/github.md), the
-  [review tiers](../../../template/agents/skills/orchestrate-work/references/review-tiers.md) and the
+  [review tiers](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/review-tiers.md) and the
   [merge policy page](../../../template/docs/dev/explanation/merge-policy.md).

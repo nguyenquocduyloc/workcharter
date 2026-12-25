@@ -32,7 +32,7 @@ The look-up after one failed fix ([ADR 0073](../0073-looking-things-up.md)) come
 
 Other records keep their text. Read these places in them as follows:
 
-- Where [ADR 0054](0054-merge-gate-and-governance.md), [ADR 0061](../0061-review-method.md), [ADR 0066](0066-asking-and-authority.md), [ADR 0075](0075-advisor-method.md), [ADR 0071](../0071-roles.md) and ADR 0073 name ADR 0048 or ADR 0058, this record holds.
+- Where [ADR 0054](0054-merge-gate-and-governance.md), [ADR 0061](../0061-review-method.md), [ADR 0066](0066-asking-and-authority.md), [ADR 0075](0075-advisor-method.md), [ADR 0071](0071-roles.md) and ADR 0073 name ADR 0048 or ADR 0058, this record holds.
 - The review-round backstop and the fallback chosen for each item, in ADR 0066 and ADR 0075, are now the stop and its three choices. A fallback that the user confirms says which choice comes first.
 - The owner's or a grant's acceptance of a major, and its carry-forward, in ADR 0071, are gone.
 
@@ -59,6 +59,6 @@ Other records keep their text. Read these places in them as follows:
 
 ## Where it runs
 
-- [Orchestrator briefs and fix loop](../../../template/agents/skills/orchestrate-work/references/briefs.md) and [Merge](../../../template/agents/skills/orchestrate-work/references/merge.md)
+- [Orchestrator briefs and fix loop](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/briefs.md) and [Merge](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/merge.md)
 - [Review work](../../../template/agents/skills/review-work/SKILL.md), [merge work](../../../template/agents/skills/merge-work/SKILL.md) and the [grant rules](../../../template/agents/skills/grant-authority/references/rules.md)
 - [Tests](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/tests/test_quality_levels.py)

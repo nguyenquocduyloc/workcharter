@@ -2,18 +2,18 @@
 title: Ownership and handoffs
 type: explanation
 status: active
-summary: How one writer per path, a machine-written record and independent review let work pass between roles and fresh sessions safely.
+summary: How a machine-written record and independent review let work pass between roles and fresh sessions safely.
 related_code: [tools/_lib.py, tools/check.py, tools/transition.py]
 ---
 # Ownership and handoffs
 
 A handoff is work passing from one role to the next: the orchestrator to a builder, the builder to a reviewer. What carries it is the brief, the item's record in its front matter, and the pull request description.
 
-## One writer per path
+## Who edits what
 
-A folder's `README.md` names its owner in `owner_role`. The nearest ancestor supplies the inherited owner. A charter’s explicit `writes_files` claim takes precedence for that file or folder, such as the advisor’s `work/plans/`. For example, the orchestrator owns `docs/` and the advisor owns `docs/decisions/`. A charter also declares which item files it writes. The reviewer owns `review.md` and `security-review.md`, while the orchestrator owns `brief.md`, `plan.md`, `tasks.md` and `research.md`. A role requests work beyond its ownership through the pull request description or a light item. See the [parallel work protocol](../../../agents/protocols/parallel-work.md).
+A folder's `README.md` names in `owner_role` the role that looks after it. The nearest ancestor supplies it where a folder names none. It says whom to ask, and it keeps nobody from editing: whoever changes something also changes the docs that it makes wrong. The reviewer writes the verdict, never the one who built. Two agents that work at the same time never edit the same file. For several agents at once, see [several parts](../../../agents/skills/orchestrate-work/references/several-parts.md).
 
-The tools keep the record in the front matter of `brief.md` up to date; nobody edits it by hand. The builder writes the item-specific docs on the item branch that the parallel work protocol authorizes and records them in `Docs to update:`. Separately owned paths go to their owners. The orchestrator lands its own docs and changelog edits before the review head is pinned. The reviewer verifies the line, docs, and changelog on the pinned review head. The human owns root `AGENTS.md`. The checker catches conflicting declarations. The charters, review and diff establish who may edit a path.
+The tools keep the record in the front matter of `brief.md` up to date; nobody edits it by hand. The builder writes the item-specific docs on the item branch and records them in `Docs to update:`. The reviewer verifies the line, docs and changelog on the exact version it reviews. The human owns root `AGENTS.md`.
 
 ## What a fresh session needs
 

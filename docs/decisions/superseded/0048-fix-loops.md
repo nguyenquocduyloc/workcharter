@@ -57,7 +57,7 @@ The caps, early-stop threshold, pre-fix check, and adjudication pass are local p
 
 ## Where it runs
 
-- [Orchestrator briefs reference](../../../template/agents/skills/orchestrate-work/references/briefs.md) ("Severity and verdict" and "Fix loop") — authoritative shipped definition.
+- [Orchestrator briefs reference](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/briefs.md) ("Severity and verdict" and "Fix loop") — authoritative shipped definition.
 - [Orchestrator skill](../../../template/agents/skills/orchestrate-work/SKILL.md) (step 7 and "Stop and ask") and [reviewer brief template](../../../template/agents/skills/orchestrate-work/assets/reviewer-brief.md).
 - [Review-work skill](../../../template/agents/skills/review-work/SKILL.md) (step 7, recording thread id and introduction round).
 - [Grant-authority rules](../../../template/agents/skills/grant-authority/references/rules.md), [grant-authority skill](../../../template/agents/skills/grant-authority/SKILL.md), and [grant rules](https://github.com/nguyenquocduyloc/workcharter/blob/df202f2/template/agents/skills/grant/references/rules.md).
