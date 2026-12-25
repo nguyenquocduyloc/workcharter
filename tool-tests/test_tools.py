@@ -2325,11 +2325,139 @@ class AdrTests(RepoTestCase):
         n3 = Path(third).name[:4]
         self.assertEqual(int(n2), int(n1) + 1)
         self.assertEqual(int(n3), int(n2) + 1)
-        self.assertEqual(_lib.read_fm(self.repo / first)["status"], "superseded")
-        self.assertEqual(str(_lib.read_fm(self.repo / first)["superseded_by"]).zfill(4), n2)
-        self.assertEqual(_lib.read_fm(self.repo / second)["supersedes"], [n1])
+        old = _lib.read_fm(self.repo / "docs" / "decisions" / "superseded" / Path(first).name)
+        self.assertEqual((old["status"], old["superseded_by"]), ("superseded", [n2]))
+        self.assertFalse((self.repo / first).exists())
+        self.assertEqual(_lib.read_fm(self.repo / "docs" / "decisions" / "superseded" / Path(second).name)["supersedes"], [n1])
         self.assertEqual(_lib.read_fm(self.repo / third)["supersedes"], [n2])
         self.ok("check", "--strict")
+
+    def test_a_restated_record_keeps_the_text_and_every_link_works(self) -> None:
+        d = self.repo / "docs" / "decisions"
+        old = self.repo / self.ok("new_adr", "Use PostgreSQL")
+        name, num = old.name, old.name[:4]
+        other = self.repo / self.ok("new_adr", "Keep backups")
+        old.write_text(old.read_text() + f"\n## What changed and why\n\nOld reason.\n\n## Details\n\nSee [guide](../dev/how-to/"
+                       f"write-an-adr.md#steps), [backups](<{other.name}>) and [ADR {num}]({name}#details).\n")
+        other.write_text(other.read_text() + f"\nNext to [ADR {num}]({name}).\n")
+        page = self.repo / "docs" / "dev" / "how-to" / "write-an-adr.md"
+        page.write_text(page.read_text() + f"\n[ADR {num}](../../decisions/{name}), [again {num}](../../decisions/{name}#details) "
+                        f"and `[ADR {num}](../../decisions/{name})`.\n")
+        log = self.repo / "CHANGELOG.md"
+        log.write_text(log.read_text() + f"\n- [ADR {num}](docs/decisions/{name})\n")
+        index = d / "README.md"
+        index.write_text(index.read_text() + f"\n[{num}]({name})\n\n| Record | Title | Superseded by |\n|---|---|---|\n")
+
+        r = self.sh("new_adr", "--supersedes", num, "--status", "accepted")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        new = Path(r.stdout.strip()).name
+        self.assertEqual(new[4:], name[4:])  # the same title keeps the same file name
+        text = (d / new).read_text()
+        self.assertIn(f"# {new[:4]}: Use PostgreSQL\n\n## What changed and why\n\nThis record restates [ADR {num}](superseded/{name})", text)
+        self.assertNotIn("Old reason.", text)
+        self.assertIn(f"[backups](<{other.name}>) and [ADR {new[:4]}]({new}#details)", text)
+        moved = (d / "superseded" / name).read_text()
+        self.assertIn(f"[guide](../../dev/how-to/write-an-adr.md#steps), [backups](<../{other.name}>) and [ADR {num}]({name}#details)", moved)
+        self.assertIn(f"[ADR {num}](superseded/{name})", other.read_text())
+        self.assertIn(f"[ADR {num}](docs/decisions/superseded/{name})", log.read_text())
+        self.assertIn(f"[ADR {new[:4]}](../../decisions/{new}), [again {new[:4]}](../../decisions/{new}#details) "
+                      f"and `[ADR {num}](../../decisions/{name})`.", page.read_text())
+        self.assertIn(f"[{new[:4]}]({new})\n\n| Record | Title | Superseded by |\n|---|---|---|\n"
+                      f"| [{num}](superseded/{name}) | Use PostgreSQL | [{new[:4]}]({new}) |\n", index.read_text())
+        self.ok("check", "--strict")
+        self.assertIn("cannot find exactly one ADR", self.fails("new_adr", "--supersedes", num))
+
+    def test_a_restatement_leaves_code_and_line_ends_alone_and_follows_named_links(self) -> None:
+        old = self.repo / self.ok("new_adr", "Use PostgreSQL")
+        name, num = old.name, old.name[:4]
+        fence = "```markdown\n## What changed and why\n\n## Example\n```\n"
+        text = old.read_text() + (f"\n## Example of a record\n\n{fence}\n## What changed and why\n\nOld reason.\n\n{fence}\n"
+                                  "## End\n\nSee [the guide][g].[^1]\n\n[g]: ../dev/how-to/write-an-adr.md\n[^1]: note\n")
+        old.write_bytes(text.replace("\n", "\r\n").encode())
+        page = self.repo / "docs" / "dev" / "how-to" / "write-an-adr.md"
+        page.write_text(page.read_text() + f"\n[It][adr]\n\n[adr]: ../../decisions/{name}#end\n")
+        new = self.repo / self.ok("new_adr", "--supersedes", num)
+        data = new.read_bytes()
+        self.assertEqual(data.count(b"\n"), data.count(b"\r\n"))
+        self.assertIn(f"## Example of a record\n\n{fence}\n## End\n", new.read_text())
+        self.assertNotIn("Old reason.", new.read_text())
+        self.assertIn("up to `## End`, is left out.", new.read_text())
+        moved = (old.parent / "superseded" / name).read_text()
+        self.assertIn("[g]: ../../dev/how-to/write-an-adr.md\n[^1]: note\n", moved)
+        self.assertIn(f"[adr]: ../../decisions/{new.name}#end\n", page.read_text())
+
+    def test_a_restatement_keeps_the_old_reason_when_its_end_is_unclear(self) -> None:
+        for line in ("Two\nlines\n---", "[Phase 1]: (draft\n===", "Context\n    ---\n=======", "[^1]: 40 a second",
+                     "<!--\n```\n-->\n\n## Context", "<h2>Context</h2>", "```\n## Context"):
+            old = self.repo / self.ok("new_adr", "Use PostgreSQL")
+            end = f"## What changed and why\n\nOld reason.\n\n{line}\n\nThe decision.\n"
+            old.write_text(old.read_text() + "\n" + end)
+            result = self.sh("new_adr", "--supersedes", old.name[:4])
+            self.assertIn("is still below, because its end is unclear", result.stderr)
+            new = (self.repo / result.stdout.strip()).read_text()
+            self.assertIn("is still below, because its end is unclear", new)
+            self.assertTrue(new.endswith(end), new)
+
+    def test_a_restatement_changes_only_what_it_must(self) -> None:
+        old = self.repo / self.ok("new_adr", "Use PostgreSQL")
+        old.write_text(old.read_text().replace("decision_makers: human", "decision_makers:\n  - alice\n  # and\n  - bob"))
+        to = f"../../decisions/{old.name}"
+        page = self.repo / "docs" / "dev" / "how-to" / "write-an-adr.md"
+        page.write_bytes(start := page.read_bytes() + f"\ra\r\n\n[ ]: {to}\n\n[n]: ([A]({to})\n".encode())
+        (self.repo / "docs" / "x.md").write_bytes(b"\x0c# ADR 0\nadr_0000\n10000\n")
+        result = self.sh("new_adr", "Use SQLite", "--supersedes", "0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(page.read_bytes(), start.replace(f"[A]({to}".encode(), b"[A](../../decisions/0001-use-sqlite.md"))
+        self.assertEqual(re.findall(r"docs/x.md:(\d+)", result.stderr), ["1", "2"])
+        self.assertIn("decision_makers: human\nsupersedes:", (self.repo / result.stdout.strip()).read_text())
+
+    def test_a_restatement_finds_each_link_where_it_really_is(self) -> None:
+        old = self.repo / self.ok("new_adr", "Use PostgreSQL")
+        to = f"../../decisions/{old.name}"
+        page = self.repo / "docs" / "dev" / "how-to" / "write-an-adr.md"
+        start = page.read_text() + "\n"
+        lines = [f"See `[A 0000]({to})` and [A 0000]({to}).", f"[b 0000]({to}.bak) and [A 0000]({to})",
+                 f'[x](write-an-adr.md "not [A 0000]({to})") and [A 0000]({to})', f"> [A 0000](\n> {to})",
+                 f"-\ta\t[A 0000 ![0000](0000.png)]({to}#x)\tb", f"[A 0000]({to.replace('-', chr(92) + '-')})",
+                 f"[x](<a\tb.md>  ) [` ``` 0000 ` 0000]({to})", f"A definition:\n[a]: {to}",
+                 f"- [a]:\n  {to} '`A 0000'\n  See `b` [A 0000]({to})"]
+        page.write_text(start + "\n\n".join(lines))
+        name = (self.repo / self.ok("new_adr", "--supersedes", "0")).name
+        new = f"../../decisions/{name}"
+        want = [f"See `[A 0000]({to})` and [A 0001]({new}).", f"[b 0000]({to}.bak) and [A 0001]({new})",
+                f'[x](write-an-adr.md "not [A 0000]({to})") and [A 0001]({new})', f"> [A 0001](\n> {new})",
+                f"-\ta\t[A 0001 ![0001](0000.png)]({new}#x)\tb", f"[A 0001]({new})",
+                f"[x](<a\tb.md>  ) [` ``` 0000 ` 0001]({new})", f"A definition:\n[a]: {to}",
+                f"- [a]:\n  {new} '`A 0000'\n  See `b` [A 0001]({new})"]
+        self.assertEqual(page.read_text().removeprefix(start).split("\n\n"), want)
+
+    def test_a_restatement_that_cannot_finish_changes_nothing(self) -> None:
+        old = self.repo / self.ok("new_adr", "Use PostgreSQL")
+        folder = old.parent / "superseded"
+        self.addCleanup(shutil.rmtree, self.repo.parent / "outside", ignore_errors=True)
+        (self.repo.parent / "outside").mkdir()
+        folder.symlink_to(self.repo.parent / "outside")
+        before = self._decisions()
+        self.assertIn("is a symlink", self.fails("new_adr", "--supersedes", old.name[:4]))
+        (self.repo / "docs").rename(self.repo / "real-docs")
+        (self.repo / "docs").symlink_to("real-docs")
+        self.assertIn("behind a symlink", self.fails("new_adr", "--supersedes", old.name[:4]))
+        (self.repo / "docs").unlink()
+        (self.repo / "real-docs").rename(self.repo / "docs")
+        self.assertEqual((self._decisions(), list((self.repo.parent / "outside").iterdir())), (before, []))
+        folder.unlink()
+        folder.mkdir()
+        index = self.repo / "docs" / "INDEX.md"
+        index.write_text(index.read_text() + "my note\n")
+        page = self.repo / "docs" / "dev" / "how-to" / "write-an-adr.md"
+        page.write_text(page.read_text() + f"\n[ADR](../../decisions/{old.name})\n")
+        before = self._decisions()
+        self.addCleanup(page.parent.chmod, 0o755)
+        page.parent.chmod(0o555)
+        self.fails("new_adr", "--supersedes", old.name[:4])
+        page.parent.chmod(0o755)
+        self.assertEqual(self._decisions(), before)
+        self.assertTrue(folder.is_dir())
 
     def test_supersedes_rejects_garbage_instead_of_guessing(self) -> None:
         self.ok("new_adr", "Use PostgreSQL")
@@ -2339,7 +2467,7 @@ class AdrTests(RepoTestCase):
         self.assertEqual(before, sorted(p.name for p in (self.repo / "docs" / "decisions").glob("0*.md")))
 
     def _decisions(self) -> dict[str, bytes]:
-        return {p.name: p.read_bytes() for p in (self.repo / "docs" / "decisions").glob("*.md")}
+        return {p.as_posix(): p.read_bytes() for p in (self.repo / "docs").rglob("*.md")}
 
     def test_a_broken_superseded_record_leaves_no_new_record(self) -> None:
         old = self.repo / self.ok("new_adr", "Use PostgreSQL")
@@ -2354,18 +2482,22 @@ class AdrTests(RepoTestCase):
     def test_a_failure_after_the_first_write_takes_the_new_record_back(self) -> None:
         import new_adr
         old = self.repo / self.ok("new_adr", "Use PostgreSQL")
+        index = self.repo / "docs" / "INDEX.md"
+        index.write_text("my own text\n")
         before = self._decisions()
         args = (self.repo, "Switch to SQLite", "proposed", old.name[:4], "human")
         for failure in (OSError("disk full"), KeyboardInterrupt()):
-            with mock.patch.object(new_adr.sync_indexes, "write_outputs", side_effect=[failure, None]), \
-                    self.assertRaises(type(failure)):
+            def half(_root: Path) -> None:
+                index.write_text("half done\n")
+                raise failure
+            with mock.patch.object(new_adr.sync_indexes, "write_outputs", half), self.assertRaises(type(failure)):
                 new_adr.create(*args)
             self.assertEqual(self._decisions(), before)
         with mock.patch.object(new_adr.sync_indexes, "write_outputs", side_effect=OSError("disk full")), \
                 mock.patch.object(new_adr, "write_bytes", side_effect=OSError("read-only")), \
                 self.assertRaisesRegex(OSError, f"read-only.*{old.name}.*delete .*switch-to-sqlite.md"):
             new_adr.create(*args)
-        self.assertEqual(len(self._decisions()), len(before) + 1)  # the old record still points at the new one
+        self.assertIn(b"superseded_by", (old.parent / "superseded" / old.name).read_bytes())  # left as the message says
 
     def test_parallel_agents_never_get_the_same_number(self) -> None:
         procs = [subprocess.Popen(

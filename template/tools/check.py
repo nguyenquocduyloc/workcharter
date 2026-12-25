@@ -171,7 +171,7 @@ def check_adrs(root: Path, rep: Report) -> None:
         return
     numbers: dict[str, Path] = {}
     by_num: dict[str, dict] = {}
-    for p in sorted(d.glob("*.md")):
+    for p in sorted([*d.glob("*.md"), *d.glob("superseded/*.md")]):
         if p.name in ("README.md", "INDEX.md"):
             continue
         r = rel(root, p)
