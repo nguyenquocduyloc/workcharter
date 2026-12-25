@@ -1300,7 +1300,7 @@ class EvalHarnessTests(RepoTestCase):
         with self.assertRaises(ValueError) as ctx:
             eval_harness.load_eval_tasks(self.repo)
         self.assertIn("policy must be agent or owner", str(ctx.exception))
-        checked = self.sh("check")
+        checked = self.sh("check", "--verbose")
         self.assertEqual(checked.returncode, 0, checked.stdout)  # it says so and stops nobody
         self.assertIn("bad-policy.md", checked.stdout + checked.stderr)
         self.assertIn("policy must be agent or owner", checked.stdout + checked.stderr)
