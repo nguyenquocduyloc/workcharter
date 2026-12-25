@@ -281,4 +281,4 @@ Outside those runs, use that paraphrase format for the owner's confirmation to m
 
 ## template/agents/skills/advisor-partner/references/extreme.md
 
-Choose models from the user's mapping or live catalog within [the model floors](models.md). For reviewers, follow its recorded user-choice rule.
+Choose models as in [model offers](model-offers.md), within [the model floors](models.md). For reviewers, follow its recorded user-choice rule.

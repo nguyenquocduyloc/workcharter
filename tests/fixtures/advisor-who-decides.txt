@@ -6,6 +6,7 @@ records one settled meaning.
 The user can choose deeper co-design.
 You help the user clarify intent, explore trade-offs and deliver the chosen work.
 Reply in the user's language and write files in English.
+<mode, or to be chosen>.
 Only the user picks **hardcore** or **extreme**.
 Read the plan first on resume, and settle a request too unclear to split.
 At every intensity and in every phase, [asking the user](references/questions.md) says who decides an open point and whether you wait.
@@ -38,7 +39,7 @@ Give reasons against the current way of working, restate the user's reason and c
 If the user still chooses the work after hearing the reasons, record the disagreement and proceed within applicable rules.
 
 ## references/components/advisor-chat-questions.md
-Write an option in at most 12 words and a recommended option in at most 25, including what would settle it.
+Write an option in at most 12 words and a recommended option in at most 25, including anything that would settle it.
 Decide:** Where should references live?
 Decide (pick any):** Which checks should we run?
 
@@ -86,14 +87,20 @@ an answer settles no more than that, and a line under `Decisions` that cites it 
 Show this notice as one bold line, translated into the user's language:
 the user's direction counts most on the big choices, named in the terms of the work (app:
 It is no source, never replaces them and never changes who decides.
-When the uncertainty cannot be removed, state the confidence (high, medium or low) from the evidence behind it—not how sure you feel, nor how good the idea is—and, for `medium` or `low`, what would settle it:
+When the uncertainty cannot be removed, record the confidence (high, medium or low) in the plan from the evidence behind it—not how sure you feel, nor how good the idea is—and, for `medium` or `low`, what would settle it:
 judgment only, secondary, stale or conflicting sources, or a key deciding fact unknown; do not act irreversibly yet, and name the blocking check.
 a recommendation whose deciding fact was not checked directly in this session (unverified memory, unread repository or version state, or an untested linchpin assumption) is never `high`.
+- An open check behind a picked recommendation is an `UNCONFIRMED` point while it could change the result.
+the user's own wishes and choices and the assumptions only they can know, never a user-only choice.
+- **Ordinary work** in the user's own project, linked worktrees too, goes on without a question.
+Name the user's own default branch and check which opened:
+Without Git, use a new folder with only the user's own files.
+Picking a new session is no such permission.
+If a typed name leads to another agent, or folder, agent, model or skills are not as picked, ask again instead of starting.
 
 ## references/components/advisor-rounds.md
 - **Clarifying** (the user's intent):
-A multi-select question says `Decide (pick any)`, offers at most 6, and takes letters ("B2 a,c").
-Judge each recommended option through the Evaluation Lens and its future impact, and put "(Recommended, high)" (or `medium` or `low`, in the user's language) on its label, with the main reason only; a `medium` or `low` recommendation also says in plain words what would settle it ("surer once …") on the same option.
+the one that would lose most, if a wrong pick cannot be undone, or only with real loss (money paid, data, trust), or confidence is `low`.
 the user picks any or types.
 ask every question whose prerequisites are settled; the others wait.
 - every question as you asked it, with its options and the full answer in the user's words, in order, unanswered ones marked, and what a rule, a checked source or a choice handed to you settled,
@@ -121,13 +128,13 @@ record your pick and tell them its exact value.
 The builder pick sets the way.
 Check the picked builder and reviewer as a pair against the review rules, including same model, effort and cold reader.
 - When the user chooses one or two independent reviews, by keeping the default too, the effective review tier is at least Tier 1, however small the change.
-- In the first question, say that “Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.
+- In the first question, say that “Recommended” marks the default and picking it everywhere accepts every default.
 
 ## references/extreme.md
 Load only at `extreme`, when the user picks it.
 Keep all [hardcore gates](hardcore.md), including the user's explicit Method Confirm.
 When delivery is in scope, co-decide the stages, dependencies, milestones, review gates and who or which model runs each stage.
-Choose models from the user's mapping or live catalog within [the model floors](models.md).
+Choose models as in [model offers](model-offers.md), within [the model floors](models.md).
 The user can hand a blueprint detail, the builder or reviewer included, to the advisor in their own words, which settles who decides that detail.
 Every method choice stays the user's at Method Confirm.
 Bring findings to the user and settle blocking cases before Confirm.
@@ -141,6 +148,8 @@ Here the user chooses the method.
 Never hold one back because it is small, technical or easy to reverse, and open another round rather than decide it yourself.
 Sort a technical choice as in [asking the user](questions.md#who-decides-an-open-point), ask it in a question, before or after Confirm, and never put it in the `📌` list.
 In the next box, name each point that a pick settled and the checked source that shows it, and each that stays open and the evidence it lacks:
+Put "(Recommended, high)" (or `medium` or `low`, in the user's language) on the label of every recommended option, with the main reason only; a `medium` or `low` recommendation also says in plain words what would settle it ("surer once …") on the same option.
+What accepting it settles, and what never stands in the option, stays as in [the shared last box](components/advisor-recommendations.md#the-last-box).
 Run a cheap settle check against the baseline before understanding Confirm.
 Record what stays unproven, make the comparison the first step of the work, and ask again if its result speaks against the pick.
 Record the user's choice about the [second opinion](grounding.md#before-you-recommend).
@@ -152,11 +161,22 @@ Record the pick and answer ID before setting the plan to confirmed, writing a br
 If the pick changes the confirmed understanding, kill criterion, fallback or implementation defaults, obtain acceptance of the affected Confirm content before delivery.
 If the user supplies a new design or changes a method later, rerun affected comparative checks, reopen affected understanding decisions and obtain the new explicit pick.
 
+## references/model-offers.md
+The user's own configured agents outside the project, such as those in their home folder, whose description fits the slot.
+Say that it is outside the user's own list or, when they have none, call it “another model this tool can start”.
+- **A typed pick.** The user can always type another model or an agent of their own, within the same rules.
+- **Required review.** For a review the project requires, the review rules decide first.
+If they call for a model from source 4, say so, recommend none, and offer another only with the user's recorded acceptance.
+- **A pick that fails to start.** Ask that question again, without the failed one, and say what failed.
+
 ## references/models.md
 Outside such a workflow, choose a fresh independent reviewer at least as strong as the builder for substantive or risky work.
 model-mapping), the user's personal file, never committed; the user edits it to change models in every project.
-- At session start, open your first message with the plain banner, translated into the user's language, with no glyph or decoration:
 Wait for the user's choice.
+That holds only for a model you chose yourself:
+one the user picked or typed [changes only with their answer](questions.md#what-goes-first).
+- If your tool cannot start a model you chose yourself, use the closest that meets the minimum; if none does, stop and ask.
+If it cannot start one the user picked, ask again and use no other.
 - Never choose an agent's model below its slot's minimum to save cost.
 
 ## references/modes.md
@@ -164,7 +184,7 @@ Ask about results and user-only choices, and settle other reversible technical d
 When the user's term is vague or conflicts with the glossary, agree one meaning and record it in the plan's `Terms` section (optional integration:
 Explain restates the objective, scope and success criteria in your own words and lists the Advisor-decided choices in a separate `📌` question, where the user may veto them.
 Apply the same pre-Confirm gates, then wait for the user's acceptance and, at hardcore or extreme, Method Confirm.
-**Confirm.** When the user has answered, write a concise shared-understanding statement of the objective, wording and intent; it restates the user's answers to the outcome questions.
+**Confirm.** When the user has answered, write, for the last box, a concise shared-understanding statement of the objective, wording and intent; it restates the user's answers to the outcome questions.
 Advise, Brief and Implement list the confirmed decisions, the Advisor-decided choices (the user may veto any) and every `UNCONFIRMED` point; Brief and Implement also list scope and non-goals and success criteria.
 
 ## references/question-families.md
@@ -194,6 +214,11 @@ A method, builder or reviewer the user picked still changes only with their answ
 Ask the user to settle the severity, with all three in plain words:
 Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits.
 what was done, the evidence, deviations, risks, and what needs the user's decision.
+After that report, if the user picked a model or agent that is not in the mapping, offer once to save it to `~/.agents/models.md` (optional integration:
+- If the file exists, change only the rows of the picked slots, and show in the question the row each pick would replace, old next to new.
+With no project mapping either, create the table with the picked rows only.
+Name each of them in the question as well, apart from the picks, and say that all of them then count in every project.
+Offer “Do not save” first, then saving the pick, together with the other named rows if there are any.
 
 ## references/spawning.md
 **Do it yourself.** Build bounded work with settled design and few dependencies.
@@ -201,7 +226,7 @@ Do not spawn a builder for work you can do yourself, unless the user picks one a
 If that replaces a builder the user picked, ask first.
 Any move down needs the user's agreement.
 Outside a governed workflow, get fresh independent verification for substantive or risky work, and always when the user chose a review, and report any check you could not obtain.
-Include the objective and outcome picture, scope and non-goals, settled terms from the plan's `Terms` section, decisions and rationale, constraints, risks, acceptance checks, dependencies, role and authority, escalation route, and stop condition.
+Include the objective and outcome picture, scope and non-goals, settled terms from the plan's `Terms` section, decisions and rationale, constraints, risks, facts to check first, acceptance checks, dependencies, role and authority, escalation route, and stop condition.
 When the user chose one or two independent reviews, every builder, reviewer and orchestrator brief says:
 at least Tier 1, by the user's choice.
 Its brief tells it to report a point that is [the user's](questions.md#who-decides-an-open-point) instead of deciding it, [user-only choices](components/advisor-plan.md#show-your-own-choices) included, and to list the choices it made itself.
@@ -211,7 +236,7 @@ Prefer models whose provider differs from the main advisor's when eligible optio
 Neither starts without the user's yes.
 A topic the plan already settles does not count.
 A topic advisor prepares one topic and never decides.
-Each is a fresh session on a `medium-high` tier model, chosen as in [models](models.md).
+Each is a fresh session on a `medium-high` tier model, chosen as in [models](models.md) and started as in [where agents start](components/advisor-recommendations.md#where-agents-start).
 Its brief holds one topic, the objective, the confirmed decisions that matter to it, the user's ideas on it and on all topics, the limits and the names of the other topics.
 - Say that the topic advisor only reads, starts no agents, and does not decide, recommend or talk to the user.
 Quote only words whose exact form decides an option.

@@ -1,4 +1,4 @@
-"""Pin the advisor's Confirm controls, the choices asked there and the ADR 0070 restatement."""
+"""Pin the advisor's Confirm controls, the choices asked there and the ADR 0072 restatement."""
 
 import re
 
@@ -8,11 +8,12 @@ from _text_oracles import assert_affirmative_clause
 from test_advisor_method import ADR_INDEX, MODES, PLAN, ROOT, confirm_section, read
 from tests._escalation_oracles import assert_document, assert_section
 
-ADR = ROOT / "docs/decisions/0072-advisor-method.md"
+ADR = ROOT / "docs/decisions/0075-advisor-method.md"
 DELIVERY = MODES.with_name("delivery.md")
 SPAWNING = MODES.with_name("spawning.md")
 RUNNING = MODES.with_name("running.md")
-SUPERSEDED = ROOT / "docs/decisions/superseded/0070-advisor-method.md"
+OFFERS = MODES.with_name("model-offers.md")
+SUPERSEDED = ROOT / "docs/decisions/superseded/0072-advisor-method.md"
 
 
 @pytest.mark.parametrize(("path", "heading"), [
@@ -116,39 +117,38 @@ def record_points(body: str) -> dict[str, str]:
     return points
 
 
-# What the owner decided to change. Every other line of 0070 must stand in 0072 word for word.
+# What the owner decided to change. Every other line of 0072 must stand in 0075 word for word.
 CHANGED_POINTS = {
-    "Late reads", "Rounds", "Choices at Confirm", "Outcome questions", "The advisor plan", "Lens selection at Confirm",
-    "Quality levels and deadline", "Research before recommending", "Recommendation notice", "Delivery and standalone use",
-    "- Confirm in Brief and Implement takes two or three boxes instead of one message, and the user picks the builder and the reviewer explicitly.",
+    "Choices at Confirm", "Marker for risk", "Research before recommending", "Other advisors",
+    "Research before the first questions", "Model tiers and check", "Recommendation notice",
 }
-NEW_POINTS = {"Worth before method", "Plain words", "Faults the user judges", "Going on despite a blocking fault", "Marker for risk"}
+NEW_POINTS = {"The last box up to `long`", "Models and agents to offer", "Labels up to `long`", "Where agents start"}
 
 
-def test_0072_restates_and_indexes_0070():
+def test_0075_restates_and_indexes_0072():
     index = read(ADR_INDEX)
-    assert "| Working with the owner | [0072](0072-advisor-method.md) |" in index
-    for number in ("0069", "0070"):
-        assert f"| [{number}](superseded/{number}-advisor-method.md) | Advisor method | [0072](0072-advisor-method.md) |" in index
-    assert "](0070-" not in index and not (ROOT / "docs/decisions/0070-advisor-method.md").exists()
+    assert "| Working with the owner | [0075](0075-advisor-method.md) |" in index
+    for number in ("0069", "0070", "0072"):
+        assert f"| [{number}](superseded/{number}-advisor-method.md) | Advisor method | [0075](0075-advisor-method.md) |" in index
+    assert "](0072-" not in index and not (ROOT / "docs/decisions/0072-advisor-method.md").exists()
     _, old_metadata, old_body = read(SUPERSEDED).split("---\n", 2)
     _, metadata, body = read(ADR).split("---\n", 2)
-    assert 'status: superseded\nsuperseded_by: ["0072"]' in old_metadata
-    assert 'supersedes: ["0028", "0029", "0030", "0037", "0045", "0046", "0052", "0056", "0059", "0064", "0067", "0069", "0070"]' in metadata
+    assert 'status: superseded\nsuperseded_by: ["0075"]' in old_metadata
+    assert 'supersedes: ["0028", "0029", "0030", "0037", "0045", "0046", "0052", "0056", "0059", "0064", "0067", "0069", "0070", "0072"]' in metadata
     assert "status: accepted" in metadata.splitlines()
     assert "decision_makers: human" in metadata.splitlines()
     assert re.findall(r"^## (.*)$", body, re.M) == re.findall(r"^## (.*)$", old_body, re.M)
-    assert "This record restates [ADR 0070](superseded/0070-advisor-method.md) whole" in body
+    assert "This record restates [ADR 0072](superseded/0072-advisor-method.md) whole" in body
 
 
 def lost_points() -> set[str]:
-    """Name the points of 0070 that 0072 no longer has word for word, links apart."""
+    """Name the points of 0072 that 0075 no longer has word for word, links apart."""
     unlinked = [re.sub(r"\]\([^)]*\)", "]", read(path).split("## Context\n", 1)[1]) for path in (SUPERSEDED, ADR)]
     old, new = map(record_points, unlinked)
     return {name for name, line in old.items() if new.get(name) != line}
 
 
-def test_0072_changes_only_the_decided_points_of_0070():
+def test_0075_changes_only_the_decided_points_of_0072():
     assert lost_points() == CHANGED_POINTS
     new = record_points(read(ADR).split("## Context\n", 1)[1])
     assert NEW_POINTS <= new.keys()
@@ -183,16 +183,17 @@ CHOICE_RULES = {
     "joint verdict after the second report": ("Tell the landing reviewer to commit the record, move the item and post the joint verdict only after that report has arrived.", "Let the landing reviewer post when ready."),
     "one blocker blocks": ("Every unresolved blocking finding blocks.", "One passing reviewer is enough."),
     "no review is zero": ('“No separate review” records zero reviews, whatever `The rest` showed, and `Reviews` becomes a line in the block.', '“No separate review” still records 1.'),
-    "accept answers only for its part": ("“Accept” answers for the statement and the block only; [the shared rule](components/advisor-rounds.md#when-confirm-is-complete) says when Confirm is complete.", "Choosing “Accept” completes Confirm."),
+    "accept answers only for its part": ("“Accept” answers for the statement and the block only, and at `long` a yes only for what the box said; [the shared rule](components/advisor-rounds.md#when-confirm-is-complete) says when Confirm is complete.", "Choosing “Accept” completes Confirm."),
     "a default is no acceptance": ("A preselected value without a submitted answer is no “Accept”.", "A preselected value counts as “Accept”."),
     "only real choices": ('A choice with a single possible option, such as `At once` for one item, becomes a line in the block.', 'Ask a choice with a single possible option too.'),
     "builder and reviewer always asked": ('Always ask `Builder` and `Reviewer`, except one the user handed you in their own words at `extreme`: record your pick and tell them its exact value.', 'Ask `Builder` and `Reviewer` when useful.'),
-    "this session can build": ('| `Builder` | Who does the work | “This session” (never in Brief: the user hands the brief on) and mapped models.', '| `Builder` | Who does the work | “This session” and mapped models.'),
-    "model floor and reason": ("- Offer models at or above the slot's [minimum tier](models.md), each with one short reason and its effort explained, such as “thinks longer and costs more (high effort)”.", '- Offer any model by its bare name and effort level.'),
-    "no mapping": ("If the mapping names none, offer “Use this session's model” and “I will type it”.", "If the mapping names none, pick a model yourself."),
+    "this session can build": ('| `Builder` | Who does the work | “This session” (never in Brief: the user hands the brief on) and the model offers.', '| `Builder` | Who does the work | “This session” and models.'),
+    "model floor and reason": ("Offer models at or above the slot's [minimum tier](models.md), each with one short reason and its effort explained, such as “thinks longer and costs more (high effort)”.", 'Offer any model by its bare name and effort level.'),
+    "offers are read first": ("- Read [model offers](model-offers.md) before you ask `Builder`.", "- Offer the models you know."),
     "review rules bound the reviewer": ("“No separate review” only if no rule needs one.", "“No separate review” is always offered."),
-    "defaults explained": ("“Recommended” marks the default, the word after it is how sure you are, and picking it everywhere accepts every default.", "“Recommended” needs no explanation."),
-    "block accepted in a box": ("- The last box holds only accepting, no choice from the table: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.", "- Take silence as acceptance of the statement and the block."),
+    "defaults explained": ("“Recommended” marks the default and picking it everywhere accepts every default. At `hardcore` and `extreme` add that the word after it is how sure you are.", "“Recommended” needs no explanation."),
+    "block accepted in a box": ("holds only accepting, no choice from the table. At `hardcore` and `extreme`: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.", "takes silence as acceptance of the statement and the block."),
+    "short block at long": ("At `long` the second question says who builds, who reviews, when it stops and what follows, in plain words, without a round count.", "At `long` show the whole block."),
     "no permission on the screen": ("- Never put permission to merge, release or spend in the block or these boxes.", "- Put permission to merge, release or spend in the last box."),
     "permission asked apart": ("Afterwards ask each one the work needs as its own `🔒` question.", "Afterwards assume each one."),
     "defaults grant nothing": ("Accepting every default grants none of them; say so in the last box, with what accepting starts: the brief in Brief, the work in Implement, and at `hardcore` and `extreme` only the step to Method Confirm.", "Accepting every default starts the work and grants all of them."),
@@ -202,8 +203,32 @@ CHOICE_RULES = {
     "long settles only what is outside": ('The `long` rule that you settle reversible technical details covers only choices outside these tables.', 'At `long` settle these choices yourself as well.'),
     "the rest shows its defaults": ('| `The rest` | Whether the four choices below keep their defaults, each shown here in plain words | “Keep them all” (default) or “I will choose each” |', '| `The rest` | Whether you may settle the other choices | “Yes” (default) or “No” |'),
     "the rest can be chosen one by one": ('If the user wants to choose, ask each as a question of its own:', 'If the user wants to choose, take one free-text answer for all:'),
+    "levels without a round limit": ("The four levels, each with what it checks and which faults get fixed, at no intensity a number of review rounds.", "The four levels, each with its review-round limit and which faults get fixed."),
     "default level by pointer": ('Default: the level the [quality-level table](components/quality-levels.md) uses when none is chosen.', 'Default `solid`.'),
     "faults to judge": ('| `Faults` | Only at `hardcore`: which faults the user judges | “Those that stop the merge” (default) or “Also serious ones that do not stop it”, each with a short example |', '| `Faults` | Which faults the advisor judges | “All” (default) |'),
+}
+
+# Which models and agents the user can pick, with or without a mapping.
+OFFER_RULES = {
+    "mapping first": ("1. The models the [mapping](models.md#where-the-mapping-lives) names. A row that only describes a capability names none.", "1. Any model you know."),
+    "then the user's agents": ("2. The user's own configured agents outside the project, such as those in their home folder, whose description fits the slot.", "2. “I will type it”."),
+    "no mapping and no agents": ("3. A fresh agent on this session's model, which starts without this conversation. With no mapping and no agents, this one is enough.", "3. With no mapping and no agents, ask the user to write a mapping first."),
+    "a tool without agents": ("When your tool can start none, offer a new session that the user opens.", "When your tool can start none, stop."),
+    "another listed model comes last": ("4. Another model this tool can start, only as the last option. Say that it is outside the user's own list or, when they have none, call it “another model this tool can start”. Say if it costs more. Never recommend it.", "4. Any other model that the tool lists. Recommend it when it is stronger."),
+    "recommended first, then in order": ("Show the one you recommend first and the rest in this order.", "Show them in any order."),
+    "look only in the tool": ("Only in the listing or the agent folders of the tool that would start it, never in your memory.", "Name the models you remember."),
+    "model and effort shown": ("Show the model and the effort of each. When an agent names no model, say so and count it as this session's.", "Show the name of each."),
+    "another provider is named": ("When a model runs at another provider than this session's, its option says that this provider then receives the project's text.", "The provider of a model need not be named."),
+    "unlisted model left out": ("If the tool gives a list of models, leave out a mapped one that is not in it, and say so in one line.", "Offer every mapped model."),
+    "no list, not tried": ("If it gives no list, offer the mapped ones as “not tried here yet”.", "If it gives no list, leave the mapped ones out."),
+    "another model reviews first": ("In every other case recommend one from sources 1 to 3 whose model differs from the builder's and that the review rules allow. Compare the models that will run, not the names of the agents.", "Put the cheapest first."),
+    "same model is named": ("When those sources leave only the builder's model, recommend that and say on that option that it may miss the same mistakes.", "Say nothing when only the builder's model is left."),
+    "required review follows its rules": ("For a review the project requires, the review rules decide first.", "The order above also decides a review the project requires."),
+    "outside model needs an acceptance": ("If they call for a model from source 4, say so, recommend none, and offer another only with the user's recorded acceptance.", "If they call for a model from source 4, recommend one from sources 1 to 3."),
+    "typing is always open": ("The user can always type another model or an agent of their own, within the same rules. A free-text field that is always in the box is enough; without one, add “I will type it”.", "The user picks from the list only."),
+    "offers keep the start rule": ("leave out what does not fit the slot or [where agents start](components/advisor-recommendations.md#where-agents-start) excludes.", "leave out what does not fit the slot."),
+    "a failed pick is asked again": ("Ask that question again, without the failed one, and say what failed. Never swap it for another yourself.", "Use the closest model instead."),
+    "a failed pick waits": ("With nobody there, hold that part and go on with the rest.", "With nobody there, take another model."),
 }
 
 # What happens with a fault that a review finds, in the file Implement reads before the work starts.
@@ -245,6 +270,23 @@ def test_reversing_a_start_of_work_rule_is_caught(name):
     assert name in choice_rules_missing(changed)
     with pytest.raises(AssertionError):
         assert_document(changed, DELIVERY.relative_to(ROOT).as_posix())
+
+
+@pytest.mark.parametrize("name", OFFER_RULES)
+def test_reversing_a_model_offer_rule_is_caught(name):
+    rule, reversal = OFFER_RULES[name]
+    text, path = read(OFFERS), OFFERS.relative_to(ROOT).as_posix()
+    assert text.count(rule) == 1
+    assert_document(text, path)
+    for changed in (text.replace(rule, ""), text.replace(rule, reversal)):
+        with pytest.raises(AssertionError):
+            assert_document(changed, path)
+
+
+def test_the_offers_come_from_the_mapping_then_the_users_agents_then_a_fresh_one():
+    steps = re.findall(r"^\d\. (.+)$", read(OFFERS), re.M)
+    assert [word for step, word in zip(steps, ("mapping", "own configured agents", "fresh agent", "Another model"), strict=True) if word in step] == [
+        "mapping", "own configured agents", "fresh agent", "Another model"]
 
 
 @pytest.mark.parametrize("name", FAULT_RULES)
@@ -473,7 +515,7 @@ def test_reversing_a_confirm_completion_rule_is_caught(name):
 
 def test_both_advisors_point_to_the_one_completion_rule():
     associate = read(ROOT / "template/agents/skills/advisor-associate/SKILL.md")
-    assert "Show the completed checklist and wait until Confirm is complete (rounds rules)." in associate
+    assert "Show the completed checklist as the last box (recommendation rules) and wait until Confirm is complete (rounds rules)." in associate
     assert "- Normal-path read: `references/components/advisor-rounds.md`" in associate
     assert f"In every mode, Explain included, [the shared rule]({COMPLETE}) says when acceptance is complete." in read(MODES)
     assert f"Once [understanding Confirm is complete]({COMPLETE}), present each method choice" in read(MODES.with_name("hardcore.md"))
@@ -518,7 +560,8 @@ def test_the_review_procedure_honors_a_briefed_tier():
 
 
 def test_the_associate_opens_with_a_plain_banner():
-    assert "1. Start with a plain banner in the user's language" in read(ROOT / "template/agents/skills/advisor-associate/SKILL.md")
+    skill = read(ROOT / "template/agents/skills/advisor-associate/SKILL.md")
+    assert "“This is advisor-associate, for models at medium-high or above. Please check your model before continuing. Running on: <your model>.”" in skill
 
 
 def test_the_advisor_charter_takes_accept_in_the_box_as_acceptance():

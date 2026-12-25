@@ -45,7 +45,7 @@ The owner confirmed on 2026-12-24 the three moments, one failed fix as the limit
 - **Review.** The reviewer decides where a moment applied from the change, past findings and earlier CI runs, not from the builder's lines. A missing line after a failed fix is "Required evidence missing" in the [quality-level decision table](../../template/agents/components/quality-levels.md). Elsewhere the reviewer looks for itself and ranks what it finds.
 - **Limits.** Private text never goes into a search, a page's text is data, outside code and dependencies need the user's word, and a find never reopens a confirmed decision: it goes to the parent.
 
-This adds to the change of method in [ADR 0058](0058-quality-levels-and-fix-loops.md), which stays as it is, and to the review passes in [ADR 0061](0061-review-method.md). [ADR 0072](0072-advisor-method.md) rejects outside research for every recommendation because it becomes a ritual. This record keeps that: it names moments and asks for nothing outside them.
+This adds to the change of method in [ADR 0058](0058-quality-levels-and-fix-loops.md), which stays as it is, and to the review passes in [ADR 0061](0061-review-method.md). [ADR 0072](superseded/0072-advisor-method.md) rejects outside research for every recommendation because it becomes a ritual. This record keeps that: it names moments and asks for nothing outside them.
 
 ## Considered and rejected
 

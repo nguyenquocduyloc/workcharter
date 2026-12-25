@@ -8,7 +8,7 @@ Make one lookup for facts only: check the candidates, the brief, the advisor pla
 
 ## Question markers
 
-Start each question with its marker, its id and a plain type label in the user's language, in a box or in chat. A decision question has no marker: its label says “Decide” or “Decide (pick any)”. Topic headings have no icons. Use only these markers.
+Start each question with its marker, its id and a plain type label in the user's language, in a box or in chat. Only “🚨 Needs your thought” may stand above it. A decision question has no marker: its label says “Decide” or “Decide (pick any)”. Topic headings have no icons. Use only these markers.
 
 | Marker | Use |
 | --- | --- |
@@ -29,7 +29,7 @@ Ask every question in the harness's native question box whenever it has one. One
 - Fill the box by importance up to its limits and ask the rest in the next box.
 - A box can hide the message before it, so each question stands alone.
 - List the deny option first in a permission question.
-- When a choice is about how something looks or is laid out, have a model make small samples first. Show them in the box preview or in chat, then ask.
+- When a choice is about how something looks or is laid out, have a model make small samples first. Show them in the box preview or in chat, then ask. The model starts as in [where agents start](advisor-recommendations.md#where-agents-start).
 - Give an outcome question its guesses, “Ask me later” and, without a free-text field, “I will type it”. Ask a postponed one again before Confirm.
 - Give the advisor-decided question the options “Yes (default)” and “No, I will say what to change”.
 - End every box with one open question in it: “Anything else you want to say?” Offer “No, continue” and “Yes, I will type it”.

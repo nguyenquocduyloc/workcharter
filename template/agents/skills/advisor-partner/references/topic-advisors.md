@@ -16,7 +16,7 @@ Do this before the first round, and again when an answer adds a topic. A session
 Ask both questions in one box, before any other question except the model check and one you need to tell the topics apart. Name the topics with their file counts or main decisions. Say what it may bring (fewer lost ideas, missed conflicts and mixed-up decisions), that only one small test of topic advisors points that way and new sessions are untested, and what it costs (clearly more tokens).
 
 - **Bring in other advisors?** “Yes” or “No, work alone”.
-- **How, if yes?** “In this session”: topic advisors prepare, you keep the conversation. “New sessions”: each topic gets a session of its own that interviews the user, and you coordinate them as in [topic sessions](topic-sessions.md). Say who opens them. Recommend by what the topics need. Mostly reading: this session. Many decisions by the user, as for a whole product: new sessions, so that each topic gets a full conversation of its own. Topics that depend on each other can go to new sessions too, because this one keeps what they share. Offer a mix when the topics differ.
+- **How, if yes?** When agents can be started, always these four in this order, with the recommended label on the one you advise, wherever it stands. “In this session”: topic advisors prepare, you keep the conversation. “A mix”: some topics here, others in new sessions. “New sessions”: each topic gets a session of its own that interviews the user, and you coordinate them as in [topic sessions](topic-sessions.md). “Not needed”: for a no above. Say who opens new sessions. Recommend by what the topics need. Mostly reading: this session. Many decisions by the user, as for a whole product: new sessions, so that each topic gets a full conversation of its own. Topics that depend on each other can go to new sessions too, because this one keeps what they share. Topics that differ: a mix. No other question has this fixed order.
 
 A yes covers only the topics named in the question. A general “use your recommendation” or silence is neither a yes nor a no: ask once more, and only what is still open. After a no, a second unclear answer, or with nobody to ask, work alone on those topics in smaller rounds, topic by topic.
 
@@ -26,7 +26,7 @@ Record every idea, wish and limit of the user under each topic it touches, or un
 
 ## In this session: topic advisors
 
-A topic advisor prepares one topic and never decides. It does the broad research for that topic, so start no research subagent for the same work. Start one for each agreed topic, in parallel, before you read the sources. Each is a fresh session on a `medium-high` tier model, chosen as in [models](models.md). Its brief holds one topic, the objective, the confirmed decisions that matter to it, the user's ideas on it and on all topics, the limits and the names of the other topics. The draft plan is enough here, because this brief delivers nothing.
+A topic advisor prepares one topic and never decides. It does the broad research for that topic, so start no research subagent for the same work. Start one for each agreed topic, in parallel, before you read the sources. Each is a fresh session on a `medium-high` tier model, chosen as in [models](models.md) and started as in [where agents start](components/advisor-recommendations.md#where-agents-start). Its brief holds one topic, the objective, the confirmed decisions that matter to it, the user's ideas on it and on all topics, the limits and the names of the other topics. The draft plan is enough here, because this brief delivers nothing.
 
 - List the files, folders and outside sources it may read. It never opens an advisor plan, its attachments, an answer record or anything else off the list, and it names what is missing instead. Limit its read access in the harness too, where you can.
 - Omit secrets and private data, in the brief and in the report.
@@ -52,4 +52,4 @@ A topic session interviews the user on its own topic. Beyond that, only you ask 
 - Compare the shared sections of all reports before you ask. Record every reported conflict, one line each, in the plan's `Cases and evidence` section, so that it survives a resume. Never reread a whole source. Just before you recommend something, reread the few lines that decide it, by line number.
 - Before Confirm or, in Explain, before you explain, check that every recorded idea, wish and limit and every reported conflict is in a decision, a question, the scope or the non-goals.
 
-With no way to start agents, say so and offer new sessions or working alone.
+With no way to start agents, say so and offer only new sessions or working alone.
