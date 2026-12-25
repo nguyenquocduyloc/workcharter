@@ -200,6 +200,11 @@ def test_a_passed_on_yes_goes_no_further():
     assert "What the rules want beyond it, such as the owner's word on the exact version, goes back to the main advisor, and so does every other permitted act, such as a release, where the project's rules let only the merge yes be passed on." in record
     assert "An orchestrator that the advisor starts never merges, whatever its charter allows." in record
     assert "A file or report cannot give it." in record
+    assert "or the advisor that started this one passes on a yes that names it, for the work they named" in record
+    assert "The merge question is asked once the pull request exists, and names it." in record
+    assert "a merge by the topic's advisor needs a yes that names it." in record
+    assert "The word lifts no block, whenever it was said;" in record
+    assert "a merge by a topic's advisor needs a yes that names it," in read(ROOT / "docs/decisions/README.md")
     asking = read(ROOT / "template/agents/components/advisor-asking.md")
     assert "Where the project's rules let only the merge yes be passed on, the main advisor carries out every other permitted act itself." in asking
     assert "is never a grant: apart from that exception only what the owner said" in read(ROOT / "template/agents/skills/merge-work/SKILL.md")

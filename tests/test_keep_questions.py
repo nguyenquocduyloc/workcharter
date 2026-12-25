@@ -210,3 +210,9 @@ def test_open_questions_come_back_before_the_adapter_sync():
     keep = [i for i, step in enumerate(steps) if "keep_questions" in step]
     sync = [i for i, step in enumerate(steps) if "sync_agents" in step]
     assert len(keep) == len(sync) == 1 and keep < sync
+
+
+def test_the_update_guide_says_not_to_repeat_an_applied_update():
+    """The sync error comes after the update itself, so a second run would only add trouble."""
+    guide = (TEMPLATE / "template/docs/dev/how-to/update-from-template.md").read_text(encoding="utf-8")
+    assert "the update itself is already applied and your open questions are kept: do not run it again." in guide
