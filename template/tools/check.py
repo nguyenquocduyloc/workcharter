@@ -43,7 +43,7 @@ from _lib import (  # noqa: E402
     doc_type_dir, iter_docs, iter_items,
     iter_markdown, load_catalog, load_modules, load_roles, load_targets,
     md_links, module_present, parse_date, parse_front_matter, parse_queue, private_file,
-    read_fm, read_text, repo_root, resolve_link, skill_folders, check_task_role, has_control_chars, today,
+    read_fm, repo_root, resolve_link, skill_folders, check_task_role, has_control_chars, today,
 )
 
 ROOT_AGENTS_MAX_WORDS = 1000
@@ -92,6 +92,11 @@ class Report:
 
 def rel(root: Path, p: Path) -> str:
     return p.relative_to(root).as_posix()
+
+
+def read_text(path: Path) -> str:
+    """The text also of a file that is not UTF-8, so that one such file does not end the whole check."""
+    return path.read_text(encoding="utf-8", errors="replace")
 
 
 # ----------------------------------------------------------------------- docs
@@ -191,6 +196,10 @@ def check_adrs(root: Path, rep: Report) -> None:
 def check_links(root: Path, rep: Report) -> None:
     for p in iter_markdown(root):
         r = rel(root, p)
+        try:
+            p.read_bytes().decode("utf-8")
+        except UnicodeDecodeError:
+            rep.note("not-utf-8", r, "the tools may skip this file: save it as UTF-8")
         for line, target in md_links(read_text(p)):
             dest = resolve_link(p, target, root)
             if dest is None:
@@ -465,7 +474,7 @@ def skill_sources(root: Path, folder: Path) -> dict[Path, str]:
         if not path.is_file() or not path.resolve().is_relative_to(resolved):
             continue
         try:
-            text = read_text(path)
+            text = path.read_text(encoding="utf-8")
         except UnicodeDecodeError:
             continue
         # A NUL marks a binary asset, which is skipped. Markdown is skill text: scan it with the NUL replaced.
@@ -571,7 +580,7 @@ def check_items(root: Path, rep: Report) -> None:
             continue
         try:
             fm, _ = parse_front_matter(read_text(item.record))
-        except (FrontMatterError, OSError, UnicodeDecodeError) as exc:
+        except (FrontMatterError, OSError) as exc:
             rep.note("item", r, f"{item.id}: cannot read the front matter: {exc}")
             continue
         if not fm:
