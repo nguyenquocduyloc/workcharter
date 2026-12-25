@@ -32,8 +32,9 @@ RULES = {
     "default": "If the level is omitted, use `",
     "changed files": "A fault in the files needs changed files: a fix that removes it, or the new version that",
     "same files": "The same files in a new commit, branch, copy or pull request lift nothing, and neither does an unrelated change.",
-    "lower level": "At a lower level too, a version with an unrelated change stays blocked for the old fault: "
-                   "it needs changed files that remove the fault, cut the failing part or promise less.",
+    # Also a version that fixes one of two faults: the lower level would now only record the other one.
+    "lower level": "At a lower level too, each fault that blocked goes on blocking until it is fixed or such a new version is there, "
+                   "even where the table would now only record it; a fix for another fault does not lift it.",
     "later": "When all that blocked was missing outside the files, the next verdict on the same version may pass once it is there: "
              "evidence, a green check, a required line, or a consent to the work that a rule asks for, "
              "such as for a paid service, even when it comes late.",
@@ -75,8 +76,11 @@ def test_a_skill_installed_alone_reaches_every_rule_on_blocked_versions(tmp_path
 def test_the_place_where_a_verdict_may_change_points_to_the_file_beside_it(tmp_path, skill):
     folder = alone(tmp_path, skill) / "references/components"
     text = flat((folder / SHARED[0]).read_text(encoding="utf-8"))
-    pointer = "[What lifts a block](what-lifts-a-block.md): read it before any verdict on work that already has a `blocking` one."
-    assert text.count(pointer) == 1 and (folder / SHARED[1]).is_file()
+    pointer = "[What lifts a block](what-lifts-a-block.md): read it before any verdict on work that already has a `blocking` one or needs the user's consent."
+    assert text.count(pointer) == 1
+    # A first review of work that needs a consent meets the same rule.
+    assert "Read this before any verdict on work that already has a `blocking` one or needs the user's consent." in flat(
+        (folder / SHARED[1]).read_text(encoding="utf-8"))
 
 
 def test_every_skill_that_judges_or_merges_work_carries_both_components():

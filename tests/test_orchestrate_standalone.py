@@ -517,7 +517,7 @@ def test_without_a_merge_route_nothing_merges_and_the_reviewer_may_still_post():
     assert ("Under either policy, if neither the project's merge guard nor `merge-work` is available, merge nothing and hand back. "
             "If no policy can be read there,") in text_of("references/merge.md")
     assert ("Post only here: under `agent` the reviewer's own verdict after its review, whatever the gate shows "
-            "(`success` on a pass, `failure` on a block, as `briefs.md` says)") in text_of("references/finish-review.md")
+            "(`success` on a pass once step 7 allows it, `failure` on a block, as `briefs.md` says)") in text_of("references/finish-review.md")
 
 
 def test_without_the_reviewed_files_tool_there_is_no_success_and_a_failure_status_stays_possible():

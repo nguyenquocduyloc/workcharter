@@ -111,13 +111,13 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
         "f85edf6a31d280e4c27d9adb86c1e42996c8528e30d2712b7f8414def4867d89",
     "template/agents/skills/orchestrate-work/references/finish-review.md":
-        "bc6535136c41e26e608fd775b3caccc8d62d7d11134b7c55f9295b442ea22ef6",
+        "7afc2fef5a03c81b005376107262a09e72a6dddc51a16cfecfe4516f1d6828d5",
     "template/agents/skills/orchestrate-work/references/merge.md":
         "68a0067f053d21e24be5d44bf80638aa29b519443d1b2e63f3ff08547aaefd0e",
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "00958f1b530c58062cf4a840c58bbbe4c87db6dace3e6fbeda00cdb65c5d0a4f",
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "b2758dbb8e3866281cac251d88d260070a7ea623cbb11213298b8ccebc6b560e",
+        "f4788d838dc63bf6ea6984132b796dc5b530c8af14340161237a624a2f16385b",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
         "c9f9baae90de63fe5442f071f0b58cf5b10f31ab1420cffa85c21a8fc1e613df",
     "template/agents/skills/review-work/SKILL.md":

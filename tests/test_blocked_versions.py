@@ -123,7 +123,7 @@ def test_a_verdict_changes_only_for_what_was_missing_outside_the_files_or_a_wron
     rule = markdown_section(read(copy), "When patching stops")
     assert_affirmative_match(
         rule, r"What may change the verdict, and what a later version needs, is only in "
-              r"\[What lifts a block\]\(what-lifts-a-block\.md\): read it before any verdict on work that already has a `blocking` one\.")
+              r"\[What lifts a block\]\(what-lifts-a-block\.md\): read it before any verdict on work that already has a `blocking` one or needs the user's consent\.")
     beside = LIFTS if copy == COMPONENT else copy.with_name(LIFTS.name)
     assert read(beside) == read(LIFTS)
     assert_affirmative_match(read(beside), r"When all that blocked was missing outside the files, the next verdict on the same version may pass once it is there:")
@@ -168,7 +168,7 @@ def test_the_other_places_do_not_reopen_the_same_files():
             "and neither does an unrelated change.") in lifts
     severity = flat(markdown_section(read(SKILLS / "orchestrate-work/references/briefs.md"), "Severity and verdict"))
     assert ("What closes a blocking finding, and what never does, is in [What lifts a block](components/what-lifts-a-block.md): "
-            "read it before any verdict on work that already has a `blocking` one.") in severity
+            "read it before any verdict on work that already has a `blocking` one or needs the user's consent.") in severity
     assert "on a new head after a fix" not in severity
     assert "(a changed head clears that success, not the finding)" in severity
     finish = flat(read(SKILLS / "orchestrate-work/references/finish-review.md"))

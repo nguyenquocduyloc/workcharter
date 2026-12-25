@@ -109,12 +109,14 @@ The statement and the block always need the user's own answer.
 
 ## references/components/quality-levels.md
 The lead (whoever runs builder and reviewer) asks the person who decides, with a reasoned recommendation:
+read it before any verdict on work that already has a `blocking` one or needs the user's consent.
 ## When the person decides over a block
 The person who decides for the project may merge it with their own hands, after deciding on each named fault.
 At `hardcore` the person settles the ordinary faults chosen at Confirm:
 The answer, one question for each, may raise a fault or settle it among faults that do not block.
 
 ## references/components/what-lifts-a-block.md
+Read this before any verdict on work that already has a `blocking` one or needs the user's consent.
 After that only the user's own words count, in the reviewer's session or in a record they wrote, whatever the lead reports; “I accept this defect” is no consent to the work.
 What the user may do instead is in [When the person decides over a block](quality-levels.md#when-the-person-decides-over-a-block).
 
