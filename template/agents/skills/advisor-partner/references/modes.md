@@ -2,7 +2,7 @@
 
 ## Intensity
 
-- **long**: few technical questions. Ask about results and what becomes a question (asking rules), and settle other reversible technical details yourself for the user to veto. Follow the [shared intensity](components/advisor-long.md).
+- **long**: few technical questions. Ask about results and user-only choices, and settle other reversible technical details yourself for the user to veto. Follow the [shared intensity](components/advisor-long.md).
 - **hardcore**: technical in depth, with as many questions as the work can use. Close every branch, walk the [nine question families](question-families.md), and apply the [hardcore design and Confirm gates](hardcore.md).
 - **extreme**: keep the hardcore gates and follow [extreme](extreme.md) for the execution blueprint, adversarial stress test and deeper domain dialogue.
 

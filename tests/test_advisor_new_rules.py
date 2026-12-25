@@ -168,7 +168,7 @@ RULES = {
     "topic session brief": (PARTNER + "references/topic-sessions.md", "- the intensity, the topic, the objective,", "- the topic, the objective,"),
     "picked builder stays": (PARTNER + "references/spawning.md", "If that replaces a builder the user picked, ask first.", "Replace a builder the user picked without asking."),
     "picked reviewer stays": (PARTNER + "references/questions.md", "A method, builder or reviewer the user picked still changes only with their answer.", "Change a builder or reviewer the user picked and tell them."),
-    "unconfirmed shown": (PARTNER + "SKILL.md", "Label each unverified point `UNCONFIRMED`, show it at Confirm, and settle it before work depends on it.", "Label each unverified point `UNCONFIRMED` and rely on it."),
+    "unconfirmed shown": (PARTNER + "SKILL.md", "Label each unverified point `UNCONFIRMED`, show it at Confirm, and confirm it before work depends on it.", "Label each unverified point `UNCONFIRMED` and rely on it."),
     # Look first, what becomes a question and what holds without an answer.
     "look before each recommendation": (RECOMMENDATIONS, "Before each recommendation and each method, look for existing solutions and current sources as in [look it up](look-it-up.md).", "Look things up when you are unsure."),
     "every recommendation is a moment": (RECOMMENDATIONS, "Each is a moment for you,", "Only a new method is a moment for you,"),
@@ -179,22 +179,20 @@ RULES = {
     "an unreachable fact stays open": (RECOMMENDATIONS, "shuts the source out: the fact stays open)", "shuts the source out: use what you remember)"),
     "a cheaper reader is advice": (RECOMMENDATIONS, "a cheaper model may find and quote it with line numbers, without a verdict.", "a cheaper model must read it and give the verdict."),
     "a cheaper reader starts by the rule": (RECOMMENDATIONS, "Start it as in [where agents start](#where-agents-start), reopen what decides,", "Start it anywhere, trust what it says,"),
-    "no cheaper reader": (RECOMMENDATIONS, "With no cheaper model, read directly.", "With no cheaper model, skip the reading."),
-    "outside claims need a source": (RECOMMENDATIONS, "behaves only from docs, source or a run for the version in use, and name it;", "behaves from what you know;"),
-    "no source, no claim": (RECOMMENDATIONS, "otherwise leave the claim out or list it as an open question the builder checks.", "otherwise state it as likely."),
-    "a yes confirms no fact": (RECOMMENDATIONS, "an unchecked fact stays unchecked after a yes, also one shown as `UNCONFIRMED`.", "a yes also confirms the facts in it."),
     "memory is a lead": (ASKING, "Memory is a lead: open the source behind a fact.", "Memory can answer a factual question."),
-    "hard to undo becomes a question": (ASKING, "A choice becomes a question when a wrong pick is hard to undo or reaches outside the work, and [looking first](advisor-recommendations.md#look-first) did not settle it.", "Decide what the sources leave open."),
-    "a source settles only without another option": (ASKING, "A source settles a choice only when it leaves no other sound option.", "A source that favours one option settles the choice."),
-    "a user-only choice is always asked": (ASKING, "is always a question, and at", "is a question when sources leave it open, and at"),
-    "every technical choice at hardcore": (ASKING, "and at `hardcore` and `extreme` so is every technical choice.", "and at `hardcore` and `extreme` the test is the same."),
-    "the safe option holds": (ASKING, "the safest option holds that can be undone and still reaches the goal, within the scope and the user's own picks.", "your recommended option holds."),
-    "no safe option stops the part": (ASKING, "With none, stop only that part and tell the user.", "With none, take the likeliest."),
-    "some things always wait": (ASKING, "Confirm, a permission and a user-only choice always wait.", "The safest option also covers a user-only choice."),
-    "a grant must name it": (ASKING, "A grant settles a choice that is hard to undo, reaches outside or is user-only only when it names it.", "A grant settles every open choice."),
-    "silence settles nothing": (ASKING, "Silence never settles one.", "Silence settles one after a while."),
-    "the closing report lists open choices": (ASKING, "Keep the question open in the plan, and list it in the closing report with what holds for now.", "Close the question once the safe option holds."),
-    "the partner's report lists open choices": (PARTNER + "references/running.md", "each choice still without the user's answer and what holds for now,", "the choices you find worth a word,"),
+    "the limit holds for every reader": (RECOMMENDATIONS, "Its limit on searches and pages holds for each question, for you and for every agent that reads for you.", "Search until nothing is left open."),
+    "a reader's brief carries the limit": (RECOMMENDATIONS, "Give each such agent its numbered questions and the paragraph “Open the source” of that file, word for word.", "Tell each such agent to be thorough."),
+    "only the user lifts the limit": (RECOMMENDATIONS, "Only the user can allow more, for a question you name.", "Go further whenever it helps."),
+    "a research subagent gets the limit": (PARTNER + "references/grounding.md", "Its brief carries its numbered questions and the limit for each, as “Look first” says.", "Its brief sets no limit."),
+    "a topic advisor gets the limit": (PARTNER + "references/topic-advisors.md", "Number the questions that need outside sources, and give the limit for each,", "Name the questions that need outside sources,"),
+    "a yes to topic advisors keeps the limit": (PARTNER + "references/topic-advisors.md", "A yes to topic advisors does not lift it.", "A yes to topic advisors lifts it."),
+    "hard to undo becomes a question": (ASKING, "Also ask about a choice when a wrong pick is hard to undo or reaches outside the work and [looking first](advisor-recommendations.md#look-first) left more than one sound option.", "Decide what the sources leave open."),
+    "the rule adds questions and removes none": (ASKING, "Also ask about a choice when", "At every intensity ask about a choice only when"),
+    "the safe option holds": (ASKING, "the safest option that can be undone and still reaches the goal holds for now, within the user's own picks.", "your recommended option holds."),
+    "no safe option stops the part": (ASKING, "Without one, only that part stops.", "Without one, take the likeliest."),
+    "some things always wait": (ASKING, "a [user-only choice](advisor-plan.md#show-your-own-choices) always wait.", "a user-only choice go by the safest option."),
+    "a grant must name it": (ASKING, "A grant settles any of these choices only when it names it, silence never.", "A grant or silence settles any of these choices."),
+    "the closing report lists open choices": (ASKING, "The closing report lists each open question with what holds for now.", "The closing report leaves open questions out."),
     "a grant goes on with what holds": (PARTNER + "references/questions.md", "and with what [holds without an answer](components/advisor-asking.md#what-becomes-a-question).", "and settle the rest yourself."),
     "the count replaces no line": (PARTNER + "references/grounding.md", "stands above the lines of “Look first” and replaces none of them.", "replaces the lines of “Look first”."),
     "the brief carries where to look": (PARTNER + "references/spawning.md", "and the plan's `Where to look:` line.", "and nothing on lookups."),
@@ -268,3 +266,13 @@ def test_the_start_rule_stands_once_and_both_skills_load_it():
     for skill in (PARTNER, ASSOCIATE):
         assert "- Normal-path read: `references/components/advisor-recommendations.md`" in (ROOT / skill / "SKILL.md").read_text(encoding="utf-8")
         assert (ROOT / skill / "references/components/advisor-recommendations.md").read_bytes() == (ROOT / home).read_bytes()
+
+
+def test_the_plan_states_outside_behaviour_only_with_a_source_in_one_sentence():
+    rule = "State how an outside tool behaves only with the source or run that shows it, otherwise as UNCONFIRMED, also after the user's yes."
+    files, pinned = _advisor_texts.texts(), _advisor_texts.PINNED.read_text(encoding="utf-8")
+    for skill in ("advisor-associate", "advisor-partner"):
+        name = f"{skill}/assets/plan.md"
+        assert files[name].split("## Cases and evidence\n", 1)[1].split("\n## ", 1)[0].count(rule) == 1
+        for reversal in ("", "The user's yes confirms how an outside tool behaves."):
+            assert _advisor_texts.changed({**files, name: files[name].replace(rule, reversal)}, pinned) == [name]

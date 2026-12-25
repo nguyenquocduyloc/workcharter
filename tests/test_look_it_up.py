@@ -103,6 +103,10 @@ def test_both_advisors_read_the_component_and_copy_none_of_it():
         assert (AGENTS / f"skills/{skill}/references/components/look-it-up.md").read_bytes() == (AGENTS / COMPONENT).read_bytes()
     sentences = [part for part in re.split(r"(?<=[.:;])\s+", (AGENTS / COMPONENT).read_text(encoding="utf-8")) if len(part) > 40]
     assert len(sentences) > 5 and not [part for part in sentences if part in rule]
+    # The advisor's text names one paragraph for the brief of every reader: that paragraph holds the limit.
+    assert "the paragraph “Open the source” of that file, word for word" in rule
+    named = [part for part in (AGENTS / COMPONENT).read_text(encoding="utf-8").split("\n\n") if part.startswith("Open the source")]
+    assert len(named) == 1 and "After about three searches and three pages per question, state the gap and go on" in named[0]
 
 
 def test_the_skills_carry_the_component():

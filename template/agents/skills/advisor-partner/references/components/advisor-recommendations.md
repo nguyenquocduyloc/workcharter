@@ -18,9 +18,9 @@ Before each recommendation and each method, look for existing solutions and curr
 - `- Research: <question> — source: <what you opened, with version or date> — changed: <what, or nothing>`
 - or, for these reasons only, `- Research: <question> — skipped: <reason>`: `internal` (only the project, the supplied material or the user can answer it: look or ask there, not on the web), `covered` (an earlier line or an accepted decision answers it for this version) or `unreachable` (the limit or missing access shuts the source out: the fact stays open).
 
-If one quick lookup leaves the place unknown, or much must be read (about 20K tokens) and most of it is not needed again, a cheaper model may find and quote it with line numbers, without a verdict. Start it as in [where agents start](#where-agents-start), reopen what decides, and add who read to the line. With no cheaper model, read directly.
+Its limit on searches and pages holds for each question, for you and for every agent that reads for you. Give each such agent its numbered questions and the paragraph “Open the source” of that file, word for word. Only the user can allow more, for a question you name.
 
-State how an outside tool, library or platform behaves only from docs, source or a run for the version in use, and name it; otherwise leave the claim out or list it as an open question the builder checks. Accepting the plan confirms choices: an unchecked fact stays unchecked after a yes, also one shown as `UNCONFIRMED`.
+When much must be read and little of it is needed again, a cheaper model may find and quote it with line numbers, without a verdict. Start it as in [where agents start](#where-agents-start), reopen what decides, and add who read to the line.
 
 ## The last box
 

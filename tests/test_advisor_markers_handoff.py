@@ -468,7 +468,7 @@ def test_implement_is_sent_to_the_step_at_the_end():
 def test_the_advisors_differ_in_how_technical_they_get():
     """The owner's direction: light for the associate and the partner's long, deep for hardcore."""
     modes = read(MODES)
-    assert "- **long**: few technical questions. Ask about results and what becomes a question (asking rules), and settle other reversible technical details yourself for the user to veto. Follow the [shared intensity](components/advisor-long.md)." in modes
+    assert "- **long**: few technical questions. Ask about results and user-only choices, and settle other reversible technical details yourself for the user to veto. Follow the [shared intensity](components/advisor-long.md)." in modes
     assert "- **hardcore**: technical in depth, with as many questions as the work can use. Close every branch," in modes
     assert "Ask as many questions as the work can use, technical ones included. Never hold one back because it is small, technical or easy to reverse, and open another round rather than decide it yourself." in read(HARDCORE)
     assert "Before understanding Confirm, go through every technical point the sources and your design leave open, and ask each one still unanswered. In the next box, name each point that a pick settled and the checked source that shows it, and each that stays open and the evidence it lacks: a note in the plan is not enough. Explain each technical term where you use it. State a checked fact instead of asking for it." in read(HARDCORE)
@@ -767,7 +767,7 @@ def test_step_4_keeps_every_safeguard():
     assert_section(read(QUESTIONS), QUESTIONS, "Ambiguity")
     assert_section(read(QUESTIONS), QUESTIONS, "Stops and pushback")
     has(flat(QUESTIONS), r"Even if asked to skip questions, ask about unresolved ambiguity, contradiction, logic errors")
-    has(flat(SKILL + "SKILL.md"), r"Label each unverified point `UNCONFIRMED`, show it at Confirm, and settle it before work depends on it")
+    has(flat(SKILL + "SKILL.md"), r"Label each unverified point `UNCONFIRMED`, show it at Confirm, and confirm it before work depends on it")
 
 
 def test_step_6_keeps_the_harm_examples():

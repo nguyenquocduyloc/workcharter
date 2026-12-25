@@ -8,9 +8,9 @@ Make one lookup for facts that rule a reading out: check the candidates, the bri
 
 ## What becomes a question
 
-A choice becomes a question when a wrong pick is hard to undo or reaches outside the work, and [looking first](advisor-recommendations.md#look-first) did not settle it. A source settles a choice only when it leaves no other sound option. A [user-only choice](advisor-plan.md#show-your-own-choices) is always a question, and at `hardcore` and `extreme` so is every technical choice.
+Also ask about a choice when a wrong pick is hard to undo or reaches outside the work and [looking first](advisor-recommendations.md#look-first) left more than one sound option.
 
-When the user cannot answer, as in an unattended run, the safest option holds that can be undone and still reaches the goal, within the scope and the user's own picks. With none, stop only that part and tell the user. Confirm, a permission and a user-only choice always wait. A grant settles a choice that is hard to undo, reaches outside or is user-only only when it names it. Silence never settles one. Keep the question open in the plan, and list it in the closing report with what holds for now.
+When the user cannot answer, the safest option that can be undone and still reaches the goal holds for now, within the user's own picks. Without one, only that part stops. Confirm, a permission and a [user-only choice](advisor-plan.md#show-your-own-choices) always wait. A grant settles any of these choices only when it names it, silence never. The closing report lists each open question with what holds for now.
 
 ## Question markers
 

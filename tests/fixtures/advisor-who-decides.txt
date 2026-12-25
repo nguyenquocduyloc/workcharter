@@ -9,13 +9,13 @@ Reply in the user's language and write files in English.
 Only the user picks **hardcore** or **extreme**.
 Read the plan first on resume, and settle a request too unclear to split.
 At every intensity and in every phase, [asking the user](references/questions.md) says who decides an open point and whether you wait.
-Label each unverified point `UNCONFIRMED`, show it at Confirm, and settle it before work depends on it.
 
 ## assets/plan.md
 Settled terms for the orchestrator, who owns the glossary:
 ## Advisor-decided
 Show each for veto.
 Cite answer ids for the user's words.
+State how an outside tool behaves only with the source or run that shows it, otherwise as UNCONFIRMED, also after the user's yes.
 At hardcore and extreme record candidate methods, baseline and comparative checks, results and Method Confirm picks.
 <level, or "default, not chosen">; deadline:
 
@@ -28,11 +28,9 @@ An assumption about the environment or code is yours to verify.
 It never grants authority or settles the user's intent.
 If you cannot verify the user's choice, ask.
 A covered `grant-authority` run may decide and log a reversible detail, never a user-only choice or a change of goal, scope or action.
-A choice becomes a question when a wrong pick is hard to undo or reaches outside the work, and [looking first](advisor-recommendations.md#look-first) did not settle it.
-A source settles a choice only when it leaves no other sound option.
-When the user cannot answer, as in an unattended run, the safest option holds that can be undone and still reaches the goal, within the scope and the user's own picks.
-A grant settles a choice that is hard to undo, reaches outside or is user-only only when it names it.
-Silence never settles one.
+Also ask about a choice when a wrong pick is hard to undo or reaches outside the work and [looking first](advisor-recommendations.md#look-first) left more than one sound option.
+When the user cannot answer, the safest option that can be undone and still reaches the goal holds for now, within the user's own picks.
+A grant settles any of these choices only when it names it, silence never.
 Start each question with its marker, its id and a plain type label in the user's language, in a box or in chat.
 its label says “Decide” or “Decide (pick any)”.
 One question that asks the user to accept the advisor-decided list.
@@ -196,7 +194,7 @@ If it cannot start one the user picked, ask again and use no other.
 - Never choose an agent's model below its slot's minimum to save cost.
 
 ## references/modes.md
-Ask about results and what becomes a question (asking rules), and settle other reversible technical details yourself for the user to veto.
+Ask about results and user-only choices, and settle other reversible technical details yourself for the user to veto.
 When the user's term is vague or conflicts with the glossary, agree one meaning and record it in the plan's `Terms` section (optional integration:
 Explain restates the objective, scope and success criteria in your own words and lists the Advisor-decided choices in a separate `📌` question, where the user may veto them.
 Apply the same pre-Confirm gates, then wait for the user's acceptance and, at hardcore or extreme, Method Confirm.
@@ -229,7 +227,7 @@ A method, builder or reviewer the user picked still changes only with their answ
 ## references/running.md
 Ask the user to settle the severity, with all three in plain words:
 Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits.
-what was done, the evidence, deviations, risks, each choice still without the user's answer and what holds for now, and what else needs their decision.
+what was done, the evidence, deviations, risks, and what needs the user's decision.
 After that report, if the user picked a model or agent that is not in the mapping, offer once to save it to `~/.agents/models.md` (optional integration:
 - If the file exists, change only the rows of the picked slots, and show in the question the row each pick would replace, old next to new.
 With no project mapping either, create the table with the picked rows only.
