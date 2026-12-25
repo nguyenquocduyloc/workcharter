@@ -26,9 +26,9 @@ from typing import Iterator
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sync_indexes  # noqa: E402
 from _lib import (  # noqa: E402
-    FM_RE, FrontMatterError, _code_spans, apply_tokens, file_lock, iter_markdown, markdown_prose, md_link_places,
-    parse_front_matter, read_text, repo_root, resolve_link, set_fm_value, slugify, today, write_bytes, write_text,
-    yaml_list, yaml_scalar,
+    _BLOCK_RULE_RE, _LINK_DEF_RE, FM_RE, FrontMatterError, _code_spans, apply_tokens, file_lock, iter_markdown,
+    markdown_prose, md_link_places, parse_front_matter, read_text, repo_root, resolve_link, set_fm_value, slugify,
+    today, write_bytes, write_text, yaml_list, yaml_scalar,
 )
 
 NUM_RE = re.compile(r"^(\d{4})-.+\.md$")
@@ -107,10 +107,16 @@ def _underlined(lines: list[str], prose: dict[int, str], i: int) -> int | None:
     if not re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", lines[i]):
         return None
     top = i
-    while top - 1 in prose and not re.match(r" {0,3}(?:#{1,6}(?:[ \t]|$)|(?:=+|-+)[ \t]*$)", lines[top - 1]):
+    while top - 1 in prose and not re.match(r" {0,3}#{1,6}(?:[ \t]|$)", lines[top - 1]) \
+            and not _BLOCK_RULE_RE.fullmatch(lines[top - 1].strip()):
         top -= 1
         if len(prose[top]) != len(lines[top].expandtabs(4)):  # inside a list or a quote
             return None
+    text = "".join(f"{line}\n" for line in lines[top:i])
+    at = 0
+    while (definition := _LINK_DEF_RE.match(text, at)) is not None:  # `[name]: path` lines are no heading
+        at = definition.end()
+    top += text.count("\n", 0, at)
     return top if top < i else None
 
 
