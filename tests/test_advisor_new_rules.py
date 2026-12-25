@@ -190,8 +190,15 @@ RULES = {
     "what the user may not know": (RUNNING, "- If nobody reviewed it or a serious fault is open, and the user has not been told, say so once before the merge and wait for the answer.", "- Report the merge afterwards."),
     "a merge that releases is asked apart": (RUNNING, "If the merge also releases to users, ask for that release as its own `🔒` question, unless the user already allowed exactly that.", "If the merge also releases to users, the word covers the release."),
     "only a missing permission is asked": (RUNNING, "except for each `🔒` permission still missing and each point", "except for each `🔒` permission and each point"),
-    "delivery points to the merge word": (PARTNER + "references/delivery.md", "For merging, see [an earlier word](running.md#an-earlier-word-on-merging).", "Merging needs no question."),
+    "delivery points to the merge word": (PARTNER + "references/delivery.md", "Merging: [an earlier word](running.md#an-earlier-word-on-merging).", "Merging needs no question."),
+    # An orchestrator merges on its own under the policy `agent`, so its brief carries the stop.
+    "every orchestrator brief holds the stop": (PARTNER + "references/spawning.md", "Its charter knows no intensity, so tell every orchestrator in its brief:", "Tell an orchestrator when useful:"),
+    "it returns the finished version and waits": (PARTNER + "references/spawning.md", "“Before merging, return each finished version to whoever started you and wait for their answer:", "“Merge each finished version and report it:"),
+    "always at the deeper intensities": (PARTNER + "references/spawning.md", "always at `hardcore` and `extreme`;", "never at `hardcore` and `extreme`;"),
+    "also for what the user may not know": (PARTNER + "references/spawning.md", "otherwise when nobody reviewed it, a serious fault is open, the merge also releases to users, or the merge rules or the user require an answer.”", "otherwise merge.”"),
+    "it is answered by the merge word": (PARTNER + "references/spawning.md", "Answer it as in [an earlier word on merging](running.md#an-earlier-word-on-merging).", "Answer it yourself."),
     # Checking a brief before it goes out.
+    "a topic brief is checked too": (PARTNER + "references/topic-sessions.md", "Read [spawning](spawning.md) before writing or handing over any brief, this one included: its [check before a brief goes out](spawning.md#briefs) counts here too.", "Hand it over as it is."),
     "a brief is checked first": (PARTNER + "references/spawning.md", "Before a brief goes out, check its instructions against the project's trusted rules and the confirmed decisions, exceptions included:", "Send a brief as it is:"),
     "a mismatch is corrected": (PARTNER + "references/spawning.md", "correct what does not match and say in it what is still uncertain.", "leave what does not match to the receiver."),
     "the brief holds what the plan would": (PARTNER + "references/spawning.md", "One who cannot open the plan gets the decisions that matter to them in the brief.", "the path of the plan is enough."),

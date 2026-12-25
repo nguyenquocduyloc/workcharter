@@ -206,22 +206,23 @@
 006 | The user may finish one interview before the next.
 
 ## template/agents/skills/advisor-partner/references/topic-sessions.md / The brief
-001 | Write it when its session is about to start, as `brief.md` in a folder of its own for that topic, inside this plan's private directory.
-002 | The draft plan is enough, because the brief starts an advisor, not a delivery.
-003 | It holds:
-004 | - the intensity, the topic, the objective, the user's ideas and limits for it and for all topics with their ids, and the sources to start from;
-005 | - the other topics, which run now and which wait, that the split is settled, and where this plan is;
-006 | - the shared decisions with their answer ids in this plan, which files each session may change, and that only the coordinator changes a shared decision;
-007 | - which answers other topics wait for;
-008 | - any independent review the user already chose, with “effective review tier: at least Tier 1”;
-009 | - that it follows [the report](#the-report) and counts its research before it asks, as in the skill's Start.
-010 | Omit secrets and private data.
-011 | The user's yes to new sessions covers the agreed topics.
-012 | Open each session yourself when your tool can open one that the user can talk to.
-013 | Otherwise give the user a short text to paste.
-014 | Open it only as in [where agents start](components/advisor-recommendations.md#where-agents-start), and name the trusted folder in the text.
-015 | Both name the skill, the mode (Advise, unless the user wants that topic delivered on its own), the intensity and the path of the brief.
-016 | Record every session in the plan.
+001 | Read [spawning](spawning.md) before writing or handing over any brief, this one included: its [check before a brief goes out](spawning.md#briefs) counts here too.
+002 | Write it when its session is about to start, as `brief.md` in a folder of its own for that topic, inside this plan's private directory.
+003 | The draft plan is enough, because the brief starts an advisor, not a delivery.
+004 | It holds:
+005 | - the intensity, the topic, the objective, the user's ideas and limits for it and for all topics with their ids, and the sources to start from;
+006 | - the other topics, which run now and which wait, that the split is settled, and where this plan is;
+007 | - the shared decisions with their answer ids in this plan, which files each session may change, and that only the coordinator changes a shared decision;
+008 | - which answers other topics wait for;
+009 | - any independent review the user already chose, with “effective review tier: at least Tier 1”;
+010 | - that it follows [the report](#the-report) and counts its research before it asks, as in the skill's Start.
+011 | Omit secrets and private data.
+012 | The user's yes to new sessions covers the agreed topics.
+013 | Open each session yourself when your tool can open one that the user can talk to.
+014 | Otherwise give the user a short text to paste.
+015 | Open it only as in [where agents start](components/advisor-recommendations.md#where-agents-start), and name the trusted folder in the text.
+016 | Both name the skill, the mode (Advise, unless the user wants that topic delivered on its own), the intensity and the path of the brief.
+017 | Record every session in the plan.
 
 ## template/agents/skills/advisor-partner/references/topic-sessions.md / The report
 001 | The topic session keeps one file, `report.md`, beside its brief and overwrites it.
@@ -1268,20 +1269,20 @@
 003 | At `hardcore` and `extreme`, run the analysis before Confirm.
 004 | Use the installed case and lens catalog, row statuses and split gate when available (optional integration: case-breakdown).
 005 | Without it, walk fidelity, outcome, people, assumptions and consistency.
-006 | Check changes to rules, tests, trust, evidence, use, engineering and operations where they affect the outcome.
+006 | Check changes to rules, tests, trust, evidence, use, engineering and operations if they affect the outcome.
 007 | Treat irreversible actions, security, privacy or secrets, authority, money, legal, safety or material third-party harm as high risk.
 008 | For each material case record the trigger, expected behavior, enforcing rule and independent check.
 009 | A blocking case or unresolved split gate stops Confirm.
 010 | For high-risk cases first identify who decides and how the check can fail on a regression.
 011 | Standalone split gate: more than 30 distinct blocker or major cases forces a split before Confirm.
-012 | Assign each case to a slice and recheck its gates.
+012 | Assign each case to a deliverable slice and recheck each slice's gates.
 
 ## template/agents/skills/advisor-partner/references/delivery.md / Implementation at Confirm
 001 | Only Brief and Implement prepare execution.
 002 | Present one proposed Implementation block for acceptance with the rest of Confirm, as short text lines:
 003 | - How it runs: “One agent builds, another reviews, and the builder fixes what the review finds.” Say it in these words, without the plan's name for it, `W1 Review loop`.
 004 | - The delivery way and reason, any orchestrator with its model and, in Brief, who will build or coordinate.
-005 | - Scope, success checks, required review, and integration or publication steps.
+005 | - Scope, success checks, required review and integration or publication steps.
 006 | - In plain words: after how many review rounds it stops (the backstop from the [quality-level decision table](components/quality-levels.md)), and for each delivery item what would stop it and what happens then (its kill criterion and fallback).
 007 | Use the table's fields for any accepted defect.
 
@@ -1335,7 +1336,7 @@
 047 | A preselected value without a submitted answer is no “Accept”.
 048 | - Never put permission to merge, release or spend in the block or these boxes.
 049 | Afterwards ask each one the work needs as its own `🔒` question.
-050 | For merging, see [an earlier word](running.md#an-earlier-word-on-merging).
+050 | Merging: [an earlier word](running.md#an-earlier-word-on-merging).
 051 | Accepting every default grants none of them; say so in the last box, with what accepting starts: the brief in Brief, the work in Implement, and at `hardcore` and `extreme` only the step to Method Confirm.
 052 | Record every answer in the plan's `Implementation` section.
 053 | Preselect triggered lenses by slug and keep confirmed and added lenses in separate plan fields.
@@ -1460,14 +1461,15 @@
 017 | For a builder include which files or deliverables it owns and its verification and report.
 018 | For a reviewer include the exact result or revision to verify, independent evidence and the verdict or findings to return.
 019 | For an orchestrator include which roles it may delegate to, dependencies and delivery stages, and the per-item integration report.
-020 | Without a charter use those built-in briefs.
-021 | Where a project requires a specific charter or gate, withhold the affected dispatch until the trusted rule is available.
-022 | Dispatch no builder or reviewer whose required policy cannot be verified.
-023 | If no delegation mechanism is available, do authorized direct work that fits and report any blocked coordination.
-024 | A spawned agent reports to its parent instead of asking the user.
-025 | Its brief tells it to report a point that is [the user's](questions.md#who-decides-an-open-point) instead of deciding it, [user-only choices](components/advisor-plan.md#show-your-own-choices) included, and to list the choices it made itself.
-026 | A parent forwards pending questions upward or leaves a recoverable handoff before ending.
-027 | A spawned agent never queues.
+020 | Its charter knows no intensity, so tell every orchestrator in its brief: “Before merging, return each finished version to whoever started you and wait for their answer: always at `hardcore` and `extreme`; otherwise when nobody reviewed it, a serious fault is open, the merge also releases to users, or the merge rules or the user require an answer.” Answer it as in [an earlier word on merging](running.md#an-earlier-word-on-merging).
+021 | Without a charter use those built-in briefs.
+022 | Where a project requires a specific charter or gate, withhold the affected dispatch until the trusted rule is available.
+023 | Dispatch no builder or reviewer whose required policy cannot be verified.
+024 | If no delegation mechanism is available, do authorized direct work that fits and report any blocked coordination.
+025 | A spawned agent reports to its parent instead of asking the user.
+026 | Its brief tells it to report a point that is [the user's](questions.md#who-decides-an-open-point) instead of deciding it, [user-only choices](components/advisor-plan.md#show-your-own-choices) included, and to list the choices it made itself.
+027 | A parent forwards pending questions upward or leaves a recoverable handoff before ending.
+028 | A spawned agent never queues.
 
 ## template/agents/skills/advisor-partner/references/spawning.md / Other advisors
 001 | When two or more topics are broad, follow [other advisors](topic-advisors.md).
