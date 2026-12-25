@@ -5,7 +5,7 @@ checked: 2026-12-22
 # A change that needs another one
 
 ## Usual way
-Wait for the first change to be merged and do other work meanwhile. A change that edits the same lines, or comes from a fork, always waits. When there is no other work and the project's rules allow it, build the second on the first one's branch:
+Wait for the first change to be merged and do other work meanwhile. A change that edits the same lines, or comes from a fork, always waits. When there is no other work and no rule of the project forbids it, build the second on the first one's branch:
 
 1. Open its pull request against the first one's branch. Leave it pointing there until the first is merged. Until then do not merge it, call it finished or post a review status.
 2. When the first gets a fix, merge that branch into the second.
