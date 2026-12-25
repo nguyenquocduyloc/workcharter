@@ -114,6 +114,7 @@ def test_each_case_gets_the_lower_tier_only_with_the_option_and_both_tiers_are_s
     assert "Taken as the default branch: start" in text.splitlines()
     assert "Taken as the default branch" not in repo.tool().stdout
     assert "Without --plain-repository: Tier 2" in text and f"Counted differently: {case}" in text
+    assert "or deleted" not in text  # a counted case can be a deletion
 
 
 @pytest.mark.parametrize("change", CASES, ids=lambda change: change.__name__)
@@ -172,8 +173,16 @@ MARKERS = (".github/sensitive-paths.txt", "agents/sensitive-paths.txt", "tools/r
            ".github/scripts/merge_guarded.sh", ".copier-answers.yml")
 
 
+def test_without_a_counted_case_the_report_still_says_that_nothing_was_deleted(repo):
+    repo.write("docs/old.md", "line\n" * 41)
+    for args in ((), ("--plain-repository",)):
+        assert "Markdown only, nothing sensitive or deleted" in repo.tool(*args).stdout
+
+
+@pytest.mark.parametrize("folder", ("", "app/", "services/one/"), ids=("top", "folder", "deeper"))
 @pytest.mark.parametrize("marker", MARKERS)
-def test_a_template_project_is_refused_also_when_the_change_removes_the_sign(repo, marker):
+def test_a_template_project_is_refused_also_when_the_change_removes_the_sign(repo, marker, folder):
+    marker = folder + marker
     repo.write(marker, "x\n")
     repo.base()
     (repo.root / marker).unlink()
@@ -182,6 +191,16 @@ def test_a_template_project_is_refused_also_when_the_change_removes_the_sign(rep
     assert (result.returncode, result.stdout) == (2, "")
     assert f"--plain-repository does not apply: start has {marker}" in result.stderr
     assert repo.tier()["tier"] == 2
+
+
+def test_a_file_with_a_similar_name_is_no_sign(repo):
+    """The skill checked into a plain repository brings its own copies, and they do not make it a template project."""
+    for name in ("skills/orchestrate-work/scripts/review_tier.py", "skills/orchestrate-work/assets/sensitive-paths.txt",
+                 "mytools/review_tier.py", "docs/a.copier-answers.yml", "tools/review_tier.py.md"):
+        repo.write(name, "x\n")
+    repo.base()
+    rename(repo)
+    assert repo.tier("--plain-repository")["tier"] == 0
 
 
 def test_a_sign_that_only_the_change_brings_does_not_count_as_the_default_branch(repo):
@@ -195,3 +214,12 @@ def test_the_skill_sends_only_other_repositories_to_the_option():
                     .read_text(encoding="utf-8").split("\n## A plain repository\n", 1)[1].split("\n## ", 1)[0].split())
     assert "If you cannot tell, treat the repository as one. In a template project the tool's result stands as it is." in text
     assert "it still raises the tier." in text
+    assert "has on its default branch, at the top or in any folder, a review-tier tool" in text
+
+
+def test_every_way_to_the_tool_names_the_option():
+    skill = ROOT / "template/agents/skills/orchestrate-work"
+    compute = (skill / "references/review-tiers.md").read_text(encoding="utf-8").split("\n## Compute it\n", 1)[1].split("\n## ", 1)[0]
+    assert "In a repository that is not a template project, add `--plain-repository`, as [A plain repository]" in compute
+    assert "`<orchestrate-work>/references/review-tiers.md` says for this kind of repository" in (
+        skill / "references/fix-loop.md").read_text(encoding="utf-8")

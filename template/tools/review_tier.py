@@ -27,7 +27,8 @@ only when no path of the change is sensitive, old and new paths both:
   Markdown only, over 300 lines    Tier 1
 The output then names the ref it took as the default branch, both tiers, with and without the option, and each
 case. Give the default branch as `--base`: when it has a sensitive list, a tier tool, a merge guard or Copier
-answers of its own, the option is refused with exit code 2. That is read from the base, never from the head.
+answers of its own, in any folder, the option is refused with exit code 2. That is read from the base, never from
+the head. It sees file names only: not a sign inside a submodule, under another name, or in the text of a file.
 
 The sensitive list has one pattern per line; blank lines and `#` comments (from the first `#` to the end of the
 line) are ignored. A pattern without `*` that ends in `/` is a prefix; one without `*` is an exact path. With `*`,
@@ -61,7 +62,7 @@ TIER_TWO_LINES = 300     # more than this many changed lines is Tier 2
 DEFAULT_SENSITIVE = (".github/sensitive-paths.txt", "agents/sensitive-paths.txt")
 GIT_TIMEOUT = 120
 IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".webp")
-# One of these on the default branch makes the repository a template project, or one with a gate of its own.
+# One of these on the default branch, in any folder, makes the repository a template project, or one with a gate of its own.
 TEMPLATE_FILES = (*DEFAULT_SENSITIVE, "tools/review_tier.py", "tools/merge_guarded.py",
                   ".github/scripts/merge_guarded.sh", ".copier-answers.yml")
 
@@ -202,7 +203,9 @@ def compute_plain_tier(changes: list[Change], patterns: list[str]) -> dict:
 def render(result: dict) -> str:
     """The human-readable report."""
     out = [f"Tier {result['tier']}: {result['lines']} changed lines in {result['files']} file(s)"]
-    out += [f"  - {reason}" for reason in result["reasons"]] or ["  - at most 50 changed lines, Markdown only, nothing sensitive or deleted"]
+    # A counted case can be a deletion or a rename, so the line does not deny one then; the case is named below.
+    nothing = "nothing sensitive" if result.get("cases") else "nothing sensitive or deleted"
+    out += [f"  - {reason}" for reason in result["reasons"]] or [f"  - at most 50 changed lines, Markdown only, {nothing}"]
     if "without_option" in result:
         usual = result["without_option"]
         out.append(f"Taken as the default branch: {result['default_branch']}")
@@ -304,7 +307,10 @@ def refuse_template_project(root: Path, base: str) -> None:
     """`--plain-repository` is only for a repository without the template's own files on the default branch."""
     if base.startswith("-") or not base:
         raise ReviewTierError(f"{base!r} is not a git revision")
-    found = _fields(_git(root, "ls-tree", "-r", "-z", "--full-tree", "--name-only", base, "--", *TEMPLATE_FILES))
+    # A project made from the template can stand in a subfolder, so every path of the tree is compared: one git call.
+    below = tuple(f"/{name}" for name in TEMPLATE_FILES)
+    paths = _fields(_git(root, "ls-tree", "-r", "-z", "--full-tree", "--name-only", base))
+    found = [path for path in paths if f"/{path}".endswith(below)]
     if found:
         raise ReviewTierError(f"--plain-repository does not apply: {base} has {_names(found)}; run without it")
 

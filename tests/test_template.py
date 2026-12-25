@@ -95,12 +95,25 @@ def test_copier_floor_agrees_between_copier_yml_and_requirements():
         f"copier.yml says {min_version.group(1)}, requirements-dev.txt says {requirement.group(1)}")
 
 
-@pytest.mark.parametrize("layout", ["single", "workspace", "data-ml", "minimal"])
-@pytest.mark.parametrize("profile", ["lean", "standard", "full"])
+def assert_four_roles_ship(p: Path) -> None:
+    roles = sorted(b.name for b in (p / "agents" / "roles").iterdir() if b.is_dir())
+    assert roles == ["advisor", "builder", "orchestrator", "reviewer"]
+    assert sorted(a.stem for a in (p / ".claude" / "agents").glob("*.md")) == roles
+    # the review-tier tool and its default sensitive-path list ship with the harness, whatever the modules
+    assert (p / "tools" / "review_tier.py").is_file()
+    assert (p / "agents" / "sensitive-paths.txt").is_file()
+    assert py(p, "tools/review_tier.py", "--help").returncode == 0
+
+
+# Every profile and every layout once, not every combination: the two answers exclude separate folders.
+@pytest.mark.parametrize("profile, layout", [
+    ("lean", "minimal"), ("standard", "single"), ("standard", "workspace"), ("full", "data-ml"),
+])
 def test_profile_generates_a_healthy_repo(tmp_path, profile, layout):
     p = generate(tmp_path / "p", profile=profile, layout=layout)
     r = py(p, "tools/check.py", "--strict")
     assert r.returncode == 0, r.stdout
+    assert_four_roles_ship(p)
     orchestration = (p / "agents/skills/orchestrate-work/SKILL.md").read_text()
     assert "requires:" not in orchestration.split("---", 2)[1]
     assert "skill-outside-path" not in r.stdout and "skill-bare-path" not in r.stdout
@@ -171,6 +184,7 @@ def test_custom_profile_picks_exactly_the_chosen_modules(tmp_path, modules):
     assert r.returncode == 0, r.stderr
     for module, path in MODULE_PATHS.items():
         assert (dest / path).exists() == (module in modules), module
+    assert_four_roles_ship(dest)
     # the reviewer's security lens ships with every project: the module is only the threat model and the policy
     assert not (dest / "agents" / "roles" / "security").exists()
     assert (dest / "agents" / "skills" / "review-security" / "SKILL.md").is_file()
@@ -179,24 +193,6 @@ def test_custom_profile_picks_exactly_the_chosen_modules(tmp_path, modules):
     assert not (dest / ".claude" / "agents" / "security.md").exists()
     assert (dest / "SECURITY.md").exists() == ("security" in modules)
     assert py(dest, "tools/check.py", "--strict").returncode == 0
-
-
-@pytest.mark.parametrize("profile", ["lean", "standard", "full", "custom"])
-def test_four_roles_ship_in_every_profile(tmp_path, profile):
-    if profile == "custom":  # a custom profile without the security module still ships the reviewer's security lens
-        data = tmp_path / "answers.yml"
-        data.write_text("custom_modules: [product, evals]\n")
-        p = generate(tmp_path / "p", TEMPLATE, "--data-file", str(data), profile="custom")
-        assert not (p / "docs" / "security").exists() and (p / "agents" / "skills" / "review-security").is_dir()
-    else:
-        p = generate(tmp_path / "p", profile=profile)
-    roles = sorted(b.name for b in (p / "agents" / "roles").iterdir() if b.is_dir())
-    assert roles == ["advisor", "builder", "orchestrator", "reviewer"]
-    assert sorted(a.stem for a in (p / ".claude" / "agents").glob("*.md")) == roles
-    # the review-tier tool and its default sensitive-path list ship with the harness, whatever the modules
-    assert (p / "tools" / "review_tier.py").is_file()
-    assert (p / "agents" / "sensitive-paths.txt").is_file()
-    assert py(p, "tools/review_tier.py", "--help").returncode == 0
 
 
 _REMOVED_ROLE_NAMES = re.compile(r"\b(?:planners?|scribes?|researchers?|architects?)\b|security role|roles/security", re.I)
@@ -651,8 +647,8 @@ def test_eval_harness_verifies_all_golden_tasks(full, full_owner, policy, skippe
 
 
 TOOL_TEST_SHARDS = {
-    **{f"eval-harness-{bucket}": {"eval_bucket": bucket, "bucket_count": 20}
-       for bucket in range(20)},
+    **{f"eval-harness-{bucket}": {"eval_bucket": bucket, "bucket_count": 8}
+       for bucket in range(8)},
     "work-lifecycle-0": {"classes": ["WorkLifecycleTests"], "class_bucket": 0, "bucket_count": 2},
     "work-lifecycle-1": {"classes": ["WorkLifecycleTests"], "class_bucket": 1, "bucket_count": 2},
     "adapters-0": {"classes": ["AdapterTests"], "class_bucket": 0, "bucket_count": 2},
@@ -662,7 +658,7 @@ TOOL_TEST_SHARDS = {
     "skills": {"classes": ["InstallSkillsTests"]},
     "review-tier": {"classes": ["ReviewTierPureTests", "ReviewTierCliTests"]},
     "front-matter": {"classes": ["FrontMatterTests"]},
-    "catch-all": {"catch_all": True},
+    **{f"catch-all-{bucket}": {"catch_all": True, "class_bucket": bucket, "bucket_count": 3} for bucket in range(3)},
 }
 TOOL_TEST_RUNNER = r"""
 import hashlib, json, sys, unittest
@@ -687,7 +683,7 @@ def selected(test, spec):
     if "eval_bucket" in spec:
         return class_name == "EvalHarnessTests" and digest % spec["bucket_count"] == spec["eval_bucket"]
     if spec.get("catch_all"):
-        return class_name not in named_classes
+        return class_name not in named_classes and digest % spec["bucket_count"] == spec["class_bucket"]
     if "class_bucket" in spec:
         return class_name in spec["classes"] and digest % spec["bucket_count"] == spec["class_bucket"]
     return class_name in spec["classes"]
@@ -748,37 +744,6 @@ def test_tool_test_shards_cover_every_discovered_case_once(seeded_tool_project):
     all_shards = [test_id for selected in discovery["shards"].values() for test_id in selected]
     assert len(all_shards) == len(set(all_shards)), "a discovered unittest id appears in more than one shard"
     assert set(all_shards) == set(ids), f"unassigned: {set(ids) - set(all_shards)}; unknown: {set(all_shards) - set(ids)}"
-
-
-def test_retired_adapter_files_are_preserved_in_a_generated_project(default_project, tmp_path):
-    project = shutil.copytree(default_project, tmp_path / "p")
-    install_tool_tests(project)
-    tests = (
-        "test_removed_adapter_targets_are_rejected_without_touching_generated_files",
-        "test_retired_adapter_files_survive_after_old_target_entries_are_removed",
-        "test_custom_retired_adapter_paths_survive_sync",
-        "test_sync_never_deletes_a_manifest_path_outside_the_repository",
-        "test_unsafe_claude_agents_directories_are_rejected",
-        "test_unsafe_claude_skills_directories_are_rejected",
-        "test_sync_preserves_directories_named_in_the_manifest",
-        "test_custom_in_repository_claude_directories_still_sync",
-        "test_disabled_claude_target_ignores_a_claude_folder_outside_the_repository",
-        "test_disabled_claude_target_still_rejects_unsafe_lexical_directories",
-        "test_sync_skips_skill_source_symlinks_that_leave_the_repository",
-        "test_sync_skips_skill_source_symlinks_into_git_metadata",
-        "test_in_repository_skill_source_symlinks_still_sync",
-        "test_sync_refuses_generated_file_symlinks_that_leave_the_repository",
-        "test_malformed_manifest_shapes_do_not_crash_sync",
-        "test_in_repository_directory_symlinks_still_sync",
-        "test_sync_removes_stale_regular_files_and_in_repository_symlinks",
-        "test_unusable_claude_directories_do_not_traceback",
-        "test_crafted_adapter_json_reports_without_tracebacks",
-        "test_files_under_dot_cursor_are_not_checked_as_documentation",
-    )
-    test_ids = [f"tools.tests.test_tools.AdapterTests.{test}" for test in tests]
-    result = py(project, "-m", "unittest", *test_ids, "-q")
-    assert result.returncode == 0, f"{result.stdout}\n{result.stderr}"
-    assert "Ran 20 tests" in result.stderr, result.stderr[-1000:]
 
 
 EVAL_TESTS = Path("tools") / "tests" / "test_eval_harness.py"

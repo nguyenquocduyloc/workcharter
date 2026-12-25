@@ -62,7 +62,10 @@ For a lean probe, use `--data profile=lean` and run the health and sync checks.
 A required check cannot be renamed or removed in the PR that needs it to merge: the PR would wait for a check that
 never appears. The matrix is safe to change because the ruleset requires `ci-gate`, not the matrix names.
 1. Change the matrix freely; `ci-gate` keeps its name. Update `EXPECTED_CI_CHECKS` in
-   `tests/test_repo_governance.py` in the same PR (it lists every name `test.yml` produces).
+   `tests/test_repo_governance.py` in the same PR (it lists every name `test.yml` produces). Give a Python version all
+   of its parts (`1/N` to `N/N`); `tests/test_ci_parts.py` fails when one is missing and names the versions it expects.
+   The `copier-floor` part finds a test through the shared generated projects or through `generate(`, `copier(` or
+   `"copier"` in its module (`tests/conftest.py`): a test that runs Copier another way is left out without a warning.
 2. To rename `ci-gate` or add another required check: add the new job first in one PR and merge it; the owner then
    edits the ruleset in the GitHub UI; only then change or remove the old job.
 3. To change the Python floor: edit the matrix, the README (badge, Quick start, Tooling row), `CONTRIBUTING.md`
@@ -183,6 +186,11 @@ newline or carriage return, which a line-per-file list cannot represent. Exit co
 - **3:** merged, but a post-merge check failed. Do not retry or force anything: check the branch and `main` CI by
   hand and tell the owner.
 
+A green `ci-gate` on `main` can mean that the suite was left out: `already-tested` succeeded and the `template` job
+is skipped. The suite's evidence is then the `test` run on the merge's second parent, the pull request's head, which had
+the same files. The proof covers files, not dependency versions, and running the `main` run again leaves the suite out
+again. To run the suite on those files once more, open a draft pull request with an empty commit on top of `main`.
+
 The guard checks, in order: the PR is open, not a draft and on a branch of this repository; base `main`; head equals
 the reviewed commit; the changed-file list equals the reviewed list (fewer than 3000 entries, no name containing a
 newline or carriage return); a non-empty sensitive-path list on trusted main; the latest run of every
@@ -210,7 +218,7 @@ To record the review, add `-F commit_message=@<file>`. Afterwards check that the
 (`git ls-remote --exit-code --heads origin <branch>` exits 2) and that the `test` workflow on `main` succeeded.
 
 ## Dependabot PRs
-Read the PR before posting `agent-review`. Check the changed file, `template (3.13)` and the package's `Requires-Python`
+Read the PR before posting `agent-review`. Check the changed file, the `template (3.13, …)` parts and the package's `Requires-Python`
 against the floor. To close one the owner does not want: comment why (and that `@dependabot reopen` brings it
 back), then `gh api -X PATCH repos/nguyenquocduyloc/workcharter/pulls/<N> -f state=closed`.
 
@@ -238,7 +246,8 @@ writing.
 
 1. Follow [ADR 0040](../decisions/0040-releases-and-versions.md). The owner authorizes
    the release after the required checks and golden eval evidence are accounted for. Verify that all PRs to
-   ship are merged and required checks passed on the exact `main` commit to be tagged. Record the golden
+   ship are merged and required checks passed on the exact `main` commit to be tagged ([where the evidence is when the
+   suite was left out](#merge)). Record the golden
    fixture results and the status of live agent runs. The [eval guide](../../template/agents/evals/README.md)
    explains what each kind of evidence covers.
 2. Write the release notes in `release-notes/vX.Y.Z.md` (one file per tag, written before the tag exists). Put

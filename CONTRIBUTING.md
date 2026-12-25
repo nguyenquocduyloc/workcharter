@@ -21,7 +21,7 @@ Thanks for your interest. This repository is the Copier template; the projects i
    python -m pytest tests/test_repo_governance.py -q
    ```
 
-   Create the environment with Python 3.13: that is the fixed minimum for the project tools and for the interpreter that starts Copier. The full suite generates real projects and runs in CI on your pull request; `tests/conftest.py` refuses a whole-suite run elsewhere. The escape `WORKCHARTER_ALLOW_FULL_SUITE=1` is only for a local full run explicitly requested by the owner. Locally, name the test files or tests you need; a local run is serial unless you add `-n 2`. CI runs the suite twice on Python 3.13 — once with the newest Copier and once with the floor from `requirements-dev.txt` (`copier>=9.6`, matching the 9.6.0 minimum in `copier.yml`) — plus a required Python 3.14 leg and an informational 3.15 leg that cannot block the gate. Both 3.13 legs report as `template (3.13)`; `ci-gate` aggregates the matrix, so no new required check or ruleset edit was needed. See the CI section of `docs/maintainers/decisions.md`.
+   Create the environment with Python 3.13: that is the fixed minimum for the project tools and for the interpreter that starts Copier. The full suite generates real projects and runs in CI on your pull request; `tests/conftest.py` refuses a whole-suite run elsewhere. The escape `WORKCHARTER_ALLOW_FULL_SUITE=1` is only for a local full run explicitly requested by the owner. Locally, name the test files or tests you need; a local run is serial unless you add `-n 2`. CI runs the suite on Python 3.13 and 3.14, each in parts on several machines, and the tests that depend on what Copier generates once more with the floor from `requirements-dev.txt` (`copier>=9.6`, matching the 9.6.0 minimum in `copier.yml`). `ci-gate` needs all of these. An informational Python 3.15 run cannot turn it red. See the CI section of `docs/maintainers/decisions.md`.
 3. To try your branch by hand, always pass `--vcs-ref HEAD`:
 
    ```
@@ -40,7 +40,7 @@ Changes to the agent harness are Tier 2. The list of protected paths is in rule 
 
 ## Supported Python versions
 
-The floor is fixed at Python 3.13 by the accepted decision to require 3.13 for the project tools and for the interpreter that starts Copier ([ADR 0040](docs/decisions/0040-releases-and-versions.md)). CI runs the required Python 3.13 and 3.14 legs and an informational 3.15 leg; the floor today is 3.13. The 3.15 leg uses `continue-on-error`, so a failure there does not block a merge; `ci-gate` aggregates the required jobs.
+The floor is fixed at Python 3.13 by the accepted decision to require 3.13 for the project tools and for the interpreter that starts Copier ([ADR 0040](docs/decisions/0040-releases-and-versions.md)). CI runs the required Python 3.13 and 3.14 legs and an informational 3.15 leg; the floor today is 3.13. The 3.15 leg uses `continue-on-error` and `ci-gate` aggregates only the required jobs, so a failure there leaves the gate green; the merge guard still refuses while a check on the head is red.
 
 A newer push to a pull request cancels that pull request's older CI run, and a test job that runs longer than 30 minutes is stopped; runs on `main` always finish.
 

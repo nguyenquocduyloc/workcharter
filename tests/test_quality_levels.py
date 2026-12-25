@@ -106,33 +106,33 @@ def expected_action(level, severity, condition, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
-        "c60e7ad369d184754ce16ef4fa256057e559981d28f344818a5b1c42719d30db",
+        "4a99b30d118337628a1aaab54af99319267b8c05787d9aa59275a24bbabff076",
     "template/agents/skills/orchestrate-work/assets/tier-0-finish.md":
-        "3d1c6c1ccdbb5c43af5c23fe083022b0da2c5b34a81934d0064cc81e454b2856",
+        "4c747c1f603f7cd028aad2047472637b5078eaffd0f017ccad4074d1b5142c99",
     "template/agents/skills/orchestrate-work/references/findings.md":
         "6bc71b70451a12c1a0b62eedf1c0c7197f7b0c0c947efd458352c620aa1c56d1",
     "template/agents/skills/orchestrate-work/references/fix-loop.md":
-        "4f6c03378caf5b1efb70385a7e955905cf4ac784dd40f8d4a0e37fa8364d54cc",
+        "bbad0ed5d3a25bab194a7aa0c2b797bf7de99c91e8250c93e084d4bc9988a48e",
     "template/agents/skills/orchestrate-work/references/tier-0.md":
         "adc692544bd335d1dd4cc0d19272969521bacc2af30434d1b1332c9a571d66a4",
     "template/agents/skills/orchestrate-work/references/reviewer-strength.md":
         "c2f43c3ac72bde08b7c1fdeb0e2d19673b595648b254b86cd2ced93c40146984",
     "template/agents/skills/orchestrate-work/references/tier-by-hand.md":
-        "2c5f147998c6b485e7c5e0e8541a8531f759ce501c0706c2eaec20c04880f25b",
+        "c4d66303e68ab9aabc37d8df56da383e81f5bc74a7a35d97930695e7168acb42",
     "template/agents/skills/orchestrate-work/references/request-review.md":
-        "4c3ce19370cfa425cdbef29d2e42c7b3e03c1455552dc6e70fd80eeaa42ccd1a",
+        "0dcb4e0a1c515aef5000266dfb8aad3d45b98d922fad00250a6ec0cf453959b2",
     "template/agents/skills/orchestrate-work/references/places/folder.md":
-        "ff865d990c05070a46b7a33e99b8b61cdcd1d66c14ee8219f49bfd1dd7018873",
+        "c5a27f38074d9359d258bd66850623b8739a7f8718e45137edae8697d9d458e9",
     "template/agents/skills/orchestrate-work/references/places/git.md":
-        "ed9ecedbc417c8c6a323718b3a2697ac6098c140f55fd1ede938710575fa0bb2",
+        "cbf77eccec49993703dde99ba8358979bc20365e16d8a38268aa31d3a71a883e",
     "template/agents/skills/orchestrate-work/references/places/github.md":
         "a75b7cd8e0b37a84da3463d6766f5ac76cc99b13db931ee315b5c7f8e26ce2f7",
     "template/agents/skills/orchestrate-work/references/split-work.md":
         "932429189495a1ecb05e3f9704dd364277fd1b8b829200619f647e67602f5064",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
-        "7580240757d8fc50d25f32a1f356a1f5efea0371cc0745e4c709a2f589535d31",
+        "c7ff3f32c201801a88e85033d75c2b14ed52773dc7cdc0a60a58fda19e762cb4",
     "template/agents/skills/orchestrate-work/references/finish-review.md":
-        "adb090eaa1b1f1c5bf2f95f59d7e19176cd65dd1ca35ac885d48648dcc9d5828",
+        "d6e5a9de011e00972fb695cbd5376f186090ce6a1c44e8ee33c7e6e2b5e40060",
     "template/agents/skills/orchestrate-work/references/merge.md":
         "7131a0f6bd689d78e517d7d4a2c47da337dc0e5b655c5dde00100af52e0211ab",
     "template/agents/skills/orchestrate-work/references/persons-word.md":
@@ -140,9 +140,9 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "01b99feb4f27a7a857766a7bdeb35dc4492faf05b35d61497c24959009c3c24c",
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "a4247b39b04587ec4f45be39dfd69a6678c32c11f1a487276ba8b8d3fdddab09",
+        "d8020bdd1ee0fc2065aa9f6a389c6383c530cada97752c40f5d4ec71da001148",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
-        "95a4da3b1711a940edd0863477a39a75b6c66aa8e40700fc065a016702e92872",
+        "995e1f1bdbd48eb4e708afab12f8c1cbd16b2246c2dec19bf03c90f2b1cbe738",
     "template/agents/skills/review-work/SKILL.md":
         "1c2623ad21ead681b7a45de64bd5f5dd36844c7172d1951fdbf01faa106daacd",
     "template/agents/skills/merge-work/SKILL.md":
@@ -156,7 +156,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "62511fc6b2348dcad182f287b708cd3d654995cf8cb140fed3d71223d48c1a6d",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "00e089e416c8e4bba19ca7c3b3c93ef9cb8d311baf9b5807bceda8ea92d903c7",
+        "0779129cc1ff76eb863199dd0a14a57fd6d7de2c73be932da8fe1568f2cf4657",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
@@ -639,7 +639,7 @@ def test_a_stopped_item_has_a_disposition_and_an_independent_replacement_review(
     parse_component(component)
     guide = read_policy(SKILLS / "orchestrate-work/SKILL.md")
     for clause in (
-        "On draft or hold, report the open findings, the question left and where it stands, the next owner and what unblocks the item.",
+        "Report the choice taken when patching stopped and, on draft or hold, the open findings, the question left and where it stands, the next owner and what unblocks the item.",
         "A draft or hold completes this run's handling with the report in step 10.",
         "Leave an in-flight tracked item `blocked` with its next owner and unblock condition.",
         "If it was already `done`, leave it unarchived and report the merge hold.",

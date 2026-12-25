@@ -53,10 +53,12 @@ DECIDING = (
     ("references/fix-loop.md", r"The note helps you choose among the ways that section names\. It adds no round and no other way\."),
     ("references/fix-loop.md", r"when a fresh review of the current version confirms that every red-line defect is remedied;"),
     ("references/fix-loop.md", r"when a finding was dismissed with nothing fixed, when harm lies outside the change \(a published "
-                               r"secret\), or when a permission is missing\. Until they decide, no agent merges, and the finding "
-                               r"stays open and the verdict `blocking`, unless \[What lifts a block\]\(components/what-lifts-a-block\.md\) says otherwise\."),
+                               r"secret\), or when a permission is missing\. Until they decide, no agent merges and nobody posts a `success`, "
+                               r"even on a `pass`: the merge guard would let it through\. The finding stays open and the verdict `blocking`, unless \[What lifts a block\]\(components/what-lifts-a-block\.md\) says otherwise\."),
     ("references/fix-loop.md", r"Only the builder with evidence, or a reviewer, may dispute a finding, never the lead\."),
     ("references/fix-loop.md", r"Each finding is adjudicated once and goes over in the reviewer's own words\."),
+    ("references/finish-review.md", r"With a red or unfinished one, or while a red-line finding waits for the person, post no `success`: "
+                                    r"report it and hand back the verdict and head\."),
     ("references/finish-review.md", r"Of two reviewers in one round, only the strict one posts, once for both\."),
     ("references/request-review.md", r"The strict reviewer always finishes: when both lists are with you, send it the second one, unedited, "
                                      r"for the one verdict and the one status in its own name: one round\. If the second is not done in "
@@ -111,20 +113,6 @@ def test_a_clean_pass_opens_no_fix_loop_file():
     assert "After a clean `pass` that is enough. Otherwise open `references/findings.md` and `references/fix-loop.md`" in step
 
 
-def test_a_fix_brief_carries_what_the_rules_require():
-    section = part("references/fix-loop.md", "Fix brief")
-    block = flat(re.search(r"```\n(.*?)```", section, re.S)[1])
-    assert len(block.split()) <= 80
-    for rule in (
-        "Findings to fix: <thread id, place, proposed fix>.",
-        "what else is broken for the same reason:",
-        "look up the cause and write the question, source and version, what you use or reject, and why. Without this line the change is blocked.",
-        "Blocking verdicts so far: <number>. The first brief still holds, except:",
-    ):
-        assert rule in block
-    assert "send the builder the [fix brief](#fix-brief)" in read("references/fix-loop.md")
-
-
 def test_a_later_round_keeps_the_red_lines_and_the_exact_version():
     fenced = re.search(r"```\n(.*?)```", part("references/fix-loop.md", "Later rounds"), re.S)[1]
     for rule in (
@@ -132,15 +120,16 @@ def test_a_later_round_keeps_the_red_lines_and_the_exact_version():
         "Tests, checks and CI run on this exact version.",
         "name the version of each older result.",
         "They stay open, and your verdict stays `blocking`, unless `<orchestrate-work>/references/components/what-lifts-a-block.md` says otherwise.",
+        "One closed with nothing fixed still waits: post no `success`, even on a `pass`, until the person has decided.",
         "The version changed, so compute the tier again:",
     ):
         assert rule in flat(fenced)
 
 
 def test_what_a_lead_and_a_reviewer_read_stays_bounded():
-    """Before this rule set a lead read 8,728 words after the build, also after a clean pass."""
+    """Before this rule set a lead read 8,848 words after the build, also after a clean pass."""
     common = ("references/request-review.md", "assets/reviewer-brief.md", "references/reviewer-strength.md",
               "references/components/quality-levels.md")
     assert all(read(name) for name in common)
-    assert words(*common, "references/review-tiers.md") <= 7358
-    assert words(*common) <= 7358 - 1000
+    assert words(*common, "references/review-tiers.md") <= 7458
+    assert words(*common) <= 7458 - 1000

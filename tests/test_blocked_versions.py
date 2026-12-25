@@ -75,6 +75,7 @@ def test_the_agent_prepares_names_the_obstacles_and_stops():
                                    r"and nobody rewrites a shared one\.")
     assert "The four cases that [the quality levels](quality-levels.md) never allow stay out." in flat(rule)
     for sentence in (
+        "without a tracker, a fault found later goes back to the person.",
         "The person decides on one named fault at a time, on a named head.",
         "On a later head the reviewer judges whether the facts are unchanged; if not, ask again.",
         "For a red check, missing evidence, security or data loss, ask first or wait until the person says so.",
@@ -191,9 +192,15 @@ def test_a_success_status_needs_the_checks_of_the_landed_head():
              # The record was pushed a moment ago: without a default that waits, no status would ever be posted.
              "wait until they have ended, at most the time your brief sets, or one hour after the push when it names none "
              "(its “report at once” is only for the first verdict). A red one ends the wait at once. "
-             "With a red or unfinished one, post no `success`: report it and hand back the verdict and head.")
+             "With a red or unfinished one, or while a red-line finding waits for the person, post no `success`: report it and hand back the verdict and head.")
     assert green in step
-    assert step.index("reviewed_files.py reconcile") < step.index(green) < step.index("on `pass`, post success on that same SHA")
+    # A push during the wait would leave an earlier comparison stale, so it is made once, after the wait.
+    last = ("**After any wait, right before the status or the hand-back,** check that the pull request's live head "
+            "still equals the landed head (`git rev-parse HEAD`); with the tool, `reconcile` checks that and the files. "
+            "Then post, if nothing above stopped you.")
+    assert (step.index("run `reviewed_files.py manifest` now and `reviewed_files.py reconcile` last") < step.index(green)
+            < step.index(last) < step.index("on `pass`, post success on that same SHA"))
+    assert step.count("live head") == 1
     checks = next(line for line in read(SKILLS / "merge-work/SKILL.md").splitlines() if line.startswith("6. "))
     assert ("so wait until a new one has ended, at most the time the brief sets, or one hour after the push when none is named. "
             "A red check ends the wait at once. With a red or unfinished one, merge nothing, report it and hand back.") in checks
@@ -224,6 +231,7 @@ def test_an_item_the_person_merged_over_a_block_has_a_true_end():
         "the review record says that none existed.",
         "The review and the security evidence that the tier requires are then done on the merged `<head>`, "
         "still without a status, before the move to `done`; until then the item stays open.",
+        "A fault that this review finds goes into a new item; it does not reopen the merged one.",
     ):
         assert sentence in lifecycle, sentence
     assert "`agents/protocols/lifecycle.md` (optional integration: lifecycle-protocol)" in read(

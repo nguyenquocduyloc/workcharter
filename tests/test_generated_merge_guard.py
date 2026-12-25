@@ -1431,23 +1431,41 @@ def python_guard_floors(tmp_path_factory) -> dict[str, int]:
     return json.loads(r.stdout)
 
 
-@pytest.mark.parametrize("name", sorted(ALL_CASES))
-@pytest.mark.parametrize("list_id", sorted(LISTS))
-def test_the_shipped_guard_the_tool_and_the_bash_guard_agree_on_the_floor(tmp_path, python_guard_floors, name, list_id):
-    files, patterns = ALL_CASES[name], LISTS[list_id]
+def _tool_floor(name: str, list_id: str) -> int:
     tool = _load_review_tier()
     changes = [tool.Change(_GIT_STATUS[f["status"]], f["filename"], f.get("previous_filename"), f["additions"],
-                           f["deletions"]) for f in files]
-    expected = tool.compute_tier(changes, tool.parse_patterns(patterns))["tier"]
+                           f["deletions"]) for f in ALL_CASES[name]]
+    return tool.compute_tier(changes, tool.parse_patterns(LISTS[list_id]))["tier"]
+
+
+def test_the_shipped_guard_and_the_tool_agree_on_every_floor(python_guard_floors):
+    expected = {f"{name}|{list_id}": _tool_floor(name, list_id) for name in ALL_CASES for list_id in LISTS}
+    assert python_guard_floors == expected
+
+
+# The bash guard runs as a whole script per case, so it takes every case once, against the list that holds this
+# repository's patterns and the extra ones, and a few cases against `NORMALISED`, the generated list written untidily.
+BASH_PARITY = [(name, "extra-patterns") for name in sorted(ALL_CASES)] + [(name, "normalised-list") for name in (
+    "the answers file", "a nested manifest", "an added Markdown file", "a rename out of the harness",
+    "a short Python file", "a sensitive prefix")]
+
+
+@pytest.mark.parametrize("name, list_id", BASH_PARITY)
+def test_the_bash_guard_agrees_with_the_tool_on_the_floor(tmp_path, name, list_id):
+    files, expected = ALL_CASES[name], _tool_floor(name, list_id)
     names = tuple(f["filename"] for f in files)
-    scenario = build_scenario(files=names, file_objects=files, sensitive_paths=patterns,
+    scenario = build_scenario(files=names, file_objects=files, sensitive_paths=LISTS[list_id],
                               statuses=[agent_review(description="tier=2 reviewer=anthropic/claude-opus-4.5")])
     result = run_guard(tmp_path, scenario, files=names)
     assert result.code == 0, result.err
     bash = next(line for line in result.out.splitlines() if line.startswith("tier floor:"))
-    python = python_guard_floors[f"{name}|{list_id}"]
     assert bash.startswith(f"tier floor: {expected} ("), f"{name}: review_tier.py says {expected}, the bash guard {bash}"
-    assert python == expected, f"{name}: review_tier.py says {expected}, merge_guarded.py says {python}"
+
+
+def test_the_bash_parity_cases_reach_every_tier_under_both_lists():
+    for list_id in ("extra-patterns", "normalised-list"):
+        floors = {_tool_floor(name, case_list) for name, case_list in BASH_PARITY if case_list == list_id}
+        assert floors == {0, 1, 2}, list_id
 
 
 def test_the_parity_cases_reach_every_tier_under_the_generated_list(python_guard_floors):

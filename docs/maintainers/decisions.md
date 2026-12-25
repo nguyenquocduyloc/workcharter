@@ -41,6 +41,18 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   git configuration planted in the sandbox repository. The agent under test already runs commands on
   the same machine, so a grader is not a security boundary, and fooling it gains that agent nothing.
   A reviewer ranks an evasion-only finding minor, never blocking, and does not file it as follow-up work.
+- **Limits of rule text.** Skills and rules are instructions, not a technical control: wording makes no
+  model honest or careful. Patching words against that makes rules longer, harder to follow and open
+  elsewhere: one repeatedly patched sentence blocked pull request #210 twice. What holds is the merge
+  guard, required checks, a separate reviewer and the person.
+  A fault that needs an agent to state something false, or to read a clear sentence against its plain
+  meaning, is a limit of rule text. The reviewer decides which faults are; the builder gives each one
+  line in the pull request description, with no block, fix or follow-up. Such a limit is no finding, so
+  ADR 0074's table has no row for it, and it lifts no standing block: only ADR 0074's rules do. Always a
+  finding, even if the harm also needs a false statement: text that leads an honest agent, reading it
+  plainly, to a wrong result, contradicts itself or another rule, or loses a rule in force. Red checks,
+  an exposed secret and missing required evidence still block. The merge guard, workflows and other code
+  are not covered. In doubt, the reviewer gives both readings and treats it as a finding.
 - **Merging.** [ADR 0054](../decisions/0054-merge-gate-and-governance.md) governs. An
   agent merges only through `.github/scripts/merge_guarded.sh`. Apply the owner-confirmation rule in the [runbook](runbook.md#merge) before invoking it. The guard checks the open PR, the
   same-repository head, base `main`, the reviewed head and file list, `ci-gate`, `agent-review`,
@@ -118,8 +130,12 @@ Golden eval fixtures exercise the harness in CI without running a real agent. Th
 [ADR 0040](../decisions/0040-releases-and-versions.md) sets the Python 3.13 minimum. The
 [contributor support policy](../../CONTRIBUTING.md#supported-python-versions) covers support
 windows. The [root test workflow](../../.github/workflows/test.yml) defines the current
-matrix, including the latest and floor Copier jobs on Python 3.13, the 3.14 job and the
-informational 3.15 job. The `ci-gate` job aggregates the matrix.
+matrix: Python 3.13 and 3.14 each run the whole suite in parts on several machines, and the
+floor Copier job on Python 3.13 runs the tests that depend on what Copier generates. The `ci-gate`
+job needs all of these. It does not wait for the informational 3.15 parts, but the merge guard refuses while any check on
+the head is red or unfinished. A push to `main` leaves the
+suite out only when `.github/scripts/already_tested.sh` proves that the same files were green on the
+pull request's head.
 
 [Development dependencies](../../requirements-dev.txt) list supported floors. Generated
 project tools use the standard library. The [Dependabot configuration](../../.github/dependabot.yml)
