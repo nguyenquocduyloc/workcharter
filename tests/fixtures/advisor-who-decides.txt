@@ -277,6 +277,7 @@ Prefer models whose provider differs from the main advisor's when eligible optio
 read in full what decides your topic.
 - Decide only inside your topic.
 - The user's confirmations and permissions bind you as they bind the main advisor.
+Merge only on a yes that names you, and only the pull request it names; an earlier “fix it and merge it” covers the main advisor's merge, not yours.
 If the main advisor shows you another topic's reasons against yours, answer them once.
 Then it asks the user or, during a grant, decides.
 
@@ -286,10 +287,10 @@ None starts without the user's yes.
 A topic the plan already settles does not count.
 - **Agent.** The user's own definition of a topic advisor wins, its model included.
 When the user's definition is not in your tool's list, for example because it was added during this session, or a project agent has the same name, give an ordinary agent the path of the user's file.
-- **Brief.** The role page, the skill to follow (this one unless the user names another), mode, intensity, topic, objective, the confirmed decisions with their answer ids, the user's ideas on it and on all topics, the limits, where to look, any review the user chose, the other topics with the files each may change, and a private folder for its own plan.
+- **Brief.** The role page or its “Limits”, the skill to follow (this one unless the user names another), mode, intensity, topic, the letters its question ids start with, which no other topic uses, objective, the confirmed decisions with their answer ids, the user's ideas on it and on all topics, the limits, where to look, any review the user chose, the other topics with the files each may change, and a private folder for its own plan.
 Give each advisor the user's answers unchanged, with their ids.
 While a `grant-authority` run is on, decide it yourself within the grant (optional integration:
-- **A settled topic** is built at once when its Confirm is complete and no open answer elsewhere could change it.
+- **A settled topic** is built at once in Implement, when every confirmation its intensity needs is complete, Method Confirm included, and no open answer elsewhere could change it.
 Its advisor chooses how:
 - Settle a decision that touches two or more topics with the user, then tell each topic it touches.
 

@@ -28,16 +28,16 @@ Record every idea, wish and limit of the user under each topic it touches, or un
 
 Start them in parallel, before you read the sources, as in [where agents start](components/advisor-recommendations.md#where-agents-start). Leave each topic's research to its advisor.
 
-- **Agent.** The user's own definition of a topic advisor wins, its model included. Otherwise give an ordinary agent the [role page](topic-advisor-role.md). When the user's definition is not in your tool's list, for example because it was added during this session, or a project agent has the same name, give an ordinary agent the path of the user's file.
+- **Agent.** The user's own definition of a topic advisor wins, its model included. Then its defaults hold and only the “Limits” of the [role page](topic-advisor-role.md) are added. Otherwise give an ordinary agent the whole role page. When the user's definition is not in your tool's list, for example because it was added during this session, or a project agent has the same name, give an ordinary agent the path of the user's file.
 - **Model.** The main session's, unless the user or their definition names another.
-- **Brief.** The role page, the skill to follow (this one unless the user names another), mode, intensity, topic, objective, the confirmed decisions with their answer ids, the user's ideas on it and on all topics, the limits, where to look, any review the user chose, the other topics with the files each may change, and a private folder for its own plan. The skill it reads holds the rules on starting agents, so leave them out. Omit secrets and private data. A draft plan is enough: the brief starts an advisor, not a delivery.
+- **Brief.** The role page or its “Limits”, the skill to follow (this one unless the user names another), mode, intensity, topic, the letters its question ids start with, which no other topic uses, objective, the confirmed decisions with their answer ids, the user's ideas on it and on all topics, the limits, where to look, any review the user chose, the other topics with the files each may change, and a private folder for its own plan. Both advisor skills hold the rules on [where agents start](components/advisor-recommendations.md#where-agents-start); carry them in full when the user named another skill. Omit secrets and private data. A draft plan is enough: the brief starts an advisor, not a delivery.
 
 ## While they work
 
 - **Questions.** Join the questions of all topics, drop doubles and look for conflicts with earlier answers. Ask them in your box with their options and recommendations, and say so where you would advise otherwise. Give each advisor the user's answers unchanged, with their ids.
 - **Two topics disagree.** Let each see the other's reasons once. If they still differ, ask the user, with both sides. While a `grant-authority` run is on, decide it yourself within the grant (optional integration: grant-authority).
-- **A settled topic** is built at once when its Confirm is complete and no open answer elsewhere could change it. Its advisor chooses how: build, orchestrate or start an orchestrator.
-- **Merging.** The merge permission is a `🔒` question of its own for each topic, as part of its advisor's questions: “Not yet (default)”, “Yes, the main advisor merges” or “Yes, the topic's advisor merges”. Pass that last yes straight to the topic's advisor.
+- **A settled topic** is built at once in Implement, when every confirmation its intensity needs is complete, Method Confirm included, and no open answer elsewhere could change it. Its advisor chooses how: build, orchestrate or start an orchestrator.
+- **Merging.** The merge permission is a `🔒` question of its own for each topic, as part of its advisor's questions: “Not yet (default)”, “Yes, the main advisor merges” or “Yes, the topic's advisor merges”. Pass that last yes straight to the topic's advisor, with the pull request it names. [An earlier word on merging](running.md#an-earlier-word-on-merging) already covers a merge by you; only a merge by the topic's advisor needs this question.
 
 ## What stays with you
 

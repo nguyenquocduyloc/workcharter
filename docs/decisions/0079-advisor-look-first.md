@@ -10,7 +10,7 @@ decision_makers: human
 
 ## Context
 
-This record stands beside [ADR 0075](superseded/0075-advisor-method.md), which stays current and unedited, and adds to it. ADR 0075 asks for outside sources only when the work rests on outside facts, and its asking rules let memory answer a factual question. The advisor judged that case by its own feeling, and nothing showed when it had not looked. Its plan line counted questions and documents, not what a source changed. [ADR 0073](0073-looking-things-up.md) gave builders and reviewers fixed moments for looking things up, in a component that the advisors did not use. On 2026-12-24 the owner decided that both advisors look before they advise, and which choices then become questions (paraphrase).
+This record stands beside [ADR 0075](superseded/0075-advisor-method.md), which [ADR 0082](0082-advisor-method.md) has since replaced, and adds to it. ADR 0075 asks for outside sources only when the work rests on outside facts, and its asking rules let memory answer a factual question. The advisor judged that case by its own feeling, and nothing showed when it had not looked. Its plan line counted questions and documents, not what a source changed. [ADR 0073](0073-looking-things-up.md) gave builders and reviewers fixed moments for looking things up, in a component that the advisors did not use. On 2026-12-24 the owner decided that both advisors look before they advise, and which choices then become questions (paraphrase).
 
 ## What the old text already did
 

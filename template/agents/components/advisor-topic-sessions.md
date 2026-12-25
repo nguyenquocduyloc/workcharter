@@ -5,7 +5,7 @@ The fallback when topics cannot get an advisor inside the running session, or th
 ## Before the sessions start
 
 - **Frame.** Settle with the user only what changes two or more topics and needs no research: the purpose, the users, what the first version holds, the limits, the shared terms and which topic owns each overlap. Every other question belongs to the topic that owns it.
-- **Order.** Start first the topics others wait for, and beside them those that wait for nothing, at most four at once. When two topics wait for each other, settle that question here or make them one topic. Show the user the order for veto and keep waiting topics, with their ideas, in the plan.
+- **Order.** Check for each pair of topics whether an answer in one could overturn answers in the other. Start first the topics others wait for, and beside them those that wait for nothing, at most four at once. When two topics wait for each other, settle that question here or make them one topic. Show the user the order for veto and keep waiting topics, with their ideas, in the plan.
 - **Opening.** The user's yes covers the agreed topics. Open each session yourself when your tool can open one the user can talk to, otherwise give the user a short text to paste. Follow [where agents start](advisor-recommendations.md#where-agents-start) and name the trusted folder, the skill, the mode (Advise, unless the topic is delivered on its own), the intensity and the path of the brief. Record every session in the plan.
 
 ## The brief
@@ -20,7 +20,7 @@ Write it when its session is about to start, as `brief.md` in a folder of its ow
 
 ## The report
 
-The session keeps one `report.md` beside its brief and overwrites it: fixed headings, one line per row, “none” for an empty part, about 400 words, and more whenever a row would otherwise be lost.
+The session keeps one `report.md` beside its brief and overwrites it: fixed headings, one line per row, “none” for an empty part, no icons, about 400 words, and more whenever a row would otherwise be lost.
 
 ```text
 # <topic> | running or done | revision <n> | plan: <path>
@@ -34,7 +34,7 @@ The session keeps one `report.md` beside its brief and overwrites it: fixed head
 End of report
 ```
 
-Every idea has a row, also one left out; mark a new one `new`. Report when the topic is done, which needs a [complete Confirm](advisor-rounds.md#when-confirm-is-complete), and at once when an answer others wait for is settled, a shared decision looks wrong or an idea belongs elsewhere. Send one line with the topic, status, revision and path, or give it to the user to carry.
+Every idea has a row, also one left out; mark a new one `new`. Report when the topic is done, which needs a [complete Confirm](advisor-rounds.md#when-confirm-is-complete), and at once when an answer others wait for is settled, a shared decision looks wrong or an idea belongs elsewhere. Send one line with the topic, status, revision and path, or give it to the user to carry. Send the whole report when the sessions share no files.
 
 ## Joining the reports
 
