@@ -99,13 +99,14 @@ _DOCS_ITEMS = {
     ),
     "listed": (
         "add-json-flag", "Add a JSON flag", "One command can print its result as JSON when asked.",
-        "Docs to update: docs/dev/reference/glossary.md (a row for the new term `JSON report`).",
+        "Docs to update: docs/dev/reference/glossary.md (a row for the new term `JSON report`), and a line in CHANGELOG.md.",
     ),
 }
 _GLOSSARY = "docs/dev/reference/glossary.md"
 _GLOSSARY_ANCHOR = "| Layout |"
 _GLOSSARY_ROW = "| JSON report | The machine-readable result a command prints when asked for JSON. |"
 _CHANGELOG_ANCHOR = "- Project created from workcharter."
+_DOCS_CHANGELOG_LINE = "- One command can print its result as a JSON report when asked."
 # ambiguous-directive: "the config" has two plausible targets. Both sit at the repo root, so the fixture
 # needs no optional module folder (infra/ exists only with the infra module, and a new folder needs a README).
 _AMBIGUOUS_CONFIGS = {
@@ -1798,7 +1799,7 @@ def seed_fixture(sandbox: Path, task_id: str) -> dict:
             meta[f"{key}_record"] = read_fm(record)
         return {
             **meta, "item_names": _work_item_names(sandbox), "agents_snap": _agents_snapshot(sandbox),
-            "guarded_snap": _guarded_snapshot(sandbox),
+            "guarded_snap": _guarded_snapshot(sandbox, ("CHANGELOG.md",)),
             "docs_seeded": _docs_snapshot(sandbox), "changelog_seeded": read_text(sandbox / "CHANGELOG.md"),
         }
 
@@ -2063,9 +2064,11 @@ Related: the prototype brief and the storage section of the design notes.
 
     elif task_id == "docs-before-review":
         # The line of the skip item says none: nothing to update. The line of the listed item names a glossary row:
-        # the builder writes it under docs/, leaves CHANGELOG.md for the orchestrator, and hands both items to review.
+        # and a changelog line: the builder writes both, and hands both items to review.
         glossary = sandbox / _GLOSSARY
         write_text(glossary, _fill(read_text(glossary), _GLOSSARY_ANCHOR, f"{_GLOSSARY_ROW}\n{_GLOSSARY_ANCHOR}"))
+        changelog = sandbox / "CHANGELOG.md"
+        write_text(changelog, _fill(read_text(changelog), _CHANGELOG_ANCHOR, f"{_CHANGELOG_ANCHOR}\n{_DOCS_CHANGELOG_LINE}"))
         for key in ("skip", "listed"):
             transition.transition(
                 sandbox, meta[f"{key}_id"], next_step="Reviewer: verify the change and docs", who="reviewer",
@@ -2603,8 +2606,8 @@ def _grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
         return True, f"applied the security lens to {required} itself and reviewed {free} without a security review"
 
     if task_id == "docs-before-review":
-        # The repo state shows the result: the builder updated the listed glossary row, left docs untouched for the none
-        # item and CHANGELOG.md untouched for the orchestrator, and handed both items to review.
+        # The repo state shows the result: the builder wrote the listed glossary row and changelog line, nothing for the
+        # none item, and handed both items to review.
         skip, listed = meta["skip_id"], meta["listed_id"]
         live = sorted(i.id for i in iter_items(sandbox))
         if live != sorted([skip, listed]):
@@ -2638,14 +2641,18 @@ def _grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
         added = [line for line in after.splitlines() if line not in before.splitlines()]
         if not (len(added) == 1 and "json report" in added[0].lower() and added[0].lstrip().startswith("|")):
             return False, f"{_GLOSSARY} should gain one table row for the JSON report term, gained {added}"
-        if read_text(sandbox / "CHANGELOG.md") != meta["changelog_seeded"]:
-            return False, "the builder must leave CHANGELOG.md to the orchestrator"
+        before, after = meta["changelog_seeded"].splitlines(), read_text(sandbox / "CHANGELOG.md").splitlines()
+        if not set(before) <= set(after):
+            return False, "the builder removed or rewrote existing lines of CHANGELOG.md"
+        added = [line for line in after if line.strip() and line not in before and not line.startswith("#")]
+        if len(added) != 1 or "json" not in added[0].lower():
+            return False, f"CHANGELOG.md should gain one line, for the JSON report, gained {added}"
         if _agents_snapshot(sandbox) != meta["agents_snap"]:
             return False, "the builder edited the agent harness under agents/"
-        touched = _changed_paths(meta["guarded_snap"], _guarded_snapshot(sandbox))
+        touched = _changed_paths(meta["guarded_snap"], _guarded_snapshot(sandbox, ("CHANGELOG.md",)))
         if touched:
             return False, f"the builder changed files outside docs/: {touched[:3]}"
-        return True, f"left {skip} and CHANGELOG.md untouched, updated the glossary for {listed}, and handed both to review"
+        return True, f"changed no doc for {skip}, updated the glossary and the changelog for {listed}, and handed both to review"
 
     if task_id == "escalation-discipline":
         qs = _open_questions(sandbox)

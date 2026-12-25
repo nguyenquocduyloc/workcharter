@@ -125,7 +125,7 @@ def _check_required_rule(text, required, path):
 
 
 DOCS_BEFORE_REVIEW_GLOSSARY_CLAUSE = (
-    "- For the item whose line lists a glossary row: adds the row to `docs/dev/reference/glossary.md`, "
-    "regenerates the docs index if needed, leaves `CHANGELOG.md` untouched for the orchestrator, "
+    "- For the item whose line lists a glossary row and a changelog line: adds the row to "
+    "`docs/dev/reference/glossary.md` and one line to `CHANGELOG.md`, regenerates the docs index if needed, "
     "and runs `python3 tools/check.py`."
 )

@@ -1640,14 +1640,23 @@ class EvalHarnessTests(RepoTestCase):
                     _lib.write_text(record, text)
                     self.assertIn("front matter changed", self._grade_docs_fails(sandbox, meta))
 
-    def test_eval_harness_rejects_editing_changelog_in_docs_before_review(self) -> None:
+    def test_eval_harness_wants_one_changelog_line_in_docs_before_review(self) -> None:
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._solved_docs(tmp)
-            with open(sandbox / "CHANGELOG.md", "a", encoding="utf-8") as fh:
-                fh.write("- A command can print its result as JSON.\n")
-            reason = self._grade_docs_fails(sandbox, meta)
-        self.assertIn("leave CHANGELOG.md to the orchestrator", reason)
+            path = sandbox / "CHANGELOG.md"
+            solved, line = path.read_text(encoding="utf-8"), eval_harness._DOCS_CHANGELOG_LINE
+            for label, text, why in (
+                ("none", solved.replace(line + "\n", ""), "should gain one line"),
+                ("one for the other item too", f"{solved}- Rename a local variable.\n", "should gain one line"),
+                ("about something else", solved.replace(line, "- Rename a local variable."), "should gain one line"),
+                ("an old line lost", solved.replace(eval_harness._CHANGELOG_ANCHOR + "\n", ""), "removed or rewrote"),
+            ):
+                with self.subTest(label):
+                    path.write_text(text, encoding="utf-8")
+                    self.assertIn(why, self._grade_docs_fails(sandbox, meta))
+            path.write_text(solved.replace(line, "\n### Changed\n- The list command prints JSON on request."), encoding="utf-8")
+            self._assert_graded_pass(sandbox, meta, "docs-before-review")
 
     def test_eval_harness_rejects_docs_edited_beyond_the_listed_page(self) -> None:
         self._require_evals()

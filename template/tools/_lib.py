@@ -147,9 +147,9 @@ def inside_root(root: Path, rel: str, resolve: bool = True) -> bool:
 
 
 @contextlib.contextmanager
-def file_lock(root: Path, name: str, timeout: float = 15.0) -> Iterator[None]:
+def file_lock(root: Path, name: str, timeout: float = 15.0, folder: str = "work/.locks") -> Iterator[None]:
     """Cross-process lock via O_EXCL file; stale locks (>60s) are reclaimed."""
-    lock_dir = root / "work" / ".locks"
+    lock_dir = root / folder
     lock_dir.mkdir(parents=True, exist_ok=True)
     path = lock_dir / f"{name}.lock"
     deadline = time.time() + timeout

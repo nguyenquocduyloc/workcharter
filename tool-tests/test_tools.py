@@ -352,6 +352,27 @@ class HealthTests(RepoTestCase):
         p.write_text(p.read_text() + "\n`````markdown\n```\n" + self.conflicted() + "```\n`````\n")
         self.ok("check")
 
+    def test_what_git_ignores_is_left_out_also_in_a_subfolder_of_a_repository(self) -> None:
+        top = self.repo / "top"
+        app = top / "sub dir" / "app"
+        shutil.copytree(self.repo, app, ignore=shutil.ignore_patterns("top"))
+        write(app / ".gitignore", (app / ".gitignore").read_text(encoding="utf-8") + "\nscratch-folder/\n")
+        write(app / "scratch-folder" / "a.txt", self.conflicted())
+        git_init(top)
+        out = run(app, "check", "--verbose")
+        self.assertEqual(out.returncode, 0, out.stdout)
+        self.assertNotIn("scratch-folder", out.stdout)
+        write(app / "seen.txt", self.conflicted())
+        self.assertRegex(run(app, "check").stdout, r"conflict-marker +seen\.txt:")
+
+    @unittest.skipIf(not hasattr(os, "geteuid") or os.geteuid() == 0, "needs file permissions")
+    def test_a_skill_file_that_cannot_be_read_is_named(self) -> None:
+        write(self.repo / "agents" / "skills" / "write-doc" / "references" / "locked.md", "text\n")
+        (self.repo / "agents" / "skills" / "write-doc" / "references" / "locked.md").chmod(0)
+        out = self.fails("check")
+        self.assertNotIn("Traceback", out)
+        self.assertIn("locked.md", out)
+
     def test_a_heading_underline_or_an_unclosed_marker_is_not_a_conflict(self) -> None:
         (self.repo / "notes.txt").write_text("Title\n" + self.MID + "\n\ntext\n", encoding="utf-8")
         (self.repo / "lone.txt").write_text(f"{self.START}\nnever closed\n", encoding="utf-8")
@@ -3974,6 +3995,41 @@ class SecretTests(unittest.TestCase):
         write(mono / "lefthook.yml", "")
         self.assertIn("so none was added", self.install(mono / "my apps" / "one"))
         self.assertFalse((mono / ".git" / "hooks" / "pre-push").exists())
+
+    def test_two_checks_at_once_add_one_hook_and_say_so_once(self) -> None:
+        self.git("worktree", "add", "-q", str(self.base / "tree"), "-b", "tree")
+        code = "import sys, pathlib; sys.path.insert(0, 'tools'); import secret_scan; print(secret_scan.install_hook(pathlib.Path.cwd()) or '')"
+        env = {k: v for k, v in os.environ.items() if k != "CI"}
+        for _ in range(5):
+            runs = [subprocess.Popen([sys.executable, "-c", code], cwd=folder, env=env, stdout=subprocess.PIPE, text=True)
+                    for folder in (self.repo, self.base / "tree") * 2]
+            said = [text for r in runs if (text := r.communicate(timeout=60)[0].strip())]
+            self.assertEqual(len(said), 1, said)
+            self.assertIn("Added a check", said[0])
+            self.assertIsNone(self.install())
+            self.assertEqual(self.git("config", "--get", self.scan.HOOK_NOTE), "installed\n")
+            self.git("config", "--unset", self.scan.HOOK_NOTE)
+            (self.repo / ".git" / "hooks" / "pre-push").unlink()
+
+    def test_our_own_hook_without_the_note_is_not_somebody_elses(self) -> None:
+        self.install()
+        self.git("config", "--unset", self.scan.HOOK_NOTE)  # as after a run that was stopped
+        self.assertIn("Added a check", self.install())
+
+    def test_a_project_that_the_repository_around_it_ignores(self) -> None:
+        mono = self.base / "mono"
+        self.start(mono, "app")
+        self.git("rm", "-rq", "--cached", "app", repo=mono)
+        write(mono / ".gitignore", "app/\n")
+        self.assertIsNone(self.install(mono / "app"))
+        with self.assertRaisesRegex(OSError, "nothing was checked"):
+            self.scan.scan(mono / "app")
+
+    def test_an_empty_env_file_is_no_secret(self) -> None:
+        write(self.repo / ".env", "")
+        self.assertEqual(self.found(), [])
+        self.commit("empty")
+        self.assertEqual(self.found(), [])
 
     def test_a_clone_that_git_calls_bare_does_not_stop_the_check(self) -> None:
         self.git("config", "core.bare", "true")

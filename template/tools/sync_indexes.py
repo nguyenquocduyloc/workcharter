@@ -441,7 +441,7 @@ def build_memory_index(root: Path) -> str:
         "",
         GENERATED_BANNER,
         "",
-        "One line per fact, from each fact file's front matter. Read this at the start of a session, open only the facts the task needs."
+        "One line per fact, from each fact file's front matter. Read this before you ask, resume earlier work or touch what may be settled, and open only the facts the task needs."
         " What belongs here and how to add or retire a fact: [README.md](README.md).",
         "",
     ]

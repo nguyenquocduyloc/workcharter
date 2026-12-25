@@ -300,7 +300,7 @@ def check_roles(root: Path, rep: Report) -> None:
 
 def _ignored(root: Path, names: list[str]) -> set[str]:
     """Those of the top-level folders `names` that Git ignores."""
-    if not names or not (root / ".git").exists():
+    if not names or not secret_scan.in_git(root):
         return set()
     try:
         r = subprocess.run(["git", "-C", str(root), "check-ignore", "-z", "--stdin"], capture_output=True, timeout=30,
@@ -336,7 +336,7 @@ FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 
 def _scannable_files(root: Path) -> list[Path]:
     """Files worth reading for markers. In a git repo: tracked plus untracked-but-not-ignored (so .gitignore applies)."""
-    if (root / ".git").exists():
+    if secret_scan.in_git(root):  # also a project in a subfolder of a repository
         try:
             r = subprocess.run(
                 ["git", "-c", "core.fsmonitor=false", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
@@ -486,7 +486,7 @@ def skill_sources(root: Path, folder: Path) -> dict[Path, str]:
             continue
         try:
             text = path.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
+        except (UnicodeDecodeError, OSError):  # the sync names a file that nobody may read
             continue
         # A NUL marks a binary asset, which is skipped. Markdown is skill text: scan it with the NUL replaced.
         if "\x00" not in text or path.suffix.lower() == ".md":

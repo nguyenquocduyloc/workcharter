@@ -21,6 +21,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
+from _lib import file_lock
+
 KINDS = [
     ("private key", re.compile(rb"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----")),
     ("GitHub token", re.compile(
@@ -87,7 +89,10 @@ def _ask(root: Path, *args: str) -> bytes:
 
 
 def in_git(root: Path) -> bool:
-    return bool(_ask(root, "rev-parse", "--git-dir"))
+    """Also for a project in a subfolder, but not when the repository around it ignores the project."""
+    if not _ask(root, "rev-parse", "--git-dir"):
+        return False
+    return subprocess.run(["git", "-C", str(root), "check-ignore", "-q", "."], capture_output=True).returncode != 0
 
 
 def line_kind(line: bytes) -> str | None:
@@ -111,10 +116,11 @@ def in_files(root: Path, left_out: list[str] | None = None) -> list[Hit]:
         shown = raw.decode("utf-8", "replace")
         if path.is_symlink() or not path.is_file():
             continue
-        if ENV_FILE.search(name):
-            hits.append(Hit(shown, 0, ".env file"))
         try:
-            if path.stat().st_size > MAX_BYTES:
+            size = path.stat().st_size
+            if size and ENV_FILE.search(name):
+                hits.append(Hit(shown, 0, ".env file"))
+            if size > MAX_BYTES:
                 left_out.append(f"{shown} (over 5 MB)")
                 continue
             data = path.read_bytes()
@@ -190,30 +196,37 @@ def scan_push(root: Path, remote: str, lines: str) -> list[Hit]:
 
 def install_hook(root: Path) -> str | None:
     """Once in each clone, for all its worktrees. Returns what to tell the user, or None."""
-    if os.environ.get("CI") or not (root / "AGENTS.md").is_file() or not _ask(root, "rev-parse", "--git-dir") \
-            or _ask(root, "config", "--get", HOOK_NOTE):
+    if os.environ.get("CI") or not (root / "AGENTS.md").is_file() or not in_git(root) or _ask(root, "config", "--get", HOOK_NOTE):
         return None
+    try:
+        # Two checks can run at once, also in two worktrees: the lock lies in the Git folder that they share.
+        shared = root / os.fsdecode(_git(root, "rev-parse", "--git-common-dir").rstrip(b"\n"))
+        with file_lock(shared, "pre-push-check", folder="."):
+            return None if _ask(root, "config", "--get", HOOK_NOTE) else _install_hook(root)
+    except OSError:  # a sandbox that may not write to .git: the next run tries again
+        return None
+
+
+def _install_hook(root: Path) -> str | None:
     path = root / os.fsdecode(_git(root, "rev-parse", "--git-path", "hooks/pre-push").rstrip(b"\n"))
     folder_set = _ask(root, "config", "--get", "core.hooksPath").strip()
     if folder_set == b".githooks" and not os.path.lexists(root / ".githooks"):
         return ("Git looks for hooks in .githooks, a folder of an earlier template version that is gone. "
                 "Run once: git config --unset core.hooksPath. The next check then adds its own hook for secrets.")
     top = root / os.fsdecode(_ask(root, "rev-parse", "--show-toplevel").rstrip(b"\n"))  # the project can lie below it
-    own = folder_set or os.path.lexists(path) \
-        or any(os.path.lexists(place / name) for place in (root, top) for name in HOOK_MANAGERS)
     folder = shlex.quote(os.fsdecode(_ask(root, "rev-parse", "--show-prefix").rstrip(b"\n")) or ".")
-    try:
-        _git(root, "config", "--local", HOOK_NOTE, "left to your own hooks" if own else "installed")
-        if own:
-            return ("This project has Git hooks of its own, so none was added. To look for secrets before each push, "
-                    "let your pre-push hook run this first, before anything that reads its input: "
-                    + (HOOK_COMMAND if folder == "." else f"(cd {folder} && {HOOK_COMMAND})"))
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with open(path, "x", encoding="utf-8", newline="\n") as fh:
-            fh.write(HOOK.format(folder=folder, command=HOOK_COMMAND, found=FOUND))
-        path.chmod(0o755)
-    except OSError:  # a sandbox that may not write to .git: the next run tries again
-        _ask(root, "config", "--local", "--unset", HOOK_NOTE)
-        return None
+    hook = HOOK.format(folder=folder, command=HOOK_COMMAND, found=FOUND).encode()
+    # A run that was stopped can leave our hook without the note.
+    ours = not folder_set and path.is_file() and path.read_bytes() == hook
+    if not ours and (folder_set or os.path.lexists(path)
+                     or any(os.path.lexists(place / name) for place in (root, top) for name in HOOK_MANAGERS)):
+        _git(root, "config", "--local", HOOK_NOTE, "left to your own hooks")
+        return ("This project has Git hooks of its own, so none was added. To look for secrets before each push, "
+                "let your pre-push hook run this first, before anything that reads its input: "
+                + (HOOK_COMMAND if folder == "." else f"(cd {folder} && {HOOK_COMMAND})"))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(hook)
+    path.chmod(0o755)
+    _git(root, "config", "--local", HOOK_NOTE, "installed")
     return (f"Added a check for secrets before each push from this clone: {path}. "
             "Delete that file to switch it off for good.")
