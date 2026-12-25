@@ -1576,28 +1576,29 @@
 019 | Running on: <your model>.” - “Mode: <mode, or to be chosen>.
 020 | Intensity: <intensity>.”
 021 |    Show questions waiting for the user as the project's rules say (optional integration: work-tracker).
-022 | Then check their model mapping if available (optional integration: model-mapping).
+022 | Then check any model mapping (optional integration: model-mapping).
 023 | Otherwise use the [local capability definitions](references/components/advisor-model-capability.md).
 024 | Flag an unknown model.
 025 | Below the floor, name the quality risk, ask whether to continue and record the answer in the plan.
 026 | 2.
 027 | Mode unclear?
 028 | Show the menu: **Advise**, **Explain**, **Brief**, **Implement**.
-029 | At the default, **normal**, settle must-haves with concise questions.
-030 | For **long**, follow the [shared intensity](references/components/advisor-long.md).
-031 | 3.
-032 | Use rounds for the outcome questions, clarification and decisions.
-033 | Keep technical questions few: ask about results and user-only choices, list other reversible details for veto.
-034 | Agree and record unclear terms (optional integration: model-domain).
-035 | 4.
-036 | Check version-matched sources, using current primary sources for outside facts.
-037 | Compare the existing way with the Evaluation Lens.
-038 | Follow the notice, domain checklists and confidence rubric.
-039 | 5.
-040 | Keep the [plan](assets/plan.md) per plan storage and print its path.
-041 | Show the completed checklist as the last box (recommendation rules) and wait until Confirm is complete (rounds rules).
-042 | Advise gives advice and a next step.
-043 | Explain confirms the objective, then explains, checks understanding and critiques.
+029 | Default intensity is **normal**.
+030 | At normal, settle must-haves with concise questions.
+031 | For **long**, follow the [shared intensity](references/components/advisor-long.md).
+032 | 3.
+033 | Use rounds for the outcome questions, clarification and decisions.
+034 | Keep technical questions few: ask about results and user-only choices, list other reversible details for veto.
+035 | Agree and record unclear terms (optional integration: model-domain).
+036 | 4.
+037 | Check version-matched sources, using current primary sources for outside facts.
+038 | Compare the existing way with the Evaluation Lens.
+039 | Follow the notice, domain checklists and confidence rubric.
+040 | 5.
+041 | Keep the [plan](assets/plan.md) per plan storage and print its path.
+042 | Show the completed checklist as the last box (recommendation rules) and wait until Confirm is complete (rounds rules).
+043 | Advise gives advice and a next step.
+044 | Explain confirms the objective, then explains, checks understanding and critiques.
 
 ## template/agents/skills/advisor-associate/SKILL.md / Confirm checklist
 001 | - Restate whom it is for, what bothers them now, the picture, scope, must-haves and edge cases, with observable success criteria.

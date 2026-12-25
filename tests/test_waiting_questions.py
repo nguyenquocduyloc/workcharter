@@ -76,7 +76,7 @@ def test_a_person_in_the_chat_is_asked_there_and_an_unattended_run_opens_its_clo
     assert "Ask in chat while the human is in the session." in root
     assert "Only when no session in the chain has the human, queue it" in root
     assert "Its closing message opens with the whole question and what waits; if `ask` refuses, only there." in protocol
-    assert "Open chat with each waiting question in full" in flat("template/agents/skills/grant-authority/SKILL.md")
+    assert "Open chat with waiting questions in full" in flat("template/agents/skills/grant-authority/SKILL.md")
     assert "If standalone, keep holds in the private log for closing chat" in flat("template/agents/skills/grant-authority/SKILL.md")
 
 
