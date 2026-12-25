@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import os
 import posixpath
 import re
 import subprocess
@@ -278,9 +279,9 @@ def _still_named(root: Path, supersedes: str) -> Iterator[str]:
     skip += [f":(exclude,glob)**/{p}" for p in ("CHANGELOG.md", "release-notes/**")]
     name = rf"((^|[^0-9A-Za-z_]){num}|adr[-_ ]?0*{int(num)})([^0-9A-Za-z_]|$)"  # 0003, ADR 3, adr_0003
     found = None
-    with contextlib.suppress(OSError):
+    with contextlib.suppress(OSError):  # LC_ALL=C, else Git skips lines that are not UTF-8
         r = subprocess.run(["git", "grep", "--untracked", "-nIiE", name, "--", ".", *skip], cwd=root,
-                           capture_output=True)
+                           env={**os.environ, "LC_ALL": "C"}, capture_output=True)
         found = r.stdout.decode("utf-8", "replace").split("\n")[:-1] if r.returncode < 2 else None
     if found is None:  # no Git: the Markdown files only
         found = []
