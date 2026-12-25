@@ -159,7 +159,7 @@ Open the source that decides it, for what you report and let pass.
 - **Is this the person who decides here?** Yes, if the project is theirs or their account administers it.
 - **The change lets agents do more than before, or checks less?** That part needs the user's yes, also where agents merge.
 Never approve on GitHub in the user's name, and never use `--no-verify`.
-Then it is the user's decision, whoever merges in this project.
+Then the user decides, whoever merges in this project.
 Never merge in the user's own folder:
 Then, in the user's folder with nothing uncommitted, `git merge --ff-only --no-overwrite-ignore <merge commit>`.
 
