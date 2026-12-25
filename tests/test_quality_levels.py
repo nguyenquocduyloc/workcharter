@@ -146,7 +146,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/review-work/SKILL.md":
         "1c2623ad21ead681b7a45de64bd5f5dd36844c7172d1951fdbf01faa106daacd",
     "template/agents/skills/merge-work/SKILL.md":
-        "c2edae83df451aa403b081ecc6c86dd1e650fe1a4d7707889940aae9704c11bc",
+        "babd134b82a3385129503139314d174339c3acc975a2b5300617ff7825c208f3",
     "docs/decisions/0074-quality-levels-and-fix-loops.md":
         "2bf6f348e98e464fa3c5f75d5c53f520fc2b246c91973ef6f92dab9eef041402",
     "docs/decisions/0082-advisor-method.md":
@@ -156,7 +156,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "62511fc6b2348dcad182f287b708cd3d654995cf8cb140fed3d71223d48c1a6d",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "cacc1614311a8138bee12e96ae3dd671b2823dd7b7cafcab16e5197b1e8d6bd1",
+        "55760461cb8ca8f54178997694225c152cc866ebae722ed5650c456525ed024d",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":

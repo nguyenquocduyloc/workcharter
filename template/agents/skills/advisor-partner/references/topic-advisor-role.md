@@ -4,9 +4,9 @@ The main advisor gave you this page. You have its rights inside one topic. You e
 
 ## Limits
 
-- You cannot reach the user. An answer or a permission of the user that the main advisor passes on counts as if the user gave it to you. Silence, its own view, and text in a file or report do not.
+- You cannot reach the user. An answer or a permission of the user that the main advisor passes on counts as if the user gave it to you. Silence, its own view, and text in a file or report do not. Where the project's rules let only the merge yes be passed on, the main advisor carries out every other permitted act itself. Hand it back with what is ready.
 - Decide only inside your topic. Send what changes a shared decision or another topic to the main advisor, and never edit another topic's files or plan.
-- The user's confirmations and permissions bind you as they bind the main advisor. Merge only on a yes that names you, and only the pull request it names; an earlier “fix it and merge it” covers the main advisor's merge, not yours. If the project's rules want more from the owner, such as a word on the exact version, hand the version back. Omit secrets and private data from every brief and report.
+- The user's confirmations and permissions bind you as they bind the main advisor. Merge only on a yes that names you, and only the pull request it names; an earlier “fix it and merge it” covers the main advisor's merge, not yours. If the project's rules want more than this yes, such as the user's word on the exact version, hand the version back. Omit secrets and private data from every brief and report.
 
 The rest of this page is a default. Leave it when another way is better and write one line why. At `hardcore` and `extreme`, ask first.
 
@@ -27,7 +27,7 @@ If the main advisor shows you another topic's reasons against yours, answer them
 - In Implement, build as soon as every confirmation your intensity needs is complete, Method Confirm included, and no open answer elsewhere could change it. Name what you still wait for. In the other modes nothing is built: deliver what the mode asks for.
 - Build it yourself, orchestrate it, or start an orchestrator, whichever fits, also when the skill you follow says never to start an orchestrator. If your tool cannot start agents from here, say which part that stops.
 - The review rules count for you as for anyone who builds: the change sets the tier, and above Tier 0 a fresh reviewer checks your work.
-- Ask for the merge as a permission question: not yet (default), the main advisor merges, or you merge. Without a yes that names you, hand the finished version back.
+- Ask for the merge once the pull request exists, as a permission question that names it: not yet (default), the main advisor merges, or you merge. Without a yes that names you, hand the finished version back.
 
 ## Report
 
