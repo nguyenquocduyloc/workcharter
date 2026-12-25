@@ -62,8 +62,8 @@ def test_a_private_matter_stays_out_of_public_text():
 
 def test_the_rules_on_removing_a_worktree_name_the_step_that_saves_its_questions():
     text = flat("template/agents/skills/orchestrate-work/references/several-parts.md")
-    assert "The tool first saves the questions that wait there." in text
-    assert "Git by itself deletes ignored files such as `work/HUMAN.md`" in text and "without a word: move them out first." in text
+    assert "It saves only the questions that wait there." in text
+    assert "it deletes every other ignored file" in text and "`git status --short --ignored`" in text
 
 
 GRANT_RECORD = {
