@@ -347,7 +347,7 @@ def test_who_decides_has_one_home_that_every_intensity_and_phase_reads():
     verify = section(running, "Verify and report")
     assert "Then go through [the check before you deliver](components/advisor-plan.md#before-you-deliver). When the last item" in verify
     assert "Keep the plan `confirmed` while work is held. Otherwise set it to `done`. Send that report in the words the reader last read: what was done," in verify
-    assert "without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits." in phase["Run"]
+    assert "without asking again, except for each `🔒` permission still missing and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits." in phase["Run"]
     assert "Sort a technical choice as in [asking the user](questions.md#who-decides-an-open-point), ask it in a question, before or after Confirm, and never put it in the `📌` list." in hardcore
     assert "lists the Advisor-decided choices in a separate `📌` question, where the user may veto them." in modes
     # Waiting holds in every phase, so no list of phases can leave one out.
