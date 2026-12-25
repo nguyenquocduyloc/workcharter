@@ -22,11 +22,11 @@ In the author's earlier project, the author spent about a month orchestrating bu
 
 workcharter is built for people who work alone with a team of AI agents. Today you need to be comfortable running commands in a terminal: Python, Git and Copier. Making it usable for people with ideas but little technical background is the direction, not something it does today.
 
-The advisor is built for strong models and warns when it runs on a weaker one.
+The advisor gives its best advice on a strong model.
 
 ## Direction
 
-The advisors differ on purpose in how technical they get. `advisor-associate`, and `advisor-partner` at its default intensity `long`, ask few technical questions: they ask about the result, settle reversible technical details themselves and list them for you to veto. `advisor-partner` at `hardcore` or `extreme` is the opposite: technical in depth, with as many questions as the work can use.
+You choose how much the advisors ask. `advisor-associate` is for everyday work: `normal` asks almost nothing, `thorough` asks until your wish is clear. `advisor-partner` is for large or costly decisions: `normal` (the default) asks very little and settles nearly everything, `guided` asks in detail what you want and settles the technical part, `hardcore` asks about the technical part too, and `extreme` plans the work with you and tries to break the plan. What an advisor settled itself, it lists, so that you can change it.
 
 AI needs your direction most on the big choices: what to use, how to do it, and what the result should be like.
 
