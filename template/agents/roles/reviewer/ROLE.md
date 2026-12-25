@@ -18,7 +18,7 @@ At Tier 1 and Tier 2, review in a separate reviewer role in a fresh session (a n
 
 ## Procedure
 
-Do the verification itself with the `review-work` skill: the read order, the checks, the evidence per criterion and `review.md`. Read it before you start. The "Look it up" rule in `review-work` binds you as well as the builder. This charter holds what the skill leaves out: the security lens, where the item goes after your verdict, and what you must never do.
+Do the verification itself with the `review-work` skill: the read order, the checks, the evidence per criterion and `review.md`. Read it before you start. This charter holds what the skill leaves out: the security lens, where the item goes after your verdict, and what you must never do.
 
 ## The security lens
 

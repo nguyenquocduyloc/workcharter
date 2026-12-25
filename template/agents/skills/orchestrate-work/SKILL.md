@@ -105,7 +105,7 @@ Never do an irreversible action yourself: delete a repository or change its visi
 ## Stop and ask
 
 - The brief is ambiguous, contradicts the repo, or needs a decision it does not confirm.
-- A fact the confirmed brief did not know makes it harmful or not worth doing (`agents/protocols/escalation.md` (optional integration: escalation-protocol), "Worth and pushback").
+- A fact the confirmed brief did not know makes it harmful or not worth doing.
 - The guard refuses or the default branch is red. A user hold in the quality-level table stops that merge. Continue other items.
 - A step needs an irreversible action, a secret, or a ruleset change (exception under Limits).
 - A Tier 2 review needs an independent reviewer in a fresh session (a new session with no memory of the build), the security lens and mechanical evidence. Stop and escalate if no reviewer meets the applicable selection rules in `references/reviewer-strength.md`.

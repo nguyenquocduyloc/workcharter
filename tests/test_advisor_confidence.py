@@ -152,8 +152,7 @@ def test_a1_07_no_live_link_points_to_0042_and_index_points_to_0055():
 
 
 def test_a1_10_no_vendor_or_model_names_in_touched_template_files():
-    ask_section = read(ROOT_TEMPLATE).split("## Ask, don't assume", 1)[1].split("## Hard rules", 1)[0]
-    for label, text in ((MODES, read(MODES)), (CHAT, read(CHAT)), (PROTOCOL, read(PROTOCOL)), (ROOT_TEMPLATE + " Ask", ask_section)):
+    for label, text in ((MODES, read(MODES)), (CHAT, read(CHAT)), (PROTOCOL, read(PROTOCOL)), (ROOT_TEMPLATE, read(ROOT_TEMPLATE))):
         lower = text.lower()
         for token in TOOL_TOKENS:
             assert token not in lower, (label, token)

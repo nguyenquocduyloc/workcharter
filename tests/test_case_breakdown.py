@@ -406,7 +406,8 @@ def test_skill_files_stay_tool_neutral_and_free_of_secrets_or_personal_paths():
         lower = text.lower()
         for token in TOOL_TOKENS:
             assert token not in lower, (path.name, token)
-        assert "python3 tools/" not in text, path.name
+        # A command of the project's own tools may stand only on a line that marks it as optional.
+        assert not [line for line in text.splitlines() if "python3 tools/" in line and "(optional integration:" not in line], path.name
         assert not REMOVED_ROLE_NAMES.search(text), path.name
         assert not re.search(r"/Users/|/home/|[A-Za-z]:\\", text), path.name
         assert not re.search(r"\bADR[- ]?0\d{3}\b", text), path.name

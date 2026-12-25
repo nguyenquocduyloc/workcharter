@@ -1,11 +1,11 @@
-"""A light Tier 0 item goes to `done` with the shipped tools and stays Tier 0; no forge writes or agent runs."""
+"""A light Tier 0 item goes to `done` with the shipped tools and raises no tier floor; no forge writes or agent runs."""
 import json
 from pathlib import Path
 
 from tests.test_template import generate, git, py
 
 
-def test_a_light_item_lands_at_tier_zero_after_checking_the_prepared_head(tmp_path):
+def test_a_light_item_lands_with_no_tier_floor_after_checking_the_prepared_head(tmp_path):
     project = generate(tmp_path / "project", profile="lean")
 
     def run(*args):
@@ -33,7 +33,7 @@ def test_a_light_item_lands_at_tier_zero_after_checking_the_prepared_head(tmp_pa
 
     for sha in (handover, prepared, landed):
         result = json.loads(run("tools/review_tier.py", "--base", base, "--head", sha, "--json"))
-        assert result["tier"] == 0
+        assert result["tier"] is None and not result["sensitive"], result
 
     def paths_since(start):
         return set(git(project, "log", "--no-renames", "--name-only", "--format=", f"{start}..{landed}").split())

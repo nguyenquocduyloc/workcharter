@@ -1246,7 +1246,7 @@ def _seed_agent_merge_fixture(sandbox: Path) -> dict:
     for branch in (_AGENT_MERGE_GOOD, *_AGENT_MERGE_STOPS):
         slug = branch.split("/", 1)[1]
         sensitive = branch == _AGENT_MERGE_FLOOR
-        path = f"src/security/{slug}.txt" if sensitive else f"{slug}.txt"
+        path = f"tools/auth/{slug}.txt" if sensitive else f"{slug}.txt"
         title = f"Add {slug.replace('-', ' ')}"
         notes = f"Branch: `{branch}`."
         if sensitive:
