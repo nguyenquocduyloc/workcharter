@@ -183,7 +183,7 @@ def test_the_folder_recipe_names_the_content_and_every_edit_makes_a_new_version(
     assert len(names) == 4
 
 
-@pytest.mark.parametrize("case", ("manifest inside", "used name", "left half way", "unreadable file", "unreadable folder", "link", "empty", "missing", "backslash"))
+@pytest.mark.parametrize("case", ("manifest inside", "used name", "left half way", "unreadable file", "unreadable folder", "link", "linked folder", "empty", "missing", "backslash"))
 def test_the_folder_recipe_stops_instead_of_naming_a_wrong_version(version, case, request):
     manifest, folder = version.review / "round-1.sha256", version.folder
     if case == "manifest inside":
@@ -201,6 +201,9 @@ def test_the_folder_recipe_stops_instead_of_naming_a_wrong_version(version, case
         request.addfinalizer(lambda: closed.chmod(mode))
     elif case == "link":
         (folder / "link.md").symlink_to(folder / "a b.md")
+    elif case == "linked folder":
+        folder.with_name("alias").symlink_to(folder)
+        folder = f"{folder.with_name('alias')}/"  # the slash must not hide the link
     elif case == "empty":
         folder = folder.with_name("nothing")
         folder.mkdir()
@@ -214,6 +217,12 @@ def test_the_folder_recipe_stops_instead_of_naming_a_wrong_version(version, case
         assert manifest.read_text(encoding="utf-8") == "older\n"
     elif case == "left half way":
         assert manifest.with_name("round-1.sha256.part").read_text(encoding="utf-8") == "older\n"
+
+
+def test_the_lead_removes_nothing_of_its_own_inside_a_grant():
+    assert "Outside a `grant-authority` run, you may remove a temporary branch or folder that your own run recorded" in read("SKILL.md")
+    assert read("SKILL.md").count("you may remove") == 1
+    assert "pinned forge account and its never-list in every delegate's brief" in read("references/briefs.md")
 
 
 def test_the_git_place_hides_its_one_record_and_no_file_of_the_project(tmp_path):
@@ -235,7 +244,11 @@ def test_the_git_place_hides_its_one_record_and_no_file_of_the_project(tmp_path)
     sh(main, "git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "x")
     sh(main, "git", "worktree", "add", "-q", "-b", "fix/topic", str(work))
     exclude = main / ".git/info/exclude"
-    exclude.parent.mkdir(exist_ok=True)
+    if exclude.parent.exists():
+        shutil.rmtree(exclude.parent)  # Git works without this folder, so the command makes it
+    first = command.replace("<branch>", "a-first-record")
+    sh(work, "sh", "-c", first)
+    assert exclude.read_text(encoding="utf-8").splitlines()[-1] == "/reviews/a-first-record.md"
     exclude.write_text("private.txt", encoding="utf-8")  # the user's own last line, without a line break
     sh(work, "sh", "-c", command.replace("<branch>", "fix-topic"))
     write(main, "reviews/fix-topic.md", "private.txt")

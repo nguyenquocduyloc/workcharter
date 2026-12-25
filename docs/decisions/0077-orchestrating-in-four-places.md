@@ -36,7 +36,7 @@ The owner confirmed the points below by 2026-12-24.
 - **Smaller changes, decided by the owner on 2026-12-23.** The first review of this change made two of them narrower, as marked.
   - When the builder's model reviews at Tier 2 and the method file for the cold reader is missing, the review goes on with the definition that the skill carries.
   - The lead checks the quota before the first launch, and again only near the limit: before a launch when the last reading was at 60% or more. Narrower since the review: also when that reading is older than an hour.
-  - The lead may remove a temporary branch or folder that its own run created and that holds no unsaved work, ignored files included. Narrower since the review: a builder or reviewer removes only its own scratch copies.
+  - Outside a `grant-authority` run, the lead may remove a temporary branch or folder that its own run created and that holds no unsaved work, ignored files included. Narrower since the review: a builder or reviewer removes only its own scratch copies.
   - Docs are looked up before the build only for what the repository does not use yet, with a note only where the project keeps notes.
   - One unit needs no coverage map. Agent and session IDs are reported only when they matter.
   - A builder hears of tier, status and merging only for a Tier 0 finish. Outside a tracker its brief asks for plain words instead of fixed lines, except the `Docs to update:` line where `merge-work` reads it.

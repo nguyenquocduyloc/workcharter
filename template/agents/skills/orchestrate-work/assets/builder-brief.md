@@ -45,7 +45,7 @@ Copy these settings from the confirmed plan or parent brief.
 - Work in small batches and small commits.
 - Rerun a required check that fails now and then once, on the same head. If it fails again, it is red: fix it.
 - Before round 1, write the change's promise, what it leaves out and its situations (the case that caused it, the normal one, the likeliest misreading, a clash with another rule, an unattended run) into the pull request description, or into your report where there is none, as “What is enough” in `<orchestrate-work>/references/components/quality-levels.md` says. Rule text says what to do in uncovered cases: take the choice that can be undone, else stop and report.
-- Where the project has `merge-work`, with or without a work item: write a `Docs to update:` line naming the updated docs and any needed changelog line, or `none, behavior unchanged.`, in the pull request description, else in your final report.
+- Where the project has `merge-work`, with or without a work item: write a `Docs to update:` line naming the updated docs and any needed changelog line, or `none, behavior unchanged.`, in the pull request description, a light item's own section, else your final report.
 - Outside GitHub, do not solve an unmerged dependency yourself: report it, and the lead decides.
 
 Handing over, keep the line for your place:

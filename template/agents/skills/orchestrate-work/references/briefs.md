@@ -11,7 +11,7 @@ A builder or a reviewer starts cold, so each gets one brief, filled from a templ
 - The templates name other files as a generated project has them. If the project lacks one (the skills are installed on their own), give the path of the installed skill's copy instead, and delete a read it has no file for, such as the charters and `review-work`, but never a limit the brief states and never the posting rule: it posts nothing when the policy cannot be read.
 - Somebody other than the builder makes the list of rules to keep.
 - The builder's brief says nothing about tiers, statuses or merging beyond the limits in the template. Never put a list of the reversals that will test its tests into it.
-- During a `grant-authority` run, put the run's pinned forge account in every delegate's brief; any session making a forge write in the run first compares its own logged-in account with the pinned one and stops, writing nothing to the forge, on a mismatch or a failed lookup.
+- During a `grant-authority` run, put the run's pinned forge account and its never-list in every delegate's brief; any session making a forge write in the run first compares its own logged-in account with the pinned one and stops, writing nothing to the forge, on a mismatch or a failed lookup.
 
 ## Severity and verdict
 
