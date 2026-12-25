@@ -50,8 +50,7 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   row for it; it never lifts a standing block. Text that, read plainly by an honest agent, allows or
   orders the wrong thing, contradicts itself or loses a rule that holds is a finding. Red checks, an
   exposed secret and missing required evidence still block. The merge guard, workflows and other code are
-  not covered. In doubt, the reviewer gives both readings; it counts as a finding until the person or
-  the lead's evidence settles it.
+  not covered. In doubt, the reviewer gives both readings and treats it as a finding.
 - **Merging.** [ADR 0054](../decisions/0054-merge-gate-and-governance.md) governs. An
   agent merges only through `.github/scripts/merge_guarded.sh`. Apply the owner-confirmation rule in the [runbook](runbook.md#merge) before invoking it. The guard checks the open PR, the
   same-repository head, base `main`, the reviewed head and file list, `ci-gate`, `agent-review`,
