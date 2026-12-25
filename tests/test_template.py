@@ -1255,7 +1255,7 @@ def test_merge_policy_is_a_question_that_defaults_to_owner(default_project):
 def test_each_merge_policy_generates_a_healthy_project(full, full_owner, policy):
     project = {"agent": full, "owner": full_owner}[policy]
     assert f"merge_policy: {policy}" in _answers(project)
-    for args in (("tools/check.py"), ("tools/sync_indexes.py", "--check"), ("tools/sync_agents.py", "--check")):
+    for args in (("tools/check.py",), ("tools/sync_indexes.py", "--check"), ("tools/sync_agents.py", "--check")):
         r = py(project, *args)
         assert r.returncode == 0, f"{policy}: {' '.join(args)}\n{r.stdout}{r.stderr}"
     assert_no_template_syntax(project)

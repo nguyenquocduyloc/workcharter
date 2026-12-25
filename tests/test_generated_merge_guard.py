@@ -47,7 +47,7 @@ def py(project: Path, *args: str) -> subprocess.CompletedProcess:
 
 
 def _healthy(project: Path) -> None:
-    for args in (("tools/check.py"), ("tools/sync_indexes.py", "--check"), ("tools/sync_agents.py", "--check")):
+    for args in (("tools/check.py",), ("tools/sync_indexes.py", "--check"), ("tools/sync_agents.py", "--check")):
         r = py(project, *args)
         assert r.returncode == 0, f"{project.name}: {' '.join(args)}\n{r.stdout}{r.stderr}"
 

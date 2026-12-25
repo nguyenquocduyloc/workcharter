@@ -268,7 +268,7 @@ class FrontMatterTests(unittest.TestCase):
 class HealthTests(RepoTestCase):
     def test_fresh_repo_is_healthy(self) -> None:
         self.assertIn("ok", self.ok("check"))
-        self.assertEqual(self.ok("check"), self.ok("check"), "the option of older projects changes nothing")
+        self.assertEqual(self.ok("check"), self.ok("check", "--strict"), "the option of older projects changes nothing")
 
     def test_json_output(self) -> None:
         data = json.loads(self.ok("check", "--json"))
