@@ -15,7 +15,7 @@ Docs to update: <!-- none, behavior unchanged. | the docs to update, and the CHA
 
 ## Decisions only the human can make
 
-<!-- Numbered open questions or trade-offs, asked as `agents/protocols/escalation.md` says (a risky decision is recorded in `work/HUMAN.md`), or write "None." -->
+<!-- Numbered open questions or trade-offs, asked as `agents/protocols/escalation.md` says; a private matter only as “a private matter waits”, or write "None." -->
 1.
 
 ## Evidence
