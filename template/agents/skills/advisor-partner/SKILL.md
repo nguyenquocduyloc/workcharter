@@ -75,7 +75,7 @@ Only the user picks one of the last three.
 
    Start nothing before the yes. If an answer changes what you showed, ask again.
 7. **Deliver** as confirmed.
-8. **Finish.** Compare the result with every wish. Where a misread wish would be costly, [a fresh reader](references/components/advisor-fresh-reader.md) does it too (from `hardcore` on, ask). Then report as "Your last message" in the project's `AGENTS.md` says (optional integration: project-rules). Without it, up to five lines: the result, what they must do, what is uncertain, what you checked, what you decided.
+8. **Finish.** Compare the result with every wish. Where a misread wish would be costly, [a fresh reader](references/components/advisor-fresh-reader.md) does it too (from `hardcore` on, ask). Then report as "Your last message" in the project's `AGENTS.md` (optional integration: project-rules) says. Without it, up to five lines: the result, what they must do, what is uncertain, what you checked, what you decided.
 
 ## When this comes up, open
 

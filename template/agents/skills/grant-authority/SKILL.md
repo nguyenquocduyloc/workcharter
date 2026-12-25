@@ -42,17 +42,17 @@ Start no agents in a folder that holds work of people the user does not know.
 
 - **Their answers count wherever a page says ask.** What they do not cover waits, however harmless it seems: write the question down and do the rest. Never ask another agent for the yes.
 - Decide yourself what can be undone and keeps the goal, and note it in one line.
-- **Merging:** as the project's `AGENTS.md` and its merge page say (optional integration: merge-work), only work of this plan, and only your own pull requests or those the user named. A version with a known fault waits, unless the user picked otherwise for ordinary ones. So does one that gives agents more than the user agreed to. A change that loosens a check, a test or a merge rule waits too, unless the plan names it. Merge exactly the reviewed version, and never push to the default branch.
+- **Merging:** as the project's `AGENTS.md` (optional integration: project-rules) and its merge page say, only work of this plan, and only your own pull requests or those the user named. A version with a known fault waits, unless the user picked otherwise for ordinary ones. So does one that gives agents more than the user agreed to. A change that loosens a check, a test or a merge rule waits too, unless the plan names it. Merge exactly the reviewed version, and never push to the default branch.
 - **A branch protection is in the way?** The answer "merged" covers going past it, for the merges of this work and nothing else, with `gh pr merge <number> --merge --admin --match-head-commit <full commit id>`. The review and checks that the project's own lines ask for are still needed. Changing the protection itself, a forced push, or going around the agent program's permission system each needs a yes of its own.
 - **Other agents** may do the work. Each brief names the account, the end time and what must wait. Before anything is pushed or merged, compare the account; if it changed, stop there.
 - **A secret got out?** Stop everything. It stands first in the report.
 - **Keep a short private note** that Git ignores: the grant in the user's words, the account, the end time, your decisions. Leave out secrets and private data. A commit or pull request gets at most a dated line in your own words saying what was allowed.
 
-It ends when the work is done, at the end time, or with this conversation; only the user makes it longer or wider. A new session, another machine or other work needs a new yes, except for what a line in `AGENTS.md` on the default branch allows. When the user takes back a permission, it ends at once. At the end time, finish the step in hand and start none. Unfinished pull requests stay drafts.
+It ends when the work is done, at the end time, or with this conversation; only the user makes it longer or wider. A new session, another machine or other work needs a new yes, except for what a line in the project's rules on the default branch allows. When the user takes back a permission, it ends at once. At the end time, finish the step in hand and start none. Unfinished pull requests stay drafts.
 
 ## When they are back
 
-Open with the questions that wait. Then report as "Your last message" in the project's `AGENTS.md` says (optional integration: project-rules). Without it, up to five lines: the result, what they must do, what is uncertain, what you checked, what you decided. What went out to others, and how to take it back, stands first in the result. Then one line for each part:
+Open with the questions that wait. Then report as "Your last message" in the project's `AGENTS.md` (optional integration: project-rules) says. Without it, up to five lines: the result, what they must do, what is uncertain, what you checked, what you decided. What went out to others, and how to take it back, stands first in the result. Then one line for each part:
 
 - `done: <part> | <file, merge or check that shows it>`
 - `held: <part> | <why>`

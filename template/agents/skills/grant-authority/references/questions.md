@@ -66,10 +66,10 @@ Question 2 has only the two answers of the example. Whatever reaches outsiders s
 - **Going public:** who sees it, and can it be taken back? A tick of its own for each release, site or package.
 - **A merge in somebody else's project, or of a fork:** each pull request by name.
 - **Personal data reaches somebody new,** or a message goes out: what, to whom, how many at most.
-- **Later sessions will do the same,** updates included: a tick with the exact line for `AGENTS.md` ("Later sessions" in `agents/cases/ask-the-user.md`, optional integration: project-cases). It counts once it is merged, after a second agent has looked.
+- **Later sessions will do the same,** updates included: a tick with the exact line for the project's rules ("Later sessions" in `agents/cases/ask-the-user.md` (optional integration: project-cases)). It counts once it is merged, after a second agent has looked.
 - **A company that may not read this project yet:** one tick each, with its line ("Another company's model", same page).
 - **A password, a key, a live system, real data, an account or a setting:** for which purpose. Real data only after a backup that you have restored once. Live: may you put the old version back if the new one breaks?
-- **The limits, `agents/`, CI or check tools change:** the exact words. It covers nothing that gives more. If the finished text needs the yes, it waits in any case.
+- **The limits, the agents' own pages, CI or check tools change:** the exact words. It covers nothing that gives more. If the finished text needs the yes, it waits in any case.
 - **An outside package** that costs money or fails a check, or any from `hardcore` on: by name. Below that, a free one that passed needs no tick.
 - **Work of somebody you cannot place, or a download with agents or settings:** do they trust it? Otherwise work in a clean copy.
 

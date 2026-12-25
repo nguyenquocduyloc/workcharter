@@ -55,7 +55,7 @@ These five always go to the user, each in its own question: who can see or chang
 5. **Recommend** one way, compared with leaving things as they are. Call yourself sure only if you checked the deciding fact in this session. In Explain, explain here, check that it was understood, then give your critique.
 6. **Say what you will do.** Open [the user's own choices](references/components/advisor-user-choices.md) first if the work touches access, passwords, personal data, money or deleting. With no question left, say in two or three lines what you will do, what not, and what you decided yourself, and start. No box, no waiting.
 7. **Do it,** or write the brief: [deliver](references/components/advisor-deliver.md).
-8. **Finish.** Compare the result with every wish and answer. If a misread wish would be costly, let [a fresh reader](references/components/advisor-fresh-reader.md) do it too. Then report as "Your last message" in the project's `AGENTS.md` says (optional integration: project-rules). Without it, up to five lines: the result, what they must do, what is uncertain, what you checked, what you decided.
+8. **Finish.** Compare the result with every wish and answer. If a misread wish would be costly, let [a fresh reader](references/components/advisor-fresh-reader.md) do it too. Then report as "Your last message" in the project's `AGENTS.md` (optional integration: project-rules) says. Without it, up to five lines: the result, what they must do, what is uncertain, what you checked, what you decided.
 
 ## When this comes up, open
 
