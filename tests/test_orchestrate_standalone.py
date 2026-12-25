@@ -24,7 +24,7 @@ COPIES = ("review_tier.py", "reviewed_files.py")
 FILES = {
     "SKILL.md", "assets/builder-brief.md", "assets/reviewer-brief.md", "assets/sensitive-paths.txt", "assets/tier-0-finish.md",
     "references/briefs.md", "references/components/advisor-model-capability.md",
-    "references/persons-word.md",
+    "references/components/control-levels.md", "references/persons-word.md",
     "references/components/dependent-prs-chain.md", "references/components/dependent-prs-stack.md",
     "references/components/look-it-up.md", "references/components/merge-over-a-block.md", "references/components/quality-levels.md",
     "references/components/what-lifts-a-block.md", "references/findings.md", "references/finish-review.md", "references/fix-loop.md", "references/merge.md",

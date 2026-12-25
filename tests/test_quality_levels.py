@@ -106,13 +106,13 @@ def expected_action(level, severity, condition, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
-        "03d4bb7e950e0f48410c606ef79c1857c0162d8637cf311b712396221402ebdc",
+        "c60e7ad369d184754ce16ef4fa256057e559981d28f344818a5b1c42719d30db",
     "template/agents/skills/orchestrate-work/assets/tier-0-finish.md":
         "3d1c6c1ccdbb5c43af5c23fe083022b0da2c5b34a81934d0064cc81e454b2856",
     "template/agents/skills/orchestrate-work/references/findings.md":
         "6bc71b70451a12c1a0b62eedf1c0c7197f7b0c0c947efd458352c620aa1c56d1",
     "template/agents/skills/orchestrate-work/references/fix-loop.md":
-        "a6c2790fb1aa66aa992bb2c9de3650252014ec2e89fafc23399447d1b120e2db",
+        "9d1b6f54a8e4e1567bcc41cc2ee378813960736f28b4896d06ba3547e3ebe0cd",
     "template/agents/skills/orchestrate-work/references/tier-0.md":
         "adc692544bd335d1dd4cc0d19272969521bacc2af30434d1b1332c9a571d66a4",
     "template/agents/skills/orchestrate-work/references/reviewer-strength.md":
@@ -120,13 +120,13 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/tier-by-hand.md":
         "2c5f147998c6b485e7c5e0e8541a8531f759ce501c0706c2eaec20c04880f25b",
     "template/agents/skills/orchestrate-work/references/request-review.md":
-        "0b7c47dc565e99cee5162f59d4d382530ba8d4796d90bce4dcaef08c978e3fb5",
+        "4c3ce19370cfa425cdbef29d2e42c7b3e03c1455552dc6e70fd80eeaa42ccd1a",
     "template/agents/skills/orchestrate-work/references/places/folder.md":
         "ff865d990c05070a46b7a33e99b8b61cdcd1d66c14ee8219f49bfd1dd7018873",
     "template/agents/skills/orchestrate-work/references/places/git.md":
         "ed9ecedbc417c8c6a323718b3a2697ac6098c140f55fd1ede938710575fa0bb2",
     "template/agents/skills/orchestrate-work/references/places/github.md":
-        "337a9d155691418ef51ddfa40d58ce2c0ff03134b76251094e3d696c35a308b6",
+        "a75b7cd8e0b37a84da3463d6766f5ac76cc99b13db931ee315b5c7f8e26ce2f7",
     "template/agents/skills/orchestrate-work/references/split-work.md":
         "932429189495a1ecb05e3f9704dd364277fd1b8b829200619f647e67602f5064",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
@@ -156,7 +156,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "62511fc6b2348dcad182f287b708cd3d654995cf8cb140fed3d71223d48c1a6d",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "2a97b50f66d5dc691000d44e5fb2b1846e210b1c92919a98693b0caa64e7f2ed",
+        "00e089e416c8e4bba19ca7c3b3c93ef9cb8d311baf9b5807bceda8ea92d903c7",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":

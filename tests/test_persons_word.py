@@ -1,4 +1,4 @@
-"""What a person's direct word can do in orchestrate-work."""
+"""What a person's direct word can do in orchestrate-work, and the rows of the control levels."""
 import re
 from pathlib import Path
 
@@ -8,6 +8,7 @@ from _text_oracles import assert_affirmative_match, flat, markdown_section
 
 AGENTS = Path(__file__).resolve().parents[1] / "template/agents"
 SKILL = AGENTS / "skills/orchestrate-work"
+LEVELS = AGENTS / "components/control-levels.md"
 ROUTE = "Without a merge policy"
 
 
@@ -84,7 +85,34 @@ def test_the_route_is_never_taken_unasked_or_around_a_protection():
 
 
 def test_a_weaker_reviewer_the_owner_has_not_accepted_opens_no_merge():
-    """The reviewer and whoever merges each meet it where they read."""
+    """The reviewer and whoever merges each meet it where they read. The way out when quota ends has one home."""
     assert_affirmative_match(read("assets/reviewer-brief.md"), r"Not accepted: say so first, give no `pass`, post nothing\.")
     assert ("A review by a weaker reviewer whom the owner has not accepted opens no merge under a policy, "
             "and counts as no review without one.") in flat(read("references/merge.md"))
+    quota = ("a weaker reviewer whom the person who decides has accepted on record may step in, on their answer now, "
+             'or under "Agent decides" after the agreed time.')
+    assert ("never substitute another reviewer. Exception: the "
+            "[control levels](components/control-levels.md).") in flat(read("references/request-review.md"))
+    assert quota in flat(LEVELS.read_text(encoding="utf-8"))
+
+
+ROWS = [("Patching stops", "always"), ("Reviewer without quota", "always"), ("Updates", "always"),
+        ("Older ordinary defect", "attended"), ("Older ordinary defect", "unattended"),
+        ("Leftover minors", "always"), ("Dependent work", "several items")]
+
+
+def test_the_control_levels_hold_the_allowed_rows_and_no_other():
+    """A new row needs a look at whether it hands out a permission, so the list is fixed here."""
+    assert LEVELS.is_file(), "missing component"
+    text = LEVELS.read_text(encoding="utf-8")
+    table = [tuple(line[2:-2].split(" | ")) for line in text.splitlines() if line.startswith("| ")]
+    assert table[0] == ("Row", "Applies", "Ask me", "Middle", "Agent decides")
+    assert [row[:2] for row in table[1:]] == ROWS
+    # The column for nobody asked takes the way that the quality levels give a lead with nobody there.
+    assert "keeps the goal and its confirmed success criteria, and leave me one question. |" in text
+    assert "the first that keeps the goal and its confirmed success criteria," in flat((AGENTS / "components/quality-levels.md").read_text(encoding="utf-8"))
+    assert_affirmative_match(text, r"A column says how often to ask and gives no permission\.")
+    assert_affirmative_match(text, r"Refuse a row on merging, deleting, spending, publishing, security or a grant:")
+    assert_affirmative_match(text, r"A security, data-loss or authority fault never goes into a public issue\.")
+    assert_affirmative_match(text, r"A row chooses only among what the place file and the project allow\.")
+    assert_affirmative_match(text, r"looser only on the person's own word in the session\.")

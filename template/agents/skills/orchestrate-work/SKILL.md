@@ -58,7 +58,7 @@ Each later step names its own file. Open it only then, even when another file li
     - what became of every red-line finding of the run, never a secret itself;
     - how to undo it.
 
-    Add any quota fallback used and the choice taken when patching stopped. Add quota, a pause with its reset time, and agent and session IDs only when they changed the course or something must be traced. With more than one unit, add the task coverage map and the result of putting them together. On draft or hold, report the open findings, the question left and where it stands, the next owner and what unblocks the item. Link any replacement pull request. The user hears only about failures (a refused merge guard, a red default branch, a revert, an escalation), through your parent.
+    Add any quota fallback used and the choice taken when patching stopped. Add quota, a pause with its reset time, and agent and session IDs only when they changed the course or something must be traced. With more than one unit, add the task coverage map and the result of putting them together. On draft or hold, report the open findings, the question left and where it stands, the next owner and what unblocks the item. Link any replacement pull request. Through your parent, the user hears at once about failures (a refused merge guard, a red default branch, a revert, an escalation), else after each finished item or as the brief's "Updates" says.
 
 Keep evidence that a record or report names outside folders that get deleted, or write the command and its result into the record.
 

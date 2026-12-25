@@ -48,6 +48,9 @@
     "advisor-associate",
     "advisor-partner"
   ],
+  "control-levels.md": [
+    "orchestrate-work"
+  ],
   "dependent-prs-chain.md": [
     "orchestrate-work"
   ],

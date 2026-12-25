@@ -29,7 +29,7 @@ Choose the reviewer's model by [reviewer strength](reviewer-strength.md). The re
 
 **Two reviewers.** In round 1 at Tier 2, let a second model review beside the strict reviewer, if there is one and you can write to a running session. Give both the same brief with its block for two. Neither sees the other's findings before sending its own. The strict reviewer always finishes: when both lists are with you, send it the second one, unedited, for the one verdict and the one status in its own name: one round. If the second is not done in the time the brief sets, the strict one goes on alone and says so. Later, or without a second model, it works alone.
 
-Run at most as many strict reviewers at once as the user's declared limits allow, one by default when none is declared; when the strict reviewer's quota runs out, pause that step, report the reset time, never substitute another reviewer. Run parallel per-lens checks only when confirmed and within the confirmed parallelism ceiling and the quota limits, with one landing reviewer responsible for the whole verdict, review record and status.
+Run at most as many strict reviewers at once as the user's declared limits allow, one by default when none is declared; when the strict reviewer's quota runs out, pause that step, report the reset time, never substitute another reviewer. Exception: the [control levels](components/control-levels.md). Run parallel per-lens checks only when confirmed and within the confirmed parallelism ceiling and the quota limits, with one landing reviewer responsible for the whole verdict, review record and status.
 
 ## The brief
 
@@ -51,4 +51,4 @@ One entry per round, in the place that the place file names, headed by this line
 
 ## When the verdict is back
 
-The entry must name the version you sent, who tested which version, and the evidence the level asks for. A `pass` is clean when it does, names no older defect and leaves nothing to fix, hold or dispute: open no file on the fix loop. Offer the person the open minors as one batch in the reviewer's exact wording; it never holds up a merge that the policy allows. After a yes, or without a clean `pass`, do step 7.
+The entry must name the version you sent, who tested which version, and the evidence the level asks for. A `pass` is clean when it does, names no older defect and leaves nothing to fix, hold or dispute: open no file on the fix loop. Offer the person open minors (`control-levels.md`) as one batch in the reviewer's exact wording; it never holds up a merge that the policy allows. After a yes, or without a clean `pass`, do step 7.
