@@ -68,6 +68,14 @@ _message_after_copy: |
   Tip: agents work in git worktrees that the tools create beside this folder. Keep the
   project in a folder of its own (for example projects/my-app/my-app) so they stay together.
 
+_message_after_update: |
+  The new template files are in. Next:
+    1. python3 tools/check.py    # names each file that now holds your version and the new one
+    2. In each of them keep what is right and delete the marker lines. Repeat until it prints "ok".
+    3. git diff                  # look it over, run your own tests, then commit
+  The release notes of the template say what changed and what to do by hand.
+  More: docs/dev/how-to/update-from-template.md
+
 project_name:
   type: str
   help: Project name (shown in README.md and AGENTS.md)
