@@ -12,6 +12,7 @@ FINISH, MERGE = "references/finish-review.md", "references/merge.md"
 LAND, STATUS = "Land the record, then post the status", "The status"
 VERDICT, CLOSED = "Post a verdict", "Authority fails closed"
 CONFIRM, MERGING, REVERT = "Owner confirmation", "Merge the pull request", "Revert a broken merge"
+NO_POLICY = "Without a merge policy"
 
 READERS = {
     FINISH: ("The reviewer, or the builder at Tier 0, reads this to finish a review that has a work item, or a merge policy "
@@ -21,7 +22,7 @@ READERS = {
              "\"Post a verdict\" when it holds a grant and a verdict is `blocking`."),
     MERGE: "Whoever merges under this skill, or holds the grant for it, reads this before any merge, and when a merge broke the default branch.",
 }
-SECTIONS = {FINISH: [LAND, STATUS, VERDICT], MERGE: [CLOSED, CONFIRM, MERGING, REVERT]}
+SECTIONS = {FINISH: [LAND, STATUS, VERDICT], MERGE: [CLOSED, CONFIRM, MERGING, NO_POLICY, REVERT]}
 # What binds only the orchestrator. It stays in review-tiers.md, and only there.
 ORCHESTRATOR_RULE = "You never post it for a reviewer."
 # The dispatching session needs this from step 6 on, long before it opens merge.md.
@@ -45,7 +46,8 @@ CONFIRM_POINTER = "The owner's confirmation before a merge is in [Merge](merge.m
 STEPS = {
     "8": "8. **Merge** as `references/merge.md` says, read as step 3 says. Without that file, merge nothing and hand back. "
          "Do the same, without opening it, where your place file says so, where no merge "
-         "policy can be read on the default branch, and, stopping at `done`, under policy `owner` unless your session holds "
+         "policy can be read on the default branch, unless the rules there were read, name none and the owner tells you in "
+         "this session to merge, and, stopping at `done`, under policy `owner` unless your session holds "
          "the owner's merge grant or is the invoking session of a confirmed `grant-authority` run whose plan covers the "
          "eligible pull request.",
     "9": "9. **If a merge breaks the default branch,** revert it as `references/merge.md` says, read as step 3 says.",
@@ -74,7 +76,7 @@ RULES = (
     (MERGE, MERGING, "Immediately before any merge in step 8 of [the skill](../SKILL.md), even through a guard alone,"),
     (MERGE, MERGING, "read from the same source as step 3 of the skill says; hold if it is missing."),
     (MERGE, MERGING, "Hold if unverified."),
-    (MERGE, MERGING, "If no policy can be read there, post no status, merge nothing and hand back the verdict and head."),
+    (MERGE, MERGING, "If the policy cannot be read there, post no status, merge nothing and hand back the verdict and head."),
     (MERGE, MERGING, "Never bypass branch protection, force-push or approve."),
     (MERGE, MERGING, "If a permission system blocks the merge, stop and report."),
     (MERGE, MERGING, "The guard replaces none of the review checks of `merge-work`: where that skill is available, "
@@ -87,7 +89,6 @@ RULES = (
 # and each way to land dependent pull requests carries the new-head rule.
 DEPENDENT = ["references/components/dependent-prs-chain.md", "references/components/dependent-prs-stack.md"]
 ALSO_IN = {
-    "Keep the verbatim words private.": [STRENGTH],
     "If HEAD is unchanged, make an empty commit or stop.": DEPENDENT,
     "Push the new head for fresh CI and review.": DEPENDENT,
 }

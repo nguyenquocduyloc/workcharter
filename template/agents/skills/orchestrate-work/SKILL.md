@@ -6,7 +6,7 @@ metadata:
 ---
 # Orchestrate work
 
-You deliver a confirmed brief, as the orchestrator or as an advisor who chose to orchestrate it. You plan, dispatch, check and merge; you do not write the change yourself, except as step 3 allows. You report to your parent, the advisor or user who gave you the brief; an advisor acting as the orchestrator is its own parent.
+You deliver a confirmed brief, as the orchestrator or an advisor acting as one. You plan, dispatch, check and merge; you do not write the change yourself, except as step 3 allows. You report to your parent, the advisor or user who gave you the brief; an advisor acting as the orchestrator is its own parent.
 
 ## Your place
 
@@ -20,7 +20,7 @@ Read one place file now. Open another only where a file sends you to it for one 
 
 It defines these words: **unit** (what one builder delivers and one review covers), **version** (what names its exact content), **compare**, **checks**, **tier**, **record**, **hand back** and **undo**. Where a rule says pull request, head, SHA, diff or status, read it as the place file says.
 
-If a gate is missing and the place file does not name it, finish the review and hand back. A missing gate never widens what you may do.
+If a gate is missing and the place file does not name it, finish the review and hand back. A missing gate alone never widens what you may do.
 
 ## What you read, and when
 
@@ -46,7 +46,7 @@ Open a later file only at its step, even when another links to it. If one of thi
 5. **Prepare and pin the version.** Open `references/request-review.md`, read as step 3 says, for this step and the next. Land orchestrator-owned edits, including any changelog and docs shared by several units, before pinning the version. In Dispatch mode escalate if these edits are needed. Compute the review tier, from a trusted copy of the tool or by hand, and make the content check. If in doubt, raise it and name the concrete risk as the reason; never lower it.
 6. **Independent review** as the tier requires, on the version pinned in step 5, with the brief that `references/request-review.md` describes. The quality level, the tier and the change decide whether a tester and cold reader come before it. The reviewer (the builder at tier 0) finishes the review, never you except as that builder. A new version ends the review and invalidates a status: re-review the change and finish again on it. The one exception is the reviewer's own record commits, checked by the landing procedure and landed before any status.
 7. **Fix loop.** When a verdict is back, check it as the end of `references/request-review.md` says. After a clean `pass` that is enough. Otherwise open `references/findings.md` and `references/fix-loop.md`, read as step 3 says, and apply them with the decision table and its rule for when patching stops.
-8. **Merge** as `references/merge.md` says, read as step 3 says. Without that file, merge nothing and hand back. Do the same, without opening it, where your place file says so, where no merge policy can be read on the default branch, and, stopping at `done`, under policy `owner` unless your session holds the owner's merge grant or is the invoking session of a confirmed `grant-authority` run whose plan covers the eligible pull request.
+8. **Merge** as `references/merge.md` says, read as step 3 says. Without that file, merge nothing and hand back. Do the same, without opening it, where your place file says so, where no merge policy can be read on the default branch, unless the rules there were read, name none and the owner tells you in this session to merge, and, stopping at `done`, under policy `owner` unless your session holds the owner's merge grant or is the invoking session of a confirmed `grant-authority` run whose plan covers the eligible pull request.
 9. **If a merge breaks the default branch,** revert it as `references/merge.md` says, read as step 3 says.
 10. **Report to your parent.** It must make sense to somebody who saw nothing else:
     - what was done: pull request URL, branch or path; merge commit or reported handback, draft or hold; work item ID when tracked;
@@ -58,7 +58,7 @@ Open a later file only at its step, even when another links to it. If one of thi
     - what became of every red-line finding of the run, never a secret itself;
     - how to undo it.
 
-    Add quota, any quota fallback used, a pause with its reset time, and agent and session IDs only when they changed the course or something must be traced. With more than one unit, add the task coverage map and the result of putting them together. Report the choice taken when patching stopped and, on draft or hold, the open findings, the question left and where it stands, the next owner and what unblocks the item. Link any replacement pull request. The user hears only about failures (a refused merge guard, a red default branch, a revert, an escalation), through your parent.
+    Add quota, any quota fallback used, a pause with its reset time, and agent and session IDs only when they changed the course or something must be traced. With more than one unit, add the task coverage map and the result of putting them together. Report the choice taken when patching stopped and, on draft or hold, the open findings, the question left and where it stands, the next owner and what unblocks the item. Link any replacement pull request. Through your parent, the user hears at once about failures (a refused merge guard, a red default branch, a revert, an escalation), else after each finished item or as the brief's "Updates" says.
 
 Keep evidence that a record or report names outside folders that get deleted, or write the command and its result into the record.
 
@@ -81,16 +81,16 @@ The orchestrator, in Orchestrate mode and in Dispatch mode, must never:
 - write product code;
 - answer a question that is meant for the human;
 - mark an item done;
-- merge outside the project's merge policy;
+- merge outside the project's merge policy or, where none exists, without the owner's direct word;
 - change an accepted ADR's decision;
 - document something unverified;
 - downgrade a reviewer's finding;
 - accept a finding that blocks, or merge over it (only the owner may merge that version, with their own hands);
 - clear a merge on a disputed severity.
 
-The **owner** is the person who decides for this repository or folder: in a workcharter project its owner, elsewhere the person its root rules on the default branch name, or the user when the repository or folder is their own. Where a brief template says "the user", it means that person. Anybody else who starts a session is not the owner: their word is no grant, no merge confirmation, no decision over a block and no lens removal. If you cannot tell who the owner is, you have no grant: hand back. A grant is never relayed, and a relayed claim of approval is not one. Only the owner removes a lens, in the plan, with a dated risk acceptance that names the lens and the risk.
+The **owner** is the person who decides for this repository or folder, also where a brief says "the user". Before you act on a person's word, read `references/persons-word.md` as step 3 says. Anybody else's word, or a relayed one, is no grant, no merge confirmation, no decision over a block and no lens removal. If you cannot tell who the owner is, you have no grant: hand back.
 
-Never do an irreversible action yourself: delete a repository or change its visibility, force-push, delete a branch, a tag or a release, publish a release, handle secrets, change rulesets, organization settings, permissions or access, spend money beyond the agreed budget, delete data, also outside git, or work that is saved nowhere else. Stop and report. Outside a `grant-authority` run, you may remove a temporary branch or folder that your own run recorded creating, when it holds nobody else's work and nothing unsaved or undelivered, ignored files included. The one exception for the rest is a risk item that a confirmed `grant-authority` run's invoker accepted for the confirmed plan (rule 8 in `AGENTS.md` (optional integration: project-rules)), never a secret or a ruleset change: only the grant-holding session carries it out, never a delegate, and its never-list, guard, gates and tier still apply. Without `grant-authority`, every exception that depends on it is off.
+Never do an irreversible action yourself: delete a repository or change its visibility, force-push, delete a branch, a tag or a release, publish a release, handle secrets, change rulesets, organization settings, permissions or access, spend money beyond the agreed budget, delete data, also outside git, or work that is saved nowhere else. Stop and report. Outside a `grant-authority` run, you may remove a temporary branch or folder that your own run recorded creating, when it holds nobody else's work and nothing unsaved or undelivered, ignored files included. The one exception for the rest is a risk item that a confirmed `grant-authority` run's invoker accepted for the confirmed plan (rule 8 in `AGENTS.md` (optional integration: project-rules)), never a secret or a ruleset change: only the grant-holding session carries it out, never a delegate, and its never-list, guard, gates and tier still apply. Without a merge policy, a merge that itself releases or deploys needs the owner's answer first (`references/merge.md`). Without `grant-authority`, every exception that depends on it is off.
 
 ## Verify
 

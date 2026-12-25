@@ -69,7 +69,7 @@ With a declared class, use a model the review tool can start from that class. Pr
 With no declared class, use the strongest model the review tool can start. Prefer a different model if tied with the builder's. If the only startable model is weaker than the builder's, use it under this fallback and record reduced assurance. If no model can be started, stop and ask.
 At Tier 2 only, using the builder's model requires its highest available effort plus the cold reader. Apply the ordinary cold-reader triggers at other tiers.
 Reduced assurance labels a Tier 2 review in exactly three cases: the project has no declared strict-reviewer class, the reviewer uses the builder's model, or the user chooses a reviewer below the default Tier 2 model requirement with recorded acceptance. Record the label and every applicable reason in the review record and pull request text. The Tier 2 review still requires a fresh reviewer-role session, security lens and mechanical evidence.
-If the user chooses a reviewer who would not meet the tier's default model requirements, use that choice only with recorded acceptance. The review record and pull request text both name the model as the user's choice and carry a one-line dated English paraphrase of the user's acceptance. Keep the verbatim words private. Without recorded acceptance, apply the default model requirements.
+If the user chooses a reviewer who would not meet the tier's default model requirements, use that choice only with recorded acceptance. The review record and pull request text both name the model as the user's choice and carry the acceptance as [The person's word](persons-word.md) says. Without recorded acceptance, apply the default model requirements.
 A Tier 1 choice is documented under the user's reviewer choice.
 Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor.
 
@@ -101,7 +101,7 @@ A push to the branch makes the status stale. Recompute the tier on the new diff,
 Immediately before any merge in step 8 of [the skill](../SKILL.md), even through a guard alone, match the live branch name and landed head to the reviewer's report and apply the target check in [Finish a review](finish-review.md#land-the-record-then-post-the-status), read from the same source as step 3 of the skill says; hold if it is missing. Hold if unverified.
 Apply this under both merge policies, including a user-chosen reviewer or a `grant-authority` run. Choosing a reviewer does not confirm the merge.
 Before merging changes to authority-bearing rule text reviewed at Tier 2 with reduced assurance, obtain the owner's confirmation for the exact reviewed head.
-Read the owner's confirmation in your own session or in a record the owner wrote. Record a one-line dated English paraphrase in the pull request text naming the reviewed head. Keep the verbatim words private.
+Read the owner's confirmation in your own session or in a record the owner wrote. Record it in the pull request text as [The person's word](persons-word.md) says, naming the reviewed head.
 A change confined to a grader, evaluator or security code is outside this confirmation rule unless the diff also changes authority-bearing rule text.
 
 ## template/agents/roles/builder/ROLE.md
