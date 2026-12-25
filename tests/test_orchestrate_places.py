@@ -111,6 +111,7 @@ MET_BY_ITS_READER = (
     ("SKILL.md", r"Check the quota before the first launch, and before any later one when the last reading was at 60% or more, or is older than an hour\."),
     ("assets/builder-brief.md", r"You may remove a scratch copy you made for a test, when nothing in it, ignored files included, is unsaved\. Leave branches and your working folder: name them in your report\."),
     ("assets/reviewer-brief.md", r"You may remove a scratch copy you made for a test, when nothing in it, ignored files included, is unsaved\. Leave branches and working folders: name yours in your report\."),
+    ("references/review-tiers.md", r"A repository whose root rules name another merge guard counts as one too,"),
 )
 
 
