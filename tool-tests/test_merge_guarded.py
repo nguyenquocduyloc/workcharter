@@ -807,6 +807,10 @@ class LinesTests(GuardTestCase):
                 base, base.replace("## Limits", "```\n## Limits").replace("## Commands", "```\n## Commands"), True),
             "a second limits part after a fence in a list": (base, base + "- ```\n  x\n  ```\n## Limits\n3. c\n", True),
             "a second limits part after an entry that ends its fence": (base, base + "- ```\n  x\n## Limits\n3. c\n", True),
+            "a second limits part after an unclosed fence in an entry": (
+                base, base + "- x\n  ```\n  y\n\n## Limits\n3. c\n", True),
+            "a change behind an unclosed comment": (base + "<!--\n", base + "<!--\n## Limits\n3. c\n", True),
+            "a closed fence elsewhere": (base, base + "- x\n  ```\n  y\n  ```\n", False),
             "a third-level heading inside": (base, base.replace("2. b", "### c\n2. b"), True),
             "the file deleted": (base, None, True),
             "the file added": (None, base, True),

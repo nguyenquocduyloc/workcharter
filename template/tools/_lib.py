@@ -1610,8 +1610,8 @@ _LINE_UNREADABLE = {"Who may merge": "the user", "Red CI": "must be green"}
 def _code_fence(line: str, fence: tuple | None) -> tuple[tuple | None, bool]:
     """(the code fence open after this line or None, whether the line belongs to a fence); `fence` was open before it.
     A fence is (its signs, its column, whether it began in a list entry). It closes with at least as many of the same
-    signs and nothing after them, at most three spaces deeper; one in a list entry also ends with the entry. Three
-    backticks with more in the line are no fence."""
+    signs and nothing after them, at most three spaces deeper; one that begins on
+    the line of a list sign also ends with that entry. Three backticks with more in the line are no fence."""
     line = line.expandtabs(4)
     if fence:
         mark, column, in_entry = fence
@@ -1625,9 +1625,10 @@ def _code_fence(line: str, fence: tuple | None) -> tuple[tuple | None, bool]:
     return (start[2], len(start[1]), bool(start[1].strip())), True
 
 
-def limits_part(text: str) -> str:
+def limits_part(text: str, unclosed_counts: bool = False) -> str:
     """The lines from the heading `## Limits` up to the next line that starts with `## `. Without that heading the
-    whole file counts as limits. A heading inside a code block or a comment is none. A second `## Limits` counts too."""
+    whole file counts as limits. A heading inside a code block or a comment is none. A second `## Limits` counts too.
+    With `unclosed_counts` a code block or comment that never ends makes the whole file count: it may hide a heading."""
     kept, inside, fence, comment = [], False, None, False
     for line in text.splitlines():
         was_comment, in_code = comment, False
@@ -1640,12 +1641,14 @@ def limits_part(text: str) -> str:
             inside = re.fullmatch(r"##[ \t]+limits[ \t]*#*[ \t]*", line, re.I) is not None
         if inside:
             kept.append(line.rstrip())
+    if unclosed_counts and (fence or comment):
+        kept = []
     return "\n".join(kept or [line.rstrip() for line in text.splitlines()]).strip()
 
 
 def limits_changed(before: str | None, after: str | None) -> bool:
     """Does a change to AGENTS.md need the one look by a second agent? None stands for a file that is not there."""
-    return limits_part(before or "") != limits_part(after or "")
+    return limits_part(before or "", True) != limits_part(after or "", True)
 
 
 def project_lines(text: str) -> tuple[dict[str, str], list[str]]:
