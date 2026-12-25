@@ -33,11 +33,11 @@ hooks:
 # The tools in tools/ are template-owned: their tests live in the template repository, not here.
 # Project-specific tools get their tests under the project's own tests/ folder.
 
-# New work item: just item my-slug   (add --light for a one-file item, --worktree for a sibling worktree)
+# New work item: just item my-slug   (add --worktree for a sibling worktree)
 item *args:
     python3 tools/new_item.py {% raw %}{{args}}{% endraw %}
 
-# Move an item: just move <id> review --by builder --next "..." --evidence "..."
+# Change an item: just move <id> doing --next "..." --who <name> --pr <link>
 move *args:
     python3 tools/transition.py {% raw %}{{args}}{% endraw %}
 
