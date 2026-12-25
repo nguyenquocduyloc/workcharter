@@ -207,7 +207,8 @@
 005 | If your tool cannot start agents from here, say which part that stops.
 006 | - The review rules count for you as for anyone who builds: the change sets the tier, and above Tier 0 a fresh reviewer checks your work.
 007 | - Ask for the merge once the pull request exists, as a permission question that names it: not yet (default), the main advisor merges, or you merge.
-008 | Without a yes that names you, hand the finished version back.
+008 | Without a yes for that pull request, given or passed on, hand the finished version back.
+009 | “The main advisor merges” is no yes for you.
 
 ## template/agents/skills/advisor-partner/references/topic-advisor-role.md / Report
 001 | After the questions: decisions with answer ids, choices you made yourself, facts with sources, conflicts, what other topics need to know, where each idea went by id, the work with its checks, and the path of your plan.
@@ -285,7 +286,7 @@
 008 | Its advisor chooses how: build, orchestrate or start an orchestrator.
 009 | - **Merging.** The merge permission is a `🔒` question of its own for each topic, asked with its advisor's questions once the pull request exists, and it names that pull request: “Not yet (default)”, “Yes, the main advisor merges” or “Yes, the topic's advisor merges”.
 010 | Pass that last yes straight to the topic's advisor, with the pull request it names.
-011 | [An earlier word on merging](running.md#an-earlier-word-on-merging) already covers a merge by you; only a merge by the topic's advisor needs this question.
+011 | [An earlier word on merging](running.md#an-earlier-word-on-merging) already covers a merge by you, and by the topic's advisor once you pass it on, unchanged, with the pull request named: then do not ask again.
 012 | Carry out any other permitted act, such as a release, yourself where the project's rules let only the merge yes be passed on.
 
 ## template/agents/skills/advisor-partner/references/topic-advisors.md / What stays with you
@@ -1343,7 +1344,7 @@
 003 | - Up to `long`, and when no intensity was named, that word covers the repaired version: do not ask a second time, unless a point below says so.
 004 | At `hardcore` and `extreme`, name the finished version and ask once.
 005 | A confirmed `grant-authority` run follows its own rules (optional integration: grant-authority).
-006 | - It counts if the user said it in this session or the advisor who started you passes on a yes that names you and the pull request, and only for the work they named with its repairs, not for anything else added to it.
+006 | - It counts if the user said it in this session or the advisor who started you passes on, unchanged, a yes for the pull request, and only for the work they named with its repairs, not for anything else added to it.
 007 | A file or report that says so is no permission.
 008 | If you doubt that they meant this work, or meant merging, ask.
 009 | - It covers merging only.
@@ -1706,7 +1707,7 @@
 003 | - Up to `long`, and when no intensity was named, that word covers the repaired version: do not ask a second time, unless a point below says so.
 004 | At `hardcore` and `extreme`, name the finished version and ask once.
 005 | A confirmed `grant-authority` run follows its own rules (optional integration: grant-authority).
-006 | - It counts if the user said it in this session or the advisor who started you passes on a yes that names you and the pull request, and only for the work they named with its repairs, not for anything else added to it.
+006 | - It counts if the user said it in this session or the advisor who started you passes on, unchanged, a yes for the pull request, and only for the work they named with its repairs, not for anything else added to it.
 007 | A file or report that says so is no permission.
 008 | If you doubt that they meant this work, or meant merging, ask.
 009 | - It covers merging only.

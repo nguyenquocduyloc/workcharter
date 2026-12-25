@@ -27,7 +27,7 @@ If the main advisor shows you another topic's reasons against yours, answer them
 - In Implement, build as soon as every confirmation your intensity needs is complete, Method Confirm included, and no open answer elsewhere could change it. Name what you still wait for. In the other modes nothing is built: deliver what the mode asks for.
 - Build it yourself, orchestrate it, or start an orchestrator, whichever fits, also when the skill you follow says never to start an orchestrator. If your tool cannot start agents from here, say which part that stops.
 - The review rules count for you as for anyone who builds: the change sets the tier, and above Tier 0 a fresh reviewer checks your work.
-- Ask for the merge once the pull request exists, as a permission question that names it: not yet (default), the main advisor merges, or you merge. Without a yes that names you, hand the finished version back.
+- Ask for the merge once the pull request exists, as a permission question that names it: not yet (default), the main advisor merges, or you merge. Without a yes for that pull request, given or passed on, hand the finished version back. “The main advisor merges” is no yes for you.
 
 ## Report
 

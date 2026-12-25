@@ -141,7 +141,7 @@ def test_l1_h1_parallel_work_protocol_sections_pin_complete_rules():
         "- Vertical pull requests in the same wave whose non-generated files and normative rules do not overlap (including tracked items that regenerate `work/ACTIVE.md` or other generated outputs from disjoint sources).",
         "- Non-overlapping code, test, and doc contributions inside one pull request under one integrating builder.",
         "- Research and planning for different items.",
-        "- Review of one pull request while another independent pull request is built, within the quota and concurrency limits in `agents/skills/orchestrate-work/SKILL.md` (step 2) and its `references/request-review.md`.",
+        "- Review of one pull request while another independent pull request is built, within the quota and concurrency limits in `agents/skills/orchestrate-work/SKILL.md` (step 2).",
     ])
     assert "one strict reviewer at a time" not in parallel_sec.lower()
 
