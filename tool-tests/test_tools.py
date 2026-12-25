@@ -2367,6 +2367,63 @@ class AdrTests(RepoTestCase):
         self.ok("check", "--strict")
         self.assertIn("cannot find exactly one ADR", self.fails("new_adr", "--supersedes", num))
 
+    def test_a_restatement_leaves_code_and_line_ends_alone_and_follows_named_links(self) -> None:
+        old = self.repo / self.ok("new_adr", "Use PostgreSQL")
+        name, num = old.name, old.name[:4]
+        fence = "```markdown\n## What changed and why\n\n## Example\n```\n"
+        text = old.read_text() + (f"\n## Example of a record\n\n{fence}\n## What changed and why\n\nOld reason.\n\n{fence}\n"
+                                  "## End\n\nSee [the guide][g].[^1]\n\n[g]: ../dev/how-to/write-an-adr.md\n[^1]: note\n")
+        old.write_bytes(text.replace("\n", "\r\n").encode())
+        page = self.repo / "docs" / "dev" / "how-to" / "write-an-adr.md"
+        page.write_text(page.read_text() + f"\n[It][adr]\n\n[adr]: ../../decisions/{name}#end\n")
+        new = self.repo / self.ok("new_adr", "--supersedes", num)
+        data = new.read_bytes()
+        self.assertEqual(data.count(b"\n"), data.count(b"\r\n"))
+        self.assertIn(f"## Example of a record\n\n{fence}\n## End\n", new.read_text())
+        self.assertNotIn("Old reason.", new.read_text())
+        moved = (old.parent / "superseded" / name).read_text()
+        self.assertIn("[g]: ../../dev/how-to/write-an-adr.md\n[^1]: note\n", moved)
+        self.assertIn(f"[adr]: ../../decisions/{new.name}#end\n", page.read_text())
+
+    def test_a_restatement_finds_each_link_where_it_really_is(self) -> None:
+        old = self.repo / self.ok("new_adr", "Use PostgreSQL")
+        to = f"../../decisions/{old.name}"
+        page = self.repo / "docs" / "dev" / "how-to" / "write-an-adr.md"
+        start = page.read_text() + "\n"
+        lines = [f"See `[A 0000]({to})` and [A 0000]({to}).", f"[b 0000]({to}.bak) and [A 0000]({to})",
+                 f'[x](write-an-adr.md "not [A 0000]({to})") and [A 0000]({to})', f"> [A 0000](\n> {to})",
+                 f"-\ta\t[A 0000 ![0000](0000.png)]({to}#x)\tb", f"[A 0000]({to.replace('-', chr(92) + '-')})"]
+        page.write_text(start + "\n\n".join(lines))
+        name = (self.repo / self.ok("new_adr", "--supersedes", "0")).name
+        new = f"../../decisions/{name}"
+        want = [f"See `[A 0000]({to})` and [A 0001]({new}).", f"[b 0000]({to}.bak) and [A 0001]({new})",
+                f'[x](write-an-adr.md "not [A 0000]({to})") and [A 0001]({new})', f"> [A 0001](\n> {new})",
+                f"-\ta\t[A 0001 ![0001](0000.png)]({new}#x)\tb", f"[A 0001]({new})"]
+        self.assertEqual(page.read_text().removeprefix(start).split("\n\n"), want)
+
+    def test_a_restatement_that_cannot_finish_changes_nothing(self) -> None:
+        old = self.repo / self.ok("new_adr", "Use PostgreSQL")
+        folder = old.parent / "superseded"
+        self.addCleanup(shutil.rmtree, self.repo.parent / "outside", ignore_errors=True)
+        (self.repo.parent / "outside").mkdir()
+        folder.symlink_to(self.repo.parent / "outside")
+        before = self._decisions()
+        self.assertIn("is a symlink", self.fails("new_adr", "--supersedes", old.name[:4]))
+        self.assertEqual((self._decisions(), list((self.repo.parent / "outside").iterdir())), (before, []))
+        folder.unlink()
+        folder.mkdir()
+        index = self.repo / "docs" / "INDEX.md"
+        index.write_text(index.read_text() + "my note\n")
+        page = self.repo / "docs" / "dev" / "how-to" / "write-an-adr.md"
+        page.write_text(page.read_text() + f"\n[ADR](../../decisions/{old.name})\n")
+        before = self._decisions()
+        self.addCleanup(page.parent.chmod, 0o755)
+        page.parent.chmod(0o555)
+        self.fails("new_adr", "--supersedes", old.name[:4])
+        page.parent.chmod(0o755)
+        self.assertEqual(self._decisions(), before)
+        self.assertTrue(folder.is_dir())
+
     def test_supersedes_rejects_garbage_instead_of_guessing(self) -> None:
         self.ok("new_adr", "Use PostgreSQL")
         before = sorted(p.name for p in (self.repo / "docs" / "decisions").glob("0*.md"))

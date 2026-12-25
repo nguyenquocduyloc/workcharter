@@ -729,6 +729,7 @@ class _LinkScanner:
                 self.next_lower[pending.pop()] = index
             pending.append(index)
         self.titles: dict[int, int | None] = {}
+        self.dest_at: dict[int, int] = {}  # end of a link -> where its destination starts
 
     def _after(self, positions: list[int], pos: int) -> int:
         index = bisect.bisect_left(positions, pos)
@@ -809,6 +810,7 @@ class _LinkScanner:
             if tail is None:
                 continue
             found.append((opener, tail[0], tail[1]))
+            self.dest_at[tail[1]] = self._skip_space(pos + 1)
             if not image:
                 inactive = len(openers)
             pos = tail[1]
@@ -837,6 +839,34 @@ def md_links(text: str) -> list[tuple[int, str]]:
         offsets = _block_offsets(block)
         for opener, dest, _ in _LinkScanner(joined, _code_spans(joined)).links():
             found.append((_line_of(block, offsets, opener), dest))
+    return found
+
+
+def md_link_places(text: str) -> list[tuple[int, int, str]]:
+    """Every link of `md_links`, in its order, as (offset of its "[", offset of its destination, destination)."""
+    raw = text.split("\n")
+    starts = [0]
+    for line in raw:
+        starts.append(starts[-1] + len(line) + 1)
+    found: list[tuple[int, int, str]] = []
+    for block in _markdown_blocks(text):
+        joined = "\n".join(content for _, content in block)
+        if "](" not in joined:
+            continue
+        offsets = _block_offsets(block)
+
+        def source(pos: int) -> int:
+            index = bisect.bisect_right(offsets, pos) - 1
+            number, content = block[index]
+            line = raw[number - 1].removesuffix("\r")
+            column = len(line.expandtabs(4)) - len(content) + pos - offsets[index]  # after the containers, tabs as spaces
+            if "\t" in line:
+                column = next(i for i in range(len(line) + 1) if len(line[:i].expandtabs(4)) >= column)
+            return starts[number - 1] + column
+
+        scanner = _LinkScanner(joined, _code_spans(joined))
+        for opener, dest, end in scanner.links():
+            found.append((source(opener), source(scanner.dest_at[end]), dest))
     return found
 
 
