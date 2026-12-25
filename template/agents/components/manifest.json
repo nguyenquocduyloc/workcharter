@@ -37,8 +37,7 @@
   ],
   "advisor-model-capability.md": [
     "advisor-associate",
-    "advisor-partner",
-    "orchestrate-work"
+    "advisor-partner"
   ],
   "advisor-plan.md": [
     "advisor-associate",
@@ -58,12 +57,6 @@
   "assets/plan.md": [
     "advisor-associate",
     "advisor-partner"
-  ],
-  "dependent-prs-chain.md": [
-    "orchestrate-work"
-  ],
-  "dependent-prs-stack.md": [
-    "orchestrate-work"
   ],
   "faults.md": [
     "advisor-associate",
@@ -104,8 +97,7 @@
     "advisor-associate",
     "advisor-partner",
     "case-breakdown",
-    "grant-authority",
-    "orchestrate-work"
+    "grant-authority"
   ],
   "review-tiers.md": [
     "advisor-associate",
@@ -133,7 +125,6 @@
   ],
   "what-lifts-a-block.md": [
     "advisor-associate",
-    "advisor-partner",
-    "orchestrate-work"
+    "advisor-partner"
   ]
 }

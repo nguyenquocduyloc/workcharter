@@ -60,5 +60,5 @@ A fresh session costs context and a handoff, while review needs independence and
 
 - [Dispatch and charters](../../../template/agents/README.md); the [advisor charter](../../../template/agents/roles/advisor/ROLE.md) and the [reviewer charter](../../../template/agents/roles/reviewer/ROLE.md) (the reviewer's limit).
 - [Spawning reference](../../../template/agents/skills/advisor-partner/references/spawning.md) (the three ways) and [`orchestrate-work`](../../../template/agents/skills/orchestrate-work/SKILL.md).
-- [Review tiers and "Land the record, then post the status"](../../../template/agents/skills/orchestrate-work/references/review-tiers.md); the [review protocol](../../../template/agents/protocols/review.md#independence) (a brief's author is not its only reviewer).
+- [Review tiers and "Land the record, then post the status"](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/review-tiers.md); the [review protocol](../../../template/agents/protocols/review.md#independence) (a brief's author is not its only reviewer).
 - Template tests in [`tests/test_template.py`](../../../tests/test_template.py) check that each profile ships exactly the four roles; the [record-landing tests](../../../tests/test_record_landing.py).

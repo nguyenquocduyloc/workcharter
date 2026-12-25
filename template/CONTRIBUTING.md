@@ -17,7 +17,7 @@ Every status change goes through `python3 tools/transition.py`, which enforces t
 ## Git
 
 - Branch per work item: `item/<item-id>`, created when building starts. Parallel agents each use their own `git worktree`
-  (see `agents/protocols/parallel-work.md`).
+  (see `agents/skills/orchestrate-work/references/several-parts.md`).
 - Commit messages: imperative mood, one logical change, mention the item id.
 - Never commit secrets. `.env` files are ignored; keep real values out of the repo.
 - Merge as `agents/skills/merge-work/SKILL.md` says.

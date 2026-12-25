@@ -1,10 +1,11 @@
 ---
 title: Orchestrating in four places
 type: decision
-status: accepted
+status: superseded
 summary: orchestrate-work runs in a workcharter project, a plain GitHub repository, local Git and a folder without Git; the lead reads one core and one place file, later steps name their own files, and a missing merge gate ends in a hand-back.
 date: 2026-12-24
 decision_makers: human
+superseded_by: ["0089"]
 ---
 # 0077: Orchestrating in four places
 
@@ -26,7 +27,7 @@ A whole run cost more with the new text. The table gives the median in thousand 
 
 The owner confirmed the points below by 2026-12-24.
 
-- **One core and one place file.** The [core](../../template/agents/skills/orchestrate-work/SKILL.md) holds the steps, the limits and the never-list. The lead opens one file for its place: [GitHub](../../template/agents/skills/orchestrate-work/references/places/github.md), [Git without a forge](../../template/agents/skills/orchestrate-work/references/places/git.md) or [a folder without Git](../../template/agents/skills/orchestrate-work/references/places/folder.md). It says what a unit, a version, a comparison, a check and a record are there.
+- **One core and one place file.** The [core](../../../template/agents/skills/orchestrate-work/SKILL.md) holds the steps, the limits and the never-list. The lead opens one file for its place: [GitHub](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/places/github.md), [Git without a forge](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/places/git.md) or [a folder without Git](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/places/folder.md). It says what a unit, a version, a comparison, a check and a record are there.
 - **A file opens at its step.** Before the first builder the lead reads the core, its place file, how to fill a brief, and the builder's template, together at most 5,900 words. A test holds that number. How to ask for a review, the findings, finishing and merging each open when their step comes.
 - **Every missing gate has an answer.** A place file names each gate its place lacks and what stands in for it, or that the work stops. A gate that nobody named ends in a finished review and a hand-back. A missing gate never widens what an agent may do.
 - **No merge gate, no merge.** Outside GitHub an agent merges only where today's rules already allow it, through `merge-work` in a session that holds the owner's grant. Everywhere else the work ends in a hand-back with the exact version.
@@ -40,13 +41,13 @@ The owner confirmed the points below by 2026-12-24.
   - Docs are looked up before the build only for what the repository does not use yet, with a note only where the project keeps notes.
   - One unit needs no coverage map. Agent and session IDs are reported only when they matter.
   - A builder hears of tier, status and merging only for a Tier 0 finish. Outside a tracker its brief asks for plain words instead of fixed lines, except the `Docs to update:` line where `merge-work` reads it.
-- **A lower tier for four small cases outside template projects.** With `--plain-repository` the review-tier tool counts a rename without changed lines as an ordinary change, a deleted Markdown file by its lines, an image as Tier 1, and Markdown alone as Tier 1 however long it is. One sensitive path cancels all four. The tool refuses the option when the default branch has a sensitive list, a tier tool, a merge guard or Copier answers in any folder, and prints both tiers and the ref it took as the default branch. The tiers of [ADR 0054](superseded/0054-merge-gate-and-governance.md) and both merge guards stay as they are.
+- **A lower tier for four small cases outside template projects.** With `--plain-repository` the review-tier tool counts a rename without changed lines as an ordinary change, a deleted Markdown file by its lines, an image as Tier 1, and Markdown alone as Tier 1 however long it is. One sensitive path cancels all four. The tool refuses the option when the default branch has a sensitive list, a tier tool, a merge guard or Copier answers in any folder, and prints both tiers and the ref it took as the default branch. The tiers of [ADR 0054](0054-merge-gate-and-governance.md) and both merge guards stay as they are.
 
 Other records keep their text. Read these places in them as follows:
 
-- Where [ADR 0073](0073-looking-things-up.md) and [ADR 0074](superseded/0074-quality-levels-and-fix-loops.md) link the fix loop in `briefs.md`, it now stands in [Findings and the fix loop](../../template/agents/skills/orchestrate-work/references/findings.md). The old heading points there.
-- Where [ADR 0039](superseded/0039-generated-merge-policy.md) and [ADR 0071](0071-roles.md) say that the reviewer records the reviewed-files manifest, it does so only where a merge gate reads it, as step 7 of [Finish a review](../../template/agents/skills/orchestrate-work/references/finish-review.md) says.
-- Where [ADR 0068](0068-shared-skill-components-and-explicit-paths.md) speaks of the reads a skill always needs, a read that belongs to a later step is named in that step and left out of the estimate.
+- Where [ADR 0073](../0073-looking-things-up.md) and [ADR 0074](0074-quality-levels-and-fix-loops.md) link the fix loop in `briefs.md`, it now stands in [Findings and the fix loop](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/findings.md). The old heading points there.
+- Where [ADR 0039](0039-generated-merge-policy.md) and [ADR 0071](0071-roles.md) say that the reviewer records the reviewed-files manifest, it does so only where a merge gate reads it, as step 7 of [Finish a review](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/finish-review.md) says.
+- Where [ADR 0068](../0068-shared-skill-components-and-explicit-paths.md) speaks of the reads a skill always needs, a read that belongs to a later step is named in that step and left out of the estimate.
 
 ## Considered and rejected
 
@@ -66,5 +67,5 @@ Other records keep their text. Read these places in them as follows:
 
 ## Where it runs
 
-- [Orchestrate work](../../template/agents/skills/orchestrate-work/SKILL.md) and its references and templates
-- [Tests of the four places](../../tests/test_orchestrate_places.py) and [of the skill installed alone](../../tests/test_orchestrate_standalone.py)
+- [Orchestrate work](../../../template/agents/skills/orchestrate-work/SKILL.md) and its references and templates
+- [Tests of the four places](../../../tests/test_orchestrate_places.py) and [of the skill installed alone](../../../tests/test_orchestrate_standalone.py)

@@ -24,24 +24,11 @@ First `openai/gpt-6.3-astra`, named by the owner on 2026-12-20. If it is not ava
 
 ## Harness
 
-[ADR 0071](../decisions/0071-roles.md) governs the four-role roster
-(advisor, orchestrator, builder, reviewer), orchestrator orchestrate and dispatch modes (`medium-high`
-for judgment; minimum `medium` for dispatch with every surprise or disputed severity escalated), builder
-branch docs before review and multiple related pull requests, where the planner, scribe, architect,
-researcher and security roles went, and the admission test, which stays in force with role hats and fresh
-independent review. [ADR 0018](../decisions/superseded/0018-fold-the-harness-into-four-roles.md)
-superseded the eight-role roster of
-[ADR 0006](../decisions/superseded/0006-keep-the-role-roster-and-admission-test.md).
+[ADR 0088](../decisions/0088-roles.md) governs the four roles, who builds and what a new role needs.
+[ADR 0089](../decisions/0089-leading-several-agents.md) governs how several agents are led.
 [ADR 0084](../decisions/0084-who-checks-a-change.md) governs the tiers and their tool.
 [ADR 0033](../decisions/0033-agent-harness.md) governs the flat skill library and checked lists,
 and separates charter routing from skill method.
-
-[ADR 0071](../decisions/0071-roles.md) lets the advisor run
-confirmed work one of three ways: do small work itself, orchestrate medium work itself, or delegate
-large work to an orchestrator. The earlier
-[ADR 0020](../decisions/superseded/0020-let-the-advisor-do-orchestrate-or-delegate.md) superseded only
-the advisor's rule of [ADR 0018](../decisions/superseded/0018-fold-the-harness-into-four-roles.md) that
-it builds nothing and merges nothing. The review tiers, the guard and the permissions do not change.
 
 [ADR 0082](../decisions/0082-advisor-method.md) applies those routes to `advisor-partner`.
 The standalone `advisor-associate` takes everyday work directly. Partner hardcore and extreme

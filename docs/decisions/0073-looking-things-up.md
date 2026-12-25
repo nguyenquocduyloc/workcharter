@@ -68,6 +68,6 @@ This adds to the change of method in [ADR 0058](superseded/0058-quality-levels-a
 
 ## Where it runs
 
-- [Orchestrate work](../../template/agents/skills/orchestrate-work/SKILL.md), its [fix loop](../../template/agents/skills/orchestrate-work/references/briefs.md#fix-loop), [builder brief](../../template/agents/skills/orchestrate-work/assets/builder-brief.md) and [reviewer brief](../../template/agents/skills/orchestrate-work/assets/reviewer-brief.md).
+- [Orchestrate work](../../template/agents/skills/orchestrate-work/SKILL.md), its [fix loop](../../template/agents/components/faults.md#fixing), [builder brief](../../template/agents/skills/orchestrate-work/assets/builder-brief.md) and [reviewer brief](../../template/agents/skills/orchestrate-work/assets/reviewer-brief.md).
 - [Review work](../../template/agents/skills/review-work/SKILL.md), the [builder charter](../../template/agents/roles/builder/ROLE.md) and the [reviewer charter](../../template/agents/roles/reviewer/ROLE.md).
 - [Tests](../../tests/test_look_it_up.py).

@@ -21,7 +21,7 @@ owner_role: advisor
 
 Chain of command: owner, advisor, orchestrator, then builder and reviewer. The owner confirms the work. The charters assign the duties and the merge policy governs merges.
 
-The session holding an item follows its role charter. Use an isolated session when needed. Above Tier 0, review uses a fresh session (a new session with no memory of the build). Model and evidence requirements are in `skills/orchestrate-work/references/review-tiers.md`.
+The session holding an item follows its role charter. Use an isolated session when needed. Above Tier 0, review uses a fresh session (a new session with no memory of the build). Which model reviews: `components/review-tiers.md`.
 
 ## Dispatch table
 

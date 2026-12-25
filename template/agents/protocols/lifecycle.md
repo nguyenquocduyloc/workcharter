@@ -49,9 +49,9 @@ Idle is not a state. The health check includes an `item-stale` note for every ac
 | `reviewed_by` | `done` | `--by` |
 | `reviewed_agent` | `done`, with `--agent` | `<provider>/<model>` (audit field) |
 | `reviewed_session` | `done`, with `--session` | optional public session alias |
-| `review_tier` | `done` | `--tier` 0, 1 or 2 for the review actually performed, subject to the floor in [Review tiers](../skills/orchestrate-work/references/review-tiers.md) |
+| `review_tier` | `done` | `--tier` 0, 1 or 2 for the review actually performed, subject to the floor in [Who checks a change](../components/review-tiers.md) |
 
-`done` comes only from `review` and needs `--tier` and evidence. At Tier 1 and Tier 2, both `built_by` and `reviewed_by` must be recorded and must differ. The tools refuse a missing role. They compare `built_session` and `reviewed_session` only when both are recorded and refuse matching session aliases. A full item needs `review.md`. At Tier 1 and Tier 2, a fresh reviewer session (a new session with no memory of the build) may use the builder's model only under the [Reviewer strength rules](../skills/orchestrate-work/references/review-tiers.md#reviewer-strength). Older records without session fields stay valid. An agent records only the role it actually holds and the alias generated for its own session. A false attestation is a security finding. At Tier 0 the builder may mark its own item `done` after a self-check, and `review.md` is optional.
+`done` comes only from `review` and needs `--tier` and evidence. At Tier 1 and Tier 2, both `built_by` and `reviewed_by` must be recorded and must differ. The tools refuse a missing role. They compare `built_session` and `reviewed_session` only when both are recorded and refuse matching session aliases. A full item needs `review.md`. At Tier 1 and Tier 2, a fresh reviewer session (a new session with no memory of the build) may use the builder's model: [which model reviews](../components/review-tiers.md#which-model-reviews). Older records without session fields stay valid. An agent records only the role it actually holds and the alias generated for its own session. A false attestation is a security finding. At Tier 0 the builder may mark its own item `done` after a self-check, and `review.md` is optional.
 
 Generate one public random alias per session and reuse it for every move in that session. Follow the [work item record reference](../../docs/dev/reference/front-matter.md) for the format and generator. Never supply a private session ID.
 
@@ -82,7 +82,7 @@ To change only the next step, owner or evidence without moving the status: `pyth
 
 ## Docs to update
 
-Before moving to `review`, the builder writes the item-specific docs on the item branch within the ownership rules in `agents/protocols/parallel-work.md`. The builder states one line in the pull request description every time (a light item: in its `## Docs to update` section). The brief's section holds the orchestrator's expectation; the builder's line is the claim:
+Before moving to `review`, the builder writes the item-specific docs on the item branch. The builder states one line in the pull request description every time (a light item: in its `## Docs to update` section). The brief's section holds the orchestrator's expectation; the builder's line is the claim:
 
 - `Docs to update: none, behavior unchanged.` when no behavior changed and no doc describes what you touched (for each changed path, `git grep -n -F "<path>" -- docs` finds nothing);
 - otherwise `Docs to update: <the docs updated on this branch, and any CHANGELOG.md line>`.

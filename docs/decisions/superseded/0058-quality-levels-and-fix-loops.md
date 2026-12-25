@@ -36,6 +36,6 @@ The brief can trade defect tolerance for delivery time without changing the gate
 
 ## Where it runs
 
-- [Orchestrator briefs and fix loop](../../../template/agents/skills/orchestrate-work/references/briefs.md)
+- [Orchestrator briefs and fix loop](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/orchestrate-work/references/briefs.md)
 - [Review work](../../../template/agents/skills/review-work/SKILL.md) and [merge work](../../../template/agents/skills/merge-work/SKILL.md)
 - [Review method selection](../../../template/agents/skills/case-breakdown/references/selection.md#review-methods)
