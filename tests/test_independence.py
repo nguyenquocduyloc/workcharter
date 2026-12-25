@@ -30,11 +30,11 @@ def test_review_eligibility_requires_role_session_strength_and_method_not_vendor
         "Apply reviewer strength below | The reviewer |"
     ) in next(row for row in rows if row.startswith("| 2 |"))
 
-    brief = _read(REVIEWER_BRIEF).split("[TIER 2 ONLY", 1)[1].split("[END TIER 2 ONLY]", 1)[0]
+    brief = _read(REVIEWER_BRIEF).split("[ONLY AT TIER 2]", 1)[1].split("[END]", 1)[0]
     _check_required_rule(brief, REVIEWER_ELIGIBILITY, REVIEWER_BRIEF)
     _check_required_rule(brief, "Apply the security lens to this diff, whatever the item's Security review line says: "
                          "`agents/skills/review-security/SKILL.md` (optional integration: review-security) if available. "
-                         "Otherwise make the pass yourself from the list here.", REVIEWER_BRIEF)
+                         "Otherwise make the pass yourself.", REVIEWER_BRIEF)
     _check_required_rule(brief, "Give mechanical evidence for every behavioral check you rely on.", REVIEWER_BRIEF)
     _check_required_rule(
         _read(REVIEWER), f"At Tier 1 and Tier 2, review in a separate reviewer role in a {FRESH_SESSION}. "
@@ -65,8 +65,8 @@ def test_role_duties_g2_and_l4_across_charters_and_protocols():
                     "authorizes and records them in `Docs to update:`."),
         (LIFECYCLE, LIFECYCLE_DOCS),
         (LIFECYCLE, "Never supply a private session ID."),
-        (SKILL, "One builder may carry several related pull requests sequentially or in parallel worktrees, "
-                "each one topic, normally from the default branch, with a separate reviewer per pull request."),
+        (SKILL, "One builder may carry several related units sequentially or in parallel worktrees, "
+                "each one topic, normally from the default branch, with a separate reviewer per unit."),
         (LIFECYCLE, PRE_PIN_DOCS),
         (ORCHESTRATOR, "Before pinning the review head, read `Docs to update:` and land your edits on the item branch, "
                        "including the user-visible `CHANGELOG.md` line under `[Unreleased]` and any cross-PR docs."),
@@ -76,7 +76,7 @@ def test_role_duties_g2_and_l4_across_charters_and_protocols():
                "`CHANGELOG.md` line under `[Unreleased]` for behavior changes."),
         (REVIEWER, "verify it, the docs and the changelog against the pinned review diff"),
         (REVIEWER, 'Orchestrator: verify the reviewed head, merge as the policy allows, then archive"'),
-        (SKILL, "Land orchestrator-owned edits, including any changelog and cross-PR docs, before pinning the head."),
+        (SKILL, "Land orchestrator-owned edits, including any changelog and docs shared by several units, before pinning the version."),
     ):
         _check_required_rule(_read(path), clause, path)
     for path, clause in AFFIRMATIVE_ROUND5_CLAUSES:
@@ -220,13 +220,14 @@ CONTRIBUTING_TEMPLATE = "template/CONTRIBUTING.md"
 BRIEF_TEMPLATE = "template/work/_templates/brief.md"
 FIRST_WORK_ITEM = "template/docs/dev/tutorials/first-work-item.md"
 DOCS_BEFORE_REVIEW_EVAL = AGENTS + "evals/tasks/docs-before-review.md"
-BRIEFS = AGENTS + "skills/orchestrate-work/references/briefs.md"
+FINDINGS = AGENTS + "skills/orchestrate-work/references/findings.md"
+GITHUB_PLACE = AGENTS + "skills/orchestrate-work/references/places/github.md"
+GIT_PLACE = AGENTS + "skills/orchestrate-work/references/places/git.md"
 
 REVIEWER_ELIGIBILITY = f"You must run in a {FRESH_SESSION} in a different role from the builder."
 TIER_2_STOP = (
     f"A Tier 2 review needs an independent reviewer in a {FRESH_SESSION}, the security lens and mechanical evidence. "
-    "Stop and escalate if no reviewer meets the applicable selection rules in `references/review-tiers.md` or a "
-    "dispatch-mode orchestrator meets a surprise or disputed severity. Never downgrade a finding."
+    "Stop and escalate if no reviewer meets the applicable selection rules in `references/review-tiers.md`."
 )
 BUILDER_DOCS = "Write the item-specific docs on this branch under the ownership rules in `agents/protocols/parallel-work.md`."
 ROOT_DOCS = "Builders may edit item-specific docs on the item branch under the ownership exception in `agents/protocols/parallel-work.md`."
@@ -252,8 +253,13 @@ PORTABLE_DISPATCH = (
     "When the orchestrator charter is absent, Dispatch mode may only dispatch from a confirmed plan, read results "
     "and run gates."
 )
-PORTABLE_LIMITS = "In Dispatch mode, never classify findings, downgrade findings, split work, accept a finding that blocks or clear a disputed merge."
-PORTABLE_ESCALATION = "Escalate to your parent or the user on any request outside these limits, surprise or severity dispute."
+PORTABLE_LIMITS = "Splitting work, classifying findings and asking for adjudication belong to Orchestrate mode only."
+PORTABLE_ESCALATION = (
+    "In Dispatch mode, never clear a disputed merge, whatever the dispute is about, and escalate to your parent or "
+    "the user on any request outside these limits, surprise, stalled work or severity dispute."
+)
+# These hold in both modes, so they stand once.
+PORTABLE_NEVER = f"must never: - write product code; - answer a question that is meant for the human; - mark an item done; - merge outside the project's merge policy; - change an accepted ADR's decision; - document something unverified; - downgrade a reviewer's finding; - {BLOCK_LIMIT}; - clear a merge on a disputed severity."
 
 
 def _check_required_rule(text, required, path):
@@ -355,18 +361,23 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
         "(`docs/decisions/` (optional integration: decision-records), `docs/security/` (optional integration: security-docs), and other "
         "separately held paths stay with their assigned role), write the `Docs to update:` line (naming the updated "
         "docs and any needed `CHANGELOG.md` (optional integration: changelog) line, or `none, behavior unchanged.`) in the pull request description "
-        "(or `## Docs to update` for a light item), move directly to `review` (`python3 tools/transition.py <id> review "
-        "--by builder ...` (optional integration: work-tracker)), commit and push the record, and finish below. Keep each pull request to one "
+        "(or `## Docs to update` for a light item; for a full item without a pull request, in your final report), move directly to `review` (`python3 tools/transition.py <id> review "
+        "--by builder ...` (optional integration: work-tracker)), commit the record, push it where there is a forge, and finish below. Keep each pull request to one "
         "topic, normally from the default branch.",
     ),
     (
         BUILDER_BRIEF,
-        "- For an unmerged dependency, follow \"Dependent pull requests\" in `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) or, without that file, step 2 of `<orchestrate-work>/SKILL.md`.",
+        "- GitHub: push your branch, never with a force-push, and open its pull request if it has none. In its description "
+        "say in plain words what changed, how it was checked and which docs changed. A contributor to another builder's "
+        "pull request instead pushes its own branch or returns a patch, opens no pull request and writes to none. For an "
+        "unmerged dependency, follow \"Dependent pull requests\" in `agents/protocols/parallel-work.md` (optional "
+        "integration: parallel-work-protocol) or, without that file, the line on units that depend on each other in "
+        "`<orchestrate-work>/references/places/github.md`.",
     ),
     (
         REVIEWER_BRIEF,
         "- Check what the criteria leave out: files the brief did not mention, unintended deletions, secrets, leftover "
-        "placeholders, and the `Docs to update:` line against the diff, verifying docs and `CHANGELOG.md` (optional integration: changelog) on the "
+        "placeholders, and the `Docs to update:` line, where the project uses one, against the diff, verifying docs and `CHANGELOG.md` (optional integration: changelog) on the "
         "pinned review head.",
     ),
     (
@@ -436,19 +447,21 @@ def _check_affirmative_clause(path: str, clause: str) -> None:
 
 def test_standalone_dispatch_escalates_instead_of_splitting():
     skill = _read(SKILL)
-    preamble, plan = skill.split("\n1. ", 1)
+    roles = skill.split("\n## Roles and modes\n", 1)[1].split("\n## ", 1)[0]
     for clause in (PORTABLE_DISPATCH, PORTABLE_LIMITS, PORTABLE_ESCALATION):
-        _check_required_rule(preamble, clause, SKILL)
-    _check_required_rule(plan.split("\n3. ", 1)[0], "in Orchestrate mode read `references/split-work.md` "
-                         "on demand to split into pull requests and waves.", SKILL)
-    _check_required_rule(_read(BRIEFS), "In Dispatch mode, escalate the stalled work to your parent or the user.", BRIEFS)
+        _check_required_rule(roles, clause, SKILL)
+    limits = skill.split("\n## Limits, in every place and mode\n", 1)[1].split("\n## ", 1)[0]
+    _check_required_rule(limits, "The orchestrator, in Orchestrate mode and in Dispatch mode, " + PORTABLE_NEVER, SKILL)
+    _check_required_rule(skill.split("\n2. ", 1)[1].split("\n3. ", 1)[0], "In Orchestrate mode, read "
+                         "`references/split-work.md` only when there are more than three units,", SKILL)
+    _check_required_rule(_read(FINDINGS), "In Dispatch mode, escalate the stalled work to your parent or the user.", FINDINGS)
 
 
 @pytest.mark.parametrize(("probe", "path", "before", "after"), [
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, LIFECYCLE,
                  "Never supply a private session ID.", "", id="private-session-id-rule-removed"),
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, SKILL,
-                 "with a separate reviewer per pull request.", "with a reviewer shared across pull requests.",
+                 "with a separate reviewer per unit.", "with a reviewer shared across units.",
                  id="shared-reviewer"),
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, BUILDER, BUILDER_DOCS,
                  f"Do not {BUILDER_DOCS[0].lower() + BUILDER_DOCS[1:]}", id="builder-prohibited-from-writing-docs"),
@@ -468,8 +481,8 @@ def test_standalone_dispatch_escalates_instead_of_splitting():
     pytest.param(test_dispatch_mode_and_cb08_downgrade_escalation_trace, ORCHESTRATOR, "Escalate to your parent",
                  "Do not escalate to your parent", id="dispatch-escalation-negated"),
     pytest.param(test_standalone_dispatch_escalates_instead_of_splitting, SKILL, PORTABLE_LIMITS,
-                 PORTABLE_LIMITS.replace("split work, ", ""), id="portable-split-allowed"),
-    pytest.param(test_standalone_dispatch_escalates_instead_of_splitting, BRIEFS,
+                 PORTABLE_LIMITS.replace("Splitting work, classifying", "Classifying"), id="portable-split-allowed"),
+    pytest.param(test_standalone_dispatch_escalates_instead_of_splitting, FINDINGS,
                  "In Dispatch mode, escalate the stalled work to your parent or the user.",
                  "In Dispatch mode, split the stalled work.", id="fixture-split-allowed"),
     pytest.param(test_review_eligibility_requires_role_session_strength_and_method_not_vendor, TIERS,
@@ -587,19 +600,22 @@ def test_reversed_rules_fail_their_policy_checks(monkeypatch, probe, path, befor
                  id="tier-table-fresh-session"),
     pytest.param((REVIEW,), f"Tier 1 and Tier 2 both use a {FRESH_SESSION} in the reviewer role.",
                  "Tier 1 and Tier 2 both use a fresh context in the reviewer role.", id="review-protocol-fresh-session"),
-    pytest.param((SKILL,), 'When a pull request depends on one that is not merged yet, follow "Dependent pull requests" '
+    pytest.param((GITHUB_PLACE,), 'when a pull request depends on one that is not merged yet, follow "Dependent pull requests" '
                  "in `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol).",
                  DEPENDENCY_RULE, id="skill-dependent-choice-pointer"),
-    pytest.param((SKILL,), "Without that file, wait for the merge while other work can go on; only when waiting would "
+    pytest.param((GITHUB_PLACE,), "Without that file, wait for the merge while other work can go on, and mark a tracked item "
+                 "`blocked` on it; only when waiting would "
                  "stall the work (nobody in this run or team has other work that can go on; a builder takes that from its "
-                 "brief or asks), use the [GitHub stack](references/components/dependent-prs-stack.md) where the project "
+                 "brief or asks), use the [GitHub stack](../components/dependent-prs-stack.md) where the project "
                  "already uses stacks or its merge gate supports them, but never where merges must go through the shipped "
                  "`merge_guarded.py`; else the "
-                 "[plain chain](references/components/dependent-prs-chain.md).", DEPENDENCY_RULE,
+                 "[plain chain](../components/dependent-prs-chain.md).", DEPENDENCY_RULE,
                  id="skill-dependent-choice-alone"),
-    pytest.param((SKILL,), "Without a forge, with a head on a fork, or where pull requests land by squash or rebase, always wait.",
-                 "Without a forge, with a head on a fork, or where pull requests land by squash or rebase, use the plain chain.", id="skill-dependent-always-wait"),
-    pytest.param((SKILL,), "Edits that overlap the parent's, hand-maintained shared files and decision-record "
+    pytest.param((GITHUB_PLACE,), "With a head on a fork, or where pull requests land by squash or rebase, always wait.",
+                 "With a head on a fork, or where pull requests land by squash or rebase, use the plain chain.", id="skill-dependent-always-wait"),
+    pytest.param((GIT_PLACE,), "A unit that is right only on top of another always waits:",
+                 "A unit that is right only on top of another uses the plain chain:", id="git-dependent-always-wait"),
+    pytest.param((GITHUB_PLACE,), "Edits that overlap the parent's, hand-maintained shared files and decision-record "
                  "restatements always wait too.", "Edits that overlap the parent's go on in the child.",
                  id="skill-overlapping-edits-wait"),
     pytest.param((BUILDER,), DEPENDENCY_POINTER, DEPENDENCY_RULE, id="dependent-choice-pointer"),

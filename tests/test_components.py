@@ -267,7 +267,7 @@ def test_shipped_token_estimates_include_routine_local_reads(project):
         "advisor-partner": 12,
         "case-breakdown": 1,
         "merge-work": 1,
-        "orchestrate-work": 4,
+        "orchestrate-work": 2,
         "progress-report": 1,
         "review-security": 1,
         "review-work": 1,
@@ -282,10 +282,8 @@ def test_shipped_token_estimates_include_routine_local_reads(project):
     body = (project / SKILLS / "orchestrate-work/SKILL.md").read_text()
     reads = re.findall(r"^(?:- )?Normal-path read: `([^`]+)`$", body, re.M)
     assert set(reads) == {
-        "references/review-tiers.md",
         "references/briefs.md",
         "assets/builder-brief.md",
-        "references/components/quality-levels.md",
     }
 
 

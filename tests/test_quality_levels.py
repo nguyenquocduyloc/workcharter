@@ -16,7 +16,7 @@ COMPONENT = AGENTS / "components/quality-levels.md"
 DECISIONS = ROOT / "docs/decisions"
 ADR = DECISIONS / "0074-quality-levels-and-fix-loops.md"
 SECTIONS = ROOT / "tests/fixtures/quality-level-sections.md"
-BRIEFS = SKILLS / "orchestrate-work/references/briefs.md"
+FINDINGS = SKILLS / "orchestrate-work/references/findings.md"
 MERGE = SKILLS / "merge-work/SKILL.md"
 LEVELS = ("prototype", "usable", "solid", "polished")
 SEVERITIES = ("blocker", "major", "minor")
@@ -43,7 +43,7 @@ CONSUMERS = {
     "advisor-associate", "advisor-partner", "case-breakdown", "grant-authority", "merge-work", "orchestrate-work", "review-security", "review-work",
 }
 ROUTES = [
-    (BRIEFS, "Use the [quality-level decision table](components/quality-levels.md) to decide what blocks and what becomes an accepted defect.", "components/quality-levels.md"),
+    (FINDINGS, "Use the [quality-level decision table](components/quality-levels.md) to decide what blocks and what becomes an accepted defect.", "components/quality-levels.md"),
     (SKILLS / "orchestrate-work/assets/reviewer-brief.md", "use the quality-level decision table, `<orchestrate-work>/references/components/quality-levels.md`.", "../references/components/quality-levels.md"),
     (SKILLS / "review-work/SKILL.md", "Apply the [quality-level decision table](references/components/quality-levels.md) and run the tester and cold-reader methods selected there and in the selection reference.", "references/components/quality-levels.md"),
     (MERGE, "For every pull request, verify the review against the trusted [quality-level decision table](references/components/quality-levels.md), including recorded defects and exact-head evidence.", "references/components/quality-levels.md"),
@@ -105,21 +105,33 @@ def expected_action(level, severity, condition, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
-        "4d58dcd4b9e13aeb1b7c7533884a9a2b397854182ea4841354d96f3608413143",
+        "6af1c2bfbd166b33a419892a971a9b88a872d5e2fe8afa48bafbc9e89c2d718c",
+    "template/agents/skills/orchestrate-work/assets/tier-0-finish.md":
+        "f027478d1590c83bb1762a4aebaebd317f7f095c31c50352adb36d74aa0eb0f9",
+    "template/agents/skills/orchestrate-work/references/findings.md":
+        "420bc87bb0d9643703085e63472b367d4416f6de80b04e5a2b655459db133c44",
+    "template/agents/skills/orchestrate-work/references/request-review.md":
+        "1265d5112e7e9db1fa0ba6ec594f5f8172c5d5c586eb831dab46623f409efbfb",
+    "template/agents/skills/orchestrate-work/references/places/folder.md":
+        "c8f2943bf9018ca4dffb9004ae770ceca7912b707c3ddb8ac256e8a580c4f84a",
+    "template/agents/skills/orchestrate-work/references/places/git.md":
+        "ce0d2802e6270fc70d01384c806dbfcffb330a6369d9bf46e0d27df7c4c3c3dc",
+    "template/agents/skills/orchestrate-work/references/places/github.md":
+        "ea9582a734a315abdfe9470933b7d4b0f69057885dcbca0de3ae29432a372676",
     "template/agents/skills/orchestrate-work/references/split-work.md":
-        "dca38b3c750352393c75219944fe5ff5a405513ebae56e5894f54ca88622fb64",
+        "932429189495a1ecb05e3f9704dd364277fd1b8b829200619f647e67602f5064",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
-        "f85edf6a31d280e4c27d9adb86c1e42996c8528e30d2712b7f8414def4867d89",
+        "86ccaa235255e4c83530eabe4a5c17b9a8c9dc67ff2f6891cde8548a3ecaaba6",
     "template/agents/skills/orchestrate-work/references/finish-review.md":
-        "7afc2fef5a03c81b005376107262a09e72a6dddc51a16cfecfe4516f1d6828d5",
+        "3e07700d78c8d3d954109eacf27d60b95309c87e9b22dffb1f4e3261ba8e8ab9",
     "template/agents/skills/orchestrate-work/references/merge.md":
-        "68a0067f053d21e24be5d44bf80638aa29b519443d1b2e63f3ff08547aaefd0e",
+        "807b38d909cc5459d71af8e90569505f07e77e2e6a61a39c541b4143565b534f",
     "template/agents/skills/orchestrate-work/references/standalone.md":
-        "00958f1b530c58062cf4a840c58bbbe4c87db6dace3e6fbeda00cdb65c5d0a4f",
+        "01b99feb4f27a7a857766a7bdeb35dc4492faf05b35d61497c24959009c3c24c",
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "f4788d838dc63bf6ea6984132b796dc5b530c8af14340161237a624a2f16385b",
+        "b496a159461bdaf513a9ccb430f239999e4ac339a69d8dbaa61535764fe7ad6a",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
-        "440699d37432ec21583b667f6ec329a74e46161ab28da1e057963c63d75bc943",
+        "02c48cd4f55c0ceebc38aaa47f909f64e272a4bf94df22c74d2a4ce024c5cc36",
     "template/agents/skills/review-work/SKILL.md":
         "1c2623ad21ead681b7a45de64bd5f5dd36844c7172d1951fdbf01faa106daacd",
     "template/agents/skills/merge-work/SKILL.md":
@@ -133,7 +145,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "62511fc6b2348dcad182f287b708cd3d654995cf8cb140fed3d71223d48c1a6d",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "26ddff472061f7322d736e8b6c40d5599326df7f7c8758edd73c50d3a58449b2",
+        "7d2baa54564efb0f7a94b10f1cca4eb204e0b1d021a760c913602a4137faacdd",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
@@ -442,14 +454,14 @@ def replay_actions(entries):
 
 
 def test_fix_loop_keeps_contract_review_and_root_cause_trace():
-    text = read_policy(BRIEFS)
+    text = read_policy(FINDINGS)
     for clause in (
         "Before the first fix of any parser, grader or validator finding, check its threat model and contract.",
         "Scratch-test the proposal only if uncertain, risky or disputed, outside the worktree, and remove it afterwards.",
         "Only for a genuinely disputed finding, Orchestrate mode may ask a fresh, qualified reviewer to adjudicate from the contract, head diff and finding.",
         "Withhold prior verdicts and arguments.",
         "Adjudication cannot buy another fix round.",
-        "For a fix, pin the new head, recompute the tier and re-review through the [landing procedure](finish-review.md#land-the-record-then-post-the-status).",
+        "For a fix, pin the new head, recompute the tier and re-review; the reviewer finishes again as its brief says.",
         "with a short reference to the earlier thread or change",
         "carry the count into every new brief.",
         "If a fix regresses within a recurring thread, keep its thread id and record both tags when first reported. Preserve its introduction round on later recurrences",
@@ -577,12 +589,14 @@ def test_cb21_decision_index_supersession():
 
 def test_builder_handoff_and_tier_zero_use_the_same_decision_table():
     builder = read_policy(AGENTS / "roles/builder/ROLE.md")
-    brief = read_policy(SKILLS / "orchestrate-work/assets/builder-brief.md")
+    brief = read_policy(SKILLS / "orchestrate-work/assets/tier-0-finish.md")
     assert "at most 2 self-passes. Report per lens and hand over all remaining findings as open" in builder
-    assert "At Tier 1 and 2 the independent reviewer applies the quality-level decision table." in brief
+    # At Tier 1 and 2 the independent reviewer applies the table, so the builder's own brief names no verdict.
+    assert "[quality-level" not in read_policy(SKILLS / "orchestrate-work/assets/builder-brief.md")
+    assert "use the quality-level decision table" in read_policy(SKILLS / "orchestrate-work/assets/reviewer-brief.md")
     assert "Require a pass on the prepared SHA." in brief
     for text in (builder, brief):
-        assert re.search(r"apply the (?:same )?quality-level decision table and fix loop, including polished minors", text, re.I)
+        assert re.search(r"apply the (?:same )?quality-level decision table (?:\(`[^`]+`\) )?and fix loop(?: \(`[^`]+`\))?, including polished minors", text, re.I)
     _, rows = parse_component(read_policy(COMPONENT))
     assert action(rows, "usable", "major", "Ordinary defect", False) == "Record"
     assert action(rows, "polished", "minor", "Ordinary defect", False) == "Fix"

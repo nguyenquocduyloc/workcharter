@@ -360,7 +360,7 @@ def test_cases_contract_risk_non_code_checks_authority_freeze_split_and_measurem
     # Risk and linked severity definition (linked in backticks, not copied)
     has(text, r"`high`: irreversible, security, privacy or secrets, authority, money, legal, safety, or material third-party harm")
     has(text, r"`normal`: covers other material cases")
-    has(text, r"Only blocker or major cases enter the table.*`agents/skills/orchestrate-work/references/briefs\.md` \(optional integration: orchestrate-work\)")
+    has(text, r"Only blocker or major cases enter the table.*`agents/skills/orchestrate-work/references/findings\.md` \(optional integration: orchestrate-work\)")
     has(text, r"Otherwise use these ranks.*blocker is wrong, unsafe or breaks a rule or contract.*"
               r"major meets the letter but misses the intent or is fragile.*minor is a small improvement")
 

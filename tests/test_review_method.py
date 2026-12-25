@@ -362,7 +362,7 @@ def test_mutation_gating_cold_reader_cadence_safety_hold_and_security_single_hom
     assert "Run the comparison methods triggered by [selection](selection.md#review-methods)." in use_mech
     assert "at Tier 0 fix real mismatches from `cold-reader` before finishing" in use_builder
     assert "At Tiers 1 and 2, verify or reuse the triggered comparisons from Mechanical checks before passing" in use_reviewer
-    assert "run the review methods selected by `case-breakdown/references/selection.md` before finishing" in flat(read(BUILDER_BRIEF))
+    assert "run the review methods selected by `case-breakdown/references/selection.md` before finishing" in flat(read(BUILDER_BRIEF.with_name("tier-0-finish.md")))
     assert "with the tester and cold-reader triggers in that selection reference" in flat(read(REVIEWER_BRIEF))
 
     adr_flat = flat(read(ADR_0053))
@@ -458,18 +458,18 @@ def test_review_security_and_reviewer_brief_wire_lenses_and_evidence_bar():
 
     # Round 3 Finding 2: pin every operative check inside reviewer-brief ## What to check
     raw_brief = read(REVIEWER_BRIEF)
-    what_to_check_raw = raw_brief.split("## What to check\n", 1)[1].split("\n## ", 1)[0].split("\n[TIER 2 ONLY:", 1)[0]
+    what_to_check_raw = raw_brief.split("## What to check\n", 1)[1].split("\n## ", 1)[0].split("\n[ONLY AT TIER 2]", 1)[0]
     for pat in (
         r"Read the brief first, then the diff, not the builder's summary\. Run the project's checks and tests yourself",
         r"Record evidence for each criterion: a command and its output, or a file path",
-        r"Check what the criteria leave out: files the brief did not mention, unintended deletions, secrets, leftover placeholders, and the `Docs to update:` line against the diff",
+        r"Check what the criteria leave out: files the brief did not mention, unintended deletions, secrets, leftover placeholders, and the `Docs to update:` line, where the project uses one, against the diff",
         r"Check that the new or changed tests fail when run against the base commit",
         r"Sweep `agents/skills/case-breakdown/references/selection\.md` once before review passes \(before reading any case table or its lens dispositions\), "
         r"load triggered and added lenses and their methods \(applying and recording any added lens per `selection\.md`\), and run `review-work`'s three ordered passes with the tester and cold-reader triggers in that selection reference",
         r"Run `refute-or-promote` before reporting: every blocker or major carries a concrete reproduction \(input, failing mutation, or scenario\) "
         r"or static proof when execution is unsafe, after checking no other guard closes it; "
         r"an unresolved credible safety or data-loss concern is never retracted or downgraded and is routed by the quality-level decision table",
-        r"Report material gaps and minor findings\. In round 1 add the situations that are missing from the change's list, then close it \(“What is enough” in the quality-level decision table\)\. Rank each finding and give the verdict by \"Severity and verdict\" in `<orchestrate-work>/references/briefs\.md`",
+        r"Report material gaps and minor findings\. In round 1 add the situations that are missing from the change's list, then close it \(“What is enough” in the quality-level decision table\)\. Rank each finding and give the verdict by \"Severity and verdict\" in `<orchestrate-work>/references/findings\.md`",
     ):
         assert_affirmative_match(what_to_check_raw, pat)
 
@@ -599,18 +599,19 @@ def test_owner_lens_removal_rules_and_brief_wiring():
     bb_raw = read(BUILDER_BRIEF)
     for exact_clause in (
         "- Added lenses: <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md`; or none>",
-        "- Removed lenses (risk acceptance): <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md`; or none>",
-        "## Before your final report Run at most 2 builder self-passes. Hand over any remaining findings as open (what, where and what you tried). At Tier 1 and 2 the independent reviewer applies the quality-level decision table. Sweep `agents/skills/case-breakdown/references/selection.md` once before your self-passes, load only the triggered and added `lens-*.md` files not removed per `selection.md` (recording any added lens and skipping and recording any removed lens in your per-lens dispositions per `selection.md`), and run their `## Builder self-check` and `## Mechanical checks` along with these trigger-gated checks (every check runs when its method's trigger fires):",
+        "- Removed lenses (risk acceptance): <lens slug(s), the risk, the date and plan reference; or none>",
+        "## Before your final report Run at most 2 builder self-passes. Hand over any remaining findings as open (what, where and what you tried). Sweep `agents/skills/case-breakdown/references/selection.md` once before your self-passes, load only the triggered and added `lens-*.md` files not removed per `selection.md` (recording any added lens and skipping and recording any removed lens in your per-lens dispositions per `selection.md`), and run their `## Builder self-check` and `## Mechanical checks` along with these trigger-gated checks (every check runs when its method's trigger fires):",
         "2. Evidence for each success criterion: the command and its result. Self-review report per triggered and added lens, what it found and fixed across self-passes, and remaining minors (and why), plus any added or removed lens disposition per `selection.md`.",
     ):
         assert_affirmative_clause(bb_raw, re.escape(exact_clause))
 
-    rb_raw = read(REVIEWER_BRIEF)
+    # The end marker of a block is not part of its last bullet.
+    rb_raw = re.sub(r"(?m)^\[END\]$", "", read(REVIEWER_BRIEF))
     for exact_clause in (
         "- Added lenses: <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md`; or none>",
-        "- Removed lenses (risk acceptance): <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md`; or none>",
+        "- Removed lenses (risk acceptance): <lens slug(s), the risk, the date and plan reference, per `agents/skills/case-breakdown/references/selection.md`; or none>",
         "- Sweep `agents/skills/case-breakdown/references/selection.md` once before review passes (before reading any case table or its lens dispositions), load triggered and added lenses and their methods (applying and recording any added lens per `selection.md`), and run `review-work`'s three ordered passes with the tester and cold-reader triggers in that selection reference.",
-        "- Skip and record only a removal that the plan's recorded risk acceptance permits per `agents/skills/case-breakdown/references/selection.md` (covering only the change the acceptance describes); reject any listed removal that lacks a recorded acceptance, names a core lens, or names `trust` or `review-security` at Tier 2 or when Security review is `required`, and apply that lens.",
+        "- Skip and record only a removal that the plan's recorded risk acceptance permits per `agents/skills/case-breakdown/references/selection.md` (covering only the change the acceptance describes); reject any listed removal that lacks a recorded acceptance, names a core lens (fidelity, outcome, people, assumptions, consistency), or names `trust` or `review-security` at Tier 2 or when Security review is `required`, and apply that lens.",
     ):
         assert_affirmative_clause(rb_raw, re.escape(exact_clause))
 

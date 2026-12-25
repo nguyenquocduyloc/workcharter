@@ -42,7 +42,7 @@ def test_no_agent_route_passes_or_merges_a_blocked_version(route):
 def test_the_never_lists_name_the_limit():
     charter = read(AGENTS / "roles/orchestrator/ROLE.md.jinja").replace("{{ merge_policy }}", "agent")
     assert LIMIT in yaml.safe_load(charter.split("---", 2)[1])["never"]
-    assert f"- {LIMIT};" in read(SKILLS / "orchestrate-work/references/standalone.md").splitlines()
+    assert f"- {LIMIT};" in read(SKILLS / "orchestrate-work/SKILL.md").splitlines()
 
 
 def test_no_shipped_sentence_lets_an_accepted_major_through():
@@ -166,16 +166,16 @@ def test_the_other_places_do_not_reopen_the_same_files():
     assert CLOSED in lifts
     assert ("The same files in a new commit, branch, copy or pull request lift nothing, "
             "and neither does an unrelated change.") in lifts
-    severity = flat(markdown_section(read(SKILLS / "orchestrate-work/references/briefs.md"), "Severity and verdict"))
+    severity = flat(markdown_section(read(SKILLS / "orchestrate-work/references/findings.md"), "Severity and verdict"))
     assert ("What closes a blocking finding, and what never does, is in [What lifts a block](components/what-lifts-a-block.md): "
             "read it before any verdict on work that already has a `blocking` one or needs the user's consent.") in severity
     assert "on a new head after a fix" not in severity
-    assert "(a changed head clears that success, not the finding)" in severity
     finish = flat(read(SKILLS / "orchestrate-work/references/finish-review.md"))
+    assert "(a changed head clears that success, not the finding)" in finish
     # A new target voids the review, never the block.
     assert "An empty commit lifts no block, and neither does a new target." in finish
     # The neighbours that already stood: a dispute buys no round, and a safety concern is not withdrawn.
-    assert "Adjudication cannot buy another fix round." in flat(read(SKILLS / "orchestrate-work/references/briefs.md"))
+    assert "Adjudication cannot buy another fix round." in flat(read(SKILLS / "orchestrate-work/references/findings.md"))
     assert "an unresolved credible safety or data-loss concern is never retracted or downgraded" in flat(
         read(SKILLS / "orchestrate-work/assets/reviewer-brief.md"))
     default = next(line for line in read(SKILLS / "grant-authority/references/special-cases.md").splitlines()
@@ -186,7 +186,7 @@ def test_the_other_places_do_not_reopen_the_same_files():
 def test_a_success_status_needs_the_checks_of_the_landed_head():
     """Landing the review record makes a new head, and its checks may be red or still run."""
     finish = read(SKILLS / "orchestrate-work/references/finish-review.md")
-    step = next(line for line in finish.splitlines() if line.startswith("7. "))
+    step = finish.split("\n7. ", 1)[1].split("\n## ", 1)[0]
     green = ("Before any `success`, under either policy, the project's required checks (never `agent-review`) are green on that same SHA: "
              # The record was pushed a moment ago: without a default that waits, no status would ever be posted.
              "wait until they have ended, at most the time your brief sets, or one hour after the push when it names none "
