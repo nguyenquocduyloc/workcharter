@@ -1,9 +1,7 @@
-"""Format-1 advisor plans and byte-exact recording, through the shipped CLI."""
+"""Advisor plans in any layout: notes, refusals and byte-exact recording, through the shipped CLI."""
 
 import hashlib
 from pathlib import Path
-import re
-import runpy
 import subprocess
 import sys
 
@@ -14,30 +12,238 @@ COMPONENTS = Path(__file__).resolve().parents[1] / "template/agents/components"
 TOOL = COMPONENTS / "scripts/advisor-plan-tool.py"
 TEMPLATE = COMPONENTS / "assets/plan.md"
 OPEN = b"## Open questions\n"
-DECISIONS = b"## Decisions\n"
 ANSWERS = b"## Answers\n"
-TODO = "- [ ] 100% T1 <deliver or verify the outcome> — evidence: pending".encode()
 QUESTION = b"- Q1 What belongs in the catalog?\n"
+FILLED = b"""---
+title: Sort the catalog
+status: draft
+skill: advisor-partner
+mode: implement
+intensity: normal
+---
+
+## Next step
+Build the list, after the answer to A1.
+
+## Goal
+The two organisers; they will see that it worked when the lists match.
+
+## Answers
+
+## Open questions
+- A1 Which names stay?, for now: all of them
+"""
+# The layout that the tool wrote before: fixed sections, ids, weights.
+OLD = """---
+format: 1
+title: Catalog
+status: confirmed
+mode: implement
+skill: advisor-associate
+intensity: long
+---
+
+## Resume
+
+- Phase and round: round 2
+- Topic letters used: Q
+- Next question or step: build the list
+- Blocker: none
+- If/then: none
+
+## Objective and outcome
+
+The organisers see one list.
+
+## Answers
+
+### Q0 Earlier question
+~~~~text
+earlier
+~~~~
+
+## Open questions
+- Q1 What belongs in the catalog?
+
+## Todo
+- [ ] 100% T1 the list \u2014 evidence: pending
+""".encode()
 
 
 def run(*args, input=None):
     return subprocess.run([sys.executable, "-B", str(TOOL), *map(str, args)],
                           input=input, capture_output=True)
 
-CASES = b"## Cases and evidence\n"
-LOOKED_UP = b"- Research: Which files hold the names? \xe2\x80\x94 skipped: internal\n"
+
+def checked(path):
+    result = run("check", path)
+    assert result.returncode == 0, result.stderr.decode()
+    return result.stderr.decode().splitlines()
 
 
 @pytest.fixture
 def plan(tmp_path):
     path = tmp_path / "plan.md"
-    path.write_bytes(TEMPLATE.read_bytes().replace(OPEN, OPEN + QUESTION).replace(CASES, CASES + LOOKED_UP))
+    path.write_bytes(TEMPLATE.read_bytes().replace(OPEN, OPEN + QUESTION))
     return path
 
 
-def test_template_checks_as_shipped():
-    result = run("check", TEMPLATE)
+@pytest.fixture
+def filled(tmp_path):
+    path = tmp_path / "plan.md"
+    path.write_bytes(FILLED)
+    return path
+
+
+def change(path, old, new):
+    data = path.read_bytes()
+    assert data.count(old) == 1, old
+    path.write_bytes(data.replace(old, new))
+
+
+def test_the_empty_template_gives_notes():
+    assert checked(TEMPLATE) == ["note: no goal", 'note: no "done" with a way to see it', "note: no next step"]
+
+
+def test_the_filled_template_passes_without_notes(tmp_path):
+    text = TEMPLATE.read_text(encoding="utf-8")
+    for old, new in (("<goal in one line>", "Sort the catalog"), ("<advisor-partner or advisor-associate>", "advisor-partner"),
+                     ("<advise, explain, brief or implement>", "implement"),
+                     ("<associate: normal or thorough; partner: normal, guided, hardcore or extreme>", "guided"),
+                     ("<what happens next, and what it waits for>", "Build the list."),
+                     ("How they will see that it worked. What is in, what is out.", "How they will see that it worked. What is in, what is out."),
+                     ("<choice>: <main reason>", "One list: one place to edit"), ("<part>: <evidence when done>", "the list: both totals match"),
+                     ("<question>, for now: <what holds>", "Which names stay?, for now: all")):
+        text = text.replace(old, new)
+    text = text.replace("## Goal\n", "## Goal\nThe two organisers will see one list that they worked from.\n")
+    path = tmp_path / "plan.md"
+    path.write_text(text, encoding="utf-8")
+    assert checked(path) == []
+
+
+@pytest.mark.parametrize(("old", "new", "note"), [
+    (b"The two organisers; they will see that it worked when the lists match.", b"<for whom>\n\n## Work\n- [ ] the list: both totals match", "no goal"),
+    (b"; they will see that it worked when the lists match.", b".", 'no "done" with a way to see it'),
+    (b"Build the list, after the answer to A1.", b"<what happens next>", "no next step"),
+    (ANSWERS, ANSWERS + b"~~~~text\nyes\n~~~~\n", "an answer without its question"),
+    (ANSWERS, ANSWERS + b"### A2\n~~~~text\nyes\n~~~~\n", "an answer without its question"),
+    (ANSWERS, ANSWERS + b"- yes, all of them\n", "an answer without its question"),
+    (b"intensity: normal", b"intensity: long", "level `long` is old and no longer offered"),
+    (b"intensity: normal", b"intensity: thorough", "advisor-partner has no level `thorough`"),
+])
+def test_each_missing_part_is_one_note(filled, old, new, note):
+    assert checked(filled) == []
+    change(filled, old, new)
+    notes = checked(filled)
+    assert any(line.startswith(f"note: {note}") for line in notes), notes
+    assert len(notes) == 1, notes
+
+
+@pytest.mark.parametrize(("skill", "levels"), [("advisor-partner", ("normal", "guided", "hardcore", "extreme")),
+                                               ("advisor-associate", ("normal", "thorough"))])
+def test_the_offered_levels_give_no_note(filled, skill, levels):
+    change(filled, b"advisor-partner", skill.encode())
+    for level in levels:
+        filled.write_bytes(filled.read_bytes().split(b"intensity: ")[0] + f"intensity: {level}\n".encode()
+                           + FILLED.split(b"intensity: normal\n")[1])
+        assert checked(filled) == []
+
+
+@pytest.mark.parametrize(("topic", "settled"), [
+    ("outward steps", "Publish nothing."), ("costs", "It costs nothing."),
+    ("deletions", "Delete the old export."), ("merging", "I merge it myself."),
+])
+def test_no_more_questions_notes_what_the_plan_leaves_open(filled, topic, settled):
+    change(filled, b"## Goal\n", b"## Goal\nNo more questions until it is finished.\n")
+    notes = checked(filled)
+    assert len(notes) == 4
+    wanted = f"note: no more questions wanted, but the plan leaves {topic} open"
+    assert wanted in notes
+    change(filled, b"## Answers\n", f"## Decisions\n- {settled}\n\n## Answers\n".encode())
+    assert wanted not in checked(filled) and len(checked(filled)) == 3
+    change(filled, OPEN, OPEN + f"- May we? {settled}\n".encode())
+    assert wanted in checked(filled)
+
+
+@pytest.mark.parametrize("data", [b"", b"# Notes\n\n## Anything\n```\nunfinished\n", OLD,
+                                  FILLED.replace(b"\n", b"\r\n"), FILLED.split(b"---\n\n", 1)[1]],
+                         ids=["empty", "free", "old", "crlf", "no-front-matter"])
+def test_any_layout_is_accepted(tmp_path, data):
+    path = tmp_path / "plan.md"
+    path.write_bytes(data)
+    checked(path)
+
+
+def test_an_old_plan_stays_readable_and_recordable(tmp_path):
+    path = tmp_path / "plan.md"
+    path.write_bytes(OLD)
+    assert checked(path) == ["note: level `long` is old and no longer offered"]
+    result = run("record", path, "Q1", input=b"Every name")
     assert result.returncode == 0, result.stderr.decode()
+    block = b"\n### Q1 What belongs in the catalog?\n~~~~text\nEvery name\n~~~~\n"
+    assert path.read_bytes() == OLD.replace(QUESTION, b"").replace(b"## Open questions\n", block + b"## Open questions\n")
+
+
+@pytest.mark.parametrize("asked", ["A1", "Which names stay?", "names stay"])
+def test_record_finds_a_question_by_id_or_wording_and_keeps_its_options(filled, asked):
+    change(filled, b"all of them\n", b"all of them\n  - a) all\n  - b) current ones\n- A10 Another?\n")
+    result = run("record", filled, asked, input=b"b")
+    assert result.returncode == 0, result.stderr.decode()
+    saved = filled.read_bytes()
+    assert (b"### A1 Which names stay?, for now: all of them\n  - a) all\n  - b) current ones\n~~~~text\nb\n~~~~\n"
+            b"## Open questions\n- A10 Another?\n") in saved
+    assert checked(filled) == []
+
+
+def test_record_adds_an_answers_section_when_the_plan_has_none(filled):
+    change(filled, b"## Answers\n\n", b"")
+    result = run("record", filled, "A1", input=b"All")
+    assert result.returncode == 0, result.stderr.decode()
+    assert b"## Answers\n\n### A1 Which names stay?, for now: all of them\n~~~~text\nAll\n~~~~\n" in filled.read_bytes()
+
+
+@pytest.mark.parametrize("asked", ["A9", "nothing like it", "", "Which"])
+def test_record_says_when_it_finds_no_single_place(filled, asked):
+    change(filled, b"all of them\n", b"all of them\n- A2 Which order?\n")
+    before = filled.read_bytes()
+    result = run("record", filled, asked, input=b"answer")
+    assert result.returncode == 1 and b"Nothing was changed" in result.stderr, result.stderr
+    assert filled.read_bytes() == before
+
+
+@pytest.mark.parametrize(("tail", "message"), [
+    (b"\x00", b"NUL in plan"),
+    (b"### Q2 Sample\n~~~~text\nunfinished\n", b"cannot be read safely"),
+    (b"\xff\n", b"utf-8"),
+])
+def test_unreadable_plans_are_refused_in_any_layout(filled, tail, message):
+    filled.write_bytes(filled.read_bytes() + tail)
+    before = filled.read_bytes()
+    for args in (("check", filled), ("record", filled, "A1")):
+        result = run(*args, input=b"answer")
+        assert result.returncode == 1 and message in result.stderr, result.stderr
+    result = run("save", "catalog", filled, hashlib.sha256(before).hexdigest(), input=before)
+    assert result.returncode == 1 and message in result.stderr and not result.stdout
+    assert filled.read_bytes() == before
+
+
+@pytest.mark.parametrize("lose", [
+    (b"~~~~text\nb\n", b"~~~~text\na\n"),
+    (b"### A1 Which names stay?", b"### A1 Something else?"),
+    (b"~~~~text\nb\n~~~~\n", b""),
+])
+def test_an_update_that_loses_a_recorded_answer_is_refused(filled, lose):
+    assert run("record", filled, "A1", input=b"b").returncode == 0
+    before = filled.read_bytes()
+    digest = hashlib.sha256(before).hexdigest()
+    assert before.count(lose[0]) == 1
+    result = run("save", "catalog", filled, digest, input=before.replace(*lose))
+    assert result.returncode == 1 and b"recorded answer" in result.stderr and not result.stdout, result.stderr
+    assert filled.read_bytes() == before
+    update = before.replace(b"Build the list", b"Ship the list")
+    result = run("save", "catalog", filled, digest, input=update)
+    assert result.returncode == 0, result.stderr.decode()
+    assert filled.read_bytes() == update
 
 
 @pytest.mark.parametrize("name", [".advisor-plan-write", ".ADVISOR-PLAN-WRITE"])
@@ -82,55 +288,6 @@ def test_migration_preflight_rejects_reserved_attachment(plan):
     assert attachment.read_bytes() == b"Original attachment\n"
 
 
-@pytest.mark.parametrize("old,new,diagnostic", [
-    (b"format: 1", b"format: 2", b"front matter"),
-    (b"intensity: normal", b"intensity: extreme", b"selected advisor"),
-    (b"## Resume", b"## Preface\n\n## Resume", b"Resume first"),
-    (b"## Resume", b"Preface\n\n## Resume", b"Resume first"),
-    (b"- Blocker:", b"- State:", b"five labeled lines"),
-    (b"## Terms\n", b"## Glossary\n", b"fixed sections"),
-    (DECISIONS, DECISIONS + b"- D1 Start\n- D1 Stop\n", b"Duplicate record id"),
-    (DECISIONS, DECISIONS + b"- No id\n", b"Invalid record in Decisions"),
-    (DECISIONS, DECISIONS + "- D1 \u3000\n".encode(), b"Invalid record in Decisions"),
-    (DECISIONS, DECISIONS + "- D１ Publish\n".encode(), b"Invalid record in Decisions"),
-    (b"## Advisor-decided\n", b"## Advisor-decided\n- No id\n", b"Invalid record in Advisor-decided"),
-    (b"## Advisor-decided\n", b"- D1 Start\n\n## Advisor-decided\n- D1 Stop\n", b"Duplicate record id"),
-    (OPEN, OPEN + b"- Who verifies?\n", b"Invalid record in Open questions"),
-    (b"## In flight\n", b"## In flight\n- No PR id\n", b"Invalid record in In flight"),
-    (TODO, b"", b"weights must total 100"),
-    (b"100% T1", b"99% T1", b"weights must total 100"),
-    (b"100% T1", b"100.0% T1", b"Invalid record in Todo"),
-    (b"100% T1", "１００% T1".encode(), b"Invalid record in Todo"),
-    (b"100% T1", b"0% T1", b"Invalid record in Todo"),
-    (b"100% T1", b"T1", b"Invalid record in Todo"),
-    (b"- [ ] 100%", b"- [x] 100%", b"needs evidence"),
-    (TODO, "- [x] 100% T1 Deliver — evidence: —".encode(), b"needs evidence"),
-    (TODO, "- [x] 100% T1 Deliver — evidence: \u00a0".encode(), b"needs evidence"),
-    (TODO, "- [x] 100% T1 Deliver — evidence: \u3000None\u00a0".encode(), b"needs evidence"),
-    (TODO, "- [ ] 100% T1 \u3000 — evidence: pending".encode(), b"Invalid record in Todo"),
-    (TODO, "- [x] 100% T1 Deliver — evidence: <file>".encode(), b"needs evidence"),
-    (b"## Terms\n", b"```text\n## Terms\n", b"intact fenced blocks"),
-    (ANSWERS, ANSWERS + b"### Q2 Sample\n~~~~text\nunfinished\n", b"intact fenced blocks"),
-    (ANSWERS, ANSWERS + b"| Q2 | answer |\n", b"intact fenced blocks"),
-    (ANSWERS, ANSWERS + b"### Q1 Sample\n~~~~text\nexact\n~~~~\n", b"Duplicate record id"),
-    (ANSWERS, ANSWERS + b"### Q2 Sample\n~~~~text\nfirst\n~~~~\n"
-     b"### Q2 Again\n~~~~text\nsecond\n~~~~\n", b"Duplicate record id"),
-    (ANSWERS, ANSWERS + b"### Q2 Sample\n~~~~text\n\n~~~~\n", b"payload is empty"),
-    (ANSWERS, ANSWERS + "### Q2 \u3000\n~~~~text\nAnswer\n~~~~\n".encode(), b"Answer question must contain text"),
-    (ANSWERS, ANSWERS + b"### Q2 Sample\n~~~~text\ncontains ~~~~\n~~~~\n", b"fence also occurs"),
-    (DECISIONS, DECISIONS + b"### Q2 Sample\n~~~~text\nmisplaced\n~~~~\n", b"intact fenced blocks"),
-    (b"## Todo\n", b"## Todo\r\n", b"Use LF"),
-    (b"## Todo\n", b"## Todo\n\x00", b"NUL in plan"),
-])
-def test_checker_rejects_structural_faults(plan, old, new, diagnostic):
-    original = plan.read_bytes()
-    assert original.count(old) == 1
-    plan.write_bytes(original.replace(old, new))
-    result = run("check", plan)
-    assert result.returncode == 1
-    assert diagnostic in result.stderr
-
-
 @pytest.mark.parametrize("payload", [
     b"First\rsecond\r",
     b"First\r\nsecond\r\n",
@@ -150,8 +307,7 @@ def test_recorder_preserves_payload_and_other_bytes(plan, payload):
     recorded, suffix = body.split(b"\n" + fence + b"\n", 1)
     assert recorded == payload
     assert prefix + suffix == original.replace(QUESTION, b"")
-    checked = run("check", plan)
-    assert checked.returncode == 0, checked.stderr.decode()
+    checked(plan)
 
 
 def test_recorder_rejects_unknown_question_or_nul_without_writing(plan):
@@ -241,344 +397,9 @@ def test_check_rejects_hardlinked_plan(plan):
     assert result.returncode == 1 and b"without aliases" in result.stderr
 
 
-@pytest.mark.parametrize("name", ["advisor-associate", "advisor-partner"])
-def test_advisor_section_references_match_the_template_and_checker(name):
-    skill = COMPONENTS.parent / "skills" / name
-    checker = runpy.run_path(str(skill / "scripts/advisor-plan-tool.py"))
-    template = (skill / "assets/plan.md").read_text(encoding="utf-8")
-    sections = tuple(re.findall(r"^## (.+)$", template, re.M))
-    assert sections == checker["SECTIONS"]
-    referenced = set()
-    for path in skill.rglob("*.md"):
-        for section in re.findall(r"(?:advisor )?plan's [`“\"]?([^`“”\".\n]+?)[`”\"]?(?: section|, and)",
-                                  path.read_text(encoding="utf-8")):
-            assert section in sections, (path, section)
-            referenced.add(section)
-    required = {"Answers", "Resume"}
-    if name == "advisor-partner":
-        required |= {"Terms", "In flight", "Todo", "Implementation", "Advisor-decided", "Cases and evidence"}
-    assert required <= referenced
-
-
-def test_partner_model_risk_records_the_answer_and_cites_it(plan):
-    question = b"Q1 Continue with a model below the quality floor?"
-    contents = plan.read_bytes().replace(QUESTION, b"- " + question + b"\n")
-    contents = contents.replace(b"advisor-associate", b"advisor-partner").replace(
-        b"intensity: normal", b"intensity: long")
-    plan.write_bytes(contents)
-    answer = "Yes. I accept the quality risk.\r\n".encode()
-    result = run("record", plan, "Q1", input=answer)
-    assert result.returncode == 0, result.stderr.decode()
-    updated = plan.read_bytes()
-    assert b"### " + question + b"\n~~~~text\n" + answer + b"\n~~~~\n" in updated
-    assert b"- " + question not in updated
-    plan.write_bytes(updated.replace(b"## Cases and evidence\n", b"## Cases and evidence\n"
-                                     b"- Model below quality floor. The user's decision is Q1.\n"))
-    assert run("check", plan).returncode == 0
-
-
-def test_partner_extreme_is_valid(plan):
-    plan.write_bytes(plan.read_bytes().replace(b"advisor-associate", b"advisor-partner")
-                     .replace(b"intensity: normal", b"intensity: extreme"))
-    assert run("check", plan).returncode == 0
-
-
-def test_completed_todo_and_distinct_decision_ids_are_valid(plan):
-    updated = plan.read_bytes().replace(
-        TODO, "- [x] 100% T1 Deliver — evidence: result.md".encode())
-    updated = updated.replace(DECISIONS, DECISIONS + b"- D1 Publish\n")
-    updated = updated.replace(b"## Advisor-decided\n", "## Advisor-decided\n- D2 Use plain text — touches: nothing\n".encode())
-    plan.write_bytes(updated)
-    assert run("check", plan).returncode == 0
-
-
-@pytest.mark.parametrize(("line", "status", "accepted"), [
-    ("- D2 Use plain text — touches: nothing — shown: box 8", "done", True),
-    ("- D2 Use plain text — touches: nothing — shown: final report", "done", True),
-    ("- D2 Use plain text — touches: nothing — shown: not yet", "confirmed", True),
-    ("- D2 Use plain text — touches: nothing", "confirmed", True),
-    ("- D2 Use plain text — touches: nothing", "done", False),
-    ("- D2 Use plain text — touches: nothing — shown: not yet", "done", False),
-    ("- D2 Use plain text — touches: nothing — shown: Not yet.", "done", False),
-    ("- D2 Use plain text — touches: nothing — shown: not yet, comes with the report", "done", False),
-    ("- D2 Use plain text — touches: nothing — shown: later", "done", False),
-    ("- D2 Use plain text — touches: nothing — shown: note under the 📌 list, box 8", "done", False),
-    ("- D2 Use plain text — touches: nothing — shown: unsent message", "done", False),
-    ("- D2 Use plain text — touches: nothing — shown: unsent message", "confirmed", False),
-    ("- D2 Use plain text — touches: nothing — shown: ", "confirmed", False),
-    ("- D2 Use plain text — touches: nothing — shown: box", "done", False),
-    ("- D2 Use plain text — touches: nothing — shown: 3", "done", False),
-    ("- D2 Use plain text — touches: nothing — shown: box 3 items 2-5, boxes K1 and 7, question Q1", "done", True),
-    ("- D2 Use plain text — touches: nothing — shown: box 3, question Q9", "done", False),
-    ("- D2 Use plain text — Touches: nothing — Shown: Box 8", "done", True),
-    ("- D2 Use plain text — touches: nothing — shown: ", "done", False),
-    ("- D2 Use plain text — touches: nothing — shown: —", "done", False),
-    ("- D2 Use plain text — touches: nothing — shown: <box or message>", "done", False),
-])
-def test_a_done_plan_says_where_the_user_saw_each_choice(plan, line, status, accepted):
-    text = plan.read_text(encoding="utf-8").replace("status: draft", f"status: {status}")
-    assert text.count("## Advisor-decided\n") == 1
-    plan.write_text(text.replace("## Advisor-decided\n", f"## Advisor-decided\n- D1 First — touches: nothing — shown: box 2\n{line}\n"), encoding="utf-8")
-    result = run("check", plan)
-    assert (result.returncode == 0) is accepted, result.stderr.decode()
-    if not accepted:
-        assert b"where the user saw it" in result.stderr
-
-
-@pytest.mark.parametrize(("shown", "mode", "accepted"), [
-    ("final report", "brief", False),
-    ("the final report.", "brief", False),
-    ("In the final message", "brief", False),
-    ("delivery message", "brief", False),
-    ("with the brief", "brief", False),
-    ("nowhere", "brief", False),
-    ("nowhere", "implement", False),
-    ("message with the 📌 list", "brief", False),
-    ("message before the brief", "brief", False),
-    ("message 2", "brief", True),
-    ("box no. 3", "brief", True),
-    ("question H3", "brief", True),
-    ("never shown", "brief", False),
-    ("never shown", "implement", False),
-    ("box 3, not yet", "brief", False),
-    ("box 3 — shown: box 4", "brief", False),
-    ("somewhere", "implement", False),
-    ("plan.md", "brief", False),
-    ("in the plan", "brief", False),
-    ("Plan box 3", "brief", False),
-    ("the plan", "implement", False),
-    ("box 9, final report", "brief", True),
-    ("final report", "implement", True),
-])
-def test_a_brief_shows_no_choice_first_in_the_final_report(plan, shown, mode, accepted):
-    """An associate noted "shown: final report" for limits it told only with the finished brief."""
-    text = re.sub(r"^mode: .*$", f"mode: {mode}", plan.read_text(encoding="utf-8"), count=1, flags=re.M)
-    text = text.replace("status: draft", "status: done").replace("## Cases and evidence\n", "## Cases and evidence\n- Fresh reader: small model, no finding\n")
-    plan.write_text(text.replace("## Advisor-decided\n", f"## Advisor-decided\n- D1 First — touches: nothing — shown: {shown}\n"), encoding="utf-8")
-    result = run("check", plan)
-    assert (result.returncode == 0) is accepted, result.stderr.decode()
-    if not accepted:
-        assert any(words in result.stderr for words in (b"where the user saw it", b"before the brief was delivered", b"says once"))
-
-
-@pytest.mark.parametrize(("line", "mode", "status", "accepted"), [
-    ("- Fresh reader: small model, 2 findings, asked in Q9 and Q10", "brief", "done", True),
-    ("- Fresh reader: none ran, no agent could start; I compared myself", "implement", "done", True),
-    ("- Fresh reader: not yet", "brief", "done", False),
-    ("- Fresh reader: Not yet", "implement", "done", False),
-    ("- Fresh reader: finished work, not yet", "implement", "done", False),
-    ("- Fresh reader: <model, each finding and what became of it>", "brief", "done", False),
-    ("- Fresh reader:", "implement", "done", False),
-    ("The fresh reader found nothing.", "brief", "done", False),
-    ("", "implement", "done", False),
-    ("", "brief", "confirmed", True),
-    ("", "advise", "done", True),
-    ("", "explain", "done", True),
-])
-def test_a_done_plan_says_what_the_fresh_reader_found(plan, line, mode, status, accepted):
-    """The author recorded a wider question than it had asked; only a reader who took no part saw it."""
-    text = re.sub(r"^mode: .*$", f"mode: {mode}", plan.read_text(encoding="utf-8"), count=1, flags=re.M)
-    plan.write_text(text.replace("status: draft", f"status: {status}").replace("## Cases and evidence\n", f"## Cases and evidence\n{line}\n"), encoding="utf-8")
-    result = run("check", plan)
-    assert (result.returncode == 0) is accepted, result.stderr.decode()
-    if not accepted:
-        assert b"what the fresh reader found" in result.stderr
-
-
-@pytest.mark.parametrize("status", ["draft", "confirmed", "done"])
-@pytest.mark.parametrize(("line", "accepted"), [
-    ("- D1 Go — touches: nothing — shown: box 2", True),
-    ("- D1 Go — touches: Nothing — shown: box 2", True),
-    ("- D1 Go — shown: box 2", False),
-    ("- D1 Computers cannot delete old backups — touches: access — shown: box 2", False),
-    ("- D1 Versions go after 92 days — touches: loss — shown: box 2", False),
-    ("- D1 No file names in the email — touches: nothing, personal — shown: box 2", False),
-    ("- D1 Go — touches: <name> — shown: box 2", False),
-    ("- D1 Go — touches: access — touches: nothing — shown: box 2", False),
-    ("- D1 Allow restore—touches: access — touches: nothing — shown: box 2", False),
-    ("- D1 Go–shown: not yet — touches: nothing — shown: box 2", False),
-    ("- D1 Go — touches: nothing — touches: loss — shown: box 2", False),
-    ("- D1 Go — touches:  — shown: box 2", False),
-    ("- D1 Go — touches: nothing — Touches: loss — shown: box 2", False),
-    ("- D1 Go — Touches: loss - touches: nothing — shown: box 2", False),
-    ("- D1 Go — touches: nothing — shown: box 2 — TOUCHES: nothing", False),
-])
-def test_the_list_holds_no_user_only_choice_in_any_status(plan, line, accepted, status):
-    """Two sessions put "computers cannot delete" and "never file names" in the list the user accepts as a whole."""
-    text = plan.read_text(encoding="utf-8").replace("status: draft", f"status: {status}")
-    plan.write_text(text.replace("## Advisor-decided\n", f"## Advisor-decided\n{line}\n"), encoding="utf-8")
-    result = run("check", plan)
-    assert (result.returncode == 0) is accepted, result.stderr.decode()
-    if not accepted:
-        assert b"touches: nothing" in result.stderr
-
-
-SOURCED = "- Research: Does the tool resume a copy? — source: rsync manual 3.4.1 — changed: nothing"
-COUNTED = "- Research: 2 questions, 1 documents -> not broad"
-
-
-@pytest.mark.parametrize(("lines", "accepted"), [
-    ([SOURCED], True),
-    ([COUNTED, SOURCED], True),
-    (["- Research: Does it resume? — source: https://example.org/docs, 2026-01-02 (read by a cheaper model) — changed: way 2 dropped"], True),
-    (["- Research: Which names stay? — skipped: internal"], True),
-    (["- Research: Does it resume? — skipped: covered (the line above)"], True),
-    (["- Research: Does it resume? — skipped: unreachable"], True),
-    ([], False),
-    ([COUNTED], False),
-    (["- Research:"], False),
-    (["- Research: yes"], False),
-    (["- Research: <question> — source: <what you opened, with version or date> — changed: <what, or nothing>"], False),
-    (["- Research: <question> — skipped: internal"], False),
-    (["- Research: Does it resume? — source: rsync manual — changed: nothing"], False),
-    (["- Research: Does it resume? — source: rsync manual 3.4.1"], False),
-    (["- Research: Does it resume? — source: rsync manual 3.4.1 — changed: "], False),
-    (["- Research: Does it resume? — skipped: well known"], False),
-    (["- Research: Does it resume? — skipped: from memory (internal)"], False),
-    (["- Research: Does it resume? — skipped: "], False),
-    ([SOURCED, "- Research: Does it keep links? — skipped: no time"], False),
-])
-@pytest.mark.parametrize("mode", ["explain", "advise", "brief", "implement"])
-def test_a_done_plan_says_what_was_looked_up(plan, lines, accepted, mode):
-    """The tool checks that each line is there and gives a listed reason, never that it is true. A draft may still lack it."""
-    text = re.sub(r"^mode: .*$", f"mode: {mode}", plan.read_text(encoding="utf-8"), count=1, flags=re.M)
-    text = text.replace(CASES.decode() + LOOKED_UP.decode(), CASES.decode() + "\n".join(["- Fresh reader: small model, no finding", *lines]) + "\n")
-    assert LOOKED_UP.decode() not in text
-    plan.write_text(text, encoding="utf-8")
-    assert run("check", plan).returncode == 0
-    plan.write_text(text.replace("status: draft", "status: done"), encoding="utf-8")
-    result = run("check", plan)
-    assert (result.returncode == 0) is accepted, result.stderr.decode()
-    if not accepted:
-        assert b"what was looked up" in result.stderr
-
-
-def test_the_rule_the_template_and_the_tool_name_the_same_reasons():
-    rule = (COMPONENTS / "advisor-recommendations.md").read_text(encoding="utf-8").split("## Look first\n", 1)[1].split("\n## ", 1)[0]
-    tool = (COMPONENTS / "scripts/advisor-plan-tool.py").read_text(encoding="utf-8")
-    listed = re.search(r'^SKIPPED = \((.*)\)$', tool, re.M)[1].replace('"', "").split(", ")
-    assert re.findall(r"`(\w+)` \(", rule) == listed == ["internal", "covered", "unreachable"]
-    assert all(reason in TEMPLATE.read_text(encoding="utf-8") for reason in listed)
-
-
-PLACES = {
-    "lines": "- Server, administrator password: where Q1, who Q1, lost Q2\n- Mail service, login (only needed): where Q2, who open, lost open\n- Limit, 200 changed files stop the erasing: Q1",
-    "table": "| Place, password, key, login or limit | Named or needed | Answers |\n|---|---|---|\n| Backup provider, login | needed | Q1, Q2 |",
-}
-
-
-@pytest.mark.parametrize("places", PLACES.values(), ids=PLACES)
-@pytest.mark.parametrize(("mode", "status"), [("brief", "draft"), ("implement", "confirmed"), ("brief", "done"), ("advise", "done")])
-def test_a_plan_holds_the_list_of_places_and_logins(plan, places, mode, status):
-    """The advisor went only by the logins its own text named; the rule sends the list to this section."""
-    assert "write a list into the plan's `Cases and evidence`" in (COMPONENTS / "advisor-answers-together.md").read_text(encoding="utf-8")
-    text = re.sub(r"^mode: .*$", f"mode: {mode}", plan.read_text(encoding="utf-8"), count=1, flags=re.M).replace("status: draft", f"status: {status}")
-    assert text.count("## Cases and evidence\n") == 1
-    text = text.replace("## Cases and evidence\n", f"## Cases and evidence\n- Fresh reader: small model, no finding\n{places}\n")
-    plan.write_text(text, encoding="utf-8")
-    result = run("check", plan)
-    assert result.returncode == 0, result.stderr.decode()
-    result = run("record", plan, "Q1", input=b"In the password manager")
-    assert result.returncode == 0 and places in plan.read_text(encoding="utf-8"), result.stderr.decode()
-
-
-NOTE = b"Note: before you send the final report, start the fresh reader"
-HELD = "- [x] 80% T1 the tool — evidence: 11 tests pass\n- [ ] 20% T2 the weekly copy — evidence: pending, held for the user (Q1)"
-OPEN_TODO = "- [ ] 80% T1 the tool — evidence: pending\n- [ ] 20% T2 the weekly copy — evidence: pending"
-FINISHED = "- [x] 100% T1 the tool — evidence: 11 tests pass"
-READ = "- Fresh reader: finished work, small model, 1 finding: the <1 MB limit was added to the report"
-
-
-@pytest.mark.parametrize(("todo", "line", "mode", "status", "noted"), [
-    (HELD, "", "implement", "confirmed", True),
-    (FINISHED, "", "implement", "confirmed", True),
-    (OPEN_TODO, "", "implement", "confirmed", False),
-    (HELD, READ, "implement", "confirmed", False),
-    (HELD, "- Fresh reader: finished work, none ran, no agent could start; I compared myself", "implement", "confirmed", False),
-    (HELD, "- Fresh reader: small model on the plan, no finding", "implement", "confirmed", True),
-    (HELD, "- Fresh reader: finished work, Haiku 5.5, no findings", "implement", "confirmed", False),
-    (HELD, "- Fresh reader: finished work, Haiku 5.5: some limits were added to the report", "implement", "confirmed", True),
-    (HELD, "- Fresh reader: finished work, not yet", "implement", "confirmed", True),
-    (HELD, "- Fresh reader: finished work, <model>, <number> findings: <what became of each>", "implement", "confirmed", True),
-    (HELD, "", "brief", "confirmed", False),
-    (FINISHED, "- Fresh reader: small model, no finding", "brief", "done", False),
-    (FINISHED, READ, "implement", "done", False),
-    (FINISHED, "- Fresh reader: small model on the plan, no finding", "implement", "done", True),
-])
-def test_the_helper_reminds_of_the_reader_of_finished_work(plan, monkeypatch, todo, line, mode, status, noted):
-    """A run under a grant held one item, never set its plan to `done`, and sent its report without the reader."""
-    monkeypatch.chdir(plan.parent)
-    monkeypatch.setenv("HOME", str(plan.parent / "home"))
-    text = plan.read_text(encoding="utf-8")
-    assert TODO.decode() in text
-    text = re.sub(r"^mode: .*$", f"mode: {mode}", text, count=1, flags=re.M).replace("status: draft", f"status: {status}")
-    text = text.replace(TODO.decode(), todo).replace("## Cases and evidence\n", f"## Cases and evidence\n{line}\n")
-    plan.write_text(text, encoding="utf-8")
-    digest = hashlib.sha256(plan.read_bytes()).hexdigest()
-    for args, sent in ((("check", plan), None), (("save", "photo-index", plan, digest), plan.read_bytes()), (("record", plan, "Q1"), b"Yes")):
-        result = run(*args, input=sent)
-        assert result.returncode == 0, result.stderr.decode()
-        assert result.stderr.count(NOTE) == noted and result.stderr.count(b"\n") == noted, (args[0], result.stderr)
-        assert NOTE not in result.stdout
-
-
-def test_a_done_implement_plan_without_any_reader_is_still_refused(plan):
-    text = plan.read_text(encoding="utf-8").replace(TODO.decode(), FINISHED).replace("status: draft", "status: done")
-    plan.write_text(re.sub(r"^mode: .*$", "mode: implement", text, count=1, flags=re.M), encoding="utf-8")
-    result = run("check", plan)
-    assert result.returncode == 1 and b"what the fresh reader found" in result.stderr and NOTE not in result.stderr
-
-
-def decided(plan, line, **front):
-    text = plan.read_text(encoding="utf-8")
-    for key, value in front.items():
-        text = re.sub(rf"^{key}: .*$", f"{key}: {value}", text, count=1, flags=re.M)
-    text = text.replace("## Cases and evidence\n", "## Cases and evidence\n- Fresh reader: small model, no finding\n")
-    plan.write_text(text.replace("## Advisor-decided\n", f"## Advisor-decided\n{line}\n"), encoding="utf-8")
-
-
-@pytest.mark.parametrize("line", ["- D1  — touches: nothing — shown: box 2", "- D1 — touches: nothing — shown: box 2",
-                                  "- D1 <choice and reason> — touches: nothing — shown: box 2", "- D1 … — touches: nothing — shown: box 2"])
-@pytest.mark.parametrize("status", ["draft", "done"])
-def test_a_line_without_a_choice_is_refused(plan, line, status):
-    decided(plan, line, status=status)
-    result = run("check", plan)
-    assert result.returncode == 1 and (b"names its choice in words" in result.stderr or b"Invalid record in Advisor-decided" in result.stderr)
-
-
-@pytest.mark.parametrize("line", [
-    "- D1 Go — touches: nothing — shown: unsent message", "- D1 — touches: nothing — shown: box 2",
-    "- D1 Go — touches: nothing — Touches: loss — shown: box 2",
-])
-def test_record_refuses_what_check_refuses(plan, line):
-    decided(plan, line)
-    before = plan.read_bytes()
-    result = run("record", plan, "Q1", input=b"Answer")
-    assert result.returncode == 1 and b"Each Advisor-decided line" in result.stderr
-    assert plan.read_bytes() == before
-
-
-def test_plans_that_stay_valid(plan):
-    """An older plan takes the two fields and goes on; a resumed Explain plan and one under a grant keep their places."""
-    fresh = plan.read_bytes()
-    decided(plan, "- D1 Use plain text")
-    old = run("check", plan)
-    assert old.returncode == 1 and "— touches: nothing".encode() in old.stderr
-    plan.write_bytes(plan.read_bytes().replace(b"- D1 Use plain text\n", "- D1 Use plain text — touches: nothing\n".encode()))
-    assert run("check", plan).returncode == 0
-    assert run("record", plan, "Q1", input=b"Yes").returncode == 0
-    for mode, line in (("explain", "- D1 Start with the picture — touches: nothing — shown: box 1, message 4"),
-                       ("implement", "- D1 Plain lines in the log — touches: nothing — shown: final report")):
-        for status in ("confirmed", "done"):
-            plan.write_bytes(fresh)
-            decided(plan, line, mode=mode, status=status)
-            result = run("check", plan)
-            assert result.returncode == 0, result.stderr.decode()
-
-
 def test_recorder_handles_question_immediately_before_next_heading(plan):
     contents = plan.read_bytes()
-    heading = b"## Todo\n"
+    heading = b"## Work\n"
     start = contents.index(QUESTION) + len(QUESTION)
     end = contents.index(heading)
     plan.write_bytes(contents[:start] + contents[end:])
