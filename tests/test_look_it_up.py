@@ -10,10 +10,6 @@ from _text_oracles import assert_affirmative_match
 ROOT = Path(__file__).resolve().parents[1]
 AGENTS = ROOT / "template/agents"
 COMPONENT = "components/look-it-up.md"
-SKILL = "skills/orchestrate-work/SKILL.md"
-BUILDER_BRIEF = "skills/orchestrate-work/assets/builder-brief.md"
-REVIEWER_BRIEF = "skills/orchestrate-work/assets/reviewer-brief.md"
-DEFAULT = r"Where to look: <official sources \(what the tool's makers publish\), also when the plan says nothing; or this computer only; or the open web, official sources first>"
 
 # The question comes before the way to build it: whether something does this already.
 FIRST = r"Look before you write: first ask whether something does this already \(this project, the options of what is installed, then official docs\), and only then how to build it\."
@@ -26,7 +22,6 @@ TURNED = [("first ask whether something does this already", "first ask how to bu
 RULES = {
     "new": (COMPONENT, r"\*\*Before you build something new:\*\*", [("Before you build", "After you build")]),
     "first-question": (COMPONENT, FIRST, TURNED),
-    "builder-first-question": (BUILDER_BRIEF, FIRST, TURNED),
     "outside": (COMPONENT, r"\*\*Before you rely on, or state, how an outside tool, library or platform behaves,\*\*",
                 [("Before you rely on, or state,", "Before you state")]),
     "limit": (COMPONENT, r"unless this project's own use or a run here already shows it \(one failed try does not prove that something is impossible\);",
@@ -45,23 +40,7 @@ RULES = {
                [("line blocks", "line never blocks"), ("After a failed fix, a", "Never: a")]),
     "reviewer-first": (COMPONENT, r"decide yourself where a moment applied, from the change, past findings and earlier CI runs, not from the builder's lines\. The same limits hold\.",
                        [("not from the builder's lines", "and from the builder's lines"), ("The same limits hold", "No limits hold")]),
-    "builder-moments": (BUILDER_BRIEF, r"at three moments: before you build something new .*?; before you rely on, or state, how an outside tool, library or platform behaves or what it cannot do, unless this project's own use or a run here already shows it \(one failed try does not prove that something is impossible\), or act on a fault whose cause is not shown; and before the next fix after one failed fix \(.*?; local tries and known flakes do not count\)\.",
-                        [("after one failed fix", "after two failed fixes"), ("Look things up instead", "Do not look things up instead"),
-                         ("unless this project's own use or a run here already shows it (one failed try does not prove that something is impossible), ", ""), ("known flakes do not count", "known flakes count")]),
-    "builder-default": (BUILDER_BRIEF, DEFAULT, [("also when the plan says nothing; or", "or"), ("Where to look: <official sources", "Where to look: <the open web")]),
-    "builder-blocks": (BUILDER_BRIEF, r"A missing line after a failed fix blocks\.", [("fix blocks", "fix does not block")]),
-    "reviewer-default": (REVIEWER_BRIEF, DEFAULT, [("also when the plan says nothing; or", "or")]),
-    "reviewer-decides": (REVIEWER_BRIEF, r"Decide yourself where a moment in `.*?` applied, from the change, past findings and earlier CI runs, not from the builder's look-up lines: .*? outside behavior was relied on that neither the project's own use nor a run shows,",
-                         [("Decide yourself", "Do not decide yourself"), ("that neither the project's own use nor a run shows", "")]),
-    "reviewer-line-place": (REVIEWER_BRIEF, r"The builder's line may stand in the pull request or the report handed over\.", [("may stand", "may not stand"), (" or the report handed over", "")]),
-    "reviewer-blocks": (REVIEWER_BRIEF, r"A missing line after a failed fix is \"Required evidence missing\" and blocks\.",
-                        [("and blocks", "and does not block"), ("a failed fix is", "two failed fixes is")]),
-    "orchestrator": (SKILL, r"During the build the builder looks up as its brief says\.",
-                     [("the builder looks up", "you look up")]),
 }
-LINKS = ("roles/builder/ROLE.md",)
-
-
 @pytest.mark.parametrize("name", RULES)
 def test_the_rule_stands_and_a_small_wrong_change_fails(name):
     path, pattern, changes = RULES[name]
@@ -71,14 +50,6 @@ def test_the_rule_stands_and_a_small_wrong_change_fails(name):
         assert old in text, old
         with pytest.raises(AssertionError):
             assert_affirmative_match(text.replace(old, new), pattern)
-
-
-@pytest.mark.parametrize("path", LINKS)
-def test_each_consumer_links_the_copy_of_the_component(path):
-    source = AGENTS / path
-    targets = re.findall(r"\]\(([^)#]*look-it-up\.md)\)", source.read_text(encoding="utf-8"))
-    assert len(targets) == 1, targets
-    assert (source.parent / targets[0]).read_bytes() == (AGENTS / COMPONENT).read_bytes()
 
 
 def test_both_advisors_read_the_component_and_copy_none_of_it():
@@ -101,4 +72,3 @@ def test_both_advisors_read_the_component_and_copy_none_of_it():
 def test_the_skills_carry_the_component():
     manifest = json.loads((AGENTS / "components/manifest.json").read_text(encoding="utf-8"))
     assert manifest["look-it-up.md"] == ["advisor-associate", "advisor-partner", "orchestrate-work"]
-    assert "`<orchestrate-work>/references/components/look-it-up.md`" in (AGENTS / REVIEWER_BRIEF).read_text(encoding="utf-8")

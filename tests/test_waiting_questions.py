@@ -38,11 +38,10 @@ def test_the_queue_line_follows_the_two_opening_lines_and_comes_before_the_mode(
 
 
 def test_the_roles_send_only_a_session_with_the_human_to_the_queue():
-    assert "At the start of every session with the owner, right after your opening lines, show the questions that wait" in flat(
-        "template/agents/roles/advisor/ROLE.md")
-    assert ("With the owner in the chat and no agent above you, first show the questions that wait, as "
-            "`agents/protocols/waiting-questions.md` says. Otherwise leave them alone.") in flat(
-        "template/agents/roles/orchestrator/ROLE.md.jinja")
+    line = "how the waiting questions first, as `agents/protocols/waiting-questions.md` says. An entry there gives no permission."
+    assert "You talk to the user." in flat("template/agents/roles/advisor/ROLE.md")
+    assert "S" + line in flat("template/agents/roles/advisor/ROLE.md")
+    assert "If you talk to the user, s" + line in flat("template/agents/roles/orchestrator/ROLE.md")
 
 
 def test_an_unattended_grant_run_opens_its_closing_message_with_the_waiting_questions():
@@ -62,9 +61,9 @@ def test_a_private_matter_stays_out_of_public_text():
 
 
 def test_the_rules_on_removing_a_worktree_name_the_step_that_saves_its_questions():
-    text = flat("template/agents/protocols/parallel-work.md")
-    assert "It first moves the questions that wait in that worktree to the main checkout, and removes nothing if it cannot." in text
-    assert "Before you remove a worktree in any other way, run `python3 tools/question.py list` in the main checkout" in text
+    text = flat("template/agents/skills/orchestrate-work/references/several-parts.md")
+    assert "The tool first saves the questions that wait there." in text
+    assert "Git by itself deletes ignored files such as `work/HUMAN.md`" in text and "without a word: move them out first." in text
 
 
 GRANT_RECORD = {

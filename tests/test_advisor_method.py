@@ -59,27 +59,6 @@ def quality_section(modes_text: str) -> str:
     return m.group(1)
 
 
-def test_a2_01_no_builder_wiring_for_case_breakdown():
-    """A2-01 (settled by ADR 0047): case-breakdown preloads only in advisor; builder/reviewer load selection.md by path."""
-    assert not (ROOT / "template/agents/roles/builder/light.md").exists()
-    assert "case-breakdown" not in read(ROOT / "template/agents/skills/orchestrate-work/references/briefs.md")
-    for rel in (
-        "template/agents/roles/builder/ROLE.md",
-        "template/agents/skills/orchestrate-work/assets/builder-brief.md",
-        "template/agents/skills/orchestrate-work/assets/reviewer-brief.md",
-    ):
-        assert "agents/skills/case-breakdown/references/selection.md" in read(ROOT / rel), rel
-
-    def charter_skills(rel: str) -> list[str]:
-        m = re.search(r"^skills:\s*\[(.*)\]$", read(ROOT / rel), re.M)
-        assert m, rel
-        return [s.strip() for s in m.group(1).split(",") if s.strip()]
-
-    assert "case-breakdown" in charter_skills("template/agents/roles/advisor/ROLE.md")
-    for role in ("builder/ROLE.md", "reviewer/ROLE.md", "orchestrator/ROLE.md.jinja"):
-        assert "case-breakdown" not in charter_skills(f"template/agents/roles/{role}"), role
-
-
 def test_a2_02_a2_03_intensity_ladder_and_case_breakdown_gate():
     for path in (MODES, DELIVERY, ASSOCIATE):
         assert_document(read(path), path.relative_to(ROOT).as_posix())

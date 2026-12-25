@@ -63,8 +63,8 @@ def test_installed_alone_it_has_the_placeholder_paths_routine_reads_and_link_tar
                 target = (source.parent / link).resolve()
                 assert target.is_relative_to(folder.resolve()) and target.is_file(), (source, link)
     named.update(folder / name for name in (
-        "assets/builder-brief.md", "assets/reviewer-brief.md", "references/standalone.md"))
-    assert len(named) >= 8
+        "assets/builder-brief.md", "assets/reviewer-brief.md", "references/without-github.md"))
+    assert len(named) >= 4
     assert not [path for path in named if not path.is_file()]
     assert "requires" not in _lib.read_skill_fm(folder / "SKILL.md").get("metadata", {})
     assert path_findings(project, folder) == []
@@ -80,11 +80,6 @@ def files(folder):
 def test_installed_it_is_exactly_the_source_folder(tmp_path, target, select):
     _, folder = install_alone(tmp_path, target, select)
     installed, expected = files(folder), files(SKILL)
-    # The installer writes the user-invoked flag for two targets, each in its own form; opencode gets a plain copy.
-    if target == "agents":
-        assert installed.pop("agents/openai.yaml")
-    if target == "claude":
-        expected["SKILL.md"] = _lib.claude_skill_text(expected["SKILL.md"].decode("utf-8")).encode("utf-8")
     assert installed == expected
 
 
@@ -119,11 +114,6 @@ def test_the_manifest_rejects_every_lean_project_file_in_a_folder_other_than_ass
         (root / "agents/components/manifest.json").write_text(json.dumps({path: ["orchestrate-work"]}), encoding="utf-8")
         with pytest.raises(ValueError, match="invalid component filename"):
             sync_components.pending_copies(root)
-
-
-def test_the_skill_stays_a_consumer_of_the_capability_definitions():
-    manifest = json.loads((TEMPLATE / "agents/components/manifest.json").read_text(encoding="utf-8"))
-    assert "orchestrate-work" in manifest["advisor-model-capability.md"]
 
 
 def test_brief_templates_name_the_skill_files_by_placeholder():

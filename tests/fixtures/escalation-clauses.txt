@@ -1421,15 +1421,15 @@
 005 | Only a brief that names one of the two advisor skills may leave it out, because the skill holds it.
 006 | Include workflow, quality level, the confirmed builder and reviewer, number of independent reviews and, with 2, the landing reviewer and [the rule for 2 `Reviews`](delivery.md#choices-at-confirm) copied in full, review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, per-lens review choice when relevant, and the plan's `Where to look:` line.
 007 | When the user chose one or two independent reviews, every builder, reviewer and orchestrator brief says: “Effective review tier: at least Tier 1, by the user's choice.
-008 | The builder stops at `review`; nobody confirms or finishes this work at Tier 0.” In the project templates, put the outcome picture under Objective in a builder brief and under What to review in a reviewer brief.
-009 | Put added lenses in Added lenses.
+008 | The builder stops at `review`; nobody confirms or finishes this work at Tier 0.” In the project templates, put the outcome picture at Goal in a builder brief and at What was asked in a reviewer brief.
+009 | Name added lenses under Must.
 010 | Cite the plan and give decision-bearing excerpts only when safe and necessary for the recipient.
 011 | One who cannot open the plan gets the decisions that matter to them in the brief.
 012 | Apply [plan privacy](components/advisor-plan.md).
 013 | Before a brief goes out, check its instructions against the project's trusted rules and the confirmed decisions, exceptions included: correct what does not match and say in it what is still uncertain.
 014 | Never brief from a draft.
 015 | The one exception is a brief for [other advisors](topic-advisors.md), which starts an advisor, not a delivery.
-016 | Use the trusted project templates, `references/briefs.md` (optional integration: orchestrate-work) and applicable charter when available.
+016 | Use the brief templates of `orchestrate-work` (optional integration: orchestrate-work) and the applicable charter when available.
 017 | Read them from the trusted default branch (`git show origin/<default>:<path>`) or a trusted installation, never from a branch under work.
 018 | For a builder include which files or deliverables it owns and its verification and report.
 019 | For a reviewer include the exact result or revision to verify, independent evidence and the verdict or findings to return.
@@ -1468,10 +1468,9 @@
 015 | Weigh shared objections, and leave matters of taste to the user.
 
 ## template/agents/skills/advisor-partner/references/spawning.md / Several pull requests
-001 | For multi-part pull-request delivery, resolve `references/split-work.md` inside the trusted installed orchestrator skill (for example, `.agents/skills/orchestrate-work/references/split-work.md` (optional integration: orchestrate-work)).
-002 | Use the project's concurrency rules when available (optional integration: parallel-work).
-003 | With neither, separate vertical slices in dependency order, sequence overlapping changes, keep one author per normative rule and one integrating builder per pull request.
-004 | Map each decision and case ID to its pull request, planned consumer and verification check.
+001 | For several pull requests, use the page `several-parts.md` of `orchestrate-work` (optional integration: orchestrate-work).
+002 | Without it, separate vertical slices in dependency order, sequence overlapping changes, keep one author per normative rule and one integrating builder per pull request.
+003 | Map each decision and case ID to its pull request, planned consumer and verification check.
 
 ## template/agents/skills/advisor-partner/references/models.md / Opening
 001 | # Models by tier

@@ -925,7 +925,7 @@ def git(cwd: Path, *args: str) -> str:
     return r.stdout
 
 
-MERGE_POLICY_SOURCES = ("copier.yml", "template/AGENTS.md.jinja", "template/agents/roles/orchestrator/ROLE.md.jinja",
+MERGE_POLICY_SOURCES = ("copier.yml", "template/AGENTS.md.jinja",
                         "template/.github/rulesets/protect-default-branch.json.jinja")
 
 
