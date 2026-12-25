@@ -295,9 +295,12 @@ def test_check_groups_notes_without_changing_findings_or_status(project, problem
         for f in data:
             if f["level"] == "note":
                 by_code[f["code"]].append(f["where"])
+        # This project is not in Git: that nothing was checked for secrets is said in full, not counted as a finding.
+        unchecked = [f"NOTE   {f['code']:<16} {f['where']}  {f['msg']}" for f in data if f["code"] == "secret"]
+        assert len(unchecked) == 1 and "nothing was checked" in unchecked[0]
         assert [line for line in grouped if line.startswith("NOTE")] == [
-            f"NOTE   {code:<16} {len(paths)} finding(s); example: {min(paths)} (use --verbose for detail)"
-            for code, paths in sorted(by_code.items())
+            line for code, paths in sorted(by_code.items()) for line in (unchecked if code == "secret" else [
+                f"NOTE   {code:<16} {len(paths)} finding(s); example: {min(paths)} (use --verbose for detail)"])
         ]
         verbose = tool(project, "check", *flags, "--verbose", status=status).stdout.splitlines()
         expected = [f"{f['level'].upper():<5}  {f['code']:<16} {f['where']}  {f['msg']}"
