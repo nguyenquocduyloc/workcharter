@@ -1095,7 +1095,7 @@ def test_the_first_check_of_a_new_project_adds_the_hook_for_secrets(tmp_path):
 
 
 def test_only_the_claude_adapter_is_shipped(full):
-    rel = "agents/AGENTS.md"
+    rel = "agents/adapters/README.md"
     text = (TEMPLATE / "template" / rel).read_text(encoding="utf-8")
     for token in (".claude/", "CLAUDE.md"):
         assert token in text, f"{rel} does not mention {token}"

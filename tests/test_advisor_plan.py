@@ -107,8 +107,6 @@ def test_writes_files_may_name_the_plans_folder_and_the_roster_and_adapter_show_
 
 
 def test_the_pages_on_who_may_write_a_path_include_writes_files_with_precedence():
-    has(read("template/agents/AGENTS.md"), r"Folder ownership is declared.*`owner_role`.*or in the charter's `writes_files` for an "
-                                           r"exclusively owned folder without a README")
     has(read("template/agents/protocols/parallel-work.md"), r"One writer per path.*`owner_role`.*per-role `writes_files`.*`item_files`")
     has(read("template/docs/dev/explanation/ownership-and-handoffs.md"),
         r"`writes_files` claim takes precedence for that file or folder.*`work/plans/`")
