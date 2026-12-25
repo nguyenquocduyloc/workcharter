@@ -2,7 +2,7 @@
 
 ## Historical baseline
 
-Measured on 2026-12-02 on commit `a59469ac1f2a7a8e9bec1598c579a30acf46521c`, before the generated-project tool tests were sharded, on arm64 macOS 27.3 with 15 logical CPUs. These wall-clock times are retained as historical context; the CI measurements below are current.
+Measured on 2026-12-02 on commit `a59469ac1f2a7a8e9bec1598c579a30acf46521c`, before the generated-project tool tests were sharded, on arm64 macOS 27.3 with 15 logical CPUs. These wall-clock times are historical context.
 
 | Check | Result | Wall time |
 |---|---|---:|
@@ -12,7 +12,22 @@ Measured on 2026-12-02 on commit `a59469ac1f2a7a8e9bec1598c579a30acf46521c`, bef
 
 The measured runs had no skips and included both workflow linters.
 
-## Sharding results
+## Current CI times
+
+Pytest's own time on GitHub's Ubuntu runners with `-n auto` on 2026-12-25. Before is run `51708278283` on `89679c13`
+(3,256 passed, 3 skipped). After is runs `51716790738` on `4c5ea3a3`, `51718138683` on `0673d27d` and `51720388965` on
+`644792aa`, with the light project and shared solutions described below (3,144 or 3,145 passed, 3 skipped).
+
+| Python / Copier | Before | After, run 1 | After, run 2 | After, run 3 |
+|---|---:|---:|---:|---:|
+| 3.13, slower of the two legs | 717 s | 333 s | 632 s | 582 s |
+| 3.14 / latest | 1,036 s | 333 s | 326 s | 603 s |
+| 3.15 / latest | 945 s | 527 s | 445 s | 577 s |
+
+The same tests took almost twice as long on some machines as on others, unchanged ones included. Compare several runs
+before reading a difference below that as a gain or a regression.
+
+## Sharding results, 2026-12-05
 
 CI run `47483405371` on exact head `dd78071` (2026-12-05) measured the sharded workflow on
 Ubuntu 26.04 with eight xdist workers. Each matrix leg passed **545 tests with 2 skips**. The
@@ -29,23 +44,31 @@ rather than controlled benchmarks.
 
 The slowest item in that run was the unbalanced catch-all at 55.44 s. The same code has measured
 141–235 s on Python 3.14 across runs, so compare medians of several runs rather than one runner's
-sample. The follow-up shard rebalance gives the eval harness and catch-all smaller partitions.
+sample. The shard table has changed since: `TOOL_TEST_SHARDS` has the current one.
 
 ## What runs
 
 - Each xdist worker shares read-only full/agent, full/owner and default generated projects where
   answers match. Tests that mutate generated projects first copy them to a private `tmp_path`.
 - The tool-suite test copies a full/owner project, seeds a work item, a question and a 1 MB file,
-  then installs the root `tool-tests/` files into `tools/tests/`. Thirty pytest items execute the
-  suite: twenty stable SHA-256 buckets for `EvalHarnessTests`, split lifecycle and adapter shards,
-  dedicated health, module/worktree, skills, review-tier and front-matter class shards, and a
-  catch-all for every other class. A discovery-only item uses the same runner and verifies every
+  then installs the root `tool-tests/` files into `tools/tests/`. The pytest items of
+  `TOOL_TEST_SHARDS` execute the suite: stable SHA-256 buckets for `EvalHarnessTests`, split lifecycle
+  and adapter shards, dedicated health, module/worktree, skills, review-tier and front-matter class
+  shards, and catch-all buckets for every other class. A discovery-only item uses the same runner and verifies every
   discovered unittest ID belongs to exactly one nonempty shard.
   More buckets cannot split one test: a check that is slow over several tasks gets one unittest ID per
   task (`_one_test_per_task` in `tool-tests/test_eval_harness.py`).
 - The lean, full-discovery and cut-evals tests use `unittest.TestLoader` to check test discovery.
-  Discovery catches missing cases or import errors; the thirty shard items execute the cases against
-  a seeded project. Profile tests run `check.py --strict` across layouts and profiles, including lean.
+  Discovery catches missing cases or import errors; the shard items execute the cases against
+  a seeded project. Profile tests run `check.py --strict` for every profile and every layout, not for every
+  combination.
+- The eval-harness tests grade on a light project: long skill prose cut to outlines, generated `.claude/` copies off.
+  Cases that start from a passing solution share it: it runs and is graded once per task and process, and each case
+  gets a copy. A loop that only rewords an answer checks the whole project before and after, not for every wording.
+  `test_eval_harness_verifies_all_golden_tasks` still grades every golden task on the full project.
+- The bash merge guard (`.github/scripts/merge_guarded.sh`) takes each tier-floor case once, and six of them again with
+  an untidy list, because every case runs the whole script. The shipped guard (`template/tools/merge_guarded.py`) and
+  the tier tool compare all cases with all lists without starting a process per case.
 - The synthetic update test creates local release tags in a disposable template repository and
   checks that Copier delivers an upstream change, preserves a local edit and keeps a cut module
   absent. Use it to isolate regressions in the update path.
