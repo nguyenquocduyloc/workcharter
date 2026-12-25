@@ -46,4 +46,4 @@ Add this block to the reviewer's brief from round 2 on:
 
 ## Older defects
 
-[Findings](findings.md#severity-and-verdict) says what is older. With a person there, do what the [control level](components/control-levels.md) says, by default ask before you open an issue about it; but ask at first sight, in private, when it concerns data loss, security or authority. With nobody there, do what the grant says, else leave a note in the report, the dangerous ones first and never described in public.
+[Findings](findings.md#severity-and-verdict) says what is older. With a person there, do what the [control level](components/control-levels.md) says, but ask at first sight, in private, when it concerns data loss, security or authority. With nobody there, do what the grant says, else leave a note in the report, the dangerous ones first and never described in public.

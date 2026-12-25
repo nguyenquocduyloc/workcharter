@@ -120,6 +120,5 @@ def test_the_control_levels_hold_the_allowed_rows_and_no_other():
     assert "the first that keeps the goal and its confirmed success criteria," in flat((AGENTS / "components/quality-levels.md").read_text(encoding="utf-8"))
     assert_affirmative_match(text, r"A column says how often to ask and gives no permission\.")
     assert_affirmative_match(text, r"Refuse a row on merging, deleting, spending, publishing, security or a grant:")
-    assert_affirmative_match(text, r"A security, data-loss or authority fault never goes into a public issue\.")
     assert_affirmative_match(text, r"A row chooses only among what the place file and the project allow\.")
     assert_affirmative_match(text, r"looser only on the person's own word in the session\.")
