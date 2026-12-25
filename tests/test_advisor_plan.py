@@ -252,7 +252,7 @@ def test_outcome_questions_live_only_in_the_advisor():
 def test_sensitive_answers_are_never_copied_and_every_copy_point_points_to_the_recording_rule():
     ask = flat("template/agents/cases/ask-the-user.md")
     has(ask, r"Their exact words stay in private notes that Git ignores")
-    has(ask, r"a public place says only "a private matter waits"")
+    has(ask, r'a public place says only "a private matter waits"')
     assert_document(read(STORAGE), STORAGE)
     assert "Never carry words verbatim into tracked artifacts." in read(STORAGE)
     for path in (SKILL + "references/modes.md", SKILL + "references/spawning.md", SKILL + "SKILL.md",
