@@ -5,7 +5,7 @@ A review tier says how much independent review a pull request needs before it ca
 ## Compute it
 
 ```
-python3 tools/review_tier.py --base <base> [--head <ref>] [--plain-repository] [--json]
+python3 tools/review_tier.py --base <base> [--head <ref>] [--json]
 ```
 
 The tool reads `git diff --numstat` and `git diff --name-status` of `<base>...<head>` (default `origin/main` and `HEAD`) and prints the tier and its reasons. It exits 0 with a tier, or 2 when git or its arguments fail. It reads the project's list of sensitive paths from `.github/sensitive-paths.txt` (optional integration: sensitive-list) when the repository has one, else from `agents/sensitive-paths.txt` (optional integration: sensitive-list); `--sensitive FILE` names another. Where the project lacks the tool or the list, take them as [Tools](#tools) says. With neither copy, compute the same thing by hand from the inputs below.
@@ -41,19 +41,6 @@ The sensitive list is the project's from the default branch: `.github/sensitive-
 - File list: `git diff --name-status <base>...HEAD`. Markdown means every changed file ends in `.md`. A renamed or copied file is judged by its old path too, so renaming `x.py` to `x.md` is not Markdown-only.
 - Deletions: a deleted file. Every rename is Tier 2 because it counts as a deletion plus an addition, with or without edits.
 - Sensitive paths: the lines of the sensitive-path list; both the old and the new path of a rename are matched. One pattern per line; blank lines and `#` comments are ignored. A name ending in a slash is a directory prefix and a name without `*` is an exact path. `*` matches within one path segment, `**` crosses directories, and a pattern with `*` that ends in a slash is a prefix as well. Other regex characters are literal. The shipped default list covers agent instructions and the harness, CI, the project's tools, `justfile` (optional integration: project-tooling), the Copier answers file, memory facts, ADRs, dependency manifests and lockfiles. Edit it to fit the project: it lives under `agents/` (optional integration: sensitive-list), so a change to it is Tier 2 itself. If a project has no list, treat as sensitive: agent instructions and the agent harness, memory facts and ADRs, CI and workflows, the merge policy and its tooling, dependency manifests, project tooling and generator configuration.
-
-## A plain repository
-
-A **template project** has on its default branch a review-tier tool, a sensitive list of its own, a merge guard or `.copier-answers.yml` (optional integration: copier). A repository whose root rules name another merge guard counts as one too, although the tool cannot see that. If you cannot tell, treat the repository as one. In a template project the tool's result stands as it is.
-
-In any other repository, run the tool with `--plain-repository` and with the default branch as `--base`. It refuses the option when that branch shows a template project; then run it without. When no changed path is sensitive, old and new paths both, the option counts four cases differently from "What it computes" above and from the table below:
-
-- A rename without changed lines counts as an ordinary change with no lines, judged by both paths.
-- A deleted Markdown file counts as ordinary changed lines.
-- An added or changed image (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`) is Tier 1.
-- Size alone does not make a Markdown-only change Tier 2. Above 50 changed lines it is Tier 1.
-
-A deleted file that is not Markdown, any other binary file, a renamed image included, and any sensitive path stay Tier 2. By hand, compute the same. Report both tiers, with and without the option, and the case that made the difference. Then make the content check under the table: it still raises the tier.
 
 ## Tiers
 

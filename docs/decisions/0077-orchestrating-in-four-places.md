@@ -33,7 +33,6 @@ The owner confirmed the points below by 2026-12-24.
 - **The version in a folder is a SHA-256.** For a folder of files it is the hash of a sorted list of hashes, made by a recipe that stops at links, special files and anything it cannot read.
 - **The brief carries what the reviewer needs.** The lead copies it from the place file and the review tiers. The reviewer reads the finishing procedure only with a work item or with a merge policy on GitHub, and computes the tier again only then or when the version changed. The builder reports no tier, unless its charter asks for one or it finishes at Tier 0.
 - **The manifest belongs to a gate that reads it.** The reviewer makes the reviewed-files manifest where a merge guard or `merge-work` will ask for it. Elsewhere the exact SHA is the record.
-- **A lower tier for four small cases outside template projects.** With `--plain-repository` the review-tier tool counts a rename without changed lines as an ordinary change, a deleted Markdown file by its lines, an image as Tier 1, and Markdown alone as Tier 1 however long it is. One sensitive path cancels all four. The tool refuses the option when the default branch has a sensitive list, a tier tool, a merge guard or Copier answers, and prints both tiers and the ref it took as the default branch. The tiers of [ADR 0054](0054-merge-gate-and-governance.md) and both merge guards stay as they are.
 
 Other records keep their text. Read these places in them as follows:
 
