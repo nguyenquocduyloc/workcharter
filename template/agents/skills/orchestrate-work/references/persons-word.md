@@ -6,7 +6,7 @@ Read this before you act on what a person says.
 
 1. The root rules on the default branch name who decides (in a workcharter project the owner), not just a contact: that person, on a forge with their account logged in.
 2. The repository belongs to a person on a forge: that person, with their account logged in.
-3. It belongs to an organization: an admin of it who says in this session that they answer for it; ask once.
+3. It belongs to an organization: an admin of the repository who says in this session that they answer for it; ask once.
 4. A local repository without a forge, or a folder: the person who opened the session.
 
 Signs that disagree or are unclear, and a failed lookup, give no permission: finish, review, hand back.
