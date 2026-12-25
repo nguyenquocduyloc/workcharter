@@ -321,7 +321,7 @@ def drift(root: Path) -> list[str]:
     return problems
 
 
-def sync(root: Path, force: bool = False) -> list[str]:
+def sync(root: Path, force: bool = False, update: bool = False) -> list[str]:
     want = expected_outputs(root)
     _validate_destinations(root, want)  # Refuse every unsafe destination before writing or removing anything.
     prev = _previous_manifest(root)
@@ -329,12 +329,16 @@ def sync(root: Path, force: bool = False) -> list[str]:
     log: list[str] = []
     emptied: list[Path] = []
     written: dict[str, bytes] = {}
+    unchanged: dict[str, bytes] = {}
     waiting = _waiting(root, claude_cfg, prev, want)
     held = {rel: prev[rel] for rel in waiting}
     changed_files = [rel for rel, data in want.items()
                      if rel in prev and (root / rel).is_file() and (root / rel).read_bytes() != data]
-    edited = set() if force else _generated.edited(root, changed_files, prev)
-    lost = _generated.edited_in_head(root, changed_files, MANIFEST)
+    committed = _generated.manifest_in_head(root, MANIFEST)
+    edited = set() if force else _generated.edited(root, changed_files, prev, committed, update=update)
+    # A normal run replaces only what is as in the last commit. Anything else was replaced and named before.
+    lost = _generated.edited_in_head(
+        root, changed_files if force or update else _generated.as_in_head(root, changed_files), committed)
     commit = _generated.commit(root) if lost else ""
     log += [f"kept {rel}: waits until {source} can be read again" for rel, source in sorted(waiting.items())]
     # First, so that a wanted file whose name reaches the same entry is written again below.
@@ -366,6 +370,7 @@ def sync(root: Path, force: bool = False) -> list[str]:
     for rel, data in sorted(want.items()):
         p = root / rel
         if p.exists() and p.read_bytes() == data:
+            unchanged[rel] = data
             continue
         if os.path.lexists(p) and rel not in prev and (_through_link(root, rel) or not _generated.conflicted(root, rel)):
             fix = "remove the folder link, or move the file" if _through_link(root, rel) else "move or delete it"
@@ -383,8 +388,8 @@ def sync(root: Path, force: bool = False) -> list[str]:
         write_bytes(p, data)
         written[rel] = data
         log.append(f"wrote {rel}" if rel not in lost else
-                   f"replaced {rel}: it held an edit of yours. See it with `git show {commit}:./{rel}`, and move it to {_source_of(rel, claude_cfg)}")
-    _generated.note_written(root, written)
+                   _generated.replaced_line(rel, commit, _source_of(rel, claude_cfg)))
+    _generated.note_written(root, unchanged | written)
     for parent in emptied:
         while parent != root:
             parent_rel = parent.relative_to(root).as_posix()
@@ -414,6 +419,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="exit 1 if adapters are out of date")
     ap.add_argument("--force", action="store_true", help="also replace a generated file that somebody edited")
+    ap.add_argument("--update", action="store_true", help=argparse.SUPPRESS)  # copier.yml
     args = ap.parse_args(argv)
     root = repo_root()
     bad = _invalid_skill_metadata(root)
@@ -428,10 +434,10 @@ def main(argv: list[str] | None = None) -> int:
             for p in problems:
                 print(p)
             return 1 if problems else 0
-        log = sync(root, args.force)
+        log = sync(root, args.force, args.update)
         print("\n".join(log) if log else "adapters already up to date")
-        # An update of the template (--force) goes on with its next step; check.py names what was skipped.
-        return 1 if not args.force and any(line.startswith("SKIPPED") for line in log) else 0
+        # An update of the template (--update) goes on with its next step; check.py names what was skipped.
+        return 1 if not (args.force or args.update) and any(line.startswith("SKIPPED") for line in log) else 0
     except TargetsError as exc:
         print(f"agents/adapters/targets.json: {exc}")
         return 1

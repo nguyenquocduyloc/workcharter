@@ -64,8 +64,8 @@ def _build_pristine(repo: Path) -> None:
             if child.name.lower() != "readme.md":
                 shutil.rmtree(child) if child.is_dir() else child.unlink()
     (repo / "work" / "HUMAN.md").unlink(missing_ok=True)
-    for tool in ("sync_indexes", "sync_agents"):  # generated files are derived from the tree we just pruned
-        r = run(repo, tool)
+    for tool in ("sync_components", "sync_indexes", "sync_agents"):  # generated files are derived from the tree we just pruned
+        r = run(repo, tool, "--force")
         if r.returncode != 0:
             raise RuntimeError(f"{tool} failed on the test fixture:\n{r.stdout}\n{r.stderr}")
 
@@ -415,7 +415,7 @@ class HealthTests(RepoTestCase):
         self.assertIn("adapter-drift", out)
         self.assertEqual(files(), before)
         out = self.ok("check")
-        self.assertIn("refreshed 3 generated file(s): .claude/agents/builder.md, agents/adapters/manifest.json, agents/ROSTER.md", out)
+        self.assertIn("refreshed 3 generated file(s): agents/ROSTER.md, .claude/agents/builder.md, agents/adapters/manifest.json", out)
         self.assertNotIn("drift", out)
         self.assertIn("Make what", (self.repo / "agents" / "ROSTER.md").read_text())
         self.assertNotIn("refreshed", self.ok("check"))
@@ -496,7 +496,7 @@ class HealthTests(RepoTestCase):
         (self.repo / copy).write_bytes(original + self.conflicted().encode())
         head, rest = listed.split('"files": {\n', 1)
         manifest.write_text(f'{head}"files": {{\n<<<<<<< before updating\n{old}=======\n>>>>>>> after updating\n{rest}', encoding="utf-8")
-        out = self.ok("sync_agents", "--force")
+        out = self.ok("sync_agents", "--update")
         self.assertRegex(out, rf"replaced {re.escape(copy)}: it held an edit of yours\. See it with `git show [0-9a-f]+:\./{re.escape(copy)}`, "
                               r"and move it to agents/skills/write-doc/SKILL\.md")
         self.assertEqual((self.repo / copy).read_bytes(), original)
@@ -512,7 +512,7 @@ class HealthTests(RepoTestCase):
         charter.write_text("".join([lines[0], f"{self.START}\n", lines[1], f"{self.MID}\n", lines[1], f"{self.END}\n", *lines[2:]]), encoding="utf-8")
         copy.write_bytes(original + self.conflicted().encode())
         self.unmerged(".claude/agents/builder.md")
-        out = self.ok("sync_agents", "--force")
+        out = self.ok("sync_agents", "--update")
         self.assertIn("kept .claude/agents/builder.md: waits until agents/roles/builder/ROLE.md can be read again", out)
         self.assertEqual(manifest.read_bytes(), listed)
         out = self.fails("check")
@@ -549,6 +549,101 @@ class HealthTests(RepoTestCase):
         self.assertEqual(copy.read_bytes(), original)
         git(self.repo, "commit", "-qam", "next")
         self.assertIn("my own line", git(self.repo, "show", re.search(r"git show ([^`]+)", out)[1]))
+
+    def test_a_committed_edit_in_a_component_copy_is_replaced_with_a_word(self) -> None:
+        git_init(self.repo)
+        source = "agents/components/merge.md"
+        copies = sorted(self.repo.glob("agents/skills/*/references/components/merge.md"))
+        self.assertGreater(len(copies), 5, "more than the refreshed line names")
+        for copy in copies:
+            copy.write_bytes(copy.read_bytes() + b"\nmy own line\n")
+        self.assertIn(f"kept-file        {copies[0].relative_to(self.repo).as_posix()}", self.ok("check"))
+        git(self.repo, "commit", "-qam", "edit")
+        out = self.ok("check")
+        for copy in copies:
+            rel = copy.relative_to(self.repo).as_posix()
+            said = re.search(rf"replaced {re.escape(rel)}: in the last commit it differed from its source\. "
+                             rf"See it with `git show ([^`]+)`, and move an edit of yours to {source}\n", out)
+            self.assertIsNotNone(said, out)
+            self.assertIn("my own line", git(self.repo, "show", said[1]))
+            self.assertEqual(copy.read_bytes(), (self.repo / source).read_bytes())
+        (self.repo / source).write_bytes((self.repo / source).read_bytes() + b"\nnew rule\n")
+        self.assertNotIn("replaced", self.ok("check"), "said once, also before the next commit")
+
+    def test_without_git_an_edited_file_is_kept(self) -> None:
+        shutil.rmtree(self.repo / "work" / ".locks", ignore_errors=True)
+        self.ok("check")  # finds every file as the tools write it
+        rels = ["docs/INDEX.md", ".claude/agents/builder.md", "agents/skills/merge-work/references/components/merge.md"]
+        for rel in rels:
+            (self.repo / rel).write_bytes((self.repo / rel).read_bytes() + b"\nmy own line\n")
+        write(self.repo / "memory" / "new-fact.md", "---\nname: new-fact\ndescription: New.\ntype: project\n---\nNew.\n")
+        out = self.ok("check")
+        for rel in rels:
+            self.assertIn(f"kept-file        {rel}", out)
+            self.assertIn(b"my own line", (self.repo / rel).read_bytes())
+        self.assertIn("new-fact", (self.repo / "memory" / "MEMORY.md").read_text(encoding="utf-8"), "an untouched one is refreshed")
+
+    def test_an_update_keeps_an_edit_that_git_does_not_hold(self) -> None:
+        write(self.repo / ".gitignore", (self.repo / ".gitignore").read_text(encoding="utf-8") + "\n.claude/skills/\ndocs/INDEX.md\n")
+        ignored = {".claude/skills/write-doc/SKILL.md": "sync_agents", "docs/INDEX.md": "sync_indexes"}
+        tracked = {".claude/agents/builder.md": "sync_agents", "agents/ROSTER.md": "sync_indexes"}
+        untouched = self.repo / ".claude" / "skills" / "write-skill" / "SKILL.md"
+        shutil.rmtree(self.repo / "work" / ".locks", ignore_errors=True)  # an earlier version wrote no list
+        git_init(self.repo)
+        source = self.repo / "agents" / "skills" / "write-skill" / "SKILL.md"
+        source.write_text(source.read_text(encoding="utf-8") + "\nNew in this version.\n", encoding="utf-8")
+        for rel, tool in {**ignored, **tracked}.items():
+            original = (self.repo / rel).read_bytes()
+            (self.repo / rel).write_bytes(original + b"\nmy own line\n")
+            out = self.ok(tool, "--update")
+            if rel in ignored:
+                self.assertIn(f"kept: {rel} was edited by hand", out)
+                self.assertIn(b"my own line", (self.repo / rel).read_bytes())
+            else:
+                self.assertEqual((self.repo / rel).read_bytes(), original)
+        self.assertIn("New in this version.", untouched.read_text(encoding="utf-8"))
+
+    def test_the_index_counts_as_the_last_word_only_while_a_merge_is_open(self) -> None:
+        git_init(self.repo)
+        roster = self.repo / "agents" / "ROSTER.md"
+        original = roster.read_bytes()
+        git(self.repo, "switch", "-qc", "side")
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "side")
+        git(self.repo, "switch", "-q", "main")
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "main")
+        shutil.rmtree(self.repo / "work" / ".locks", ignore_errors=True)
+        roster.write_bytes(original + b"\nfrom the other branch\n")
+        git(self.repo, "add", "agents/ROSTER.md")
+        self.assertIn("kept-file        agents/ROSTER.md", self.ok("check"))
+        git(self.repo, "stash", "-q")
+        git(self.repo, "merge", "-q", "--no-commit", "--no-ff", "side")
+        roster.write_bytes(original + b"\nfrom the other branch\n")
+        git(self.repo, "add", "agents/ROSTER.md")
+        self.assertNotIn("kept-file", self.ok("check"))
+        self.assertEqual(roster.read_bytes(), original)
+
+    def test_a_skill_that_is_gone_is_one_fault(self) -> None:
+        shutil.rmtree(self.repo / "agents" / "skills" / "review-security")
+        out = self.fails("check")
+        self.assertNotIn("broken-link      agents/ROSTER.md", out)
+
+    @unittest.skipIf(os.name == "nt" or not hasattr(os, "geteuid") or os.geteuid() == 0, "needs file permissions")
+    def test_a_page_that_cannot_be_read_does_not_end_the_check(self) -> None:
+        pages = [self.repo / "docs" / "dev" / "reference" / "glossary.md", self.repo / "memory" / "README.md", self.repo / "notes.md"]
+        write(pages[2], "x\n")
+        for page in pages:
+            page.chmod(0)
+            self.addCleanup(page.chmod, 0o644)
+        for r in (self.sh("check", "--verbose"), self.in_ci()):
+            self.assertNotIn("Traceback", r.stdout + r.stderr)
+            for page in pages:
+                self.assertRegex(r.stdout, rf"unreadable +{page.relative_to(self.repo).as_posix()}")
+
+    def test_json_alone_on_the_output(self) -> None:
+        (self.repo / "agents" / "ROSTER.md").unlink()
+        r = self.sh("check", "--json")
+        json.loads(r.stdout)
+        self.assertEqual(r.stderr, "updated agents/ROSTER.md\n")
 
     def test_an_edited_copy_without_a_source_is_named_until_it_is_gone(self) -> None:
         git_init(self.repo)
@@ -3711,7 +3806,7 @@ class SecretTests(unittest.TestCase):
         write(self.repo / "docs.md", "\n".join([
             "AKIA" + "IOSFODNN7EXAMPLE", f"t = {self.TOKEN}  # example-secret", "ghp_tooshort", "x" + self.CLOUD,
             "-----BEGIN PUBLIC KEY-----", "-----BEGIN CERTIFICATE-----"]) + "\n")
-        for name in (".env.example", ".env.sample", ".env.template", "my.env", ".envrc"):
+        for name in (".env.example", ".env.sample", ".env.template", ".env.local.example", "my.env", ".envrc"):
             write(self.repo / name, "A=\n")
         write(self.repo / ".gitignore", ".env\n__pycache__/\n")
         write(self.repo / ".env", f"A={self.TOKEN}\n")
@@ -3722,6 +3817,39 @@ class SecretTests(unittest.TestCase):
         self.assertEqual(self.found(), ["keys.txt:2: GitHub token"])
         self.commit("add")
         self.assertRegex("\n".join(self.found()), r"keys\.txt \(commit [0-9a-f]+\):2: GitHub token")
+
+    def test_the_token_of_a_github_app(self) -> None:
+        part = "aB3-_" * 9
+        write(self.repo / "app.txt", f"ghs_1234567_eyJ{part}.eyJ{part}.{part}\nghs_a_plain_name_that_is_long_enough_to_look_like_one\n")
+        self.assertEqual(self.found(), ["app.txt:1: GitHub token"])
+
+    def test_what_was_not_looked_at_is_named(self) -> None:
+        (self.repo / "big.bin").write_bytes(b"0" * (self.scan.MAX_BYTES + 1))
+        self.assertEqual(self.found(), ["Not looked at: big.bin (over 5 MB)"])
+        (self.repo / "big.bin").unlink()
+        for remote in ("origin", "public"):
+            self.git("remote", "remove", remote)
+        write(self.repo / "gone.txt", self.TOKEN)
+        self.commit("add")
+        (self.repo / "gone.txt").unlink()
+        self.commit("remove")
+        self.assertEqual(self.found(), ["Not looked at: the commits (this repository has no remote yet)"])
+        self.git("remote", "add", "origin", str(self.base / "elsewhere"))  # nothing was ever pushed there
+        self.assertRegex("\n".join(self.found()), r"^gone\.txt \(commit [0-9a-f]+\):1: GitHub token$")
+
+    def test_a_message_when_git_writes_its_log_in_another_encoding(self) -> None:
+        self.git("config", "i18n.logOutputEncoding", "UTF-16")
+        self.commit(f"add {self.CLOUD}")
+        self.assertRegex("\n".join(self.found()), r"^message of commit [0-9a-f]+: AWS key$")
+
+    def test_a_name_that_the_terminal_cannot_show_stops_the_push_too(self) -> None:
+        self.install()
+        write(self.repo / "\u5bc6\u94a5.txt", f"{self.TOKEN}\n")
+        self.commit("add")
+        with mock.patch.dict(os.environ, {"PYTHONIOENCODING": "cp1252"}):
+            pushed, said = self.push("origin", "main")
+        self.assertFalse(pushed, said)
+        self.assertIn("GitHub token", said)
 
     def test_commits_that_are_not_pushed_yet(self) -> None:
         write(self.repo / "new.py", f"\nx = '{self.TOKEN}'\n")
@@ -3798,6 +3926,19 @@ class SecretTests(unittest.TestCase):
             self.assertEqual("nothing was checked" in said, fine, said)
             self.assertNotIn(self.scan.NOTHING, said)
         self.assertIn("first", self.install())
+
+    def test_the_line_for_an_own_hook_in_a_project_in_a_subfolder(self) -> None:
+        mono = self.base / "mono"
+        self.start(mono, "my apps/one")
+        own = mono / ".git" / "hooks" / "pre-push"
+        write(own, "mine\n")
+        said = self.install(mono / "my apps" / "one")
+        write(own, "#!/bin/sh\n" + said.partition("its input: ")[2] + "\n")
+        own.chmod(0o755)
+        write(mono / "elsewhere.txt", f"{self.TOKEN}\n")
+        self.commit("elsewhere", repo=mono)
+        pushed, said = self.push("-q", "origin", "main:mono", repo=mono)
+        self.assertFalse(pushed, said)
 
     def test_the_hook_folder_of_an_earlier_version_is_named_until_it_is_switched_off(self) -> None:
         self.git("config", "core.hooksPath", ".githooks")

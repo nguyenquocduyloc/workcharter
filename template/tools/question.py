@@ -73,7 +73,7 @@ def _read(folder: Path) -> list[dict[str, Any]]:
 
 
 def _add(folder: Path, block: list[str]) -> None:
-    path = folder / QUEUE_FILE
+    path = (folder / QUEUE_FILE).resolve()  # a linked file stays a link: a write would replace it with a copy
     text = read_text(path) if path.is_file() else HEAD
     entry = "\n".join(block)
     head, answered, rest = text.partition("\n## Answered")
@@ -84,7 +84,7 @@ def _add(folder: Path, block: list[str]) -> None:
 
 def _cut(folder: Path, blocks: list[list[str]]) -> None:
     """Remove whole entries, and the file when only its header is left. Everything else in it stays as it is."""
-    path = (folder / QUEUE_FILE).resolve()  # a linked file stays a link: a write would replace it with a copy
+    path = (folder / QUEUE_FILE).resolve()
     text = read_text(path)
     lines: list[str | None] = list(text.split("\n"))
     for q in parse_queue(text):

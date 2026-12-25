@@ -19,7 +19,7 @@ Write one when a decision has real alternatives, is costly to reverse, or will s
    - **The user chose it:** `--status accepted --decider user`, or the name that this project uses for them, and say where, for example in the pull request.
    - **You chose it, and it is small and easy to change:** `--status accepted`. Without `--decider` the record names `agent`.
    - **Nobody has decided yet, and it is significant, costly or hard to undo:** leave it `proposed` and ask the user, as `agents/cases/ask-the-user.md` says. After a yes set `status: accepted` and the name.
-5. List docs the decision makes stale in the pull request description for the orchestrator, or under Consequences in the ADR when there is no item.
+5. Update the docs that the decision makes wrong in the same change. Name what has to wait under Consequences.
 6. Run `python3 tools/check.py`.
 
 ## Changing a decision

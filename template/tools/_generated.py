@@ -2,8 +2,8 @@
 
 A tool replaces a file of its own when it is missing, when Git holds exactly this version (the last commit, or the
 index while a merge is open), when a tool wrote exactly this version last, or when Git lists it as not merged yet: then it holds both sides.
-Everything else stays as it is, and the tool names it. `force` skips the question: Copier uses it in the clean
-folder that it updates.
+Everything else stays as it is, and the tool names it. Copier asks for a clean folder and then puts files together
+itself, so in an update (`--update`) every file that the last commit has is replaced. `--force` skips the question.
 """
 from __future__ import annotations
 
@@ -68,9 +68,12 @@ def conflicted(root: Path, rel: str) -> bool:
     return bool(_git(root, "ls-files", "-u", "--", f":(literal){rel}")) or _in_git(root, "HEAD", [rel]).get(rel) == data
 
 
-def edited(root: Path, rels: list[str], known: dict[str, str] | None = None) -> set[str]:
-    """Those of the existing files `rels` that hold somebody's edit. `known` is one more list of written hashes."""
-    record = _record(root)
+def edited(root: Path, rels: list[str], *known: dict[str, str], update: bool = False) -> set[str]:
+    """Those of the existing files `rels` that hold somebody's edit. `known`: more lists of written hashes."""
+    known = (_record(root), *known)
+    if update:
+        held = _in_git(root, "HEAD", rels)
+        rels = [rel for rel in rels if rel not in held]
     open_: dict[str, bytes] = {}
     for rel in rels:
         try:
@@ -78,12 +81,12 @@ def edited(root: Path, rels: list[str], known: dict[str, str] | None = None) -> 
         except FileNotFoundError:
             continue
         hashes = {sha256_bytes(data), sha256_bytes(_lines(data))}
-        if not hashes & {record.get(rel), (known or {}).get(rel)} and not conflicted(root, rel):
+        if not hashes & {written.get(rel) for written in known} and not conflicted(root, rel):
             open_[rel] = data
     if not open_:
         return set()
     if _git(root, "rev-parse", "--git-dir") is None:
-        return {rel for rel in open_ if rel in record or rel in (known or {})}  # else nobody can tell: write it
+        return set(open_)
     versions = ["HEAD"]
     if _git(root, "rev-parse", "-q", "--verify", "MERGE_HEAD") is not None:
         versions.append("")
@@ -98,20 +101,42 @@ def commit(root: Path) -> str:
     return (_git(root, "rev-parse", "--short", "HEAD") or b"HEAD").decode().strip()
 
 
-def edited_in_head(root: Path, rels: list[str], manifest: str) -> set[str]:
-    """Those of `rels` that the last commit holds with an edit: not as its own `manifest` records them."""
-    held = _in_git(root, "HEAD", [manifest, *rels])
+def manifest_in_head(root: Path, manifest: str) -> dict[str, str]:
+    """What the last commit's `manifest` records: path -> hash."""
     try:
-        hashes = json.loads(held.pop(manifest))["files"]
-        return {rel for rel, data in held.items() if hashes.get(rel, "") not in ("", sha256_bytes(data), sha256_bytes(_lines(data)))}
-    except (KeyError, ValueError, AttributeError, TypeError, RecursionError):
-        return set()
+        files = json.loads(_in_git(root, "HEAD", [manifest])[manifest])["files"]
+        return files if isinstance(files, dict) else {}
+    except (KeyError, ValueError, TypeError, RecursionError):
+        return {}
+
+
+def edited_in_head(root: Path, rels: list[str], hashes: dict[str, str]) -> set[str]:
+    """Those of `rels` that the last commit holds with an edit: not as `hashes`, its own manifest, records them."""
+    return {rel for rel, data in _in_git(root, "HEAD", rels).items()
+            if hashes.get(rel, "") not in ("", sha256_bytes(data), sha256_bytes(_lines(data)))}
+
+
+def unlike_source_in_head(root: Path, sources: dict[str, str]) -> set[str]:
+    """Those of the copies (copy -> source) that the last commit holds with another text than their source."""
+    held = _in_git(root, "HEAD", [*sources, *sorted(set(sources.values()))])
+    return {rel for rel, source in sources.items() if rel in held and _lines(held[rel]) != _lines(held.get(source, b""))}
+
+
+def as_in_head(root: Path, rels: list[str]) -> list[str]:
+    """Those of `rels` whose file holds what the last commit holds."""
+    return [rel for rel, data in _in_git(root, "HEAD", rels).items()
+            if (root / rel).is_file() and _lines((root / rel).read_bytes()) == _lines(data)]
+
+
+def replaced_line(rel: str, commit: str, source: str, why: str = "it held an edit of yours", what: str = "it") -> str:
+    return f"replaced {rel}: {why}. See it with `git show {commit}:./{rel}`, and move {what} to {source}"
 
 
 def note_written(root: Path, files: dict[str, bytes]) -> None:
-    """Remember what was just written, so that the next run knows its own files again."""
-    if not files:
+    """Remember what was just written or found as the tool writes it, so that the next run knows its own files again."""
+    hashes = {rel: sha256_bytes(data) for rel, data in files.items()}
+    if hashes.items() <= _record(root).items():
         return
     with file_lock(root, "written"):
-        record = _record(root) | {rel: sha256_bytes(data) for rel, data in files.items()}
+        record = _record(root) | hashes
         write_text(root / RECORD, json.dumps(record, indent=1, sort_keys=True) + "\n")

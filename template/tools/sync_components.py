@@ -44,8 +44,8 @@ def plain_path(root: Path, path: Path) -> Path:
     return current
 
 
-def pending_copy(root: Path, source: Path, destination: Path, data: bytes) -> list[tuple[Path, bytes, str]]:
-    """The copy to write when `destination` is missing or differs from `data`."""
+def differs(root: Path, destination: Path, data: bytes) -> bool:
+    """Whether `destination` is missing or differs from `data`."""
     target = plain_path(root, destination)
     try:
         existing = target.read_bytes() if target.is_file() else None
@@ -53,11 +53,16 @@ def pending_copy(root: Path, source: Path, destination: Path, data: bytes) -> li
         existing = None
     if existing is None and target.exists():
         raise ValueError(f"{destination.as_posix()}: expected a regular file")
-    return [(destination, data, source.as_posix())] if existing != data else []
+    return existing != data
 
 
 def pending_copies(root: Path) -> list[tuple[Path, bytes, str]]:
-    """Validate all inputs and return the missing or divergent copies."""
+    """The missing or divergent copies."""
+    return [copy for copy in all_copies(root) if differs(root, copy[0], copy[1])]
+
+
+def all_copies(root: Path) -> list[tuple[Path, bytes, str]]:
+    """Validate all inputs and return every copy: its path, its bytes and its source."""
     if not (root / COMPONENTS).exists():  # a project may delete what it does not need
         return []
     manifest_path = plain_path(root, MANIFEST)
@@ -67,7 +72,7 @@ def pending_copies(root: Path) -> list[tuple[Path, bytes, str]]:
     if not isinstance(manifest, dict):
         raise ValueError("expected an object mapping component filenames to lists of skills")
 
-    pending = []
+    copies = []
     for name, consumers in sorted(manifest.items()):
         if not COMPONENT_NAME.fullmatch(name):
             raise ValueError(f"invalid component filename {name!r}; expected <name>.md, assets/<name>.md or scripts/<name>.py")
@@ -89,8 +94,8 @@ def pending_copies(root: Path) -> list[tuple[Path, bytes, str]]:
             if not plain_path(root, folder / "SKILL.md").is_file():
                 raise ValueError(f"{name}: {folder.as_posix()}/SKILL.md is missing")
             local_path = Path(name) if "/" in name else COPY_DIR / name
-            pending += pending_copy(root, source, folder / local_path, data)
-    return pending
+            copies.append((folder / local_path, data, source.as_posix()))
+    return copies
 
 
 def sync(root: Path, force: bool = False) -> list[str]:
@@ -100,8 +105,11 @@ def sync(root: Path, force: bool = False) -> list[str]:
         copies = pending_copies(root)
         kept = set() if force else _generated.edited(root, [path.as_posix() for path, _, _ in copies])
         log = [_generated.kept_line(path.as_posix(), source) for path, _, source in copies if path.as_posix() in kept]
+        sources = {path.as_posix(): source for path, _, source in copies if path.as_posix() not in kept}
+        lost = _generated.unlike_source_in_head(root, {rel: sources[rel] for rel in _generated.as_in_head(root, list(sources))})
+        commit = _generated.commit(root) if lost else ""
         written = {}
-        for destination, data, _ in copies:
+        for destination, data, source in copies:
             if destination.as_posix() in kept:
                 continue
             target = plain_path(root, destination)
@@ -116,8 +124,10 @@ def sync(root: Path, force: bool = False) -> list[str]:
                 finally:
                     tmp.unlink(missing_ok=True)
             written[destination.as_posix()] = data
-            log.append(f"wrote {destination.as_posix()}")
-        _generated.note_written(root, written)
+            log.append(_generated.replaced_line(destination.as_posix(), commit, source,
+                                                 "in the last commit it differed from its source", "an edit of yours") if destination.as_posix() in lost else
+                       f"wrote {destination.as_posix()}")
+        _generated.note_written(root, {path.as_posix(): data for path, data, _ in all_copies(root) if path.as_posix() not in kept} | written)
     return log
 
 

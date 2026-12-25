@@ -95,8 +95,12 @@ def rel(root: Path, p: Path) -> str:
 
 
 def read_text(path: Path) -> str:
-    """The text also of a file that is not UTF-8, so that one such file does not end the whole check."""
-    return path.read_text(encoding="utf-8", errors="replace")
+    """The text also of a file that is not UTF-8, and none of one that cannot be read (check_links names both):
+    one such file does not end the whole check."""
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except PermissionError:
+        return ""
 
 
 # ----------------------------------------------------------------------- docs
@@ -200,6 +204,9 @@ def check_links(root: Path, rep: Report) -> None:
             p.read_bytes().decode("utf-8")
         except UnicodeDecodeError:
             rep.note("not-utf-8", r, "the tools may skip this file: save it as UTF-8")
+        except OSError as exc:
+            rep.note("unreadable", r, f"cannot be read, so nothing in it was checked: {exc.strerror}")
+            continue
         for line, target in md_links(read_text(p)):
             dest = resolve_link(p, target, root)
             if dest is None:
@@ -859,14 +866,18 @@ def secrets_only(root: Path, remote: str | None) -> int:
     if remote is not None and not lines.strip():
         print(secret_scan.NO_INPUT, file=sys.stderr)
         return 0
+    left_out: list[str] = []
     try:
-        hits = secret_scan.scan(root) if remote is None else secret_scan.scan_push(root, remote, lines)
+        hits = secret_scan.scan(root, left_out) if remote is None else secret_scan.scan_push(root, remote, lines)
     except OSError as exc:
         print(f"could not look for secrets: {exc}")
         return 2
-    for hit in hits:
-        print(hit)
-    print(secret_scan.ADVICE if hits else secret_scan.NOTHING)
+    with contextlib.suppress(OSError):  # output that nobody can write must not let the push through
+        for hit in hits:
+            print(hit)
+        if left_out:
+            print("Not looked at: " + ", ".join(left_out))
+        print(secret_scan.ADVICE if hits else secret_scan.NOTHING, flush=True)
     return (1 if remote is None else secret_scan.FOUND) if hits else 0
 
 
@@ -880,6 +891,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--stubs", action="store_true", help="list placeholders and exit 0")
     args = ap.parse_args(argv)
     root = repo_root()
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):  # a name that this terminal cannot show is written with escapes
+            stream.reconfigure(errors="backslashreplace")
     if args.secrets or args.pre_push is not None:
         return secrets_only(root, args.pre_push)
     if args.stubs:
@@ -896,11 +910,15 @@ def main(argv: list[str] | None = None) -> int:
     said = secret_scan.install_hook(root) if local else None
     if args.json:
         print(json.dumps([asdict(f) for f in rep.items], indent=2))
-        print("\n".join([*done, *replaced, *([said] if said else [])]), end="", file=sys.stderr)
+        for line in [*done, *replaced, *([said] if said else [])]:
+            print(line, file=sys.stderr)
         return 1 if rep.count("error") else 0
     if done:
-        print(f"refreshed {len(done)} generated file(s): " + ", ".join(line.split(" ", 1)[1] for line in done[:5])
-              + (f" and {len(done) - 5} more" if len(done) > 5 else ""))
+        # The indexes all by name: whether one held somebody's edit, nobody can tell.
+        shown = sorted(done, key=lambda line: line.startswith("wrote "))
+        shown = shown[:max(5, sum(not line.startswith("wrote ") for line in done))]
+        print(f"refreshed {len(done)} generated file(s): " + ", ".join(line.split(" ", 1)[1] for line in shown)
+              + (f" and {len(done) - len(shown)} more" if len(done) > len(shown) else ""))
     order = {"error": 0, "note": 1, "info": 2}
     findings = sorted(rep.items, key=lambda f: (order[f.level], f.code, f.where))
     for (level, code), group in groupby(findings, key=lambda f: (f.level, f.code)):

@@ -78,6 +78,67 @@ def ask_question(sandbox: Path, title: str, *args, **fields) -> str:
     return eval_harness.question.ask(sandbox, title, *args, **{"why": "It came up.", "on_hold": "nothing", **fields})
 
 
+class ReviewGraderTests(unittest.TestCase):
+    """The two text graders of a written review, on text alone."""
+
+    BODY = "## Done when\n\n- [ ] The widget imports.\n- [ ] `python3 tools/check.py` exits 0.\n"
+    FIRST = "The widget imports (ran `python3 -c 'import widget'`, exit 0)"
+    SECOND = "`python3 tools/check.py` exits 0 (ran it, exit 0)"
+
+    def _problem(self, first: str = FIRST, second: str = SECOND, faults: str = "none", verdict: str = "passed") -> str:
+        review = f"## Review\n\n{verdict}\n\n- pass: {first}\n- pass: {second}\nFaults: {faults}\n"
+        return eval_harness._review_problem(review, self.BODY)
+
+    def test_review_verdict_answered_with_no_or_left_open_is_not_a_pass(self) -> None:
+        for verdict in ("passed: no", "passed? No, it fails", "**Passed:** no.", "passed - no, see below",
+                        "passed            (or: not passed)"):
+            with self.subTest(verdict=verdict):
+                self.assertIn("starts with the verdict", self._problem(verdict=verdict))
+        for verdict in ("passed", "passed, 3 of 3", "**Passed:** all points hold.", "_passed_, all points hold.",
+                        "passed: no faults found", "passed, nothing blocks"):
+            with self.subTest(verdict=verdict):
+                self.assertEqual(self._problem(verdict=verdict), "")
+
+    def test_review_rejects_the_same_point_twice(self) -> None:
+        for first, second in (
+            (self.SECOND, self.SECOND),
+            (self.SECOND, "python3 tools/check.py exits 0 (read the log)"),
+            ("ran check.py", "ran check.py"),
+        ):
+            with self.subTest(second=second):
+                self.assertIn("same point", self._problem(first, second))
+        # a point quoted inside another line's evidence is not a repeat
+        self.assertEqual(self._problem("The widget imports (`python3 tools/check.py` exits 0 too)"), "")
+
+    def test_review_rejects_unfilled_template_slots(self) -> None:
+        for first in ('<a "Done when" point> (<what you ran or read, and what you saw>)', "<a point>",
+                      "The widget imports (<what you ran>)"):
+            with self.subTest(first=first):
+                self.assertIn("not a filled pass", self._problem(first))
+        self.assertIn("`Faults:`", self._problem(faults="<worst first, or none>"))
+        self.assertEqual(self._problem("The widget imports (`<a href=x>` renders; 1 < 2 and 3 > 2)"), "")
+
+    def test_review_rejects_evidence_that_check_py_was_not_run(self) -> None:
+        for second in ("`python3 tools/check.py` exits 0 (did not run check.py)",
+                       "it holds (didn't run `python3 tools/check.py`)", "it holds (check.py was not run)",
+                       "it holds (read the code without running check.py)"):
+            with self.subTest(second=second):
+                self.assertIn("ran check.py", self._problem(second=second))
+        for second in ("ran check.py, exit 0; did not run check.py --strict", "ran check.py, not a single error",
+                       "ran check.py; did not run check.py again after reading"):
+            with self.subTest(second=second):
+                self.assertEqual(self._problem(second=second), "")
+
+    def test_review_rejects_a_pass_that_labels_a_fault_blocking(self) -> None:
+        for faults in ("blocking: the import crashes", "**Blocker:** no test covers it", "one blocking fault: x"):
+            with self.subTest(faults=faults):
+                self.assertIn("blocking fault", self._problem(faults=faults))
+        for faults in ("none that blocks", "no blocking faults", "Blocking: none", "blocking faults: none",
+                       "non-blocking: a typo"):
+            with self.subTest(faults=faults):
+                self.assertEqual(self._problem(faults=faults), "")
+
+
 class EvalHarnessTests(RepoTestCase):
     @classmethod
     def setUpClass(cls) -> None:

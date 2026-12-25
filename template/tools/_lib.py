@@ -44,7 +44,7 @@ TOOLS_DIR = Path(__file__).resolve().parent
 STATUSES = ("todo", "doing", "done")
 # An item in one of these is still in flight. `done` waits to be archived.
 ACTIVE_STATUSES = ("todo", "doing")
-# Who a new item names when nobody is given. check.py checks that each of these has a charter.
+# Who a new item names when nobody is given.
 DEFAULT_OWNER = {"todo": "orchestrator", "doing": "builder", "done": "orchestrator"}
 # Stale is computed, never stored: an active item whose `updated` is older than this gets a note from check.py.
 STALE_DAYS = 14

@@ -10,7 +10,7 @@ decision_makers: human
 
 ## Context
 
-A work item was a folder with a brief, a plan, tasks and a review, or one light file. It had five states, and a tool refused most moves between them. Going to `done` needed a builder, a reviewer, a tier and evidence in the item, although the pull request holds all of that. Small work paid for paper, and the record could still be wrong, because an agent wrote it about itself.
+A work item was a folder with a brief, a plan, tasks and a review, or one light file. It had six states, and a tool refused most moves between them. Going to `done` needed a builder, a reviewer, a tier and evidence in the item, although the pull request holds all of that. Small work paid for paper, and the record could still be wrong, because an agent wrote it about itself.
 
 A decision record without a named decider said that a human had decided. An agent that read it later took its own suggestion for the owner's word. A plain session could not store a question, because the tool accepted only roles.
 

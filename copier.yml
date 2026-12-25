@@ -38,8 +38,8 @@ _exclude:
   - "{% if layout == 'minimal' %}/tests{% endif %}"
 
 _tasks:
-  - command: "{{ _copier_python }} tools/sync_indexes.py --force"
-  - command: "{{ _copier_python }} tools/sync_agents.py --force"
+  - command: "{{ _copier_python }} tools/sync_indexes.py --update"
+  - command: "{{ _copier_python }} tools/sync_agents.py --update"
 
 _migrations:
   # Since v0.17.0 the template has no work/HUMAN.md, so an update from an earlier version deletes it. This keeps the
@@ -51,9 +51,10 @@ _migrations:
   # Copier applies the project's patch after the generation tasks. Refresh the adapter manifest after it removes
   # retired skill files and reapplies local edits. Without a version this runs after every update, so a release that
   # removes a shipped file needs no entry of its own.
-  # `--force`: Copier asks for a clean folder, so Git holds every edit, and what differs now was put together by Copier.
-  - "{{ _copier_python }} tools/sync_agents.py --force"
-  - "{{ _copier_python }} tools/sync_indexes.py --force"
+  # `--update`: Copier asks for a clean folder, so Git holds every edit in a file that it knows, and what differs there now
+  # was put together by Copier. A generated file that Git ignores is kept and named when somebody edited it.
+  - "{{ _copier_python }} tools/sync_agents.py --update"
+  - "{{ _copier_python }} tools/sync_indexes.py --update"
 
 _message_after_copy: |
   Created {{ project_name }} (profile: {{ profile }}, layout: {{ layout }}).
@@ -72,7 +73,8 @@ _message_after_update: |
   The new template files are in. Next:
     1. python3 tools/check.py    # names each file that now holds your version and the new one
     2. In each of them keep what is right and delete the marker lines. Repeat until it prints "ok".
-    3. git diff                  # look it over and run your own tests
+    3. git diff HEAD             # look it over and run your own tests
+       git diff HEAD --diff-filter=D --name-only    # files that are gone: did one hold an edit of yours?
     4. git add -A && git commit
   A line above that starts with "replaced" names an edit of yours that is no longer in a generated copy.
   The release notes of the template say what changed and what to do by hand.

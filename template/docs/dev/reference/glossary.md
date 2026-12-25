@@ -9,7 +9,7 @@ summary: Terms for the template, generated projects, documentation, the agent ha
 | Term | Meaning |
 |---|---|
 | Adapter | Tool-specific material derived from the tool-neutral harness, such as `.claude/agents/builder.md`. |
-| Advisor | The role that shapes a shared understanding with the human owner, writes the confirmed brief and owns decisions and the harness. |
+| Advisor | The role that shapes a shared understanding with the human owner, writes the confirmed brief and keeps an eye on the whole result. |
 | Architecture decision record (ADR) | A numbered Markdown decision with its context, options, outcome and consequences, in the owning repository's `docs/decisions/`. |
 | Audience | The intended reader of a document. The folder sets the default and the checked `audience` field can override it in the index. |
 | Charter | A role's `ROLE.md`, which defines its routing, access, limits, responsibilities and checked skill list. |
@@ -28,7 +28,7 @@ summary: Terms for the template, generated projects, documentation, the agent ha
 | Memory | The `memory/` folder: one durable fact per file, indexed by `MEMORY.md`, readable by any agent. |
 | Merge policy | The project's rule for who merges: `agent` (an agent merges after CI and a passed `agent-review` on the exact commit) or `owner` (the owner grants each merge). The line "Who may merge" in `AGENTS.md` says it (`agents` or `the user`); the Copier answer `merge_policy` only fills that line at creation. |
 | Module | An optional, self-contained part of this project that can be cut. |
-| Orchestrator | The role that turns requests and briefs into briefed items, dispatches and clears work, keeps docs and the changelog true, and merges as the merge policy allows. |
+| Orchestrator | The role that leads work in several parts: it splits a request, briefs and starts the agents, checks what comes back, and merges as the merge policy allows. |
 | Placeholder | A deliberately unfinished file or area marked for this project to fill or remove. |
 | Portable skill | A skill that works with only its own folder installed. |
 | Profile | A preset selection of modules, with `custom` for project-specific choices. |

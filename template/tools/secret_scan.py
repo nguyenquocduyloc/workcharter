@@ -3,13 +3,13 @@
 
 `python3 tools/check.py` runs it with the rest, `python3 tools/check.py --secrets` runs only this. It prints the
 place and the kind, never the value. It knows private keys, GitHub tokens, AWS keys and `.env` files. It does not
-see passwords, tokens of other services, a secret split over lines, files that Git ignores, files over 5 MB, the
-message of an annotated tag, or what this remote has already: nothing found is no proof.
+see passwords, tokens of other services, a secret split over lines, files that Git ignores, files over 5 MB (`--secrets`
+names them), the message of an annotated tag, or what this remote has already: nothing found is no proof.
 
 An example is left out when its line holds the words example-secret, or when the value ends in EXAMPLE.
 
 `install_hook` puts a pre-push hook in place once in each clone. The hook looks at exactly the commits that Git is
-about to push. Standard library only.
+about to push, whole, so one hook is enough for several projects in one repository. Standard library only.
 """
 from __future__ import annotations
 
@@ -24,10 +24,11 @@ from typing import Iterable
 KINDS = [
     ("private key", re.compile(rb"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----")),
     ("GitHub token", re.compile(
-        rb"(?<![A-Za-z0-9_])(?:gh[pousr]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{60,255})(?![A-Za-z0-9_])")),
+        rb"(?<![A-Za-z0-9_])(?:(?:gh[pousr]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{60,255})(?![A-Za-z0-9_])"
+        rb"|ghs_[A-Za-z0-9]+_eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)")),  # the form of apps since 2026
     ("AWS key", re.compile(rb"(?<![A-Za-z0-9])(?:AKIA|ASIA)[A-Z2-7]{16}(?![A-Za-z0-9])")),
 ]
-ENV_FILE = re.compile(r"(?:^|/)\.env(?:\.(?!example$|sample$|template$|dist$)[^/]+)?$")
+ENV_FILE = re.compile(r"(?:^|/)\.env(?:\.(?!(?:[^/]+\.)?(?:example|sample|template|dist)$)[^/]+)?$")
 MARK = b"example-secret"  # on the same line: this one is an example
 MAX_BYTES = 5_000_000
 FOUND = 3  # the exit code of the pre-push run when it found something; the hook stops the push on nothing else
@@ -42,7 +43,8 @@ HOOK_NOTE = "secrets.hook"  # local Git setting: this clone was asked once
 HOOK_MANAGERS = (".pre-commit-config.yaml", ".husky", "lefthook.yml", ".lefthook.yml", "lefthook.yaml", ".lefthook.yaml")
 HOOK_COMMAND = 'python3 tools/check.py --secrets --pre-push "$1"'
 HOOK = '''#!/bin/sh
-# Looks for secrets in the commits you push. Delete this file to switch it off for good. Once: git push --no-verify
+# Looks for secrets in the commits you push. Delete this file to switch it off for good.
+# Only a person may skip it once: git push --no-verify
 cd "$(git rev-parse --show-toplevel)"/{folder} 2>/dev/null
 unset $(git rev-parse --local-env-vars)
 if ! command -v python3 >/dev/null || ! grep -qs -e "--pre-push" tools/check.py; then
@@ -98,23 +100,26 @@ def line_kind(line: bytes) -> str | None:
     return None
 
 
-def in_files(root: Path) -> list[Hit]:
-    """What Git holds or would add with the next `git add`."""
+def in_files(root: Path, left_out: list[str] | None = None) -> list[Hit]:
+    """What Git holds or would add with the next `git add`. `left_out` gets the files that nobody looked at."""
+    left_out = [] if left_out is None else left_out
     names = sorted(set(_git(root, "ls-files", "-z", "-co", "--exclude-standard").split(b"\0")) - {b""})
     hits: list[Hit] = []
     for raw in names:
         name = os.fsdecode(raw)
         path = root / name
         shown = raw.decode("utf-8", "replace")
-        if not path.is_file() or path.is_symlink():
+        if path.is_symlink() or not path.is_file():
             continue
         if ENV_FILE.search(name):
             hits.append(Hit(shown, 0, ".env file"))
         try:
             if path.stat().st_size > MAX_BYTES:
+                left_out.append(f"{shown} (over 5 MB)")
                 continue
             data = path.read_bytes()
         except OSError:
+            left_out.append(f"{shown} (cannot be read)")
             continue
         if any(form.search(data.replace(b"\0", b"")) for _, form in KINDS):
             hits += [Hit(shown, n, kind) for n, line in enumerate(data.split(b"\n"), 1) if (kind := line_kind(line))]
@@ -123,7 +128,7 @@ def in_files(root: Path) -> list[Hit]:
 
 def in_commits(root: Path, revs: Iterable[str], known: Iterable[str]) -> list[Hit]:
     """Every line and message that `revs` add beyond `known`. A merge counts with the lines none of its parents has."""
-    out = _git(root, "-c", "core.quotePath=false", "log", "-p", "-c", "-U0", "--no-color", "--no-ext-diff",
+    out = _git(root, "-c", "core.quotePath=false", "log", "--encoding=UTF-8", "-p", "-c", "-U0", "--no-color", "--no-ext-diff",
                "--no-textconv", "--no-renames", "--no-show-signature", "--submodule=short", "--text", "--src-prefix=a/", "--dst-prefix=b/",
                "--format=%x00%h%n%B%x00", *revs, "--not", *known)
     hits: list[Hit] = []
@@ -156,13 +161,17 @@ def in_commits(root: Path, revs: Iterable[str], known: Iterable[str]) -> list[Hi
     return hits
 
 
-def scan(root: Path) -> list[Hit]:
+def scan(root: Path, left_out: list[str] | None = None) -> list[Hit]:
     """Files, and the commits that no remote has yet. Without a remote there is nothing to push, so files only."""
+    left_out = [] if left_out is None else left_out
     if not in_git(root):
         raise OSError("this folder is not in Git, so nothing was checked")
-    hits = in_files(root)
-    if _ask(root, "for-each-ref", "--count=1", "refs/remotes") and _ask(root, "rev-parse", "-q", "--verify", "HEAD"):
-        hits += in_commits(root, ["HEAD"], ["--remotes"])
+    hits = in_files(root, left_out)
+    if _ask(root, "rev-parse", "-q", "--verify", "HEAD"):
+        if _ask(root, "remote"):
+            hits += in_commits(root, ["HEAD"], ["--remotes"])
+        else:
+            left_out.append("the commits (this repository has no remote yet)")
     return hits
 
 
@@ -196,7 +205,8 @@ def install_hook(root: Path) -> str | None:
         _git(root, "config", "--local", HOOK_NOTE, "left to your own hooks" if own else "installed")
         if own:
             return ("This project has Git hooks of its own, so none was added. To look for secrets before each push, "
-                    f"let your pre-push hook run this first, before anything that reads its input: {HOOK_COMMAND}")
+                    "let your pre-push hook run this first, before anything that reads its input: "
+                    + (HOOK_COMMAND if folder == "." else f"(cd {folder} && {HOOK_COMMAND})"))
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "x", encoding="utf-8", newline="\n") as fh:
             fh.write(HOOK.format(folder=folder, command=HOOK_COMMAND, found=FOUND))

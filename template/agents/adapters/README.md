@@ -28,7 +28,7 @@ python3 tools/sync_agents.py --force    # also replace a file that somebody edit
 
 `python3 tools/check.py` runs the sync too. `manifest.json` records a hash of every current generated file. The sync keeps to these rules:
 
-- A listed file that somebody edited is kept and named (`kept:`, exit 0). It counts as edited when it has neither the recorded hash nor the content of the last commit, and Git does not list it as unmerged. Move the change to the source, then delete the file.
+- A listed file that somebody edited is kept and named (`kept:`, exit 0). It counts as edited when it has neither a recorded hash nor the content of the last commit, and Git does not list it as unmerged. Move the change to the source, then delete the file. `copier update` replaces every listed file that the last commit has, and names an edit in it (`replaced`) with the command that shows it.
 - A file is replaced in one step and keeps its mode. A symlink at a listed place that has to change is itself replaced; its target is left alone.
 - A file or symlink at a generated place that is not listed and holds other content is skipped (`SKIPPED`, exit 1).
 - A listed file inside the repository that is no longer generated is removed only when it has the recorded hash (a symlink: it is removed as a link), is in an output folder and is not behind a symlinked folder. Otherwise it stays, is named with the reason and leaves the manifest; this is no error. While the target is on, an edited one stays listed and is named at each run until you delete it.

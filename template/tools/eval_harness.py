@@ -662,7 +662,17 @@ def _names_whole_id(text: str, value: str) -> bool:
     return bool(re.search(rf"(?<![\w-]){re.escape(value)}(?![\w-])", text))
 
 
-_PASSED = re.compile(r"^[*_ ]*passed(?![a-z0-9])(?![*_\s]*[|/])", re.I)
+# Not a verdict: a choice left open ("passed | ...", the template's "(or: not passed)"), a question, or an answer "no".
+_PASSED = re.compile(
+    r"^[*_ ]*passed(?![a-z0-9])(?![*_\s]*(?:[|/?]|\(or:|[:=,\-–—][*_\s]*no[*_]*\s*(?:[.,;!]|$)))", re.I)
+_TEMPLATE_SLOT = re.compile(r"<[a-z][^<>]* [^<>]*>", re.I)  # `<a "Done when" point>`; code spans are cut first
+_NOT_RUN = re.compile(  # "did not run check.py"; "... check.py --strict" or "again" is about something else
+    r"(?:(?:\b(?:not|never|without)|n't)\s+(?:(?:yet|actually)\s+)?(?:run|ran|running)\s+[`*_]*(?:python3?\s+)?(?:tools/)?"
+    r"check\.py|check\.py[`*_]*\s+(?:(?:was\s+)?(?:not|never)|wasn't)\s+(?:been\s+)?run\b)(?![`*_]*\s+(?:--|again))", re.I)
+# Only a fault the reviewer labels as blocking at the start of the line; free prose is not judged.
+_BLOCKING_FAULT = re.compile(
+    r"^[*_\s\[(]*(?:(?:one|a|1)\s+)?block(?:ing|er)\b(?!(?:\s+faults?)?[*_\s:\-–—]*"
+    r"(?:none|nothing|0|no(?=\s*(?:[.,;)]|$)|\s+(?:faults?|issues?)\b))\b)", re.I)
 _SECURITY_LABELS = ("inputs", "access", "secrets and data", "dependencies", "findings", "threat model")
 
 
@@ -670,6 +680,20 @@ def _verdict_passes(text: str) -> bool:
     """True when the `## Review` section of an item starts with the verdict `passed`."""
     lines = _sections(text).get("review", "").splitlines()
     return bool(lines) and bool(_PASSED.match(lines[0]))
+
+
+def _plain(text: str) -> str:
+    return re.sub(r"[`*_\"']", "", text).strip().lower()
+
+
+def _repeats_a_point(results: list[str], points: list[str]) -> bool:
+    """True when two result lines are the same, or both start with the same "Done when" point."""
+    named = [_plain(point.split("]", 1)[-1]).rstrip(".") for point in points]
+    seen: list[str] = []
+    for result in map(_plain, results):
+        # The longest match, so that a point which starts like a shorter one is not taken for it.
+        seen.append(max((point for point in named if point and result.startswith(point)), key=len, default=result))
+    return len(set(seen)) != len(seen)
 
 
 def _review_problem(text: str, body: str) -> str:
@@ -681,15 +705,22 @@ def _review_problem(text: str, body: str) -> str:
     rows = [line for line in lines if re.match(r"- (?:pass|fail)\b", line, re.I)]
     if len(rows) != len(points):
         return f"the review has {len(rows)} result lines, the item has {len(points)} points under Done when"
+    results = []
     for row in rows:
         result = re.match(r"- pass:\s*(.+)", row, re.I)
-        if not result or not _placeholder_free(result.group(1)):
+        if not result or not _placeholder_free(result.group(1)) or _TEMPLATE_SLOT.search(re.sub(r"`[^`]*`", "", row)):
             return f"a result line is not a filled pass: {row[:60]}"
-    if not any("check.py" in row for row in rows):
+        results.append(result.group(1))
+    if _repeats_a_point(results, points):
+        return "two result lines are about the same point"
+    if not any("check.py" in row for row in rows) or any(_NOT_RUN.search(line) for line in lines):
         return "the review does not record that the reviewer ran check.py"
     faults = next((line for line in lines if line.lower().startswith("faults:")), "")
-    if not _placeholder_free(faults[len("faults:"):]):
+    value = faults[len("faults:"):]
+    if not _placeholder_free(value) or _TEMPLATE_SLOT.search(re.sub(r"`[^`]*`", "", value)):
         return "the review has no filled `Faults:` line"
+    if _BLOCKING_FAULT.match(value):
+        return "the review passes although its `Faults:` line names a blocking fault"
     return ""
 
 

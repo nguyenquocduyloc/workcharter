@@ -418,7 +418,9 @@ def build_roster(root: Path) -> str:
     for name, r in sorted(load_roles(root).items()):
         fm = r["fm"] or {}
         listed = fm.get("skills")
-        skills = ", ".join(f"[`{s}`](skills/{s}/SKILL.md)" for s in (listed if isinstance(listed, list) else [])) or "—"
+        # a skill that is gone gets no link: check.py names the charter, not this generated file too
+        skills = ", ".join(f"[`{s}`](skills/{s}/SKILL.md)" if (root / "agents" / "skills" / str(s) / "SKILL.md").is_file() else f"`{s}`"
+                           for s in (listed if isinstance(listed, list) else [])) or "—"
         lines.append(f"| [`{name}`](roles/{name}/ROLE.md) | {fm.get('mission', '(missing)')} | {skills} |")
     return "\n".join(lines) + "\n"
 
@@ -494,13 +496,14 @@ def _source_of(rel: str) -> str:
     }.get(name, "the top lines of the page in docs/")
 
 
-def write_outputs(root: Path, force: bool = False) -> list[str]:
+def write_outputs(root: Path, force: bool = False, update: bool = False) -> list[str]:
     """Bring every generated file up to date. Returns a log of what changed and of what was kept."""
     outputs = build_outputs(root)
-    stale = {p.relative_to(root).as_posix(): c.encode("utf-8") for p, c in outputs.items()
-             if not p.exists() or read_text(p) != c}
+    all_ = {p.relative_to(root).as_posix(): c.encode("utf-8") for p, c in outputs.items()}
+    stale = {rel: data for rel, data in all_.items()
+             if not (root / rel).exists() or (root / rel).read_bytes().replace(b"\r\n", b"\n") != data}
     orphans = [p.relative_to(root).as_posix() for p in orphan_indexes(root, outputs)]
-    kept = set() if force else _generated.edited(root, [*stale, *orphans])
+    kept = set() if force else _generated.edited(root, [*stale, *orphans], update=update)
     log = [_generated.kept_line(rel, _source_of(rel)) for rel in sorted(kept)]
     for rel in kept:
         stale.pop(rel, None)
@@ -511,7 +514,7 @@ def write_outputs(root: Path, force: bool = False) -> list[str]:
         if rel not in kept:
             (root / rel).unlink()
             log.append(f"removed {rel}")
-    _generated.note_written(root, stale)
+    _generated.note_written(root, {rel: data for rel, data in all_.items() if rel not in kept})
     return log
 
 
@@ -519,6 +522,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="exit 1 if any generated file is out of date")
     ap.add_argument("--force", action="store_true", help="also replace a generated file that somebody edited")
+    ap.add_argument("--update", action="store_true", help=argparse.SUPPRESS)  # copier.yml
     args = ap.parse_args(argv)
     root = repo_root()
     if args.check:
@@ -528,7 +532,7 @@ def main(argv: list[str] | None = None) -> int:
         for p in orphans:
             print(f"orphan generated index: {p.relative_to(root).as_posix()}")
         return 1 if (stale or orphans) else 0
-    log = write_outputs(root, args.force)
+    log = write_outputs(root, args.force, args.update)
     print("\n".join(log) if log else "indexes already up to date")
     return 0
 
