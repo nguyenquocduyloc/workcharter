@@ -35,6 +35,9 @@ ADVICE = ("Remove it, or make the commits again without it. If it was ever pushe
           "Only an example? Write example-secret on the same line.")
 NOTHING = "No known form of a secret found. That is no proof that there is none."
 
+NO_INPUT = ("Git named no commits here, so nothing was checked for secrets. Nothing new to push? Then this is fine. "
+            "In a hook of your own, put this command first: a command before it may have read what Git says.")
+
 HOOK_NOTE = "secrets.hook"  # local Git setting: this clone was asked once
 HOOK_MANAGERS = (".pre-commit-config.yaml", ".husky", "lefthook.yml", ".lefthook.yml", "lefthook.yaml", ".lefthook.yaml")
 HOOK_COMMAND = 'python3 tools/check.py --secrets --pre-push "$1"'
@@ -81,7 +84,12 @@ def _ask(root: Path, *args: str) -> bytes:
         return b""
 
 
+def in_git(root: Path) -> bool:
+    return bool(_ask(root, "rev-parse", "--git-dir"))
+
+
 def line_kind(line: bytes) -> str | None:
+    line = line.replace(b"\0", b"")  # UTF-16, as some Windows shells write it
     if MARK in line:
         return None
     for kind, form in KINDS:
@@ -108,7 +116,7 @@ def in_files(root: Path) -> list[Hit]:
             data = path.read_bytes()
         except OSError:
             continue
-        if any(form.search(data) for _, form in KINDS):
+        if any(form.search(data.replace(b"\0", b"")) for _, form in KINDS):
             hits += [Hit(shown, n, kind) for n, line in enumerate(data.split(b"\n"), 1) if (kind := line_kind(line))]
     return hits
 
@@ -150,8 +158,8 @@ def in_commits(root: Path, revs: Iterable[str], known: Iterable[str]) -> list[Hi
 
 def scan(root: Path) -> list[Hit]:
     """Files, and the commits that no remote has yet. Without a remote there is nothing to push, so files only."""
-    if not _ask(root, "rev-parse", "--git-dir"):
-        return []
+    if not in_git(root):
+        raise OSError("this folder is not in Git, so nothing was checked")
     hits = in_files(root)
     if _ask(root, "for-each-ref", "--count=1", "refs/remotes") and _ask(root, "rev-parse", "-q", "--verify", "HEAD"):
         hits += in_commits(root, ["HEAD"], ["--remotes"])
@@ -188,7 +196,7 @@ def install_hook(root: Path) -> str | None:
         _git(root, "config", "--local", HOOK_NOTE, "left to your own hooks" if own else "installed")
         if own:
             return ("This project has Git hooks of its own, so none was added. To look for secrets before each push, "
-                    f"let your pre-push hook run: {HOOK_COMMAND}")
+                    f"let your pre-push hook run this first, before anything that reads its input: {HOOK_COMMAND}")
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "x", encoding="utf-8", newline="\n") as fh:
             fh.write(HOOK.format(folder=folder, command=HOOK_COMMAND, found=FOUND))

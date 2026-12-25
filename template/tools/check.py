@@ -340,7 +340,8 @@ def _scannable_files(root: Path) -> list[Path]:
         if r is not None and r.returncode == 0:
             # a set: git lists a conflicted file once per index stage
             names = sorted({n for n in r.stdout.decode("utf-8", "replace").split("\0") if n})
-            return [root / n for n in names if not any(p in SKIP_DIRS for p in Path(n).parts)]
+            # .claude/ too: Git holds the generated copies there
+            return [root / n for n in names if not any(p in SKIP_DIRS for p in Path(n.removeprefix(".claude/")).parts)]
     return [p for p in sorted(root.rglob("*")) if not any(q in SKIP_DIRS for q in p.relative_to(root).parts)]
 
 
@@ -370,6 +371,7 @@ def _conflict_line(lines: list[str], fenced_md: bool) -> int | None:
 
 def check_conflict_markers(root: Path, rep: Report) -> None:
     """An update or a merge can leave conflict markers behind: fail loudly instead of waiting for a human search."""
+    copies = sync_agents.sources(root)
     for p in _scannable_files(root):
         try:
             if not p.is_file() or p.is_symlink() or p.stat().st_size > CONFLICT_MAX_BYTES:
@@ -384,8 +386,10 @@ def check_conflict_markers(root: Path, rep: Report) -> None:
             continue
         line = _conflict_line(text.splitlines(), p.suffix.lower() in (".md", ".markdown"))
         if line:
-            rep.error("conflict-marker", f"{p.relative_to(root).as_posix()}:{line}",
-                      "unresolved merge conflict: resolve it and remove the conflict markers")
+            r = rel(root, p)
+            rep.error("conflict-marker", f"{r}:{line}", "unresolved merge conflict: " + (
+                f"a generated copy, so resolve {copies[r]} and run this check again" if r in copies else
+                "resolve it and remove the conflict markers"))
 
 
 def check_workspace_packages(root: Path, rep: Report) -> None:
@@ -710,6 +714,8 @@ def check_components(root: Path, rep: Report) -> None:
 
 
 def check_secrets(root: Path, rep: Report) -> None:
+    if not secret_scan.in_git(root):
+        return
     try:
         hits = secret_scan.scan(root)
     except OSError as exc:
@@ -851,8 +857,12 @@ def run_all(root: Path, refreshed: list[str] | None = None) -> Report:
 
 def secrets_only(root: Path, remote: str | None) -> int:
     """`--secrets`. With `remote` as the pre-push hook: only the commits that Git names on standard input."""
+    lines = "" if remote is None else sys.stdin.read()
+    if remote is not None and not lines.strip():
+        print(secret_scan.NO_INPUT)
+        return 0
     try:
-        hits = secret_scan.scan(root) if remote is None else secret_scan.scan_push(root, remote, sys.stdin.read())
+        hits = secret_scan.scan(root) if remote is None else secret_scan.scan_push(root, remote, lines)
     except OSError as exc:
         print(f"could not look for secrets: {exc}")
         return 2
@@ -884,10 +894,11 @@ def main(argv: list[str] | None = None) -> int:
     log = refresh(root) if local else None
     rep = run_all(root, log)
     done = [line for line in log or [] if line.startswith(("wrote ", "updated ", "removed "))]
+    replaced = [line for line in log or [] if line.startswith("replaced ")]
     said = secret_scan.install_hook(root) if local else None
     if args.json:
         print(json.dumps([asdict(f) for f in rep.items], indent=2))
-        print("\n".join([*done, *([said] if said else [])]), end="", file=sys.stderr)
+        print("\n".join([*done, *replaced, *([said] if said else [])]), end="", file=sys.stderr)
         return 1 if rep.count("error") else 0
     if done:
         print(f"refreshed {len(done)} generated file(s): " + ", ".join(line.split(" ", 1)[1] for line in done[:5])
@@ -904,6 +915,8 @@ def main(argv: list[str] | None = None) -> int:
             continue
         for f in group:
             print(f"{f.level.upper():<5}  {f.code:<16} {f.where}  {f.msg}")
+    for line in replaced:
+        print(line)
     if said:
         print(said)
     e, n, i = rep.count("error"), rep.count("note"), rep.count("info")

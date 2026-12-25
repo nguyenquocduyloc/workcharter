@@ -175,9 +175,14 @@ def _doc_entries(root: Path, virtual: dict[Path, str]) -> list[Entry]:
     return entries
 
 
+def _href(path: str) -> str:
+    """A path as a link target: what would end the link early is written as `%20` and the like."""
+    return re.sub(r"[ ()<>%\\#?]", lambda m: f"%{ord(m[0]):02X}", path)
+
+
 def _line(title: str, path: str, summary: str, status: str) -> str:
     tag = f" _({status})_" if status in TAGGED else ""
-    return f"- [{title}]({path}) — {summary}{tag}"
+    return f"- [{title}]({_href(path)}) — {summary}{tag}"
 
 
 def _section_title(section: str) -> str:
@@ -196,7 +201,7 @@ def _guide(root: Path, groups: set[str]) -> str:
     if len(groups) == 1:
         g = next(iter(groups))
         if g != "(top level)" and (root / "docs" / g / "README.md").exists():
-            return f" — [folder guide]({g}/README.md)"
+            return f" — [folder guide]({_href(g)}/README.md)"
     return ""
 
 
@@ -221,7 +226,7 @@ def build_docs_indexes(root: Path, virtual: dict[Path, str]) -> dict[Path, str]:
             # A big folder keeps its own index listing all of its docs; the main index points to it under the
             # audience the folder implies (an `audience:` key only regroups docs that the main index lists).
             key = (items[0].implied, section)
-            pointer = f"- [{len(items)} documents — see the section index]({group}/INDEX.md)"
+            pointer = f"- [{len(items)} documents — see the section index]({_href(group)}/INDEX.md)"
             placed.setdefault(key, []).append((group, pointer))
             feeders.setdefault(key, set()).add(group)
             title = f"{_section_title(section)} index ({group})"
@@ -252,7 +257,7 @@ def build_docs_indexes(root: Path, virtual: dict[Path, str]) -> dict[Path, str]:
     for a in known + other:
         sections = sorted({k[1] for k in placed if k[0] == a}, key=_section_key)
         folders = _audience_folders(root, a)
-        home = (f" — [folder guide]({folders[0]}/README.md)"
+        home = (f" — [folder guide]({_href(folders[0])}/README.md)"
                 if len(folders) == 1 and (root / "docs" / folders[0] / "README.md").exists() else "")
         lines += [f"## {AUDIENCE_TITLES.get(a, a.title())}{home}", ""]
         if not sections:
@@ -441,7 +446,7 @@ def build_memory_index(root: Path) -> str:
     if not facts:
         lines.append("_No facts yet._")
     else:
-        lines += [f"- [{name}]({name}.md) ({kind}): {description}" for name, description, kind in facts]
+        lines += [f"- [{name}]({_href(name)}.md) ({kind}): {description}" for name, description, kind in facts]
     return "\n".join(lines) + "\n"
 
 

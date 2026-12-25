@@ -18,6 +18,11 @@ RECORD = "work/.locks/written.json"  # ignored by Git: what the tools wrote last
 _CONFLICT = re.compile(rb"^<{7} .*^>{7} ", re.M | re.S)
 
 
+def conflicted(path: Path) -> bool:
+    """Whether a merge left both sides in the file. Git holds them, so a tool may write over it."""
+    return path.is_file() and bool(_CONFLICT.search(path.read_bytes()))
+
+
 def kept_line(rel: str, source: str) -> str:
     return f"kept: {rel} was edited by hand. Move the change to {source}, then delete the copy."
 

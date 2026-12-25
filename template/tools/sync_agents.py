@@ -274,13 +274,31 @@ def _source_of(rel: str, cfg: dict) -> str:
     return f"{rel.removesuffix('CLAUDE.md')}AGENTS.md"
 
 
+def sources(root: Path) -> dict[str, str]:
+    """Generated file -> the file it is made from, for all that the manifest names."""
+    try:
+        cfg = load_targets(root).get("claude", {})
+    except TargetsError:
+        cfg = {}
+    return {rel: _source_of(rel, cfg) for rel in _previous_manifest(root)}
+
+
+def _waiting(root: Path, cfg: dict, prev: dict[str, str], want: dict[str, bytes]) -> dict[str, str]:
+    """Copies whose charter is there and cannot be read now, for example with a conflict in it: copy -> charter."""
+    if not cfg.get("enabled"):
+        return {}
+    broken = {f"agents/roles/{role}/ROLE.md" for role, r in load_roles(root).items() if not r["fm"]}
+    return {rel: source for rel in prev if rel not in want and (source := _source_of(rel, cfg)) in broken}
+
+
 def drift(root: Path) -> list[str]:
     """Human-readable list of differences between disk and what sync would write."""
     want = expected_outputs(root)
     _validate_destinations(root, want)
     problems = []
     prev = _previous_manifest(root)
-    held: dict[str, str] = {}
+    waiting = _waiting(root, load_targets(root).get("claude", {}), prev, want)
+    held = {rel: prev[rel] for rel in waiting}
     for rel, data in sorted(want.items()):
         p = root / rel
         if not p.exists():
@@ -289,7 +307,7 @@ def drift(root: Path) -> list[str]:
             problems.append(f"generated file differs from its source: {rel}")
             if rel in prev:
                 held[rel] = prev[rel]
-    for rel in sorted(set(prev) - set(want)):
+    for rel in sorted(set(prev) - set(want) - set(waiting)):
         if (root / rel).exists():
             problems.append(f"stale generated file (source removed): {rel}")
     mp = root / MANIFEST
@@ -308,13 +326,15 @@ def sync(root: Path, force: bool = False) -> list[str]:
     log: list[str] = []
     emptied: list[Path] = []
     written: dict[str, bytes] = {}
-    held: dict[str, str] = {}
+    waiting = _waiting(root, claude_cfg, prev, want)
+    held = {rel: prev[rel] for rel in waiting}
     changed_files = [rel for rel, data in want.items()
                      if rel in prev and (root / rel).is_file() and (root / rel).read_bytes() != data]
     edited = set() if force else _generated.edited(root, changed_files, prev)
-    lost = _generated.edited_in_head(root, changed_files, MANIFEST) if force else set()
+    lost = _generated.edited_in_head(root, changed_files, MANIFEST)
+    log += [f"kept {rel}: waits until {source} can be read again" for rel, source in sorted(waiting.items())]
     # First, so that a wanted file whose name reaches the same entry is written again below.
-    for rel in sorted(set(prev) - set(want)):
+    for rel in sorted(set(prev) - set(want) - set(waiting)):
         p = root / rel
         if not inside_root(root, rel, resolve=False) or not os.path.lexists(p):
             continue
@@ -340,7 +360,7 @@ def sync(root: Path, force: bool = False) -> list[str]:
         p = root / rel
         if p.exists() and p.read_bytes() == data:
             continue
-        if os.path.lexists(p) and rel not in prev:
+        if os.path.lexists(p) and rel not in prev and (_through_link(root, rel) or not _generated.conflicted(p)):
             fix = "remove the folder link, or move the file" if _through_link(root, rel) else "move or delete it"
             log.append(f"SKIPPED {rel}: exists and is not generated; {fix}, then re-run")
             continue

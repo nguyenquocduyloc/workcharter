@@ -103,7 +103,7 @@ def main(argv: list[str] | None = None) -> int:
             print(target)
             return 0
         target = create(root, slug, args.title, args.who, args.status)
-    except (ValueError, FileNotFoundError, RuntimeError) as exc:
+    except (ValueError, OSError, RuntimeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     print(target.relative_to(root).as_posix())

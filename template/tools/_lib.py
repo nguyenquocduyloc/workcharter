@@ -21,6 +21,7 @@ import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterator
+from urllib.parse import unquote
 
 # Where the minimum Python is declared. Every other tool imports this module before it does anything else, so a too-old
 # interpreter stops there with one clear line. review_tier.py repeats the value and the check
@@ -900,7 +901,10 @@ def resolve_link(src: Path, target: str, root: Path, *, placeholders: bool = Tru
         return None
     t = _ESCAPE_RE.sub(lambda m: m[0][1], t)
     base = root if t.startswith("/") else src.parent
-    return (base / t.lstrip("/")).resolve()
+    path = base / t.lstrip("/")
+    if "%" in t and not path.exists():  # `%20` stands for a space, as every Markdown viewer reads it
+        path = base / unquote(t).replace("\0", "").lstrip("/")
+    return path.resolve()
 
 
 # ------------------------------------------------------- roles / modules / items

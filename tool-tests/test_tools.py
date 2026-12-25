@@ -490,6 +490,58 @@ class HealthTests(RepoTestCase):
         self.assertFalse(gone.exists(), "a copy whose source went with the update goes too")
         self.assertEqual(manifest.read_text(encoding="utf-8"), listed)
 
+    def test_a_copy_waits_for_the_conflict_in_its_charter(self) -> None:
+        git_init(self.repo)
+        copy, charter = self.repo / ".claude" / "agents" / "builder.md", self.repo / "agents" / "roles" / "builder" / "ROLE.md"
+        manifest = self.repo / "agents" / "adapters" / "manifest.json"
+        original, source, listed = copy.read_bytes(), charter.read_text(encoding="utf-8"), manifest.read_bytes()
+        lines = source.splitlines(keepends=True)
+        charter.write_text("".join([lines[0], f"{self.START}\n", lines[1], f"{self.MID}\n", lines[1], f"{self.END}\n", *lines[2:]]), encoding="utf-8")
+        copy.write_bytes(original + self.conflicted().encode())
+        out = self.ok("sync_agents", "--force")
+        self.assertIn("kept .claude/agents/builder.md: waits until agents/roles/builder/ROLE.md can be read again", out)
+        self.assertEqual(manifest.read_bytes(), listed)
+        out = self.fails("check")
+        self.assertRegex(out, r"conflict-marker +agents/roles/builder/ROLE\.md:2 ")
+        self.assertRegex(out, r"conflict-marker +\.claude/agents/builder\.md:\d+  .*resolve agents/roles/builder/ROLE\.md")
+        charter.write_text(source, encoding="utf-8")
+        self.ok("check")
+        self.assertEqual(copy.read_bytes(), original)
+
+    def test_a_conflict_in_a_copy_that_the_manifest_lost_is_written_over(self) -> None:
+        git_init(self.repo)
+        rel = ".claude/agents/builder.md"
+        copy, manifest = self.repo / rel, self.repo / "agents" / "adapters" / "manifest.json"
+        original, listed = copy.read_bytes(), json.loads(manifest.read_text(encoding="utf-8"))
+        del listed["files"][rel]
+        manifest.write_text(json.dumps(listed, indent=2) + "\n", encoding="utf-8")
+        copy.write_bytes(original + self.conflicted().encode())
+        r = self.in_ci()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("conflict-marker", r.stdout)
+        self.ok("check")
+        self.assertEqual(copy.read_bytes(), original)
+
+    def test_a_committed_edit_in_a_copy_is_replaced_with_a_word(self) -> None:
+        git_init(self.repo)
+        copy = self.repo / ".claude" / "agents" / "builder.md"
+        original = copy.read_bytes()
+        copy.write_bytes(original + b"\nmy own line\n")
+        git(self.repo, "commit", "-qam", "edit")
+        self.assertIn("replaced .claude/agents/builder.md: it held an edit of yours. See it with `git show HEAD:./.claude/agents/builder.md`, "
+                      "and move it to agents/roles/builder/ROLE.md", self.ok("check"))
+        self.assertEqual(copy.read_bytes(), original)
+
+    def test_a_link_to_a_name_with_a_space(self) -> None:
+        folder = self.repo / "docs" / "dev" / "reference"
+        page = (folder / "glossary.md").read_text(encoding="utf-8")
+        write(folder / "two words (100%).md", page)
+        (folder / "glossary.md").write_text(page + "\n[a](two%20words%20%28100%25%29.md) [b](<two words (100%).md>)\n", encoding="utf-8")
+        self.assertNotIn("broken-link", self.ok("check"))
+        self.assertIn("(dev/reference/two%20words%20%28100%25%29.md)", (self.repo / "docs" / "INDEX.md").read_text(encoding="utf-8"))
+        (folder / "glossary.md").write_text(page + "\n[a](three%20words.md)\n", encoding="utf-8")
+        self.assertIn("link target not found: three%20words.md", self.fails("check"))
+
     def test_a_sync_tool_that_stops_is_an_error(self) -> None:
         (self.repo / "agents" / "ROSTER.md").unlink()
         (self.repo / "agents").chmod(0o555)
@@ -813,6 +865,15 @@ class WorkLifecycleTests(RepoTestCase):
         self.ok("sync_indexes")  # the board is generated, and a hand edit leaves it behind
 
     # -- creating -------------------------------------------------------------------------------------------------------
+    @unittest.skipIf(os.name == "nt" or not hasattr(os, "geteuid") or os.geteuid() == 0, "needs file permissions")
+    def test_a_folder_that_may_not_be_written_is_said_in_one_line(self) -> None:
+        items = self.repo / "work" / "items"
+        items.chmod(0o555)
+        self.addCleanup(items.chmod, 0o755)
+        out = self.fails("new_item", "x")
+        self.assertIn("error: ", out)
+        self.assertNotIn("Traceback", out)
+
     def test_a_new_item_is_one_file_with_the_front_matter(self) -> None:
         item = self.new_item("login flow", "--title", "Login: the flow")
         self.assertRegex(item, r"^\d{4}-\d{2}-\d{2}-login-flow$")
@@ -3623,6 +3684,12 @@ class SecretTests(unittest.TestCase):
         write(self.repo / ".env", f"A={self.TOKEN}\n")
         self.assertEqual(self.found(), [])
 
+    def test_a_file_in_utf_16(self) -> None:
+        (self.repo / "keys.txt").write_bytes(f"a\r\nx = {self.TOKEN}\r\n".encode("utf-16"))
+        self.assertEqual(self.found(), ["keys.txt:2: GitHub token"])
+        self.commit("add")
+        self.assertRegex("\n".join(self.found()), r"keys\.txt \(commit [0-9a-f]+\):2: GitHub token")
+
     def test_commits_that_are_not_pushed_yet(self) -> None:
         write(self.repo / "new.py", f"\nx = '{self.TOKEN}'\n")
         self.commit("add")
@@ -3642,9 +3709,11 @@ class SecretTests(unittest.TestCase):
         self.assertRegex(r.stdout, r"ERROR  secret +new\.py:1  GitHub token\. Remove it")
         self.assertNotIn(self.TOKEN, r.stdout + r.stderr)
 
-    def test_a_folder_without_git_is_no_fault(self) -> None:
+    def test_a_folder_without_git_is_no_fault_and_is_not_called_clean(self) -> None:
         shutil.rmtree(self.repo / ".git")
-        self.assertEqual(self.found(), [])
+        r = self.secrets()
+        self.assertEqual((r.returncode, r.stdout), (2, "could not look for secrets: this folder is not in Git, so nothing was checked\n"))
+        self.assertNotIn("secret", run(self.repo, "check").stdout)
         self.assertIsNone(self.install())
 
     # --- the hook
@@ -3683,6 +3752,19 @@ class SecretTests(unittest.TestCase):
                 self.assertIsNone(self.install(repo), "said once")
                 self.assertEqual(file_bytes(repo / ".git" / "hooks"), before)
                 self.assertFalse((repo / "my-hooks").exists())
+
+    def test_an_own_hook_that_read_the_input_first_is_told(self) -> None:
+        own = self.repo / ".git" / "hooks" / "pre-push"
+        write(self.repo / "new.py", f"x = '{self.TOKEN}'\n")
+        self.commit("add")
+        for first, fine in (("while read -r line; do :; done\n", True), ("", False)):
+            write(own, f"#!/bin/sh\n{first}{self.scan.HOOK_COMMAND}\n")
+            own.chmod(0o755)
+            passed, said = self.push("--dry-run", "origin", "main")
+            self.assertEqual(passed, fine)
+            self.assertEqual("nothing was checked" in said, fine, said)
+            self.assertNotIn(self.scan.NOTHING, said)
+        self.assertIn("first", self.install())
 
     def test_the_hook_folder_of_an_earlier_version_is_named_until_it_is_switched_off(self) -> None:
         self.git("config", "core.hooksPath", ".githooks")
