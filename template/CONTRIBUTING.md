@@ -4,38 +4,35 @@ One workflow for humans and agents.
 
 ## The loop
 
-1. **Intake.** A request lands in `work/inbox/` or is stated directly. The orchestrator turns it into a work item:
-   `python3 tools/new_item.py <slug>`.
-2. **Plan.** The orchestrator writes the body of `brief.md` (goal, acceptance criteria). Its front matter is the item's record: `new_item.py` creates it and `transition.py` updates it; the key you replace yourself is `do_not`, when you hand on (`agents/protocols/lifecycle.md`). If needed, the orchestrator also writes `plan.md` and `tasks.md`.
-3. **Build.** The builder implements on a branch named `item/<item-id>`, in small commits, updates the tests, docs and changelog that the change makes wrong, and writes its `Docs to update:` line in the pull request description. `Docs to update: none, behavior unchanged.` needs no doc change.
-4. **Review.** A different role runs `python3 tools/check.py`, verifies each acceptance criterion, checks the `Docs to update:` line, docs, and `CHANGELOG.md` against the pinned review head diff, and writes `review.md`, then marks the item `done` with the review tier. At Tier 0 the builder's own check is the review. Use the [review tiers](agents/components/review-tiers.md) for content risk and reviewer selection.
-5. **Close.** Code and docs merge together as the merge policy allows, and the orchestrator archives the item.
+1. **Intake.** A request lands in `work/inbox/` or is stated directly. Work that outlives the session, passes through several agents or that the user wants tracked gets an item: `python3 tools/new_item.py <slug>`.
+2. **Plan.** Write the goal and "Done when" into the item (`agents/skills/plan-work/SKILL.md`).
+3. **Build.** The builder implements on a branch of its own, in small commits, updates the tests, docs and changelog that the change makes wrong, and says so in the `Docs to update:` line of the pull request description (`none, behavior unchanged.` when nothing does).
+4. **Review.** A different role runs `python3 tools/check.py`, verifies each point of "Done when", checks the `Docs to update:` line, docs, and `CHANGELOG.md` in the exact version under review, and says its verdict in the pull request (without one, in the item). At Tier 0 the builder's own check is the review. Use the [review tiers](agents/components/review-tiers.md) for how much checking a change needs.
+5. **Close.** Code and docs merge together as the merge policy allows. Then the item is `done` and is archived.
 
-Every status change goes through `python3 tools/transition.py`, which enforces the rules in
-`agents/protocols/lifecycle.md`. Small tasks (under about an hour) use a single-file item: `new_item.py --light`.
+States and commands: `agents/protocols/lifecycle.md`.
 
 ## Git
 
-- Branch per work item: `item/<item-id>`, created when building starts. Parallel agents each use their own `git worktree`
+- One branch per piece of work, `item/<item-id>` when it has an item. Parallel agents each use their own `git worktree`
   (see `agents/skills/orchestrate-work/references/several-parts.md`).
 - Commit messages: imperative mood, one logical change, mention the item id.
 - Never commit secrets. `.env` files are ignored; keep real values out of the repo.
 - Merge as `agents/skills/merge-work/SKILL.md` says.
-- With the `github` module, `.github/workflows/check.yml` runs two jobs: `check` (the health check and the tooling tests) and `workflow-lint` (actionlint and zizmor on the workflows). A newer push to a pull request cancels its older run. Dependabot waits 7 days before it proposes a new release. Bump the two pinned linters by hand.
+- With the `github` module, `.github/workflows/check.yml` runs two jobs: `check` (the project check) and `workflow-lint` (actionlint and zizmor on the workflows). A newer push to a pull request cancels its older run. Dependabot waits 7 days before it proposes a new release. Bump the two pinned linters by hand.
 
 ## Before you hand off
 
 ```
-python3 tools/sync_indexes.py && python3 tools/sync_agents.py
 python3 tools/check.py
 ```
 
 The tools in `tools/` are template-owned: their tests live in the template repository, not in this project.
 Put tests for your project's own tools under this project's `tests/`.
 
-Optional: `just hooks` (or `git config core.hooksPath .githooks`) runs the health check before every commit, in every worktree of the clone. It is never on by default, and `git commit --no-verify` skips it once; with the `github` module, CI is the gate.
+The first `check.py` in a clone adds a check for secrets before each push (`docs/dev/reference/commands.md`, section Secrets).
 
 ## Changing the harness itself
 
 Edits anywhere under `agents/` — roles, skills, protocols, adapters — and to `AGENTS.md` change how every agent behaves.
-What a mistake could cost decides who checks them (`agents/components/review-tiers.md`). The human owns `AGENTS.md`: agents change it only when asked, or propose the change as `agents/protocols/escalation.md` says. If the `evals` module is installed, also run its golden tasks before and after.
+What a mistake could cost decides who checks them (`agents/components/review-tiers.md`). The human owns `AGENTS.md`: agents change it only when asked, or propose the change as `agents/cases/ask-the-user.md` says. If the `evals` module is installed, also run its golden tasks before and after.

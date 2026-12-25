@@ -1,6 +1,5 @@
 """CB-08: exercise the reviewed bundles, their named files and fallback clauses."""
 
-import json
 import re
 import subprocess
 import sys
@@ -8,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+import skill_paths
 from _text_oracles import assert_ordered_clauses, markdown_clauses, markdown_section
 from _wave_one_clauses import BUNDLE_CLAUSES
 
@@ -117,17 +117,11 @@ def test_each_skill_ships_named_files_and_fallbacks_after_installing_alone(skill
     assert not problems, "\n".join(problems)
 
 
-def test_generated_wave_one_skills_are_portable_and_have_no_outside_path_notes(full):
-    result = subprocess.run(
-        [sys.executable, "-B", "tools/check.py", "--strict", "--json"], cwd=full,
-        capture_output=True, text=True, timeout=20,
-    )
-    assert result.returncode == 0, result.stdout + result.stderr
+def test_generated_wave_one_skills_work_alone_without_declaring_the_tracker(full):
     prefixes = tuple(f"agents/skills/{skill}/" for skill in SKILLS)
-    findings = [f for f in json.loads(result.stdout) if f["code"] == "skill-outside-path"
-                and f["where"].startswith(prefixes)]
+    found = [f"{f.code} {f.where}" for f in skill_paths.findings(full) if f.where.startswith(prefixes)]
     research = (full / "agents/skills/research-question/SKILL.md").read_text(encoding="utf-8")
-    assert not findings, findings
+    assert not found, found
     assert not re.search(r"(?m)^\s*requires:", research.split("---", 2)[1])
 
 

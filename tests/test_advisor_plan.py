@@ -72,12 +72,12 @@ def test_check_skips_work_plans_and_would_not_skip_anything_else(full, tmp_path)
     sample = plan + "\nSee [a missing page](no-such-page.md).\n"
     stray = p / "work" / "research" / "2026-12-05-not-a-plan.md"
     stray.write_text(sample, encoding="utf-8")
-    r = py(p, "tools/check.py", "--strict")
+    r = py(p, "tools/check.py")
     assert r.returncode != 0, "the sample must be rejected outside work/plans/, or this test proves nothing"
     stray.unlink()
     (p / "work" / "plans").mkdir()
     (p / "work" / "plans" / "2026-12-05-example.md").write_text(sample, encoding="utf-8")
-    r = py(p, "tools/check.py", "--strict")
+    r = py(p, "tools/check.py")
     assert r.returncode == 0, r.stdout + r.stderr
 
 
@@ -91,15 +91,10 @@ def test_a_generated_project_git_ignores_work_plans(full, tmp_path):
     assert "work/plans/" in (p / ".gitignore").read_text(encoding="utf-8")
 
 
-def test_the_generated_roster_states_the_precedence(full):
-    roster = (full / "agents" / "ROSTER.md").read_text(encoding="utf-8")
-    has(roster, r"`writes_files` claim takes precedence over an inherited folder owner")
-
-
 def test_the_work_folder_documents_the_plans_folder():
     readme = read("template/work/README.md")
     row = next(line for line in readme.splitlines() if line.startswith("| `plans/`"))
-    has(row, r"advisor plans.*not an item's `plan\.md`.*git-ignored")
+    has(row, r"Plans of the advisors.*Private: Git ignores them")
     has(read("template/work/AGENTS.md"), r"plans/.*Git ignores the destination.*advisor-associate.*advisor-partner.*`draft` is not a grant")
 
 

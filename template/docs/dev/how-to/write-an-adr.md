@@ -12,11 +12,14 @@ Write one when a decision has real alternatives, is costly to reverse, or will s
 
 ## Steps
 
-1. Skim `docs/INDEX.md` (section Decisions) for related ADRs. Accepted ones are binding.
+1. Skim `docs/INDEX.md` (section Decisions) for related ADRs. What the user decided is binding. A record that names `agent` as the one who decided is a suggestion, and a new record may replace it.
 2. Create it: `python3 tools/new_adr.py "Use PostgreSQL for storage"`. The file lands in `docs/decisions/` with the next number.
 3. Fill the template: context and problem, decision drivers, at least two options with pros and cons, the outcome with its reason, consequences (good and bad), and a one-sentence `summary` in the front matter.
-4. If the human already made the decision (in chat or in a pull request description), record it as `accepted` and say where it was made. Otherwise leave it `proposed` and ask the human to accept it if it is significant, costly or irreversible, as `agents/protocols/escalation.md` says. When the answer is yes, set `status: accepted` in the ADR. Smaller decisions can start as `accepted`: `python3 tools/new_adr.py "Title" --status accepted`.
-5. List docs the decision makes stale in the pull request description for the orchestrator, or under Consequences in the ADR when there is no item.
+4. Say who decided and whether it holds:
+   - **The user chose it:** `--status accepted --decider user`, or the name that this project uses for them, and say where, for example in the pull request.
+   - **You chose it, and it is small and easy to change:** `--status accepted`. Without `--decider` the record names `agent`.
+   - **Nobody has decided yet, and it is significant, costly or hard to undo:** leave it `proposed` and ask the user, as `agents/cases/ask-the-user.md` says. After a yes set `status: accepted` and the name.
+5. Update the docs that the decision makes wrong in the same change. Name what has to wait under Consequences.
 6. Run `python3 tools/check.py`.
 
 ## Changing a decision

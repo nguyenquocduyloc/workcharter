@@ -47,7 +47,7 @@ def py(project: Path, *args: str) -> subprocess.CompletedProcess:
 
 
 def _healthy(project: Path) -> None:
-    for args in (("tools/check.py", "--strict"), ("tools/sync_indexes.py", "--check"), ("tools/sync_agents.py", "--check")):
+    for args in (("tools/check.py",), ("tools/sync_indexes.py", "--check"), ("tools/sync_agents.py", "--check")):
         r = py(project, *args)
         assert r.returncode == 0, f"{project.name}: {' '.join(args)}\n{r.stdout}{r.stderr}"
 
@@ -84,16 +84,13 @@ def test_the_guard_reads_the_lines_a_project_is_generated_with(agent_project, ow
 
 def test_a_command_that_refuses_exits_non_zero_with_a_message_as_the_commands_page_says(agent_project, tmp_path):
     """The intro promises only: exit 0 is success, any other exit is a failure or a refusal and says why. Several
-    commands refuse with exit 2 (not 1) and `item_file.py` refuses to overwrite: run that refusal for real."""
+    commands refuse with exit 2 (not 1): run one such refusal for real."""
     project = shutil.copytree(agent_project, tmp_path / "p")
     made = py(project, "tools/new_item.py", "refusal", "probe")
     assert made.returncode == 0, made.stderr
-    item = "refusal-probe"
-    first = py(project, "tools/item_file.py", item, "plan")
-    assert first.returncode == 0, first.stderr
-    second = py(project, "tools/item_file.py", item, "plan")
-    assert second.returncode not in (0, 1), "the refusal is exit 2, so the page must not promise exit 1"
-    assert second.returncode == 2 and "already exists" in second.stderr and second.stderr.startswith("error:")
+    refused = py(project, "tools/transition.py", "refusal-probe", "no-such-state")
+    assert refused.returncode not in (0, 1), "the refusal is exit 2, so the page must not promise exit 1"
+    assert refused.returncode == 2 and "unknown status" in refused.stderr and refused.stderr.startswith("error:")
     usage = py(project, "tools/new_item.py", "--no-such-flag")
     assert usage.returncode == 2 and "error" in usage.stderr
 
@@ -117,7 +114,7 @@ def test_a_project_without_the_github_module_has_no_guard(tmp_path, answers):
     assert not (project / "tools/merge_guarded.py").exists()
     for rel in GUARD_ROWS:
         assert "merge_guarded.py" not in (project / rel).read_text(encoding="utf-8"), rel
-    assert py(project, "tools/check.py", "--strict").returncode == 0
+    assert py(project, "tools/check.py").returncode == 0
 
 
 def test_cutting_the_github_module_removes_the_guard_and_its_rows(agent_project, tmp_path):
@@ -130,7 +127,7 @@ def test_cutting_the_github_module_removes_the_guard_and_its_rows(agent_project,
     assert not (project / "tools/merge_guarded.py").exists() and not (project / ".github").exists()
     for rel in GUARD_ROWS:
         assert "merge_guarded" not in (project / rel).read_text(encoding="utf-8"), rel
-    assert py(project, "tools/check.py", "--strict").returncode == 0
+    assert py(project, "tools/check.py").returncode == 0
 
 
 def test_the_guard_is_a_github_module_path_with_a_copier_exclude():

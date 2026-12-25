@@ -3,7 +3,6 @@ title: End-user docs
 type: index
 status: placeholder
 summary: Placeholder for documentation aimed at the people who use what this project builds, to be filled in when the first user-facing feature ships.
-owner_role: orchestrator
 ---
 # docs/user/
 

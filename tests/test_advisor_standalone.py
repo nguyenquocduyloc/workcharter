@@ -73,17 +73,18 @@ def test_cb08_installs_with_local_references_and_no_outside_paths(tmp_path, name
     check = """
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(sys.argv[1]) / "tools"))
+sys.path[:0] = [str(Path(sys.argv[1]) / "tools"), sys.argv[4]]
 import check
+from skill_paths import check_skill_paths
 root, folder = Path(sys.argv[2]), Path(sys.argv[3])
 report = check.Report()
-check.check_skill_paths(root, folder, check.skill_sources(root, folder), report)
+check_skill_paths(root, folder, check.skill_sources(root, folder), report)
 assert not report.items, report.items
 source = Path(sys.argv[1]) / "agents" / "skills" / folder.name
-check.check_skill_paths(Path(sys.argv[1]), source, check.skill_sources(Path(sys.argv[1]), source), report)
+check_skill_paths(Path(sys.argv[1]), source, check.skill_sources(Path(sys.argv[1]), source), report)
 assert not report.items, report.items
 """
-    run(sys.executable, "-B", "-c", check, str(TEMPLATE), str(tmp_path), str(installed))
+    run(sys.executable, "-B", "-c", check, str(TEMPLATE), str(tmp_path), str(installed), str(Path(__file__).parent))
 
 
 def test_normal_path_read_budgets():

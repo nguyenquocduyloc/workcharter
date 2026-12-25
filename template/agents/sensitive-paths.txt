@@ -35,6 +35,8 @@ opencode.json*
 .pre-commit-config.yaml
 lefthook.yml
 tools/check.py
+tools/secret_scan.py
+tools/_generated.py
 tools/sync_*.py
 tools/_lib.py
 tools/merge_guarded.py

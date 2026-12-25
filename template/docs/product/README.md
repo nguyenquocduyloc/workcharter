@@ -3,7 +3,6 @@ title: Product docs
 type: index
 status: active
 summary: Optional module holding the product vision, requirements and roadmap that the orchestrator and the advisor work from.
-owner_role: orchestrator
 ---
 # docs/product/
 

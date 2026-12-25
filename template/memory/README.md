@@ -2,12 +2,11 @@
 title: Memory
 type: meta
 status: active
-summary: Durable facts that outlive a session or a work item, one fact per file with a generated index; every agent reads the index at the start and any role may add a fact.
-owner_role: orchestrator
+summary: Durable facts that outlive a session or a work item, one fact per file with a generated index; agents read the index when a fact may matter and any role may add one.
 ---
 # memory/
 
-What an agent needs next month and cannot learn from the code, the docs or git. Plain Markdown with no tool-specific paths, so any agent can read and write it. The index is `MEMORY.md`: one line per fact, generated, so read it first and open only the facts the task needs.
+What an agent needs next month and cannot learn from the code, the docs or git. Plain Markdown with no tool-specific paths, so any agent can read and write it. The index is `MEMORY.md`: one line per fact, generated, so read it before you ask the user, resume earlier work or touch what may be settled, and open only the facts the task needs.
 
 ## What belongs here
 

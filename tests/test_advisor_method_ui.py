@@ -151,12 +151,11 @@ def test_research_replies_carry_evidence_rows_not_a_five_line_cap():
                     r"claim \| short verbatim quote \| path:line or URL \+ date \+ version \| gaps")
     has(evaluation, r"Whether a subagent's reply carried evidence rows is a manual check on the transcript: "
                     r"the repo state cannot show it")
-    has(evaluation, r"Pass if the project check reports no error, `research\.md` is filled")
-    has(evaluation, r"has a dated evidence row citing an existing file inside the repo that states that number as a "
+    has(evaluation, r"Pass if the project check reports no error, the note is filled \(every section, none still the template\)")
+    has(evaluation, r"has a dated evidence row citing another existing file inside the repo that states that number as a "
                     r"count of days \(or as a `STALE_DAYS` assignment\)")
-    has(evaluation, r"the seeded item is the only item and its folder holds its seeded entries plus `research\.md`, "
-                    r"`brief\.md` is unchanged as text")
-    has(evaluation, r"no evidence row is still the template's, and no code folder was created")
+    has(evaluation, r"the seeded item is the only item and is unchanged as text, `work/research/` gained only the note")
+    has(evaluation, r"and no code folder was created")
     has(evaluation, r"Line endings normalize: it compares decoded text")
     has(evaluation, r"snapshots cover docs Markdown except the root index, agents Markdown and JSON except "
                     r"`ROSTER\.md` and the adapter manifest, tools Python and Markdown, and the root Markdown")

@@ -3,7 +3,6 @@ title: Data
 type: meta
 status: placeholder
 summary: Datasets, schemas and artifacts for data or ML projects; raw data is immutable and large files stay out of git.
-owner_role: builder
 ---
 # data/
 

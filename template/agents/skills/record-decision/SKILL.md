@@ -13,12 +13,12 @@ Use this when a choice has real alternatives and a future reader will need the r
    - **Context and problem:** the forces and the question.
    - **Decision drivers:** what matters and why.
    - **Considered options:** at least two, with their real trade-offs.
-   - **Outcome:** the chosen option and the reason.
+   - **Outcome:** the chosen option and the reason. Name the user only when the user chose it.
    - **Consequences:** what gets better, what gets worse, what stays neutral.
    - **Confirmation:** how the decision will be checked.
 5. Set the status.
    - A significant, costly, irreversible or security-relevant decision, one that reverses an accepted record, or one reserved by project policy requires human approval even if it is small and reversible. Record it as `proposed` until an authorized human has explicitly approved it. Only an authorized human may accept it. If the authorized human explicitly approved before the first save, record it as `accepted` and cite the approval source. Without such approval, start a decision as `accepted` only when it is small, reversible, within your remit and requires no human approval.
-   - For a pending decision, see `agents/protocols/escalation.md` (optional integration: escalation-protocol) if available. Otherwise return the proposal to your caller if delegated. In a direct session, ask the authorized human in chat.
+   - For a pending decision, see `agents/cases/ask-the-user.md` (optional integration: project-cases) if available. Otherwise return the proposal to your caller if delegated. In a direct session, ask the authorized human in chat.
 6. Include a one-sentence summary, the date and status in the project's front matter when required. Otherwise place them directly below the title. Link affected material.
 7. Run the project check if available. Otherwise read back the file and check the links, number, date and status manually.
 

@@ -56,7 +56,7 @@ python3 -B -m copier copy --trust --vcs-ref HEAD --defaults \
   --data 'description=TODO describe this project in one sentence' \
   --data enable_claude_adapter=true --data license=none \
   --data copyright_year=2026 "$source" "$probe"
-(cd "$probe" && python3 -B tools/check.py --strict)
+(cd "$probe" && python3 -B tools/check.py)
 ```
 
 Run the measurement on the fresh output. The frozen predecessor has source skills in two locations, accounted for by the path match.

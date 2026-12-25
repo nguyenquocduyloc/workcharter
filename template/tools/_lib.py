@@ -21,6 +21,7 @@ import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterator
+from urllib.parse import unquote
 
 # Where the minimum Python is declared. Every other tool imports this module before it does anything else, so a too-old
 # interpreter stops there with one clear line. review_tier.py repeats the value and the check
@@ -39,28 +40,12 @@ if sys.version_info < MIN_PYTHON:
 
 TOOLS_DIR = Path(__file__).resolve().parent
 
-# --- work-item state machine (single source of truth; agents/protocols/lifecycle.md mirrors it) ---
-STATUSES = ("todo", "doing", "review", "done", "blocked", "canceled")
-TRANSITIONS: dict[str, set[str]] = {
-    "todo": {"doing", "blocked", "canceled"},
-    "doing": {"review", "todo", "blocked", "canceled"},
-    "review": {"done", "doing", "todo", "blocked", "canceled"},
-    "blocked": {"todo", "doing", "canceled"},
-    "done": set(),
-    "canceled": set(),
-}
-# An item in one of these is still in flight. `done` and `canceled` are final and wait to be archived.
-ACTIVE_STATUSES = ("todo", "doing", "review", "blocked")
-NEEDS_EVIDENCE = {"review", "done"}
-# Who acts next by default after a transition (mirrored in agents/README.md and agents/protocols/lifecycle.md).
-DEFAULT_OWNER = {
-    "todo": "orchestrator", "doing": "builder", "review": "reviewer", "done": "orchestrator",
-    "blocked": "orchestrator", "canceled": "orchestrator",
-}
-# The review tier recorded on `done` (tools/review_tier.py names the files the project's list puts at Tier 2).
-REVIEW_TIERS = (0, 1, 2)
-# A tier at or above this needs a reviewer who is not the builder (by role, and by session when both record one).
-INDEPENDENT_TIER = 1
+# --- work items: the states (agents/protocols/lifecycle.md mirrors them); any state may follow any other ---
+STATUSES = ("todo", "doing", "done")
+# An item in one of these is still in flight. `done` waits to be archived.
+ACTIVE_STATUSES = ("todo", "doing")
+# Who a new item names when nobody is given.
+DEFAULT_OWNER = {"todo": "orchestrator", "doing": "builder", "done": "orchestrator"}
 # Stale is computed, never stored: an active item whose `updated` is older than this gets a note from check.py.
 STALE_DAYS = 14
 DONE_ARCHIVE_DAYS = 7
@@ -69,13 +54,6 @@ MEMORY_TYPES = ("project", "decision", "reference", "feedback")
 MEMORY_DIR = "memory"
 MEMORY_INDEX = "MEMORY.md"
 FACT_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-# What `--agent` records: "<provider>/<model>", no spaces.
-AGENT_RE = re.compile(r"[^\s/]+/\S+")  # use fullmatch: `$` would let a trailing newline through
-# What `--session` records: an optional public random alias.
-SESSION_ALIAS_RE = re.compile(r"alias-[0-9a-f]{32}")
-SESSION_ALIAS_FIELDS = ("built_session", "reviewed_session")
-SESSION_ALIAS_FORMAT = "must be a public alias: alias- followed by 32 lowercase hexadecimal digits"
-
 DOC_TYPES = ("tutorial", "how-to", "reference", "explanation", "decision", "index", "meta")
 DOC_STATUSES = ("placeholder", "draft", "active", "deprecated", "generated")
 ADR_STATUSES = ("proposed", "accepted", "rejected", "deprecated", "superseded")
@@ -169,9 +147,9 @@ def inside_root(root: Path, rel: str, resolve: bool = True) -> bool:
 
 
 @contextlib.contextmanager
-def file_lock(root: Path, name: str, timeout: float = 15.0) -> Iterator[None]:
+def file_lock(root: Path, name: str, timeout: float = 15.0, folder: str = "work/.locks") -> Iterator[None]:
     """Cross-process lock via O_EXCL file; stale locks (>60s) are reclaimed."""
-    lock_dir = root / "work" / ".locks"
+    lock_dir = root / folder
     lock_dir.mkdir(parents=True, exist_ok=True)
     path = lock_dir / f"{name}.lock"
     deadline = time.time() + timeout
@@ -328,8 +306,6 @@ def parse_front_matter(text: str, map_keys: tuple[str, ...] = ()) -> tuple[dict[
             if stripped.startswith("- ") or stripped == "-":
                 if key is None:
                     raise FrontMatterError(f"line {offset}: list item without a key")
-                if key in SESSION_ALIAS_FIELDS:
-                    raise FrontMatterError(f"line {offset}: {key} {SESSION_ALIAS_FORMAT}")
                 if data.get(key) is None:
                     data[key] = []
                 if not isinstance(data[key], list):
@@ -366,13 +342,6 @@ def parse_front_matter(text: str, map_keys: tuple[str, ...] = ()) -> tuple[dict[
         key, rest = km.group(1), _strip_comment(km.group(2)).strip()
         if key in data:
             raise FrontMatterError(f"line {offset}: duplicate key '{key}'")
-        if key in SESSION_ALIAS_FIELDS:
-            try:
-                data[key] = _scalar(rest) if rest else None
-            except FrontMatterError:
-                # Scalar-parse errors can quote raw input. Session fields may contain private IDs.
-                raise FrontMatterError(f"line {offset}: {key} {SESSION_ALIAS_FORMAT}") from None
-            continue
         if rest in ("|", ">", "|-", ">-"):
             raise FrontMatterError(f"line {offset}: block scalars are not supported")
         if rest == "":
@@ -446,15 +415,6 @@ def set_fm_value(text: str, key: str, value: str) -> str:
     if not replaced:
         out.append(f"{key}: {value}")
     return text[: m.start(1)] + "\n".join(out) + text[m.end(1):]
-
-
-def replace_block(text: str, name: str, content: str) -> str:
-    begin = f"<!-- BEGIN GENERATED: {name} -->"
-    end = f"<!-- END GENERATED: {name} -->"
-    pattern = re.compile(re.escape(begin) + r".*?" + re.escape(end), re.S)
-    if not pattern.search(text):
-        raise KeyError(f"generated block '{name}' not found")
-    return pattern.sub(lambda _m: f"{begin}\n{content.rstrip()}\n{end}", text, count=1)
 
 
 GENERATED_BANNER = "<!-- GENERATED by tools/sync_indexes.py. Do not edit by hand; run `python3 tools/sync_indexes.py`. -->"
@@ -941,19 +901,10 @@ def resolve_link(src: Path, target: str, root: Path, *, placeholders: bool = Tru
         return None
     t = _ESCAPE_RE.sub(lambda m: m[0][1], t)
     base = root if t.startswith("/") else src.parent
-    return (base / t.lstrip("/")).resolve()
-
-
-def git_last_change(root: Path, rel: str) -> str | None:
-    try:
-        r = subprocess.run(
-            ["git", "-C", str(root), "log", "-1", "--format=%cs", "--", rel],
-            capture_output=True, text=True, timeout=15,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return None
-    out = r.stdout.strip()
-    return (out or None) if r.returncode == 0 else None
+    path = base / t.lstrip("/")
+    if "%" in t and not path.exists():  # `%20` stands for a space, as every Markdown viewer reads it
+        path = base / unquote(t).replace("\0", "").lstrip("/")
+    return path.resolve()
 
 
 # ------------------------------------------------------- roles / modules / items
@@ -1346,16 +1297,6 @@ def load_modules(root: Path) -> dict[str, dict[str, Any]]:
     return {n: m for n, m in load_catalog(root).items() if module_present(root, m)}
 
 
-def module_of(rel: str, modules: dict[str, dict[str, Any]]) -> str | None:
-    rel = rel.strip("/")
-    for name, m in modules.items():
-        for p in m.get("paths", []):
-            p = p.strip("/")
-            if rel == p or rel.startswith(p + "/"):
-                return name
-    return None
-
-
 def check_task_role(root: Path, role: Any, task: str) -> None:
     """Raise ValueError when a task's declared `needs_role` is not an installed role.
 
@@ -1374,29 +1315,6 @@ def check_task_role(root: Path, role: Any, task: str) -> None:
         raise ValueError(f"eval task '{task}': needs_role '{name}' is not a valid role name")
     if not (root / "agents" / "roles" / name).is_dir():
         raise ValueError(f"eval task '{task}': needs_role '{name}' is not an installed role; fix the task or add the role")
-
-
-def folder_owners(root: Path) -> dict[str, str]:
-    """Folder (posix, no trailing slash) -> role, from `owner_role` in that folder's README.md."""
-    owners: dict[str, str] = {}
-    for p in iter_markdown(root):
-        if p.name != "README.md":
-            continue
-        role = read_fm(p).get("owner_role")
-        if role:
-            folder = p.parent.relative_to(root).as_posix()
-            owners["" if folder == "." else folder] = str(role)
-    return owners
-
-
-def owner_of(rel: str, owners: dict[str, str]) -> str | None:
-    """Nearest-ancestor owner of a path (a deeper README overrides a shallower one)."""
-    parts = rel.strip("/").split("/")
-    for n in range(len(parts), -1, -1):
-        key = "/".join(parts[:n])
-        if key in owners:
-            return owners[key]
-    return None
 
 
 def apply_tokens(text: str, mapping: dict[str, str]) -> str:
@@ -1449,39 +1367,6 @@ def load_targets(root: Path) -> dict[str, dict[str, Any]]:
     return targets
 
 
-def valid_session_alias(value: object) -> bool:
-    return isinstance(value, str) and SESSION_ALIAS_RE.fullmatch(value) is not None
-
-
-def agent_independence_problem(
-    built_by: str,
-    reviewed_by: str,
-    tier: int,
-    built_session: str = "",
-    reviewed_session: str = "",
-) -> str | None:
-    """Why builder and reviewer records fail the independence rule at this tier, or None.
-
-    Tier 0 has no independence rule. At tier 1 and above: both roles must be recorded,
-    built_by must differ from reviewed_by. When both records carry a session alias,
-    the aliases must differ. The same model in a fresh session is allowed and older
-    records without session fields stay valid.
-    """
-    if tier < INDEPENDENT_TIER:
-        return None
-    b_role = built_by.strip().lower()
-    r_role = reviewed_by.strip().lower()
-    if not b_role or not r_role:
-        return f"both built_by and reviewed_by must be recorded at tier {tier}"
-    if b_role == r_role:
-        return f"role '{reviewed_by.strip()}' built this item and cannot review it at tier {tier}"
-    b_sess = built_session.strip()
-    r_sess = reviewed_session.strip()
-    if b_sess and r_sess and b_sess == r_sess:
-        return f"the same session alias was recorded for the build and review at tier {tier}"
-    return None
-
-
 ITEM_ID_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 
@@ -1489,7 +1374,7 @@ ITEM_ID_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$")
 class Item:
     id: str
     path: Path
-    record: Path  # the file whose front matter is the item's record: brief.md in a folder, the item file when light
+    record: Path  # the file whose front matter is the item's record: the item file; brief.md in a folder from an earlier version
     light: bool
 
 
@@ -1504,19 +1389,6 @@ def iter_items(root: Path) -> Iterator[Item]:
             yield Item(p.name, p, p / "brief.md", False)
         elif p.suffix == ".md":
             yield Item(p.stem, p, p, True)
-
-
-def legacy_handoff(item: Item) -> bool:
-    """True for a full item folder that still holds handoff.md, the record file of the earlier lifecycle."""
-    return not item.light and (item.path / "handoff.md").is_file()
-
-
-def legacy_handoff_fix(item: Item) -> str:
-    """The one-line manual fix for an item folder left over from the earlier lifecycle (no automatic migration)."""
-    return (
-        f"{item.id}/handoff.md is the earlier item record: move its front matter (the block between the --- lines) to the "
-        f"top of {item.id}/brief.md, use the statuses {', '.join(STATUSES)}, then delete handoff.md"
-    )
 
 
 def find_item(root: Path, query: str) -> Item:

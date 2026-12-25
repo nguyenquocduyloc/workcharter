@@ -3,7 +3,6 @@ title: Notebooks
 type: meta
 status: placeholder
 summary: Exploratory notebooks and experiments; promote reusable code into src/ and durable findings into docs/.
-owner_role: builder
 ---
 # notebooks/
 

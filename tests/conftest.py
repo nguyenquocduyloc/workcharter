@@ -18,6 +18,9 @@ from pathlib import Path
 import pytest
 from tool_test_fixtures import install_tool_tests
 
+# In CI `check.py` writes nothing. The tests look at what it does on a person's machine, and set CI where they need it.
+os.environ.pop("CI", None)
+
 ESCAPE = "WORKCHARTER_ALLOW_FULL_SUITE"
 REPO = Path(__file__).resolve().parents[1]
 

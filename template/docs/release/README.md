@@ -3,7 +3,6 @@ title: Release docs
 type: index
 status: active
 summary: Optional module describing how the project is versioned, released and rolled back.
-owner_role: builder
 ---
 # docs/release/
 

@@ -15,7 +15,7 @@ _Scheme (for example SemVer) and what counts as a breaking change. Link the ADR.
 ## Checklist
 
 1. _All items for the release are `done` and archived._
-2. _`python3 tools/check.py --strict` and the full test suite pass on the release commit._
+2. _`python3 tools/check.py` and the full test suite pass on the release commit._
 3. _`CHANGELOG.md`: move `[Unreleased]` entries under the new version and date._
 4. _Tag and publish: the exact commands._
 5. _Verify the published artifact._
