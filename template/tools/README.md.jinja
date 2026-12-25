@@ -11,7 +11,7 @@ Plain `python3 tools/<name>.py`, no installs. Run any tool with `--help`. Comman
 
 | Tool | What it does |
 |---|---|
-| `check.py` | Health check: front matter, links, ownership, workspace boundaries, state machine, generated-file drift. Run before you stop |
+| `check.py` | Health check: front matter, links, ownership, workspace boundaries, work items, generated-file drift. Run before you stop |
 | `sync_indexes.py` | Regenerates `docs/INDEX.md`, `work/ACTIVE.md`, `agents/ROSTER.md`, `memory/MEMORY.md`, repo map, module registry |
 | `sync_agents.py` | Regenerates the enabled Claude Code files (`.claude/` and `CLAUDE.md` shims) from `agents/` |
 | `sync_components.py` | Copies canonical components into consuming skills. `--check` reports missing or changed copies |
