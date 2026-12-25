@@ -538,7 +538,7 @@ class HealthTests(RepoTestCase):
         self.assertEqual(manifest.read_bytes(), listed)
         out = self.fails("check")
         self.assertRegex(out, r"conflict-marker +agents/roles/builder/ROLE\.md:2 ")
-        self.assertRegex(out, r"conflict-marker +\.claude/agents/builder\.md:\d+  .*Resolve agents/roles/builder/ROLE\.md")
+        self.assertRegex(out, r"conflict-marker +\.claude/agents/builder\.md:\d+  .*First move .* into its source.*Resolve agents/roles/builder/ROLE\.md, then delete the copy")
         charter.write_text(source, encoding="utf-8")
         self.ok("check")
         self.assertEqual(copy.read_bytes(), original)
@@ -3940,6 +3940,14 @@ class SecretTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertRegex(r.stdout, r"NOTE   secret +\.  could not look for secrets: this folder is not in Git, so nothing was checked\n")
         self.assertIsNone(self.install())
+
+    def test_the_words_of_a_failed_git_command_stay_out_of_the_check(self) -> None:
+        import check
+        with mock.patch.object(self.scan, "scan", side_effect=OSError(f"cannot reach https://example.com/{self.TOKEN}")):
+            rep = check.Report()
+            check.check_secrets(self.repo, rep)
+        self.assertEqual([(f.level, f.msg) for f in rep.items],
+                         [("note", "could not look for secrets: a Git command failed, so nothing was checked")])
 
     # --- the hook
     def test_the_first_check_of_a_clone_adds_the_hook_once(self) -> None:

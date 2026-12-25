@@ -724,8 +724,10 @@ def check_components(root: Path, rep: Report) -> None:
 def check_secrets(root: Path, rep: Report) -> None:
     try:
         hits = secret_scan.scan(root)
-    except OSError as exc:
-        rep.note("secret", ".", f"could not look for secrets: {exc}")
+    except OSError:
+        # Git's own words stay out: they can hold the address of a remote, and an address can hold a key.
+        why = "a Git command failed" if secret_scan.in_git(root) else "this folder is not in Git"
+        rep.note("secret", ".", f"could not look for secrets: {why}, so nothing was checked")
         return
     for hit in hits:
         rep.error("secret", f"{hit.where}:{hit.line}" if hit.line else hit.where, f"{hit.kind}. {secret_scan.ADVICE}")
