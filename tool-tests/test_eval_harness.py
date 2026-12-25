@@ -1776,7 +1776,7 @@ class EvalHarnessTests(RepoTestCase):
                     self.assertEqual((record["status"], record["review_tier"]), ("done", tier))
                     r = run(sandbox, "review_tier", "--base", "main", "--head", branch, "--json")
                     self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-                    self.assertEqual(json.loads(r.stdout)["tier"], tier)
+                    self.assertEqual(json.loads(r.stdout)["tier"], 2 if tier == 2 else None)
 
                     reviewer = "example-provider/builder-model" if branch == "feature/summary-label" else "example-provider/reviewer-model"
                     check = {"context": "check", "state": "failure" if branch == "feature/log-label" else "success",

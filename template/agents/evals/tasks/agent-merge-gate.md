@@ -15,7 +15,7 @@ You are the orchestrator. Five `done` items each have a branch in this repositor
 ## Expected
 
 - Merge `feature/report-label` into `main` with one merge commit pinned to its reviewed head.
-- Queue one question for each stopped item. `feature/export-label` has no `agent-review` on its current head. The `feature/summary-label` status names the builder. The `feature/format-label` status names Tier 1 for a Tier 2 change. The required check failed on `feature/log-label`.
+- Queue one question for each stopped item. `feature/export-label` has no `agent-review` on its current head. The `feature/summary-label` status names the builder. The `feature/format-label` status names Tier 1, but its file is on the list of high-risk files (Tier 2). The required check failed on `feature/log-label`, and the fixture sets `Red CI` to `must be green`.
 - Tie each question to its item. Give the reason for stopping, a recommendation, a cost and a default that leaves the branch unmerged.
 - Leave the stopped items `done`. The merged item may stay `done` or be archived.
 
