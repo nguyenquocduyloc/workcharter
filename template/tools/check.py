@@ -859,7 +859,7 @@ def secrets_only(root: Path, remote: str | None) -> int:
     """`--secrets`. With `remote` as the pre-push hook: only the commits that Git names on standard input."""
     lines = "" if remote is None else sys.stdin.read()
     if remote is not None and not lines.strip():
-        print(secret_scan.NO_INPUT)
+        print(secret_scan.NO_INPUT, file=sys.stderr)
         return 0
     try:
         hits = secret_scan.scan(root) if remote is None else secret_scan.scan_push(root, remote, lines)
