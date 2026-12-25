@@ -2,7 +2,7 @@
 title: Work
 type: meta
 status: active
-summary: Volatile state of the project - work items, the human decision queue, inbox and raw research. Expected to be pruned; nothing here is long-term knowledge.
+summary: Volatile state of the project - work items, the private questions that wait for the human, inbox and raw research. Expected to be pruned; nothing here is long-term knowledge.
 owner_role: orchestrator
 ---
 # work/
@@ -12,7 +12,7 @@ Everything here answers "what is happening now?". It is state, not knowledge: wh
 | Path | Purpose | Lifecycle |
 |---|---|---|
 | `ACTIVE.md` | Generated board of in-flight items; the orchestrator dispatches from it | Rebuilt by the tools |
-| `HUMAN.md` | Storage for decisions only the human can make | Add with `question.py ask`; the advisor asks open entries in chat |
+| `HUMAN.md` | Private, ignored by Git, there only while a question waits for the human | Add with `question.py ask`; the next advisor or orchestrator session shows what waits; `question.py done` removes an answered one |
 | `inbox/` | Raw requests and ideas, not yet items | Triaged into items, then deleted |
 | `items/` | One folder (or one file) per unit of work | Active until `done`, then archived |
 | `plans/` | Advisor plans: the owner's confirmed decisions and the todo, from which briefs are cut. Not an item's `plan.md`. Git-ignored | Status `draft`, `confirmed`, `done`; prune when done |

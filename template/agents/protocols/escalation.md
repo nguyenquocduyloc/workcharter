@@ -2,7 +2,7 @@
 title: Escalation protocol
 type: reference
 status: active
-summary: Escalation, queue, records, authority and worth.
+summary: Escalation, queue, records, authority, worth.
 owner_role: advisor
 ---
 # Escalation protocol
@@ -27,18 +27,18 @@ Pause work with no effect, poor value, duplication, cheaper alternatives, mismat
 
 ## The queue
 
-The unattended unspawned root queues in `work/HUMAN.md` with `python3 tools/question.py ask`. Human-facing askers record risky decisions there. Advisors read open entries at session start. Items and PRs cannot deliver questions.
+The unattended unspawned root stores a question at once: `tools/question.py ask`. Its closing message opens with the whole question and what waits; if `ask` refuses, only there. Items and PRs cannot deliver questions. Public text on security, data loss or authority says only “a private matter waits”.
 
-Queue semicolon-separated alternatives (`--options`), a reasoned recommendation, default and cost of guessing wrong. For worth disputes, offer two or three. For clarification, queue all plausible readings, set `--recommended` to one without reasons and `--if-no-answer "that part is not done"`. In chat, offer readings without recommendation. Permission questions use `--recommended "none: grant question, default deny"` and `--if-no-answer "not granted"`. During `grant-authority`, follow its [held-question rule](../skills/grant-authority/SKILL.md) instead.
+Queue semicolon-separated alternatives (`--options`), a reasoned recommendation, safe choice and cost of guessing wrong. Worth disputes: two or three. For clarification, queue all plausible readings, set `--recommended` to one without reasons and `--if-no-answer "that part is not done"`. In chat, offer readings without recommendation. Permission questions: `--recommended "none: grant question, default deny"`, `--if-no-answer "not granted"`. During `grant-authority`, follow its [held-question rule](../skills/grant-authority/SKILL.md) instead.
 
-Block dependent items with `--next "waiting on <reference>: <what unblocks it>"` (queue ID, else item or chat) and continue independent work. After seven days, orchestrators apply eligible defaults with `question.py answer --by orchestrator` and note them in the PR. Ambiguous and irreversible decisions never auto-default.
+Block dependent items with `--next "waiting on <reference>: <what unblocks it>"` (queue ID, else item or chat) and continue independent work. Silence, time or storage is never a yes: the safe choice holds.
 
 ## Recording an answer
 
-Record answers verbatim in the PR. Link lasting decisions from memory. Quote only decision-bearing words and mark secrets or private data `[omitted: <kind>]`. Agents transcribe with `--by <role>`. Transcriptions confer no authority.
+Record answers verbatim in private plans, paraphrased in PRs and ADRs; then `question.py done`. Link lasting decisions from memory. Quote only decision-bearing words and mark secrets or private data `[omitted: <kind>]`. Transcriptions confer no authority.
 
-Use dated one-line English paraphrases in tracked and forge text, including queue entries, for decisions over blocks, run approvals, risk acceptances, below-strength reviewer acceptance, reduced-assurance Tier 2 authority-text merge confirmation, and any grant containing either review decision. Keep exact words in the original session, owner-written record or private git-ignored record. Run approvals and risk acceptances stay verbatim only in that private record.
+Use dated one-line English paraphrases in tracked and forge text for decisions over blocks, run approvals, risk acceptances, below-strength reviewer acceptance, reduced-assurance Tier 2 authority-text merge confirmation, and grants. Keep exact words in the original session, owner-written record or private git-ignored record. Run approvals and risk acceptances stay verbatim only in that private record.
 
 ## Grants and delegation
 
-Named work includes its same-repository branch, PR and permitted records. Other shared writes need explicit scoped owner consent for one action or root rule 8 authority. Quote ordinary grants with dates in the PR, subject to recording exceptions. Never relay grants. Grants end at completion, stop or session end. Verify scope and head on rereading owner-written grants. Hand back without authority. Ordinary grants cannot authorize irreversible, costly or risky actions. Follow `merge-work` and [grant-authority](../skills/grant-authority/SKILL.md) for the never-list and limited owner-policy reviewer consent. Never push to the default branch or post forge approvals. On stop, halt and log.
+Named work includes its same-repository branch, PR and permitted records. Other shared writes need explicit scoped owner consent for one action or root rule 8 authority. Record ordinary grants in the PR as dated English paraphrases naming the PR or branch. Never relay grants. Grants end at completion, stop or session end. Verify scope and head on rereading owner-written grants. Hand back without authority. Ordinary grants cannot authorize irreversible, costly or risky actions. Follow `merge-work` and [grant-authority](../skills/grant-authority/SKILL.md) for the never-list and limited owner-policy reviewer consent. Never push to the default branch or post forge approvals. On stop, halt and log.

@@ -73,7 +73,8 @@ def seeded_tool_project(tmp_path_factory, full_owner) -> Path:
                                 capture_output=True, text=True, timeout=300)
         assert result.returncode == 0, f"{args}:\n{result.stdout}\n{result.stderr}"
 
-    run("tools/question.py", "ask", "Real question?", "--asked-by", "builder", "--recommended", "yes",
+    run("tools/question.py", "ask", "Real question?", "--asked-by", "builder", "--why", "The seed needs one",
+        "--recommended", "yes", "--on-hold", "nothing",
         "--if-no-answer", "nothing changes", "--cost", "high: data")
     run("tools/new_item.py", "real-work", "--title", "Real work")
     (project / "src" / "big.txt").write_text("x" * 1_000_000, encoding="utf-8")

@@ -133,15 +133,15 @@ def test_asking_and_authority_index_and_live_links():
     current = index.split("## Current", 1)[1].split("## Superseded", 1)[0]
     superseded = index.split("## Superseded", 1)[1]
 
-    assert "[0066](0066-asking-and-authority.md)" in current
+    assert "[0076](0076-asking-and-authority.md)" in current
     assert "0044-asking-and-authority.md" not in current
     assert "0049-asking-and-authority.md" not in current
 
-    assert "| [0044](superseded/0044-asking-and-authority.md) | Asking the human and authority | [0066](0066-asking-and-authority.md) |" in superseded
-    assert "| [0049](superseded/0049-asking-and-authority.md) | Asking the human and authority | [0066](0066-asking-and-authority.md) |" in superseded
+    assert "| [0044](superseded/0044-asking-and-authority.md) | Asking the human and authority | [0076](0076-asking-and-authority.md) |" in superseded
+    assert "| [0049](superseded/0049-asking-and-authority.md) | Asking the human and authority | [0076](0076-asking-and-authority.md) |" in superseded
     for num in ("0016", "0023", "0028", "0029", "0036", "0041", "0042"):
         row = next(line for line in superseded.splitlines() if line.startswith(f"| [{num}]"))
-        assert "[0066](0066-asking-and-authority.md)" in row, row
+        assert "[0076](0076-asking-and-authority.md)" in row, row
         assert "(0044-asking-and-authority.md)" not in row, row
 
     for folder in ("docs", "template"):

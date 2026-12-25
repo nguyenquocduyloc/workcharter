@@ -32,12 +32,12 @@ import sync_indexes  # noqa: E402
 from _lib import (  # noqa: E402
     ACCESS_LEVELS, ACTIVE_STATUSES, ADR_STATUSES, AGENT_RE, AUDIENCES, DEFAULT_OWNER, DIATAXIS_DIRS, DOC_STATUSES,
     DOC_TYPES, FACT_NAME_RE, INDEPENDENT_TIER, ITEM_ID_RE, MEMORY_DIR, MEMORY_INDEX, MEMORY_TYPES, NEEDS_EVIDENCE,
-    RESTRICTING_LEVELS, REVIEW_TIERS, ROLE_FILE, SESSION_ALIAS_FIELDS, SESSION_ALIAS_FORMAT, SKIP_DIRS, STALE_DAYS,
-    STATUSES, TOOL_NAME_RE, TYPE_FOLDERS, SKILL_MAP_KEYS, SKILL_METADATA, SKILLS_DIR, FrontMatterError, TargetsError,
+    Q_REQUIRED, QUEUE_FILE, RESTRICTING_LEVELS, REVIEW_TIERS, ROLE_FILE, SESSION_ALIAS_FIELDS, SESSION_ALIAS_FORMAT,
+    SKIP_DIRS, STALE_DAYS, STATUSES, TOOL_NAME_RE, TYPE_FOLDERS, SKILL_MAP_KEYS, SKILL_METADATA, SKILLS_DIR, FrontMatterError, TargetsError,
     agent_independence_problem, doc_type_dir, folder_owners, git_last_change, iter_docs, iter_items,
     iter_markdown, legacy_handoff, legacy_handoff_fix, load_catalog, load_modules, load_roles, load_targets,
-    markdown_prose, md_links, module_of, module_present, parse_date, parse_front_matter, parse_queue, read_fm, read_text,
-    repo_root, resolve_link, skill_folders, check_task_role, has_control_chars, today, valid_session_alias,
+    markdown_prose, md_links, module_of, module_present, parse_date, parse_front_matter, parse_queue, private_file,
+    read_fm, read_text, repo_root, resolve_link, skill_folders, check_task_role, has_control_chars, today, valid_session_alias,
 )
 
 ROOT_AGENTS_MAX_LINES = 100
@@ -61,7 +61,6 @@ SKILL_STUB_RE = re.compile(r"^\s*(?:(?:[-+*]|\d+[.)])\s+)?TODO:")
 # Top-level SKILL.md fields: the Agent Skills specification set. A tool-specific field belongs in a generated adapter.
 SKILL_FIELDS = ("name", "description", "license", "compatibility", "metadata", "allowed-tools")
 SUMMARY_MAX = 240
-QUESTION_WARN_DAYS = 7
 ROLE_REQUIRED = ("role", "mission", "reads", "never", "done_when", "escalate_when")
 # `skills` is required but may be an empty list, so it gets a presence test of its own (ROLE_REQUIRED rejects empty values).
 TREE_CHARS = ("├──", "└──", "│  ")
@@ -814,32 +813,24 @@ def check_memory(root: Path, rep: Report) -> None:
 
 
 def check_queue(root: Path, rep: Report) -> None:
-    p = root / "work" / "HUMAN.md"
+    p = root / QUEUE_FILE
     if not p.exists():
         return
-    r = rel(root, p)
-    text = read_text(p)
-    if not re.search(r"^## Open\s*$", text, re.M) or not re.search(r"^## Answered\s*$", text, re.M):
-        rep.error("human-queue", r, "needs '## Open' and '## Answered' headings")
-        return
+    if not private_file(root, QUEUE_FILE):
+        rep.error("human-queue", QUEUE_FILE, "is private but Git tracks it or does not ignore it: add it to .gitignore and run "
+                  f"`git rm --cached {QUEUE_FILE}`")
     seen: set[str] = set()
-    for q in parse_queue(text):
-        where = f"{r}:{q['line']}"
-        if q["id"] is None:
-            rep.error("human-queue", where, f"entry '{q['title']}' must be headed '### Q-0001: title'")
+    for q in parse_queue(read_text(p)):
+        where = f"{QUEUE_FILE}:{q['line']}"
+        if q["id"] is None:  # the text stays out of the finding: a log may be public
+            rep.error("human-queue", where, "an entry must be headed '### <id>: title', with an id from `question.py ask`")
             continue
         if q["id"] in seen:
             rep.error("human-queue", where, f"duplicate id {q['id']}")
         seen.add(q["id"])
-        if q["section"] == "open":
-            for k in ("asked_by", "date", "recommended", "if_no_answer", "cost_of_wrong"):
-                if not q["fields"].get(k):
-                    rep.error("human-queue", where, f"{q['id']} is missing '{k}': give a recommendation, a default, and the cost of guessing wrong")
-            d = parse_date(q["fields"].get("date"))
-            if d and (today() - d).days > QUESTION_WARN_DAYS:
-                rep.warn("human-queue", where, f"{q['id']} has waited {(today() - d).days} days: apply its if_no_answer default only if the question may default; an irreversible decision or an ambiguous directive stays open until the human answers")
-        elif not q["fields"].get("answer"):
-            rep.error("human-queue", where, f"{q['id']} is in Answered but has no answer")
+        for k in Q_REQUIRED:
+            if not q["fields"].get(k):
+                rep.error("human-queue", where, f"{q['id']} is missing '{k}': give a recommendation, the safe choice that holds, and the cost of guessing wrong")
 
 
 # ------------------------------------------------------------ generated state

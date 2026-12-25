@@ -27,7 +27,7 @@ def test_cb16_confirm_uses_canonical_checklist(path, heading):
 def test_q_e5_confirm_uses_the_catalog_and_records_lens_choices():
     text = read(DELIVERY)
     assert_document(text, DELIVERY.relative_to(ROOT).as_posix())
-    assert "Preselect triggered lenses by slug and keep confirmed and added lenses in separate plan fields." in text
+    assert "Preselect triggered lenses by slug and keep added ones in their own plan field." in text
     implementation = read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
     assert "- Lenses: <confirmed lens slugs>" in implementation
     assert "- Added lenses: <lens slugs explicitly added at Confirm, or none>" in implementation
@@ -54,7 +54,7 @@ def test_confirm_resolves_authoritative_references_before_dispatch():
 
 def test_confirmed_implementation_reaches_each_brief():
     assert_document(read(SPAWNING), SPAWNING.relative_to(ROOT).as_posix())
-    assert "Include workflow, quality level, the confirmed builder and reviewer, number of independent reviews and, with 2, the landing reviewer and [the rule for 2 `Reviews`](delivery.md#choices-at-confirm) copied in full, review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, and per-lens review choice when relevant." in read(SPAWNING)
+    assert "Include workflow, quality level, the confirmed builder and reviewer, number of independent reviews and, with 2, the landing reviewer and [the rule for 2 `Reviews`](delivery.md#choices-at-confirm) copied in full, review-round backstop, the item's measurable kill criterion and fallback, concurrency, triggered and added lenses, per-lens review choice when relevant, and the plan's `Where to look:` line." in read(SPAWNING)
     associate_delivery = ROOT / "template/agents/skills/advisor-associate/references/delivery.md"
     assert "each item's measurable kill criterion and fallback into the handoff" in read(associate_delivery)
     for role in ("builder", "reviewer"):
@@ -99,7 +99,7 @@ def test_review_method_keeps_the_original_0046_followup():
     ) in review_method.splitlines()
 
 def test_0059_keeps_its_answer_format_reference():
-    assert "Use the advisor's question formats and authority rules under [ADR 0066](0066-asking-and-authority.md)." in read(ADR)
+    assert "Use the advisor's question formats and authority rules under [ADR 0066](superseded/0066-asking-and-authority.md)." in read(ADR)
 
 
 def test_orchestrator_charter_defines_dispatch_mode():
@@ -166,12 +166,12 @@ def test_confirm_derives_the_backstop_and_records_a_fallback():
     assert "derive the review-round backstop from the confirmed quality level" in read(ADR).lower()
 
 
-HEADINGS = ["Quality", "Builder", "Faults", "Reviewer", "The rest", "Reviews", "At once", "Focus", "Deadline"]
+HEADINGS = ["Quality", "Builder", "Faults", "Reviewer", "The rest", "Reviews", "At once", "Focus", "Deadline", "Where to look"]
 # Each start-of-work rule beside the reversal it must not turn into.
 CHOICE_RULES = {
     "one question per choice": ("Ask one question per choice, in this order.", "Ask one question for all choices."),
-    "workflow is text": ("- How it runs: “One agent builds, another reviews, and the builder fixes what the review finds.” Say it in these words, without the plan's name for it, `W1 Review loop`.", '- How it runs: `W1 Review loop`.'),
-    "first box": ('- First box: `Quality`, `Builder`, at `hardcore` `Faults`, and the closing question. Next box: `Reviewer`, with the models that suit the picked builder, `The rest` and the closing question.', '- First box: `Quality`, `Builder`, `Reviewer` and the closing question.'),
+    "workflow is text": ("- How it runs: “One agent builds, another reviews, and the builder fixes what the review finds.” Say it in these words, never `W1 Review loop`.", '- How it runs: `W1 Review loop`.'),
+    "first box": ('- First box: `Quality`, `Builder`, at `hardcore` `Faults`. Next box: `Reviewer`, with the models that suit the picked builder, `The rest`, at `hardcore` and `extreme` `Where to look`.', '- First box: `Quality`, `Builder`, `Reviewer` and the closing question.'),
     "closing slot": ("- Always keep one slot of a box for the closing question.", "- Drop the closing question when a box is full."),
     "overflow goes on": ("When a box cannot hold its group, or a question its options, keep the order, the ids and every option, and go on in the next box.", "When a box cannot hold its group, or a question its options, leave out what does not fit."),
     "pair checked": ("Check the picked builder and reviewer as a pair against the review rules, including same model, effort and cold reader.", "Check the reviewer's relative strength only."),
@@ -182,13 +182,13 @@ CHOICE_RULES = {
     "the builder stops at review": ("The builder, this session included, stops at `review` and never finishes at Tier 0.", "The builder finishes a small change itself."),
     "one landing reviewer": ("- With 2 `Reviews`, name one landing reviewer, who meets the tier's reviewer rules.", "- With 2 `Reviews`, each reviewer lands its own record."),
     "only the landing one is dispatched as reviewer": ("Dispatch only that one in the reviewer role, with the reviewer brief and the landing procedure.", "Dispatch both in the reviewer role, with the reviewer brief and the landing procedure."),
-    "the second has its own brief": ("Give the second, in its own fresh session, a brief of its own without them: the same head, the checks to make, and “Return evidence and findings only; change no file, commit no record, move no item, post no comment or status.”", "Give the second the reviewer brief too, and let it post its own verdict."),
+    "the second has its own brief": ("Give the second, in its own fresh session, its own brief without them: the same head, the checks to make, and “Return evidence and findings only; change no file, commit no record, move no item, post no comment or status.”", "Give the second the reviewer brief too, and let it post its own verdict."),
     "joint verdict after the second report": ("Tell the landing reviewer to commit the record, move the item and post the joint verdict only after that report has arrived.", "Let the landing reviewer post when ready."),
     "one blocker blocks": ("Every unresolved blocking finding blocks.", "One passing reviewer is enough."),
     "no review is zero": ('“No separate review” records zero reviews, whatever `The rest` showed, and `Reviews` becomes a line in the block.', '“No separate review” still records 1.'),
     "accept answers only for its part": ("“Accept” answers for the statement and the block only, and at `long` a yes only for what the box said; [the shared rule](components/advisor-rounds.md#when-confirm-is-complete) says when Confirm is complete.", "Choosing “Accept” completes Confirm."),
     "a default is no acceptance": ("A preselected value without a submitted answer is no “Accept”.", "A preselected value counts as “Accept”."),
-    "only real choices": ('A choice with a single possible option, such as `At once` for one item, becomes a line in the block.', 'Ask a choice with a single possible option too.'),
+    "only real choices": ('A choice with a single possible option becomes a line in the block.', 'Ask a choice with a single possible option too.'),
     "builder and reviewer always asked": ('Always ask `Builder` and `Reviewer`, except one the user handed you in their own words at `extreme`: record your pick and tell them its exact value.', 'Ask `Builder` and `Reviewer` when useful.'),
     "this session can build": ('| `Builder` | Who does the work | “This session” (never in Brief: the user hands the brief on) and the model offers.', '| `Builder` | Who does the work | “This session” and models.'),
     "model floor and reason": ("Offer models at or above the slot's [minimum tier](models.md), each with one short reason and its effort explained, such as “thinks longer and costs more (high effort)”.", 'Offer any model by its bare name and effort level.'),
@@ -196,16 +196,17 @@ CHOICE_RULES = {
     "review rules bound the reviewer": ("“No separate review” only if no rule needs one.", "“No separate review” is always offered."),
     "defaults explained": ("“Recommended” marks the default and picking it everywhere accepts every default. At `hardcore` and `extreme` add that the word after it is how sure you are.", "“Recommended” needs no explanation."),
     "block accepted in a box": ("holds only accepting, no choice from the table. At `hardcore` and `extreme`: the statement and the block, naming each kill criterion and fallback, with “Accept (default)” or “No, I will say what to change”; the `📌` list; and the closing question.", "takes silence as acceptance of the statement and the block."),
-    "short block at long": ("At `long` the second question says who builds, who reviews, when it stops and what follows, in plain words, without a round count.", "At `long` show the whole block."),
+    "short block at long": ("At `long` the second question also says what follows, in plain words, without a round count.", "At `long` show the whole block."),
     "no permission on the screen": ("- Never put permission to merge, release or spend in the block or these boxes.", "- Put permission to merge, release or spend in the last box."),
     "permission asked apart": ("Afterwards ask each one the work needs as its own `🔒` question.", "Afterwards assume each one."),
     "defaults grant nothing": ("Accepting every default grants none of them; say so in the last box, with what accepting starts: the brief in Brief, the work in Implement, and at `hardcore` and `extreme` only the step to Method Confirm.", "Accepting every default starts the work and grants all of them."),
     "answers recorded": ("Record every answer in the plan's `Implementation` section.", "Record answers when useful."),
     "reviewer joins only when it always fits": ('`Reviewer` may join the first box when it has room and every offered reviewer and effort suits every offered builder.', '`Reviewer` may always join the first box.'),
-    "every confirm choice reaches the user": ('- Ask `Quality`, `Builder`, `Reviewer` and `The rest` at every intensity, and `Faults` at `hardcore`, even after a general “use your recommendation”; never move one, or a choice under `The rest`, to the `📌` list.', '- Settle these choices yourself after a general “use your recommendation”.'),
+    "every confirm choice reaches the user": ('- Ask every question of these boxes, even after a general “use your recommendation”; never move one, or a choice under `The rest`, to the `📌` list.', '- Settle these choices yourself after a general “use your recommendation”.'),
     "long settles only what is outside": ('The `long` rule that you settle reversible technical details covers only choices outside these tables.', 'At `long` settle these choices yourself as well.'),
-    "the rest shows its defaults": ('| `The rest` | Whether the four choices below keep their defaults, each shown here in plain words | “Keep them all” (default) or “I will choose each” |', '| `The rest` | Whether you may settle the other choices | “Yes” (default) or “No” |'),
+    "the rest shows its defaults": ('| `The rest` | Whether the choices below keep their defaults, each shown here in plain words | “Keep them all” (default) or “I choose each” |', '| `The rest` | Whether you may settle the other choices | “Yes” (default) or “No” |'),
     "the rest can be chosen one by one": ('If the user wants to choose, ask each as a question of its own:', 'If the user wants to choose, take one free-text answer for all:'),
+    "where to look": ('| `Where to look` | Where builders and reviewers may look; at `hardcore` and `extreme` asked alone | “Official sources” (default), “This computer only” or “The open web, official sources first” |', '| `Where to look` | Where builders and reviewers may look | “The open web” (default) |'),
     "levels without a round limit": ("The four levels, each with what it checks and which faults get fixed, at no intensity a number of review rounds.", "The four levels, each with its review-round limit and which faults get fixed."),
     "default level by pointer": ('Default: the level the [quality-level table](components/quality-levels.md) uses when none is chosen.', 'Default `solid`.'),
     "faults to judge": ('| `Faults` | Only at `hardcore`: which faults the user judges | “Those that stop the merge” (default) or “Also serious ones that do not stop it”, each with a short example |', '| `Faults` | Which faults the advisor judges | “All” (default) |'),
@@ -322,16 +323,16 @@ def test_the_first_box_holds_the_reviewer_only_when_every_pair_is_allowed():
     text = read(DELIVERY)
     first = re.search(r"- First box: (.*?)\. Next box: (.*?)\. ", text)
     asked = [re.findall(r"`(\w[\w ]*)`", part) for part in first.groups()]
-    assert asked == [["Quality", "Builder", "hardcore", "Faults"], ["Reviewer", "The rest"]]
-    assert all(len([name for name in box if name != "hardcore"]) + 1 <= 4 for box in asked)
+    assert asked == [["Quality", "Builder", "hardcore", "Faults"], ["Reviewer", "The rest", "hardcore", "extreme", "Where to look"]]
+    assert all(len([name for name in box if name not in ("hardcore", "extreme")]) + 1 <= 4 for box in asked)
     rest = text.split("`The rest` covers these.", 1)[1].split("- First box:", 1)[0]
-    assert re.findall(r"^\| `([^`]+)` \|", rest, re.M) == ["Reviews", "At once", "Focus", "Deadline"]
+    assert re.findall(r"^\| `([^`]+)` \|", rest, re.M) == ["Reviews", "At once", "Focus", "Deadline", "Where to look"]
 
 
 def test_every_choice_has_its_own_plan_field():
     implementation = read(PLAN).split("## Implementation\n", 1)[1].split("\n## ", 1)[0]
     fields = re.findall(r"^- ([^:]+):", implementation, re.M)
-    for field in ("Workflow", "Delivery way", "Builder", "Reviewer", "Independent reviews", "Quality", "Parallelism level", "Lenses", "Added lenses", "Faults the user judges"):
+    for field in ("Workflow", "Delivery way", "Builder", "Reviewer", "Independent reviews", "Quality", "Parallelism level", "Lenses", "Added lenses", "Where to look", "Faults the user judges"):
         assert fields.count(field) == 1, field
     assert "deadline: <YYYY-MM-DD" in implementation
     assert "Agent or model per role" not in implementation

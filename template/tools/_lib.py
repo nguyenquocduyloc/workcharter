@@ -467,7 +467,7 @@ def _skip(path: Path, root: Path) -> bool:
         return True
     if "scratch" in rel and rel[:2] == ("work", "items"):
         return True
-    if rel[:2] == ("work", "plans"):
+    if rel[:2] == ("work", "plans") or rel == ("work", "HUMAN.md"):  # private, git-ignored files
         return True
     return False
 
@@ -1476,39 +1476,66 @@ def find_item(root: Path, query: str) -> Item:
     raise LookupError(f"'{query}' is ambiguous: " + ", ".join(i.id for i in partial))
 
 
+# --------------------------------------------------------------- git worktrees
+def worktree_entries(root: Path) -> list[dict[str, str]]:
+    """The worktrees of this repository, the main one first, as `git worktree list --porcelain` names them."""
+    res = subprocess.run(["git", "-C", str(root), "worktree", "list", "--porcelain"],
+                         capture_output=True, text=True, timeout=60)
+    if res.returncode != 0:
+        raise RuntimeError(res.stderr.strip() or "git worktree list failed")
+    entries: list[dict[str, str]] = []
+    current: dict[str, str] = {}
+    for line in res.stdout.splitlines() + [""]:
+        if not line.strip():
+            if current:
+                entries.append(current)
+                current = {}
+            continue
+        key, _, value = line.partition(" ")
+        current[key] = value
+    return entries
+
+
+def private_file(root: Path, rel: str) -> bool:
+    """True when Git cannot commit `rel`: it is ignored and not tracked, or there is no repository at all."""
+    try:
+        res = subprocess.run(["git", "-C", str(root), "check-ignore", "-q", rel], capture_output=True, timeout=15)
+        if res.returncode in (0, 1):
+            return res.returncode == 0  # 1 also for a tracked file, whatever .gitignore says
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return not any((folder / ".git").exists() for folder in (root, *root.parents))
+
+
 # --------------------------------------------------------- human queue parsing
-Q_HEAD_RE = re.compile(r"^### (Q-\d{4}): (.+)$")
+QUEUE_FILE = "work/HUMAN.md"
+Q_ID = r"Q-(?:\d{8}-[0-9a-f]{6}|\d{4})"  # the short form is from before 2026-12: older entries stay readable
+Q_HEAD_RE = re.compile(rf"^### ({Q_ID}): (.+)$")
 Q_FIELD_RE = re.compile(r"^- ([a-z_]+): (.*)$")
-Q_REQUIRED_OPEN = ("asked_by", "date", "recommended", "if_no_answer", "cost_of_wrong")
+Q_REQUIRED = ("asked_by", "date", "recommended", "if_no_answer", "cost_of_wrong")
 
 
 def parse_queue(text: str) -> list[dict[str, Any]]:
-    section: str | None = None
+    """The waiting questions: every `### ` block that is not under the `## Answered` heading of an older file.
+
+    `lines` is the block as written, `line` its first line number, `id` is None when the heading is malformed."""
+    waiting = True
     cur: dict[str, Any] | None = None
     out: list[dict[str, Any]] = []
     for n, line in enumerate(text.split("\n"), start=1):
-        s = line.strip()
-        if s == "## Open":
-            section, cur = "open", None
-            continue
-        if s == "## Answered":
-            section, cur = "answered", None
-            continue
         if line.startswith("## "):
-            section, cur = None, None
-            continue
-        if section is None:
-            continue
-        m = Q_HEAD_RE.match(line)
-        if m:
-            cur = {"id": m.group(1), "title": m.group(2).strip(), "section": section, "fields": {}, "line": n}
+            waiting, cur = line.strip() != "## Answered", None
+        elif waiting and line.startswith("### "):
+            m = Q_HEAD_RE.match(line)
+            cur = {"id": m.group(1) if m else None, "title": (m.group(2) if m else line[4:]).strip(),
+                   "fields": {}, "line": n, "lines": [line]}
             out.append(cur)
-            continue
-        if line.startswith("### "):
-            cur = {"id": None, "title": line[4:].strip(), "section": section, "fields": {}, "line": n}
-            out.append(cur)
-            continue
-        fm = Q_FIELD_RE.match(line)
-        if fm and cur is not None:
-            cur["fields"][fm.group(1)] = fm.group(2).strip()
+        elif cur is not None:
+            cur["lines"].append(line)
+            fm = Q_FIELD_RE.match(line)
+            if fm:
+                cur["fields"][fm.group(1)] = fm.group(2).strip()
+    for q in out:
+        while not q["lines"][-1].strip():
+            q["lines"].pop()
     return out

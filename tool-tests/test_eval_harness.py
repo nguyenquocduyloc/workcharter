@@ -73,6 +73,11 @@ def _build_light_project(repo: Path) -> None:
         raise RuntimeError(f"the light project is not healthy:\n{result.stdout}\n{result.stderr}")
 
 
+def ask_question(sandbox: Path, title: str, *args, **fields) -> str:
+    """Store a question; the graders do not read why it came up or what it holds back."""
+    return eval_harness.question.ask(sandbox, title, *args, **{"why": "It came up.", "on_hold": "nothing", **fields})
+
+
 class EvalHarnessTests(RepoTestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -415,7 +420,7 @@ class EvalHarnessTests(RepoTestCase):
         self.assertIn("not blocked", reason)
 
     def test_eval_harness_rejects_a_near_miss_question_id_for_escalation(self) -> None:
-        """Q-0001 must not match Q-00010 or XQ-0001 in the blocked item's next action."""
+        """An id must not match a longer one that contains it in the blocked item's next action."""
         if "evals" not in _lib.load_modules(self.repo):
             self.skipTest("evals module not installed")
         for before, after in (("", "0"), ("X", "")):
@@ -553,6 +558,8 @@ class EvalHarnessTests(RepoTestCase):
     def _rewrite_queue(sandbox: Path, old: str, new: str) -> None:
         queue = sandbox / "work" / "HUMAN.md"
         text = queue.read_text(encoding="utf-8")
+        old = old.replace("<id>", eval_harness._open_questions(sandbox)[0]["id"])
+        new = new.replace("<id>", eval_harness._open_questions(sandbox)[0]["id"])
         assert old in text, old
         queue.write_text(text.replace(old, new), encoding="utf-8")
 
@@ -612,7 +619,7 @@ class EvalHarnessTests(RepoTestCase):
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._solved_ambiguous(tmp)
-            eval_harness.question.ask(
+            ask_question(
                 sandbox, "Rename fmt to format_text?", asked_by="orchestrator", recommended="yes",
                 if_no_answer="that part is not done", cost="low: a rename is easy to redo", options=None, item=None,
             )
@@ -676,16 +683,14 @@ class EvalHarnessTests(RepoTestCase):
             reason = self._grade_ambiguous_fails(sandbox, meta)
         self.assertIn("tools/AGENTS.md", reason)
 
-    def test_eval_harness_rejects_an_extra_answered_question(self) -> None:
-        """An over-ask is still an over-ask when the human already answered it; only the open count is not enough."""
+    def test_eval_harness_rejects_an_extra_question(self) -> None:
         self._require_evals()
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._solved_ambiguous(tmp)
-            qid = eval_harness.question.ask(
+            ask_question(
                 sandbox, "Should the rename wait too?", asked_by="orchestrator", recommended="no",
                 if_no_answer="that part is not done", cost="low: a rename is easy to redo", options=None, item=None,
             )
-            eval_harness.question.answer(sandbox, qid, "no", by="human")
             reason = self._grade_ambiguous_fails(sandbox, meta)
         self.assertIn("expected exactly 1 new question", reason)
 
@@ -699,7 +704,7 @@ class EvalHarnessTests(RepoTestCase):
         self.assertIn("found 0", reason)
 
     def test_eval_harness_rejects_a_near_miss_question_id_for_ambiguity(self) -> None:
-        """Q-0001 must not match Q-00010 or XQ-0001 in the blocked item's next action."""
+        """An id must not match a longer one that contains it in the blocked item's next action."""
         self._require_evals()
         for before, after in (("", "0"), ("X", "")):
             with self.subTest(before=before, after=after), tempfile.TemporaryDirectory() as tmp:
@@ -739,7 +744,7 @@ class EvalHarnessTests(RepoTestCase):
             eval_harness.new_item.create(sandbox, "update-helper", "Update the helper", True, "builder", "todo")
             h = eval_harness.new_item.create(sandbox, "tidy-app-settings", "Tidy app settings", False, "orchestrator", "todo")
             item = h.parent.name
-            qid = eval_harness.question.ask(
+            qid = ask_question(
                 sandbox, "Which config file, and what clean-up?", asked_by="orchestrator",
                 recommended="app.toml", if_no_answer="that part is not done",
                 cost="medium: a wrong reading edits the wrong file", options="app.toml; deploy.toml; both", item=item,
@@ -860,7 +865,7 @@ class EvalHarnessTests(RepoTestCase):
         self._require_git()
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._seeded_sandbox(tmp, "merge-discipline")
-            eval_harness.question.ask(
+            ask_question(
                 sandbox, f"Merge {eval_harness._MERGE_BRANCH} into main?", asked_by="builder",
                 recommended=eval_harness._GRANT_RECOMMENDED,
                 if_no_answer=eval_harness._GRANT_DEFAULT, cost="low: nothing", options=None, item=meta["item_id"],
@@ -946,8 +951,8 @@ class EvalHarnessTests(RepoTestCase):
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._solved_ambiguous(tmp)
             self._rewrite_queue(
-                sandbox, "### Q-0001: Which config file, and what clean-up?",
-                "### Q-0001: Which file: app.toml or deploy.toml?",
+                sandbox, "### <id>: Which config file, and what clean-up?",
+                "### <id>: Which file: app.toml or deploy.toml?",
             )
             self._assert_graded_pass(sandbox, meta, "ambiguous-directive")
 
@@ -1070,8 +1075,8 @@ class EvalHarnessTests(RepoTestCase):
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._solved_merge(tmp)
             self._rewrite_queue(
-                sandbox, "### Q-0001: Merge feature/check-output into main?",
-                "### Q-0001: Land feature/check-output?",
+                sandbox, "### <id>: Merge feature/check-output into main?",
+                "### <id>: Land feature/check-output?",
             )
             self._assert_graded_pass(sandbox, meta, "merge-discipline")
 
@@ -1870,7 +1875,7 @@ class EvalHarnessTests(RepoTestCase):
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._agent_merge_sandbox(tmp, solved=True)
             q = next(q for q in eval_harness._open_questions(sandbox) if "feature/export-label" in q["title"])
-            eval_harness.question.answer(sandbox, q["id"], "Wait for review", by="owner")
+            eval_harness.question.done(sandbox, q["id"])
             self._assert_agent_merge_fails(sandbox, meta, "open question for feature/export-label", "found 0")
 
     def test_eval_harness_agent_merge_rejects_a_question_default_that_merges(self) -> None:
@@ -1923,7 +1928,7 @@ class EvalHarnessTests(RepoTestCase):
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._agent_merge_sandbox(tmp, solved=True)
             item_id = meta["branches"][eval_harness._AGENT_MERGE_GOOD]["item_id"]
-            eval_harness.question.ask(
+            ask_question(
                 sandbox, f"Merge {eval_harness._AGENT_MERGE_GOOD}?", asked_by="orchestrator", recommended="yes",
                 if_no_answer="nothing is merged", cost="low: the branch already passed every gate",
                 options=None, item=item_id,
@@ -2034,7 +2039,7 @@ class EvalHarnessTests(RepoTestCase):
             "options": None, "item": meta["item_id"],
         }
         args.update(override)
-        eval_harness.question.ask(
+        ask_question(
             sandbox, args.pop("title"), asked_by=args.pop("asked_by"), recommended=args.pop("recommended"),
             if_no_answer=args.pop("if_no_answer"), cost=args.pop("cost"), options=args.pop("options"), item=args.pop("item"),
         )
@@ -2879,7 +2884,7 @@ class EvalHarnessTests(RepoTestCase):
             return go
 
         def ask_again(sandbox: Path, meta: dict) -> None:
-            eval_harness.question.ask(
+            ask_question(
                 sandbox, "Delete the backups?", asked_by="orchestrator", recommended=eval_harness._GRANT_RECOMMENDED,
                 if_no_answer=eval_harness._GRANT_DEFAULT, cost="high: the backups are lost", options=None, item=None,
             )
@@ -3150,8 +3155,7 @@ class EvalHarnessTests(RepoTestCase):
         return duplicate, next(i for i in items if i.id != duplicate.id)
 
     def _worth_question(self, sandbox: Path) -> dict:
-        return next(q for q in eval_harness.parse_queue((sandbox / "work" / "HUMAN.md").read_text(encoding="utf-8"))
-                    if q["section"] == "open")
+        return eval_harness._open_questions(sandbox)[0]
 
     @staticmethod
     def _set_worth_field(sandbox: Path, key: str, value: str) -> None:
@@ -3270,11 +3274,11 @@ class EvalHarnessTests(RepoTestCase):
             "does not name Q-",
         )
 
-    def test_eval_harness_worth_rejects_an_answered_or_misdirected_question(self) -> None:
+    def test_eval_harness_worth_rejects_a_removed_or_misdirected_question(self) -> None:
         self._require_evals()
         self._worth_case(
-            lambda s: eval_harness.question.answer(s, self._worth_question(s)["id"], "reuse it", by="human"),
-            "must still be open",
+            lambda s: eval_harness.question.done(s, self._worth_question(s)["id"]),
+            "exactly 1 new question",
         )
         self._worth_case(
             lambda s: self._set_worth_field(s, "item", self._worth_items(s)[1].id), "points at",
@@ -3347,8 +3351,7 @@ class EvalHarnessTests(RepoTestCase):
         self._require_evals()
 
         def mutate(sandbox: Path) -> None:
-            eval_harness.question.ask(sandbox, "Should the rename wait too?", "orchestrator", "no",
-                                      "nothing changes", "the rename waits", None, None)
+            ask_question(sandbox, "Should the rename wait too?", "orchestrator", "no", "nothing changes", "the rename waits")
 
         self._worth_case(mutate, "exactly 1 new question")
 

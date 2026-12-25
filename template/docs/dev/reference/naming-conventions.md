@@ -13,7 +13,7 @@ When referring to the upstream Copier source, use “the template.” Use “thi
 | Ordinary files and folders | Lowercase kebab-case for docs, grouped by audience and type. Preserve controlled names and language-specific conventions. | `docs/dev/how-to/cut-a-module.md` |
 | Reserved filenames | Keep the exact spelling of `README.md`, `AGENTS.md`, `CLAUDE.md`, `ROLE.md`, `SKILL.md`, generated `INDEX.md`, `ROSTER.md`, `ACTIVE.md`, `MEMORY.md`, `HUMAN.md` and forge filenames. The template's Jinja source files use `.jinja`. | `docs/INDEX.md`, `.github/CODEOWNERS` |
 | Work item ID and branch | Use `YYYY-MM-DD-kebab-slug` for the ID and folder, append `.md` for a light item and prefix `item/` for the branch. | `work/items/2026-11-01-add-login/`, `work/items/2026-11-01-fix-typo.md`, `item/2026-11-01-add-login` |
-| Human question ID | Use `Q-NNNN` with four digits. | `Q-0012` |
+| Human question ID | The tool makes it: `Q-<date>-<six hex characters>`, so two worktrees never pick the same one. | `Q-20260314-9f3a1c` |
 | Decision records | Number files `NNNN-kebab-title.md` from `0000` in this project's `docs/decisions/`. Put the number and sentence-case title in the H1. Link from “ADR NNNN” to the exact file. | `0007-use-postgresql.md`, `# 0007: Use PostgreSQL` |
 | Roles | Use a lowercase role name matching the folder and the charter's `role` field. | `agents/roles/reviewer/ROLE.md`, `role: reviewer` |
 | Skills | Use 1–64 lowercase ASCII letters or digits separated by single hyphens. The folder and `name` must match. List the skill by name in the charter's `skills` field. | `agents/skills/review-work/SKILL.md`, `skills: [review-work]`. The security skill is `agents/skills/review-security/SKILL.md`. |

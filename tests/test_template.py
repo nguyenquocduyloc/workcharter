@@ -136,11 +136,13 @@ def test_profile_generates_a_healthy_repo(tmp_path, profile, layout):
     assert "memory" not in modules, "memory is core, not an optional module"
     assert "/memory" not in (TEMPLATE / "copier.yml").read_text(encoding="utf-8"), "no profile may exclude memory/"
     # core is always present
-    for core in ["AGENTS.md", "README.md", "docs/INDEX.md", "work/ACTIVE.md", "work/HUMAN.md", "agents/ROSTER.md",
+    for core in ["AGENTS.md", "README.md", "docs/INDEX.md", "work/ACTIVE.md", "agents/ROSTER.md",
                  "tools/check.py", "docs/decisions/README.md", "agents/roles/builder/ROLE.md",
                  "docs/dev/how-to/README.md", "docs/dev/reference/repo-map.md", "docs/user/README.md",
                  "memory/README.md", "memory/MEMORY.md"]:
         assert (p / core).exists(), core
+    assert not (p / "work" / "HUMAN.md").exists(), "the queue exists only while a question waits"
+    assert "work/HUMAN.md" in (p / ".gitignore").read_text(encoding="utf-8").splitlines()
     # docs are grouped by audience: the four type folders live under docs/dev/, never at the top of docs/
     for type_folder in ("tutorials", "how-to", "reference", "explanation"):
         assert (p / "docs" / "dev" / type_folder).is_dir(), type_folder
