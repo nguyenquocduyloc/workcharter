@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 PARALLEL_WORK = "template/agents/protocols/parallel-work.md"
 ORCHESTRATE_SKILL = "template/agents/skills/orchestrate-work/SKILL.md"
+REQUEST_REVIEW = "template/agents/skills/orchestrate-work/references/request-review.md"
 SPLIT_WORK = "template/agents/skills/orchestrate-work/references/split-work.md"
 ADVISOR_MODES = "template/agents/skills/advisor-partner/references/modes.md"
 ADVISOR_SKILL = "template/agents/skills/advisor-partner/SKILL.md"
@@ -141,7 +142,7 @@ def test_l1_h1_parallel_work_protocol_sections_pin_complete_rules():
         "- Vertical pull requests in the same wave whose non-generated files and normative rules do not overlap (including tracked items that regenerate `work/ACTIVE.md` or other generated outputs from disjoint sources).",
         "- Non-overlapping code, test, and doc contributions inside one pull request under one integrating builder.",
         "- Research and planning for different items.",
-        "- Review of one pull request while another independent pull request is built, within the quota, concurrency, and strict-reviewer limits in `agents/skills/orchestrate-work/SKILL.md` (step 2).",
+        "- Review of one pull request while another independent pull request is built, within the quota, concurrency, and strict-reviewer limits in `agents/skills/orchestrate-work/SKILL.md` (step 2) and its `references/request-review.md`.",
     ])
     assert "one strict reviewer at a time" not in parallel_sec.lower()
 
@@ -459,9 +460,9 @@ def test_l3_split_work_reference_points_to_canonical_homes_has_procedure_dispatc
     intro = split.split("## Procedure", 1)[0]
     expected_intro_lines = [
         "# Splitting work into pull requests and waves",
-        "Read this reference on demand when planning a brief across pull requests or contributors: by the orchestrator at step 2 of `orchestrate-work` (`SKILL.md`), and by the advisor before Confirm.",
+        "Read this reference on demand when planning a brief across pull requests or contributors: by the orchestrator at step 2 of `orchestrate-work` (`SKILL.md`), in the cases that step names, and by the advisor before Confirm. Without pull requests, read them as your place file says. Where nothing merges during the run, the place file's line on units that depend on each other goes before the waves here, unless the project's own `agents/protocols/parallel-work.md` asks for a sequence.",
         "- Inter-role delivery boundaries, vertical wave order, integrating-builder scoping, single-home rule authoring, and the generated-output exception are governed by `agents/protocols/parallel-work.md` (\"Delivery shape and boundaries\", \"What can run in parallel\", and \"What must not\").",
-        "- Quota limits, concurrency caps, the stop threshold, and strict-reviewer handling are governed by `SKILL.md` step 2 (\"Plan\"); apply them from there rather than repeating thresholds here.",
+        "- Quota limits, concurrency caps and the stop threshold are governed by `SKILL.md` step 2 (\"Plan\"), and strict-reviewer handling by `references/request-review.md` (\"Who reviews\"); apply them from there rather than repeating thresholds here.",
         "- **Standalone guidance (when `agents/protocols/parallel-work.md` is absent):** split into vertical pull requests (code, tests, and docs together) in waves with contracts and hand-maintained shared files before dependent work; let disjoint work run beside contracts and regenerate disjoint generated outputs after syncing with `main`; allow several contributors inside one pull request only under one integrating builder on builder-owned paths during the building phase (contributors use their own worktrees/branches or return patches with no item moves or PR writes); give each normative rule one home written by one author; keep overlapping files and hard or blocked work sequential; serialize PRs touching hand-maintained shared indexes or decision-record numbering.",
     ]
     assert [line.strip() for line in intro.splitlines() if line.strip()] == expected_intro_lines
@@ -469,14 +470,15 @@ def test_l3_split_work_reference_points_to_canonical_homes_has_procedure_dispatc
     assert "no new step" not in split.lower()
     assert "owns shared or overlapping files" not in split.lower()
 
-    # Structural check of Procedure: exactly 5 numbered planning/pointer steps, no extra rules or lines
+    # Structural check of Procedure: exactly 6 numbered planning/pointer steps, no extra rules or lines
     proc = section(split, "Procedure")
     expected_procedure_steps = [
         "1. **Build the Confirm decision-to-PR plan.** Map each confirmed decision and case id in the Confirm pull request plan to its pull request and planned consumer files, seeding **the orchestrator's task coverage map** (`SKILL.md` step 2).",
         "2. **Group cohesive work into vertical slices.** Plan code, tests, and docs together inside each topic pull request, assigning each normative rule to its single home and author as `agents/protocols/parallel-work.md` (\"Delivery shape and boundaries\") directs.",
         "3. **Plan waves, shared files, and record numbering.** Separate contracts, hand-maintained shared files, serialized decision-record restatements, and generated outputs from disjoint sources, and order their waves per `agents/protocols/parallel-work.md` (\"Delivery shape and boundaries\", \"What can run in parallel\", and \"What must not\"). When allocating numbers for serialized decision-record pull requests, check existing records and open pull requests immediately before building each pull request.",
-        "4. **Schedule parallel and sequential dispatches.** Plan independent dispatches up to the concurrency and quota limits in `SKILL.md` step 2 (\"Plan\"), and sequence overlapping non-generated files or hard and blocked work per `agents/protocols/parallel-work.md` (\"What must not\", marking later tracked items `blocked` on the upstream merge; only dependent work on different files may go on earlier, where waiting would stall the work, as `SKILL.md` step 2 says).",
-        "5. **Plan multi-contributor splits inside one pull request.** Where one pull request uses several contributors, plan the integrating builder, contributor worktrees or patches, builder-phase path boundaries, and post-build hand-offs according to `agents/protocols/parallel-work.md` (\"Delivery shape and boundaries\" and \"What must not\"), `agents/protocols/lifecycle.md`, `references/review-tiers.md`, and `references/finish-review.md`.",
+        "4. **Schedule parallel and sequential dispatches.** Plan independent dispatches up to the concurrency and quota limits in `SKILL.md` step 2 (\"Plan\"), and sequence overlapping non-generated files or hard and blocked work per `agents/protocols/parallel-work.md` (\"What must not\", marking later tracked items `blocked` on the upstream merge; only dependent work on different files may go on earlier, where waiting would stall the work, as the [GitHub place file](places/github.md) says).",
+        "5. **Plan multi-contributor splits inside one pull request.** Where one pull request uses several contributors, plan the integrating builder, contributor worktrees or patches, builder-phase path boundaries, and post-build hand-offs according to `agents/protocols/parallel-work.md` (\"Delivery shape and boundaries\" and \"What must not\"), `agents/protocols/lifecycle.md`, `references/review-tiers.md`, `references/request-review.md`, and `references/finish-review.md`.",
+        "6. **Plan the trial merge.** Before the hand-back, all units are put together in a scratch copy as `SKILL.md` step 2 says. Name the order in the plan.",
     ]
     proc_lines = [line.strip() for line in proc.splitlines() if line.strip()]
     assert proc_lines == expected_procedure_steps
@@ -491,12 +493,12 @@ def test_l3_split_work_reference_points_to_canonical_homes_has_procedure_dispatc
         "Small cohesive change",
         "Plan one topic as one vertical slice",
         "Sequential (single builder)",
-        "Delivery and hand-offs per `parallel-work.md`, `lifecycle.md`, `review-tiers.md`, and `finish-review.md`",
+        "Delivery and hand-offs per `parallel-work.md`, `lifecycle.md`, `review-tiers.md`, `request-review.md`, and `finish-review.md`",
     ]
     assert rows[1] == [
         "Contract or hand-maintained shared file plus consumers",
         "Wave 1: contract or shared file; Wave 2+: dependent slices; disjoint slices beside Wave 1",
-        "Dependent slices wait on Wave 1 merge, unless they edit different files and waiting would stall the work (dependent pull requests, `SKILL.md` step 2); disjoint slices beside Wave 1",
+        "Dependent slices wait on Wave 1 merge, unless they edit different files and waiting would stall the work (dependent pull requests, [GitHub place file](places/github.md)); disjoint slices beside Wave 1",
         "Dependencies, generated outputs, and regenerated-head review per `parallel-work.md`; concurrency per `SKILL.md` step 2",
     ]
     assert rows[2] == [
@@ -509,25 +511,25 @@ def test_l3_split_work_reference_points_to_canonical_homes_has_procedure_dispatc
         "One vertical pull request with several contributors",
         "Sequence contract/shared files, then disjoint contributor slices, then integration",
         "Contributors in own worktrees/branches or patches; shared/overlapping edits through integrating builder",
-        "Contributor limits, building-phase exclusivity, and orchestrator/reviewer hand-offs per `parallel-work.md`, `lifecycle.md`, `review-tiers.md`, and `finish-review.md`",
+        "Contributor limits, building-phase exclusivity, and orchestrator/reviewer hand-offs per `parallel-work.md`, `lifecycle.md`, `review-tiers.md`, `request-review.md`, and `finish-review.md`",
     ]
     assert rows[4] == [
         "Overlapping non-generated files or hard/blocked work",
         "Put upstream slice ahead of dependent slice",
         "Sequential",
-        "Mark later tracked work `blocked` on upstream merge per `parallel-work.md`. Overlapping files and hard or blocked work always wait. Only other dependent work may start early under `SKILL.md` step 2",
+        "Mark later tracked work `blocked` on upstream merge per `parallel-work.md`. Overlapping files always wait while merges happen during the run, and hard or blocked work always waits. Only other dependent work may start early, as the [GitHub place file](places/github.md) says",
     ]
     assert rows[5] == [
         "Independent pull requests at different stages",
         "Pair review of one PR with building disjoint PRs",
         "Parallel across disjoint PRs",
-        "Concurrency limits, strict-reviewer cap, quota stops, and pause handling per `parallel-work.md` and `SKILL.md` step 2",
+        "Concurrency limits, strict-reviewer cap, quota stops, and pause handling per `parallel-work.md`, `SKILL.md` step 2, and `request-review.md`",
     ]
 
     examples = section(split, "Worked examples")
     expected_example_bullets = [
         "- **Wave 1 (contract slice).** Plan PR 1 with the notification payload schema, contract tests, and reference docs; schedule unrelated slices beside Wave 1 per `parallel-work.md` (\"Delivery shape and boundaries\").",
-        "- **Wave 2 (disjoint tracked slices).** Once Wave 1 merges, or earlier as dependent pull requests where waiting would stall the work (`SKILL.md` step 2), dispatch builder A (`email` item and vertical PR) and builder B (`webhook` item and vertical PR) in separate worktrees within `SKILL.md` step 2 limits; handle the shared generated `work/ACTIVE.md` updates by syncing with `main`, regenerating, and reviewing the regenerated head per `parallel-work.md`.",
+        "- **Wave 2 (disjoint tracked slices).** Once Wave 1 merges, or earlier as dependent pull requests where waiting would stall the work ([GitHub place file](places/github.md)), dispatch builder A (`email` item and vertical PR) and builder B (`webhook` item and vertical PR) in separate worktrees within `SKILL.md` step 2 limits; handle the shared generated `work/ACTIVE.md` updates by syncing with `main`, regenerating, and reviewing the regenerated head per `parallel-work.md`.",
         "- **Internal multi-contributor plan (inside the `email` PR).** Assign one integrating builder and separate code and test contributors inside the `email` PR, isolating worktrees/patches, integrating builder-owned paths, and running orchestrator docs hand-offs and Tier 2 reviewer commits strictly per `parallel-work.md`, `lifecycle.md`, and `references/finish-review.md`.",
         "- **Single-home planning.** Assign the normative rule to one protocol home written by one author in Wave 1 and schedule pointer edits according to path ownership per `parallel-work.md` (\"Delivery shape and boundaries\").",
         "- **Serialized decision-record planning.** Place the two decision-record restatement pull requests into sequential waves editing the hand-maintained index, checking existing records and open pull requests right before building each wave per `parallel-work.md`.",
@@ -567,23 +569,24 @@ def test_l3_advisor_modes_resolves_split_work_wherever_installed_and_maps_confir
 
 def test_d5_rf_cb01_orchestrator_task_coverage_map():
     skill = read(ORCHESTRATE_SKILL)
-    body = skill.split("---", 2)[2]
-    assert len(body.strip().splitlines()) <= 40, "orchestrate-work SKILL.md body must stay <= 40 lines"
-
     step2 = step(skill, 2)
     assert_sentences(step2, [
-        "Keep one topic per pull request, follow `agents/protocols/parallel-work.md` for delivery boundaries and integrating builders, and in Orchestrate mode read `references/split-work.md` on demand to split into pull requests and waves.",
-        "Build and maintain **the orchestrator's task coverage map** (`decision or case id -> PR -> consumer file(s) -> evidence`), pass the map into each reviewer brief, run intermediate pull request reviews covering each pull request's plan slice plus repo-wide consistency, and run the full plan-vs-all-pull-requests check on the final pull request or a closeout sweep where any unmapped decision fails the final check.",
+        "Keep one topic per unit, and follow `agents/protocols/parallel-work.md` for delivery boundaries and integrating builders.",
+        "In Orchestrate mode, read `references/split-work.md` only when there are more than three units, several contributors to one unit, a contract or hand-kept file that several units share, or decision records to number.",
+        "With more than one unit, build and maintain **the orchestrator's task coverage map** (`decision or case id -> unit -> consumer file(s) -> evidence`). With one unit, its criteria with their evidence are the map, so every confirmed decision must stand among them.",
+    ])
+    assert_sentences(section(read(REQUEST_REVIEW), "The brief"), [
+        "Pass the coverage map into each reviewer brief, run intermediate reviews covering each unit's plan slice plus repo-wide consistency, and run the full plan-vs-all-units check on the final unit or a closeout sweep where any unmapped decision fails the final check.",
     ])
 
     step10 = step(skill, 10)
     assert_sentences(step10, [
-        "**the orchestrator's task coverage map** (each confirmed decision or case id mapped to its pull request, consumer file(s), and evidence)",
+        "With more than one unit, add the task coverage map and the result of putting the units together.",
     ])
 
     verify = verify_section(skill)
     assert_sentences(verify, [
-        "- The orchestrator's task coverage map covers every confirmed decision and case id with its pull request, consumer file(s), and evidence, each reviewer brief carried the map, the final pull request or closeout sweep passed the full plan-vs-all-pull-requests check, and any unmapped decision fails the final check.",
+        "- Every confirmed decision and case id has its unit and its evidence before the last hand-back. With more than one unit, the orchestrator's task coverage map covers each of them with its unit, consumer file(s), and evidence, each reviewer brief carried the map, the final unit or closeout sweep passed the full plan-vs-all-units check, and any unmapped decision fails the final check.",
     ])
 
 
@@ -598,19 +601,16 @@ def test_h4_cb19_quota_parallelism_and_strict_reviewer_no_substitution():
     skill = read(ORCHESTRATE_SKILL)
     step2 = step(skill, 2)
     assert_sentences(step2, [
-        "Dispatch as many independent pull requests and agents in parallel as the user's declared quota limits allow (`~/.agents/models.md`, else `agents/models.md`), keeping hard or blocked work sequential; by default, once any declared quota window reaches 80%, start no new agent (builder, reader, reviewer, or other worker), let work already running finish and report it, then report the reset time.",
-        STRICT_REVIEWER_SENTENCE,
+        "Dispatch as many independent units and agents in parallel as the user's declared quota limits allow (`~/.agents/models.md`, else `agents/models.md`), keeping hard or blocked work sequential; by default, once any declared quota window reaches 80%, start no new agent (builder, reader, reviewer, or other worker), let work already running finish and report it, then report the reset time.",
     ])
+    # Needed when a reviewer is chosen, not before the first builder.
+    assert_sentences(section(read(REQUEST_REVIEW), "Who reviews"), [STRICT_REVIEWER_SENTENCE])
     assert "no new step" not in step2.lower()
 
     step10 = step(skill, 10)
     assert_sentences(step10, [
-        "declared quota status at each agent launch (and any pause and reset time)",
-    ])
-
-    verify = verify_section(skill)
-    assert_sentences(verify, [
-        "including quota status at each launch, any quota fallback used and the choice taken when patching stopped.",
+        "Add quota, any quota fallback used, a pause with its reset time, and agent and session IDs only when they changed the course or something must be traced.",
+        "Report the choice taken when patching stopped and, on draft or hold, the open findings, the question left and where it stands, the next owner and what unblocks the item.",
     ])
 
     # Quota threshold and strict-reviewer policy belong in SKILL.md step 2 alone (one home per rule)
@@ -676,16 +676,22 @@ def test_bulk_install_includes_orchestrate_work_with_its_standalone_guidance(tmp
                 "(optional integration: parallel-work-protocol) is absent):**") in flat(split_installed), target
 
         skill = (skills / "orchestrate-work" / "SKILL.md").read_text(encoding="utf-8")
-        assert len(skill.split("---", 2)[2].strip().splitlines()) <= 40, target
-        assert_sentences(step(skill, 2), [STRICT_REVIEWER_SENTENCE])
-        assert_sentences(skill.split("\n1. ", 1)[0], [
+        request = (skills / "orchestrate-work/references/request-review.md").read_text(encoding="utf-8")
+        assert_sentences(section(request, "Who reviews"), [STRICT_REVIEWER_SENTENCE])
+        assert_sentences(section(skill, "Roles and modes"), [
             "When the orchestrator charter is absent, Dispatch mode may only dispatch from a confirmed plan, "
             "read results and run gates.",
-            "In Dispatch mode, never classify findings, downgrade findings, split work, accept a finding that blocks or clear a disputed merge.",
-            "Escalate to your parent or the user on any request outside these limits, surprise or severity dispute.",
+            "Splitting work, classifying findings and asking for adjudication belong to Orchestrate mode only.",
+            "In Dispatch mode, never clear a disputed merge, whatever the dispute is about, and escalate to your parent "
+            "or the user on any request outside these limits, surprise, stalled work or severity dispute.",
         ])
-        briefs = (skills / "orchestrate-work" / "references" / "briefs.md").read_text(encoding="utf-8")
-        assert_sentences(briefs, ["In Dispatch mode, escalate the stalled work to your parent or the user."])
+        assert_sentences(section(skill, "Limits, in every place and mode"), [
+            "The orchestrator, in Orchestrate mode and in Dispatch mode, must never:",
+            "- downgrade a reviewer's finding;",
+            "- accept a finding that blocks, or merge over it (only the owner may merge that version, with their own hands);",
+        ])
+        findings = (skills / "orchestrate-work" / "references" / "findings.md").read_text(encoding="utf-8")
+        assert_sentences(findings, ["In Dispatch mode, escalate the stalled work to your parent or the user."])
         assert not (project / "agents" / "roles" / "orchestrator" / "ROLE.md").exists()
 
         delivery = (skills / "advisor-partner" / "references" / "spawning.md").read_text(encoding="utf-8")

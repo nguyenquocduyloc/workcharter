@@ -10,14 +10,18 @@ SKILL = Path(__file__).resolve().parents[1] / "template/agents/skills/orchestrat
 CORE, TIERS = "SKILL.md", "references/review-tiers.md"
 FINISH, MERGE = "references/finish-review.md", "references/merge.md"
 LAND, STATUS = "Land the record, then post the status", "The status"
+VERDICT, CLOSED = "Post a verdict", "Authority fails closed"
 CONFIRM, MERGING, REVERT = "Owner confirmation", "Merge the pull request", "Revert a broken merge"
 
 READERS = {
-    FINISH: ("The reviewer, or the builder at Tier 0, reads this to finish a review, and its target check already before the diff. "
-             "Whoever merges, and the orchestrator after a stop, read that check here too."),
+    FINISH: ("The reviewer, or the builder at Tier 0, reads this to finish a review that has a work item, or a merge policy "
+             "on GitHub. In Git both read its target check already before the diff, with or without either. Whoever merges reads that check here too. The "
+             "orchestrator lands and posts nothing by it. It reads the target check after a stop, \"The status\" before "
+             "it states an invoker's consent and after a push to a branch that has a status, and "
+             "\"Post a verdict\" when it holds a grant and a verdict is `blocking`."),
     MERGE: "Whoever merges under this skill, or holds the grant for it, reads this before any merge, and when a merge broke the default branch.",
 }
-SECTIONS = {FINISH: [LAND, STATUS], MERGE: [CONFIRM, MERGING, REVERT]}
+SECTIONS = {FINISH: [LAND, STATUS, VERDICT], MERGE: [CLOSED, CONFIRM, MERGING, REVERT]}
 # What binds only the orchestrator. It stays in review-tiers.md, and only there.
 ORCHESTRATOR_RULE = "You never post it for a reviewer."
 # The dispatching session needs this from step 6 on, long before it opens merge.md.
@@ -49,7 +53,8 @@ For the orchestrator, about the `agent-review` status:
 }
 CONFIRM_POINTER = "The owner's confirmation before a merge is in [Merge](merge.md#owner-confirmation)."
 STEPS = {
-    "8": "8. **Merge** as `references/merge.md` says, read as step 3 says. Without that file, merge nothing and hand back.",
+    "8": "8. **Merge** as `references/merge.md` says, read as step 3 says. Without that file, merge nothing and hand back. "
+         "Where your place file says that nothing is merged, hand back.",
     "9": "9. **If a merge breaks the default branch,** revert it as `references/merge.md` says, read as step 3 says.",
 }
 # Named rules, so that one deleted or taken out of its section is missed as well.
@@ -79,6 +84,10 @@ RULES = (
     (MERGE, MERGING, "If no policy can be read there, post no status, merge nothing and hand back the verdict and head."),
     (MERGE, MERGING, "Never bypass branch protection, force-push or approve."),
     (MERGE, MERGING, "If a permission system blocks the merge, stop and report."),
+    (MERGE, MERGING, "The guard replaces none of the review checks of `merge-work`: where that skill is available, "
+                     "complete its step 2 before either route, under both policies."),
+    (MERGE, CLOSED, "A route that cannot run where you work is not available. Never merge by hand instead."),
+    (FINISH, VERDICT, "it writes nothing and reports the finding to the grant holder,"),
     (MERGE, REVERT, "`git revert -m 1 <merge-sha>` on a new branch"),
 )
 # The other files a sentence stands in on purpose: review-tiers.md says the first of the user's reviewer choice,
@@ -198,6 +207,7 @@ def remove(name):
     (drop(CORE, STEPS["8"]), "step 8"),
     (drop(CORE, " Without that file, merge nothing and hand back."), "step 8"),
     (drop(CORE, STEPS["9"]), "step 9"),
+    (drop(CORE, " Where your place file says that nothing is merged, hand back."), "step 8"),
     (unsourced("8"), "step 8"),
     (unsourced("9"), "step 9"),
     (drop(FINISH, f"## {STATUS}\n"), "wrong sections"),

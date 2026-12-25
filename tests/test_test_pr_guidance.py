@@ -6,8 +6,11 @@ rendered rules file keeps the guidance. Generates nothing else and starts no age
 import re
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 BRIEFS = "template/agents/skills/orchestrate-work/references/briefs.md"
+FINDINGS = "template/agents/skills/orchestrate-work/references/findings.md"
 RULES = "template/AGENTS.md.jinja"
 ROOT_TEMPLATE = ".github/pull_request_template.md"
 SHIPPED_TEMPLATE = "template/.github/pull_request_template.md"
@@ -55,20 +58,21 @@ def md_links(text):
 # --- the fix loop -------------------------------------------------------------------------------
 
 def test_risky_uncertain_or_disputed_fixes_use_an_isolated_scratch_copy():
-    loop = section(read(BRIEFS), "Fix loop")
+    loop = section(read(FINDINGS), "Fix loop")
     has(loop, r"Scratch-test the proposal only if uncertain, risky or disputed")
     has(loop, r"outside the worktree, and remove it afterwards")
     has(loop, r"reviewer never edits the worktree except its review notes and record landing")
 
 
 def test_parser_grader_and_validator_contract_checked_before_first_fix():
-    loop = section(read(BRIEFS), "Fix loop")
+    loop = section(read(FINDINGS), "Fix loop")
     has(loop, r"Before the first fix of any parser, grader or validator finding, check its threat model and contract")
     has(loop, r"When patching stops, you are the lead .* carry the count into every new brief")
 
 
-def test_the_briefs_stay_tool_neutral_and_link_only_inside_the_skill_folder():
-    text = read(BRIEFS)
+@pytest.mark.parametrize("path", (BRIEFS, FINDINGS))
+def test_the_briefs_stay_tool_neutral_and_link_only_inside_the_skill_folder(path):
+    text = read(path)
     lowered = text.lower()
     for token in TOOL_TOKENS:
         assert token not in lowered, token
@@ -77,9 +81,9 @@ def test_the_briefs_stay_tool_neutral_and_link_only_inside_the_skill_folder():
         local = target.split("#", 1)[0]
         if not local or re.match(r"^(https?:|mailto:)", local, re.I):
             continue
-        resolved = (ROOT / BRIEFS).parent.joinpath(local).resolve()
+        resolved = (ROOT / path).parent.joinpath(local).resolve()
         assert resolved.is_relative_to(SKILL_DIR), \
-            f"{BRIEFS}:{number}: link leaves the skill folder: {target}"
+            f"{path}:{number}: link leaves the skill folder: {target}"
 
 
 # --- the rules file -----------------------------------------------------------------------------
