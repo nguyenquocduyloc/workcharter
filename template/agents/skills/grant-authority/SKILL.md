@@ -12,7 +12,7 @@ metadata:
 
 A grant widens no limit. It is the user's yes, given beforehand, to what it names.
 
-The "Limits" list in the project's `AGENTS.md` (optional integration: project-rules) binds you and every agent you start. A line that the user deleted there has ended here too. Only where a project has no such list, this one holds; the user's yes lifts a limit for what it names:
+The "Limits" list in the project's `AGENTS.md` (optional integration: project-rules) binds you and every agent you start. A line that the user deleted there has ended here too. Where a project names none of these five there, this list holds; the user's yes lifts a limit for what it names:
 
 - **What cannot be undone:** ask before you delete or overwrite what Git does not hold, force-push, publish, or delete a branch, tag, release or repository that your work did not make. After a yes too, first keep a way back where one can exist. Ask too before you merge, push to the default branch, or do anything else that others can see, except on your own branch and its pull request.
 - **Secrets, private data, money, access:** keep secrets and private data out of files, commits, pull requests, logs and other services, and never quote the user in public. Ask before you use, change or remove a secret (the login of `git` and `gh` is free), spend money, touch production, or change accounts, permissions or settings.

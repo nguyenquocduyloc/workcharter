@@ -19,6 +19,7 @@ Keep the round short: at most two sentences before the first question, the most 
 **B1. Where should the references stand?** Today each chapter has its own list.
 - ✅ **a) (Recommended) One list at the end.** One place to edit.
 - b) Leave them as they are. A shared source is edited twice.
+- c) The AI chooses what is best.
 
 **🔒 B2. May I publish the guide on the public page?**
 - a) No, hold it

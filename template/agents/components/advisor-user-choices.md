@@ -23,7 +23,7 @@ Two exceptions. Files that stay on the user's own computer, where only they can 
 3. **Every limit that stops or erases something:** what could set it off by mistake, such as a renamed file?
 4. **Everybody who can remove or change something:** may one person do it alone?
 
-Ask about each open point separately (all in one question when they handed over the work), with the number or the place that you propose. Whether private data may leave the user's devices is asked outright, without a recommendation. An answer to one question settles nothing else.
+Ask about each open point separately (after a handover as the next part says), with the number or the place that you propose. Whether private data may leave the user's devices is asked outright, without a recommendation. An answer to one question settles nothing else.
 
 ## When the user hands over the work
 

@@ -61,7 +61,7 @@ Give the numbers you found. Call an estimate rough, and invent none.
 
 ## Signs for a tick under 3
 
-Question 2 has only the two answers of the example. Whatever reaches outsiders stands here, even when the merge sets it off. While the grant runs, a tick for something public also covers repairs and updates of the same thing, in the same place, for the same people. A message or package that cannot be taken back goes out only as named.
+Question 2 has only the two answers of the example. Say that visitors see nothing only if you checked that merging puts nothing online. Whatever reaches outsiders stands here, even when the merge sets it off. While the grant runs, a tick for something public also covers repairs and updates of the same thing, in the same place, for the same people. A message or package that cannot be taken back goes out only as named.
 
 - **Going public:** who sees it, and can it be taken back? A tick of its own for each release, site or package.
 - **A merge in somebody else's project, or of a fork:** each pull request by name.
