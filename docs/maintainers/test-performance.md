@@ -36,16 +36,23 @@ sample. The follow-up shard rebalance gives the eval harness and catch-all small
 - Each xdist worker shares read-only full/agent, full/owner and default generated projects where
   answers match. Tests that mutate generated projects first copy them to a private `tmp_path`.
 - The tool-suite test copies a full/owner project, seeds a work item, a question and a 1 MB file,
-  then installs the root `tool-tests/` files into `tools/tests/`. Thirty pytest items execute the
-  suite: twenty stable SHA-256 buckets for `EvalHarnessTests`, split lifecycle and adapter shards,
-  dedicated health, module/worktree, skills, review-tier and front-matter class shards, and a
-  catch-all for every other class. A discovery-only item uses the same runner and verifies every
+  then installs the root `tool-tests/` files into `tools/tests/`. The pytest items of
+  `TOOL_TEST_SHARDS` execute the suite: stable SHA-256 buckets for `EvalHarnessTests`, split lifecycle
+  and adapter shards, dedicated health, module/worktree, skills, review-tier and front-matter class
+  shards, and catch-all buckets for every other class. A discovery-only item uses the same runner and verifies every
   discovered unittest ID belongs to exactly one nonempty shard.
   More buckets cannot split one test: a check that is slow over several tasks gets one unittest ID per
   task (`_one_test_per_task` in `tool-tests/test_eval_harness.py`).
 - The lean, full-discovery and cut-evals tests use `unittest.TestLoader` to check test discovery.
-  Discovery catches missing cases or import errors; the thirty shard items execute the cases against
-  a seeded project. Profile tests run `check.py --strict` across layouts and profiles, including lean.
+  Discovery catches missing cases or import errors; the shard items execute the cases against
+  a seeded project. Profile tests run `check.py --strict` for every profile and every layout, not for every
+  combination.
+- The eval-harness tests grade on a light project: long skill prose cut to outlines, generated `.claude/` copies off.
+  Each task's reference solution runs and is graded once per process, then copied for every case, and a loop that only
+  rewords an answer checks the whole project before and after instead of for every wording.
+  `test_eval_harness_verifies_all_golden_tasks` still grades every golden task on the full project.
+- The bash merge guard takes each tier-floor case once, because every case runs the whole script. The shipped guard and
+  the tier tool compare all cases with all lists in one process.
 - The synthetic update test creates local release tags in a disposable template repository and
   checks that Copier delivers an upstream change, preserves a local edit and keeps a cut module
   absent. Use it to isolate regressions in the update path.
