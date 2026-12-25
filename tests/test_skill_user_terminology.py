@@ -10,7 +10,8 @@ ADVISOR = "template/agents/skills/advisor-partner/"
 BRIDGE = "the user (in a workcharter project, the owner)"
 DESCRIPTION = "Senior advisor for substantial decisions and complex work in any field. Clarifies in rounds, then advises, explains and critiques, writes a handoff brief, or delivers and verifies the work. The user can choose deeper co-design. Runs only when you start it."
 ASSOCIATE = "template/agents/skills/advisor-associate/"
-ALLOWED = (BRIDGE, "owner-decision filter", "owner-filter", "project's ambitious owner", "`owner`")
+ALLOWED = (BRIDGE, "owner-decision filter", "owner-filter", "project's ambitious owner", "`owner`",
+           "<owner>", "--owner-granted")  # GitHub's placeholder and the merge script's flag
 FILES = [
     *sorted((ROOT / ADVISOR).rglob("*.md")),
     *sorted((ROOT / ASSOCIATE).rglob("*.md")),
