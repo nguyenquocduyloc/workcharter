@@ -2371,19 +2371,30 @@ class AdrTests(RepoTestCase):
         old = self.repo / self.ok("new_adr", "Use PostgreSQL")
         name, num = old.name, old.name[:4]
         fence = "```markdown\n## What changed and why\n\n## Example\n```\n"
-        text = old.read_text() + (f"\n## Example of a record\n\n{fence}\n## What changed and why\n\n- Old reason.\n---\n{fence}\n"
-                                  "Two\nlines\n---\n\nSee [the guide][g].[^1]\n\n[g]: ../dev/how-to/write-an-adr.md\n[^1]: note\n")
+        text = old.read_text() + (f"\n## Example of a record\n\n{fence}\n## What changed and why\n\nOld reason.\n\n{fence}\n"
+                                  "## End\n\nSee [the guide][g].[^1]\n\n[g]: ../dev/how-to/write-an-adr.md\n[^1]: note\n")
         old.write_bytes(text.replace("\n", "\r\n").encode())
         page = self.repo / "docs" / "dev" / "how-to" / "write-an-adr.md"
         page.write_text(page.read_text() + f"\n[It][adr]\n\n[adr]: ../../decisions/{name}#end\n")
         new = self.repo / self.ok("new_adr", "--supersedes", num)
         data = new.read_bytes()
         self.assertEqual(data.count(b"\n"), data.count(b"\r\n"))
-        self.assertIn(f"## Example of a record\n\n{fence}\nTwo\nlines\n---\n", new.read_text())
+        self.assertIn(f"## Example of a record\n\n{fence}\n## End\n", new.read_text())
         self.assertNotIn("Old reason.", new.read_text())
         moved = (old.parent / "superseded" / name).read_text()
         self.assertIn("[g]: ../../dev/how-to/write-an-adr.md\n[^1]: note\n", moved)
         self.assertIn(f"[adr]: ../../decisions/{new.name}#end\n", page.read_text())
+
+    def test_a_restatement_keeps_the_old_reason_when_its_end_is_unclear(self) -> None:
+        for line in ("Two\nlines\n---", "- item\n---", "[Phase 1]: (draft\n===", "Context\n    ---\n======="):
+            old = self.repo / self.ok("new_adr", "Use PostgreSQL")
+            end = f"## What changed and why\n\nOld reason.\n\n{line}\n\nThe decision.\n"
+            old.write_text(old.read_text() + "\n" + end)
+            result = self.sh("new_adr", "--supersedes", old.name[:4])
+            self.assertIn("its end is unclear", result.stderr)
+            new = (self.repo / result.stdout.strip()).read_text()
+            self.assertIn("its end is unclear", new)
+            self.assertTrue(new.endswith(end), new)
 
     def test_a_restatement_finds_each_link_where_it_really_is(self) -> None:
         old = self.repo / self.ok("new_adr", "Use PostgreSQL")

@@ -26,9 +26,9 @@ from typing import Iterator
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sync_indexes  # noqa: E402
 from _lib import (  # noqa: E402
-    _BLOCK_RULE_RE, _LINK_DEF_RE, FM_RE, FrontMatterError, _code_spans, apply_tokens, file_lock, iter_markdown,
-    markdown_prose, md_link_places, parse_front_matter, read_text, repo_root, resolve_link, set_fm_value, slugify,
-    today, write_bytes, write_text, yaml_list, yaml_scalar,
+    FM_RE, FrontMatterError, _code_spans, apply_tokens, file_lock, iter_markdown, markdown_prose, md_link_places,
+    parse_front_matter, read_text, repo_root, resolve_link, set_fm_value, slugify, today, write_bytes, write_text,
+    yaml_list, yaml_scalar,
 )
 
 NUM_RE = re.compile(r"^(\d{4})-.+\.md$")
@@ -102,42 +102,24 @@ def _relink(text: str, src: Path, at: Path, root: Path, old: Path, new: Path, re
     return text
 
 
-def _underlined(lines: list[str], prose: dict[int, str], i: int) -> int | None:
-    """First line of the heading that line `i` underlines with --- or ===, or None when it is a rule or plain text."""
-    if not re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", lines[i]):
-        return None
-    top = i
-    while top - 1 in prose and not re.match(r" {0,3}#{1,6}(?:[ \t]|$)", lines[top - 1]) \
-            and not _BLOCK_RULE_RE.fullmatch(lines[top - 1].strip()):
-        top -= 1
-        if len(prose[top]) != len(lines[top].expandtabs(4)):  # inside a list or a quote
-            return None
-    text = "".join(f"{line}\n" for line in lines[top:i])
-    at = 0
-    while (definition := _LINK_DEF_RE.match(text, at)) is not None:  # `[name]: path` lines are no heading
-        at = definition.end()
-    top += text.count("\n", 0, at)
-    return top if top < i else None
+def _without_reason(text: str, name: str) -> tuple[str, str, bool]:
+    """The record's front matter, its text after the title without an old "What changed and why" section, and False.
 
-
-def _without_reason(text: str, name: str) -> tuple[str, str]:
-    """The record's front matter, and its text after the title without an old "What changed and why" section."""
+    A line of --- or === in that section may underline a heading, so its end is unsure: it stays, with True."""
     lines = text.split("\n")
     prose = {n - 1: content for n, content in markdown_prose(text)}
-    first, cut, after = None, None, len(lines)
+    heads = []
     for i in range(text.count("\n", 0, FM_RE.match(text).end()), len(lines)):
-        head = HEADING_RE.fullmatch(lines[i]) if HEADING_RE.fullmatch(prose.get(i, "")) else None
-        if first is None:
-            first = i if head and head[1] == "#" else None
-        elif cut is None:
-            cut = i if head and f"{head[1]} {head[2]}" == CHANGED else None
-        elif (top := i if head else _underlined(lines, prose, i)) is not None:
-            after = top
-            break
+        if HEADING_RE.fullmatch(prose.get(i, "")) and (head := HEADING_RE.fullmatch(lines[i])):
+            heads.append((i, f"{head[1]} {head[2]}"))
+    first = next((i for i, head in heads if head.startswith("# ")), None)
     if first is None:
         raise ValueError(f"{name}: no '# ' heading to put the new title in")
-    rest = lines[first + 1:] if cut is None else lines[first + 1:cut] + lines[after:]
-    return "".join(f"{line}\n" for line in lines[:first]), "\n".join(rest).lstrip("\n")
+    cut = next((i for i, head in heads if i > first and head == CHANGED), len(lines))
+    after = next((i for i, _ in heads if i > cut), len(lines))
+    unsure = any(re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", line) for line in lines[cut:after])
+    rest = lines[first + 1:] if unsure else lines[first + 1:cut] + lines[after:]
+    return "".join(f"{line}\n" for line in lines[:first]), "\n".join(rest).lstrip("\n"), unsure
 
 
 def _restate(root: Path, old: Path, new: Path, title: str, status: str, decider: str) -> dict[Path, str]:
@@ -162,12 +144,17 @@ def _restate(root: Path, old: Path, new: Path, title: str, status: str, decider:
                        ("decision_makers", yaml_scalar(decider)), ("supersedes", yaml_list([old.name[:4]]))):
         text = set_fm_value(text, key, value)
     text = _relink(text, old, new, root, old, new, True)
-    top, rest = _without_reason(text, old.name)
+    top, rest, unsure = _without_reason(text, old.name)
+    kept = ""
+    if unsure:
+        kept = (" The old \"What changed and why\" section is still below: a line of `---` or `===` in it may underline "
+                "a heading, so its end is unclear. Delete what belongs to it.")
+        print(f"warning: {new.name}: {kept.strip()}", file=sys.stderr)
     out = {
         new: f"{top}# {new.name[:4]}: {title}\n\n{CHANGED}\n\n"
              f"This record restates [ADR {old.name[:4]}](superseded/{old.name}) whole. "
-             "_TODO: what changed, why, and who decided it when. Then bring the summary and the text below up to date._"
-             f"\n\n{rest}",
+             "_TODO: what changed, why, and who decided it when. Then bring the summary and the text below up to date."
+             f"{kept}_\n\n{rest}",
         moved: _relink(past, old, moved, root, old, moved, False),
     }
     for p in iter_markdown(root, include_templates=True):
