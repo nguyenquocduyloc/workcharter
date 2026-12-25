@@ -76,7 +76,7 @@ def test_a_person_in_the_chat_is_asked_there_and_an_unattended_run_opens_its_clo
     assert "Ask in chat while the human is in the session." in root
     assert "Only when no session in the chain has the human, queue it" in root
     assert "Its closing message opens with the whole question and what waits; if `ask` refuses, only there." in protocol
-    assert "Open chat with waiting questions in full" in flat("template/agents/skills/grant-authority/SKILL.md")
+    assert "Open with waiting questions in full, then about ten lines in chat" in flat("template/agents/skills/grant-authority/SKILL.md")
     assert "If standalone, keep holds in the private log for closing chat" in flat("template/agents/skills/grant-authority/SKILL.md")
 
 
@@ -97,3 +97,30 @@ def test_the_rules_on_removing_a_worktree_name_the_step_that_saves_its_questions
     text = flat("template/agents/protocols/parallel-work.md")
     assert "It first moves the questions that wait in that worktree to the main checkout, and removes nothing if it cannot." in text
     assert "Before you remove a worktree in any other way, run `python3 tools/question.py list` in the main checkout" in text
+
+
+GRANT_RECORD = {
+    ESCALATION: r"Record ordinary grants in the PR as dated English paraphrases naming the PR or branch\.",
+    "template/agents/skills/merge-work/SKILL.md":
+        r"Record an ordinary grant in the pull request description as a one-line dated English paraphrase of the whole grant "
+        r"that names the pull request or branch, and keep the original words private",
+    "template/docs/dev/explanation/ownership-and-handoffs.md":
+        r"Record it in the pull request description as a dated English paraphrase, and keep the original words private\.",
+}
+
+
+def assert_grants_are_paraphrased(text, path):
+    assert re.search(GRANT_RECORD[path], text), path
+    assert not re.search(r"\bquote\b[^.]*\b(ordinary grant|it with the date)", text, re.I), path
+
+
+@pytest.mark.parametrize("path", GRANT_RECORD, ids=["escalation", "merge-work", "handbook"])
+def test_a_merge_grant_is_paraphrased_in_public_and_its_words_stay_private(path):
+    text = flat(path)
+    assert_grants_are_paraphrased(text, path)
+    with pytest.raises(AssertionError):
+        assert_grants_are_paraphrased(re.sub(GRANT_RECORD[path], "Quote the ordinary grant in the pull request.", text), path)
+    with pytest.raises(AssertionError):
+        assert_grants_are_paraphrased(text + " Quote ordinary grants with dates in the PR.", path)
+    assert "Never carry words verbatim into tracked artifacts." in flat("template/agents/components/advisor-plan.md")
+    assert "A grant is never relayed" in flat("template/agents/skills/merge-work/SKILL.md")

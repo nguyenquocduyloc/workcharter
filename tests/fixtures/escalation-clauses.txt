@@ -60,14 +60,14 @@
 002 | Link lasting decisions from memory.
 003 | Quote only decision-bearing words and mark secrets or private data `[omitted: <kind>]`.
 004 | Transcriptions confer no authority.
-005 | Use dated one-line English paraphrases in tracked and forge text for decisions over blocks, run approvals, risk acceptances, below-strength reviewer acceptance, reduced-assurance Tier 2 authority-text merge confirmation, and any grant containing either review decision.
+005 | Use dated one-line English paraphrases in tracked and forge text for decisions over blocks, run approvals, risk acceptances, below-strength reviewer acceptance, reduced-assurance Tier 2 authority-text merge confirmation, and grants.
 006 | Keep exact words in the original session, owner-written record or private git-ignored record.
 007 | Run approvals and risk acceptances stay verbatim only in that private record.
 
 ## template/agents/protocols/escalation.md / Grants and delegation
 001 | Named work includes its same-repository branch, PR and permitted records.
 002 | Other shared writes need explicit scoped owner consent for one action or root rule 8 authority.
-003 | Quote ordinary grants with dates in the PR, subject to recording exceptions.
+003 | Record ordinary grants in the PR as dated English paraphrases naming the PR or branch.
 004 | Never relay grants.
 005 | Grants end at completion, stop or session end.
 006 | Verify scope and head on rereading owner-written grants.

@@ -135,7 +135,6 @@ These follow-ups came out of the v0.12.0 review-pipeline work (#128–#142), and
 - `docs/decisions/0055-asking-and-authority.md:30`, `docs/decisions/0055-asking-and-authority.md:31` — **F21.** The instruction to record risk acceptance word for word omits the privacy exceptions. Check how an ordinary decision and a risk acceptance during a grant run are recorded under the linked rule (#132, opening cold-reader round).
 - `docs/decisions/0055-asking-and-authority.md:29` — **F22.** The question format shows both recommendation labels. It leaves implicit that roles other than the advisor use the plain label. Check an advisor decision, a decision by another role, and a clarification (#132, opening cold-reader round).
 - `docs/decisions/0055-asking-and-authority.md:32`, `template/docs/dev/explanation/merge-policy.md:29` — **F23.** The general grant rule leaves the confirmed `grant-authority` merge route implicit. Link the exception and trace ordinary and confirmed grant-run merges under both policies (#132, opening cold-reader round, and #140, opening cold-reader round C9).
-- `template/docs/dev/explanation/ownership-and-handoffs.md:36` — **F32.** The handbook tells readers to quote grants even when the paraphrase rule requires a dated summary in English and keeps the exact words private. Link the recording rule and trace an ordinary grant and one subject to the exception (#128, opening cold-reader round).
 
 **First step.** Start with the unattended queue and walk through the handoff across three sessions. Tier 2.
 

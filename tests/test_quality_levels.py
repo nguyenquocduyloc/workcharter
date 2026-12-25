@@ -123,7 +123,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/review-work/SKILL.md":
         "1c2623ad21ead681b7a45de64bd5f5dd36844c7172d1951fdbf01faa106daacd",
     "template/agents/skills/merge-work/SKILL.md":
-        "d938d494ef2bc3a6465ba1dc7d3184141cb933814e2d7e35ca94fb5fbf161953",
+        "e2c918632760569914b85e69646c45aa841b3e43b24218b8fd22bab013ff0165",
     "docs/decisions/0074-quality-levels-and-fix-loops.md":
         "d5ea30adc25fbc26afcecce87705c346f92a57a290064ec0e161dac7482e84e8",
     "docs/decisions/0075-advisor-method.md":
@@ -141,7 +141,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/review-security/SKILL.md":
         "d4dd73d3d6e83df7c2f356d7c2fc7ba5862907353ecc4fde391cbbc59a6ec706",
     "template/docs/dev/explanation/ownership-and-handoffs.md":
-        "a715b7db739a6c564a8087acc8560deb3bc2efde66b6770a607965b64f6d1d11",
+        "fa586038c8ca915e26948d6c52dc6f328a9eb4cedec064ada7837d644b5d8d8a",
 }
 
 
