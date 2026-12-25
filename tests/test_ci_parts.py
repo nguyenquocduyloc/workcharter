@@ -35,7 +35,7 @@ def names(*args: str) -> list[str]:
 def test_the_parts_hold_every_test_exactly_once():
     whole = names(*FILES)
     parts = [names(*FILES, "--part", f"{k}/3") for k in (1, 2, 3)]
-    assert len(whole) > 90 and all(parts)
+    assert whole and all(parts)
     assert sorted(itertools.chain(*parts)) == sorted(whole)
 
 

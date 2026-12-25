@@ -11,6 +11,7 @@ template/.github/workflows/
 template/.github/rulesets/
 template/tools/merge_guarded.py
 template/tools/review_tier.py
+template/tools/_lib.py
 template/agents/sensitive-paths.txt
 
 # The rules on who may do what
