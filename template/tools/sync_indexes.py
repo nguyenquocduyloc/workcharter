@@ -343,7 +343,9 @@ def build_board(root: Path) -> str:
             "who": fm.get("who") or fm.get("owner_role"),
             "next": fm.get("next") or fm.get("next_action"),
             "pull_request": fm.get("pull_request"),
-            "link": f"items/{item.id}.md" if item.light else f"items/{item.id}/brief.md",
+            # a folder without brief.md is linked as a folder: the board must never hold a broken link
+            "link": (f"items/{item.record.name}" if item.light else
+                     f"items/{item.id}/brief.md" if item.record.exists() else f"items/{item.id}/"),
         })
     other = STATUS_ORDER.index(None)
     rows.sort(key=lambda r: (STATUS_ORDER.index(r["status"]) if r["status"] in STATUS_ORDER else other,

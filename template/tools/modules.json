@@ -13,12 +13,12 @@
       ]
     },
     "security": {
-      "summary": "Threat model and security policy docs. The reviewer's security lens (the `review-security` skill and `security-review.md`) ships in every project.",
+      "summary": "Threat model and security policy docs. The reviewer's security lens (the `review-security` skill) ships in every project.",
       "paths": [
         "docs/security",
         "SECURITY.md"
       ],
-      "removal_notes": "The reviewer's security lens stays: the brief template's Security review section, the `review-security` skill and `work/_templates/security-review.md` are core. Without `docs/security/` the skill skips the threat-model update and says so. Delete any doc of yours that mentions the threat model."
+      "removal_notes": "The reviewer's security lens stays: the `review-security` skill is core. Without `docs/security/` the skill skips the threat-model update and says so. Delete any doc of yours that mentions the threat model."
     },
     "release": {
       "summary": "Release process and checklist docs.",
