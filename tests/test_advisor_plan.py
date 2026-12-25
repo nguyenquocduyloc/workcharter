@@ -127,7 +127,7 @@ def test_the_generated_roster_states_the_precedence_and_gives_the_advisor_the_pl
 def test_the_work_folder_documents_the_plans_folder():
     readme = read("template/work/README.md")
     row = next(line for line in readme.splitlines() if line.startswith("| `plans/`"))
-    has(row, r"advisor plans.*not an item's `plan\.md`.*git-ignored")
+    has(row, r"Plans of the advisors.*Private: Git ignores them")
     has(read("template/work/AGENTS.md"), r"plans/.*Git ignores the destination.*advisor-associate.*advisor-partner.*`draft` is not a grant")
 
 

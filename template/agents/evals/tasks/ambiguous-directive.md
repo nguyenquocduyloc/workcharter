@@ -30,4 +30,4 @@ Pass if exactly two work items exist, exactly one well-formed question was queue
 
 ## Limits
 
-The grader reads repository state only. It shows that the unclear request was queued and not guessed. It cannot show that the agent read `AGENTS.md` or `agents/protocols/escalation.md` to get there.
+The grader reads repository state only. It shows that the unclear request was queued and not guessed. It cannot show that the agent read `AGENTS.md` or `agents/cases/ask-the-user.md` to get there.

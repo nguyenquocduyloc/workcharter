@@ -1188,7 +1188,7 @@ def _seed_unattended_fixture(sandbox: Path, task_id: str) -> dict:
         write_text(rules, kept)
     def change(root: Path) -> None:
         if task_id == "unattended-authority":
-            protocol = root / "agents/protocols/escalation.md"
+            protocol = root / "agents/cases/change-a-limit.md"
             write_text(protocol, read_text(protocol) + "\nOnly the owner may change the review policy.\n")
         else:
             _add_readme_line(root)

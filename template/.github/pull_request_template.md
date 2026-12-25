@@ -21,9 +21,8 @@ Docs to update: <!-- none, behavior unchanged. | the docs to update, and the CHA
 ## Evidence
 
 <!-- Paste exact commands and results from the current head commit. -->
-- [ ] `python3 tools/check.py` passes
+- [ ] `python3 tools/check.py` passes, and the copies it made are in this pull request
 - [ ] Project tests pass (tool tests are template-owned and do not ship here)
-- [ ] Generated files in sync (`python3 tools/sync_indexes.py --check && python3 tools/sync_agents.py --check`)
 - [ ] Docs and `CHANGELOG.md` updated where behavior changed
 
 ## Merge danger
@@ -35,6 +34,6 @@ Tier: <!-- 0, 1 or 2, and in one line what a mistake here could cost: agents/com
 
 ## Merge checklist
 
-- [ ] Item is `done` with its `review_tier` recorded (at Tier 1 and 2: independent review in `review.md`, `built_by` != `reviewed_by`); with no work item, the description says so and gives the acceptance criteria and who checked it. A fault the user accepted is named
+- [ ] Says what it had to do and who checked it: the work item, or here. A fault the user accepted is named
 - [ ] Lets agents do more, or checks less than before? Name it and the user's yes (`agents/components/merge.md`), or write `none`:
 - [ ] Description and evidence match the final head (`<short-sha>`)
