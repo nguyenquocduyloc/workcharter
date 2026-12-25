@@ -59,7 +59,7 @@ RULES = {
     "reviewer-line-place": (REVIEWER_BRIEF, r"The builder's line may stand in the pull request or the report handed over\.", [("may stand", "may not stand"), (" or the report handed over", "")]),
     "reviewer-blocks": (REVIEWER_BRIEF, r"A missing line after a failed fix is \"Required evidence missing\" and blocks\.",
                         [("and blocks", "and does not block"), ("a failed fix is", "two failed fixes is")]),
-    "level-table": (QUALITY, r"After one failed fix \(`look-it-up\.md`\) the builder looks up the cause before the next fix and leaves one line; a missing one is Required evidence missing\. This comes before the method change below, not instead of it\.",
+    "level-table": (QUALITY, r"After one failed fix \(pushed or handed over; the fault stayed or a new one came\) the builder looks up the cause before the next fix and leaves one line \(question, source and version, used or rejected, why\), else it is Required evidence missing\. This comes before the method change below, not instead of it\.",
                     [("After one failed fix", "After two failed fixes"), ("not instead of it", "instead of it")]),
     "fix-loop": (FIX_LOOP, r"After one failed fix, start no further fix round without its \[look-up\]\(components/look-it-up\.md\) line\.",
                  [("After one", "After two"), ("start no further", "start a further")]),

@@ -34,7 +34,7 @@ CONDITIONS = (
 )
 RED_LINES = CONDITIONS[2:]
 EVIDENCE_HEADER = ("Level", "Evidence before pass")
-ACTION_HEADER = ("Level", "Severity", "Condition", "Action", "Unattended grant-authority")
+ACTION_HEADER = ("Level", "Severity", "Condition", "Action", "Unattended grant")
 REPLAY_HEADER = (
     "Head", "Entry", "Reviewer", "Targeted threads (replay subset)",
     "Blocking tags (replay subset)", "First reports of fix regressions",
@@ -272,13 +272,13 @@ def parse_component(text):
         '# Quality levels',
         'A level the confirmed brief names stands, and so does a limit the user set there. A "Review-round backstop" filled in from a table is no such limit: the stop below holds. If the level is omitted, use `usable`. List the level in the pull request. The rest follows this edition, in started work too.',
         'The hand-back and the pull request name every open major first, in plain words, security details never in public. Without a forge, a saved revision (a commit, or a copy with its SHA-256 or date) stands in for the pinned head, and the hand-back for the pull request or issue.',
-        "Below `polished`, the builder's self-check is enough at review tier 0.",
-        '“Older” in `findings.md` (`orchestrate-work`) says first if older faults and red checks block; a gate needing green stays shut.',
-        'Apply the first matching row for each finding and condition. Check all applicable red lines. Use the table after the review on the pinned head. For a mix take the strictest: Hold, Fix, Record. Use the evidence row also without findings.',
+        "At review tier 0 below `polished`, a self-check is enough.",
+        'Older faults and red checks first go by “Older” in `findings.md` of `orchestrate-work`; a gate needing green stays shut.',
+        'Apply the first matching row per finding and condition. Check all red lines. Use the table after the review on the pinned head. For a mix take the strictest: Hold, Fix, Record. Use the evidence row also without findings.',
         '- **Use severity:** Apply the ordinary defect row. The security setting defaults to `block`. Only the user may set `allow` for the project, in their own words in session. An agent never changes the security setting. Read the setting from the trusted project rules in effect before the change. Missing, unreadable or unknown values mean `block`. Use `allow` only for an established defect with verified in-project impact and any separate named-risk consent required by project policy.',
         '- **Hold:** Keep the merge for the user, report the red line and continue other work. Safe fixes within the brief may proceed until patching stops. An unattended grant never clears the hold or changes the setting.',
-        '- **Fix:** Continue until patching stops. After one failed fix (`look-it-up.md`) the builder looks up the cause before the next fix and leaves one line; a missing one is Required evidence missing. This comes before the method change below, not instead of it.',
-        '- **Record:** Keep the finding open as an accepted defect with what it is, severity, why accepted, workaround and paydown. The orchestrator files the follow-up if it may, else records it for the parent. The level sets this threshold and gives no authority to accept a separate risk.',
+        '- **Fix:** Until patching stops. After one failed fix (pushed or handed over; the fault stayed or a new one came) the builder looks up the cause before the next fix and leaves one line (question, source and version, used or rejected, why), else it is Required evidence missing. This comes before the method change below, not instead of it.',
+        '- **Record:** Keep it open as an accepted defect with what it is, severity, why accepted, workaround and paydown. The orchestrator files the follow-up if it may, else records it for the parent. The level sets this threshold and gives no authority to accept a separate risk.',
         "The reviewer gives `pass` only when the required evidence is present and every remaining finding resolves to Record. Otherwise give `blocking`. A red CI always blocks. Merge still requires the project's hard rules, never-list, exact-head review and CI gates, guard and authority.",
     ]
     top, marker, rest = text.partition("\n\n## ")
@@ -486,10 +486,10 @@ def test_verdict_and_exact_head_gate_follow_the_table():
     text = read_policy(COMPONENT)
     for clause in (
         "If the level is omitted, use `usable`. List the level in the pull request.",
-        "Apply the first matching row for each finding and condition. Check all applicable red lines.",
+        "Apply the first matching row per finding and condition. Check all red lines.",
         "For a mix take the strictest: Hold, Fix, Record.",
         "Use the evidence row also without findings.",
-        "Keep the finding open as an accepted defect with what it is, severity, why accepted, workaround and paydown.",
+        "Keep it open as an accepted defect with what it is, severity, why accepted, workaround and paydown.",
         "The orchestrator files the follow-up if it may, else records it for the parent.",
         "The reviewer gives `pass` only when the required evidence is present and every remaining finding resolves to Record. Otherwise give `blocking`.",
         "A red CI always blocks.",
