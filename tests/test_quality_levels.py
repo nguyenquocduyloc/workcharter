@@ -134,9 +134,9 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/finish-review.md":
         "adb090eaa1b1f1c5bf2f95f59d7e19176cd65dd1ca35ac885d48648dcc9d5828",
     "template/agents/skills/orchestrate-work/references/merge.md":
-        "26710aa082216cbc11f3469516f406e9151ab9fa6aee38b7ac7c5205c883bd0c",
+        "7131a0f6bd689d78e517d7d4a2c47da337dc0e5b655c5dde00100af52e0211ab",
     "template/agents/skills/orchestrate-work/references/persons-word.md":
-        "8ef77a6ef632be7c675dfef01906c003bb3d0f513d1b353f743c92bb56391271",
+        "39658bcd7b03076a5b6aeaf6bca22d6dc8040d59e8f9d308cd7459f9aed2ed55",
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "01b99feb4f27a7a857766a7bdeb35dc4492faf05b35d61497c24959009c3c24c",
     "template/agents/skills/orchestrate-work/references/briefs.md":
