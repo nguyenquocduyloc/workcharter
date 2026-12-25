@@ -22,6 +22,7 @@ The owner decided these points by 2026-12-25 (paraphrase).
 - **How it is asked.** A question of its own, "no" first, without a recommendation. Silence is no yes, and passed time is none either. Only a choice on the advisor's own list counts as accepted when the user's answer leaves it out.
 - **A question that waits** is private and lasts only until it is answered.
 - **A grant is the yes given beforehand.** It widens no limit and has no list of its own: the project's limits hold. Before the user leaves, the agent asks until when, how far finished work may go, and which risky acts, one tick each, nothing ticked beforehand. The first box is complete by itself. Further boxes are optional and name what holds when they are skipped.
+- **A bot or shared GitHub account** may push and merge under a grant when the user says that it may. An account that changed or cannot be read may not.
 - **At levels that ask more,** the grant also asks about faults that would drag other parts along.
 - **"The AI chooses what is best"** is one more answer to a choice. A permission has it only when the possible acts are listed and each can be undone.
 - **A branch protection** may be gone around for the merges the grant names ([ADR 0086](0086-merging.md)).
