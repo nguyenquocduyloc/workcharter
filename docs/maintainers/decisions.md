@@ -44,13 +44,15 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
 - **Limits of rule text.** Skills and rules are instructions, not a technical control: wording makes no
   model honest or careful. Patching words against that makes rules longer, harder to follow and open
   elsewhere: one repeatedly patched sentence blocked pull request #210 twice. What holds is the merge
-  guard, required checks, a separate reviewer and the person. A fault that needs an agent to state
-  something false, or to read a clear sentence against its plain meaning, is a known limit: one line in
-  the pull request description, no block, fix or follow-up. It is no finding, so ADR 0074's table has no
-  row for it; it never lifts a standing block. Text that, read plainly by an honest agent, allows or
-  orders the wrong thing, contradicts itself or loses a rule that holds is a finding. Red checks, an
-  exposed secret and missing required evidence still block. The merge guard, workflows and other code are
-  not covered. In doubt, the reviewer gives both readings and treats it as a finding.
+  guard, required checks, a separate reviewer and the person.
+  A fault that needs an agent to state something false, or to read a clear sentence against its plain
+  meaning, is a limit of rule text. The reviewer decides which faults are; the builder gives each one
+  line in the pull request description, with no block, fix or follow-up. Such a limit is no finding, so
+  ADR 0074's table has no row for it, and it lifts no standing block: only ADR 0074's rules do. Always a
+  finding, even if the harm also needs a false statement: text that leads an honest agent, reading it
+  plainly, to a wrong result, contradicts itself or another rule, or loses a rule in force. Red checks,
+  an exposed secret and missing required evidence still block. The merge guard, workflows and other code
+  are not covered. In doubt, the reviewer gives both readings and treats it as a finding.
 - **Merging.** [ADR 0054](../decisions/0054-merge-gate-and-governance.md) governs. An
   agent merges only through `.github/scripts/merge_guarded.sh`. Apply the owner-confirmation rule in the [runbook](runbook.md#merge) before invoking it. The guard checks the open PR, the
   same-repository head, base `main`, the reviewed head and file list, `ci-gate`, `agent-review`,
