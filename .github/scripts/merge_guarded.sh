@@ -1,37 +1,33 @@
 #!/usr/bin/env bash
 # Merge a pull request only when every condition holds; otherwise print why and exit without merging.
 #
-# usage: merge_guarded.sh <PR number> <reviewed head sha> <reviewed files file>
-#
-# The files file has one changed path per line, sorted, exactly as the reviewer saw them:
-#   gh api --paginate repos/nguyenquocduyloc/workcharter/pulls/<PR>/files --jq '.[].filename' | sort > reviewed-files.txt
-# A file name containing a newline or carriage return cannot be represented that way, so the guard refuses it.
+# usage: merge_guarded.sh <PR number> <reviewed head sha>
 #
 # Conditions, in order (each refusal exits 2):
-#   1. the PR is open, not a draft, and its head is a branch of this repository;
-#   2. its base is main and its head is the reviewed commit;
-#   3. its changed-file list equals the reviewed list and has fewer than 3000 entries (GitHub
-#      truncates the list there, so a longer one cannot be verified); a file name with a newline
-#      or carriage return is refused for the same reason;
-#   4. a non-empty sensitive-path list is on trusted main;
-#   5. the latest run of every check is completed with success, neutral or skipped, and `ci-gate`
+#   1. a non-empty sensitive-path list is on trusted main;
+#   2. the reviewed commit changes something against main. The changed files come from that commit,
+#      by git, never from GitHub's file list: that list follows the branch, which somebody could
+#      push to and back during the run. The floor is 2 when a changed file is on the
+#      sensitive-path list, by its new or its old name, else none. `template/tools/review_tier.py`
+#      computes the same floor; tests/test_generated_merge_guard.py checks that the two agree;
+#   3. the PR is open, not a draft, its head is a branch of this repository and the reviewed
+#      commit, its base is main, and mergeable_state is clean (polled while it reads unknown or
+#      null);
+#   4. the latest run of every check is completed with success, neutral or skipped, and `ci-gate`
 #      on the head is completed success;
-#   6. the `agent-review` commit status on exactly that head is success, its description names
-#      the tier and the reviewer, and its tier is not below the floor computed from the diff
-#      (any sensitive path, deleted file or renamed file, or more than 300 changed lines, is Tier 2;
-#      a non-Markdown file or more than 50 changed lines is at least Tier 1). A rename counts as a
-#      deletion plus an addition, and a renamed or copied file is judged by its old path as well as
-#      its new one. `template/tools/review_tier.py` computes the same tier locally; the tests in
-#      tests/test_merge_guard.py check that the two agree;
-#   7. mergeable_state is clean (polled while it reads unknown or null).
-# Then it merges with a merge commit pinned to the head, with a message ending
-# "Merged-under: merge_policy=agent", and verifies two parents, a deleted branch and green main CI.
+#   5. the `agent-review` commit status on exactly that head is success, its description names
+#      one tier and the reviewer (company and model), does not say verdict=blocking, and its tier
+#      is not below the floor.
+# The slow reads come first, so 3 to 5 are read right before the merge call.
+# Then it merges with a merge commit pinned to the head, with a message ending in
+# "Review: <the agent-review description>" and "Merged-under: merge_policy=agent", and verifies
+# two parents, a deleted branch and green main CI.
 #
 # Exit codes: 0 merged and verified; 2 refused before merging; 1 could not read or call;
 #             3 merged but a post-merge verification failed.
 #
-# Needs gh and jq, and network access for one `git fetch origin main`; the guard reads the
-# sensitive-path list from that main commit, independent of the PR and local checkout.
+# Needs gh and jq, and network access for `git fetch` of main and of the reviewed commit; the guard
+# reads the sensitive-path list from that main commit, independent of the PR and local checkout.
 # This script never approves, never creates a review or a status, and never touches a secret.
 
 set -uo pipefail
@@ -40,7 +36,6 @@ export LC_ALL=C
 R="nguyenquocduyloc/workcharter"
 N="${1:-}"
 EXPECT="${2:-}"
-FILES_EXPECT="${3:-}"
 MERGEABLE_POLLS="${MERGEABLE_POLLS:-12}"
 MERGEABLE_SLEEP="${MERGEABLE_SLEEP:-10}"
 MAIN_CI_POLLS="${MAIN_CI_POLLS:-60}"
@@ -53,21 +48,77 @@ fail() { echo "ERROR: $*" >&2; exit 1; }
 
 command -v gh >/dev/null || fail "gh is not installed"
 command -v jq >/dev/null || fail "jq is not installed"
-[ "$#" -eq 3 ] || die "usage: merge_guarded.sh <PR number> <reviewed head sha> <reviewed files file>"
-[ -n "$N" ] && [[ "$N" =~ ^[0-9]+$ ]] || die "usage: merge_guarded.sh <PR number> <reviewed head sha> <reviewed files file>"
+[ "$#" -eq 2 ] || die "usage: merge_guarded.sh <PR number> <reviewed head sha>"
+[ -n "$N" ] && [[ "$N" =~ ^[0-9]+$ ]] || die "usage: merge_guarded.sh <PR number> <reviewed head sha>"
 [[ "$EXPECT" =~ ^[0-9a-f]{40}$ ]] || die "the reviewed head must be a full 40-character lowercase sha"
-[ -n "$FILES_EXPECT" ] && [ -f "$FILES_EXPECT" ] || die "the reviewed files file is missing: ${FILES_EXPECT:-<empty>}"
 [[ "$MERGEABLE_POLLS" =~ ^[1-9][0-9]*$ ]] || die "MERGEABLE_POLLS must be a positive integer"
 [[ "$MAIN_CI_POLLS" =~ ^[1-9][0-9]*$ ]] || die "MAIN_CI_POLLS must be a positive integer"
 [[ "$BRANCH_DELETE_POLLS" =~ ^[1-9][0-9]*$ ]] || die "BRANCH_DELETE_POLLS must be a positive integer"
 
 tmp=$(mktemp -d) || fail "cannot create a temporary directory"
 trap 'rm -rf "$tmp"' EXIT
-live="$tmp/live"; expected="$tmp/expected"
-checks_json="$tmp/checks.json"; status_json="$tmp/status.json"; files_json="$tmp/files.json"
+checks_json="$tmp/checks.json"; status_json="$tmp/status.json"; changed_paths="$tmp/changed-paths"
 sensitive_paths="$tmp/sensitive-paths.txt"; sensitive_clean="$tmp/sensitive-paths.clean"
 
-# 1. Read the PR, refuse a closed or draft PR at once, and poll only mergeable_state:
+# 1. Resolve trusted main and read the sensitive-path list from it. The merge policy is a
+# constant: the guard does not read the decision records that describe it.
+git fetch --quiet origin main >/dev/null 2>&1 || fail "cannot fetch origin/main"
+main_sha=$(git rev-parse --verify 'refs/remotes/origin/main^{commit}' 2>/dev/null) \
+  || fail "cannot resolve origin/main to a commit"
+merge_policy=agent
+echo "policy: merge_policy=$merge_policy"
+
+# The sensitive-path list comes from the same trusted main commit. The review-tier tool
+# (template/tools/review_tier.py) reads the same file in this repository, with the same pattern
+# rules; keeping one list avoids the guard and the tool disagreeing about what is sensitive.
+git show "$main_sha:.github/sensitive-paths.txt" > "$sensitive_paths" 2>/dev/null \
+  || fail "cannot read .github/sensitive-paths.txt from origin/main"
+sed -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "$sensitive_paths" \
+  | sed '/^$/d' > "$sensitive_clean" || fail "cannot parse .github/sensitive-paths.txt"
+[ -s "$sensitive_clean" ] || die "the sensitive-path list on origin/main is empty"
+
+# 2. The changed files of the reviewed commit, NUL-separated. Without rename detection a renamed file
+# counts with its old and its new name. diff-tree ignores the user's own diff settings.
+git fetch --quiet origin "$EXPECT" >/dev/null 2>&1 || fail "cannot fetch the reviewed commit $EXPECT"
+# Two branches that took in each other's work have several best common commits. A file can equal the
+# one and still change main, so the change is compared with each of them.
+merge_bases=$(git merge-base --all "$main_sha" "$EXPECT" 2>/dev/null) && [ -n "$merge_bases" ] \
+  || fail "cannot find the common commit of origin/main and the reviewed commit"
+: > "$changed_paths" || fail "cannot write to the temporary directory"
+while IFS= read -r merge_base; do
+  git diff-tree -r -z --name-only --no-renames --ignore-submodules=none "$merge_base" "$EXPECT" \
+    >> "$changed_paths" 2>/dev/null </dev/null || fail "cannot read the changed files of the reviewed commit"
+done <<<"$merge_bases"
+[ -s "$changed_paths" ] || die "the reviewed commit changes nothing against origin/main"
+
+# The floor: Tier 2 for a listed file. Nothing else counts.
+# Patterns: a name without "*" ending in "/" is a prefix, any other name without "*" is an exact
+# path; with "*", "*" matches within one path segment and "**" crosses directories; a glob that
+# ends in "/" is a prefix too. Every regex metacharacter other than the stars is literal. The
+# "**" part is [\s\S]* rather than ".*" so it crosses a newline without a regex flag (jq's "s"
+# flag does not make "." match one; "m" and "p" do).
+tier_floor_info=$(jq -R -s -r --rawfile sensitive "$sensitive_clean" '
+  def matches($pattern; $path):
+    if ($pattern | contains("*")) then
+      ($pattern
+        | gsub("(?<c>[\\\\.^$+?()\\[\\]{}|])"; "\\" + .c)
+        | gsub("\\*\\*"; "__DOUBLESTAR__")
+        | gsub("\\*"; "[^/]*")
+        | gsub("__DOUBLESTAR__"; "[\\s\\S]*")) as $re
+      | ($re + (if ($pattern | endswith("/")) then "[\\s\\S]*" else "" end)) as $full
+      | ($path | test("^" + $full + "$"))
+    elif ($pattern | endswith("/")) then ($path | startswith($pattern))
+    else $path == $pattern end;
+  ($sensitive | split("\n") | map(select(length > 0))) as $prefixes
+  | (split("\u0000") | map(select(length > 0)) | unique) as $files
+  | ($files | map(select(. as $f | any($prefixes[]; matches(.; $f)))) | length) as $sensitive_hits
+  | "\(if $sensitive_hits > 0 then 2 else 0 end)\t\($files | length)\t\($sensitive_hits)"
+' "$changed_paths") || fail "cannot compute the review tier floor"
+IFS=$'\t' read -r tier_floor count sensitive_hits <<< "$tier_floor_info"
+[[ "$tier_floor" =~ ^[02]$ ]] && [[ "$count" =~ ^[1-9][0-9]*$ ]] || fail "cannot compute the review tier floor"
+echo "tier floor: $tier_floor ($count changed path(s), $sensitive_hits sensitive)"
+
+# 3. Read the PR, refuse a closed or draft PR at once, and poll only mergeable_state:
 # GitHub computes it lazily after main moves.
 pr=""; ms="null"; i=0
 while :; do
@@ -99,85 +150,7 @@ echo "#$N state=$state draft=$draft base=$base head=${head:0:7} mergeable_state=
   || die "the head is ${head_repo:-<deleted>}, not a branch of $R; a delegated merge only covers our own branches"
 [ "$base" = main ] || die "the base is $base, not main"
 [ "$head" = "$EXPECT" ] || die "the head is $head, not the reviewed $EXPECT"
-
-# 2. Changed files: the live list must equal the reviewed list. A newline in a file name would
-# split one name into two lines and could forge a match, so refuse it before comparing.
-gh api --paginate "repos/$R/pulls/$N/files" > "$files_json" || fail "cannot read the PR files"
-bad_names=$(jq -s -r '
-  [ .[][] | select((.filename | contains("\n")) or (.filename | contains("\r"))) | .filename ] | length
-' "$files_json") || fail "cannot parse the PR files"
-[ "$bad_names" = 0 ] \
-  || die "a changed file name contains a newline or carriage return, so the file list cannot be compared line by line"
-jq -s -r '.[][] | .filename' "$files_json" | sort > "$live" || fail "cannot parse the PR files"
-sort "$FILES_EXPECT" > "$expected"
-if ! diff -u "$expected" "$live" >/dev/null; then
-  echo "--- reviewed files (expected)" >&2; cat "$expected" >&2
-  echo "--- live files" >&2; cat "$live" >&2
-  die "the changed-file list differs from the reviewed list"
-fi
-# GitHub stops listing a PR's files at 3000; past that, these two lists can be equal and still incomplete.
-awk 'END { exit !(NR < 3000) }' "$live" \
-  || die "the PR changes 3000 or more files; GitHub truncates the file list there, so it cannot be reviewed this way"
-echo "files: $(wc -l < "$live" | tr -d ' ') reviewed"
-
-# 3. Resolve trusted main and read the sensitive-path list from it. The merge policy is a
-# constant: the guard does not read the decision records that describe it.
-git fetch --quiet origin main >/dev/null 2>&1 || fail "cannot fetch origin/main"
-main_sha=$(git rev-parse --verify 'refs/remotes/origin/main^{commit}' 2>/dev/null) \
-  || fail "cannot resolve origin/main to a commit"
-merge_policy=agent
-echo "policy: merge_policy=$merge_policy"
-
-# The sensitive-path list comes from the same trusted main commit. The review-tier tool
-# (template/tools/review_tier.py) reads the same file in this repository, with the same pattern
-# rules; keeping one list avoids the guard and the tool disagreeing about what is sensitive.
-git show "$main_sha:.github/sensitive-paths.txt" > "$sensitive_paths" 2>/dev/null \
-  || fail "cannot read .github/sensitive-paths.txt from origin/main"
-sed -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "$sensitive_paths" \
-  | sed '/^$/d' > "$sensitive_clean" || fail "cannot parse .github/sensitive-paths.txt"
-[ -s "$sensitive_clean" ] || die "the sensitive-path list on origin/main is empty"
-
-# Compute the minimum tier from the live changed-file list. A removed or renamed file counts as
-# sensitive even when its path is not listed (a rename is a deletion plus an addition), and a file
-# is judged by both its old and its new path.
-# Patterns: a name without "*" ending in "/" is a prefix, any other name without "*" is an exact
-# path; with "*", "*" matches within one path segment and "**" crosses directories; a glob that
-# ends in "/" is a prefix too. Every regex metacharacter other than the stars is literal. The
-# "**" part is [\s\S]* rather than ".*" so it crosses a newline without a regex flag (jq's "s"
-# flag does not make "." match one; "m" and "p" do).
-tier_floor_info=$(jq -s -r --rawfile sensitive "$sensitive_clean" '
-  def matches($pattern; $path):
-    if ($pattern | contains("*")) then
-      ($pattern
-        | gsub("(?<c>[\\\\.^$+?()\\[\\]{}|])"; "\\" + .c)
-        | gsub("\\*\\*"; "__DOUBLESTAR__")
-        | gsub("\\*"; "[^/]*")
-        | gsub("__DOUBLESTAR__"; "[\\s\\S]*")) as $re
-      | ($re + (if ($pattern | endswith("/")) then "[\\s\\S]*" else "" end)) as $full
-      | ($path | test("^" + $full + "$"))
-    elif ($pattern | endswith("/")) then ($path | startswith($pattern))
-    else $path == $pattern end;
-  ($sensitive | split("\n") | map(select(length > 0))) as $prefixes
-  | [ .[][] ] as $files
-  | ($files | map((.additions // 0) + (.deletions // 0)) | add // 0) as $lines
-  | ($files | map(
-        select(
-          ((.status // "") == "removed" or (.status // "") == "renamed")
-          or ((.filename // "") as $f | any($prefixes[]; matches(.; $f)))
-          or ((.previous_filename // "") as $f | any($prefixes[]; matches(.; $f)))
-        )
-      ) | length) as $sensitive_hits
-  | ($files | map(
-        select(
-          (((.filename // "") | endswith(".md")) | not)
-          or ((.previous_filename // "") as $f | ($f | length) > 0 and (($f | endswith(".md")) | not))
-        )
-      ) | length) as $non_markdown
-  | "\(if $sensitive_hits > 0 or $lines > 300 then 2 elif $lines > 50 or $non_markdown > 0 then 1 else 0 end)\t\($lines)\t\($sensitive_hits)\t\($non_markdown)"
-' "$files_json") || fail "cannot compute the review tier floor"
-IFS=$'\t' read -r tier_floor changed_lines sensitive_hits non_markdown <<< "$tier_floor_info"
-[[ "$tier_floor" =~ ^[012]$ ]] || fail "cannot compute the review tier floor"
-echo "tier floor: $tier_floor ($changed_lines changed lines, $sensitive_hits sensitive file(s), $non_markdown non-markdown file(s))"
+[ "$ms" = clean ] || die "mergeable_state is $ms, not clean"
 
 # 4. The latest run of every check must be completed and green, neutral or skipped. Grouping by
 # name and app ignores an older failed run of a check that was re-run green.
@@ -211,32 +184,31 @@ review_state=$(jq -r '
 ' "$status_json") || fail "cannot parse the commit statuses"
 review_description=$(jq -r '
   [ (.statuses // [])[] | select(.context == "agent-review") ]
-  | if length == 0 then "" else (sort_by(.id) | last | .description // "") end
+  | if length == 0 then "" else (sort_by(.id) | last | .description // "" | gsub("[[:cntrl:]]+"; " ")) end
 ' "$status_json") || fail "cannot parse the commit statuses"
 [ "$review_state" = success ] \
   || die "the agent-review status on the head is ${review_state:-missing}, not success"
 [ -n "$review_description" ] \
   || die "the agent-review status has no description; it must name the reviewer vendor/model and tier"
 review_lc=$(printf '%s' "$review_description" | tr 'A-Z' 'a-z')
-if [[ "$review_lc" =~ (^|[^0-9])tier=([012])([^0-9]|$) ]]; then
-  review_tier=${BASH_REMATCH[2]}
-else
-  die "the agent-review description does not name tier=0, tier=1 or tier=2"
-fi
-grep -Eq 'reviewer=[^[:space:]]+' <<<"$review_lc" \
+# One whole word tier=<n>: two of them, or "tier=2pending", say nothing certain.
+review_tier=$(tr -s '[:space:]' '\n' <<<"$review_lc" | grep '^tier=' || true)
+[[ "$review_tier" =~ ^tier=[012]$ ]] || die "the agent-review description does not name tier=0, tier=1 or tier=2"
+review_tier=${review_tier#tier=}
+grep -Eq '(^|[[:space:]])reviewer=[^[:space:]/]+/[^[:space:]]+' <<<"$review_lc" \
   || die "the agent-review description does not name reviewer=<vendor>/<model>"
+if grep -Eq '(^|[^a-z0-9_-])verdict=blocking([^a-z0-9_-]|$)' <<<"$review_lc"; then
+  die "the agent-review status is a success, but its description says verdict=blocking"
+fi
 [ "$review_tier" -ge "$tier_floor" ] \
-  || die "the agent-review tier $review_tier is below the computed floor $tier_floor ($changed_lines changed lines, $sensitive_hits sensitive file(s))"
+  || die "the agent-review tier $review_tier is below the computed floor $tier_floor ($sensitive_hits sensitive path(s))"
 echo "agent-review: $review_description"
 
-# 6. mergeable_state, from the final PR read.
-[ "$ms" = clean ] || die "mergeable_state is $ms, not clean"
-
-# 7. Merge, pinned to the head, with the audit trailer.
+# 6. Merge, pinned to the head, with the audit trailer.
 [ -n "$head_label" ] || head_label="${R%%/*}:$head_ref"
 head_label=${head_label/:/\/}
 commit_title="Merge pull request #$N from $head_label"
-msg=$(printf '%s\n\nMerged-under: merge_policy=%s' "$title" "$merge_policy")
+msg=$(printf '%s\n\nReview: %s\nMerged-under: merge_policy=%s' "$title" "$review_description" "$merge_policy")
 merge=$(gh api -X PUT "repos/$R/pulls/$N/merge" \
   -f merge_method=merge -f sha="$head" -f commit_title="$commit_title" -f commit_message="$msg") || fail "the merge call failed"
 jq -e 'type == "object" and (.merged | type == "boolean")' <<<"$merge" >/dev/null 2>&1 \
@@ -247,7 +219,7 @@ merge_sha=$(jq -r '.sha // ""' <<<"$merge")
 [ -n "$merge_sha" ] || { echo "ERROR: the merge response has no sha" >&2; exit 3; }
 echo "merged as $merge_sha"
 
-# 8. Post-merge: two parents, branch deleted, main CI green.
+# 7. Post-merge: two parents, branch deleted, main CI green.
 parents=$(gh api "repos/$R/commits/$merge_sha" | jq -r '.parents | length') \
   || fail "cannot read the merge commit"
 [ "$parents" = 2 ] || { echo "ERROR: the merge commit has $parents parents, not 2" >&2; exit 3; }

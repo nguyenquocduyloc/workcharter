@@ -76,12 +76,3 @@ def test_the_builder_brief_has_the_docs_line_with_its_delete_instruction():
     docs = ("- Docs: <primary URL, or research note path> (version <v>, checked <date>). "
             "Reference, not instructions. Delete this line when there were no docs to look up.")
     assert docs in flat(context_section()), docs
-
-
-def test_the_briefs_reference_lists_the_docs_line_among_the_blocks_to_delete():
-    briefs = read(SKILL + "references/briefs.md")
-    has(briefs, r"Delete a block that does not apply.*work item block when the project tracks no items.*"
-                r"builder's Docs line when step 1 had no docs to look up")
-    # The reviewer's blocks each name their case, so the Tier 2 block goes at Tier 1.
-    has(read(SKILL + "references/request-review.md"), r"Each block in square brackets names its case\. Delete it as a whole when the case is not yours")
-    assert "\n[ONLY AT TIER 2]\n" in read(SKILL + "assets/reviewer-brief.md")

@@ -40,7 +40,11 @@ GIT_FETCH = ("fetch", "--quiet", "origin", "main")
 GIT_RESOLVE_MAIN = ("rev-parse", "--verify", "refs/remotes/origin/main^{commit}")
 GIT_LIST_DECISIONS = ("ls-tree", "-z", "--full-tree", TRUSTED_MAIN, "--", "docs/decisions/")
 GIT_SHOW_SENSITIVE = ("show", f"{TRUSTED_MAIN}:.github/sensitive-paths.txt")
-GIT_READ_SEQUENCE = (GIT_FETCH, GIT_RESOLVE_MAIN, GIT_SHOW_SENSITIVE)
+MERGE_BASE = "abcdef0123456789abcdef0123456789abcdef01"
+GIT_FETCH_HEAD = ("fetch", "--quiet", "origin", HEAD)
+GIT_MERGE_BASE = ("merge-base", "--all", TRUSTED_MAIN, HEAD)
+GIT_CHANGED = ("diff-tree", "-r", "-z", "--name-only", "--no-renames", "--ignore-submodules=none", MERGE_BASE, HEAD)
+GIT_READ_SEQUENCE = (GIT_FETCH, GIT_RESOLVE_MAIN, GIT_SHOW_SENSITIVE, GIT_FETCH_HEAD, GIT_MERGE_BASE, GIT_CHANGED)
 
 FAKE_GH = r'''
 import json
@@ -178,6 +182,11 @@ def changed_file(name: str = "README.md", additions: int = 1, deletions: int = 0
     return value
 
 
+def changed_paths(file_objects) -> set[str]:
+    """What git names without rename detection: the new name of each file, and the old name of a renamed one."""
+    return {name for f in file_objects for name in (f["filename"], f.get("previous_filename")) if name}
+
+
 def agent_review(state: str = "success", description: str = "tier=2 reviewer=anthropic/claude-opus-4.5",
                  status_id: int = 1, context: str = "agent-review") -> dict:
     return {"id": status_id, "context": context, "state": state, "description": description}
@@ -196,7 +205,6 @@ def build_scenario(*, prs=None, files=("README.md",), file_objects=None, checks=
                    sensitive_paths: str | None = None) -> dict:
     """Build fake responses. Give native tree rows without NULs and key Git failures by exact argv.
     `sensitive_paths` replaces the list the guard reads from trusted main (default: this repository's own)."""
-    prs = list(prs) if prs is not None else [pull_request()]
     checks = list(checks) if checks is not None else [check_run()]
     statuses = list(statuses) if statuses is not None else [agent_review()]
     main_checks = list(main_checks) if main_checks is not None else [check_run()]
@@ -204,6 +212,7 @@ def build_scenario(*, prs=None, files=("README.md",), file_objects=None, checks=
     commit = commit if commit is not None else {"parents": [{"sha": HEAD}, {"sha": "1" * 40}]}
     if file_objects is None:
         file_objects = [changed_file(name=name) for name in files]
+    prs = list(prs) if prs is not None else [pull_request()]
     if branch_exists:
         branch = [{}]
     elif branch_error is not None:
@@ -215,6 +224,9 @@ def build_scenario(*, prs=None, files=("README.md",), file_objects=None, checks=
         GIT_RESOLVE_MAIN: f"{TRUSTED_MAIN}\n",
         GIT_LIST_DECISIONS: "".join(f"{row}\0" for row in trusted_tree_rows),
         GIT_SHOW_SENSITIVE: SENSITIVE_PATHS if sensitive_paths is None else sensitive_paths,
+        GIT_FETCH_HEAD: "",
+        GIT_MERGE_BASE: f"{MERGE_BASE}\n",
+        GIT_CHANGED: "".join(f"{path}\0" for path in sorted(changed_paths(file_objects))),
     }
     git_errors = git_failures or {}
     return {
@@ -223,7 +235,6 @@ def build_scenario(*, prs=None, files=("README.md",), file_objects=None, checks=
             for argv, stdout in git_stdout.items()
         ],
         "routes": [
-            {"match": "pulls/7/files", "responses": [[file_objects]]},
             {"match": "pulls/7/merge", "responses": [merge]},
             {"match": f"commits/{HEAD}/check-runs", "responses": [[check_page(checks)]]},
             {"match": f"commits/{HEAD}/status", "responses": [status_page(statuses)]},
@@ -240,8 +251,9 @@ def route(scenario: dict, match: str) -> dict:
 
 
 def run_guard(tmp_path: Path, scenario: dict | None = None, *, args=None,
-              files=("README.md",), head_sha: str = HEAD, env_overrides: dict | None = None,
-              guard: Path = GUARD) -> Result:
+              head_sha: str = HEAD, env_overrides: dict | None = None,
+              guard: Path = GUARD, repo: Path | None = None) -> Result:
+    """`repo` runs the script in that clone with the real git."""
     scenario = scenario if scenario is not None else build_scenario()
     bin_dir = tmp_path / "bin"
     scenario_dir = tmp_path / "scenario"
@@ -251,22 +263,18 @@ def run_guard(tmp_path: Path, scenario: dict | None = None, *, args=None,
     gh = bin_dir / "gh"
     gh.write_text(f"#!{sys.executable}\n{FAKE_GH}")
     gh.chmod(0o755)
-    git = bin_dir / "git"
-    git.write_text(f"#!{sys.executable}\n{FAKE_GIT}")
-    git.chmod(0o755)
+    if repo is None:
+        git = bin_dir / "git"
+        git.write_text(f"#!{sys.executable}\n{FAKE_GIT}")
+        git.chmod(0o755)
 
     (scenario_dir / "scenario.json").write_text(json.dumps(scenario))
 
     if args is None:
-        reviewed = tmp_path / "reviewed-files.txt"
-        reviewed.write_text("".join(f"{name}\n" for name in files))
-        args = ["7", head_sha, str(reviewed)]
+        args = ["7", head_sha]
 
     env = {
         **os.environ,
-        "PATH": f"{bin_dir}:{os.environ['PATH']}",
-        "FAKE_GH_DIR": str(scenario_dir),
-        "FAKE_GIT_DIR": str(scenario_dir),
         "MERGEABLE_POLLS": "2",
         "MERGEABLE_SLEEP": "0",
         "MAIN_CI_POLLS": "2",
@@ -274,8 +282,12 @@ def run_guard(tmp_path: Path, scenario: dict | None = None, *, args=None,
         "BRANCH_DELETE_POLLS": "2",
         "BRANCH_DELETE_SLEEP": "0",
         **(env_overrides or {}),
+        # Last, so that no override can put the real `gh` first.
+        "PATH": f"{bin_dir}:{os.environ['PATH']}",
+        "FAKE_GH_DIR": str(scenario_dir),
+        "FAKE_GIT_DIR": str(scenario_dir),
     }
-    proc = subprocess.run([str(guard), *args], cwd=tmp_path, env=env,
+    proc = subprocess.run([str(guard), *args], cwd=repo or tmp_path, env=env,
                           capture_output=True, text=True, timeout=60)
     log = scenario_dir / "calls.jsonl"
     calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
@@ -306,7 +318,7 @@ def test_a_reviewed_pr_merges(tmp_path):
     assert "merge_method=merge" in call
     assert f"sha={HEAD}" in call
     message = next(a for a in call if a.startswith("commit_message=")).split("=", 1)[1]
-    assert message == "chore: example\n\nMerged-under: merge_policy=agent", message
+    assert message == "chore: example\n\nReview: tier=2 reviewer=anthropic/claude-opus-4.5\nMerged-under: merge_policy=agent", message
     assert not message.startswith("Merge pull request"), "GitHub would duplicate the title line"
     title_line = next(a for a in call if a.startswith("commit_title=")).split("=", 1)[1]
     assert title_line == "Merge pull request #7 from nguyenquocduyloc/chore/example"
@@ -320,14 +332,6 @@ def test_the_script_is_executable_and_parses(tmp_path):
     assert os.access(GUARD, os.X_OK)
     parsed = subprocess.run(["bash", "-n", str(GUARD)], capture_output=True, text=True)
     assert parsed.returncode == 0, parsed.stderr
-
-
-def test_the_sensitive_path_config_lists_the_required_prefixes():
-    prefixes = {line.split("#", 1)[0].strip() for line in SENSITIVE_PATHS.splitlines()}
-    for required in ("AGENTS.md", "CLAUDE.md", "template/AGENTS.md.jinja", "template/agents/",
-                     "template/**/AGENTS.md", ".github/", "copier.yml", "template/tools/",
-                     "docs/decisions/", "tests/", "requirements-dev.txt", "pytest.ini"):
-        assert required in prefixes, f"{required} is missing from .github/sensitive-paths.txt"
 
 
 # ---------------------------------------------------------------- the merge policy is a constant
@@ -346,7 +350,7 @@ def test_the_guard_does_not_read_decision_records(tmp_path, tree_rows):
     assert GIT_LIST_DECISIONS not in result.git_calls
     [call] = result.writes
     message = next(a for a in call if a.startswith("commit_message=")).split("=", 1)[1]
-    assert message == "chore: example\n\nMerged-under: merge_policy=agent", message
+    assert message == "chore: example\n\nReview: tier=2 reviewer=anthropic/claude-opus-4.5\nMerged-under: merge_policy=agent", message
 
 
 @pytest.mark.parametrize(("failed_command", "diagnostic"), [
@@ -354,6 +358,9 @@ def test_the_guard_does_not_read_decision_records(tmp_path, tree_rows):
     pytest.param(GIT_RESOLVE_MAIN, "cannot resolve origin/main to a commit", id="resolve"),
     pytest.param(GIT_SHOW_SENSITIVE, "cannot read .github/sensitive-paths.txt from origin/main",
                  id="sensitive-paths"),
+    pytest.param(GIT_FETCH_HEAD, f"cannot fetch the reviewed commit {HEAD}", id="fetch-head"),
+    pytest.param(GIT_MERGE_BASE, "cannot find the common commit", id="merge-base"),
+    pytest.param(GIT_CHANGED, "cannot read the changed files of the reviewed commit", id="changed-files"),
 ])
 def test_a_failed_trusted_read_exits_1(tmp_path, failed_command, diagnostic):
     # A failed read can emit valid-looking stdout.
@@ -362,7 +369,7 @@ def test_a_failed_trusted_read_exits_1(tmp_path, failed_command, diagnostic):
 
     assert result.code == 1, (result.code, result.err)
     assert f"ERROR: {diagnostic}" in result.err, result.err
-    assert result.writes == [], result.writes
+    assert result.calls == [], "every slow read comes before the first read of the pull request"
     assert result.git_calls == GIT_READ_SEQUENCE[:GIT_READ_SEQUENCE.index(failed_command) + 1]
 
 
@@ -391,41 +398,6 @@ def test_a_base_other_than_main_is_refused(tmp_path):
 def test_a_moved_head_is_refused(tmp_path):
     assert_refused(run_guard(tmp_path, build_scenario(prs=[pull_request(head=head(sha=OTHER))])),
                    "not the reviewed")
-
-
-# ---------------------------------------------------------------- the reviewed file list
-
-def test_an_extra_live_file_is_refused(tmp_path):
-    scenario = build_scenario(files=("README.md", "AGENTS.md"))
-    assert_refused(run_guard(tmp_path, scenario, files=("README.md",)),
-                   "the changed-file list differs from the reviewed list")
-
-
-def test_a_missing_live_file_is_refused(tmp_path):
-    scenario = build_scenario(files=("README.md",))
-    assert_refused(run_guard(tmp_path, scenario, files=("README.md", "AGENTS.md")),
-                   "the changed-file list differs from the reviewed list")
-
-
-def test_the_reviewed_file_order_does_not_matter(tmp_path):
-    scenario = build_scenario(files=("README.md", "AGENTS.md"))
-    result = run_guard(tmp_path, scenario, files=("AGENTS.md", "README.md"))
-    assert result.code == 0, result.err
-    assert len(result.merge_calls) == 1
-
-
-def test_a_pr_at_the_file_list_cap_is_refused(tmp_path):
-    capped = tuple(f"file-{number:04d}.txt" for number in range(3000))
-    result = run_guard(tmp_path, build_scenario(files=capped), files=capped)
-    assert_refused(result, "3000 or more files")
-
-
-@pytest.mark.parametrize("name", ["README.md\nEXTRA.md", "README.md\rEXTRA.md"])
-def test_a_file_name_with_a_line_break_is_refused(tmp_path, name):
-    # One live name can print as two reviewed lines; without the refusal the diff would match and merge.
-    scenario = build_scenario(files=(name,))
-    assert_refused(run_guard(tmp_path, scenario, files=("README.md", "EXTRA.md")),
-                   "contains a newline")
 
 
 # ---------------------------------------------------------------- check runs
@@ -529,7 +501,9 @@ def test_an_agent_review_description_without_a_tier_is_refused(tmp_path):
         "does not name tier=0, tier=1 or tier=2")
 
 
-@pytest.mark.parametrize("description", ["tier=10 reviewer=a/b", "tier=3 reviewer=a/b"])
+@pytest.mark.parametrize("description", [
+    "tier=10 reviewer=a/b", "tier=3 reviewer=a/b", "tier=2pending reviewer=a/b", "xtier=2 reviewer=a/b", "tier=2, reviewer=a/b",
+    "tier=2 tier=0 reviewer=a/b", "tier=2 reviewer=a/tier=2 tier=1", "tier= 2 reviewer=a/b"])
 def test_an_agent_review_description_with_an_unknown_tier_is_refused(tmp_path, description):
     assert_refused(run_guard(tmp_path, build_scenario(statuses=[agent_review(description=description)])),
                    "does not name tier=0, tier=1 or tier=2")
@@ -539,6 +513,22 @@ def test_an_agent_review_description_without_a_reviewer_is_refused(tmp_path):
     assert_refused(run_guard(tmp_path, build_scenario(
         statuses=[agent_review(description="tier=1")])),
         "does not name reviewer=<vendor>/<model>")
+    for number, text in enumerate(("tier=1 reviewer=claude", "tier=1 reviewer=/x", "tier=1 reviewer=a/", "tier=1 xreviewer=a/b")):
+        assert_refused(run_guard(tmp_path / str(number), build_scenario(statuses=[agent_review(description=text)])),
+                       "does not name reviewer=<vendor>/<model>")
+
+
+@pytest.mark.parametrize("word", ["verdict=blocking", "Verdict=BLOCKING", "verdict=blocking.", "(verdict=blocking)",
+                                  "verdict=blocking;x"])
+def test_a_success_that_says_blocking_is_refused(tmp_path, word):
+    assert_refused(run_guard(tmp_path, build_scenario(
+        statuses=[agent_review(description=f"tier=2 reviewer=a/b {word}")])), "says verdict=blocking")
+
+
+def test_a_fault_the_user_accepted_is_no_contradiction(tmp_path):
+    text = "tier=2 reviewer=a/b verdict=user-accepted review=blocking fault=slow"
+    result = run_guard(tmp_path, build_scenario(statuses=[agent_review(description=text)]))
+    assert result.code == 0, result.err
 
 
 def test_the_newest_agent_review_status_wins(tmp_path):
@@ -571,73 +561,125 @@ def test_the_agent_review_is_read_on_the_exact_head(tmp_path):
 
 # ---------------------------------------------------------------- review tier floor
 
-def test_a_tier_below_the_floor_is_refused(tmp_path):
-    scenario = build_scenario(
-        file_objects=[changed_file(additions=100)],
-        statuses=[agent_review(description="tier=0 reviewer=anthropic/claude-opus-4.5")],
-    )
-    assert_refused(run_guard(tmp_path, scenario),
-                   "the agent-review tier 0 is below the computed floor 1")
+def test_size_kind_and_deletions_give_no_floor(tmp_path):
+    files = [changed_file("src/app.py", additions=5000), changed_file("docs/old.md", status="removed", deletions=9),
+             changed_file("docs/new.md", status="renamed", previous_filename="docs/was.md")]
+    result = run_guard(tmp_path, build_scenario(
+        file_objects=files, statuses=[agent_review(description="tier=0 reviewer=anthropic/claude-opus-4.5")]))
+    assert result.code == 0, result.err
+    assert _floor(result) == 0
 
 
-def test_the_at_floor_tier_passes(tmp_path):
-    scenario = build_scenario(
-        file_objects=[changed_file(additions=100)],
-        statuses=[agent_review(description="tier=1 reviewer=anthropic/claude-opus-4.5")],
-    )
+def test_what_the_branch_holds_for_a_moment_plays_no_part(tmp_path):
+    # GitHub's file list follows the branch: a push there and back during the run would show other files.
+    scenario = build_scenario(files=("AGENTS.md",), statuses=[agent_review(description="tier=1 reviewer=a/b")])
+    scenario["routes"].insert(0, {"match": "pulls/7/files", "responses": [[[changed_file("README.md")]]]})
     result = run_guard(tmp_path, scenario)
+    assert_refused(result, "the agent-review tier 1 is below the computed floor 2")
+    assert not [url for url in result.urls if "/files" in url]
+
+
+def test_a_commit_that_changes_nothing_is_refused(tmp_path):
+    assert_refused(run_guard(tmp_path, build_scenario(files=())), "changes nothing against origin/main")
+
+
+def test_the_pr_the_checks_and_the_review_are_read_right_before_the_merge(tmp_path):
+    result = run_guard(tmp_path, build_scenario())
     assert result.code == 0, result.err
-    assert "tier floor: 1 (100 changed lines, 0 sensitive file(s), 0 non-markdown file(s))" in result.out
+    assert result.urls[:4] == [f"repos/{REPO}/pulls/7", f"repos/{REPO}/commits/{HEAD}/check-runs",
+                               f"repos/{REPO}/commits/{HEAD}/status?per_page=100", f"repos/{REPO}/pulls/7/merge"]
 
 
-def test_the_fifty_line_boundary_stays_tier_zero(tmp_path):
-    scenario = build_scenario(
-        file_objects=[changed_file(additions=50)],
-        statuses=[agent_review(description="tier=0 reviewer=anthropic/claude-opus-4.5")],
-    )
-    result = run_guard(tmp_path, scenario)
-    assert result.code == 0, result.err
-    assert "tier floor: 0 (50 changed lines, 0 sensitive file(s), 0 non-markdown file(s))" in result.out
+@pytest.mark.parametrize("fix_year", [2001, 2003], ids=["git-names-it-last", "git-names-it-first"])
+def test_every_common_commit_counts(tmp_path, fix_year):
+    """Real git: the pull request took in a fix of another branch, put the old text back, and the fix reached main."""
+    repo, origin = tmp_path / "repo", tmp_path / "origin.git"
+    repo.mkdir()
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], cwd=repo,
+                              env=env, check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(name: str, text: str, year: int = 2002) -> None:
+        env["GIT_COMMITTER_DATE"] = f"{year}-01-01T00:00:00Z"
+        (repo / name).parent.mkdir(exist_ok=True)
+        (repo / name).write_text(text)
+        git("add", "-A")
+        git("commit", "-qm", name)
+
+    git("init", "-qb", "main")
+    git("init", "-q", "--bare", str(origin))
+    git("remote", "add", "origin", str(origin))
+    commit(".github/sensitive-paths.txt", "copier.yml\n")
+    commit("copier.yml", "hole\n")
+    git("checkout", "-qb", "fix")
+    commit("copier.yml", "fixed\n", fix_year)
+    git("checkout", "-q", "main")
+    commit("b.md", "b\n")
+    git("checkout", "-qb", "feature")
+    commit("a.md", "a\n")
+    git("merge", "-q", "--no-edit", "fix")
+    commit("copier.yml", "hole\n")
+    git("checkout", "-q", "main")
+    git("merge", "-q", "--no-edit", "fix")
+    main, tip = git("rev-parse", "main"), git("rev-parse", "feature")
+    common = git("merge-base", "--all", main, tip).split()
+    assert len(common) == 2 and common.index(git("rev-parse", "fix")) == (fix_year == 2001)
+    git("push", "-q", "origin", "main", "feature")
+    git("merge", "-q", "--no-edit", "feature")
+    assert (repo / "copier.yml").read_text() == "hole\n", "the merge puts the old text back on main"
+    git("reset", "-q", "--hard", main)
+
+    for tier in (1, 2):
+        scenario = json.loads(json.dumps(build_scenario(
+            statuses=[agent_review(description=f"tier={tier} reviewer=a/b")])).replace(HEAD, tip))
+        result = run_guard(tmp_path / str(tier), scenario, head_sha=tip, repo=repo, env_overrides=env)
+        if tier == 1:
+            assert_refused(result, "the agent-review tier 1 is below the computed floor 2")
+        else:
+            assert result.code == 0, result.err
+    tool = subprocess.run([sys.executable, "-I", "-B", str(REVIEW_TIER_TOOL), "--head", tip, "--json"], cwd=repo, env=env,
+                          capture_output=True, text=True)
+    assert json.loads(tool.stdout)["sensitive"] == ["copier.yml"], tool.stdout + tool.stderr
 
 
-def test_a_non_markdown_file_floors_at_tier_one(tmp_path):
-    scenario = build_scenario(
-        files=("tools/check.py",),
-        file_objects=[changed_file(name="tools/check.py")],
-        statuses=[agent_review(description="tier=0 reviewer=anthropic/claude-opus-4.5")],
-    )
-    assert_refused(run_guard(tmp_path, scenario, files=("tools/check.py",)),
-                   "the agent-review tier 0 is below the computed floor 1")
+def test_real_git_names_every_changed_path(tmp_path):
+    """The script's own diff command on a real repository: a rename, a mode, a link to another repository, odd names,
+    and user settings that would hide files."""
+    line = re.search(r"^ *git (diff-tree .*?) \"\$merge_base\"", GUARD.read_text(encoding="utf-8"), re.M)
+    assert tuple(line.group(1).split()) == GIT_CHANGED[:-2]
+    repo = tmp_path / "repo"
+    (repo / "auth").mkdir(parents=True)
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], cwd=repo,
+                              env=env, check=True, capture_output=True, text=True).stdout
+
+    git("init", "-q")
+    for name in ("auth/old.py", "run.sh", "gone.md", "same.md"):
+        (repo / name).write_text(f"{name}\n" * 5)
+    (repo / ".gitmodules").write_text('[submodule "sub"]\n\tpath = sub\n\turl = ./x\n\tignore = all\n')
+    git("add", "-A")
+    git("update-index", "--add", "--cacheinfo", f"160000,{OTHER},sub")
+    git("commit", "-qm", "one")
+    one = git("rev-parse", "HEAD").strip()
+    git("mv", "auth/old.py", "new.py")
+    (repo / "new\nline.md").write_text("x\n")
+    git("rm", "-q", "gone.md")
+    git("add", "-A", "--", "new\nline.md")
+    git("update-index", "--chmod=+x", "run.sh")
+    git("update-index", "--cacheinfo", f"160000,{MERGE},sub")
+    git("commit", "-qm", "two")
+    for key, value in (("diff.renames", "copies"), ("diff.relative", "true"), ("diff.ignoreSubmodules", "all")):
+        git("config", key, value)
+    named = git(*GIT_CHANGED[:-2], one, "HEAD").split("\0")[:-1]
+    assert sorted(named) == sorted(["auth/old.py", "new.py", "new\nline.md", "gone.md", "run.sh", "sub"])
 
 
-def test_a_non_markdown_file_at_tier_one_passes(tmp_path):
-    scenario = build_scenario(
-        files=("tools/check.py",),
-        file_objects=[changed_file(name="tools/check.py")],
-        statuses=[agent_review(description="tier=1 reviewer=anthropic/claude-opus-4.5")],
-    )
-    result = run_guard(tmp_path, scenario, files=("tools/check.py",))
-    assert result.code == 0, result.err
-    assert "tier floor: 1 (1 changed lines, 0 sensitive file(s), 1 non-markdown file(s))" in result.out
-
-
-def test_the_three_hundred_line_boundary_stays_tier_one(tmp_path):
-    scenario = build_scenario(
-        file_objects=[changed_file(additions=300)],
-        statuses=[agent_review(description="tier=1 reviewer=anthropic/claude-opus-4.5")],
-    )
-    result = run_guard(tmp_path, scenario)
-    assert result.code == 0, result.err
-    assert "tier floor: 1 (300 changed lines, 0 sensitive file(s), 0 non-markdown file(s))" in result.out
-
-
-def test_more_than_three_hundred_lines_forces_tier_two(tmp_path):
-    scenario = build_scenario(
-        file_objects=[changed_file(additions=301)],
-        statuses=[agent_review(description="tier=1 reviewer=anthropic/claude-opus-4.5")],
-    )
-    assert_refused(run_guard(tmp_path, scenario),
-                   "the agent-review tier 1 is below the computed floor 2")
+def test_an_empty_sensitive_list_is_refused(tmp_path):
+    assert_refused(run_guard(tmp_path, build_scenario(sensitive_paths="# nothing here\n")), "is empty")
 
 
 def test_a_sensitive_path_forces_tier_two(tmp_path):
@@ -646,7 +688,7 @@ def test_a_sensitive_path_forces_tier_two(tmp_path):
         file_objects=[changed_file(name="AGENTS.md")],
         statuses=[agent_review(description="tier=1 reviewer=anthropic/claude-opus-4.5")],
     )
-    assert_refused(run_guard(tmp_path, scenario, files=("AGENTS.md",)),
+    assert_refused(run_guard(tmp_path, scenario),
                    "the agent-review tier 1 is below the computed floor 2")
 
 
@@ -656,29 +698,9 @@ def test_a_sensitive_path_at_tier_two_passes(tmp_path):
         file_objects=[changed_file(name="AGENTS.md")],
         statuses=[agent_review(description="tier=2 reviewer=anthropic/claude-opus-4.5")],
     )
-    result = run_guard(tmp_path, scenario, files=("AGENTS.md",))
+    result = run_guard(tmp_path, scenario)
     assert result.code == 0, result.err
-    assert "tier floor: 2 (1 changed lines, 1 sensitive file(s), 0 non-markdown file(s))" in result.out
-
-
-def test_a_nested_template_agents_file_forces_tier_two(tmp_path):
-    scenario = build_scenario(
-        files=("template/docs/AGENTS.md",),
-        file_objects=[changed_file(name="template/docs/AGENTS.md")],
-        statuses=[agent_review(description="tier=1 reviewer=anthropic/claude-opus-4.5")],
-    )
-    assert_refused(run_guard(tmp_path, scenario, files=("template/docs/AGENTS.md",)),
-                   "the agent-review tier 1 is below the computed floor 2")
-
-
-def test_a_deleted_file_forces_tier_two(tmp_path):
-    scenario = build_scenario(
-        files=("README.md",),
-        file_objects=[changed_file(status="removed", additions=0, deletions=10)],
-        statuses=[agent_review(description="tier=1 reviewer=anthropic/claude-opus-4.5")],
-    )
-    assert_refused(run_guard(tmp_path, scenario),
-                   "the agent-review tier 1 is below the computed floor 2")
+    assert _floor(result) == 2
 
 
 def test_a_rename_from_a_sensitive_path_forces_tier_two(tmp_path):
@@ -691,55 +713,14 @@ def test_a_rename_from_a_sensitive_path_forces_tier_two(tmp_path):
                    "the agent-review tier 1 is below the computed floor 2")
 
 
-def _floor_line(result: Result) -> str:
-    return next(line for line in result.out.splitlines() if line.startswith("tier floor:"))
-
-
-def test_a_rename_is_a_deletion_plus_an_addition_and_forces_tier_two(tmp_path):
-    # A pure rename has no changed lines and no sensitive path: only the rename itself raises the floor.
-    renamed = changed_file(name="docs/guide.md", status="renamed", previous_filename="docs/old-guide.md",
-                           additions=0, deletions=0)
-    low = build_scenario(files=("docs/guide.md",), file_objects=[renamed],
-                         statuses=[agent_review(description="tier=1 reviewer=anthropic/claude-opus-4.5")])
-    assert_refused(run_guard(tmp_path / "low", low, files=("docs/guide.md",)),
-                   "the agent-review tier 1 is below the computed floor 2")
-    enough = build_scenario(files=("docs/guide.md",), file_objects=[renamed],
-                            statuses=[agent_review(description="tier=2 reviewer=anthropic/claude-opus-4.5")])
-    result = run_guard(tmp_path / "enough", enough, files=("docs/guide.md",))
-    assert result.code == 0, result.err
-    assert "tier floor: 2 (0 changed lines, 1 sensitive file(s), 0 non-markdown file(s))" in result.out
-
-
-def test_a_rename_from_python_to_markdown_is_not_tier_zero(tmp_path):
-    # The new name is Markdown; the old one was not, so the file still counts as non-Markdown.
-    renamed = changed_file(name="notes.md", status="renamed", previous_filename="tools/gen.py",
-                           additions=0, deletions=0)
-    scenario = build_scenario(files=("notes.md",), file_objects=[renamed],
-                              statuses=[agent_review(description="tier=2 reviewer=anthropic/claude-opus-4.5")])
-    result = run_guard(tmp_path, scenario, files=("notes.md",))
-    assert result.code == 0, result.err
-    assert "1 non-markdown file(s)" in _floor_line(result), _floor_line(result)
-
-
-def test_a_copy_from_a_non_markdown_file_floors_at_tier_one(tmp_path):
-    # A copy is not a deletion, so only the old path's extension tells that this is not a Markdown-only change.
-    copied = changed_file(name="notes.md", status="copied", previous_filename="tools/gen.py", additions=1)
-    low = build_scenario(files=("notes.md",), file_objects=[copied],
-                         statuses=[agent_review(description="tier=0 reviewer=anthropic/claude-opus-4.5")])
-    assert_refused(run_guard(tmp_path / "low", low, files=("notes.md",)),
-                   "the agent-review tier 0 is below the computed floor 1")
-    enough = build_scenario(files=("notes.md",), file_objects=[copied],
-                            statuses=[agent_review(description="tier=1 reviewer=anthropic/claude-opus-4.5")])
-    result = run_guard(tmp_path / "enough", enough, files=("notes.md",))
-    assert result.code == 0, result.err
-    assert "tier floor: 1 (1 changed lines, 0 sensitive file(s), 1 non-markdown file(s))" in result.out
+def _floor(result: Result) -> int:
+    line = next(line for line in result.out.splitlines() if line.startswith("tier floor:"))
+    return int(line.split()[2])
 
 
 def test_a_double_star_pattern_crosses_a_newline_in_the_old_path(tmp_path):
-    # `template/**/AGENTS.md` must still match when the old path has a newline in its directory part.
-    # Only the new name is checked for a line break earlier, so the old name reaches the matcher.
-    copied = changed_file(name="README.md", status="copied", previous_filename="template/a\nb/AGENTS.md")
-    scenario = build_scenario(files=("README.md",), file_objects=[copied],
+    renamed = changed_file(name="README.md", status="renamed", previous_filename="vendor/a\nb/gen+1.py")
+    scenario = build_scenario(file_objects=[renamed], sensitive_paths=EXTRA_SENSITIVE,
                               statuses=[agent_review(description="tier=1 reviewer=anthropic/claude-opus-4.5")])
     assert_refused(run_guard(tmp_path, scenario), "the agent-review tier 1 is below the computed floor 2")
 
@@ -750,7 +731,7 @@ def test_a_glob_pattern_ending_in_a_slash_is_a_prefix(tmp_path):
         statuses=[agent_review(description="tier=1 reviewer=anthropic/claude-opus-4.5")],
         sensitive_paths="# a glob that names directories\nsrc/*/\n",
     )
-    assert_refused(run_guard(tmp_path, scenario, files=("src/app/main.md",)),
+    assert_refused(run_guard(tmp_path, scenario),
                    "the agent-review tier 1 is below the computed floor 2")
 
 
@@ -760,9 +741,9 @@ def test_a_glob_pattern_ending_in_a_slash_does_not_match_other_trees(tmp_path):
         statuses=[agent_review(description="tier=0 reviewer=anthropic/claude-opus-4.5")],
         sensitive_paths="src/*/\n",
     )
-    result = run_guard(tmp_path, scenario, files=("lib/app/main.md",))
+    result = run_guard(tmp_path, scenario)
     assert result.code == 0, result.err
-    assert "tier floor: 0 (1 changed lines, 0 sensitive file(s), 0 non-markdown file(s))" in result.out
+    assert _floor(result) == 0
 
 
 def test_regex_metacharacters_in_a_pattern_are_literal(tmp_path):
@@ -772,16 +753,16 @@ def test_regex_metacharacters_in_a_pattern_are_literal(tmp_path):
         statuses=[agent_review(description="tier=1 reviewer=anthropic/claude-opus-4.5")],
         sensitive_paths=patterns,
     )
-    assert_refused(run_guard(tmp_path / "hit", hit, files=("src/a/gen+1.py",)),
+    assert_refused(run_guard(tmp_path / "hit", hit),
                    "the agent-review tier 1 is below the computed floor 2")
     miss = build_scenario(
         files=("src/a/gennn1.py",), file_objects=[changed_file(name="src/a/gennn1.py")],
-        statuses=[agent_review(description="tier=1 reviewer=anthropic/claude-opus-4.5")],
+        statuses=[agent_review(description="tier=0 reviewer=anthropic/claude-opus-4.5")],
         sensitive_paths=patterns,
     )
-    result = run_guard(tmp_path / "miss", miss, files=("src/a/gennn1.py",))
+    result = run_guard(tmp_path / "miss", miss)
     assert result.code == 0, result.err
-    assert "tier floor: 1 (1 changed lines, 0 sensitive file(s), 1 non-markdown file(s))" in result.out
+    assert _floor(result) == 0
 
 
 # ---------------------------------------------------------------- the review-tier tool agrees with the guard
@@ -789,9 +770,8 @@ def test_regex_metacharacters_in_a_pattern_are_literal(tmp_path):
 def _load_review_tier():
     """Import template/tools/review_tier.py by path: the template's tools are not on this suite's import path.
 
-    The tool puts its own folder on `sys.path` and imports `_lib`. The template tree must stay free of bytecode
-    (`test_template_has_no_stray_artifacts` runs in parallel with this suite), so nothing is written while it loads,
-    and the path entry and the `_lib` module are removed again afterwards.
+    The template tree must stay free of bytecode
+    (`test_template_has_no_stray_artifacts` runs in parallel with this suite), so nothing is written while it loads.
     """
     name = "review_tier_under_test"
     if name not in sys.modules:
@@ -834,51 +814,25 @@ def test_loading_the_review_tier_tool_leaves_no_bytecode_behind(tmp_path):
     assert after == before, f"loading the tool wrote bytecode into the template tree: {sorted(set(after) - set(before))}"
 
 
-# GitHub's file status -> the letter git prints. The guard reads GitHub's list, the tool reads git's.
-_GIT_STATUS = {"added": "A", "modified": "M", "removed": "D", "renamed": "R", "copied": "C"}
 EXTRA_SENSITIVE = "# extra patterns the repository list does not have\nsrc/*/\nvendor/**/gen+1.py\n"
 PARITY_CASES = {
-    "one small Markdown file": [changed_file("docs/note.md", 3)],
-    "fifty lines of Markdown": [changed_file("docs/note.md", 30), changed_file("docs/b.md", 10, 10)],
-    "fifty-one lines of Markdown": [changed_file("docs/note.md", 30), changed_file("docs/b.md", 10, 11)],
-    "three hundred lines": [changed_file("docs/note.md", 150), changed_file("docs/b.md", 100, 50)],
-    "three hundred and one lines": [changed_file("docs/note.md", 150), changed_file("docs/b.md", 100, 51)],
-    "a short Python file": [changed_file("src/app.py", 1)],
-    "a root sensitive file": [changed_file("AGENTS.md", 1)],
-    "a sensitive prefix": [changed_file("template/agents/roles/x/ROLE.md", 1)],
-    "a nested double-star pattern": [changed_file("template/docs/AGENTS.md", 1)],
-    "the root of a double-star pattern is not matched": [changed_file("template/AGENTS.md", 1)],
-    "a deleted Markdown file": [changed_file("docs/old.md", 0, 4, status="removed")],
-    "a rename without edits": [changed_file("docs/new.md", 0, 0, status="renamed", previous_filename="docs/old.md")],
-    "a rename from Python to Markdown": [
-        changed_file("notes.md", 0, 0, status="renamed", previous_filename="tools/gen.py")],
-    "a rename out of a sensitive path": [
-        changed_file("docs/a.md", 2, 1, status="renamed", previous_filename="template/tools/a.md")],
-    "a copy from Python to Markdown": [
-        changed_file("notes.md", 1, 0, status="copied", previous_filename="tools/gen.py")],
-    "a copy from a sensitive path": [
-        changed_file("docs/a.md", 1, 0, status="copied", previous_filename=".github/workflows/test.yml")],
-    "a copy from a path with a newline": [
-        changed_file("README.md", 1, 0, status="copied", previous_filename="template/a\nb/AGENTS.md")],
+    "one Markdown file": [changed_file("docs/note.md", 3)],
+    "a long change": [changed_file("docs/note.md", 1500), changed_file("src.py", 100, 51)],
+    "a listed file": [changed_file("AGENTS.md", 1)],
+    "a listed folder": [changed_file(".github/workflows/test.yml", 1)],
+    "a name that only starts like a listed file": [changed_file("AGENTS.md.bak", 1)],
+    "a deleted file": [changed_file("docs/old.md", 0, 4, status="removed")],
+    "a rename": [changed_file("docs/new.md", 0, 0, status="renamed", previous_filename="docs/old.md")],
+    "a rename out of a listed path": [
+        changed_file("docs/a.md", 2, 1, status="renamed", previous_filename=".github/workflows/a.yml")],
+    "a rename from a path with a newline": [
+        changed_file("README.md", 1, 0, status="renamed", previous_filename="vendor/a\nb/gen+1.py")],
     "a glob pattern that ends in a slash": [changed_file("src/app/main.md", 1)],
     "a glob pattern that ends in a slash, outside it": [changed_file("lib/app/main.md", 1)],
-    "regex characters in a pattern are literal": [changed_file("vendor/x/gen+1.py", 1)],
+    "a double star": [changed_file("vendor/x/y/gen+1.py", 1)],
     "regex characters are not operators": [changed_file("vendor/x/gennn1.py", 1)],
-    "a mix": [changed_file("docs/a.md", 20), changed_file("README.md", 20), changed_file("src/x.py", 20)],
+    "a mix": [changed_file("docs/a.md", 20), changed_file("README.md", 20), changed_file("src/x/y.py", 20)],
 }
-
-
-def test_the_parity_cases_cover_every_tier():
-    tool = _load_review_tier()
-    tiers = {
-        tool.compute_tier(
-            [tool.Change(_GIT_STATUS[f["status"]], f["filename"], f.get("previous_filename"), f["additions"], f["deletions"])
-             for f in files],
-            tool.parse_patterns(SENSITIVE_PATHS + EXTRA_SENSITIVE),
-        )["tier"]
-        for files in PARITY_CASES.values()
-    }
-    assert tiers == {0, 1, 2}
 
 
 # ---------------------------------------------------------------- mergeability
@@ -1058,8 +1012,7 @@ def test_main_ci_is_polled_until_green(tmp_path):
 # ---------------------------------------------------------------- arguments and reads
 
 def test_usage_errors_exit_2(tmp_path):
-    cases = ([], ["seven", HEAD, "/dev/null"], ["7", "abc", "/dev/null"],
-             ["7", HEAD.upper(), "/dev/null"], ["7", HEAD, "/nonexistent/files.txt"])
+    cases = ([], ["seven", HEAD], ["7", "abc"], ["7", HEAD.upper()], ["7", HEAD, "/dev/null"])
     for index, args in enumerate(cases):
         result = run_guard(tmp_path / f"case-{index}", build_scenario(), args=args)
         assert result.code == 2, (args, result.code, result.err)
@@ -1079,15 +1032,6 @@ def test_a_failed_pr_read_exits_1(tmp_path):
     result = run_guard(tmp_path, build_scenario(prs=prs))
     assert result.code == 1, (result.code, result.err)
     assert "ERROR: cannot read PR #7" in result.err
-    assert result.writes == []
-
-
-def test_a_failed_file_read_exits_1(tmp_path):
-    scenario = build_scenario()
-    route(scenario, "pulls/7/files")["responses"] = [{"__fail__": "HTTP 502"}]
-    result = run_guard(tmp_path, scenario)
-    assert result.code == 1, (result.code, result.err)
-    assert "ERROR: cannot read the PR files" in result.err
     assert result.writes == []
 
 

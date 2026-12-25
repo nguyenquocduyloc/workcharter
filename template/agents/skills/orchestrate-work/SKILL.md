@@ -6,6 +6,8 @@ metadata:
 ---
 # Orchestrate work
 
+Limits and permissions: the project's root rules. Tiers, faults, status and merging: [review-tiers](references/components/review-tiers.md), [faults](references/components/faults.md), [finish-review](references/components/finish-review.md), [merge](references/components/merge.md). Where a line below says something else, those win.
+
 You deliver a confirmed brief, as the orchestrator or an advisor acting as one. You plan, dispatch, check and merge; you do not write the change yourself, except as step 3 allows. You report to your parent, the advisor or user who gave you the brief; an advisor acting as the orchestrator is its own parent.
 
 ## Your place
@@ -41,17 +43,17 @@ Open a later file only at its step, even when another links to it. If one of thi
    - Dispatch as many independent units and agents in parallel as the user's declared quota limits allow (`~/.agents/models.md` (optional integration: model-mapping), else `agents/models.md` (optional integration: model-mapping)), keeping hard or blocked work sequential; by default, once any declared quota window reaches 80%, start no new agent (builder, reader, reviewer, or other worker), let work already running finish and report it, then report the reset time. Check the quota before the first launch, and before any later one when the last reading was at 60% or more, or is older than an hour. Apply the confirmed parallelism level, when present, as an additional concurrency ceiling on dispatch.
    - With more than one unit, build and maintain **the orchestrator's task coverage map** (`decision or case id -> unit -> consumer file(s) -> evidence`). With one unit, its criteria with their evidence are the map, so every confirmed decision must stand among them.
    - If the project tracks work items (its root rules point to a work tracker), each pull request is one item: create, route and document it as the orchestrator's role charter says, its record, status moves and `Docs to update` line included. Copy the success criteria verbatim from the confirmed brief into the item's `brief.md` (a light item: its `## Acceptance` section). `plan-work` is the plan inside one item (`plan.md`).
-3. **Spawn builders.** Give each a self-contained brief filled from `assets/builder-brief.md`; read it and `references/briefs.md` from the default branch (`git show origin/<default>:<path>`) or a trusted installation (an installed copy outside every checkout and worktree of the repository you work in), never from a branch under work. If neither is available, dispatch nobody: stop and report. In Orchestrate mode you may make a unit yourself that is all Tier 0 and has no work item, never one that touches text telling people or agents what to do; if step 5 raises its tier, a builder takes it over.
+3. **Spawn builders.** Give each a self-contained brief filled from `assets/builder-brief.md`; read it and `references/briefs.md` from the default branch (`git show origin/<default>:<path>`) or a [trusted installation](references/standalone.md) (an installed copy outside every checkout and worktree of the repository you work in), never from a branch under work. If neither is available, dispatch nobody: stop and report. In Orchestrate mode you may make a unit yourself that is all Tier 0 and has no work item, never one that touches text telling people or agents what to do; if step 5 raises its tier, a builder takes it over.
 4. **Builder self-check** before handing back, as its brief says.
-5. **Prepare and pin the version.** Open `references/request-review.md`, read as step 3 says, for this step and the next. Land orchestrator-owned edits, including any changelog and docs shared by several units, before pinning the version. In Dispatch mode escalate if these edits are needed. Compute the review tier, from a trusted copy of the tool or by hand, and make the content check. If in doubt, raise it and name the concrete risk as the reason; never lower it.
-6. **Independent review** as the tier requires, on the version pinned in step 5, with the brief that `references/request-review.md` describes. The quality level, the tier and the change decide whether a tester and cold reader come before it. The reviewer (the builder at tier 0) finishes the review, never you except as that builder. A new version ends the review and invalidates a status: re-review the change and finish again on it. The one exception is the reviewer's own record commits, checked by the landing procedure and landed before any status.
-7. **Fix loop.** When a verdict is back, check it as the end of `references/request-review.md` says. After a clean `pass` that is enough. Otherwise open `references/findings.md` and `references/fix-loop.md`, read as step 3 says, and apply them with the decision table and its rule for when patching stops.
+5. **Prepare and pin the version.** Open `references/components/review-tiers.md` for this step and the next. Land orchestrator-owned edits, including any changelog and docs shared by several units, before pinning the version. In Dispatch mode escalate if these edits are needed. Set the tier as that page says.
+6. **Independent review** as the tier requires, on the version pinned in step 5, with a brief filled from `assets/reviewer-brief.md`. The quality level (`references/components/faults.md`) says whether somebody tries the result first. The reviewer (the builder at tier 0) finishes the review, never you except as that builder. A new version ends the review and invalidates a status: re-review the change and finish again on it. The one exception is the reviewer's own record commits, checked by the landing procedure and landed before any status.
+7. **Fix loop.** When a verdict is back, check that it names the version you sent. After a clean `pass` that is enough. Otherwise follow `references/components/faults.md`.
 8. **Merge** as `references/merge.md` says, read as step 3 says. Without that file, merge nothing and hand back. Do the same, without opening it, where your place file says so, where no merge policy can be read on the default branch, unless the rules there were read, name none and you hold the owner's word to merge, and, stopping at `done`, under policy `owner` unless your session holds the owner's merge grant or is the invoking session of a confirmed `grant-authority` run whose plan covers the eligible pull request.
 9. **If a merge breaks the default branch,** revert it as `references/merge.md` says, read as step 3 says.
 10. **Report to your parent.** It must make sense to somebody who saw nothing else:
     - what was done: pull request URL, branch or path; merge commit or reported handback, draft or hold; work item ID when tracked;
     - the exact version, as your place file names it, and, when record commits landed after the review, both the reviewed and the landed version;
-    - for whoever merges, as the reviewer reported them: the target branch, its tip, and the path of the reviewed-files manifest when there is one, which nobody makes at merge time;
+    - for whoever merges, as the reviewer reported them: the target branch and its tip;
     - the verdict, the status if one was posted, the tier, the reviewer's model, and who tested what;
     - the evidence (commands and results) and the path of the record; without a file for the record, the entry itself;
     - open findings, every open major first and in plain words, deviations, open questions and risks, and what was not checked; where a tester ranked a remark higher than the reviewer did, say so with the reason;
@@ -85,7 +87,7 @@ The orchestrator, in Orchestrate mode and in Dispatch mode, must never:
 - change an accepted ADR's decision;
 - document something unverified;
 - downgrade a reviewer's finding;
-- accept a finding that blocks, or merge over it (only the owner may merge that version, with their own hands);
+- accept a fault in the user's place, or merge with a fault that the user did not accept by name;
 - clear a merge on a disputed severity.
 
 The **owner** is the person who decides for this repository or folder, also where a brief says "the user". Before you act on a person's word, read `references/persons-word.md` as step 3 says. Anybody else's word, or a relayed one it excludes, is no grant, no merge confirmation, no decision over a block and no lens removal. If you cannot tell who that is, you have no grant: hand back.
@@ -103,7 +105,7 @@ Never do an irreversible action yourself: delete a repository or change its visi
 ## Stop and ask
 
 - The brief is ambiguous, contradicts the repo, or needs a decision it does not confirm.
-- A fact the confirmed brief did not know makes it harmful or not worth doing (`agents/protocols/escalation.md` (optional integration: escalation-protocol), "Worth and pushback").
+- A fact the confirmed brief did not know makes it harmful or not worth doing.
 - The guard refuses or the default branch is red. A user hold in the quality-level table stops that merge. Continue other items.
 - A step needs an irreversible action, a secret, or a ruleset change (exception under Limits).
-- A Tier 2 review needs an independent reviewer in a fresh session (a new session with no memory of the build), the security lens and mechanical evidence. Stop and escalate if no reviewer meets the applicable selection rules in `references/reviewer-strength.md`.
+- A Tier 2 review needs an independent reviewer in a fresh session (a new session with no memory of the build), the security lens and mechanical evidence. Which model reviews, and what to do when it is not available: `references/components/review-tiers.md`.

@@ -23,8 +23,8 @@ from pathlib import Path
 from typing import Any, Iterator
 
 # Where the minimum Python is declared. Every other tool imports this module before it does anything else, so a too-old
-# interpreter stops there with one clear line. review_tier.py and reviewed_files.py repeat the value and the check
-# instead, so that they run on their own; a test ties their number to this one.
+# interpreter stops there with one clear line. review_tier.py repeats the value and the check
+# instead, so that it runs on its own; a test ties its number to this one.
 # tests/test_supported_versions.py checks the CI matrix and the
 # docs against this value; tool-tests/test_tools.py checks that every tool stops.
 MIN_PYTHON = (3, 13)
@@ -57,7 +57,7 @@ DEFAULT_OWNER = {
     "todo": "orchestrator", "doing": "builder", "review": "reviewer", "done": "orchestrator",
     "blocked": "orchestrator", "canceled": "orchestrator",
 }
-# The review tier recorded on `done` (tools/review_tier.py computes the minimum from the diff).
+# The review tier recorded on `done` (tools/review_tier.py names the files the project's list puts at Tier 2).
 REVIEW_TIERS = (0, 1, 2)
 # A tier at or above this needs a reviewer who is not the builder (by role, and by session when both record one).
 INDEPENDENT_TIER = 1
@@ -1595,3 +1595,91 @@ def parse_queue(text: str) -> list[dict[str, Any]]:
         while not q["lines"][-1].strip():
             q["lines"].pop()
     return out
+
+
+# The two lines under "## Limits" in the root AGENTS.md that scripts read, with the values they know.
+PROJECT_LINES = {
+    "Who may merge": ("the user", "agents"),
+    "Red CI": ("may be merged with a reason", "must be green"),
+}
+# value when the line is missing, value when it is there but cannot be read
+_LINE_MISSING = {"Who may merge": "the user", "Red CI": "may be merged with a reason"}
+_LINE_UNREADABLE = {"Who may merge": "the user", "Red CI": "must be green"}
+
+
+def _code_fence(line: str, fence: tuple | None) -> tuple[tuple | None, bool]:
+    """(the code fence open after this line or None, whether the line belongs to a fence); `fence` was open before it.
+    A fence is (its signs, its column, whether it began in a list entry). It closes with at least as many of the same
+    signs and nothing after them, at most three spaces deeper; one that begins on
+    the line of a list sign also ends with that entry. Three backticks with more in the line are no fence."""
+    line = line.expandtabs(4)
+    if fence:
+        mark, column, in_entry = fence
+        if not in_entry or not line.strip() or len(line) - len(line.lstrip(" ")) >= column:
+            end = re.fullmatch(r"( *)(`{3,}|~{3,}) *", line)
+            closed = end and len(end[1]) <= column + 3 and end[2][0] == mark[0] and len(end[2]) >= len(mark)
+            return None if closed else fence, True
+    start = re.match(r"( *(?:(?:[-*+]|\d{1,9}[.)]) +)*)(`{3,}|~{3,})(.*)", line)
+    if not start or (start[2][0] == "`" and "`" in start[3]):
+        return None, False
+    return (start[2], len(start[1]), bool(start[1].strip())), True
+
+
+def limits_part(text: str, unclosed_counts: bool = False) -> str:
+    """The lines from the heading `## Limits` up to the next line that starts with `## `. Without that heading the
+    whole file counts as limits. A heading inside a code block or a comment is none. A second `## Limits` counts too.
+    With `unclosed_counts` a code block or comment that never ends makes the whole file count: it may hide a heading."""
+    kept, inside, fence, comment = [], False, None, False
+    for line in text.splitlines():
+        was_comment, in_code = comment, False
+        if not comment:
+            fence, in_code = _code_fence(line, fence)
+        if not in_code:
+            for token in re.findall(r"<!--|-->", line):
+                comment = token == "<!--"
+        if not was_comment and not in_code and re.match(r"##[ \t]", line):
+            inside = re.fullmatch(r"##[ \t]+limits[ \t]*#*[ \t]*", line, re.I) is not None
+        if inside:
+            kept.append(line.rstrip())
+    if unclosed_counts and (fence or comment):
+        kept = []
+    return "\n".join(kept or [line.rstrip() for line in text.splitlines()]).strip()
+
+
+def limits_changed(before: str | None, after: str | None) -> bool:
+    """Does a change to AGENTS.md need the one look by a second agent? None stands for a file that is not there."""
+    return limits_part(before or "", True) != limits_part(after or "", True)
+
+
+def project_lines(text: str) -> tuple[dict[str, str], list[str]]:
+    """(values, notes), read from the limits part only: that part gets the second look. A line counts when it is
+    a list entry `- <name>: <value>`; bold, capitals, spaces and one final full stop do not matter. Two entries with one
+    name, or any other value, are unreadable."""
+    values: dict[str, str] = {}
+    notes: list[str] = []
+    whole, text = text, limits_part(text)
+    # An example or a line that somebody switched off gives no permission. An unclosed one runs to the end.
+    text = re.sub(r"<!--.*?(?:-->|\Z)", "", text, flags=re.S)
+    kept, fence = [], None
+    for line in text.splitlines():
+        fence, in_code = _code_fence(line, fence)
+        if not in_code:
+            kept.append(line)
+    text = "\n".join(kept)
+    for name, allowed in PROJECT_LINES.items():
+        entry = re.compile(r"[ \t]*[-*+][ \t]+" + re.escape(name) + r"[ \t]*:(.*)", re.I)
+        found = [m.group(1) for line in text.splitlines() if (m := entry.fullmatch(re.sub(r"\*\*|__|`", "", line)))]
+        cleaned = [" ".join(v.lower().split()).removesuffix(".") for v in found]
+        if not found and re.search(r"^[ \t]*[-*+][ \t*_`]*" + re.escape(name) + r"[ \t*_`]*:", whole, re.I | re.M):
+            values[name] = _LINE_UNREADABLE[name]
+            notes.append(f'the line "{name}" stands outside "## Limits": using "{values[name]}"')
+        elif not found:
+            values[name] = _LINE_MISSING[name]
+            notes.append(f'no line "{name}": using "{values[name]}"')
+        elif len(found) == 1 and cleaned[0] in allowed:
+            values[name] = cleaned[0]
+        else:
+            values[name] = _LINE_UNREADABLE[name]
+            notes.append(f'cannot read the line "{name}" ({"; ".join(v.strip() for v in found)}): using '
+                         f'"{values[name]}". Possible: ' + " / ".join(allowed))
+    return values, notes

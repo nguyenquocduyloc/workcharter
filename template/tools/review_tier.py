@@ -1,39 +1,24 @@
 #!/usr/bin/env python3
-"""Compute the minimum review tier of a change from its diff.
+"""Print the lowest review tier that the project's path list allows for a change.
 
 Usage, from inside the repository under review, naming this file by its own path:
 
-    python3 -I -B PATH/review_tier.py [--base REF] [--head REF] [--sensitive FILE]
-                                         [--plain-repository] [--json]
+    python3 -I -B PATH/review_tier.py [--base REF] [--head REF] [--sensitive FILE] [--json]
 
-Reads `git diff --numstat` and `git diff --name-status` of `<base>...<head>` (the changes on the head since it
-left the base) and prints the tier and the reasons. Defaults: `--base origin/main`, `--head HEAD`, and the list of
-sensitive paths in `.github/sensitive-paths.txt` when the repository has one, else `agents/sensitive-paths.txt`.
-Exit code 0 prints a tier (the tier is not an error); 2 means a usage or git error.
+Reads the changed files of `<base>...<head>` (the changes on the head since it left the base) from git. Defaults:
+`--base origin/main`, `--head HEAD`, and the list in `.github/sensitive-paths.txt` when the repository has one,
+else `agents/sensitive-paths.txt`. Exit code 0 prints the result; 2 means a usage, list or git error.
 
-The tiers (agents/skills/orchestrate-work/references/review-tiers.md explains what each one needs):
-  Tier 2  more than 300 changed lines, a binary file, a sensitive path, a deleted file or a renamed file
-  Tier 1  more than 50 changed lines, or any file that is not Markdown (judged by its old path too, for a rename)
-  Tier 0  everything else: at most 50 changed lines, Markdown only, nothing sensitive, nothing deleted
+A listed file gives the floor Tier 2. A renamed file is judged by its old and its new name. Nothing else counts: not
+the size, not the kind of file, not a deletion. Without a listed file there is no floor: what a mistake could cost
+decides (`agents/components/review-tiers.md`). An empty list means that no file has a floor.
 
-A rename counts as a deletion plus an addition, and both its old and its new path are matched against the
-sensitive list. The result is a floor: a person raises a tier for a short but risky change and never lowers it.
-
-With `--plain-repository`, for a repository that was not made from this template, four cases count differently, and
-only when no path of the change is sensitive, old and new paths both:
-  a rename without changed lines   an ordinary change with no lines, judged by both paths (a binary file stays Tier 2)
-  a deleted Markdown file          ordinary changed lines
-  an added or changed image        Tier 1, by its ending: .png .jpg .jpeg .gif .webp
-  Markdown only, over 300 lines    Tier 1
-The output then names the ref it took as the default branch, both tiers, with and without the option, and each
-case. Give the default branch as `--base`: when it has a sensitive list, a tier tool, a merge guard or Copier
-answers of its own, in any folder, the option is refused with exit code 2. That is read from the base, never from
-the head. It sees file names only: not a sign inside a submodule, under another name, or in the text of a file.
-
-The sensitive list has one pattern per line; blank lines and `#` comments (from the first `#` to the end of the
-line) are ignored. A pattern without `*` that ends in `/` is a prefix; one without `*` is an exact path. With `*`,
-`*` matches within one path segment and `**` crosses directories; a pattern with `*` that ends in `/` is a
-prefix as well. Every other regex character is literal.
+The list has one pattern per line; `#` starts a comment. A pattern without `*` that ends in `/` covers the folder;
+one without `*` is an exact path. `*` stays inside one folder, `**` crosses folders, and a pattern with `*` that ends
+in `/` covers the folder too. A line that starts with `!` takes a path out again: within a part, the last line that fits
+decides. The line `[one look]` starts the second part, the files that steer agents: where agents merge they need at
+least Tier 1. The merge script applies that part, and for `AGENTS.md` it compares only the limits. Any other part is
+an error.
 """
 from __future__ import annotations
 
@@ -43,7 +28,6 @@ import os
 import re
 import subprocess
 import sys
-from dataclasses import dataclass, replace
 from pathlib import Path
 
 # The minimum Python of the project tools' _lib module, repeated so this file runs on its own. A test ties the two numbers.
@@ -57,162 +41,91 @@ if sys.version_info < MIN_PYTHON:
         f"uvx --python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} copier copy <template> <folder>\n")
     raise SystemExit(2)
 
-TIER_ONE_LINES = 50      # more than this many changed lines is at least Tier 1
-TIER_TWO_LINES = 300     # more than this many changed lines is Tier 2
 DEFAULT_SENSITIVE = (".github/sensitive-paths.txt", "agents/sensitive-paths.txt")
 GIT_TIMEOUT = 120
-IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".webp")
-# One of these on the default branch, in any folder, makes the repository a template project, or one with a gate of its own.
-TEMPLATE_FILES = (*DEFAULT_SENSITIVE, "tools/review_tier.py", "tools/merge_guarded.py",
-                  ".github/scripts/merge_guarded.sh", ".copier-answers.yml")
+TOP, ONE_LOOK = "top", "one look"  # the two parts of a list
 
 
-@dataclass(frozen=True)
-class Change:
-    """One changed file. `status` is git's letter: A, M, D, R (renamed), C (copied), T (type change)."""
-    status: str
-    path: str
-    previous_path: str | None = None
-    added: int = 0
-    deleted: int = 0
-    binary: bool = False
-
-    @property
-    def paths(self) -> list[str]:
-        """The new path, and the old one for a rename or copy."""
-        return [self.path] + ([self.previous_path] if self.previous_path else [])
-
-
-class ReviewTierError(Exception):
-    """A usage or git error: the tier cannot be computed."""
+class ReviewTierError(ValueError):
+    """A usage, list or git error: the floor cannot be computed."""
 
 
 # ----------------------------------------------------------------- patterns
 def parse_patterns(text: str) -> list[str]:
-    """Patterns of a sensitive-path list: comments and blank lines dropped, whitespace trimmed."""
-    patterns = []
-    for line in text.splitlines():
-        pattern = line.split("#", 1)[0].strip()
-        if pattern:
-            patterns.append(pattern)
-    return patterns
+    """The lines of a path list: comments and blank lines dropped, whitespace trimmed."""
+    lines = (line.split("#", 1)[0].strip() for line in text.removeprefix("\ufeff").splitlines())
+    return [line for line in lines if line]
 
 
-def _glob_regex(pattern: str) -> re.Pattern[str]:
-    parts: list[str] = []
-    index = 0
-    while index < len(pattern):
-        if pattern.startswith("**", index):
-            parts.append(".*")
-            index += 2
-        elif pattern[index] == "*":
-            parts.append("[^/]*")
-            index += 1
+def parse_list(text: str) -> dict[str, list[str]]:
+    """The patterns of both parts. An unknown part is an error, so a mistyped one cannot switch its lines off."""
+    parts: dict[str, list[str]] = {TOP: [], ONE_LOOK: []}
+    part = TOP
+    for line in parse_patterns(text):
+        if line.startswith("[") and line.endswith("]"):
+            part = " ".join(line[1:-1].lower().split())
+            if part != ONE_LOOK:
+                raise ReviewTierError(f"the path list has the unknown part {line}; possible: [{ONE_LOOK}]")
         else:
-            parts.append(re.escape(pattern[index]))
-            index += 1
-    if pattern.endswith("/"):
-        parts.append(".*")  # a glob that names a directory covers everything under it
-    return re.compile("".join(parts), re.DOTALL)
+            parts[part].append(line)
+    return parts
 
 
 def matches(pattern: str, path: str) -> bool:
-    if "*" in pattern:
-        return _glob_regex(pattern).fullmatch(path) is not None
-    if pattern.endswith("/"):
-        return path.startswith(pattern)
-    return path == pattern
+    """Does one pattern, without its `!`, fit the path? Walks the pattern once, so no list makes it slow."""
+    if "*" not in pattern:
+        return path.startswith(pattern) if pattern.endswith("/") else path == pattern
+    ends = {0}  # every place in the path that the pattern read so far can reach
+    for token in re.split(r"(\*\*|\*)", pattern):
+        if token == "**":
+            ends = set(range(min(ends), len(path) + 1))
+        elif token == "*":
+            reached: set[int] = set()
+            for start in sorted(ends):
+                if start not in reached:
+                    slash = path.find("/", start)
+                    reached.update(range(start, (len(path) if slash < 0 else slash) + 1))
+            ends = reached
+        else:
+            ends = {start + len(token) for start in ends if path.startswith(token, start)}
+        if not ends:
+            return False
+    return pattern.endswith("/") or len(path) in ends
 
 
-def _is_markdown(path: str) -> bool:
-    return path.endswith(".md")
+def listed(patterns: list[str], path: str) -> bool:
+    """Is the path on this part of the list? The last pattern that fits decides."""
+    for pattern in reversed(patterns):
+        if matches(pattern.removeprefix("!"), path):
+            return not pattern.startswith("!")
+    return False
 
 
-# --------------------------------------------------------------------- tier
-def _names(names: list[str], limit: int = 6) -> str:
-    """The first few names, then a count: a reason stays one readable line (the full lists are in the JSON)."""
-    shown = ", ".join(names[:limit])
-    return shown + (f" and {len(names) - limit} more" if len(names) > limit else "")
+# --------------------------------------------------------------------- floor
+def compute_floor(paths, parts: dict[str, list[str]]) -> dict:
+    """The floor of a set of changed paths, old names included, and the files behind it. Pure: no git, no files."""
+    names = sorted(set(paths))
+    top = [path for path in names if listed(parts[TOP], path)]
+    return {"tier": 2 if top else None, "sensitive": top,
+            "one_look": [path for path in names if listed(parts[ONE_LOOK], path)]}
 
 
-def compute_tier(changes: list[Change], patterns: list[str]) -> dict:
-    """The minimum tier of a set of changed files, with the facts behind it. Pure: no git, no files."""
-    lines = sum(c.added + c.deleted for c in changes if not c.binary)
-    binary = [c.path for c in changes if c.binary]
-    deleted = [c.path for c in changes if c.status == "D"]
-    renamed = [{"from": c.previous_path, "to": c.path} for c in changes if c.status.startswith("R")]
-    sensitive = sorted({
-        path for c in changes for path in c.paths if any(matches(p, path) for p in patterns)
-    })
-    non_markdown = sorted({
-        c.path for c in changes if any(not _is_markdown(path) for path in c.paths)
-    })
-    reasons: list[str] = []
-    if lines > TIER_TWO_LINES:
-        reasons.append(f"{lines} changed lines (Tier 2 above {TIER_TWO_LINES})")
-    if binary:
-        reasons.append(f"binary file counted as over the {TIER_TWO_LINES}-line limit: {_names(binary)}")
-    if sensitive:
-        reasons.append(f"sensitive path: {_names(sensitive)}")
-    if deleted:
-        reasons.append(f"deleted file: {_names(deleted)}")
-    if renamed:
-        reasons.append("renamed file (a deletion plus an addition): "
-                       + _names([f"{r['from']} -> {r['to']}" for r in renamed]))
-    tier = 2 if reasons else 0
-    if not tier:
-        if lines > TIER_ONE_LINES:
-            reasons.append(f"{lines} changed lines (Tier 1 above {TIER_ONE_LINES})")
-            tier = 1
-        if non_markdown:
-            reasons.append(f"file that is not Markdown: {_names(non_markdown)}")
-            tier = 1
-    return {
-        "tier": tier, "lines": lines, "files": len(changes), "binary": binary, "sensitive": sensitive,
-        "deleted": deleted, "renamed": renamed, "non_markdown": non_markdown, "reasons": reasons,
-    }
-
-
-def compute_plain_tier(changes: list[Change], patterns: list[str]) -> dict:
-    """The tier in a repository that was not made from this template. Pure, like `compute_tier`, which it builds on."""
-    usual = compute_tier(changes, patterns)
-    cases: list[str] = []
-    ordinary: list[Change] = []
-    for change in changes:
-        if not usual["sensitive"]:
-            if change.status == "R" and not change.binary and not change.added + change.deleted:
-                cases.append(f"rename without changed lines: {change.previous_path} -> {change.path}")
-                change = replace(change, status="M")
-            elif change.status == "D" and not change.binary and _is_markdown(change.path):
-                cases.append(f"deleted Markdown file: {change.path}")
-                change = replace(change, status="M")
-            elif change.status in ("A", "M") and change.binary and change.path.endswith(IMAGES):
-                cases.append(f"image: {change.path}")
-                change = replace(change, binary=False)
-        ordinary.append(change)
-    result = compute_tier(ordinary, patterns)
-    tier, reasons, lines = result["tier"], result["reasons"], result["lines"]
-    long_only = lines > TIER_TWO_LINES and len(reasons) == 1 and not usual["sensitive"] and not result["non_markdown"]
-    if tier == 2 and long_only:
-        cases.append(f"Markdown only: {lines} changed lines")
-        tier, reasons = 1, [f"{lines} changed lines of Markdown (Tier 1 above {TIER_ONE_LINES})"]
-    return {**usual, "tier": tier, "reasons": reasons, "cases": cases,
-            "without_option": {"tier": usual["tier"], "reasons": usual["reasons"]}}
+def shown(names: list[str], limit: int = 6) -> str:
+    """The first few names, then a count. File names are untrusted: one with control characters is quoted."""
+    text = ", ".join(name if name.isprintable() else ascii(name) for name in names[:limit])
+    return text + (f" and {len(names) - limit} more" if len(names) > limit else "")
 
 
 def render(result: dict) -> str:
     """The human-readable report."""
-    out = [f"Tier {result['tier']}: {result['lines']} changed lines in {result['files']} file(s)"]
-    # A counted case can be a deletion or a rename, so the line does not deny one then; the case is named below.
-    nothing = "nothing sensitive" if result.get("cases") else "nothing sensitive or deleted"
-    out += [f"  - {reason}" for reason in result["reasons"]] or [f"  - at most 50 changed lines, Markdown only, {nothing}"]
-    if "without_option" in result:
-        usual = result["without_option"]
-        out.append(f"Taken as the default branch: {result['default_branch']}")
-        out.append(f"Without --plain-repository: Tier {usual['tier']}")
-        out += [f"  - {reason}" for reason in usual["reasons"]]
-        out += [f"Counted differently: {case}" for case in result["cases"]] or ["Counted differently: nothing"]
-    out.append("A floor: raise the tier for a risky change, never lower it.")
+    if result["tier"] is None:
+        out = ["No floor. Name the tier by what a mistake could cost."]
+    else:
+        out = [f"At least Tier {result['tier']}, listed: {shown(result['sensitive'])}"]
+    if result["one_look"]:
+        out.append(f"Steer agents: {shown(result['one_look'])}. Where agents merge, at least Tier 1; for AGENTS.md "
+                   "only when its limits changed.")
+    out.append(f"Deleted files: {len(result['deleted'])} of {result['files']} changed")
     return "\n".join(out)
 
 
@@ -231,27 +144,6 @@ def _git(root: Path, *args: str) -> bytes:
 def _fields(raw: bytes) -> list[str]:
     parts = raw.decode("utf-8", "surrogateescape").split("\0")
     return parts[:-1] if parts and parts[-1] == "" else parts
-
-
-def parse_numstat(raw: bytes) -> dict[str, tuple[int, int, bool]]:
-    """New path -> (added, deleted, binary) from `git diff --numstat -z`."""
-    out: dict[str, tuple[int, int, bool]] = {}
-    fields = _fields(raw)
-    index = 0
-    while index < len(fields):
-        try:
-            added, deleted, path = fields[index].split("\t", 2)
-        except ValueError as exc:
-            raise ReviewTierError(f"cannot parse the numstat record {fields[index]!r}") from exc
-        index += 1
-        if path == "":  # a rename: the next two fields are the old and the new path
-            if index + 1 >= len(fields):
-                raise ReviewTierError("cannot parse a rename record in the numstat output")
-            path = fields[index + 1]
-            index += 2
-        binary = added == "-" and deleted == "-"
-        out[path] = (0 if binary else int(added), 0 if binary else int(deleted), binary)
-    return out
 
 
 def parse_name_status(raw: bytes) -> list[tuple[str, str, str | None]]:
@@ -273,17 +165,15 @@ def parse_name_status(raw: bytes) -> list[tuple[str, str, str | None]]:
     return out
 
 
-def collect_changes(root: Path, base: str, head: str) -> list[Change]:
+def changed_files(root: Path, base: str, head: str) -> list[tuple[str, str, str | None]]:
     for ref in (base, head):
         if ref.startswith("-") or not ref:
             raise ReviewTierError(f"{ref!r} is not a git revision")
-    span = f"{base}...{head}"
-    numstat = parse_numstat(_git(root, "diff", "--numstat", "-z", "-M", span, "--"))
-    changes = []
-    for status, path, previous in parse_name_status(_git(root, "diff", "--name-status", "-z", "-M", span, "--")):
-        added, deleted, binary = numstat.get(path, (0, 0, False))
-        changes.append(Change(status, path, previous, added, deleted, binary))
-    return changes
+    # Two branches that took in each other's work have several best common commits, and a file can equal the one and
+    # still change the base branch. So the change is compared with each of them.
+    common = _git(root, "merge-base", "--all", base, head).decode("ascii").split()
+    return sorted({change for commit in common for change in parse_name_status(
+        _git(root, "diff", "--name-status", "-z", "-M", commit, head, "--"))}, key=lambda change: (change[1], change[0], change[2] or ""))
 
 
 def _toplevel(start: Path) -> Path:
@@ -303,44 +193,24 @@ def _sensitive_file(root: Path, given: str | None) -> Path:
     raise ReviewTierError(f"no sensitive-path list: pass --sensitive FILE, or add {' or '.join(DEFAULT_SENSITIVE)}")
 
 
-def refuse_template_project(root: Path, base: str) -> None:
-    """`--plain-repository` is only for a repository without the template's own files on the default branch."""
-    if base.startswith("-") or not base:
-        raise ReviewTierError(f"{base!r} is not a git revision")
-    # A project made from the template can stand in a subfolder, so every path of the tree is compared: one git call.
-    below = tuple(f"/{name}" for name in TEMPLATE_FILES)
-    paths = _fields(_git(root, "ls-tree", "-r", "-z", "--full-tree", "--name-only", base))
-    found = [path for path in paths if f"/{path}".endswith(below)]
-    if found:
-        raise ReviewTierError(f"--plain-repository does not apply: {base} has {_names(found)}; run without it")
-
-
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", default="origin/main", help="the branch the change is compared with (default origin/main)")
     ap.add_argument("--head", default="HEAD", help="the commit holding the change (default HEAD)")
     ap.add_argument("--sensitive", help="file listing sensitive paths (default .github/sensitive-paths.txt, "
                                         "else agents/sensitive-paths.txt)")
-    ap.add_argument("--plain-repository", action="store_true",
-                    help="count four cases differently in a repository that was not made from this template "
-                         "(see above); refused when --base shows that it was")
     ap.add_argument("--json", action="store_true", help="print the result as JSON")
     args = ap.parse_args(argv)
     try:
         root = _toplevel(Path(os.environ.get("REPO_ROOT") or Path.cwd()))
-        patterns = parse_patterns(_sensitive_file(root, args.sensitive).read_text(encoding="utf-8"))
-        if not patterns:
-            raise ReviewTierError("the sensitive-path list is empty")
-        if args.plain_repository:
-            refuse_template_project(root, args.base)
-        compute = compute_plain_tier if args.plain_repository else compute_tier
-        result = compute(collect_changes(root, args.base, args.head), patterns)
+        parts = parse_list(_sensitive_file(root, args.sensitive).read_text(encoding="utf-8"))
+        changes = changed_files(root, args.base, args.head)
     except (ReviewTierError, OSError, UnicodeDecodeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    result.update(base=args.base, head=args.head)
-    if args.plain_repository:
-        result["default_branch"] = args.base
+    result = compute_floor([name for _, path, old in changes for name in (path, old) if name], parts)
+    result.update(files=len(changes), deleted=[path for status, path, _ in changes if status == "D"],
+                  base=args.base, head=args.head)
     print(json.dumps(result, indent=2) if args.json else render(result))
     return 0
 

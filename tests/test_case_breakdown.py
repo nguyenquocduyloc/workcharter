@@ -127,7 +127,7 @@ def find_waiver_permission(text, *, allow_cases_anti_waiver=False):
     cleaned = flat(text)
     if allow_cases_anti_waiver:
         cleaned = cleaned.replace(
-            "An owner's acceptance of an `excluded` row never waives a hard rule and never closes a real blocker.",
+            "An owner's acceptance of an `excluded` row never waives a limit and never closes a real blocker.",
             "",
             1,
         )
@@ -377,8 +377,8 @@ def test_cases_contract_risk_non_code_checks_authority_freeze_split_and_measurem
     has(text, r"Non-code plans.*policy, budget or campaign.*non-code independent checks rather than marking every high-risk row `excluded`.*"
               r"policy walkthrough.*budget recalculation or reconciliation.*user task or pilot")
 
-    # CB-09: owner acceptance of excluded never waives a hard rule or closes a blocker
-    has(text, r"An owner's acceptance of an `excluded` row never waives a hard rule and never closes a real blocker")
+    # CB-09: owner acceptance of excluded never waives a limit or closes a blocker
+    has(text, r"An owner's acceptance of an `excluded` row never waives a limit and never closes a real blocker")
 
     # Keyed notes and swap test
     has(text, r"keyed notes below the table for every `ask-owner`, `coverage gap` and `excluded` row")
@@ -406,7 +406,8 @@ def test_skill_files_stay_tool_neutral_and_free_of_secrets_or_personal_paths():
         lower = text.lower()
         for token in TOOL_TOKENS:
             assert token not in lower, (path.name, token)
-        assert "python3 tools/" not in text, path.name
+        # A command of the project's own tools may stand only on a line that marks it as optional.
+        assert not [line for line in text.splitlines() if "python3 tools/" in line and "(optional integration:" not in line], path.name
         assert not REMOVED_ROLE_NAMES.search(text), path.name
         assert not re.search(r"/Users/|/home/|[A-Za-z]:\\", text), path.name
         assert not re.search(r"\bADR[- ]?0\d{3}\b", text), path.name

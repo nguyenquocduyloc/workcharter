@@ -10,7 +10,8 @@ ADVISOR = "template/agents/skills/advisor-partner/"
 BRIDGE = "the user (in a workcharter project, the owner)"
 DESCRIPTION = "Senior advisor for substantial decisions and complex work in any field. Clarifies in rounds, then advises, explains and critiques, writes a handoff brief, or delivers and verifies the work. The user can choose deeper co-design. Runs only when you start it."
 ASSOCIATE = "template/agents/skills/advisor-associate/"
-ALLOWED = (BRIDGE, "owner-decision filter", "owner-filter", "project's ambitious owner", "`owner`")
+ALLOWED = (BRIDGE, "owner-decision filter", "owner-filter", "project's ambitious owner", "`owner`",
+           "<owner>", "--owner-granted")  # GitHub's placeholder and the merge script's flag
 FILES = [
     *sorted((ROOT / ADVISOR).rglob("*.md")),
     *sorted((ROOT / ASSOCIATE).rglob("*.md")),
@@ -35,15 +36,11 @@ def test_the_advisor_first_paragraph_carries_the_vocabulary_bridge():
 
 
 def test_every_remaining_owner_mention_is_an_allowed_term():
-    # The project owner declares reviewer eligibility. The user can separately choose a reviewer.
-    owner_declaration = "The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md` (optional integration: model-mapping)."
     hits = []
     for path in FILES:
         text = path.read_text(encoding="utf-8")
         for number, line in enumerate(text.splitlines(), 1):
             stripped = line
-            if path == ROOT / ADVISOR / "references/models.md":
-                stripped = stripped.removeprefix(owner_declaration)
             for allowed in ALLOWED:
                 stripped = stripped.replace(allowed, "")
             if re.search(r"owner", stripped, re.I):

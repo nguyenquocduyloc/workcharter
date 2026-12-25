@@ -73,7 +73,7 @@ Several sessions may work on different topics at once. Before the first push, ot
 - Vertical pull requests in the same wave whose non-generated files and normative rules do not overlap (including tracked items that regenerate `work/ACTIVE.md` or other generated outputs from disjoint sources).
 - Non-overlapping code, test, and doc contributions inside one pull request under one integrating builder.
 - Research and planning for different items.
-- Review of one pull request while another independent pull request is built, within the quota, concurrency, and strict-reviewer limits in `agents/skills/orchestrate-work/SKILL.md` (step 2) and its `references/request-review.md`.
+- Review of one pull request while another independent pull request is built, within the quota and concurrency limits in `agents/skills/orchestrate-work/SKILL.md` (step 2).
 
 ## What must not
 
@@ -87,6 +87,6 @@ Several sessions may work on different topics at once. Before the first push, ot
 
 - Merge only a pull request that targets the default branch, or the integration branch the project already uses.
 - Before deleting a merged branch by hand, verify every open child has been retargeted. Deletion can close them otherwise. Never delete an unmerged branch while an open pull request targets it. For a rejection follow the chosen component, including rule 4 of the [plain chain](../components/dependent-prs-chain.md).
-- Merge as the project's merge policy allows (`AGENTS.md` rule 8): the `agent` gate or the owner's grant. Follow `agents/skills/merge-work/SKILL.md`: it checks that the item is `done`, audits the branch, syncs with main and runs the checks before it merges.
+- Merge as the project's merge policy allows (the line "Who may merge" in `AGENTS.md`). Follow `agents/skills/merge-work/SKILL.md`: it checks that the item is `done`, audits the branch, syncs with main and runs the checks before it merges.
 - After merging, regenerate: `python3 tools/sync_indexes.py && python3 tools/sync_agents.py`, then `python3 tools/check.py`. Generated files conflict often and are never merged by hand; regenerate them instead.
 - Remove the sibling worktree when the item is `done` or `canceled`: `python3 tools/worktree.py remove <item-id>`. Under a `grant-authority` run, keep it and mention it in the run's closing chat summary. The tool finds the worktree by its `item/<item-id>` branch, so it also works after `create --path`. It first moves the questions that wait in that worktree to the main checkout, and removes nothing if it cannot. Before you remove a worktree in any other way, run `python3 tools/question.py list` in the main checkout: Git deletes the ignored `work/HUMAN.md` without a word. The tool deletes the branch only when it is already merged; otherwise it prints the exact command to remove it after merging.

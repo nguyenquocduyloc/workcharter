@@ -17,7 +17,6 @@ ROOT = Path(__file__).resolve().parents[1]
 
 PARALLEL_WORK = "template/agents/protocols/parallel-work.md"
 ORCHESTRATE_SKILL = "template/agents/skills/orchestrate-work/SKILL.md"
-REQUEST_REVIEW = "template/agents/skills/orchestrate-work/references/request-review.md"
 SPLIT_WORK = "template/agents/skills/orchestrate-work/references/split-work.md"
 ADVISOR_MODES = "template/agents/skills/advisor-partner/references/modes.md"
 ADVISOR_SKILL = "template/agents/skills/advisor-partner/SKILL.md"
@@ -142,7 +141,7 @@ def test_l1_h1_parallel_work_protocol_sections_pin_complete_rules():
         "- Vertical pull requests in the same wave whose non-generated files and normative rules do not overlap (including tracked items that regenerate `work/ACTIVE.md` or other generated outputs from disjoint sources).",
         "- Non-overlapping code, test, and doc contributions inside one pull request under one integrating builder.",
         "- Research and planning for different items.",
-        "- Review of one pull request while another independent pull request is built, within the quota, concurrency, and strict-reviewer limits in `agents/skills/orchestrate-work/SKILL.md` (step 2) and its `references/request-review.md`.",
+        "- Review of one pull request while another independent pull request is built, within the quota and concurrency limits in `agents/skills/orchestrate-work/SKILL.md` (step 2).",
     ])
     assert "one strict reviewer at a time" not in parallel_sec.lower()
 
@@ -330,32 +329,6 @@ def test_a_chain_whose_child_targets_the_default_branch_at_once_fails(path):
         _check_required_rule(text.replace(rule, "The child pull request targets `main` immediately."), rule, path)
 
 
-FINISH_REVIEW = "template/agents/skills/orchestrate-work/references/finish-review.md"
-PARENT_CHECK = "git merge-base --is-ancestor <parent-merge-sha> <reviewed-sha>"
-
-
-@pytest.mark.parametrize(("rule", "reversed_rule"), [
-    ("If the live target name differs from the record, the review, any acceptance, the status and any `done` "
-     "are void.", "Keep the review when the live target differs."),
-    ("A switch away and back between checks preserves the diff if the head and merge base are unchanged.",
-     "Any intervening switch voids the review."),
-    (f"The builder syncs the new target, including the landed parent for a child. {NEW_HEAD}",
-     "Repeat CI and review on the unchanged head."),
-    ("Only a pushed `done` needs a linked replacement item on a new branch and pull request.",
-     "Every retarget needs a replacement item."),
-    ("If the recorded branch advances, even during the switch, follow `merge-work` step 5 or the project's guard.",
-     "Ignore advances during a switch."),
-    ("The recorded tip is evidence only. Its movement alone never stops landing, voids review or replaces the item.",
-     "Stop on any tip mismatch and replace the item."),
-    ("For a child, verify the parent merged into that branch before review and require "
-     f"`{PARENT_CHECK}` to exit 0.", "For a child, check only the branch name."),
-], ids=["retarget", "return", "new-head", "replacement", "same-branch", "tip-evidence", "parent-merge"])
-def test_target_check_distinguishes_retarget_from_branch_advance(rule, reversed_rule):
-    landing = section(read(FINISH_REVIEW), "Land the record, then post the status").split("\n1. Pin", 1)[0]
-    _check_required_rule(landing, rule, FINISH_REVIEW)
-    for change in ("", reversed_rule):
-        with pytest.raises(AssertionError):
-            _check_required_rule(landing.replace(rule, change), rule, FINISH_REVIEW)
 
 
 def test_parent_merge_check_requires_the_landed_commit_but_not_a_later_tip(tmp_path):
@@ -406,28 +379,6 @@ def test_parent_merge_check_requires_the_landed_commit_but_not_a_later_tip(tmp_p
     git(tmp_path, "merge-base", "--is-ancestor", landed, "child")
     assert git(tmp_path, "merge-base", "main", "child") == git(tmp_path, "rev-parse", "partial")
     assert git(tmp_path, "diff", "--name-only", "main...child").splitlines() == ["second.txt"]
-
-
-@pytest.mark.parametrize(("path", "start", "end", "first", "through"), (
-    ("template/agents/skills/orchestrate-work/references/finish-review.md",
-     "\n## Land the record, then post the status\n", "\n1. Pin `<reviewed-sha>`",
-     "Before reading the diff at any tier,", "or a light item's `## Review`."),
-    ("template/agents/skills/merge-work/SKILL.md", "\n1. **Authority and floor.**", "\n2. **Item.**",
-     "Under both policies, if the pull request does not target", "Never replace a required guard or skip its checks."),
-), ids=("finish-review", "merge-work"))
-def test_a_pull_request_with_another_target_stops_before_the_landing_steps_and_the_merge(path, start, end, first, through):
-    step = read(path).split(start, 1)[1].split(end, 1)[0]
-    contract = (ROOT / "tests/fixtures/review-handoff-clauses.md").read_text(encoding="utf-8")
-    clauses = contract.split(f"## {path}\n", 1)[1].split("\n## ", 1)[0]
-    expected = flat(clauses[clauses.index(first):clauses.index(through) + len(through)])
-    assert "does not target" in expected and "stop: no" in expected
-    if "merge-work" in path:
-        assert flat(step).startswith(expected)
-    else:
-        assert flat(step).endswith(expected)
-    for changed in ("", expected.replace("does not target", "targets"), expected.replace("stop: no", "continue:")):
-        with pytest.raises(AssertionError):
-            _check_required_rule(flat(step).replace(expected, changed), expected, path)
 
 
 def test_the_two_ways_ship_only_with_orchestrate_work():
@@ -575,10 +526,6 @@ def test_d5_rf_cb01_orchestrator_task_coverage_map():
         "In Orchestrate mode, read `references/split-work.md` only when there are more than three units, several contributors to one unit, a contract or hand-kept file that several units share, or decision records to number.",
         "With more than one unit, build and maintain **the orchestrator's task coverage map** (`decision or case id -> unit -> consumer file(s) -> evidence`). With one unit, its criteria with their evidence are the map, so every confirmed decision must stand among them.",
     ])
-    assert_sentences(section(read(REQUEST_REVIEW), "The brief"), [
-        "Pass the coverage map into each reviewer brief, run intermediate reviews covering each unit's plan slice plus repo-wide consistency, and run the full plan-vs-all-units check on the final unit or a closeout sweep where any unmapped decision fails the final check.",
-    ])
-
     step10 = step(skill, 10)
     assert_sentences(step10, [
         "With more than one unit, add the task coverage map and the result of putting them together.",
@@ -590,21 +537,12 @@ def test_d5_rf_cb01_orchestrator_task_coverage_map():
     ])
 
 
-STRICT_REVIEWER_SENTENCE = (
-    "Run at most as many strict reviewers at once as the user's declared limits allow, "
-    "one by default when none is declared; when the strict reviewer's quota runs out, "
-    "pause that step, report the reset time, never substitute another reviewer."
-)
-
-
-def test_h4_cb19_quota_parallelism_and_strict_reviewer_no_substitution():
+def test_h4_cb19_quota_parallelism_has_one_home():
     skill = read(ORCHESTRATE_SKILL)
     step2 = step(skill, 2)
     assert_sentences(step2, [
         "Dispatch as many independent units and agents in parallel as the user's declared quota limits allow (`~/.agents/models.md`, else `agents/models.md`), keeping hard or blocked work sequential; by default, once any declared quota window reaches 80%, start no new agent (builder, reader, reviewer, or other worker), let work already running finish and report it, then report the reset time.",
     ])
-    # Needed when a reviewer is chosen, not before the first builder.
-    assert_sentences(section(read(REQUEST_REVIEW), "Who reviews"), [STRICT_REVIEWER_SENTENCE])
     assert "no new step" not in step2.lower()
 
     step10 = step(skill, 10)
@@ -676,8 +614,6 @@ def test_bulk_install_includes_orchestrate_work_with_its_standalone_guidance(tmp
                 "(optional integration: parallel-work-protocol) is absent):**") in flat(split_installed), target
 
         skill = (skills / "orchestrate-work" / "SKILL.md").read_text(encoding="utf-8")
-        request = (skills / "orchestrate-work/references/request-review.md").read_text(encoding="utf-8")
-        assert_sentences(section(request, "Who reviews"), [STRICT_REVIEWER_SENTENCE])
         assert_sentences(section(skill, "Roles and modes"), [
             "When the orchestrator charter is absent, Dispatch mode may only dispatch from a confirmed plan, "
             "read results and run gates.",
@@ -688,10 +624,8 @@ def test_bulk_install_includes_orchestrate_work_with_its_standalone_guidance(tmp
         assert_sentences(section(skill, "Limits, in every place and mode"), [
             "The orchestrator, in Orchestrate mode and in Dispatch mode, must never:",
             "- downgrade a reviewer's finding;",
-            "- accept a finding that blocks, or merge over it (only the owner may merge that version, with their own hands);",
+            "- accept a fault in the user's place, or merge with a fault that the user did not accept by name;",
         ])
-        fix_loop = (skills / "orchestrate-work" / "references" / "fix-loop.md").read_text(encoding="utf-8")
-        assert_sentences(fix_loop, ["In Dispatch mode, escalate the stalled work to your parent or the user."])
         assert not (project / "agents" / "roles" / "orchestrator" / "ROLE.md").exists()
 
         delivery = (skills / "advisor-partner" / "references" / "spawning.md").read_text(encoding="utf-8")

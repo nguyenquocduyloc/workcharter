@@ -51,7 +51,7 @@ python -B tools/check.py --strict
 python -B tools/check.py --stubs
 ```
 
-Copier asks a few questions: the project name and description, the profile, layout, Claude adapter, merge policy and license. `--trust` lets Copier run the trusted template's tasks to build the indexes and agent adapters. Use the same environment's Python for Copier and the project tools. The initial commit gives Copier a pristine baseline. `--stubs` lists placeholders to fill or remove. Follow the [bootstrap guide](template/docs/dev/how-to/bootstrap-from-template.md) in your generated project.
+Copier asks a few questions: the project name and description, the profile, layout, Claude adapter, who merges, how much is checked and the license. `--trust` lets Copier run the trusted template's tasks to build the indexes and agent adapters. Use the same environment's Python for Copier and the project tools. The initial commit gives Copier a pristine baseline. `--stubs` lists placeholders to fill or remove. Follow the [bootstrap guide](template/docs/dev/how-to/bootstrap-from-template.md) in your generated project.
 
 ## What you get
 
@@ -86,7 +86,12 @@ The [module cut guide](template/docs/dev/how-to/cut-a-module.md) shows how to re
 
 ## Merge policy
 
-The question `merge_policy` decides who merges. With `owner` (the default), the owner grants each merge. To opt in to `agent`, where the orchestrator merges after CI and an independent agent review are green on the exact head, pass `--data merge_policy=agent` at `copier copy`, or update an existing project with `python -m copier update --trust --data merge_policy=agent`. Read the [merge policy page](template/docs/dev/explanation/merge-policy.md) before opting in.
+Two questions at creation fill five lines in the project's `AGENTS.md`: who merges, whether a red check may pass with a reason, which changes get a second reader, who merges over a serious known fault, and when agents may get more authority.
+
+- `merge_policy`: `owner` (the default) means that you say yes to a merge, once and also beforehand; `agent` lets agents merge once the review that the change needs has passed.
+- `strictness`: "Just me" (the default) stops you rarely; "Real people use it" wants green CI and a second reader for all code.
+
+Afterwards change the lines, not the answers. The [merge policy page](template/docs/dev/explanation/merge-policy.md) says what each choice trades.
 
 ## Supported tools
 
@@ -107,7 +112,7 @@ Read the [release notes](https://github.com/nguyenquocduyloc/workcharter/release
 
 ## Maintain or contribute
 
-[AGENTS.md](AGENTS.md) holds the standing rules. The [maintainer runbook](docs/maintainers/runbook.md) covers branch testing and releases. Read [CONTRIBUTING.md](CONTRIBUTING.md), the [Code of Conduct](CODE_OF_CONDUCT.md), the [security policy](SECURITY.md) for private vulnerability reports and the [MIT License](LICENSE).
+[AGENTS.md](AGENTS.md) holds the limits and says where to look. The [maintainer runbook](docs/maintainers/runbook.md) covers branch testing and releases. Read [CONTRIBUTING.md](CONTRIBUTING.md), the [Code of Conduct](CODE_OF_CONDUCT.md), the [security policy](SECURITY.md) for private vulnerability reports and the [MIT License](LICENSE).
 
 ## Releasing
 

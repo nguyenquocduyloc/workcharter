@@ -62,4 +62,4 @@ The caps, early-stop threshold, pre-fix check, and adjudication pass are local p
 - [Review-work skill](../../../template/agents/skills/review-work/SKILL.md) (step 7, recording thread id and introduction round).
 - [Grant-authority rules](../../../template/agents/skills/grant-authority/references/rules.md), [grant-authority skill](../../../template/agents/skills/grant-authority/SKILL.md), and [grant rules](https://github.com/nguyenquocduyloc/workcharter/blob/df202f2/template/agents/skills/grant/references/rules.md).
 - [ADR 0055](0055-asking-and-authority.md) ("Asking the human and authority") and [maintainer decisions](../../maintainers/decisions.md).
-- Tests: [fix loops tests](../../../tests/test_fix_loops.py), [retired terms](../../../tests/test_retired_terms.py), [grant skills](../../../tests/test_grant_skills.py), [PR guidance](../../../tests/test_test_pr_guidance.py).
+- Tests: [fix loops tests](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/tests/test_fix_loops.py), [retired terms](../../../tests/test_retired_terms.py), [grant skills](../../../tests/test_grant_skills.py), [PR guidance](../../../tests/test_test_pr_guidance.py).

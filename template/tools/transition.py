@@ -18,8 +18,8 @@ Rules (see agents/protocols/lifecycle.md):
   * done (only from review) needs --tier 0, 1 or 2 and records reviewed_by (from --by), reviewed_agent
     (from --agent, optional), reviewed_session (from --session, optional) and review_tier
   * tier 1 and 2: --by must differ from built_by, and when both built_session and reviewed_session are recorded
-    they must differ; a full item needs review.md. For reviewer model selection, see Reviewer strength in
-    agents/skills/orchestrate-work/references/review-tiers.md.
+    they must differ; a full item needs review.md. For the reviewer's model, see "Which model reviews" in
+    agents/components/review-tiers.md.
     Tier 0 is the builder's self-check: none of these rules applies
   * done is refused when the brief's Security review section says required and security-review.md is missing
   * the next owner defaults to the role in DEFAULT_OWNER; override with --owner
@@ -184,8 +184,7 @@ def transition(root: Path, query: str, target: str | None, next_action: str | No
             raise ValueError(f"{target} needs evidence: pass --evidence '<command run or link>'")
         if target == "done" and tier is None:
             raise ValueError(
-                "done needs --tier 0, 1 or 2: the review tier the change got "
-                "(python3 tools/review_tier.py computes the minimum from the diff)"
+                "done needs --tier 0, 1 or 2: the review the change got, not what its size would ask for"
             )
         if target == "done" and tier >= INDEPENDENT_TIER and not item.light and not (item.path / "review.md").exists():
             raise ValueError(f"done at tier {tier} needs {item.id}/review.md written by the reviewer")

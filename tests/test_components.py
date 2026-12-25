@@ -203,13 +203,13 @@ def test_portable_paths_include_nested_assets_and_respect_scoped_opt_ins(project
     outside = tmp_path / "other.txt"
     outside.write_text("`agents/protocols/outside.md`", encoding="utf-8")
     (skill / "assets/alias.txt").symlink_to(outside)
-    tracked = project / SKILLS / "review-work" / "assets"
+    tracked = project / SKILLS / "plan-work" / "assets"  # it requires the tracker
     tracked.mkdir(exist_ok=True)
     (tracked / "rules.txt").write_text("`agents/protocols/tracker.md`", encoding="utf-8")
     tool(project, "sync_agents")
 
     warnings = [f for f in findings(project, "skill-outside-path", status=1) if "/assets/" in f["where"]
-             and f["where"].startswith((f"{SKILLS}/write-doc/", f"{SKILLS}/review-work/"))]
+             and f["where"].startswith((f"{SKILLS}/write-doc/", f"{SKILLS}/plan-work/"))]
     assert [(f["where"], f["level"]) for f in warnings] == [
         (f"{SKILLS}/write-doc/assets/domain/plan.txt:{line}", "warn") for line in (1, 3, 4, 5, 6)
     ] + [(f"{SKILLS}/write-doc/assets/domain/spaced-paths.txt:1", "warn")] * 2
@@ -263,28 +263,15 @@ def test_check_help_describes_note_summaries(project):
 
 
 def test_shipped_token_estimates_include_routine_local_reads(project):
-    counts = {
-        "advisor-partner": 13,
-        "case-breakdown": 1,
-        "merge-work": 1,
-        "orchestrate-work": 2,
-        "progress-report": 1,
-        "review-security": 1,
-        "review-work": 1,
-        "second-opinion": 1,
-        "write-skill": 1,
-    }
     totals = {f["where"]: f for f in findings(project, "skill-tokens")}
-    for skill, count in counts.items():
-        total = totals[f"{SKILLS}/{skill}/SKILL.md"]
-        assert total["level"] == "note" and total["msg"].endswith(f", {count} declared reads)"), total
+    declared = {}
+    for entry in sorted((project / SKILLS).glob("*/SKILL.md")):
+        reads = set(re.findall(r"(?m)^(?:- )?Normal-path read: `([^`]+)`$", entry.read_text(encoding="utf-8")))
+        total = totals[entry.relative_to(project).as_posix()]
+        assert total["level"] == "note" and total["msg"].endswith(f", {len(reads)} declared reads)"), total
+        declared[entry.parent.name] = reads
+    assert declared["orchestrate-work"] and declared["advisor-partner"]
     assert not findings(project, "skill-normal-path")
-    body = (project / SKILLS / "orchestrate-work/SKILL.md").read_text()
-    reads = re.findall(r"^(?:- )?Normal-path read: `([^`]+)`$", body, re.M)
-    assert set(reads) == {
-        "references/briefs.md",
-        "assets/builder-brief.md",
-    }
 
 
 @pytest.mark.parametrize("problem", ["clean", "warning", "error"])

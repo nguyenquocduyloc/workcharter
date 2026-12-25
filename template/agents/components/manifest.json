@@ -59,26 +59,55 @@
     "advisor-associate",
     "advisor-partner"
   ],
-  "control-levels.md": [
-    "orchestrate-work"
-  ],
   "dependent-prs-chain.md": [
     "orchestrate-work"
   ],
   "dependent-prs-stack.md": [
     "orchestrate-work"
   ],
+  "faults.md": [
+    "advisor-associate",
+    "advisor-partner",
+    "case-breakdown",
+    "grant-authority",
+    "merge-work",
+    "orchestrate-work",
+    "review-security",
+    "review-work"
+  ],
+  "finish-review.md": [
+    "advisor-associate",
+    "advisor-partner",
+    "case-breakdown",
+    "grant-authority",
+    "merge-work",
+    "orchestrate-work",
+    "review-security",
+    "review-work"
+  ],
   "look-it-up.md": [
     "advisor-associate",
     "advisor-partner",
-    "orchestrate-work",
-    "review-work"
-  ],
-  "merge-over-a-block.md": [
-    "merge-work",
     "orchestrate-work"
   ],
+  "merge.md": [
+    "advisor-associate",
+    "advisor-partner",
+    "case-breakdown",
+    "grant-authority",
+    "merge-work",
+    "orchestrate-work",
+    "review-security",
+    "review-work"
+  ],
   "quality-levels.md": [
+    "advisor-associate",
+    "advisor-partner",
+    "case-breakdown",
+    "grant-authority",
+    "orchestrate-work"
+  ],
+  "review-tiers.md": [
     "advisor-associate",
     "advisor-partner",
     "case-breakdown",
@@ -92,7 +121,7 @@
     "advisor-associate",
     "advisor-partner"
   ],
-  "what-lifts-a-block.md": [
+  "take-back-a-merge.md": [
     "advisor-associate",
     "advisor-partner",
     "case-breakdown",
@@ -101,5 +130,10 @@
     "orchestrate-work",
     "review-security",
     "review-work"
+  ],
+  "what-lifts-a-block.md": [
+    "advisor-associate",
+    "advisor-partner",
+    "orchestrate-work"
   ]
 }

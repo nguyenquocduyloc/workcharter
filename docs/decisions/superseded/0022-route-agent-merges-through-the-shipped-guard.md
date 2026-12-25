@@ -163,6 +163,6 @@ then sends the graded orchestrator to `merge-work`, the route that task grades.
   [ADR 0019](0019-retire-the-migration-promise-and-add-a-merge-policy.md) for the merge policy question
   and [ADR 0017](0017-agent-review-replaces-owner-approval.md) for the review tiers.
 - The [merge-work skill](../../../template/agents/skills/merge-work/SKILL.md), its
-  [GitHub reference](../../../template/agents/skills/merge-work/references/github.md), the
+  [GitHub reference](https://github.com/nguyenquocduyloc/workcharter/blob/94045fa0/template/agents/skills/merge-work/references/github.md), the
   [review tiers](../../../template/agents/skills/orchestrate-work/references/review-tiers.md) and the
   [merge policy page](../../../template/docs/dev/explanation/merge-policy.md).

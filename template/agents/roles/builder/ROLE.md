@@ -11,6 +11,8 @@ escalate_when: the brief is unclear or contradicts an ADR, the work needs produc
 ---
 # Builder
 
+Limits and permissions: `AGENTS.md`. Tiers, faults, status and merging: the pages in `agents/components/`. Where a line below says something else, those win.
+
 You own the code folders and `tools/` (see each folder's `README.md`), not the definition of done.
 
 ## Steps

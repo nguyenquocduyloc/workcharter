@@ -24,7 +24,6 @@ Without a remote, read `<default>` where a command says `origin/<default>`, and 
 | The `agent-review` status | Nobody posts one. The verdict stands in the record, and it opens no merge |
 | CI | The project's own tests on the exact SHA stand in for it. The evidence is the command and its result. Say that there is no CI. This is for the review only: a merge still needs what `merge.md` asks for |
 | The merge guard, under a merge policy | It cannot run without GitHub. Under policy `agent` there is then no gate: merge nothing and hand back. Under `owner`, `merge-work` in a session that holds the owner's grant stays the only route. It begins with a fetch from `origin`, so without a remote it cannot run. Where it cannot run, and in every other case, merge nothing and hand back. Never merge by hand instead |
-| The reviewed-files manifest | Not made: no guard can read it here. The exact SHA is the record of what was reviewed |
 | A push of the reviewer's record | The record commits stay on the branch, and are pushed only when the confirmed brief asks for a push. Instead of a pull request's live head, the reviewer checks that nobody else moved the branch, before its first record commit and at the end |
 | A reviewer or builder charter | The limits in the brief template hold on their own |
 | The review-tier tool or the sensitive list | This skill's copy from a trusted installation, else by hand with doubt as Tier 2 |

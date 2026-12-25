@@ -10,4 +10,3 @@ Edit the canonical file and run `python3 tools/sync_components.py`, then `python
 
 `python3 tools/sync_components.py --check` and `python3 tools/check.py` report missing or changed copies. A manifest entry reserves its destination for sync. When removing an entry, remove its former copy and any links to it in the same change.
 
-Two tools also copy into a skill, with no manifest entry: the review-tier and reviewed-files tools go from the project's tools folder into `orchestrate-work`'s `scripts/` folder, so that the skill runs when installed alone. The list is fixed in `sync_components.py`; a manifest entry cannot add a source. The same commands keep them in step.

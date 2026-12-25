@@ -41,7 +41,6 @@ folder_version() (
 | The `agent-review` status | Nobody posts one. The verdict stands in the record |
 | CI | The checks above, run by the reviewer on the exact version. Say that there is no CI |
 | The merge policy and the merge guard | Nothing is merged. The work stops at the hand-back. Sending, publishing or putting the result in place of something in use is the owner's step |
-| The reviewed-files manifest | The version recipe's manifest, or the file's SHA-256, in the record |
 | The landing procedure for a work item | Does not run. The reviewer writes the record and returns the verdict |
 | The default branch as a trusted source | Only a trusted installation outside this folder counts for the skill's own files. Rules that stand in the folder and were there before the work are project rules; a file that this work changed is not |
 | A reviewer or builder charter | The limits in the brief template hold on their own |

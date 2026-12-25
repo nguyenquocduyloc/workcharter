@@ -1,45 +1,41 @@
 ---
-title: Merge policy
+title: How careful agents are, and who merges
 type: explanation
 status: active
-summary: The two merge policies, owner and agent, what opting into agent merges gives up, and how to change the policy.
-related_code: [agents/skills/merge-work/SKILL.md, agents/skills/orchestrate-work/references/review-tiers.md, agents/skills/orchestrate-work/references/finish-review.md, agents/skills/orchestrate-work/references/merge.md]
+summary: The five lines that say how much is checked before a change goes in, who merges, what the merge script cannot see, and what a team adds.
 ---
-# Merge policy
+# How careful agents are, and who merges
 
-A merge policy says who may merge a pull request and what must be true first. It is a Copier answer, `merge_policy`, asked when the project is generated and recorded in `.copier-answers.yml`. Rule 8 of `AGENTS.md`, the orchestrator charter and the `merge-work` skill all follow it.
+Five lines under the limits in `AGENTS.md` say it. You get them filled in and can change each one at any time, or tell an agent to. `agents/cases/how-careful.md` shows both ready-made sets side by side:
 
-| Policy | Who merges | What must be true first |
+- **Just me** (default): few stops. A small code change needs no second reader when its test was seen failing without it and an ordinary case was tried, and a red check may pass with a written reason.
+- **Real people use it:** all checks green, a second reader for every code change, and you merge by hand when a serious fault is known.
+
+This is about the whole project. How good one result has to be, and how much an agent asks you, you choose for each piece of work.
+
+## Who merges
+
+| | `the user` (default) | `agents` |
 |---|---|---|
-| `agent` | The orchestrator | CI is green and the reviewer's `agent-review` commit status is `success` on the exact head, naming a tier not below the floor the reviewer computes locally with `python3 tools/review_tier.py`. Apply the owner-confirmation rule in `agents/skills/orchestrate-work/references/merge.md`. With the `github` module the orchestrator merges through `tools/merge_guarded.py` when the default branch has it; the guard checks this on GitHub first and enforces the floor it can compute from GitHub's file records (lower for a binary file, which has no line count there) |
-| `owner` (default) | The orchestrator, in the session that holds the owner's grant | The owner's own words for that merge, never relayed by another agent, except the merge yes that a main advisor passes to the advisor it started for one topic, for the pull request it names; plus the same checks: item `done` with a tier not below the floor, or with no item, after an independent review at the computed tier; branch audited, CI green. The owner decides every merge; after the grant the orchestrator may run `tools/merge_guarded.py`, when installed, as an extra machine check. A confirmed `grant-authority` run may instead merge eligible, plan-covered pull requests within the invoker's authority, through the guard and all `merge-work` gates. |
+| An agent may | build, push its branch, open the pull request, and merge that one when you say so | also merge its own work once the check that the change needs has passed |
+| Your yes | one sentence, also at the start: "fix it and merge it". An agent may pass it on to the agents it starts | not needed for ordinary work |
+| Still needs your yes | everything under the limits: what cannot be undone, secrets, money, access, releasing or deploying. A yes to the merge does not include them | the same |
 
-Under both policies the owner keeps what no gate may decide: anything irreversible, anything that spends money or touches production or secrets, a scope change, and accepting a risk (`AGENTS.md` rule 4, `agents/protocols/escalation.md`). Repository rulesets and settings stay the owner's too.
+A known fault stops an agent once, whoever merges: it tells you who the fault hits, and merges if you still want it. A serious one, which can lose data or open a security hole, needs a yes that names it, and with "Real people use it" you merge that one by hand.
 
-When a version is blocked or red, no agent merges it under either policy, whatever grant it holds. The person who decides for the project may still merge it with their own hands. The agent then prepares the text and the follow-up issue, names what stands in the way and changes no setting. Some faults it never helps with, such as an exposed secret. The rules are in [When the person decides over a block](../../../agents/components/quality-levels.md#when-the-person-decides-over-a-block).
+Undo a merge with `git revert -m 1 <merge commit>`. A deployment, a published package or a leaked secret cannot be taken back this way.
 
-A merge commit can be undone with `git revert -m 1 <merge-sha>`; a deploy, a published package or a leaked secret cannot.
+When agents merge, you no longer read each change first. What the review and CI both miss reaches the default branch. Keep merging yourself when a merge deploys or publishes, when CI holds production secrets, when strangers send pull requests, or when you want to read everything.
 
-## What `agent` gives up
+## What really holds
+- **The merge script** (`tools/merge_guarded.py`, module `github`) reads "Who may merge" and "Red CI" from the default branch. It merges exactly the reviewed commit and refuses a fork, a running check, a red check that the line does not allow, and a review below what `agents/sensitive-paths.txt` asks for. Where agents merge, it also wants a second agent's look at every change to the limits part of `AGENTS.md`, CI, the check tools and itself. That stops mistakes, not an agent that means harm. It cannot see whether a review was honest or whether you really said yes. Anybody who can post a status can post `agent-review`.
+- **The other three lines** are text. They work because agents read them.
+- **GitHub** refuses only what you switch on there: `docs/dev/how-to/protect-the-repo.md`. An agent could leave the script out, but not that.
 
-- **No human reads each change before it merges.** The owner sets direction and reads reports. A mistake that review and CI both miss reaches the default branch.
-- **The status proves nothing about who posted it.** `agent-review` is a commit status. GitHub cannot tell a reviewer from the builder, and any token that can write statuses can post it for its own change. It is an audit record. Read its description and compare it with the reviewer's report.
-- **The guard checks facts, not intent.** With the `github` module, `tools/merge_guarded.py` refuses to merge unless the pull request comes from this repository, its head and files are the reviewed ones, every check is green, the `agent-review` status on that head names a tier not below the floor it computes from GitHub's file records, and GitHub says the merge is clean. It runs from a fresh checkout of the default branch (the merge-guard recipe), checks that its source matches that branch and reads the policy and the sensitive paths from it, so a pull request cannot loosen them or run its own copy of the guard. The reviewer computes the floor locally with `review_tier.py`; the guard enforces the floor it can compute from GitHub's file records. GitHub gives no line count for a binary file, so for one the guard's floor can be lower than the local tool's: Tier 1, or Tier 0 for a file named `.md`. It cannot tell whether a reviewer posted an honest status, or who posted it, it cannot see the owner's grant, and a token with admin rights can still merge without it; the ruleset is the gate GitHub enforces. Without the `github` module there is no guard, and an agent following `merge-work` is the only check.
-- **Pull request text is input an agent reads.** A title, body, comment, diff, branch name or check output can carry instructions aimed at the agent that reads it. Agents treat all of it as data. A pull request from a fork is never eligible for an agent merge: keep it that way, and keep outside contributors' branches out of the agents' reach.
-- **A bad merge reaches whatever the branch reaches.** If a merge deploys or publishes, a revert comes too late.
+## When a team answers for it
+There is no ready-made set for this yet. Take "Real people use it" and add:
+- a person merges every change: `the user` in the first line, and under the limits "**Merging:** a person presses the button, never an agent";
+- a second person approves risky work, and the branch is up to date with the default branch: both are GitHub settings, see "A stricter variant" in `docs/dev/how-to/protect-the-repo.md`;
+- agents take nothing back by themselves: "**A merge broke something:** prepare the revert and wait."
 
-## When to keep `owner`
-
-Keep `owner` when the repository holds production secrets in CI, deploys or publishes on merge, takes pull requests from people you do not know, or must show that a person read each change. Keep it also when you simply want to read every change. `owner` costs the owner's attention on every merge; `agent` costs the risks above. The default `owner` policy requires the owner's grant for every merge. A confirmed `grant-authority` run may instead merge eligible, plan-covered pull requests within the invoker's authority, through the guard and all `merge-work` gates.
-
-Opt in to `agent` only when you accept that no person reads each change before it merges and the risks above.
-
-## Change the policy
-
-From the project root, in a clean git repository, re-answer the question and update:
-
-```
-python3 -m copier update --trust --data merge_policy=agent
-```
-
-At creation, pass `--data merge_policy=agent` to `copier copy` to opt in. For an existing project, pass the answer with `--data` as above. Editing `merge_policy` in `.copier-answers.yml` is not reliable across versions: Copier renders the old and the new version with the same answers, so on a project that already has the answer it keeps the difference as your own change and the text does not follow. Review the diff: `AGENTS.md`, the orchestrator charter and, with the `github` module, `.github/rulesets/protect-default-branch.json` change. Run the sync tools and `python3 tools/check.py --strict`. A ruleset is only a file until it is imported: change the live one as `docs/dev/how-to/protect-the-repo.md` describes, because nothing applies it for you.
+Agents need an account of their own for this, else GitHub takes them for the person.

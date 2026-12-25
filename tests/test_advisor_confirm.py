@@ -79,16 +79,12 @@ def test_second_opinion_keeps_provider_preference_and_distinct_model_fallback():
     assert "`references/briefs.md` (optional integration: orchestrate-work)" in text
 
 
-def test_confirmed_concurrency_bounds_dispatch_and_per_lens_checks():
+def test_confirmed_concurrency_bounds_dispatch():
     skill = read(MODES.parents[2] / "orchestrate-work/SKILL.md")
     step = skill.split("\n2. **Plan.**", 1)[1].split("\n3. ", 1)[0]
     assert (
         "Apply the confirmed parallelism level, when present, as an additional concurrency ceiling on dispatch."
     ) in step
-    assert (
-        "Run parallel per-lens checks only when confirmed and within the confirmed parallelism ceiling and the quota "
-        "limits, with one landing reviewer responsible for the whole verdict, review record and status."
-    ) in read(MODES.parents[2] / "orchestrate-work/references/request-review.md")
 
 
 def test_review_method_keeps_the_original_0046_followup():
@@ -253,11 +249,9 @@ FAULT_RULES = {
     "each answer says what follows": ('Say what each answer leads to: fixed, recorded or held.', 'Leave out what the answer leads to.'),
     "a lower severity is a decision to go on": ('An answer that would let a fault through that the reviewer proposed as blocking is a decision to go on: ask it as the `🔒` question below.', 'A lower severity lets the fault through without another question.'),
     "the reviewer keeps the verdict": ('only the reviewer records it and gives the verdict.', 'record it yourself and give the verdict.'),
-    "unanswered fault still counts": ('Until the user answers, also while they are away or in unattended work, the proposed severity counts and nothing blocked is merged.', 'While the user is away, treat the fault as accepted.'),
+    "unanswered fault still counts": ('Until the user answers, also while they are away or in unattended work, the proposed severity counts and nothing with such a fault is merged.', 'While the user is away, treat the fault as accepted.'),
     "going on needs a named fault": ('Take their decision on that named fault in a `🔒` question of its own, which defaults to holding the work back.', 'Take a general “go on” as their decision.'),
     "accepting everything is no decision": ('“Accept everything”, said before the fault was found, is no such decision.', '“Accept everything”, said before the fault was found, covers it.'),
-    "the human merges it": ('Leave the merge to the human.', 'Then merge it.'),
-    "no pass for an accepted fault": ('- Never post or ask for a pass because the user accepted the fault, and never change such a setting or merge it yourself, failed checks included.', '- Post a pass once the user accepted the fault.'),
     "some harm stays forbidden": ('Exposing secrets, harming third parties and breaking the law stay forbidden, whatever the user says.', 'The user may accept any harm.'),
 }
 
@@ -565,13 +559,6 @@ def test_a_chosen_review_is_never_finished_below_the_choice(path, rule, reversal
     for changed in (text.replace(rule, ""), text.replace(rule, reversal)):
         with pytest.raises(AssertionError):
             assert_document(changed, name)
-
-
-def test_the_review_procedure_honors_a_briefed_tier():
-    """The advisors rely on this: a tier in the brief is a floor the builder cannot go below."""
-    procedure = read(ROOT / "template/agents/skills/orchestrate-work/references/finish-review.md")
-    assert "or the briefed tier) is above that review, push nothing, post nothing" in procedure
-    assert "The builder stops at `review` above Tier 0" in procedure
 
 
 def test_the_associate_opens_with_a_plain_banner():

@@ -26,7 +26,6 @@ REQUIRED_FILES = {
         "references/selection.md",
         "references/cases.md",
         "references/components/quality-levels.md",
-        "references/components/what-lifts-a-block.md",
         "references/lens-engineering.md",
         "references/lens-evidence.md",
         "references/lens-operations.md",
@@ -88,8 +87,10 @@ def bundle_problems(skill: str, folder: Path) -> list[str]:
                 assert markdown_clauses(markdown_section(text, "Optional integrations")) == clauses
         except AssertionError as error:
             problems.append(f"{relative}: reviewed clauses changed\n{error}")
+    # Shared pages under references/components are written and reviewed at their source, for every skill
+    # that carries them, so their fallbacks are not listed per skill here.
     body = "\n".join(p.read_text(encoding="utf-8") for p in sorted(folder.rglob("*.md"))
-                     if p.name != "CREDITS.md")
+                     if p.name != "CREDITS.md" and p.parent.name != "components")
     for name in sorted(set(INTEGRATION_NAME.findall(body)) - documented):
         problems.append(f"no fallback check for optional integration: {name}")
     return problems

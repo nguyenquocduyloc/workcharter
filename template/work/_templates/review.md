@@ -1,14 +1,10 @@
 # Review: __TITLE__
 
-Item `__ID__`. Written by the reviewer, who did not build it. See `agents/protocols/review.md`.
+Item `__ID__`. Written by the reviewer, who did not build it. See `agents/components/review-tiers.md`.
 
 ## Verdict
 
 _approve | changes requested | reject_, with one sentence on why.
-
-Reduced assurance: _if applicable, record the reason and carry it into the PR text_.
-
-User's reviewer choice: _if below the tier's required strength, name the model as the user's choice and enter a one-line dated English paraphrase of the acceptance here and in the PR text. Keep the verbatim words private_.
 
 ## Acceptance criteria
 

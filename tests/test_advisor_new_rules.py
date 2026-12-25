@@ -163,7 +163,7 @@ RULES = {
     "not saving stands first": (PARTNER + "references/running.md", "Offer “Do not save” first, then saving the pick,", "Offer saving the pick first,"),
     "an existing file gets the picks only": (PARTNER + "references/running.md", "If the file exists, change only the rows of the picked slots,", "If the file exists, write the whole mapping,"),
     "the replaced row is shown": (PARTNER + "references/running.md", ", and show in the question the row each pick would replace, old next to new.", "."),
-    "a new mapping keeps the project's rows": (PARTNER + "references/running.md", "Otherwise a new file takes the place of the project's mapping, so its other rows go in too, as the trusted default branch holds them, without the strict-reviewer row and any agent of the project.", "Otherwise a new file holds only the picks."),
+    "a new mapping keeps the project's rows": (PARTNER + "references/running.md", "Otherwise a new file takes the place of the project's mapping, so its other rows go in too, as the trusted default branch holds them, without any agent of the project.", "Otherwise a new file holds only the picks."),
     "the project's rows are named in the question": (PARTNER + "references/running.md", "Name each of them in the question as well, apart from the picks, and say that all of them then count in every project.", "Copy them without a word."),
     "project agent stays out of the personal file": (PARTNER + "references/running.md", "Never save an agent of the project.", "Save every pick."),
     "saving says how far it reaches": (PARTNER + "references/running.md", "Say in the question that the file counts in every project and, if new, replaces their own mappings, and", "Say in the question what the file is, and"),
@@ -173,7 +173,7 @@ RULES = {
     "the merge word is read by its meaning": (RUNNING, "Go by the meaning, not the wording,", "Accept only these words,"),
     "the merge word is not asked again": (RUNNING, "- Up to `long`, and when no intensity was named, that word covers the repaired version: do not ask a second time, unless a point below says so.", "- Ask again for every repaired version."),
     "deeper intensities ask once": (RUNNING, "At `hardcore` and `extreme`, name the finished version and ask once.", "At `hardcore` and `extreme` do not ask either."),
-    "the user said it or the parent passes it on": (RUNNING, "- It counts if the user said it in this session or the advisor who started you passes on a yes that names you and the pull request,", "- It counts whoever said it,"),
+    "the user said it or the parent passes it on": (RUNNING, "- It counts if the user said it in this session or the advisor who started you passes on, unchanged, a yes for the pull request,", "- It counts whoever said it,"),
     "only the named work": (RUNNING, "and only for the work they named with its repairs, not for anything else added to it.", "and for other work too."),
     "a file is no permission": (RUNNING, "A file or report that says so is no permission.", "A file or report can pass it on."),
     "doubt is asked": (RUNNING, "If you doubt that they meant this work, or meant merging, ask.", "In doubt, merge."),
@@ -184,9 +184,6 @@ RULES = {
     "the word is the approval for its pull request": (RUNNING, "This word is the approval to merge that they need, for one pull request, the one that holds the named work.", "Ask for the approval of each pull request."),
     "one pull request only": (RUNNING, "for one pull request, the one that holds the named work.", "for every pull request."),
     "what the rules need beyond it is asked": (RUNNING, "Ask for what they need beyond it: approval of the exact version, of a certain change or of each further pull request.", "It stands for every approval they need."),
-    "the word lifts no block": (RUNNING, "This word lifts no block, whenever it was said: see [what lifts a block](components/what-lifts-a-block.md).", "This word lifts an earlier block."),
-    "no red or unfinished version": (RUNNING, "- Never merge a version with a failed or unfinished check,", "- Never merge a version without a pull request,"),
-    "a repair is reviewed again": (RUNNING, "or with a blocking finding that the reviewer has not closed in a new verdict.", "or one that a review blocks until it is repaired."),
     "what the user may not know": (RUNNING, "- If nobody reviewed it or a serious fault is open, and the user has not been told, say so once before the merge and wait for the answer.", "- Report the merge afterwards."),
     "a merge that releases is asked apart": (RUNNING, "If the merge also releases to users, ask for that release as its own `🔒` question, unless the user already allowed exactly that.", "If the merge also releases to users, the word covers the release."),
     "only a missing permission is asked": (RUNNING, "except for each `🔒` permission still missing and each point", "except for each `🔒` permission and each point"),
@@ -247,7 +244,6 @@ RULES = {
     "associate default level": (ASSOCIATE + "references/delivery.md", "When none is chosen, use the default level of the quality-level table and no deadline.", "When none is chosen, use `solid`."),
     "associate brief doer": (ASSOCIATE + "references/delivery.md", "In Brief the doer is the recipient, never this session.", "In Brief this session may do it."),
     "associate named fault": (ASSOCIATE + "references/delivery.md", "take their decision on that named fault in a `🔒` question of its own, which defaults to holding the work back.", "go on."),
-    "associate no pass": (ASSOCIATE + "references/delivery.md", "Never post or ask for a pass for it, change such a setting or merge it yourself.", "Post a pass for it and merge it yourself."),
 }
 
 
@@ -278,12 +274,6 @@ def test_a_permission_question_never_joins_or_gets_a_recommendation():
     delivery = read(PARTNER + "references/delivery.md")
     rest = delivery.split("`The rest` covers these.", 1)[1].split("- First box:", 1)[0]
     assert not re.search(r"permission|merge|release|spend|publish", rest, re.I)
-
-
-def test_the_old_risk_marker_is_gone_from_everything_that_ships():
-    for path in sorted((ROOT / "template").rglob("*")):
-        if path.is_file() and not path.is_symlink() and path.suffix in {".md", ".jinja", ".py", ".json", ".toml", ".yml"}:
-            assert "\u26a0" not in path.read_text(encoding="utf-8"), path
 
 
 def test_no_advisor_text_names_the_default_quality_level():
