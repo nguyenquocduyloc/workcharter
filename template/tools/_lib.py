@@ -1607,30 +1607,36 @@ _LINE_MISSING = {"Who may merge": "the user", "Red CI": "may be merged with a re
 _LINE_UNREADABLE = {"Who may merge": "the user", "Red CI": "must be green"}
 
 
-def _code_fence(line: str, open_: str) -> str:
-    """The code fence that is open after this line, "" for none; `open_` was open before it. A fence closes with at
-    least as many of the same signs and nothing after them; three backticks with more in the line are no fence."""
-    m = re.match(r"[ \t]*(`{3,}|~{3,})(.*)", line)
-    if not m:
-        return open_
-    mark, rest = m.groups()
-    if not open_:
-        return "" if mark[0] == "`" and "`" in rest else mark
-    return "" if mark[0] == open_[0] and len(mark) >= len(open_) and not rest.strip() else open_
+def _code_fence(line: str, fence: tuple | None) -> tuple[tuple | None, bool]:
+    """(the code fence open after this line or None, whether the line belongs to a fence); `fence` was open before it.
+    A fence is (its signs, its column, whether it began in a list entry). It closes with at least as many of the same
+    signs and nothing after them, at most three spaces deeper; one in a list entry also ends with the entry. Three
+    backticks with more in the line are no fence."""
+    line = line.expandtabs(4)
+    if fence:
+        mark, column, in_entry = fence
+        if not in_entry or not line.strip() or len(line) - len(line.lstrip(" ")) >= column:
+            end = re.fullmatch(r"( *)(`{3,}|~{3,}) *", line)
+            closed = end and len(end[1]) <= column + 3 and end[2][0] == mark[0] and len(end[2]) >= len(mark)
+            return None if closed else fence, True
+    start = re.match(r"( *(?:(?:[-*+]|\d{1,9}[.)]) +)*)(`{3,}|~{3,})(.*)", line)
+    if not start or (start[2][0] == "`" and "`" in start[3]):
+        return None, False
+    return (start[2], len(start[1]), bool(start[1].strip())), True
 
 
 def limits_part(text: str) -> str:
     """The lines from the heading `## Limits` up to the next line that starts with `## `. Without that heading the
     whole file counts as limits. A heading inside a code block or a comment is none. A second `## Limits` counts too."""
-    kept, inside, fence, comment = [], False, "", False
+    kept, inside, fence, comment = [], False, None, False
     for line in text.splitlines():
-        before, was_open = fence, bool(fence) or comment
+        was_comment, in_code = comment, False
         if not comment:
-            fence = _code_fence(line, fence)
-        if not fence and not before:
+            fence, in_code = _code_fence(line, fence)
+        if not in_code:
             for token in re.findall(r"<!--|-->", line):
                 comment = token == "<!--"
-        if not was_open and not fence and re.match(r"##[ \t]", line):
+        if not was_comment and not in_code and re.match(r"##[ \t]", line):
             inside = re.fullmatch(r"##[ \t]+limits[ \t]*#*[ \t]*", line, re.I) is not None
         if inside:
             kept.append(line.rstrip())
@@ -1651,10 +1657,10 @@ def project_lines(text: str) -> tuple[dict[str, str], list[str]]:
     whole, text = text, limits_part(text)
     # An example or a line that somebody switched off gives no permission. An unclosed one runs to the end.
     text = re.sub(r"<!--.*?(?:-->|\Z)", "", text, flags=re.S)
-    kept, fence = [], ""
+    kept, fence = [], None
     for line in text.splitlines():
-        before, fence = fence, _code_fence(line, fence)
-        if not before and not fence:
+        fence, in_code = _code_fence(line, fence)
+        if not in_code:
             kept.append(line)
     text = "\n".join(kept)
     for name, allowed in PROJECT_LINES.items():

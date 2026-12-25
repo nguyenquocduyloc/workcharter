@@ -122,7 +122,10 @@ class Stop(Exception):
 
 
 class TooBig(Stop):
-    """GitHub shortened the listing of a tree."""
+    """GitHub left something out of a list."""
+
+    def __init__(self, message: str):
+        super().__init__(2, f"REFUSE: {message}")
 
 
 def refuse(message: str) -> Stop:
@@ -332,6 +335,7 @@ class Guard:
         self.err = err or sys.stderr
         self.written = False  # the merge call went through: from here on every failure exits 3
         self.trees: dict[tuple[str, bool], dict] = {}
+        self.common: dict[tuple[str, str], list[str]] = {}
 
     def say(self, line: str) -> None:
         print(line, file=self.out)
@@ -522,12 +526,14 @@ class Guard:
         Read from the trees of two fixed commits: GitHub's own file list belongs to whatever the branch holds at that
         moment, and somebody could push there and back in between."""
         try:
-            change = tree_step(self.whole_tree(api, self.merge_base(api, default_sha, head)), self.whole_tree(api, head))
-        except TooBig:
-            self.say("changed files: unknown, the repository is too big for one listing")
+            new = self.whole_tree(api, head)
+            paths = {path for base in self.common_commits(api, default_sha, head)
+                     for path in tree_step(self.whole_tree(api, base), new)}
+        except TooBig as stop:
+            self.say(f"changed files: unknown, {stop.message.removeprefix('REFUSE: ')}")
             return set(), False
-        self.say(f"changed files: {len(change)}")
-        return set(change), True
+        self.say(f"changed files: {len(paths)}")
+        return paths, True
 
     def floor(self, api: str, paths: set[str], complete: bool, agents_merge: bool, args: argparse.Namespace,
               default_sha: str, head: str) -> tuple[int, str, str | None]:
@@ -547,7 +553,7 @@ class Guard:
         if ROOT_RULES in steering and not self.limits_differ(api, default_sha, head):
             steering = [path for path in steering if path != ROOT_RULES]
         if not complete:
-            floor, why = 2, "the repository is too big for GitHub to list its files in one answer"
+            floor, why = 2, "GitHub did not list every changed file"
         elif found["sensitive"] and not args.revert_of:
             floor, why = 2, f"{list_name} lists {shown(found['sensitive'])}"
         elif steering and args.no_look:
@@ -569,17 +575,46 @@ class Guard:
             raise fail(f"cannot read the common commit of {one[:7]} and {two[:7]}")
         return base
 
+    def common_commits(self, api: str, default_sha: str, head: str) -> list[str]:
+        """Every best common commit, as `git merge-base --all` names them. GitHub names only one. When two branches took
+        in each other's work there are more, and a file can equal the one and still change the default branch."""
+        if (default_sha, head) in self.common:
+            return self.common[default_sha, head]
+        what = f"the commits between {default_sha[:7]} and {head[:7]}"
+        pages = self.read_json(what, "api", "--paginate", f"{api}/compare/{default_sha}...{head}?per_page=100")
+        parents, total = {}, set()
+        for page in pages:
+            commits = _obj(page).get("commits")
+            if not isinstance(commits, list) or not _is_int(page.get("total_commits")):
+                raise fail(f"cannot parse {what}")
+            total.add(page["total_commits"])
+            for commit in commits:
+                links = _obj(commit).get("parents")
+                ids = [_obj(commit).get("sha"), *(_obj(p).get("sha") for p in links)] if isinstance(links, list) else [None]
+                if not all(isinstance(sha, str) and SHA.fullmatch(sha) for sha in ids):
+                    raise fail(f"cannot parse {what}")
+                parents[ids[0]] = ids[1:]
+        if total != {len(parents)}:
+            raise TooBig(f"GitHub did not list {what}")
+        named = self.merge_base(api, default_sha, head)
+        # Where the pull request's own commits leave the default branch. An ancestor of the named commit is an older one.
+        edge = sorted({sha for links in parents.values() for sha in links} - parents.keys() - {named})
+        found = [named, *(sha for sha in edge if self.merge_base(api, sha, named) != sha)]
+        self.common[default_sha, head] = found
+        return found
+
     def limits_differ(self, api: str, default_sha: str, head: str) -> bool:
         """Did the pull request change the limits in AGENTS.md? Missing or unreadable counts as changed."""
         texts = []
-        for place, commit in (("the merge base", self.merge_base(api, default_sha, head)), ("the reviewed commit", head)):
+        for place, commit in (("the reviewed commit", head),
+                              *(("a common commit", sha) for sha in self.common_commits(api, default_sha, head))):
             try:
                 texts.append(self.read_file_text(api, ROOT_RULES, commit, place))
             except Stop as stop:
                 if stop.code != 2:  # a failed call is no answer
                     raise
                 texts.append(None)
-        return None in texts or limits_changed(*texts)
+        return None in texts or any(limits_changed(old, texts[0]) for old in texts[1:])
 
     def exact_revert(self, api: str, repo: str, merge: str, default: str, default_sha: str, head: str) -> None:
         """Refuses unless the pull request undoes the merge commit exactly."""
@@ -598,7 +633,11 @@ class Guard:
             raise refuse(f"--revert-of {merge[:7]} is not the merge commit of a pull request merged into {default}: "
                          "drop --revert-of and get the user's yes")
         undo = tree_step(self.whole_tree(api, merge), self.whole_tree(api, first))
-        change = tree_step(self.whole_tree(api, self.merge_base(api, default_sha, head)), self.whole_tree(api, head))
+        bases = self.common_commits(api, default_sha, head)
+        if len(bases) != 1:
+            raise refuse(f"the pull request is not the exact revert of {merge[:7]}: it has {len(bases)} common commits with "
+                         f"{default}. Make the revert on a new branch from {default}")
+        change = tree_step(self.whole_tree(api, bases[0]), self.whole_tree(api, head))
         differ = sorted(path for path in undo.keys() | change.keys() if undo.get(path) != change.get(path))
         if differ or not undo:
             raise refuse(f"the pull request is not the exact revert of {merge[:7]}: "
@@ -725,7 +764,7 @@ class Guard:
             tree = self.read_json(f"the git tree of {where}", "api",
                                   f"{api}/git/trees/{sha}" + ("?recursive=1" if recursive else ""))
             if isinstance(tree, dict) and tree.get("truncated") is True:
-                raise TooBig(2, f"REFUSE: the git tree of {where} is truncated")
+                raise TooBig(f"the git tree of {where} is truncated")
             if not isinstance(tree, dict) or not isinstance(tree.get("tree"), list) or tree.get("truncated") is not False:
                 raise refuse(f"the git tree of {where} is malformed")
             for entry in tree["tree"]:

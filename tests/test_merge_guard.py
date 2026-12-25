@@ -42,7 +42,7 @@ GIT_LIST_DECISIONS = ("ls-tree", "-z", "--full-tree", TRUSTED_MAIN, "--", "docs/
 GIT_SHOW_SENSITIVE = ("show", f"{TRUSTED_MAIN}:.github/sensitive-paths.txt")
 MERGE_BASE = "abcdef0123456789abcdef0123456789abcdef01"
 GIT_FETCH_HEAD = ("fetch", "--quiet", "origin", HEAD)
-GIT_MERGE_BASE = ("merge-base", TRUSTED_MAIN, HEAD)
+GIT_MERGE_BASE = ("merge-base", "--all", TRUSTED_MAIN, HEAD)
 GIT_CHANGED = ("diff-tree", "-r", "-z", "--name-only", "--no-renames", "--ignore-submodules=none", MERGE_BASE, HEAD)
 GIT_READ_SEQUENCE = (GIT_FETCH, GIT_RESOLVE_MAIN, GIT_SHOW_SENSITIVE, GIT_FETCH_HEAD, GIT_MERGE_BASE, GIT_CHANGED)
 
@@ -252,7 +252,8 @@ def route(scenario: dict, match: str) -> dict:
 
 def run_guard(tmp_path: Path, scenario: dict | None = None, *, args=None,
               head_sha: str = HEAD, env_overrides: dict | None = None,
-              guard: Path = GUARD) -> Result:
+              guard: Path = GUARD, repo: Path | None = None) -> Result:
+    """`repo` runs the script in that clone with the real git."""
     scenario = scenario if scenario is not None else build_scenario()
     bin_dir = tmp_path / "bin"
     scenario_dir = tmp_path / "scenario"
@@ -262,9 +263,10 @@ def run_guard(tmp_path: Path, scenario: dict | None = None, *, args=None,
     gh = bin_dir / "gh"
     gh.write_text(f"#!{sys.executable}\n{FAKE_GH}")
     gh.chmod(0o755)
-    git = bin_dir / "git"
-    git.write_text(f"#!{sys.executable}\n{FAKE_GIT}")
-    git.chmod(0o755)
+    if repo is None:
+        git = bin_dir / "git"
+        git.write_text(f"#!{sys.executable}\n{FAKE_GIT}")
+        git.chmod(0o755)
 
     (scenario_dir / "scenario.json").write_text(json.dumps(scenario))
 
@@ -273,9 +275,6 @@ def run_guard(tmp_path: Path, scenario: dict | None = None, *, args=None,
 
     env = {
         **os.environ,
-        "PATH": f"{bin_dir}:{os.environ['PATH']}",
-        "FAKE_GH_DIR": str(scenario_dir),
-        "FAKE_GIT_DIR": str(scenario_dir),
         "MERGEABLE_POLLS": "2",
         "MERGEABLE_SLEEP": "0",
         "MAIN_CI_POLLS": "2",
@@ -283,8 +282,12 @@ def run_guard(tmp_path: Path, scenario: dict | None = None, *, args=None,
         "BRANCH_DELETE_POLLS": "2",
         "BRANCH_DELETE_SLEEP": "0",
         **(env_overrides or {}),
+        # Last, so that no override can put the real `gh` first.
+        "PATH": f"{bin_dir}:{os.environ['PATH']}",
+        "FAKE_GH_DIR": str(scenario_dir),
+        "FAKE_GIT_DIR": str(scenario_dir),
     }
-    proc = subprocess.run([str(guard), *args], cwd=tmp_path, env=env,
+    proc = subprocess.run([str(guard), *args], cwd=repo or tmp_path, env=env,
                           capture_output=True, text=True, timeout=60)
     log = scenario_dir / "calls.jsonl"
     calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
@@ -587,10 +590,64 @@ def test_the_pr_the_checks_and_the_review_are_read_right_before_the_merge(tmp_pa
                                f"repos/{REPO}/commits/{HEAD}/status?per_page=100", f"repos/{REPO}/pulls/7/merge"]
 
 
+@pytest.mark.parametrize("fix_year", [2001, 2003], ids=["git-names-it-last", "git-names-it-first"])
+def test_every_common_commit_counts(tmp_path, fix_year):
+    """Real git: the pull request took in a fix of another branch, put the old text back, and the fix reached main."""
+    repo, origin = tmp_path / "repo", tmp_path / "origin.git"
+    repo.mkdir()
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], cwd=repo,
+                              env=env, check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(name: str, text: str, year: int = 2002) -> None:
+        env["GIT_COMMITTER_DATE"] = f"{year}-01-01T00:00:00Z"
+        (repo / name).parent.mkdir(exist_ok=True)
+        (repo / name).write_text(text)
+        git("add", "-A")
+        git("commit", "-qm", name)
+
+    git("init", "-qb", "main")
+    git("init", "-q", "--bare", str(origin))
+    git("remote", "add", "origin", str(origin))
+    commit(".github/sensitive-paths.txt", "copier.yml\n")
+    commit("copier.yml", "hole\n")
+    git("checkout", "-qb", "fix")
+    commit("copier.yml", "fixed\n", fix_year)
+    git("checkout", "-q", "main")
+    commit("b.md", "b\n")
+    git("checkout", "-qb", "feature")
+    commit("a.md", "a\n")
+    git("merge", "-q", "--no-edit", "fix")
+    commit("copier.yml", "hole\n")
+    git("checkout", "-q", "main")
+    git("merge", "-q", "--no-edit", "fix")
+    main, tip = git("rev-parse", "main"), git("rev-parse", "feature")
+    common = git("merge-base", "--all", main, tip).split()
+    assert len(common) == 2 and common.index(git("rev-parse", "fix")) == (fix_year == 2001)
+    git("push", "-q", "origin", "main", "feature")
+    git("merge", "-q", "--no-edit", "feature")
+    assert (repo / "copier.yml").read_text() == "hole\n", "the merge puts the old text back on main"
+    git("reset", "-q", "--hard", main)
+
+    for tier in (1, 2):
+        scenario = json.loads(json.dumps(build_scenario(
+            statuses=[agent_review(description=f"tier={tier} reviewer=a/b")])).replace(HEAD, tip))
+        result = run_guard(tmp_path / str(tier), scenario, head_sha=tip, repo=repo, env_overrides=env)
+        if tier == 1:
+            assert_refused(result, "the agent-review tier 1 is below the computed floor 2")
+        else:
+            assert result.code == 0, result.err
+    tool = subprocess.run([sys.executable, "-I", "-B", str(REVIEW_TIER_TOOL), "--head", tip, "--json"], cwd=repo, env=env,
+                          capture_output=True, text=True)
+    assert json.loads(tool.stdout)["sensitive"] == ["copier.yml"], tool.stdout + tool.stderr
+
+
 def test_real_git_names_every_changed_path(tmp_path):
     """The script's own diff command on a real repository: a rename, a mode, a link to another repository, odd names,
     and user settings that would hide files."""
-    line = re.search(r"^git (diff-tree .*?) \"\$merge_base\"", GUARD.read_text(encoding="utf-8"), re.M)
+    line = re.search(r"^ *git (diff-tree .*?) \"\$merge_base\"", GUARD.read_text(encoding="utf-8"), re.M)
     assert tuple(line.group(1).split()) == GIT_CHANGED[:-2]
     repo = tmp_path / "repo"
     (repo / "auth").mkdir(parents=True)

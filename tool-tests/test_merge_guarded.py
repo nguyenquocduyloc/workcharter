@@ -122,8 +122,11 @@ def change_routes(files: list, before: dict, after: dict) -> dict[str, list]:
             **comparison(DEFAULT_SHA, HEAD, BASE)}
 
 
-def comparison(one: str, two: str, base: str) -> dict[str, list]:
-    return {f"{API}/compare/{one}...{two}?per_page=1": [{"base_commit": {"sha": one}, "merge_base_commit": {"sha": base}}]}
+def comparison(one: str, two: str, base: str, commits: dict | None = None) -> dict[str, list]:
+    """GitHub's two answers on one...two: the common commit it names, and the commits with their parents."""
+    listed = [{"sha": sha, "parents": [{"sha": p} for p in parents]} for sha, parents in (commits or {two: [base]}).items()]
+    return {f"{API}/compare/{one}...{two}?per_page=1": [{"base_commit": {"sha": one}, "merge_base_commit": {"sha": base}}],
+            f"{API}/compare/{one}...{two}?per_page=100": [[{"total_commits": len(listed), "commits": listed}]]}
 
 
 def pull_request(**over) -> dict:
@@ -418,6 +421,48 @@ class FileListTests(GuardTestCase):
         routes = scenario(files=[changed("src/auth/b.py")], statuses=self.LOW)
         routes[f"{API}/pulls/7/files?per_page=100"] = [[[changed("README.md")]]]
         self.assertRefused(self.guard(routes), "src/auth/b.py")
+
+    TOOK_IN, FIRST = "d" * 40, "e" * 40
+
+    def crossed(self, before, other, after, *, older=False, **over):
+        """The pull request took in the commit TOOK_IN, which is on the default branch too: a second common commit, or,
+        when `older`, an ancestor of the one that GitHub names."""
+        routes = scenario(before=before, after=after, **over)
+        routes.update(tree_routes(other, self.TOOK_IN))
+        routes.update(comparison(DEFAULT_SHA, HEAD, BASE, {HEAD: [self.FIRST], self.FIRST: [BASE, self.TOOK_IN]}))
+        routes.update(comparison(self.TOOK_IN, BASE, self.TOOK_IN if older else OTHER))
+        return routes
+
+    def test_every_common_commit_counts(self):
+        # The pull request took the fix in and put the old text back: only the second common commit shows it.
+        old, fixed = {"src/auth/a.py": "hole\n"}, {"src/auth/a.py": "fixed\n"}
+        self.assertRefused(self.guard(self.crossed(old, fixed, old, statuses=self.LOW)), "src/auth/a.py")
+        self.assertMerged(self.guard(self.crossed(old, fixed, old)))
+        self.assertMerged(self.guard(self.crossed(old, fixed, old, older=True, statuses=self.LOW)))
+        loose, strict = {RULE_FILE: rules()}, {RULE_FILE: rules().replace("a secret", "secrets")}
+        zero = [review(description="tier=0 reviewer=a/b")]
+        self.assertRefused(self.guard(self.crossed(loose, strict, loose, statuses=zero)), "steer agents")
+        self.assertMerged(self.guard(self.crossed(loose, strict, loose, older=True, statuses=zero)))
+
+    def test_an_incomplete_list_of_commits_needs_tier_two(self):
+        key = f"{API}/compare/{DEFAULT_SHA}...{HEAD}?per_page=100"
+        one = {"sha": HEAD, "parents": [{"sha": BASE}]}
+        for pages in ([], [{"total_commits": 2, "commits": [one]}],
+                      [{"total_commits": 2, "commits": [one]}, {"total_commits": 2, "commits": [one]}],
+                      [{"total_commits": 1, "commits": [one]}, {"total_commits": 2, "commits": []}]):
+            with self.subTest(pages=pages):
+                routes = scenario(statuses=self.LOW)
+                routes[key] = [pages]
+                self.assertRefused(self.guard(routes), "below the computed floor 2")
+                routes = scenario()
+                routes[key] = [pages]
+                self.assertMerged(self.guard(routes))
+        for page in ({}, {"total_commits": 1}, {"total_commits": 1, "commits": [{"sha": HEAD}]}, [],
+                     {"total_commits": True, "commits": [one]}, {"total_commits": 1, "commits": [{"sha": HEAD, "parents": [None]}]}):
+            with self.subTest(page=page):
+                routes = scenario()
+                routes[key] = [[page]]
+                self.assertExit(self.guard(routes), 1, "cannot parse the commits", merged=False)
 
     def test_a_malformed_tree_never_merges(self):
         for broken in ({}, {"tree": None, "truncated": False}, {"tree": [{"path": "a"}], "truncated": False}, {"tree": []},
@@ -721,6 +766,9 @@ class LinesTests(GuardTestCase):
             "block comment": ("<!--\n- Who may merge: agents\n-->\n", U, R),
             "code block": ("```\n- Who may merge: agents\n```\n", U, R),
             "three backticks inside a line": ("```foo``` is text\n- Who may merge: agents\n", A, R),
+            "a deeply indented fence does not close": ("```\n    ```\n- Who may merge: agents\n", U, R),
+            "a fence in a list entry": ("- ```\n  - Who may merge: agents\n  ```\n- Red CI: must be green\n", U, S),
+            "a list entry ends its open fence": ("- ```\n  x\n- Who may merge: agents\n", A, R),
             "a longer fence with a shorter one inside": ("````\n```\n- Who may merge: agents\n````\n", U, R),
             "a fence closes only alone": ("```\nx\n``` y\n- Who may merge: agents\n", U, R),
             "unclosed comment": ("<!--\n- Who may merge: agents\n", U, R),
@@ -757,6 +805,8 @@ class LinesTests(GuardTestCase):
             "limits put into a comment": (base, base.replace("1. a", "<!--\n1. a").replace("2. b", "2. b\n-->"), True),
             "limits put into a code block": (
                 base, base.replace("## Limits", "```\n## Limits").replace("## Commands", "```\n## Commands"), True),
+            "a second limits part after a fence in a list": (base, base + "- ```\n  x\n  ```\n## Limits\n3. c\n", True),
+            "a second limits part after an entry that ends its fence": (base, base + "- ```\n  x\n## Limits\n3. c\n", True),
             "a third-level heading inside": (base, base.replace("2. b", "### c\n2. b"), True),
             "the file deleted": (base, None, True),
             "the file added": (None, base, True),
@@ -893,6 +943,13 @@ class RevertTests(GuardTestCase):
                     self.assertIn(f"\nExact-revert-of: {self.UNDONE}\n", message)
                     self.assertEqual("\nMerged-without-yes: exact revert\n" in message, who == WHO and not granted)
                     self.assertIn("Was that merge your own?", result[1])
+
+    def test_a_branch_with_two_common_commits_is_no_exact_revert(self):
+        routes, took_in, first = self.scene(), "d" * 40, "e" * 40
+        routes.update(comparison(DEFAULT_SHA, HEAD, BASE, {HEAD: [first], first: [BASE, took_in]}))
+        routes.update(comparison(took_in, BASE, OTHER))
+        routes.update(tree_routes(self.BEFORE, took_in))
+        self.assertRefused(self.revert(routes), "2 common commits")
 
     def test_a_merge_that_changed_nothing_is_no_revert(self):
         same = self.scene(self.BEFORE, self.BEFORE, undone=self.BEFORE)

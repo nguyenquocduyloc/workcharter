@@ -80,10 +80,15 @@ sed -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "$sensitive_paths
 # 2. The changed files of the reviewed commit, NUL-separated. Without rename detection a renamed file
 # counts with its old and its new name. diff-tree ignores the user's own diff settings.
 git fetch --quiet origin "$EXPECT" >/dev/null 2>&1 || fail "cannot fetch the reviewed commit $EXPECT"
-merge_base=$(git merge-base "$main_sha" "$EXPECT" 2>/dev/null) \
+# Two branches that took in each other's work have several best common commits. A file can equal the
+# one and still change main, so the change is compared with each of them.
+merge_bases=$(git merge-base --all "$main_sha" "$EXPECT" 2>/dev/null) && [ -n "$merge_bases" ] \
   || fail "cannot find the common commit of origin/main and the reviewed commit"
-git diff-tree -r -z --name-only --no-renames --ignore-submodules=none "$merge_base" "$EXPECT" \
-  > "$changed_paths" 2>/dev/null || fail "cannot read the changed files of the reviewed commit"
+: > "$changed_paths" || fail "cannot write to the temporary directory"
+while IFS= read -r merge_base; do
+  git diff-tree -r -z --name-only --no-renames --ignore-submodules=none "$merge_base" "$EXPECT" \
+    >> "$changed_paths" 2>/dev/null </dev/null || fail "cannot read the changed files of the reviewed commit"
+done <<<"$merge_bases"
 [ -s "$changed_paths" ] || die "the reviewed commit changes nothing against origin/main"
 
 # The floor: Tier 2 for a listed file. Nothing else counts.
@@ -105,7 +110,7 @@ tier_floor_info=$(jq -R -s -r --rawfile sensitive "$sensitive_clean" '
     elif ($pattern | endswith("/")) then ($path | startswith($pattern))
     else $path == $pattern end;
   ($sensitive | split("\n") | map(select(length > 0))) as $prefixes
-  | (split("\u0000") | map(select(length > 0))) as $files
+  | (split("\u0000") | map(select(length > 0)) | unique) as $files
   | ($files | map(select(. as $f | any($prefixes[]; matches(.; $f)))) | length) as $sensitive_hits
   | "\(if $sensitive_hits > 0 then 2 else 0 end)\t\($files | length)\t\($sensitive_hits)"
 ' "$changed_paths") || fail "cannot compute the review tier floor"

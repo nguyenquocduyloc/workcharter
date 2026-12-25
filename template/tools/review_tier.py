@@ -169,7 +169,11 @@ def changed_files(root: Path, base: str, head: str) -> list[tuple[str, str, str 
     for ref in (base, head):
         if ref.startswith("-") or not ref:
             raise ReviewTierError(f"{ref!r} is not a git revision")
-    return parse_name_status(_git(root, "diff", "--name-status", "-z", "-M", f"{base}...{head}", "--"))
+    # Two branches that took in each other's work have several best common commits, and a file can equal the one and
+    # still change the base branch. So the change is compared with each of them.
+    common = _git(root, "merge-base", "--all", base, head).decode("ascii").split()
+    return sorted({change for commit in common for change in parse_name_status(
+        _git(root, "diff", "--name-status", "-z", "-M", commit, head, "--"))}, key=lambda change: (change[1], change[0], change[2] or ""))
 
 
 def _toplevel(start: Path) -> Path:
