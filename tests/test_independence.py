@@ -79,6 +79,8 @@ def test_copier_update_closes_old_rule_item_in_review_cb17(tmp_path):
     shutil.copytree(TEMPLATE / "template", tpl_repo / "template",
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     shutil.copy2(TEMPLATE / "copier.yml", tpl_repo / "copier.yml")
+    shutil.copytree(TEMPLATE / "migrations", tpl_repo / "migrations", dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     git(tpl_repo, "add", "-A")
     git(tpl_repo, "commit", "-qm", "v-new")
     git(tpl_repo, "tag", "v0.14.0")
