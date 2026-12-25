@@ -19,7 +19,7 @@ git fetch origin <default>; tmp=$(mktemp -d); git archive origin/<default> tools
 python3 "$tmp/tools/review_tier.py" --base origin/<default> --head <reviewed-sha> --sensitive "$tmp/agents/sensitive-paths.txt"
 ```
 
-If the default branch has a `.github/sensitive-paths.txt` (optional integration: sensitive-list), use it instead (`git show origin/<default>:.github/sensitive-paths.txt > "$tmp/list"`). If the default branch lacks the tool or the list, follow [Tools](#tools). The merge guard computes its own floor independently.
+Without a remote, write `<default>` for `origin/<default>` and skip the fetch. If the default branch has a `.github/sensitive-paths.txt` (optional integration: sensitive-list), use it instead (`git show origin/<default>:.github/sensitive-paths.txt > "$tmp/list"`). If the default branch lacks the tool or the list, follow [Tools](#tools). The merge guard computes its own floor independently.
 
 ## Tools
 
@@ -31,7 +31,7 @@ For the review-tier tool and the reviewed-files tool, use the first that exists,
 
 This holds for the tier the builder reports too, with one exception that can only raise it: where a builder charter names the checkout's own tool, the builder also runs that one and reports the higher of the two tiers.
 
-Run `git fetch origin <default>` first, when there is a remote. `git cat-file -e origin/<default>:tools/review_tier.py` then shows whether the project has the first. From a copy inside the repository, take each script and the list out with `git show origin/<default>:<path>` into a fresh folder. The scripts need Python 3.13 or newer; run them with `python3 -I -B` from the reviewed checkout, with the arguments the commands here and in [Finish a review](finish-review.md#the-status) show. A tool that stops because Python is too old still counts as existing: run it with a newer Python, and with none, compute the tier by hand and treat doubt as Tier 2.
+Run `git fetch origin <default>` first, when there is a remote; without one, write `<default>` for `origin/<default>` here too. `git cat-file -e origin/<default>:tools/review_tier.py` then shows whether the project has the first. From a copy inside the repository, take each script and the list out with `git show origin/<default>:<path>` into a fresh folder. The scripts need Python 3.13 or newer; run them with `python3 -I -B` from the reviewed checkout, with the arguments the commands here and in [Finish a review](finish-review.md#the-status) show. A tool that stops because Python is too old still counts as existing: run it with a newer Python, and with none, compute the tier by hand and treat doubt as Tier 2.
 
 The sensitive list is the project's from the default branch: `.github/sensitive-paths.txt` (optional integration: sensitive-list), else `agents/sensitive-paths.txt` (optional integration: sensitive-list). With neither, pass this skill's [default list](../assets/sensitive-paths.txt) from a trusted installation with `--sensitive`. That list holds common paths only: a change to any other file of a kind named under "What it computes" (CI of another forge, another dependency manifest, another agent's instruction file) is Tier 2 as well.
 

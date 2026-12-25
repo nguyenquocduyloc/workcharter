@@ -1999,6 +1999,7 @@ class BriefTemplateTests(unittest.TestCase):
 
     ASSETS = ROOT / "agents" / "skills" / "orchestrate-work" / "assets"
     NAMES = ("builder-brief.md", "reviewer-brief.md", "tier-0-finish.md")
+    FEWER_PATHS = {"tier-0-finish.md": 1}  # a short message: it sends its reader to one harness file
     FINISHING = ("reviewer-brief.md", "tier-0-finish.md")
     TIER2 = re.compile(r"\[ONLY AT TIER 2\].*?\n\[END\]", re.DOTALL)
 
@@ -2008,7 +2009,7 @@ class BriefTemplateTests(unittest.TestCase):
     def test_every_agents_path_a_template_names_exists(self) -> None:
         for name in self.NAMES:
             paths = sorted(set(re.findall(r"\bagents/[\w./-]*[\w/]", self.read(name))))
-            self.assertGreaterEqual(len(paths), 1, f"{name} names no harness paths: did the pattern stop matching?")
+            self.assertGreaterEqual(len(paths), self.FEWER_PATHS.get(name, 2), f"{name} names no harness paths: did the pattern stop matching?")
             for path in paths:
                 with self.subTest(template=name, path=path):
                     self.assertTrue((ROOT / path).exists(), f"{name} names {path}, which is not in the project")
@@ -2018,7 +2019,6 @@ class BriefTemplateTests(unittest.TestCase):
         self.assertEqual(len(self.TIER2.findall(text)), 1, "one marked Tier 2 block")
         block = self.TIER2.search(text).group(0)
         self.assertIn(
-            "You were chosen as <provider>/<model>. If you are another model, stop and say so.\n"
             "- Reduced assurance: <none; or each reason that applies: the project has no declared strict-reviewer class "
             "(say too if you are weaker than the builder's model), you are the builder's model, the user chose a reviewer below the default>.",
             block,
@@ -2026,6 +2026,7 @@ class BriefTemplateTests(unittest.TestCase):
         self.assertIn("agents/skills/review-security/SKILL.md", block)
         tier1 = self.TIER2.sub("", text)  # what the orchestrator hands a Tier 1 reviewer
         self.assertNotIn("ONLY AT TIER 2", tier1)
+        self.assertIn("You were chosen as <provider>/<model>. If you are another model, stop and say so.", tier1)
         self.assertIn("The charter's write limits, `never`, hold besides the limits below.", tier1)
         self.assertIn("push code or any file outside the landing procedure's record list, approve on the forge, merge", tier1)
         self.assertNotIn("must not push", tier1)

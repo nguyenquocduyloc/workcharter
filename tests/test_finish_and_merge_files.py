@@ -15,7 +15,7 @@ CONFIRM, MERGING, REVERT = "Owner confirmation", "Merge the pull request", "Reve
 
 READERS = {
     FINISH: ("The reviewer, or the builder at Tier 0, reads this to finish a review that has a work item, or a merge policy "
-             "on GitHub, and its target check already before the diff. Whoever merges reads that check here too. The "
+             "on GitHub. In Git both read its target check already before the diff, with or without either. Whoever merges reads that check here too. The "
              "orchestrator lands and posts nothing by it. It reads the target check after a stop, \"The status\" before "
              "it states an invoker's consent and after a push to a branch that has a status, and "
              "\"Post a verdict\" when it holds a grant and a verdict is `blocking`."),

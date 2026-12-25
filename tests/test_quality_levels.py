@@ -105,33 +105,33 @@ def expected_action(level, severity, condition, unattended):
 APPROVED_CONSUMERS = {
     # Fingerprints are computed from UTF-8 text with LF line endings.
     "template/agents/skills/orchestrate-work/assets/builder-brief.md":
-        "6af1c2bfbd166b33a419892a971a9b88a872d5e2fe8afa48bafbc9e89c2d718c",
+        "31554229b1e9623ffba2a584039dbe8fc33800c4ab12dca3b95d43e14090e70e",
     "template/agents/skills/orchestrate-work/assets/tier-0-finish.md":
-        "f027478d1590c83bb1762a4aebaebd317f7f095c31c50352adb36d74aa0eb0f9",
+        "3aa42df8745dc7dbab9595d4261f97976ceb8fd19ae5fc7d7e013a08ca0051a2",
     "template/agents/skills/orchestrate-work/references/findings.md":
         "420bc87bb0d9643703085e63472b367d4416f6de80b04e5a2b655459db133c44",
     "template/agents/skills/orchestrate-work/references/request-review.md":
-        "1265d5112e7e9db1fa0ba6ec594f5f8172c5d5c586eb831dab46623f409efbfb",
+        "647bb78fbe2b5d3b6e68aceabf9ece66a0635c86813aac2be46e7cde8823d2bd",
     "template/agents/skills/orchestrate-work/references/places/folder.md":
-        "c8f2943bf9018ca4dffb9004ae770ceca7912b707c3ddb8ac256e8a580c4f84a",
+        "39fe8ca041e8a5cee41fd22abe7d6bd37e61bb67acd7b1c2ac6e44c1e6fbc3dc",
     "template/agents/skills/orchestrate-work/references/places/git.md":
-        "ce0d2802e6270fc70d01384c806dbfcffb330a6369d9bf46e0d27df7c4c3c3dc",
+        "3b96420f9d0e9a86d7becb92b4d41ae4c989c4b43edcdd9a52e4494145c477a7",
     "template/agents/skills/orchestrate-work/references/places/github.md":
         "ea9582a734a315abdfe9470933b7d4b0f69057885dcbca0de3ae29432a372676",
     "template/agents/skills/orchestrate-work/references/split-work.md":
         "932429189495a1ecb05e3f9704dd364277fd1b8b829200619f647e67602f5064",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
-        "86ccaa235255e4c83530eabe4a5c17b9a8c9dc67ff2f6891cde8548a3ecaaba6",
+        "2959eacb35e6e266f4c50eaed9c981abd5ef3f969f5c2977a5a8c4d27ba51a21",
     "template/agents/skills/orchestrate-work/references/finish-review.md":
-        "3e07700d78c8d3d954109eacf27d60b95309c87e9b22dffb1f4e3261ba8e8ab9",
+        "45aa66a32fa1079e0b196d67ea96bd64287e46ba542fb3df0f9a599228541def",
     "template/agents/skills/orchestrate-work/references/merge.md":
         "807b38d909cc5459d71af8e90569505f07e77e2e6a61a39c541b4143565b534f",
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "01b99feb4f27a7a857766a7bdeb35dc4492faf05b35d61497c24959009c3c24c",
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "b496a159461bdaf513a9ccb430f239999e4ac339a69d8dbaa61535764fe7ad6a",
+        "ae1c6d5e5ecffda0e2cbe13e0cd69586c4a1a2473fea7e60d7295c77ec970b58",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
-        "02c48cd4f55c0ceebc38aaa47f909f64e272a4bf94df22c74d2a4ce024c5cc36",
+        "b036760544bf01e1fa73d4b59175a477ef39a446cb0b30f673721823150379df",
     "template/agents/skills/review-work/SKILL.md":
         "1c2623ad21ead681b7a45de64bd5f5dd36844c7172d1951fdbf01faa106daacd",
     "template/agents/skills/merge-work/SKILL.md":
@@ -145,7 +145,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "62511fc6b2348dcad182f287b708cd3d654995cf8cb140fed3d71223d48c1a6d",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "7d2baa54564efb0f7a94b10f1cca4eb204e0b1d021a760c913602a4137faacdd",
+        "e2945f4ad2abb0c984cddc9c406a729aa9d0991d16decd8ec41118e5baa20812",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
@@ -626,7 +626,7 @@ def test_a_stopped_item_has_a_disposition_and_an_independent_replacement_review(
     parse_component(component)
     guide = read_policy(SKILLS / "orchestrate-work/SKILL.md")
     for clause in (
-        "On draft or hold, report the open findings, the choice taken when patching stopped, the question left and where it stands, the next owner and what unblocks the item.",
+        "Report the choice taken when patching stopped and, on draft or hold, the open findings, the question left and where it stands, the next owner and what unblocks the item.",
         "A draft or hold completes this run's handling with the report in step 10.",
         "Leave an in-flight tracked item `blocked` with its next owner and unblock condition.",
         "If it was already `done`, leave it unarchived and report the merge hold.",

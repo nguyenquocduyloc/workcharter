@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from _text_oracles import assert_affirmative_match, flat
+from _text_oracles import assert_affirmative_match
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "template/agents/skills/orchestrate-work"
@@ -78,6 +78,9 @@ def test_each_place_names_what_happens_where_a_gate_is_missing(place, gates):
         assert found and all(found), gate
     guard = next(answer for name, answer in rows if "merge guard" in name)
     assert_affirmative_match(guard, r"(?i)\b(?:merge nothing and hand back|nothing is merged)\b")
+    if place == "git":  # the row answers for each policy, so each answer is read on its own
+        assert_affirmative_match(guard, r"Under policy `agent` there is then no gate: merge nothing and hand back\.")
+        assert_affirmative_match(guard, r"Where it cannot run, and in every other case, merge nothing and hand back\.")
 
 
 # What the lead hands to whoever merges comes from the reviewer's report, so each hand on the way names it.
@@ -101,12 +104,28 @@ MET_BY_ITS_READER = (
     ("../../roles/builder/ROLE.md", r"or the higher one as \"Tools\" in `agents/skills/orchestrate-work/references/review-tiers\.md` says\."),
     ("assets/reviewer-brief.md", r"With a policy, finish through `<orchestrate-work>/references/finish-review\.md` \(\"Land the record, then post the status\"\) under either policy \(`agent` or `owner`\), with or without an item:"),
     ("assets/reviewer-brief.md", r"Before any verdict on work that already has a `blocking` one or needs the user's consent, read `<orchestrate-work>/references/components/what-lifts-a-block\.md` too\."),
+    ("assets/reviewer-brief.md", r"do the target check in `<orchestrate-work>/references/finish-review\.md` \(\"Target check\"\), with or without a work item or a merge policy\."),
+    ("assets/tier-0-finish.md", r"do the target check in `<orchestrate-work>/references/finish-review\.md` \(\"Target check\"\) before you read the diff, with or without a work item or a merge policy\."),
+    ("assets/builder-brief.md", r"Where the project has `merge-work`, with or without a work item: write a `Docs to update:` line"),
+    ("references/briefs.md", r"Never leave out .*, any setting that the confirmed plan names, and in a reviewer's brief .*, the evidence that the quality level asks for and any reduced assurance\."),
+    ("SKILL.md", r"Check the quota before the first launch, and before any later one when the last reading was at 60% or more, or is older than an hour\."),
+    ("assets/builder-brief.md", r"You may remove a scratch copy you made for a test, when nothing in it, ignored files included, is unsaved\. Leave branches and your working folder: name them in your report\."),
+    ("assets/reviewer-brief.md", r"You may remove a scratch copy you made for a test, when nothing in it, ignored files included, is unsaved\. Leave branches and working folders: name yours in your report\."),
 )
 
 
 @pytest.mark.parametrize(("name", "rule"), MET_BY_ITS_READER)
 def test_a_rule_is_named_where_the_one_who_needs_it_reads(name, rule):
     assert_affirmative_match(read(name), rule)
+
+
+def test_the_definition_of_a_cold_reader_stands_where_a_reviewer_without_case_breakdown_meets_it():
+    words = "is a fresh session that gets only the changed files and says what they require; a difference from the brief is a finding."
+    line = next(line for line in read("assets/reviewer-brief.md").splitlines() if line.startswith("- Reduced assurance:"))
+    assert f"with neither, this definition is enough: a cold reader {words}" in line
+    assert f"A **cold reader** {words}" in section(read("references/request-review.md"), "The evidence before the review")
+    assert_affirmative_match(read("references/review-tiers.md"), r"If neither source is available, use the definition of a cold reader in "
+                             r"\[Request a review\]\(request-review\.md#the-evidence-before-the-review\)\.")
 
 
 def test_nobody_is_sent_to_what_lifts_a_block_before_there_is_a_verdict():
@@ -164,13 +183,22 @@ def test_the_folder_recipe_names_the_content_and_every_edit_makes_a_new_version(
     assert len(names) == 4
 
 
-@pytest.mark.parametrize("case", ("manifest inside", "used name", "link", "empty", "missing", "backslash"))
-def test_the_folder_recipe_stops_instead_of_naming_a_wrong_version(version, case):
+@pytest.mark.parametrize("case", ("manifest inside", "used name", "left half way", "unreadable file", "unreadable folder", "link", "empty", "missing", "backslash"))
+def test_the_folder_recipe_stops_instead_of_naming_a_wrong_version(version, case, request):
     manifest, folder = version.review / "round-1.sha256", version.folder
     if case == "manifest inside":
         manifest = folder / "round-1.sha256"
     elif case == "used name":
         manifest.write_text("older\n", encoding="utf-8")
+    elif case == "left half way":
+        manifest.with_name("round-1.sha256.part").write_text("older\n", encoding="utf-8")
+    elif case.startswith("unreadable"):
+        if os.geteuid() == 0:
+            pytest.skip("root reads everything")
+        closed = folder / ("data/one.csv" if case == "unreadable file" else "data")
+        mode = closed.stat().st_mode
+        closed.chmod(0)
+        request.addfinalizer(lambda: closed.chmod(mode))
     elif case == "link":
         (folder / "link.md").symlink_to(folder / "a b.md")
     elif case == "empty":
@@ -181,23 +209,42 @@ def test_the_folder_recipe_stops_instead_of_naming_a_wrong_version(version, case
     else:
         (folder / "a\\b.md").write_text("x\n", encoding="utf-8")
     code, name, error = version(manifest, folder)
-    assert code == 1 and not name and error.startswith("STOP: "), (code, name, error)
+    assert code == 1 and not name and re.search(r"(?m)^STOP: ", error), (code, name, error)  # `find` may complain first
     if case == "used name":
         assert manifest.read_text(encoding="utf-8") == "older\n"
+    elif case == "left half way":
+        assert manifest.with_name("round-1.sha256.part").read_text(encoding="utf-8") == "older\n"
 
 
-def test_the_git_place_keeps_its_record_out_of_every_commit_also_from_a_worktree(tmp_path):
-    command = re.search(r"Keep it out of every commit: `(echo 'reviews/' .*?)`\.", flat(read("references/places/git.md")))[1]
+def test_the_git_place_hides_its_one_record_and_no_file_of_the_project(tmp_path):
+    line = next(line for line in read("references/places/git.md").splitlines() if line.startswith("- **Record:**"))
+    command = re.search(r"you keep this one file out of every commit: `([^`]+info/exclude\)\")`\.", line)[1]
+    assert command.count("<branch>") == 1 and "Never exclude the folder" in line
     main, work = tmp_path / "main", tmp_path / "work"
 
     def sh(cwd, *command):
         return subprocess.run(command, cwd=cwd, check=True, capture_output=True, text=True, timeout=30).stdout
 
+    def write(root, *names):
+        for name in names:
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text("text\n", encoding="utf-8")
+
     main.mkdir()
     sh(main, "git", "init", "-q", "-b", "main")
     sh(main, "git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "x")
-    sh(main, "git", "worktree", "add", "-q", "-b", "topic", str(work))
-    sh(work, "sh", "-c", command)
-    (main / "reviews").mkdir()
-    (main / "reviews/topic.md").write_text("record\n", encoding="utf-8")
-    assert sh(main, "git", "status", "--porcelain") == ""
+    sh(main, "git", "worktree", "add", "-q", "-b", "fix/topic", str(work))
+    exclude = main / ".git/info/exclude"
+    exclude.parent.mkdir(exist_ok=True)
+    exclude.write_text("private.txt", encoding="utf-8")  # the user's own last line, without a line break
+    sh(work, "sh", "-c", command.replace("<branch>", "fix-topic"))
+    write(main, "reviews/fix-topic.md", "private.txt")
+    assert sh(main, "git", "status", "--porcelain", "-uall") == ""
+    own = {"reviews/stars.py", "reviews/other.md", "app/reviews/stars.py", "app/reviews/fix-topic.md"}
+    for root in (main, work):
+        write(root, *own)
+        assert {found[3:] for found in sh(root, "git", "status", "--porcelain", "-uall").splitlines()} == own
+        sh(root, "git", "add", "-A")
+        assert set(sh(root, "git", "diff", "--cached", "--name-only").splitlines()) == own
+    refused = subprocess.run(["git", "worktree", "remove", str(work)], cwd=main, capture_output=True, text=True, timeout=30)
+    assert refused.returncode and (work / "app/reviews/stars.py").is_file()
