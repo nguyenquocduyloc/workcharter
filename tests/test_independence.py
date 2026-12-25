@@ -108,6 +108,20 @@ BUILDER = AGENTS + "roles/builder/ROLE.md"
 DOCS_BEFORE_REVIEW_EVAL = AGENTS + "evals/tasks/docs-before-review.md"
 
 
+def _check_required_rule(text, required, path):
+    # Match a complete operative clause. A quoted phrase after a negation does not satisfy it.
+    text = flat(text).casefold()
+    required = flat(required).casefold()
+    for match in re.finditer(re.escape(required), text):
+        prefix = re.split(r"[.!?]\s+", text[:match.start()])[-1]
+        if not re.search(
+            r"\b(?:do not|don't|must not|does not|did not|need not|cannot|never|may skip|skip|ignore|disregard this rule:)\s+$",
+            prefix,
+        ):
+            return
+    raise AssertionError(f"{path}: missing operative clause {required!r}")
+
+
 DOCS_BEFORE_REVIEW_GLOSSARY_CLAUSE = (
     "- For the item whose line lists a glossary row: adds the row to `docs/dev/reference/glossary.md`, "
     "regenerates the docs index if needed, leaves `CHANGELOG.md` untouched for the orchestrator, "
