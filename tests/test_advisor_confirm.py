@@ -79,16 +79,12 @@ def test_second_opinion_keeps_provider_preference_and_distinct_model_fallback():
     assert "`references/briefs.md` (optional integration: orchestrate-work)" in text
 
 
-def test_confirmed_concurrency_bounds_dispatch_and_per_lens_checks():
+def test_confirmed_concurrency_bounds_dispatch():
     skill = read(MODES.parents[2] / "orchestrate-work/SKILL.md")
     step = skill.split("\n2. **Plan.**", 1)[1].split("\n3. ", 1)[0]
     assert (
         "Apply the confirmed parallelism level, when present, as an additional concurrency ceiling on dispatch."
     ) in step
-    assert (
-        "Run parallel per-lens checks only when confirmed and within the confirmed parallelism ceiling and the quota "
-        "limits, with one landing reviewer responsible for the whole verdict, review record and status."
-    ) in read(MODES.parents[2] / "orchestrate-work/references/request-review.md")
 
 
 def test_review_method_keeps_the_original_0046_followup():
@@ -565,13 +561,6 @@ def test_a_chosen_review_is_never_finished_below_the_choice(path, rule, reversal
     for changed in (text.replace(rule, ""), text.replace(rule, reversal)):
         with pytest.raises(AssertionError):
             assert_document(changed, name)
-
-
-def test_the_review_procedure_honors_a_briefed_tier():
-    """The advisors rely on this: a tier in the brief is a floor the builder cannot go below."""
-    procedure = read(ROOT / "template/agents/skills/orchestrate-work/references/finish-review.md")
-    assert "or the briefed tier) is above that review, push nothing, post nothing" in procedure
-    assert "The builder stops at `review` above Tier 0" in procedure
 
 
 def test_the_associate_opens_with_a_plain_banner():

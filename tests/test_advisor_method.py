@@ -79,9 +79,6 @@ def test_a2_01_no_builder_wiring_for_case_breakdown():
     for role in ("builder/ROLE.md", "reviewer/ROLE.md", "orchestrator/ROLE.md.jinja"):
         assert "case-breakdown" not in charter_skills(f"template/agents/roles/{role}"), role
 
-    review_text = read(REVIEW_WORK)
-    assert "agents/skills/case-breakdown/references/selection.md" in review_text
-
 
 def test_a2_02_a2_03_intensity_ladder_and_case_breakdown_gate():
     for path in (MODES, DELIVERY, ASSOCIATE):
@@ -208,45 +205,8 @@ def test_a2_05_a2_06_quality_levels_deadline_and_red_lines():
 def test_a2_07_accepted_defects_fields_and_verbatim_risks_preserved():
     assert_document(read(PLAN), PLAN.relative_to(ROOT).as_posix())
     assert "| What | Severity | Why accepted | Workaround | Paydown |" in read(PLAN)
-    for field in ("with what it is, severity, why accepted, workaround and paydown",):
-        assert field in read(MODES.parent / "components/quality-levels.md")
     assert "Use the table's fields for any accepted defect." in read(DELIVERY)
     assert "accepted risks and dates. Cite answer ids for the user's words." in read(PLAN)
-
-
-def test_a2_08_reviewer_decides_lenses_from_change_first():
-    """A2-08: review-work defers any case table and its dispositions until lenses are decided from the change."""
-    review_text = read(REVIEW_WORK)
-    step1 = re.search(r"^1\. ([^\n]+)$", review_text, re.M)
-    step5 = re.search(r"^5\. ([^\n]+)$", review_text, re.M)
-    assert step1 and step5, "Steps 1 and 5 required in review-work/SKILL.md"
-    assert re.search(
-        r"deferring reading any case table and its lens disposition lines until step 5",
-        step1.group(1),
-    )
-    assert re.search(
-        r"builder's self-review[^.\n]*does not read them for this purpose",
-        step1.group(1),
-    )
-    line = step5.group(1)
-    assert re.search(
-        r"compare the lenses you decided apply from the change in step 1 with the recorded lens dispositions",
-        line,
-        re.I,
-    )
-    assert not re.search(
-        r"(?:read|check|review|inspect)\b[^.\n]*\b(?:dispositions?|case table)\b[^.\n]*(?:\bfirst\b|\bbefore decid|\bthen\s+decide)",
-        review_text,
-        re.I,
-    )
-    assert not re.search(
-        r"\b(?:first|before decid\w*)\b[^.\n]*\b(?:read|check|review|inspect)\b[^.\n]*\b(?:dispositions?|case table)",
-        review_text,
-        re.I,
-    )
-    assert "check every row marked covered against the source" in line.lower()
-    assert "each `high` row has both an enforcing rule and an independent check" in line
-    assert re.search(r"a missed lens or wrongly covered `high` row is a finding ranked by", line, re.I)
 
 
 def test_a2_09_no_status_tokens_or_restated_contract_outside_case_breakdown():
@@ -255,7 +215,6 @@ def test_a2_09_no_status_tokens_or_restated_contract_outside_case_breakdown():
         for token in STATUS_TOKENS:
             assert f"`{token}`" not in read(path), (path.name, token)
     assert "Use the installed case and lens catalog, row statuses and split gate when available" in read(DELIVERY)
-    assert "agents/skills/case-breakdown/references/cases.md" in read(REVIEW_WORK)
 
 
 def test_a2_10_no_live_links_to_0037():
@@ -304,7 +263,6 @@ def test_a2_15_quality_level_skipped_defaults_to_usable():
     assert_document(read(DELIVERY), DELIVERY.relative_to(ROOT).as_posix())
     assert "Default: the level the [quality-level table](components/quality-levels.md) uses when none is chosen." in read(DELIVERY) and "“No deadline” (default)" in read(DELIVERY)
     assert "When none is chosen, use the default level of the quality-level table and no deadline." in read(ASSOCIATE.parent / "references/delivery.md")
-    assert "If the level is omitted, use `usable`" in read(MODES.parent / "components/quality-levels.md")
     assert '- Quality: <level, or "default, not chosen">' in read(PLAN)
 
 

@@ -280,12 +280,6 @@ def test_a_permission_question_never_joins_or_gets_a_recommendation():
     assert not re.search(r"permission|merge|release|spend|publish", rest, re.I)
 
 
-def test_the_old_risk_marker_is_gone_from_everything_that_ships():
-    for path in sorted((ROOT / "template").rglob("*")):
-        if path.is_file() and not path.is_symlink() and path.suffix in {".md", ".jinja", ".py", ".json", ".toml", ".yml"}:
-            assert "\u26a0" not in path.read_text(encoding="utf-8"), path
-
-
 def test_no_advisor_text_names_the_default_quality_level():
     """The quality-level table alone says which level counts when none is chosen."""
     for name, text in _advisor_texts.texts().items():

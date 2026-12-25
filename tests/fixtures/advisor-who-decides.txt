@@ -135,24 +135,40 @@ Show the user the order for veto and keep waiting topics, with their ideas, in t
 Report when the topic is done, which needs a [complete Confirm](advisor-rounds.md#when-confirm-is-complete), and at once when an answer others wait for is settled, a shared decision looks wrong or an idea belongs elsewhere.
 - When a shared decision changes, settle it with the user.
 
+## references/components/faults.md
+[Merge](merge.md) says what the user can decide |
+**The user chose a level?** It moves only the line between "fix" and "note":
+the table above, also when nobody chose.
+## Who decides
+a fresh session looks at that one question, or the user decides.
+If the user chose `hardcore` or `extreme`, ask them before you do.
+- **Still a real fault?** The user decides:
+
+## references/components/finish-review.md
+Only after the user's yes to that fault, and never where the user merges it by hand:
+
 ## references/components/look-it-up.md
 Look in this order until settled:
 Do not copy outside code or add a dependency without the user's word.
 **Reviewers:** decide yourself where a moment applied, from the change, past findings and earlier CI runs, not from the builder's lines.
 Open the source that decides it, for what you report and let pass.
 
-## references/components/quality-levels.md
-The lead (whoever runs builder and reviewer) asks the person who decides, with a reasoned recommendation:
-read it before any verdict on work that already has a `blocking` one or needs the user's consent.
-## When the person decides over a block
-The person who decides for the project may merge it with their own hands, after deciding on each named fault.
-At `hardcore` the person settles the ordinary faults chosen at Confirm:
-The answer, one question for each, may raise a fault or settle it among faults that do not block.
+## references/components/merge.md
+- no merge while a [dispute about a fault](faults.md#who-decides) is open;
+- **`the user`, or no such line:** you need the user's yes for this work.
+- **Is this the person who decides here?** Yes, if the project is theirs or their account administers it.
+- **The change lets agents do more than before, or checks less?** That part needs the user's yes, also where agents merge.
+Never approve on GitHub in the user's name, and never use `--no-verify`.
+Then it is the user's decision, whoever merges in this project.
+Never merge in the user's own folder:
+Then, in the user's folder with nothing uncommitted, `git merge --ff-only --no-overwrite-ignore <merge commit>`.
 
-## references/components/what-lifts-a-block.md
-Read this before any verdict on work that already has a `blocking` one or needs the user's consent.
-After that only the user's own words count, in the reviewer's session or in a record they wrote, whatever the lead reports; “I accept this defect” is no consent to the work.
-What the user may do instead is in [When the person decides over a block](quality-levels.md#when-the-person-decides-over-a-block).
+## references/components/review-tiers.md
+What a mistake could cost decides, not the size and not the kind of file.
+the user's yes to that step, and a second reader who looks before it happens.
+When that model is not available, take the next strongest without asking, with the effort in the table, else no higher than the advisor's.
+The script decides by the path, and for AGENTS.md by whether the text under `## Limits` differs.
+It does not stop an agent that holds the user's credentials and means harm.
 
 ## references/delivery.md
 For high-risk cases first identify who decides and how the check can fail on a regression.
