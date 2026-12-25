@@ -218,6 +218,7 @@ OFFER_RULES = {
     "recommended first, then in order": ("Show the one you recommend first and the rest in this order.", "Show them in any order."),
     "look only in the tool": ("Only in the listing or the agent folders of the tool that would start it, never in your memory.", "Name the models you remember."),
     "model and effort shown": ("Show the model and the effort of each. When an agent names no model, say so and count it as this session's.", "Show the name of each."),
+    "another provider is named": ("When a model runs at another provider than this session's, its option says that this provider then receives the project's text.", "The provider of a model need not be named."),
     "unlisted model left out": ("If the tool gives a list of models, leave out a mapped one that is not in it, and say so in one line.", "Offer every mapped model."),
     "no list, not tried": ("If it gives no list, offer the mapped ones as “not tried here yet”.", "If it gives no list, leave the mapped ones out."),
     "another model reviews first": ("In every other case recommend one from sources 1 to 3 whose model differs from the builder's and that the review rules allow. Compare the models that will run, not the names of the agents.", "Put the cheapest first."),

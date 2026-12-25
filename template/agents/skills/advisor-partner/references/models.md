@@ -32,7 +32,7 @@ The mapping is one Markdown table (Slot, Model, Effort, How to start). Read the 
 - Below the advisor's minimum tier, ask whether to continue, and say in the question that quality may drop and which tier to use. Follow [plan storage](components/advisor-plan.md) to record the answer verbatim in the plan's `Answers` section via stdin. Cite its Q-id with the model risk in the plan's `Cases and evidence` section. Wait for the user's choice.
 - Every agent, a reviewer too, starts as in [where agents start](components/advisor-recommendations.md#where-agents-start).
 - For reviewers, apply the review tiers reference above, including its fallback and user-choice rule. The remaining slot rules here apply only to agents other than reviewers.
-- When you start an agent, if its model is below the slot's minimum tier, use a stronger one and say so in your report.
+- When you start an agent, if its model is below the slot's minimum tier, use a stronger one and say so in your report. That holds only for a model you chose yourself: one the user picked or typed [changes only with their answer](questions.md#what-goes-first).
 - If a slot has no row, judge by tier. An older advisor row can supply a model for the partner if it meets the floor.
 - If your tool cannot start a model you chose yourself, use the closest that meets the minimum; if none does, stop and ask. If it cannot start one the user picked, ask again and use no other.
 - Never choose an agent's model below its slot's minimum to save cost.

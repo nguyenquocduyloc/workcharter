@@ -19,7 +19,7 @@ Check the finished work yourself against the success criteria and the Definition
 
 After that report, if the user picked a model or agent that is not in the mapping, offer once to save it to `~/.agents/models.md` (optional integration: model-mapping), as a `🔒` question. Never save an agent of the project. Say in the question that the file counts in every project and, if new, replaces their own mappings, and name every row that would be written: slot, model, effort and how it starts.
 
-- If the file exists, change only the rows of the picked slots. With no project mapping either, create the table with the picked rows only.
+- If the file exists, change only the rows of the picked slots, and show in the question the row each pick would replace, old next to new. With no project mapping either, create the table with the picked rows only.
 - Otherwise a new file takes the place of the project's mapping, so its other rows go in too, as the trusted default branch holds them, without the strict-reviewer row and any agent of the project. Name each of them in the question as well, apart from the picks, and say that all of them then count in every project.
 
 Offer “Do not save” first, then saving the pick, together with the other named rows if there are any. Write only on a yes, and never a row that the question did not name. With nobody there, write nothing.

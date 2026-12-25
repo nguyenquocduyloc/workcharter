@@ -93,9 +93,10 @@ a recommendation whose deciding fact was not checked directly in this session (u
 - An open check behind a picked recommendation is an `UNCONFIRMED` point while it could change the result.
 the user's own wishes and choices and the assumptions only they can know, never a user-only choice.
 - **Ordinary work** in the user's own project, linked worktrees too, goes on without a question.
-Name the user's own default branch when cloning and check which branch opened:
+Name the user's own default branch and check which opened:
+Without Git, use a new folder with only the user's own files.
 Picking a new session is no such permission.
-If a typed name leads to another agent, or folder, agent, model or skills are not as picked, do not start it, ask again.
+If a typed name leads to another agent, or folder, agent, model or skills are not as picked, ask again instead of starting.
 
 ## references/components/advisor-rounds.md
 - **Clarifying** (the user's intent):
@@ -172,6 +173,8 @@ If they call for a model from source 4, say so, recommend none, and offer anothe
 Outside such a workflow, choose a fresh independent reviewer at least as strong as the builder for substantive or risky work.
 model-mapping), the user's personal file, never committed; the user edits it to change models in every project.
 Wait for the user's choice.
+That holds only for a model you chose yourself:
+one the user picked or typed [changes only with their answer](questions.md#what-goes-first).
 - If your tool cannot start a model you chose yourself, use the closest that meets the minimum; if none does, stop and ask.
 If it cannot start one the user picked, ask again and use no other.
 - Never choose an agent's model below its slot's minimum to save cost.
@@ -212,7 +215,7 @@ Ask the user to settle the severity, with all three in plain words:
 Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits.
 what was done, the evidence, deviations, risks, and what needs the user's decision.
 After that report, if the user picked a model or agent that is not in the mapping, offer once to save it to `~/.agents/models.md` (optional integration:
-- If the file exists, change only the rows of the picked slots.
+- If the file exists, change only the rows of the picked slots, and show in the question the row each pick would replace, old next to new.
 With no project mapping either, create the table with the picked rows only.
 Name each of them in the question as well, apart from the picks, and say that all of them then count in every project.
 Offer “Do not save” first, then saving the pick, together with the other named rows if there are any.
