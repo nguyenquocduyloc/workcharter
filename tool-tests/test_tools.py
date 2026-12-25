@@ -2956,9 +2956,7 @@ class AdapterTests(RepoTestCase):
         listed = {s for names in preload.values() for s in names}
         self.assertNotIn(target, listed, f"{target} is listed by both {owner} and {other}")
         self.assertNotIn("unlisted-extra", listed)
-        out = self.fails("check", "--strict")
-        self.assertIn("skill-unlisted", out)
-        self.assertIn("unlisted-extra", out)
+        self.assertNotIn("unlisted-extra", self.ok("check"), "a skill that no charter lists is no finding")
 
     def test_a_role_with_no_skill_gets_no_skills_line(self) -> None:
         self.set_claude()
@@ -3007,7 +3005,7 @@ class AdapterTests(RepoTestCase):
         r = self.sh("sync_agents")
         self.assertNotIn("Traceback", r.stdout + r.stderr)
         self.assertNotIn("disallowedTools", self.claude_head("builder"))
-        out = self.fails("check")
+        out = self.noted()
         self.assertIn("access", out)
         self.assertNotIn("Traceback", out)
 
@@ -3386,12 +3384,13 @@ class AdapterTests(RepoTestCase):
             with self.subTest(data=data):
                 manifest.write_text(json.dumps(data), encoding="utf-8")
                 invoke = self.sh if data == [] else self.adapter_main  # one real-process case
-                for tool, args in (("sync_agents", ("--check",)), ("check", ("--strict",))):
+                for tool, args, code in (("sync_agents", ("--check",), 1), ("check", (), 0)):  # check writes it again
                     with self.subTest(tool=tool):
                         result = invoke(tool, *args)
                         self.assertNotIn("Traceback", result.stdout + result.stderr)
-                        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                        self.assertEqual(result.returncode, code, result.stdout + result.stderr)
                         self.assertIn("manifest", result.stdout)
+                manifest.write_text(json.dumps(data), encoding="utf-8")
                 result = invoke("sync_agents")
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertEqual(keep.read_bytes(), b"keep\n")
@@ -3510,9 +3509,10 @@ class AdapterTests(RepoTestCase):
         modes = {self.BUILDER: 0o751, self.REVIEWER: 0o640}
         good = {rel: (self.repo / rel).read_bytes() for rel in modes}
         for rel, mode in modes.items():
-            (self.repo / rel).write_bytes(b"edited\n")  # listed and not behind a link: repaired
+            (self.repo / rel).write_bytes(b"edited\n")  # not in Git: only the user can settle it
             (self.repo / rel).chmod(mode)
-        self.assert_sync(0, *(f"wrote {rel}" for rel in modes))
+        self.assertEqual(self.sh("sync_agents").stdout.count("was edited by hand"), 2)
+        self.assertEqual(self.sh("sync_agents", "--force").stdout.splitlines(), [f"wrote {rel}" for rel in modes])
         for rel, mode in modes.items():
             self.assert_place(rel, ("file", good[rel], mode), listed=True)
 
@@ -3791,11 +3791,11 @@ class AdapterTests(RepoTestCase):
             original = path.read_bytes()
             try:
                 for raw in (b"\xff", b"[" * 2000 + b"0" + b"]" * 2000, b"9" * 5000):
-                    for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ("--strict",))):
+                    for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ())):
                         with self.subTest(filename=filename, raw=raw[:10], tool=tool, args=args):
                             path.write_bytes(raw)
                             result = (self.sh if raw == b"\xff" else self.adapter_main)(tool, *args)
-                            repairs_manifest = filename == "manifest.json" and tool == "sync_agents" and not args and raw != b"\xff"
+                            repairs_manifest = filename == "manifest.json" and args != ("--check",) and raw != b"\xff"
                             self.assertEqual(result.returncode, 0 if repairs_manifest else 1, result.stdout + result.stderr)
                             self.assertNotIn("Traceback", result.stdout + result.stderr)
                             if filename == "targets.json":
@@ -3806,7 +3806,7 @@ class AdapterTests(RepoTestCase):
                 path.unlink()
                 path.mkdir()
                 try:
-                    for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ("--strict",))):
+                    for tool, args in (("sync_agents", ()), ("sync_agents", ("--check",)), ("check", ())):
                         with self.subTest(filename=filename, directory=True, tool=tool, args=args):
                             result = self.adapter_main(tool, *args)
                             self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
@@ -3909,9 +3909,9 @@ class AdapterTests(RepoTestCase):
         self.assertIn("Use when the owner starts a session", head)
         self.assertNotIn("owner_role is advisor", head)
 
-    def test_empty_use_when_fails_check(self) -> None:
+    def test_empty_use_when_is_a_note(self) -> None:
         self.add_charter_key("builder", "use_when:")
-        out = self.fails("check")
+        out = self.noted()
         self.assertIn("use_when", out)
         self.assertNotIn("Traceback", out)
 
@@ -4003,62 +4003,246 @@ class TemplateStatusTests(RepoTestCase):
 
 
 @unittest.skipUnless(shutil.which("git") and shutil.which("sh"), "needs git and sh")
-class PreCommitHookTests(RepoTestCase):
-    """The optional hook in .githooks/: the repo health check before every commit, never turned on by itself."""
+class SecretTests(unittest.TestCase):
+    """The check for secrets and its pre-push hook. Every value is made up and put together here, so no file holds one."""
+
+    TOKEN = "ghp_" + "aB3" * 12
+    CLOUD = "AKIA" + "Q2W" * 5 + "Q"
 
     def setUp(self) -> None:
-        super().setUp()
-        self.git("init", "-q")
-        self.git("add", "-A")
-        self.git("commit", "-qm", "baseline", "--no-verify")  # the baseline predates the hook
-        self.git("config", "core.hooksPath", ".githooks")
+        import secret_scan
+        self.scan = secret_scan
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name).resolve()
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") and k != "REPO_ROOT"}
+        env |= {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
+                **{f"GIT_{who}_{key}": value for who in ("AUTHOR", "COMMITTER")
+                   for key, value in (("NAME", "t"), ("EMAIL", "t@example.invalid"))}}
+        patched = mock.patch.dict(os.environ, env, clear=True)
+        patched.start()
+        self.addCleanup(patched.stop)
+        for remote in ("origin", "public"):
+            subprocess.run(["git", "init", "-q", "-b", "main", "--bare", str(self.base / remote)], check=True)
+        self.repo = self.base / "repo"
+        self.start(self.repo)
 
-    def git(self, *args: str, **env: str) -> subprocess.CompletedProcess:
-        base = {k: v for k, v in os.environ.items() if k != "REPO_ROOT"}  # an outer REPO_ROOT would point the hook at another repo
-        return subprocess.run(
-            ["git", "-c", "user.email=t@t", "-c", "user.name=t", *args], cwd=self.repo, capture_output=True, text=True,
-            env={**base, "PYTHON": sys.executable, **env}, timeout=120,
-        )
+    def start(self, repo: Path, folder: str = ".") -> None:
+        """A small project with the real tools, one commit, pushed to both remotes."""
+        project = repo / folder
+        write(project / "AGENTS.md", "# Rules\n")
+        shutil.copytree(ROOT / "tools", project / "tools", ignore=shutil.ignore_patterns("tests", "__pycache__"))
+        write(repo / ".gitignore", "__pycache__/\n")
+        self.git("init", "-q", "-b", "main", repo=repo)
+        for remote in ("origin", "public"):
+            self.git("remote", "add", remote, str(self.base / remote), repo=repo)
+        self.commit("one", repo=repo)
+        for remote in ("origin", "public"):
+            self.git("push", "-q", "-f", remote, "main", repo=repo)
 
-    def commit(self, *args: str, **env: str) -> subprocess.CompletedProcess:
-        (self.repo / "notes.txt").write_text("a change\n", encoding="utf-8")
-        self.git("add", "-A")
-        return self.git("commit", "-qm", "change", *args, **env)
-
-    def test_hook_is_a_posix_shell_script_and_executable(self) -> None:
-        hook = self.repo / ".githooks" / "pre-commit"
-        self.assertTrue(hook.read_text(encoding="utf-8").startswith("#!/bin/sh\n"))
-        self.assertTrue(os.access(hook, os.X_OK), "the hook must keep its executable bit")
-
-    def test_healthy_repo_commits(self) -> None:
-        r = self.commit()
+    def git(self, *args: str, repo: Path | None = None) -> str:
+        r = subprocess.run(["git", "-C", str(repo or self.repo), *args], capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return r.stdout
 
-    def test_drifted_generated_file_blocks_the_commit_and_names_the_fix(self) -> None:
-        head = self.git("rev-parse", "HEAD").stdout
-        index = self.repo / "docs" / "INDEX.md"
-        index.write_text(index.read_text(encoding="utf-8") + "\nedited by hand\n", encoding="utf-8")
-        r = self.commit()
-        self.assertNotEqual(r.returncode, 0, "a drifted generated file must block the commit")
-        self.assertIn("generated-drift", r.stdout + r.stderr)
-        self.assertIn("tools/sync_indexes.py", r.stdout + r.stderr)
-        self.assertEqual(self.git("rev-parse", "HEAD").stdout, head, "nothing may be committed")
-        self.ok("sync_indexes")  # the printed fix works, and then the commit goes through
-        self.assertEqual(self.commit().returncode, 0)
+    def commit(self, message: str, repo: Path | None = None) -> None:
+        self.git("add", "-A", repo=repo)
+        self.git("commit", "-qm", message, "--allow-empty", repo=repo)
 
-    def test_no_verify_skips_the_hook(self) -> None:
-        index = self.repo / "docs" / "INDEX.md"
-        index.write_text(index.read_text(encoding="utf-8") + "\nedited by hand\n", encoding="utf-8")
-        self.assertEqual(self.commit("--no-verify").returncode, 0)
+    def secrets(self, *args: str) -> subprocess.CompletedProcess:
+        return run(self.repo, "check", "--secrets", *args)
 
-    def test_missing_python_skips_with_a_note_instead_of_blocking(self) -> None:
-        r = self.commit(PYTHON="definitely-not-a-python")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("skipping", r.stdout + r.stderr)
+    def found(self) -> list[str]:
+        r = self.secrets()
+        out = r.stdout + r.stderr
+        self.assertNotIn(self.TOKEN, out)
+        self.assertNotIn(self.CLOUD, out)
+        lines = r.stdout.splitlines()
+        self.assertEqual(lines[-1], self.scan.ADVICE if r.returncode else self.scan.NOTHING, out)
+        return lines[:-1]
 
-    def test_just_hooks_recipe_turns_it_on(self) -> None:
-        recipe = (self.repo / "justfile").read_text(encoding="utf-8")
-        self.assertIn("hooks:\n    git config core.hooksPath .githooks", recipe)
+    def push(self, *args: str, repo: Path | None = None) -> tuple[bool, str]:
+        r = subprocess.run(["git", "-C", str(repo or self.repo), "push", *args], capture_output=True, text=True, timeout=60)
+        self.assertNotIn(self.TOKEN, r.stdout + r.stderr)
+        self.assertNotIn(self.CLOUD, r.stdout + r.stderr)
+        return r.returncode == 0, r.stderr
+
+    def install(self, repo: Path | None = None) -> str | None:
+        return self.scan.install_hook(repo or self.repo)
+
+    # --- the look at files and commits
+    def test_a_clean_project_says_that_this_is_no_proof(self) -> None:
+        self.assertEqual(self.found(), [])
+        self.assertIn("no proof", self.scan.NOTHING)
+
+    def test_files_git_holds_or_would_add(self) -> None:
+        key = "-----BEGIN " + "OPENSSH PRIVATE KEY-----"
+        write(self.repo / "new.py", f"a = 1\nx = '{self.TOKEN}'\n")
+        write(self.repo / "with space.yml", f"key: {self.CLOUD}\n")
+        write(self.repo / "k.txt", f"{key}\nabc\n")
+        write(self.repo / "pgp.asc", key.replace("OPENSSH PRIVATE KEY", "PGP PRIVATE KEY BLOCK") + "\n")
+        write(self.repo / "sub" / ".env", "A=1\n")
+        write(self.repo / ".env.production", "A=1\n")
+        self.assertEqual(self.found(), [
+            ".env.production: .env file", "k.txt:1: private key", "new.py:2: GitHub token", "pgp.asc:1: private key",
+            "sub/.env: .env file", "with space.yml:1: AWS key"])
+
+    def test_what_is_no_secret(self) -> None:
+        write(self.repo / "docs.md", "\n".join([
+            "AKIA" + "IOSFODNN7EXAMPLE", f"t = {self.TOKEN}  # example-secret", "ghp_tooshort", "x" + self.CLOUD,
+            "-----BEGIN PUBLIC KEY-----", "-----BEGIN CERTIFICATE-----"]) + "\n")
+        for name in (".env.example", ".env.sample", ".env.template", "my.env", ".envrc"):
+            write(self.repo / name, "A=\n")
+        write(self.repo / ".gitignore", ".env\n__pycache__/\n")
+        write(self.repo / ".env", f"A={self.TOKEN}\n")
+        self.assertEqual(self.found(), [])
+
+    def test_commits_that_are_not_pushed_yet(self) -> None:
+        write(self.repo / "new.py", f"\nx = '{self.TOKEN}'\n")
+        self.commit("add")
+        (self.repo / "new.py").unlink()
+        self.commit(f"remove {self.CLOUD}")
+        found = self.found()
+        self.assertEqual(len(found), 2, found)
+        self.assertRegex(found[0], r"^message of commit [0-9a-f]+: AWS key$")
+        self.assertRegex(found[1], r"^new\.py \(commit [0-9a-f]+\):2: GitHub token$")
+        self.git("push", "-q", "public", "main")
+        self.assertEqual(self.found(), [], "a remote has it already: too late for this check")
+
+    def test_the_usual_check_turns_red_on_a_secret_and_shows_only_its_place(self) -> None:
+        write(self.repo / "new.py", f"x = '{self.TOKEN}'\n")
+        r = run(self.repo, "check")
+        self.assertEqual(r.returncode, 1)
+        self.assertRegex(r.stdout, r"ERROR  secret +new\.py:1  GitHub token\. Remove it")
+        self.assertNotIn(self.TOKEN, r.stdout + r.stderr)
+
+    def test_a_folder_without_git_is_no_fault(self) -> None:
+        shutil.rmtree(self.repo / ".git")
+        self.assertEqual(self.found(), [])
+        self.assertIsNone(self.install())
+
+    # --- the hook
+    def test_the_first_check_of_a_clone_adds_the_hook_once(self) -> None:
+        first = run(self.repo, "check").stdout
+        hook = self.repo / ".git" / "hooks" / "pre-push"
+        self.assertIn(f"Added a check for secrets before each push from this clone: {hook}", first)
+        self.assertTrue(os.access(hook, os.X_OK))
+        self.assertNotIn("Added a check", run(self.repo, "check").stdout)
+        hook.unlink()
+        self.assertNotIn("Added a check", run(self.repo, "check").stdout)
+        self.assertFalse(hook.exists(), "deleted stays deleted")
+
+    def test_in_ci_nothing_is_added(self) -> None:
+        with mock.patch.dict(os.environ, {"CI": "true"}):
+            run(self.repo, "check")
+        self.assertFalse((self.repo / ".git" / "hooks" / "pre-push").exists())
+
+    def test_own_hooks_are_left_alone(self) -> None:
+        def config(repo: Path) -> None:
+            self.git("config", "core.hooksPath", ".githooks", repo=repo)
+
+        def file(repo: Path) -> None:
+            write(repo / ".git" / "hooks" / "pre-push", "mine\n")
+
+        def manager(repo: Path) -> None:
+            (repo / ".husky").mkdir()
+
+        for own in (config, file, manager):
+            with self.subTest(own.__name__):
+                repo = self.base / own.__name__
+                self.git("clone", "-q", str(self.base / "origin"), str(repo))
+                own(repo)
+                before = file_bytes(repo / ".git" / "hooks")
+                self.assertIn(self.scan.HOOK_COMMAND, self.install(repo))
+                self.assertIsNone(self.install(repo), "said once")
+                self.assertEqual(file_bytes(repo / ".git" / "hooks"), before)
+                self.assertFalse((repo / ".githooks").exists())
+
+    @unittest.skipIf(os.name == "nt" or not hasattr(os, "geteuid") or os.geteuid() == 0, "needs file permissions")
+    def test_a_git_folder_that_may_not_be_written_is_tried_again(self) -> None:
+        folders = [self.repo / ".git", self.repo / ".git" / "hooks"]
+        for folder in folders:
+            folder.chmod(0o555)
+        try:
+            self.assertIsNone(self.install())
+        finally:
+            for folder in folders:
+                folder.chmod(0o755)
+        self.assertIn("Added a check", self.install())
+
+    def test_the_hook_stops_a_secret_in_any_commit_of_the_push(self) -> None:
+        self.install()
+        write(self.repo / "a.txt", "fine\n")
+        self.commit("fine")
+        self.assertEqual(self.push("-q", "origin", "main"), (True, self.scan.NOTHING + "\n"))
+        write(self.repo / "new.py", f"x = '{self.TOKEN}'\n")
+        self.commit("add")
+        (self.repo / "new.py").unlink()
+        self.commit("remove")
+        for target in ("main", "main:other"):
+            with self.subTest(target):
+                pushed, said = self.push("-q", "origin", target)
+                self.assertFalse(pushed)
+                self.assertRegex(said, r"new\.py \(commit [0-9a-f]+\):1: GitHub token")
+                self.assertIn(self.scan.ADVICE, said)
+        self.assertTrue(self.push("-q", "--no-verify", "origin", "main")[0])
+        self.assertFalse(self.push("-q", "public", "main")[0], "another remote does not have it yet")
+        self.assertTrue(self.push("-q", "origin", "main:again")[0], "this one has it: too late")
+        self.assertTrue(self.push("-q", "origin", "--delete", "again")[0])
+
+    def test_the_hook_sees_merged_branches_messages_and_solved_conflicts(self) -> None:
+        self.install()
+        self.git("checkout", "-qb", "side")
+        write(self.repo / "s.txt", f"k {self.CLOUD}\n")
+        self.commit("side")
+        self.git("rm", "-q", "s.txt")
+        self.commit("gone")
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "--no-edit", "side")
+        self.assertRegex(self.push("-q", "origin", "main")[1], r"s\.txt \(commit \w+\):1: AWS key")
+        self.git("checkout", "-qb", "words", "origin/main")
+        self.commit(f"token is {self.TOKEN}")
+        self.assertRegex(self.push("-q", "origin", "words")[1], r"message of commit \w+: GitHub token")
+        self.git("checkout", "-qb", "left", "origin/main")
+        write(self.repo / "c.txt", "1\n")
+        self.commit("left")
+        self.git("checkout", "-qb", "right", "origin/main")
+        write(self.repo / "c.txt", "2\n")
+        self.commit("right")
+        subprocess.run(["git", "-C", str(self.repo), "merge", "-q", "left"], capture_output=True)
+        write(self.repo / "c.txt", f"{self.TOKEN}\n")
+        self.commit("solved")
+        self.assertRegex(self.push("-q", "origin", "right")[1], r"c\.txt \(commit \w+\):1: GitHub token")
+
+    def test_the_hook_works_from_a_worktree_and_for_a_project_in_a_subfolder(self) -> None:
+        self.install()
+        self.git("worktree", "add", "-q", str(self.base / "tree"), "-b", "tree")
+        write(self.base / "tree" / "w.txt", f"{self.TOKEN}\n")
+        self.commit("w", repo=self.base / "tree")
+        self.assertFalse(self.push("-q", "origin", "tree", repo=self.base / "tree")[0])
+        self.assertIsNone(self.install(self.base / "tree"), "one hook for all worktrees")
+
+        mono = self.base / "mono"
+        self.start(mono, "my apps/one")
+        self.install(mono / "my apps" / "one")
+        write(mono / "elsewhere.txt", f"{self.TOKEN}\n")
+        self.commit("elsewhere", repo=mono)
+        pushed, said = self.push("-q", "origin", "main:mono", repo=mono)
+        self.assertFalse(pushed, said)
+        self.assertIn("elsewhere.txt (commit", said)
+
+    def test_a_hook_that_cannot_check_says_so_and_stops_nobody(self) -> None:
+        self.install()
+        write(self.repo / "tools" / "check.py", "# --pre-push\nraise SystemExit(1)\n")
+        self.commit(f"broken {self.TOKEN}")
+        pushed, said = self.push("-q", "origin", "main:one")
+        self.assertTrue(pushed)
+        self.assertIn("could not run, nothing was checked", said)
+        (self.repo / "tools" / "check.py").unlink()
+        self.commit("old branch without the tool")
+        pushed, said = self.push("-q", "origin", "main:two")
+        self.assertTrue(pushed)
+        self.assertIn("is not here, nothing was checked", said)
 
 
 def write(path: Path, text: str) -> None:

@@ -19,6 +19,8 @@ Standard library only.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import re
@@ -707,7 +709,8 @@ def refresh(root: Path) -> list[str]:
         if tool is sync_agents and sync_agents._invalid_skill_metadata(root):
             continue  # check_skills names the skill
         try:
-            log += sync(root)
+            with contextlib.redirect_stderr(io.StringIO()):  # its warnings come once more from the checks below
+                log += sync(root)
         except (ValueError, OSError, RecursionError) as exc:
             log.append(f"STOPPED tools/{tool.__name__}.py: {exc}")
     return log
