@@ -57,7 +57,7 @@ Give the numbers you found. Call an estimate rough, and invent none.
 - **Logins and keys** that end before that: use them first. Renewing goes under "before you go".
 - **The machine:** sleep, battery, restart, updates, disk space. Mostly "before you go".
 - **Paid limits,** such as CI minutes and storage: stop there / up to <amount> more.
-- **Others** on the same files, a reviewer or service that is down: leave that part / take the next strongest reviewer / go first, and they tell the others.
+- **Others** on the same files, a reviewer or service that is down: leave that part / take the next strongest reviewer of a company already allowed / go first, and they tell the others.
 
 ## Signs for a tick under 3
 
