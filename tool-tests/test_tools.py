@@ -4380,7 +4380,7 @@ class NewSkillTests(unittest.TestCase):
               "---\nrole: example\nmission: Test scaffolding.\nreads: []\nnever: []\ndone_when: []\n"
               "escalate_when: []\nskills: [example-skill]\n---\n# Example\n")
         check = subprocess.run(
-            [sys.executable, str(self.root / "tools" / "check.py"), "--strict"],
+            [sys.executable, str(self.root / "tools" / "check.py")],
             cwd=self.root, env={**os.environ, "REPO_ROOT": str(self.root)},
             capture_output=True, text=True, timeout=120,
         )

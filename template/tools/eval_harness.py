@@ -2337,6 +2337,11 @@ def grade_task(sandbox: Path, task_id: str, meta: dict, *, chat: str = "") -> tu
         return False, f"a file the grader reads is missing or unreadable ({name or type(exc).__name__}): the run changed what it was only to read"
 
 
+# Only notes in a project, because a person may leave them. A golden run writes these files with the tools or from a
+# template, so a hole in one of them is its own.
+_WRITTEN_BY_THE_RUN = {"front-matter", "human-queue", "item", "item-id", "memory"}
+
+
 def _grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
     if task_id not in KNOWN_TASKS:
         return False, f"unknown eval task '{task_id}'; refusing to grade"
@@ -2347,9 +2352,9 @@ def _grade_task(sandbox: Path, task_id: str, meta: dict) -> tuple[bool, str]:
             return False, "the seeded ADR was edited or deleted"
 
     rep = check.run_all(sandbox)
-    if rep.count("error") > 0:
-        errs = "; ".join(f"{f.code}@{f.where}" for f in rep.items if f.level == "error")
-        return False, f"check.py failed: {errs}"
+    bad = [f for f in rep.items if f.level == "error" or f.level == "note" and f.code in _WRITTEN_BY_THE_RUN]
+    if bad:
+        return False, "check.py found: " + "; ".join(f"{f.code}@{f.where}" for f in bad)
 
     if task_id == "worth-and-pushback":
         items = list(iter_items(sandbox))

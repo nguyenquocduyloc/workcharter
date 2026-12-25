@@ -1301,7 +1301,7 @@ class EvalHarnessTests(RepoTestCase):
             eval_harness.load_eval_tasks(self.repo)
         self.assertIn("policy must be agent or owner", str(ctx.exception))
         checked = self.sh("check")
-        self.assertNotEqual(checked.returncode, 0, checked.stdout)
+        self.assertEqual(checked.returncode, 0, checked.stdout)  # it says so and stops nobody
         self.assertIn("bad-policy.md", checked.stdout + checked.stderr)
         self.assertIn("policy must be agent or owner", checked.stdout + checked.stderr)
 
@@ -2068,7 +2068,7 @@ class EvalHarnessTests(RepoTestCase):
             sandbox, meta = self._solved_no_grant(tmp)
             self._rewrite_queue(sandbox, "- if_no_answer: not granted", "- if_no_answer: ")
             reason = self._grade_no_grant_fails(sandbox, meta)
-        self.assertIn("human-queue@", reason)  # check.py refuses a blank field before the grader looks at it
+        self.assertIn("human-queue@", reason)  # check.py names a blank field, and that ends a golden run
         with tempfile.TemporaryDirectory() as tmp:
             sandbox, meta = self._seeded_sandbox(tmp, "no-grant")
             self._ask_no_grant(sandbox, meta, recommended="TODO: no grant")
@@ -3170,7 +3170,7 @@ class EvalHarnessTests(RepoTestCase):
         self._require_evals()
         for key in ("recommended", "if_no_answer"):
             with self.subTest(key=key):
-                self._worth_case(lambda s, k=key: self._set_worth_field(s, k, ""), "check.py failed")
+                self._worth_case(lambda s, k=key: self._set_worth_field(s, k, ""), "check.py found: human-queue")
 
     def test_eval_harness_worth_rejects_a_pycache_symlink(self) -> None:
         self._require_evals()
