@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copy canonical components and the two review tools into skills, or report drift with --check."""
+"""Copy canonical components into skills, or report drift with --check."""
 from __future__ import annotations
 
 import argparse
@@ -16,12 +16,6 @@ MANIFEST = COMPONENTS / "manifest.json"
 COPY_DIR = Path("references/components")
 KEBAB = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 COMPONENT_NAME = re.compile(rf"(?:{KEBAB}\.md|assets/{KEBAB}\.md|scripts/{KEBAB}\.py)")
-# Tools a skill ships so it also runs on its own. This list is fixed: no manifest entry adds a source.
-TOOL_SKILL = "orchestrate-work"
-TOOL_COPIES = {
-    "tools/review_tier.py": "scripts/review_tier.py",
-    "tools/reviewed_files.py": "scripts/reviewed_files.py",
-}
 SKILL_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
@@ -58,20 +52,6 @@ def pending_copy(root: Path, source: Path, destination: Path, data: bytes) -> li
     return [(destination, data, source.as_posix())] if existing != data else []
 
 
-def pending_tool_copies(root: Path) -> list[tuple[Path, bytes, str]]:
-    folder = Path(SKILLS_DIR) / TOOL_SKILL
-    if not plain_path(root, folder / "SKILL.md").is_file():
-        return []  # no skill folder (a manifest entry that names the skill still fails)
-    pending = []
-    for name, local_path in TOOL_COPIES.items():
-        source = Path(name)
-        canonical = plain_path(root, source)
-        if not canonical.is_file():
-            raise ValueError(f"{name}: expected a regular tool file")
-        pending += pending_copy(root, source, folder / local_path, canonical.read_bytes())
-    return pending
-
-
 def pending_copies(root: Path) -> list[tuple[Path, bytes, str]]:
     """Validate all inputs and return the missing or divergent copies."""
     manifest_path = plain_path(root, MANIFEST)
@@ -104,7 +84,7 @@ def pending_copies(root: Path) -> list[tuple[Path, bytes, str]]:
                 raise ValueError(f"{name}: {folder.as_posix()}/SKILL.md is missing")
             local_path = Path(name) if "/" in name else COPY_DIR / name
             pending += pending_copy(root, source, folder / local_path, data)
-    return pending + pending_tool_copies(root)
+    return pending
 
 
 def sync(root: Path) -> None:

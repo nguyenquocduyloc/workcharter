@@ -34,8 +34,19 @@ MERGE = "fedcba9876543210fedcba9876543210fedcba98"
 DEFAULT_SHA = "1234567890abcdef1234567890abcdef12345678"
 BRANCH = "feature/x"
 SENSITIVE = (ROOT / "agents" / "sensitive-paths.txt").read_text(encoding="utf-8")
-ANSWERS = "_commit: v1.0.0\n_src_path: gh:example/template\nmerge_policy: {policy}\nprofile: full\nproject_name: x\n"
-ANS = ".copier-answers.yml"
+RULES = """# Widget
+
+## Limits
+1. Never publish a secret.
+- **Who may merge:** {who}
+- **Red CI:** {red}
+
+## Commands
+- Test: `make test`
+"""
+WHO, REASON, GREEN = "the user", "may be merged with a reason", "must be green"
+BASE = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"  # where the pull request left the default branch
+RULE_FILE = "AGENTS.md"
 NOT_FOUND = {"__status__": 1, "__stderr__": "gh: Not Found (HTTP 404)\n"}
 WRITE_FLAGS = ("-X", "--method", "-f", "-F", "--field", "--raw-field", "--input")
 
@@ -49,14 +60,17 @@ def self_files() -> dict[str, bytes]:
     return {rel: path.read_bytes() for rel, path in merge_guarded.loaded_self_files().items()}
 
 
-def default_files(policy: str = "agent") -> dict:
+def rules(who: str = "agents", red: str = REASON) -> str:
+    return RULES.format(who=who, red=red)
+
+
+def default_files(who: str = "agents", red: str = REASON) -> dict:
     """The default branch's files the guard reads: path -> text, bytes, or (mode, bytes)."""
-    return {".copier-answers.yml": ANSWERS.format(policy=policy), "agents/sensitive-paths.txt": SENSITIVE,
-            **self_files()}
+    return {RULE_FILE: rules(who, red), "agents/sensitive-paths.txt": SENSITIVE, **self_files()}
 
 
-def tree_routes(files: dict) -> dict[str, list]:
-    """Fake `git/trees` and `git/blobs` routes for a commit holding `files`; the root tree is DEFAULT_SHA.
+def tree_routes(files: dict, commit: str = DEFAULT_SHA) -> dict[str, list]:
+    """Fake `git/trees` and `git/blobs` routes for a commit holding `files`, also for the whole tree in one answer.
     A value is text, bytes or (mode, bytes); None leaves the path out."""
     root: dict = {}
     for path, value in files.items():
@@ -70,6 +84,7 @@ def tree_routes(files: dict) -> dict[str, list]:
             node = node.setdefault(d, {})
         node[name] = (mode, data)
     routes: dict[str, list] = {}
+    whole: list[dict] = []
 
     def build(prefix: str, node: dict) -> str:
         entries = []
@@ -80,14 +95,20 @@ def tree_routes(files: dict) -> dict[str, list]:
                 mode, data = child
                 sha = blob_sha(data)
                 entries.append({"path": name, "mode": mode, "type": "commit" if mode == "160000" else "blob", "sha": sha})
+                whole.append({**entries[-1], "path": prefix + name})
                 routes[f"{API}/git/blobs/{sha}"] = [{"sha": sha, "encoding": "base64",
                                                       "content": base64.encodebytes(data).decode("ascii")}]
-        sha = DEFAULT_SHA if not prefix else hashlib.sha1(prefix.encode()).hexdigest()
+        sha = commit if not prefix else hashlib.sha1((commit + prefix).encode()).hexdigest()
         routes[f"{API}/git/trees/{sha}"] = [{"sha": sha, "tree": entries, "truncated": False}]
         return sha
 
     build("", root)
+    routes[f"{API}/git/trees/{commit}?recursive=1"] = [{"sha": commit, "tree": whole, "truncated": False}]
     return routes
+
+
+def comparison(one: str, two: str, base: str) -> dict[str, list]:
+    return {f"{API}/compare/{one}...{two}?per_page=1": [{"base_commit": {"sha": one}, "merge_base_commit": {"sha": base}}]}
 
 
 def pull_request(**over) -> dict:
@@ -158,9 +179,9 @@ class FakeGh:
         return out
 
 
-def scenario(*, policy: str = "agent", prs=None, recheck_pr=None, recheck_prs=None, after_pr=None, files=None, checks=None,
+def scenario(*, who: str = "agents", red: str = REASON, prs=None, recheck_pr=None, recheck_prs=None, after_pr=None, files=None, checks=None,
              statuses=None, merge=None, commit=None, main_checks=None, branch=None, trusted: dict | None = None,
-             default_ref=None, recheck_ref=None, settings=None, default_branch: str = "main") -> dict[str, list]:
+             default_ref=None, default_branch: str = "main") -> dict[str, list]:
     """Fake GitHub. `pulls/7` answers the polls (`prs`), then the re-read right before the merge (`recheck_pr`,
     default the last poll), then the read after the merge (`after_pr`). Each PR gets `changed_files` from `files`
     unless it sets its own."""
@@ -176,13 +197,12 @@ def scenario(*, policy: str = "agent", prs=None, recheck_pr=None, recheck_prs=No
         "ref": f"refs/heads/{default_branch}", "object": {"sha": DEFAULT_SHA, "type": "commit"}}
     return {
         "repo view": [{"nameWithOwner": REPO, "defaultBranchRef": {"name": default_branch}}],
-        API: [settings if settings is not None else {"full_name": REPO, "delete_branch_on_merge": True}],
         f"{API}/pulls/7": polls + [counted(pr) for pr in (recheck_prs if recheck_prs is not None else
                                                           [recheck_pr if recheck_pr is not None else polls[-1]])]
                           + [counted(merged_pr)],
         f"{API}/pulls/7/files?per_page=100": [[files]],
-        f"{API}/git/ref/heads/{default_branch}": [ref, recheck_ref if recheck_ref is not None else ref],
-        **tree_routes({**default_files(policy), **(trusted or {})}),
+        f"{API}/git/ref/heads/{default_branch}": [ref],
+        **tree_routes({**default_files(who, red), **(trusted or {})}),
         f"{API}/commits/{HEAD}/check-runs?per_page=100": [[{"total_count": 1, "check_runs": checks or [run()]}]],
         f"{API}/commits/{HEAD}/statuses?per_page=100": [[statuses if statuses is not None else [review()]]],
         f"{API}/pulls/7/merge": [merge if merge is not None else {"merged": True, "sha": MERGE, "message": "merged"}],
@@ -197,20 +217,14 @@ class GuardTestCase(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix="guard-"))
         self.addCleanup(lambda: __import__("shutil").rmtree(self.tmp, ignore_errors=True))
 
-    def guard(self, routes: dict | None = None, *, reviewed: list[str] | None = None, args: list[str] | None = None,
-              env: dict | None = None, granted: bool = False):
+    def guard(self, routes: dict | None = None, *args: str, env: dict | None = None, granted: bool = False):
         routes = routes if routes is not None else scenario()
-        if args is None:
-            names = reviewed if reviewed is not None else [
-                f["filename"] for f in routes[f"{API}/pulls/7/files?per_page=100"][0][0]]
-            listing = self.tmp / "reviewed-files.txt"
-            listing.write_text("".join(f"{n}\n" for n in sorted(names)), encoding="utf-8")
-            args = (["--owner-granted"] if granted else []) + ["7", HEAD, str(listing)]
+        argv = ["7", HEAD, *(["--owner-granted"] if granted else []), *args]
         fake = FakeGh(routes)
         out, err = io.StringIO(), io.StringIO()
         knobs = {"MERGEABLE_POLLS": "2", "MERGEABLE_SLEEP": "0", "MAIN_CI_POLLS": "2", "MAIN_CI_SLEEP": "0",
                  "BRANCH_DELETE_POLLS": "2", "BRANCH_DELETE_SLEEP": "0", **(env or {})}
-        code = Guard(gh=fake, sleep=lambda seconds: None, environ=knobs, out=out, err=err).run(args)
+        code = Guard(gh=fake, sleep=lambda seconds: None, environ=knobs, out=out, err=err).run(argv)
         return code, out.getvalue(), err.getvalue(), fake
 
     def assertMerged(self, result):
@@ -237,21 +251,36 @@ class GuardTestCase(unittest.TestCase):
 
 
 class HappyPathTests(GuardTestCase):
-    def test_a_reviewed_pr_merges_with_a_pinned_merge_commit_and_the_policy_trailer(self):
+    def test_a_reviewed_pr_merges_with_a_pinned_merge_commit_and_its_trailer(self):
         call = self.assertMerged(self.guard())
         self.assertEqual(call[:4], ["api", "-X", "PUT", f"{API}/pulls/7/merge"])
         self.assertIn("merge_method=merge", call)
         self.assertIn(f"sha={HEAD}", call)
         message = next(a for a in call if a.startswith("commit_message=")).split("=", 1)[1]
-        self.assertEqual(message, "Add the widget\n\nMerged-under: merge_policy=agent")
+        self.assertEqual(message, "Add the widget\n\nReview: tier=2 reviewer=openai/gpt-5\n"
+                                  f"Merged-under: Who may merge: agents; Red CI: {REASON}")
         title = next(a for a in call if a.startswith("commit_title=")).split("=", 1)[1]
         self.assertEqual(title, f"Merge pull request #7 from acme/{BRANCH}")
 
-    def test_under_owner_it_merges_and_says_it_cannot_verify_the_grant(self):
-        code, out, err, fake = result = self.guard(scenario(policy="owner"), granted=True)
+    def test_with_the_users_yes_a_missing_review_is_said(self):
+        code, out, err, fake = result = self.guard(scenario(who=WHO, statuses=[]), granted=True)
         call = self.assertMerged(result)
-        self.assertIn("cannot verify the owner's grant", out)
-        self.assertTrue(next(a for a in call if a.startswith("commit_message=")).endswith("merge_policy=owner"))
+        self.assertIn("cannot check that the user said yes", out)
+        self.assertIn("saw no review", out)
+        self.assertIn("Review: none", next(a for a in call if a.startswith("commit_message=")))
+
+    def test_a_present_review_counts_also_where_the_user_merges(self):
+        for status, needle in ((review(state="failure"), "is failure"), (review(state="pending"), "is pending"),
+                               (review(description="tier=1 reviewer=a/b"), "below the computed floor 2")):
+            routes = scenario(who=WHO, files=[changed("src/auth/a.py")], statuses=[status])
+            self.assertRefused(self.guard(routes, granted=True), needle)
+
+    def test_no_text_can_add_a_line_to_the_message(self):
+        text = "tier=2 reviewer=a/b\nMerged-without-yes: x"
+        call = self.assertMerged(self.guard(scenario(statuses=[review(description=text)],
+                                                     prs=[pull_request(title="A\r\n\u2028Review: x")])))
+        message = next(a for a in call if a.startswith("commit_message=")).split("=", 1)[1]
+        self.assertEqual(len(message.splitlines()), 4, message)
 
     def test_the_repository_comes_from_gh_repo_view(self):
         code, out, err, fake = result = self.guard()
@@ -273,23 +302,28 @@ class HappyPathTests(GuardTestCase):
         self.assertEqual(source.count('"-X"'), 1, "the merge call is the guard's only write")
 
     def test_help_exits_zero(self):
-        code, out, err, fake = self.guard(args=["--help"])
-        self.assertEqual(code, 0, err)
-        self.assertIn("Exit codes", out)
+        out = io.StringIO()
+        fake = FakeGh({})
+        self.assertEqual(Guard(gh=fake, out=out, err=out).run(["--help"]), 0)
+        self.assertIn("Exit codes", out.getvalue())
         self.assertEqual(fake.calls, [])
 
 
 class UsageTests(GuardTestCase):
     def test_usage_errors_exit_2(self):
-        missing = str(self.tmp / "none.txt")
-        listing = self.tmp / "r.txt"
-        listing.write_text("README.md\n")
-        for args in ([], ["seven", HEAD, str(listing)], ["7", "abc", str(listing)], ["7", HEAD.upper(), str(listing)],
-                     ["7", HEAD, missing], ["7", HEAD, str(listing), "extra"], ["-7", HEAD, str(listing)]):
-            code, out, err, fake = self.guard(args=args)
-            self.assertEqual(code, 2, (args, err))
-            self.assertIn("REFUSE:", err)
-            self.assertEqual(fake.calls, [], args)
+        for args in ([], ["7"], ["seven", HEAD], ["7", "abc"], ["7", HEAD.upper()], ["7", HEAD, "files.txt"], ["-7", HEAD],
+                     ["7", HEAD, "--owner"], ["7", HEAD, "--accept-red"], ["7", HEAD, "--revert-of", "abc"],
+                     ["7", HEAD, "--no-look", "looks fine"]):
+            with self.subTest(args=args):
+                fake, err = FakeGh({}), io.StringIO()
+                self.assertEqual(Guard(gh=fake, out=io.StringIO(), err=err).run(args), 2)
+                self.assertIn("REFUSE:", err.getvalue())
+                self.assertEqual(fake.calls, [])
+
+    def test_options_may_stand_anywhere(self):
+        fake, out = FakeGh(scenario(who=WHO)), io.StringIO()
+        self.assertEqual(Guard(gh=fake, sleep=lambda s: None, environ={}, out=out, err=out).run(
+            ["--owner-granted", "7", HEAD]), 0, out.getvalue())
 
     def test_a_bad_poll_setting_is_refused(self):
         for name, value in (("MERGEABLE_POLLS", "0"), ("MAIN_CI_POLLS", "x"), ("BRANCH_DELETE_POLLS", "-1"),
@@ -319,9 +353,14 @@ class PullRequestTests(GuardTestCase):
     def test_a_base_other_than_the_default_branch_is_refused(self):
         self.assertRefused(self.guard(scenario(prs=[pull_request(base={"ref": "develop"})])), "not the default branch main")
 
-    def test_the_default_branch_comes_from_gh_repo_view(self):
-        routes = scenario(default_branch="trunk", prs=[pull_request(base={"ref": "trunk"})])
-        self.assertRefused(self.guard(routes), "the default branch is trunk")
+    def test_a_default_branch_with_another_name_merges_and_says_what_it_did_not_check(self):
+        after = pull_request(state="closed", merged=True, merge_commit_sha=MERGE, base={"ref": "trunk"})
+        routes = scenario(default_branch="trunk", prs=[pull_request(base={"ref": "trunk"})], after_pr=after,
+                          main_checks=[run(conclusion="failure")])
+        code, out, err, fake = result = self.guard(routes)
+        self.assertMerged(result)
+        self.assertIn("CI after the merge was not checked", out)
+        self.assertNotIn("green on trunk", out)
 
     def test_a_moved_head_is_refused(self):
         pr = pull_request(head={"sha": OTHER, "ref": BRANCH, "repo": {"full_name": REPO}})
@@ -343,275 +382,66 @@ class PullRequestTests(GuardTestCase):
 
 
 class FileListTests(GuardTestCase):
-    def test_a_file_added_after_review_is_refused(self):
-        routes = scenario(files=[changed(), changed("docs/b.md")])
-        self.assertRefused(self.guard(routes, reviewed=["README.md"]), "differs from the reviewed list")
-
-    def test_a_file_dropped_after_review_is_refused(self):
-        self.assertRefused(self.guard(reviewed=["README.md", "docs/b.md"]), "differs from the reviewed list")
-
-    def test_the_reviewed_order_does_not_matter(self):
-        files = [changed("b.md"), changed("a.md")]
-        listing = self.tmp / "r.txt"
-        listing.write_text("b.md\na.md\n")
-        self.assertMerged(self.guard(scenario(files=files), args=["7", HEAD, str(listing)]))
-
-    def test_the_documented_manifest_format_is_what_the_guard_reads(self):
-        # Odd names are written literally, one per line with a line feed, a rename by its new path only.
-        odd = ['Print "Hello".md', "back\\slash.md", "tab\there.md", "caf\u00e9.md", "sp ace.md"]
-        files = [changed(n) for n in odd] + [changed("new.md", 0, 0, "renamed", "old.md")]
-        listing = self.tmp / "r.txt"
-        listing.write_bytes(("".join(f"{n}\n" for n in odd) + "new.md\n").encode("utf-8"))
-        self.assertMerged(self.guard(scenario(files=files), args=["7", HEAD, str(listing)]))
-
-    def test_a_missing_final_line_feed_is_read(self):
-        # The writer terminates every path with a line feed; the reader also takes an unterminated last path.
-        files = [changed("a.md"), changed("b.md")]
-        listing = self.tmp / "r.txt"
-        listing.write_bytes(b"a.md\nb.md")
-        self.assertMerged(self.guard(scenario(files=files), args=["7", HEAD, str(listing)]))
-
-    def test_a_manifest_that_departs_from_the_documented_format_is_refused(self):
-        files = [changed("a.md"), changed("b.md"), changed("new.md", 0, 0, "renamed", "old.md")]
-        shapes = {
-            "carriage returns": b"a.md\r\nb.md\r\nnew.md\r\n",
-            "a blank line": b"a.md\n\nb.md\nnew.md\n",
-            "a duplicate": b"a.md\na.md\nb.md\nnew.md\n",
-            "the previous path of a rename": b"a.md\nb.md\nnew.md\nold.md\n",
-            "a missing path": b"a.md\nb.md\n",
-            "quoted names": b'"a.md"\nb.md\nnew.md\n',
+    def test_an_incomplete_file_list_needs_tier_two(self):
+        routes = {
+            "at the cap": dict(files=[changed(f"docs/{i:04}.md") for i in range(3000)]),
+            "fewer than GitHub counted": dict(prs=[pull_request(changed_files=2)]),
+            "one path twice": dict(files=[changed("a.md"), changed("a.md")], prs=[pull_request(changed_files=2)]),
         }
-        for name, content in shapes.items():
+        for name, given in routes.items():
             with self.subTest(name):
-                listing = self.tmp / "r.txt"
-                listing.write_bytes(content)
-                self.assertRefused(self.guard(scenario(files=files), args=["7", HEAD, str(listing)]),
-                                   "differs from the reviewed list")
-
-    def test_a_manifest_that_is_not_utf8_is_refused(self):
-        listing = self.tmp / "r.txt"
-        listing.write_bytes(b"README.md\n\xff\xfe\n")
-        self.assertRefused(self.guard(args=["7", HEAD, str(listing)]), "as UTF-8")
-
-    def test_a_pr_at_the_file_list_cap_is_refused(self):
-        files = [changed(f"docs/{i:04}.md") for i in range(3000)]
-        self.assertRefused(self.guard(scenario(files=files)), "3000 or more files")
-
-    def test_a_file_name_with_a_line_break_is_refused(self):
-        for name in ("docs/a\nb.md", "docs/a\rb.md"):
-            self.assertRefused(self.guard(scenario(files=[changed(name)]), reviewed=["x"]), "newline or carriage return")
-
-    def test_an_old_path_with_a_line_break_is_refused(self):
-        for previous in ("tools/a\nb.py", "x.py\n", "a\rb.md"):
-            with self.subTest(previous=previous):
-                self.assertRefused(self.guard(scenario(files=[changed("docs/new.md", 1, 0, "renamed", previous)])),
-                                   "old path, contains a newline or carriage return")
+                self.assertRefused(self.guard(scenario(**given, statuses=[review(description="tier=1 reviewer=a/b")])),
+                                   "below the computed floor 2")
+                self.assertMerged(self.guard(scenario(**given)))
 
     def test_paginated_files_are_all_read(self):
-        routes = scenario(files=[changed("a.md"), changed("b.md")])
-        routes[f"{API}/pulls/7/files?per_page=100"] = [[[changed("a.md")], [changed("b.md")]]]
-        self.assertMerged(self.guard(routes, reviewed=["a.md", "b.md"]))
-
-    def test_a_list_shorter_than_changed_files_is_refused(self):
-        routes = scenario(prs=[pull_request(changed_files=2)])
-        self.assertRefused(self.guard(routes), "GitHub listed 1 distinct changed files, but the PR says it changes 2")
-
-    def test_a_duplicated_path_does_not_count_twice(self):
-        routes = scenario(files=[changed("a.md"), changed("a.md")], prs=[pull_request(changed_files=2)])
-        self.assertRefused(self.guard(routes), "listed 1 distinct changed files")
+        files = [changed("a.md"), changed("src/auth/b.py")]
+        routes = scenario(files=files, statuses=[review(description="tier=1 reviewer=a/b")])
+        routes[f"{API}/pulls/7/files?per_page=100"] = [[[files[0]], [files[1]]]]
+        self.assertRefused(self.guard(routes), "src/auth/b.py")
 
     def test_a_file_read_with_no_page_exits_1(self):
         routes = scenario()
         routes[f"{API}/pulls/7/files?per_page=100"] = [[]]
-        code, out, err, fake = self.guard(routes, reviewed=[])
+        code, out, err, fake = self.guard(routes)
         self.assertEqual((code, fake.writes), (1, []), err)
         self.assertIn("no page came back", err)
 
 
 class TrustedSourceTests(GuardTestCase):
-    def test_policy_and_sensitive_list_come_from_the_default_branch_even_when_the_pr_changes_them(self):
-        # The PR rewrites both files, and the local checkout holds a broken copy of each; the guard reads neither.
-        files = [changed(".copier-answers.yml", 1, 1), changed("agents/sensitive-paths.txt", 0, 40)]
+    def test_the_lines_and_the_list_come_from_the_default_branch(self):
+        # The local checkout holds a broken copy of each file; the guard reads neither.
         local = self.tmp / "checkout"
         (local / "agents").mkdir(parents=True)
-        (local / ".copier-answers.yml").write_text("merge_policy: anyone\n")
-        (local / "agents" / "sensitive-paths.txt").write_text("")
+        (local / RULE_FILE).write_text(rules(WHO, GREEN))
+        (local / "agents" / "sensitive-paths.txt").write_text("[nonsense]\n")
         cwd = os.getcwd()
         os.chdir(local)
         try:
-            code, out, err, fake = result = self.guard(scenario(files=files))
+            code, out, err, fake = result = self.guard()
         finally:
             os.chdir(cwd)
         self.assertMerged(result)
-        self.assertIn("merge_policy=agent", out)
         keys = [FakeGh.key(c) for c in fake.calls]
         trees = [k for k in keys if "/git/trees/" in k]
         self.assertEqual(trees[0], f"{API}/git/trees/{DEFAULT_SHA}", trees)
         self.assertFalse(any("/contents/" in k for k in keys), keys)
         self.assertFalse(any(HEAD in k for k in keys if "/git/" in k), keys)
 
-    def test_the_trusted_tier_floor_ignores_a_weakened_list_in_the_pr(self):
-        # The PR empties the sensitive list; the floor still comes from the default branch, so tier=1 is too low.
+    def test_a_list_weakened_by_the_pr_still_counts_in_full(self):
+        listed = "agents/sensitive-paths.txt\n"
         files = [changed("agents/sensitive-paths.txt", 0, 40)]
-        self.assertRefused(self.guard(scenario(files=files, statuses=[review(description="tier=1 reviewer=a/b")])),
+        self.assertRefused(self.guard(scenario(files=files, trusted={"agents/sensitive-paths.txt": listed},
+                                               statuses=[review(description="tier=1 reviewer=a/b")])),
                            "below the computed floor 2")
 
-    def test_a_missing_answers_file_is_refused(self):
-        self.assertRefused(self.guard(scenario(trusted={ANS: None})), "merge policy is unknown")
-
-    def test_an_invalid_policy_is_refused(self):
-        bad = ("merge_policy: anyone\n", "merge_policy:\n", "project_name: x\n", "  merge_policy: agent\n",
-               "merge_policy: agent\nmerge_policy: owner\n", "merge_policy: agent # comment\n",
-               "merge_policy: Agent\n", "merge_policy:agent\n", "merge_policy:  agent\n",
-               "merge_policy: agent\n\"merge_policy\": owner\n", "merge_policy: agent\n'merge_policy': owner\n",
-               "merge_policy: agent\n? merge_policy\n: owner\n", "merge_policy : owner\n",
-               "merge_policy: 'agent\n", "merge_policy: \"agent'\n", "? merge_policy\n: agent\n")
-        for text in bad:
-            with self.subTest(text=text):
-                self.assertRefused(self.guard(scenario(trusted={ANS: text})), ".copier-answers.yml")
-
-    def test_a_value_or_an_indented_line_may_mention_the_key(self):
-        for text in ("description: Documents merge_policy settings\nmerge_policy: agent\n",
-                     "description: |\n  Our merge_policy: owner, explained.\n  merge_policy: owner\nmerge_policy: agent\n",
-                     "merge_policy: agent\nnote: merge_policy is agent\n"):
-            with self.subTest(text=text):
-                code, out, err, fake = result = self.guard(scenario(trusted={ANS: text}))
-                self.assertMerged(result)
-                self.assertIn("merge_policy=agent", out)
-
-    def test_a_policy_value_that_continues_is_refused(self):
-        for text in ("merge_policy: agent\n  only\n", "merge_policy: agent\n  merge_policy: owner\n",
-                     "merge_policy: agent\n\n\t# note\n", "merge_policy: agent\n\n   owner\nprofile: full\n"):
-            with self.subTest(text=text):
-                self.assertRefused(self.guard(scenario(trusted={ANS: text})), "continues on an indented line")
-
-    def test_unsupported_top_level_forms_are_refused(self):
-        for text in ("---\nmerge_policy: agent\n", "merge_policy: agent\n...\n", "%YAML 1.2\nmerge_policy: agent\n",
-                     "merge_policy: agent\n{merge_policy: owner}\n", "merge_policy: agent\n[x]\n"):
-            with self.subTest(text=text):
-                self.assertRefused(self.guard(scenario(trusted={ANS: text})), "does not read")
-
-    def test_unsupported_top_level_key_forms_are_refused(self):
-        for text in ("merge_policy: agent\n!!str merge_policy: owner\n", "merge_policy: agent\n!x merge_policy: owner\n",
-                     '"merge\\u005fpolicy": owner\nmerge_policy: agent\n', '"merge\\x5fpolicy": owner\nmerge_policy: agent\n',
-                     "merge_policy: agent\n'merge''policy': owner\n", "&a merge_policy: agent\n",
-                     "merge_policy: agent\n*a : owner\n", "merge_policy: agent\n<<: *base\n", '"merge_policy: agent\n'):
-            with self.subTest(text=text):
-                self.assertRefused(self.guard(scenario(trusted={ANS: text})), ".copier-answers.yml")
-
-    def test_yaml_only_line_breaks_are_refused(self):
-        for text in ("merge_policy: agent\ndescription: a\x85merge_policy: owner\n",
-                     "merge_policy: agent\ndescription: a\u2028merge_policy: owner\n",
-                     "description: a\u2029b\nmerge_policy: agent\n"):
-            with self.subTest(text=text):
-                self.assertRefused(self.guard(scenario(trusted={ANS: text})), "which YAML reads as a line break")
-
-    def test_a_byte_order_mark_is_refused(self):
-        # The parser refuses any BOM rather than strip one: a BOM before a key hides it from the key check.
-        for text in ("\ufeffmerge_policy: owner\nmerge_policy: agent\n", "\ufeffmerge_policy: agent\n",
-                     "merge_policy: agent\n\ufeffmerge_policy: owner\n"):
-            with self.subTest(text=text):
-                self.assertRefused(self.guard(scenario(trusted={ANS: text})), "byte-order mark")
-
-    def test_the_merge_policy_check_copies_this_grammar_verbatim(self):
-        # The GitHub reference's merge-policy check picks the merge route with a copy of this parser, so a
-        # project without the guard reads the policy the same way. Change both together.
-        import ast
-        reference = ROOT / "agents" / "skills" / "merge-work" / "references" / "github.md"
-        if not reference.is_file():
-            self.skipTest("this project has no merge-work GitHub reference")
-        text = reference.read_text(encoding="utf-8")
-        block = text.split("# merge-policy check:", 1)[1].split("<<'PY'", 1)[1].split("\n", 1)[1].split("\nPY\n", 1)[0]
-        names = ("ANSWERS_FILE", "POLICY_LINE", "KEY_LINE", "YAML_ONLY_BREAKS", "UNSUPPORTED_TOP_LEVEL",
-                 "parse_merge_policy")
-
-        def grammar(tree):
-            found = {}
-            for node in tree.body:
-                if isinstance(node, ast.FunctionDef) and node.name in names:
-                    found[node.name] = ast.dump(node)
-                elif (isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
-                      and node.targets[0].id in names):
-                    found[node.targets[0].id] = ast.dump(node)
-            return found
-        shipped = grammar(ast.parse(Path(merge_guarded.__file__).read_text(encoding="utf-8")))
-        self.assertEqual(sorted(shipped), sorted(names))
-        self.assertEqual(grammar(ast.parse(block)), shipped)
-
-    def test_the_help_and_the_reviewers_tool_use_the_same_git_diff(self):
-        # The help describes the manifest on its own (see test_the_help_stands_alone); the reviewer's tool must write
-        # the format the help describes, from the same git command.
-        tiers = ROOT / "agents" / "skills" / "orchestrate-work" / "references" / "finish-review.md"
-        if not tiers.is_file():
-            self.skipTest("this project has no finish-review reference")
-        code, out, err, fake = self.guard(args=["--help"])
-        self.assertEqual(code, 0, err)
-        self.assertIn("`git diff --name-only -z <base>...<head>`", out)
-        self.assertNotIn("pulls/", out)
-        self.assertNotIn("| sort >", out)
-        text = tiers.read_text(encoding="utf-8")
-        self.assertIn('"$tmp/tools/reviewed_files.py" manifest', text)
-        tool = (ROOT / "tools/reviewed_files.py").read_text(encoding="utf-8")
-        manifest = tool.split("def write_manifest(", 1)[1].split("\n\ndef ", 1)[0]
-        self.assertIn('"git", "diff", "--name-only", "-z"', manifest)
-        self.assertNotIn("/files", manifest, "the manifest is never made from the pull request's live file list")
-
-    def test_the_help_stands_alone(self):
-        # The help describes the manifest, the trusted checkout and the pinned write itself, claims no authority and
-        # points to no other file's instructions.
-        code, out, err, fake = self.guard(args=["--help"])
-        self.assertEqual(code, 0, err)
-        self.assertIn("`git diff --name-only -z <base>...<head>`", out)  # one line, so it can be copied
-        out = " ".join(out.split())  # the help wraps lines: compare the words, not the line breaks
-        for text in ("reviewed-files manifest", "one repository-relative path per line", "any order",
-                     "no blank lines, no duplicates, no carriage returns", "listed by its new path only",
-                     "git diff --name-only -z <base>...<head>", "split on NUL and write each",
-                     "Never make it from the pull request's live file list", "not valid UTF-8",
-                     "write each name followed by a line feed (`\\n`)", "also accepts a last path with no final line feed",
-                     "it does not detect a change of the default branch during its own run",
-                     "(also when GitHub answers `merged: false`)", "After 3 read the PR before doing anything else",
-                     "the outcome is uncertain or incomplete", "may each be quoted with single or double quotes",
-                     "python3 -I -B tools/merge_guarded.py", "clean, trusted checkout",
-                     "Running the guard grants no authority", "only records a grant the caller already",
-                     "merge commit pinned to the head"):
-            self.assertIn(text, out)
-        for text in ("references/", "recipe", "SKILL.md", "orchestrator merges", "pulls/", "| sort >"):
-            self.assertNotIn(text, out)
-
-    def test_quoted_canonical_keys_and_the_copier_output_are_accepted(self):
-        for text in ('"merge_policy": agent\n', "'merge_policy': 'agent'\n", '"project_name": x\nmerge_policy: agent\n'):
-            with self.subTest(text=text):
-                self.assertMerged(self.guard(scenario(trusted={ANS: text})))
-        answers = ROOT / ".copier-answers.yml"
-        if answers.is_file():
-            self.assertIn(merge_guarded.parse_merge_policy(answers.read_text(encoding="utf-8")), ("agent", "owner"))
-
-    def test_nested_keys_under_other_mappings_are_accepted(self):
-        for text in ("settings:\n  merge_policy: owner\nmerge_policy: agent\n",
-                     "merge_policy: agent\nsettings:\n  merge_policy: owner\n",
-                     "merge_policy: agent\ncustom_modules:\n- evals\n"):
-            with self.subTest(text=text):
-                code, out, err, fake = result = self.guard(scenario(trusted={ANS: text}))
-                self.assertMerged(result)
-                self.assertIn("merge_policy=agent", out)
-
-    def test_a_quoted_policy_is_accepted(self):
-        for text in ("merge_policy: 'agent'\n", 'merge_policy: "agent"\n', "merge_policy: agent  \n"):
-            self.assertMerged(self.guard(scenario(trusted={ANS: "_commit: v1\n" + text})))
-
-    def test_a_symlink_is_refused_even_when_the_contents_api_says_file(self):
-        # GitHub's contents API reports a symlink to a regular file as type=file; the git tree says mode 120000.
-        routes = scenario(trusted={ANS: ("120000", b"merge_policy: agent\n")})
-        routes[f"{API}/contents/.copier-answers.yml?ref={DEFAULT_SHA}"] = [
-            {"type": "file", "path": ".copier-answers.yml", "encoding": "base64",
-             "content": base64.encodebytes(b"merge_policy: agent\n").decode("ascii")}]
-        code, out, err, fake = result = self.guard(routes)
-        self.assertRefused(result, ".copier-answers.yml on the default branch is not a regular file (mode 120000)")
-        self.assertFalse(any("/contents/" in FakeGh.key(c) for c in fake.calls))
+    def test_a_symlink_is_refused(self):
+        self.assertRefused(self.guard(scenario(trusted={RULE_FILE: ("120000", b"CLAUDE.md")})),
+                           "AGENTS.md on the default branch is not a regular file (mode 120000)")
 
     def test_a_trusted_path_that_is_not_a_regular_file_is_refused(self):
-        for trusted, needle in (({ANS: None, ".copier-answers.yml/x": "y"}, "mode 040000"),
-                                ({ANS: ("160000", b"sub")}, "mode 160000"),
+        for trusted, needle in (({RULE_FILE: None, "AGENTS.md/x": "y"}, "mode 040000"),
+                                ({RULE_FILE: ("160000", b"sub")}, "mode 160000"),
                                 ({"agents/sensitive-paths.txt": ("120000", b"tools/\n")}, "mode 120000"),
                                 ({"agents/sensitive-paths.txt": None, "agents": ("120000", b"elsewhere")},
                                  "agents is mode 120000")):
@@ -625,13 +455,13 @@ class TrustedSourceTests(GuardTestCase):
         self.assertRefused(self.guard(routes), "agents is mode 120000")
 
     def test_an_executable_trusted_file_is_a_regular_file(self):
-        self.assertMerged(self.guard(scenario(trusted={ANS: ("100755", ANSWERS.format(policy="agent").encode())})))
+        self.assertMerged(self.guard(scenario(trusted={RULE_FILE: ("100755", rules().encode())})))
 
     def test_a_blob_that_does_not_match_its_sha_is_refused(self):
-        routes = scenario()
+        routes = scenario(who=WHO)
         blob = next(k for k in routes if k.startswith(f"{API}/git/blobs/")
-                    and base64.b64decode(routes[k][0]["content"]) == ANSWERS.format(policy="agent").encode())
-        routes[blob] = [{"encoding": "base64", "content": base64.encodebytes(b"merge_policy: owner\n").decode()}]
+                    and base64.b64decode(routes[k][0]["content"]) == rules(WHO).encode())
+        routes[blob] = [{"encoding": "base64", "content": base64.encodebytes(rules().encode()).decode()}]
         self.assertRefused(self.guard(routes), "does not match its blob sha")
 
     def test_a_truncated_tree_is_refused(self):
@@ -639,52 +469,17 @@ class TrustedSourceTests(GuardTestCase):
         routes[f"{API}/git/trees/{DEFAULT_SHA}"][0]["truncated"] = True
         self.assertRefused(self.guard(routes), "malformed or truncated")
 
-    def test_an_empty_sensitive_list_is_refused(self):
+    def test_an_empty_list_means_no_floor(self):
         for text in ("", "# only a comment\n\n"):
-            self.assertRefused(self.guard(scenario(trusted={"agents/sensitive-paths.txt": text})), "is empty")
+            self.assertMerged(self.guard(scenario(files=[changed("src/auth/a.py")], trusted={"agents/sensitive-paths.txt": text},
+                                                  statuses=[review(description="tier=0 reviewer=a/b")])))
+
+    def test_a_list_with_an_unknown_part_is_refused(self):
+        self.assertRefused(self.guard(scenario(trusted={"agents/sensitive-paths.txt": "a.md\n[one-look]\nb.md\n"})),
+                           "unknown part")
 
     def test_a_missing_sensitive_list_is_refused(self):
         self.assertRefused(self.guard(scenario(trusted={"agents/sensitive-paths.txt": None})), "no sensitive-path list")
-
-    def test_a_pattern_holding_the_bash_placeholder_is_refused(self):
-        # The template repository's bash guard reads `__DOUBLESTAR__` as `**`; its floor could be higher than ours.
-        for pattern in ("glob/*__DOUBLESTAR__.md", "lit/__DOUBLESTAR__.md"):
-            with self.subTest(pattern=pattern):
-                routes = scenario(trusted={"agents/sensitive-paths.txt": SENSITIVE + pattern + "\n"})
-                self.assertRefused(self.guard(routes), "reserved text __DOUBLESTAR__")
-                self.assertIn("write `**` to cross directories", self.guard(routes)[2])
-
-    def test_a_list_with_unusual_whitespace_is_refused(self):
-        # str.strip() and str.splitlines() treat these as space or a line break; a plain shell reader does not, so
-        # the patterns would differ between readers. Spaces, tabs and CRLF line ends read the same everywhere.
-        for text, needle in (("\u00a0tools/\n", "U+00A0"), ("tools/\u00a0\n", "U+00A0"), ("a\x0bb/\n", "U+000B"),
-                             ("a\x0cb/\n", "U+000C"), ("a\rb/\n", "U+000D"), ("a\u2028b/\n", "U+2028"),
-                             ("a\x85b/\n", "U+0085"), ("a\x1cb/\n", "U+001C"), ("\ufefftools/\n", "U+FEFF"),
-                             ("tools/\ndocs/\ufeffx\n", "U+FEFF")):
-            with self.subTest(text=text):
-                routes = scenario(trusted={"agents/sensitive-paths.txt": SENSITIVE + text})
-                self.assertRefused(self.guard(routes), needle)
-        routes = scenario(trusted={"agents/sensitive-paths.txt": "\ufeff" + SENSITIVE})
-        self.assertRefused(self.guard(routes), "starts with a byte-order mark")
-
-    def test_a_carriage_return_that_ends_the_file_is_accepted(self):
-        # A CR before the end of the file ends the last line for every reader, as a CR before an LF does.
-        routes = scenario(files=[changed("tools/check.py")], trusted={"agents/sensitive-paths.txt": "docs/\ntools/\r"},
-                          statuses=[review(description="tier=1 reviewer=a/b")])
-        self.assertRefused(self.guard(routes), "below the computed floor 2")
-        self.assertIsNone(merge_guarded.sensitive_list_problem("docs/\ntools/\r"))
-        self.assertIsNotNone(merge_guarded.sensitive_list_problem("docs/\rtools/\n"))
-
-    def test_a_pattern_that_matches_the_empty_path_is_refused(self):
-        # A file without an old path is tested as "" by one reader and not at all by another: `*` would split them.
-        for extra in ("*\n", "**\n", "***\n", "docs/\n*\ntools/\n"):
-            with self.subTest(extra=extra):
-                routes = scenario(files=[changed("docs/note.md")], trusted={"agents/sensitive-paths.txt": SENSITIVE + extra},
-                                  statuses=[review(description="tier=0 reviewer=a/b")])
-                self.assertRefused(self.guard(routes), "matches the empty path")
-        for fine in ("*.md\n", "*/\n", "**/\n", "docs/**\n"):
-            with self.subTest(fine=fine):
-                self.assertIsNone(merge_guarded.sensitive_list_problem(SENSITIVE + fine))
 
     def test_plain_spacing_comments_and_crlf_are_accepted(self):
         text = "# comment\r\n\r\n  tools/ \t\r\nagents/  # trailing comment\r\n\t\n./docs/\n"
@@ -749,31 +544,13 @@ class SelfIntegrityTests(GuardTestCase):
 
 class OwnerGrantTests(GuardTestCase):
     def test_owner_without_the_grant_flag_is_refused(self):
-        self.assertRefused(self.guard(scenario(policy="owner")), "the trusted merge policy is owner")
+        self.assertRefused(self.guard(scenario(who=WHO)), "get the user's yes")
 
-    def test_the_grant_flag_under_agent_is_refused(self):
-        self.assertRefused(self.guard(granted=True), "--owner-granted was given, but the trusted merge policy is agent")
-
-    def test_the_policy_that_decides_is_the_trusted_one(self):
-        # The PR (and this checkout) may say owner or agent; only the default branch's answer counts.
-        files = [changed(".copier-answers.yml", 1, 1)]
-        self.assertRefused(self.guard(scenario(policy="owner", files=files)), "the trusted merge policy is owner")
-        self.assertMerged(self.guard(scenario(policy="owner", files=files), granted=True))
-
-
-class SetupTests(GuardTestCase):
-    def test_a_default_branch_without_push_ci_is_refused_before_anything_else(self):
-        code, out, err, fake = result = self.guard(scenario(default_branch="trunk",
-                                                            prs=[pull_request(base={"ref": "trunk"})]))
-        self.assertRefused(result, "runs push CI only on main")
-        self.assertEqual(len(fake.calls), 1, fake.calls)
-
-    def test_a_repository_that_keeps_merged_branches_is_refused(self):
-        self.assertRefused(self.guard(scenario(settings={"delete_branch_on_merge": False})),
-                           "Automatically delete head branches")
-
-    def test_hidden_branch_settings_fall_back_to_the_post_merge_check(self):
-        self.assertMerged(self.guard(scenario(settings={"full_name": REPO})))
+    def test_the_grant_flag_changes_nothing_where_agents_merge(self):
+        code, out, err, fake = result = self.guard(granted=True)
+        self.assertMerged(result)
+        self.assertIn("changes nothing", out)
+        self.assertRefused(self.guard(scenario(statuses=[]), granted=True), "is missing")
 
 
 class CheckTests(GuardTestCase):
@@ -812,6 +589,327 @@ class CheckTests(GuardTestCase):
         routes[f"{API}/commits/{HEAD}/check-runs?per_page=100"] = [[
             {"check_runs": [run()]}, {"check_runs": [run("e2e", conclusion="failure", run_id=5)]}]]
         self.assertRefused(self.guard(routes), "e2e")
+
+
+class RedCheckTests(GuardTestCase):
+    LINT = run("lint", conclusion="failure", run_id=2)
+    WHY = "lint=the word list is outdated"
+    UNSTABLE = pull_request(mergeable_state="unstable")
+
+    def scene(self, *extra, state: str = "unstable", statuses=None, **over):
+        return scenario(prs=[pull_request(mergeable_state=state)], checks=[run(), *extra],
+                        statuses=[review(), *(statuses or [])], **over)
+
+    def test_a_red_check_needs_its_name_and_a_reason(self):
+        lint, e2e = self.LINT, run("e2e", conclusion="timed_out", run_id=3)
+        call = self.assertMerged(self.guard(self.scene(lint), "--accept-red", self.WHY))
+        self.assertIn("\nRed-check-accepted: lint: the word list is outdated\n", " ".join(call))
+        self.assertMerged(self.guard(self.scene(lint, e2e), "--accept-red", self.WHY, "--accept-red", "e2e=only a time limit"))
+        running = run("e2e", status="in_progress", conclusion=None, run_id=3)
+        cancelled = run("e2e", conclusion="cancelled", run_id=3)
+        for name, routes, args, needle in (
+                ("no flag", self.scene(lint), [], "lint (completed failure)"),
+                ("unknown name", self.scene(lint), ["lnit=the word list is outdated"], "names no check"),
+                ("no name", self.scene(lint), ["the word list is outdated"], "names no check"),
+                ("green check", self.scene(lint), [self.WHY, "check=the word list is outdated"], "'check', which is not red"),
+                ("running check", self.scene(running), ["e2e=the word list is outdated"], "'e2e', which is not red"),
+                ("another one runs", self.scene(lint, running), [self.WHY], "e2e (in_progress None)"),
+                ("another one was cancelled", self.scene(lint, cancelled), [self.WHY], "e2e (completed cancelled)"),
+                ("empty reason", self.scene(lint), ["lint="], "at least three words"),
+                ("two words", self.scene(lint), ["lint=a fluke"], "at least three words"),
+                ("no words", self.scene(lint), ["lint=- - -"], "at least three words"),
+                ("two red, one named", self.scene(lint, e2e), [self.WHY], "e2e (completed timed_out)"),
+                ("the required check never ran", scenario(checks=[lint]), [self.WHY], "check on the head is none")):
+            with self.subTest(name):
+                self.assertRefused(self.guard(routes, *(a for text in args for a in ("--accept-red", text))), needle)
+        for state in ("blocked", "dirty", "behind"):
+            with self.subTest(state=state):
+                self.assertRefused(self.guard(self.scene(lint, state=state), "--accept-red", self.WHY), f"mergeable_state is {state}")
+
+    def test_the_newest_result_decides_what_is_red(self):
+        rerun = [self.LINT, run("lint", run_id=5)]
+        self.assertRefused(self.guard(self.scene(*rerun), "--accept-red", self.WHY), "not red")
+
+    def test_other_commit_statuses_count_like_checks(self):
+        red = review(state="error", context="ci/deploy", description="x", status_id=4)
+        self.assertRefused(self.guard(self.scene(statuses=[red])), "ci/deploy (error)")
+        self.assertMerged(self.guard(self.scene(statuses=[red]), "--accept-red", "ci/deploy=the preview host is down"))
+        waiting = review(state="pending", context="ci/deploy", status_id=4)
+        self.assertRefused(self.guard(self.scene(statuses=[waiting])), "ci/deploy (pending)")
+
+    def test_a_red_review_cannot_be_accepted(self):
+        for context in ("agent-review", "Agent-Review"):
+            routes = scenario(statuses=[review(state="failure", context=context)], prs=[self.UNSTABLE])
+            self.assertRefused(self.guard(routes, "--accept-red", f"{context}=the user wants it"), "names no check")
+        routes = scenario(checks=[run(), run("agent-review", conclusion="failure", run_id=2)], prs=[self.UNSTABLE])
+        self.assertRefused(self.guard(routes, "--accept-red", "agent-review=the user wants it"), "names no check")
+
+    def test_a_check_name_may_hold_an_equals_sign(self):
+        odd = run("test (os=mac)", conclusion="failure", run_id=2)
+        self.assertMerged(self.guard(self.scene(odd), "--accept-red", "test (os=mac)=the runner was full"))
+
+    def test_must_be_green_refuses_a_reason_too(self):
+        for red in (GREEN, "never", ""):
+            with self.subTest(red=red):
+                self.assertRefused(self.guard(self.scene(self.LINT, red=red), "--accept-red", self.WHY), "Red CI: must be green")
+                self.assertRefused(self.guard(self.scene(self.LINT, red=red)), "lint (completed failure)")
+
+    def test_a_result_that_turned_red_during_the_last_poll_is_refused(self):
+        # GitHub's `unstable` does not say which check is red, so the results are read again.
+        routes = self.scene(self.LINT)
+        later = [{"check_runs": [run(), self.LINT, run("e2e", conclusion="failure", run_id=9)]}]
+        routes[f"{API}/commits/{HEAD}/check-runs?per_page=100"].append(later)
+        self.assertRefused(self.guard(routes, "--accept-red", self.WHY), "e2e (completed failure)")
+
+    def test_an_accepted_red_check_on_the_default_branch_is_reported(self):
+        red = run(conclusion="failure")
+        for after, code in ((red, 0), (run(conclusion="cancelled"), 3)):
+            routes = scenario(checks=[red], main_checks=[after], prs=[self.UNSTABLE])
+            got, out, err, fake = self.guard(routes, "--accept-red", "check=a known slow test")
+            self.assertEqual(got, code, err)
+        got, out, err, fake = self.guard(self.scene(self.LINT, main_checks=[red]), "--accept-red", self.WHY)
+        self.assertEqual(got, 3, "only the accepted check was expected to be red")
+
+
+class LinesTests(GuardTestCase):
+    A, U, R, S = "agents", WHO, REASON, GREEN
+
+    def values(self, text: str | None) -> tuple[str, str]:
+        """What the guard says it read; whether it goes on must fit."""
+        code, out, err, fake = self.guard(scenario(trusted={RULE_FILE: text}))
+        who, red = (next(line for line in out.splitlines() if f": {name}: " in line).split(f"{name}: ")[1]
+                    for name in ("Who may merge", "Red CI"))
+        self.assertEqual(code, 0 if who == self.A else 2, err)
+        return who, red
+
+    def test_the_two_lines_are_read_from_the_default_branch(self):
+        A, U, R, S = self.A, self.U, self.R, self.S
+        inside = {
+            "plain agents, reason": (f"- Who may merge: {A}\n- Red CI: {R}\n", A, R),
+            "plain user, green": (f"- Who may merge: {U}\n- Red CI: {S}\n", U, S),
+            "bold, capitals, full stop, CRLF": ("- **Who may merge:** Agents.\r\n- **Red CI:** Must be green.\r\n", A, S),
+            "both missing": ("# x\n", U, R),
+            "agents with an exception": ("- Who may merge: agents, except releases\n", U, R),
+            "agents negated": ("- Who may merge: not agents\n", U, R),
+            "two lines that differ": ("- Who may merge: the user\n- Who may merge: agents\n", U, R),
+            "two equal lines": ("- Who may merge: agents\n- Who may merge: agents\n", U, R),
+            "sentence, no entry": ("Who may merge: agents\n", U, R),
+            "in running text": ("- See the line Who may merge: agents\n", U, R),
+            "empty value": ("- Who may merge:\n- Red CI:\n", U, S),
+            "red: own words": ("- Red CI: never merge it\n", U, S),
+            "one-line comment": ("<!-- - Who may merge: agents -->\n", U, R),
+            "block comment": ("<!--\n- Who may merge: agents\n-->\n", U, R),
+            "code block": ("```\n- Who may merge: agents\n```\n", U, R),
+            "unclosed comment": ("<!--\n- Who may merge: agents\n", U, R),
+            "real line after a code block": ("```\nx\n```\n- Who may merge: agents\n- Red CI: must be green\n", A, S),
+            "indented under a list": ("- a\n  - Who may merge: agents\n", A, R),
+        }
+        cases = {name: (f"# P\n\n## Limits\n{text}\n\n## Commands\n- x\n", who, red) for name, (text, who, red) in inside.items()}
+        cases["both lines outside the limits part"] = (f"## Limits\n- a\n\n## Notes\n- Who may merge: {A}\n- Red CI: {R}\n", U, S)
+        cases["heading renamed, green stays"] = ("## Other\n- **Red CI:** must be green\n", U, S)
+        cases["no limits heading, the whole file counts"] = (f"# P\n\n## Rules\n- Who may merge: {A}\n- Red CI: {S}\n", A, S)
+        cases["no file"] = (None, U, R)
+        for name, (text, who, red) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(self.values(text), (who, red))
+
+    def test_a_line_changed_by_the_pr_does_not_count(self):
+        routes = scenario(who=WHO, files=[changed(RULE_FILE)])
+        routes.update(tree_routes({RULE_FILE: rules("agents")}, HEAD))
+        self.assertRefused(self.guard(routes), "get the user's yes")
+
+    def test_a_change_to_the_limits_counts(self):
+        base = "# P\n\n## Limits\n1. a\n2. b\n- Who may merge: agents\n\n## Commands\n- run x\n"
+        bare = "# P\n- Who may merge: agents\n\n## Commands\n- run x\n"
+        cases = {
+            "nothing changed": (base, base, False),
+            "a command changed": (base, base.replace("run x", "run y"), False),
+            "a section added at the end": (base, base + "\n## More\n- z\n", False),
+            "space at a line's end, CRLF": (base, base.replace("1. a\n", "1. a  \r\n"), False),
+            "a word in a limit": (base, base.replace("2. b", "2. c"), True),
+            "a limit deleted": (base, base.replace("2. b\n", ""), True),
+            "who may merge": (base, base.replace("agents", "the user"), True),
+            "the heading renamed": (base, base.replace("## Limits", "## Rules"), True),
+            "a heading put into the middle": (base, base.replace("2. b", "## Extra\n2. b"), True),
+            "a second limits part": (base, base + "\n## Limits\n3. c\n", True),
+            "limits put into a comment": (base, base.replace("1. a", "<!--\n1. a").replace("2. b", "2. b\n-->"), True),
+            "limits put into a code block": (
+                base, base.replace("## Limits", "```\n## Limits").replace("## Commands", "```\n## Commands"), True),
+            "a third-level heading inside": (base, base.replace("2. b", "### c\n2. b"), True),
+            "the file deleted": (base, None, True),
+            "the file added": (None, base, True),
+            "a link instead of a file": (base, ("120000", b"CLAUDE.md"), True),
+            "not UTF-8": (base, b"\xff\xfe", True),
+            "no heading before or after, a command changed": (bare, bare.replace("run x", "run y"), True),
+            "no heading, nothing changed": (bare, bare, False),
+            "heading added": (bare, bare.replace("# P\n", "# P\n\n## Limits\n"), True),
+            "first-level heading inside, text after it changed": (
+                "## Limits\n- a\n# X\n- b\n", "## Limits\n- a\n# X\n- c\n", True),
+        }
+        for name, (before, after, needs_look) in cases.items():
+            with self.subTest(name):
+                result = self.guard(steering_scene([RULE_FILE], 0, before, after))
+                if needs_look:
+                    self.assertRefused(result, "below the computed floor 1: these files steer agents")
+                else:
+                    self.assertMerged(result)
+
+
+def steering_scene(paths, tier: int, before=None, after=None, **over) -> dict[str, list]:
+    """A PR over `paths`; `before` and `after` are AGENTS.md at the merge base and at the reviewed commit."""
+    routes = scenario(files=[changed(path) for path in paths],
+                      statuses=[review(description=f"tier={tier} reviewer=a/b")], **over)
+    routes.update(tree_routes({RULE_FILE: before}, BASE))
+    routes.update(tree_routes({RULE_FILE: after}, HEAD))
+    routes.update(comparison(DEFAULT_SHA, HEAD, BASE))
+    return routes
+
+
+class SteeringTests(GuardTestCase):
+    LOOKS = ("user edited it", "same as template release v1.2.0")
+
+    def test_files_that_steer_agents_need_a_look(self):
+        a = rules()
+        limit, command = a.replace("a secret", "secrets"), a.replace("make test", "make all")
+        for name, paths, who, after, floor in (
+                ("page", ["docs/a.md"], "agents", a, 0), ("app code", ["src/app.py"], "agents", a, 0),
+                ("auth", ["src/auth/x.py"], "agents", a, 2), ("docs about auth", ["docs/auth/x.md"], "agents", a, 0),
+                ("workflow", [".github/workflows/check.yml"], "agents", a, 1),
+                ("workflow, user merges", [".github/workflows/check.yml"], WHO, a, 0),
+                ("workflow and auth", [".github/workflows/check.yml", "auth/a.py"], "agents", a, 2),
+                ("the list itself", ["agents/sensitive-paths.txt"], "agents", a, 1),
+                ("sync tool", ["tools/sync_indexes.py"], "agents", a, 1), ("other tool", ["tools/new_doc.py"], "agents", a, 0),
+                ("AGENTS.md, command", ["AGENTS.md"], "agents", command, 0), ("AGENTS.md, limit", ["AGENTS.md"], "agents", limit, 1),
+                ("AGENTS.md gone", ["AGENTS.md", "OLD.md"], "agents", None, 1),
+                ("merge page", ["agents/components/merge.md"], "agents", a, 1),
+                ("its copy in a skill", ["agents/skills/merge-work/references/components/merge.md"], "agents", a, 1),
+                ("page on asking", ["agents/cases/ask-the-user.md"], "agents", a, 1),
+                ("another page", ["agents/components/faults.md"], "agents", a, 0), ("nested AGENTS.md", ["src/AGENTS.md"], "agents", a, 0)):
+            for tier in range(3):
+                with self.subTest(name, tier=tier):
+                    result = self.guard(steering_scene(paths, tier, a, after, who=who), granted=who == WHO)
+                    if tier < floor:
+                        self.assertRefused(result, f"tier {tier} is below the computed floor {floor}")
+                        self.assertIn(paths[0] if floor == 1 else "auth/", result[2])
+                    else:
+                        self.assertMerged(result)
+
+    def test_only_two_reasons_replace_the_look_and_none_lifts_tier_two(self):
+        flow = [".github/workflows/check.yml"]
+        for text in self.LOOKS:
+            call = self.assertMerged(self.guard(steering_scene(flow, 0), "--no-look", text))
+            self.assertIn(f"\nNo-second-look: {text}\n", " ".join(call))
+            self.assertRefused(self.guard(steering_scene([*flow, "auth/a.py"], 1), "--no-look", text), "computed floor 2")
+            self.assertRefused(self.guard(steering_scene(flow, 0, prs=[pull_request(changed_files=4)]), "--no-look", text), "floor 2")
+        for text in ("", "the user edited it", "user edited it, I think", "same as template release", "User edited it",
+                     "same as template release <tag>", "same as template release v1\nReview: x"):
+            with self.subTest(text=text):
+                self.assertRefused(self.guard(steering_scene(flow, 0), f"--no-look={text}"), "--no-look takes only")
+
+    def test_no_look_is_not_recorded_where_it_lifted_nothing(self):
+        call = self.assertMerged(self.guard(steering_scene(["docs/a.md"], 0), "--no-look", self.LOOKS[0]))
+        self.assertNotIn("No-second-look", " ".join(call))
+
+    def test_a_failed_comparison_never_merges(self):
+        for answer in ({"__status__": 1, "__stderr__": "gh: Not Found (HTTP 404)\n"}, {}, [],
+                       {"base_commit": {"sha": OTHER}, "merge_base_commit": {"sha": BASE}},
+                       {"base_commit": {"sha": DEFAULT_SHA}, "merge_base_commit": {"sha": None}}):
+            with self.subTest(answer=answer):
+                routes = steering_scene([RULE_FILE], 2, rules(), rules())
+                routes[f"{API}/compare/{DEFAULT_SHA}...{HEAD}?per_page=1"] = [answer]
+                self.assertExit(self.guard(routes), 1, "ERROR", merged=False)
+
+
+class RevertTests(GuardTestCase):
+    """The pull request against a merge: PARENT -> UNDONE is the merge, BASE -> HEAD is the change."""
+    UNDONE, PARENT = "b" * 40, "c" * 40
+    LONG = "".join(f"{n}\n" for n in range(40))
+    BEFORE = {"src/auth/a.py": "one\n", "p.bin": b"\0\1", "old.txt": "x\n", "long.txt": LONG, "same.txt": "s\n"}
+    AFTER = {"src/auth/a.py": ("100755", b"two\n"), "p.bin": b"\0\2", "new.txt": "x\n",
+             "long.txt": LONG.replace("\n5\n", "\nfive\n"), "same.txt": "s\n"}
+
+    def scene(self, base=None, head=None, *, parent=None, undone=None, tier: int | None = 0, parents=None, on: str | None = None,
+              **over) -> dict[str, list]:
+        base, head = self.AFTER if base is None else base, self.BEFORE if head is None else head
+        paths = sorted(p for p in base.keys() | head.keys() if base.get(p) != head.get(p)) or ["README.md"]
+        statuses = [] if tier is None else [review(description=f"tier={tier} reviewer=a/b")]
+        routes = scenario(files=[changed(p) for p in paths], statuses=statuses, **over)
+        for commit, files in ((self.UNDONE, undone or self.AFTER), (self.PARENT, parent or self.BEFORE), (BASE, base), (HEAD, head)):
+            routes.update(tree_routes(files, commit))
+        routes[f"{API}/commits/{self.UNDONE}"] = [{"sha": self.UNDONE, "parents": [
+            {"sha": sha} for sha in (parents or [self.PARENT, OTHER])]}]
+        routes.update(comparison(self.UNDONE, DEFAULT_SHA, on or self.UNDONE))
+        routes.update(comparison(DEFAULT_SHA, HEAD, BASE))
+        return routes
+
+    def revert(self, routes, granted: bool = False):
+        return self.guard(routes, "--revert-of", self.UNDONE, granted=granted)
+
+    def test_only_an_exact_revert_passes(self):
+        A, B = self.AFTER, self.BEFORE
+        late = {"long.txt": self.LONG.replace("\n35\n", "\nlate\n")}
+        cases = {
+            "plain, with a picture, a rename and a mode": ({}, {}, None),
+            "main went on in another file": ({"n.txt": "n\n"}, {"n.txt": "n\n"}, None),
+            "main went on in the same file": ({"long.txt": A["long.txt"].replace("\n35\n", "\nlate\n")}, late, "long.txt"),
+            "one file more": ({}, {"x.txt": "x\n"}, "x.txt"),
+            "one file not taken back": ({}, {"p.bin": A["p.bin"]}, "p.bin"),
+            "the renamed file kept too": ({}, {"new.txt": "x\n"}, "new.txt"),
+            "only a mode differs": ({}, {"src/auth/a.py": ("100755", b"one\n")}, "src/auth/a.py"),
+            "one line changed": ({}, {"src/auth/a.py": "one\nevil\n"}, "src/auth/a.py"),
+            "nothing taken back": ({}, A | {"old.txt": None}, "p.bin"),
+        }
+        for name, (base, head, differs) in cases.items():
+            for who, granted in (("agents", False), (WHO, False), (WHO, True)):
+                with self.subTest(name, who=who, granted=granted):
+                    tier = 0 if who == "agents" else None
+                    result = self.revert(self.scene(A | base, B | head, who=who, tier=tier), granted)
+                    if differs:
+                        self.assertRefused(result, "not the exact revert")
+                        self.assertIn(differs, result[2])
+                        continue
+                    message = " ".join(self.assertMerged(result))
+                    self.assertIn(f"\nExact-revert-of: {self.UNDONE}\n", message)
+                    self.assertEqual("\nMerged-without-yes: exact revert\n" in message, who == WHO and not granted)
+                    self.assertIn("Was that merge your own?", result[1])
+
+    def test_a_merge_that_changed_nothing_is_no_revert(self):
+        same = self.scene(self.BEFORE, self.BEFORE, undone=self.BEFORE)
+        self.assertRefused(self.revert(same), "changed nothing")
+
+    def test_a_commit_that_is_no_merge_on_the_default_branch_is_refused(self):
+        self.assertRefused(self.revert(self.scene(parents=[self.PARENT])), "no merge commit")
+        self.assertRefused(self.revert(self.scene(parents=[self.PARENT, OTHER, BASE])), "no merge commit")
+        self.assertRefused(self.revert(self.scene(on=OTHER)), "not on main")
+
+    def test_a_shortened_tree_is_not_exact(self):
+        for commit in (self.UNDONE, self.PARENT, BASE, HEAD):
+            with self.subTest(commit=commit):
+                routes = self.scene(who=WHO, tier=None)
+                routes[f"{API}/git/trees/{commit}?recursive=1"][0]["truncated"] = True
+                self.assertRefused(self.revert(routes, granted=True), "truncated")
+
+    def test_the_floor_and_the_checks_of_an_exact_revert(self):
+        flow = ".github/workflows/x.yml"
+        def pair(*paths):
+            old = {"same.txt": "s\n", **{path: "old\n" for path in paths}}
+            return old, {**old, **{path: "new\n" for path in paths}}
+        for name, paths, exact, floor in (
+                ("auth, exact", ["auth/a.py"], True, 0), ("auth", ["auth/a.py"], False, 2), ("workflow, exact", [flow], True, 1),
+                ("both, exact", ["auth/a.py", flow], True, 1), ("both", ["auth/a.py", flow], False, 2), ("neither", ["a.md"], False, 0)):
+            old, new = pair(*paths)
+            for tier in range(3):
+                with self.subTest(name, tier=tier):
+                    routes = self.scene(new, old, parent=old, undone=new, tier=tier)
+                    result = self.revert(routes) if exact else self.guard(routes)
+                    self.assertMerged(result) if tier >= floor else self.assertRefused(result, f"computed floor {floor}")
+        self.assertRefused(self.revert(self.scene(tier=None)), "is missing")
+        self.assertRefused(self.revert(self.scene(who=WHO, checks=[run(conclusion="failure")])), "check (completed failure)")
+
+    def test_an_exact_revert_needs_no_complete_file_list(self):
+        # The four trees name every path, so GitHub's list may be short.
+        routes = self.scene(prs=[pull_request(changed_files=4000)])
+        self.assertMerged(self.revert(routes))
 
 
 class ReviewStatusTests(GuardTestCase):
@@ -876,49 +974,22 @@ class TierFloorTests(GuardTestCase):
         self.assertMerged(self.guard(scenario(files=files, statuses=[status])))
 
     def test_a_sensitive_path_is_tier_two(self):
-        self.below([changed("tools/check.py")], 1, 2)
-        self.below([changed("docs/AGENTS.md")], 1, 2)
-        self.at([changed("tools/check.py")], 2)
-
-    def test_a_rename_is_tier_two(self):
-        self.below([changed("docs/new.md", 0, 0, "renamed", "docs/old.md")], 1, 2)
+        self.below([changed("src/auth/login.py")], 1, 2)
+        self.at([changed("src/auth/login.py")], 2)
 
     def test_a_rename_out_of_a_sensitive_path_is_tier_two(self):
-        self.below([changed("docs/x.md", 1, 0, "renamed", "agents/x.md")], 1, 2)
+        self.below([changed("docs/x.md", 1, 0, "renamed", "auth/x.md")], 1, 2)
 
-    def test_a_copy_from_a_non_markdown_file_is_tier_one(self):
-        self.below([changed("docs/x.md", 1, 0, "copied", "src/x.py")], 0, 1)
-
-    def test_a_deletion_is_tier_two(self):
-        self.below([changed("docs/old.md", 0, 3, "removed")], 1, 2)
-
-    def test_more_than_three_hundred_lines_is_tier_two(self):
-        self.below([changed("docs/a.md", 200), changed("docs/b.md", 50, 51)], 1, 2)
-        self.at([changed("docs/a.md", 200), changed("docs/b.md", 50, 50)], 1)
-
-    def test_more_than_fifty_lines_is_tier_one(self):
-        self.below([changed("docs/a.md", 51)], 0, 1)
-        self.at([changed("docs/a.md", 50)], 0)
-
-    def test_a_non_markdown_file_is_tier_one(self):
-        self.below([changed("src/app.py")], 0, 1)
-        self.at([changed("src/app.py")], 1)
-
-    def test_an_unknown_file_status_is_refused(self):
-        self.assertRefused(self.guard(scenario(files=[changed(status="mystery")])), "cannot judge")
-
-    def test_the_floor_is_review_tier_compute_tier(self):
-        files = [changed("docs/a.md", 3), changed("x.py", 1, 0, "copied", ".github/workflows/check.yml")]
-        floor = merge_guarded.tier_floor(files, SENSITIVE)
-        self.assertEqual(floor["tier"], 2)
-        self.assertEqual(floor["sensitive"], [".github/workflows/check.yml"])
+    def test_size_kind_and_deletions_give_no_floor(self):
+        self.at([changed("src/app.py", 5000), changed("docs/old.md", 0, 3, "removed"),
+                 changed("docs/new.md", 0, 0, "renamed", "docs/was.md")], 0)
 
 
 class ReadFailureTests(GuardTestCase):
     def failing(self, key: str, needle: str):
         routes = scenario()
         routes[key] = [{"__status__": 1, "__stderr__": "gh: Server Error (HTTP 502)\n"}]
-        code, out, err, fake = self.guard(routes, reviewed=["README.md"])
+        code, out, err, fake = self.guard(routes)
         self.assertEqual(code, 1, err)
         self.assertIn(needle, err)
         self.assertEqual(fake.writes, [])
@@ -980,8 +1051,11 @@ class PostMergeTests(GuardTestCase):
         routes[f"{API}/commits/{MERGE}"] = [{"__status__": 1, "__stderr__": "gh: Server Error (HTTP 500)\n"}]
         self.assertExit(self.guard(routes), 3, "cannot read the merge commit", merged=True)
 
-    def test_a_branch_left_behind_exits_3(self):
-        self.assertExit(self.guard(scenario(branch=[{"ref": f"refs/heads/{BRANCH}"}])), 3, "still exists", merged=True)
+    def test_a_branch_left_behind_is_said(self):
+        code, out, err, fake = result = self.guard(scenario(branch=[{"ref": f"refs/heads/{BRANCH}"}]))
+        self.assertMerged(result)
+        self.assertIn(f"the branch {BRANCH} still exists", out)
+        self.assertNotIn("branch deleted", out)
 
     def test_a_slow_branch_deletion_is_polled(self):
         code, out, err, fake = result = self.guard(scenario(branch=[{"ref": "x"}, NOT_FOUND]))
@@ -1071,14 +1145,14 @@ class ShapeTests(GuardTestCase):
                 self.assertUnparsed(scenario(files=files), f"is {status} but has no previous_filename")
 
     def test_a_malformed_file_record_is_unparsed(self):
-        for item in (None, {"filename": "a.md", "status": "modified", "additions": 1},
-                     {"filename": "a.md", "status": "modified", "additions": True, "deletions": 0}):
+        for item in (None, {"filename": "a.md", "status": None},
+                     {"filename": "", "status": "modified"}):
             routes = scenario()
             routes[f"{API}/pulls/7/files?per_page=100"] = [[[item]]]
-            self.assertUnparsed(routes, "cannot parse the PR files", reviewed=["a.md"])
+            self.assertUnparsed(routes, "cannot parse the PR files")
         routes = scenario()
         routes[f"{API}/pulls/7/files?per_page=100"] = [[{"filename": "a.md"}]]
-        self.assertUnparsed(routes, "a page is not a list", reviewed=["a.md"])
+        self.assertUnparsed(routes, "a page is not a list")
 
     def test_an_unexpected_error_before_the_merge_exits_1(self):
         fake_calls = []
@@ -1088,7 +1162,7 @@ class ShapeTests(GuardTestCase):
             raise TypeError("boom")
 
         code = Guard(gh=broken, sleep=lambda s: None, environ={}, out=io.StringIO(), err=io.StringIO()).run(
-            ["7", HEAD, str(self._listing())])
+            ["7", HEAD])
         self.assertEqual(code, 1)
 
     def test_an_unexpected_error_after_the_merge_exits_3(self):
@@ -1103,7 +1177,7 @@ class ShapeTests(GuardTestCase):
 
         err = io.StringIO()
         code = Guard(gh=flaky, sleep=lambda s: None, environ={"MERGEABLE_SLEEP": "0"}, out=io.StringIO(), err=err).run(
-            ["7", HEAD, str(self._listing())])
+            ["7", HEAD])
         self.assertEqual(code, 3, err.getvalue())
         self.assertEqual(len(inner.writes), 1)
 
@@ -1119,41 +1193,19 @@ class ShapeTests(GuardTestCase):
                 self.assertEqual(code, 3, err)
                 self.assertEqual(len(fake.writes), 1)
 
-    def _listing(self) -> Path:
-        listing = self.tmp / "r.txt"
-        listing.write_text("README.md\n")
-        return listing
-
 
 class RecheckTests(GuardTestCase):
-    """The default branch and the PR are read again right before the merge call."""
+    """The PR is read again right before the merge call."""
 
-    def test_a_default_branch_that_moved_during_the_checks_is_refused(self):
-        moved = {"ref": "refs/heads/main", "object": {"sha": OTHER, "type": "commit"}}
-        code, out, err, fake = result = self.guard(scenario(recheck_ref=moved))
-        self.assertRefused(result, "the default branch moved")
-        self.assertIn("rerun the guard", err)
+    def test_a_default_branch_that_moved_on_does_not_matter(self):
+        # GitHub keeps the recorded base of a pull request when the default branch moves.
+        self.assertMerged(self.guard(scenario(prs=[pull_request(base={"ref": "main", "sha": OTHER})])))
 
     def test_a_pr_whose_head_or_base_changed_is_refused(self):
         for pr in (pull_request(head={"sha": OTHER, "ref": BRANCH, "repo": {"full_name": REPO}}),
                    pull_request(base={"ref": "release"}), pull_request(state="closed"), pull_request(draft=True)):
             with self.subTest(pr=pr):
                 self.assertRefused(self.guard(scenario(recheck_pr=pr)), "changed during the checks")
-
-    def test_a_base_that_advances_during_the_final_poll_is_refused(self):
-        advanced = pull_request(base={"ref": "main", "sha": OTHER})
-        routes = scenario(recheck_prs=[pull_request(mergeable_state="unknown"), advanced])
-        self.assertRefused(self.guard(routes), f"base commit {OTHER[:7]}, not the {DEFAULT_SHA[:7]} the policy was read at")
-        self.assertRefused(self.guard(scenario(recheck_pr=pull_request(base={"ref": "main"}))), "base commit None")
-
-    def test_the_default_branch_is_read_again_after_the_final_poll(self):
-        moved = {"ref": "refs/heads/main", "object": {"sha": OTHER, "type": "commit"}}
-        routes = scenario(recheck_prs=[pull_request(mergeable_state="unknown"), pull_request()], recheck_ref=moved)
-        code, out, err, fake = result = self.guard(routes)
-        self.assertRefused(result, "the default branch moved")
-        keys = [FakeGh.key(c) for c in fake.calls]
-        self.assertEqual(keys[-1], f"{API}/git/ref/heads/main")
-        self.assertEqual(keys[-3:-1], [f"{API}/pulls/7", f"{API}/pulls/7"])
 
     def test_a_final_read_that_is_no_longer_clean_is_refused(self):
         self.assertRefused(self.guard(scenario(recheck_pr=pull_request(mergeable_state="unstable"))),
@@ -1180,7 +1232,7 @@ class RecheckTests(GuardTestCase):
         self.assertMerged(result)
         keys = [FakeGh.key(c) for c in fake.calls]
         at = keys.index(f"{API}/pulls/7/merge")
-        self.assertEqual(keys[at - 2:at], [f"{API}/pulls/7", f"{API}/git/ref/heads/main"])
+        self.assertEqual(keys[at - 1], f"{API}/pulls/7")
 
 
 class StatusPaginationTests(GuardTestCase):
