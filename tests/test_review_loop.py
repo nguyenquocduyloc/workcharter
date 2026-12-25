@@ -51,8 +51,8 @@ DECIDING = (
     ("references/fix-loop.md", r"The note helps you choose among the ways that section names\. It adds no round and no other way\."),
     ("references/fix-loop.md", r"when a fresh review of the current version confirms that every red-line defect is remedied;"),
     ("references/fix-loop.md", r"when a finding was dismissed with nothing fixed, when harm lies outside the change \(a published "
-                               r"secret\), or when a permission is missing\. Until they decide, the finding stays open and the "
-                               r"verdict `blocking`\."),
+                               r"secret\), or when a permission is missing\. Until they decide, no agent merges, and the finding "
+                               r"stays open and the verdict `blocking`, unless \[What lifts a block\]\(components/what-lifts-a-block\.md\) says otherwise\."),
     ("references/fix-loop.md", r"Only the builder with evidence, or a reviewer, may dispute a finding, never the lead\."),
     ("references/fix-loop.md", r"Each finding is adjudicated once and goes over in the reviewer's own words\."),
     ("references/finish-review.md", r"Of two reviewers in one round, only the strict one posts, once for both\."),
@@ -115,7 +115,7 @@ def test_a_later_round_keeps_the_red_lines_and_the_exact_version():
         "the red lines on the whole change, and missing evidence.",
         "Tests, checks and CI run on this exact version.",
         "name the version of each older result.",
-        "They stay open, and your verdict stays `blocking`.",
+        "They stay open, and your verdict stays `blocking`, unless `<orchestrate-work>/references/components/what-lifts-a-block.md` says otherwise.",
         "The version changed, so compute the tier again:",
     ):
         assert rule in flat(fenced)

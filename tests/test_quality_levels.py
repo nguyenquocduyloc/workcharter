@@ -112,7 +112,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/findings.md":
         "6bc71b70451a12c1a0b62eedf1c0c7197f7b0c0c947efd458352c620aa1c56d1",
     "template/agents/skills/orchestrate-work/references/fix-loop.md":
-        "71ae2e137d71d5a8df5ceeb44944fa00a9eae7137b2796953cd4355179672031",
+        "e92d64e6063fa26dc7572fb07662192235ff48b2f4d1f528429a640ad6b2392a",
     "template/agents/skills/orchestrate-work/references/tier-0.md":
         "adc692544bd335d1dd4cc0d19272969521bacc2af30434d1b1332c9a571d66a4",
     "template/agents/skills/orchestrate-work/references/reviewer-strength.md":
