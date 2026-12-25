@@ -141,7 +141,7 @@ Read this when the person who decides for the project wants a version merged alt
 
 3. **Name** what will stand in the way (a required status, a ruleset) and how to put a changed setting back. Change no setting yourself. Then stop, and do not try again.
 
-4. **Afterwards** check the units that depend on it again on the default branch before they go on. If the default branch breaks, stop the dependent work, prepare the revert and tell the person, who merges it. A tracked item ends as `agents/protocols/lifecycle.md` (optional integration: lifecycle-protocol) says.
+4. **Afterwards** check the units that depend on it again on the default branch before they go on. If the default branch breaks, stop the dependent work, prepare the revert and tell the person, who merges it. A tracked item ends as `agents/protocols/lifecycle.md` (optional integration: lifecycle-protocol) says; without a tracker, a fault found later goes back to the person.
 
 1. **Show** all open faults together, once: who is harmed, how, and how likely. The person decides on one named fault at a time, on a named head. "Accept everything", said in advance, decides nothing about a fault found later. On a later head the reviewer judges whether the facts are unchanged; if not, ask again.
 

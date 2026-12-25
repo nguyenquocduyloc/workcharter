@@ -10,7 +10,7 @@ decision_makers: human
 
 ## Context
 
-A one-line Markdown fix asked for the same tester and cold reader as a large change. The lead read about 8,730 words of review text after the first build, also when the reviewer found nothing. Fixes patched the reported place and left the same fault in its copies, so a cause came back a round later. No text said how a hold ends, who may dispute a finding, or what happens to a fault that was there before the change.
+A one-line Markdown fix asked for the same tester and cold reader as a large change. The lead read about 8,850 words of review text after the first build, also when the reviewer found nothing. Fixes patched the reported place and left the same fault in its copies, so a cause came back a round later. No text said how a hold ends, who may dispute a finding, or what happens to a fault that was there before the change.
 
 [ADR 0074](0074-quality-levels-and-fix-loops.md) says when patching stops, what is enough and who decides over a block. [ADR 0077](0077-orchestrating-in-four-places.md) says which file opens at which step. Both stay in force. This record adds what happens around and between the rounds.
 
@@ -48,7 +48,7 @@ Other records keep their text. Read these places in them as follows:
 
 ## Consequences
 
-- After the first build and a clean pass a lead reads about 1,380 words less in a Git repository and about 2,500 less in a folder. With a fix round it reads about 100 words more than before in a Git repository, because the fix loop says more, and about 1,020 less in a folder.
+- After the first build and a clean pass a lead reads about 1,390 words less in a Git repository and about 2,560 less in a folder. With a fix round it reads about 90 words more than before in a Git repository, because the fix loop says more, and about 1,080 less in a folder.
 - A reviewer reads about 30 words less in round 1, or about 40 more with two reviewers.
 - Two reviewers cost a second review. They need a lead that can write to a running session; without that the strict reviewer works alone.
 - The status names the strict reviewer's model although two reviewed. The review record names both.

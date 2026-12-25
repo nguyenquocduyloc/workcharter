@@ -75,6 +75,7 @@ def test_the_agent_prepares_names_the_obstacles_and_stops():
                                    r"and nobody rewrites a shared one\.")
     assert "The four cases that [the quality levels](quality-levels.md) never allow stay out." in flat(rule)
     for sentence in (
+        "without a tracker, a fault found later goes back to the person.",
         "The person decides on one named fault at a time, on a named head.",
         "On a later head the reviewer judges whether the facts are unchanged; if not, ask again.",
         "For a red check, missing evidence, security or data loss, ask first or wait until the person says so.",
@@ -230,7 +231,7 @@ def test_an_item_the_person_merged_over_a_block_has_a_true_end():
         "the review record says that none existed.",
         "The review and the security evidence that the tier requires are then done on the merged `<head>`, "
         "still without a status, before the move to `done`; until then the item stays open.",
-        "A fault that this review finds goes into a new item, or without a tracker back to the person; it does not reopen the merged one.",
+        "A fault that this review finds goes into a new item; it does not reopen the merged one.",
     ):
         assert sentence in lifecycle, sentence
     assert "`agents/protocols/lifecycle.md` (optional integration: lifecycle-protocol)" in read(
