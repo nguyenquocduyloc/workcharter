@@ -24,7 +24,7 @@ It refuses (exit 2) unless all of this holds:
     a fork) on exactly the named commit.
   - Every check and every other commit status has ended, and each red one is named with --accept-red. The check
     `check` from GitHub Actions has run.
-  - A present `agent-review` status on that commit is a success, names `tier=<0|1|2>` and `reviewer=<vendor>/<model>`,
+  - A present `agent-review` status on that commit is a success, its description names the tier and the reviewer,
     and its tier is not below the floor from the path list on the default branch (`review_tier.py` explains the list).
     An incomplete file list from GitHub gives floor 2. Where agents merge, files that steer agents give floor 1, and
     `AGENTS.md` only when its limits changed.
