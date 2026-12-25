@@ -259,7 +259,7 @@ PORTABLE_ESCALATION = (
     "the user on any request outside these limits, surprise, stalled work or severity dispute."
 )
 # These hold in both modes, so they stand once.
-PORTABLE_NEVER = f"must never: - write product code; - answer a question that is meant for the human; - mark an item done; - merge outside the project's merge policy; - change an accepted ADR's decision; - document something unverified; - downgrade a reviewer's finding; - {BLOCK_LIMIT}; - clear a merge on a disputed severity."
+PORTABLE_NEVER = f"must never: - write product code; - answer a question that is meant for the human; - mark an item done; - merge outside the project's merge policy or, where none exists, without the owner's direct word; - change an accepted ADR's decision; - document something unverified; - downgrade a reviewer's finding; - {BLOCK_LIMIT}; - clear a merge on a disputed severity."
 
 
 def _check_required_rule(text, required, path):

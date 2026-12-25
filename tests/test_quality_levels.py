@@ -116,7 +116,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/tier-0.md":
         "adc692544bd335d1dd4cc0d19272969521bacc2af30434d1b1332c9a571d66a4",
     "template/agents/skills/orchestrate-work/references/reviewer-strength.md":
-        "88cfe42935c21cf1a0d1e78f56f5b8e700317d1a79a8d2743bc35f64e8ec7a36",
+        "c2f43c3ac72bde08b7c1fdeb0e2d19673b595648b254b86cd2ced93c40146984",
     "template/agents/skills/orchestrate-work/references/tier-by-hand.md":
         "2c5f147998c6b485e7c5e0e8541a8531f759ce501c0706c2eaec20c04880f25b",
     "template/agents/skills/orchestrate-work/references/request-review.md":
@@ -124,9 +124,9 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/places/folder.md":
         "ff865d990c05070a46b7a33e99b8b61cdcd1d66c14ee8219f49bfd1dd7018873",
     "template/agents/skills/orchestrate-work/references/places/git.md":
-        "ce0d2802e6270fc70d01384c806dbfcffb330a6369d9bf46e0d27df7c4c3c3dc",
+        "ed9ecedbc417c8c6a323718b3a2697ac6098c140f55fd1ede938710575fa0bb2",
     "template/agents/skills/orchestrate-work/references/places/github.md":
-        "ea9582a734a315abdfe9470933b7d4b0f69057885dcbca0de3ae29432a372676",
+        "337a9d155691418ef51ddfa40d58ce2c0ff03134b76251094e3d696c35a308b6",
     "template/agents/skills/orchestrate-work/references/split-work.md":
         "932429189495a1ecb05e3f9704dd364277fd1b8b829200619f647e67602f5064",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
@@ -134,13 +134,15 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/finish-review.md":
         "adb090eaa1b1f1c5bf2f95f59d7e19176cd65dd1ca35ac885d48648dcc9d5828",
     "template/agents/skills/orchestrate-work/references/merge.md":
-        "fd2f19242477cfb3178c30bdb16760b3d02b808880f9fc5e3565a0709cc313d1",
+        "26710aa082216cbc11f3469516f406e9151ab9fa6aee38b7ac7c5205c883bd0c",
+    "template/agents/skills/orchestrate-work/references/persons-word.md":
+        "8ef77a6ef632be7c675dfef01906c003bb3d0f513d1b353f743c92bb56391271",
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "01b99feb4f27a7a857766a7bdeb35dc4492faf05b35d61497c24959009c3c24c",
     "template/agents/skills/orchestrate-work/references/briefs.md":
         "a4247b39b04587ec4f45be39dfd69a6678c32c11f1a487276ba8b8d3fdddab09",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
-        "5714dd54f4054de86c2cbe186830138995785215eace180371d841913a4f75be",
+        "95a4da3b1711a940edd0863477a39a75b6c66aa8e40700fc065a016702e92872",
     "template/agents/skills/review-work/SKILL.md":
         "1c2623ad21ead681b7a45de64bd5f5dd36844c7172d1951fdbf01faa106daacd",
     "template/agents/skills/merge-work/SKILL.md":
@@ -154,7 +156,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "62511fc6b2348dcad182f287b708cd3d654995cf8cb140fed3d71223d48c1a6d",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "bed5ebe058cf171ab9e3e7881b81ffeb9f37fb3997877e65c6c50338c0f89d6e",
+        "2a97b50f66d5dc691000d44e5fb2b1846e210b1c92919a98693b0caa64e7f2ed",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":
