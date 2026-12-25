@@ -45,8 +45,8 @@ SENSITIVE = ".github/sensitive-paths.txt"
 REVIEW_TIER = "template/tools/review_tier.py"
 GOVERNANCE_FILES = [CODEOWNERS, CI, RULES, DECISIONS, RUNBOOK, POLICY_RECORD, GUARD_SCRIPT, SENSITIVE, REVIEW_TIER]
 
-# The ruleset `protect-main` requires `ci-gate`; this set must track test.yml. If a check below fails
-# because the job names changed, change the ruleset (GitHub settings) first or together with the workflow.
+# Every check name that test.yml produces. The ruleset `protect-main` requires only `ci-gate`: another name may change
+# with the workflow, that one only as the runbook says ("To rename `ci-gate`").
 EXPECTED_CI_CHECKS = {
     "already-tested", "ci-gate", "template (3.13, copier-floor)",
     *(f"template ({version}, {part}/3)" for version in ("3.13", "3.14", "3.15") for part in (1, 2, 3)),

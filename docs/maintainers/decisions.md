@@ -120,7 +120,8 @@ Golden eval fixtures exercise the harness in CI without running a real agent. Th
 windows. The [root test workflow](../../.github/workflows/test.yml) defines the current
 matrix: Python 3.13 and 3.14 each run the whole suite in parts on several machines, and the
 floor Copier job on Python 3.13 runs the tests that depend on what Copier generates. The `ci-gate`
-job needs all of these. The informational 3.15 parts do not hold it up. A push to `main` leaves the
+job needs all of these. It does not wait for the informational 3.15 parts, but the merge guard refuses while any check on
+the head is red or unfinished. A push to `main` leaves the
 suite out only when `.github/scripts/already_tested.sh` proves that the same files were green on the
 pull request's head.
 

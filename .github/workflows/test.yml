@@ -9,14 +9,15 @@ on:
 permissions:
   contents: read
 
-# A newer push to a pull request cancels its older run. Runs on main always finish.
+# A newer push to a pull request cancels its older run. Every commit on main has a group of its own: a shared one would
+# drop a waiting run when the next merge arrives.
 concurrency:
-  group: test-${{ github.event.pull_request.number || github.ref }}
+  group: test-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # A merge whose files were already green on the pull request's head does not run the suite again on main.
-  # Skipped on pull requests. When it fails or cannot tell, `proven` is not `true` and the suite runs.
+  # Skipped on pull requests. Without `proven=true` the suite runs; a proof from a job that then failed leaves ci-gate red.
   already-tested:
     name: already-tested
     if: github.event_name == 'push'
@@ -34,7 +35,8 @@ jobs:
       - id: prove
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/scripts/already_tested.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          BEFORE: ${{ github.event.before }}
+        run: .github/scripts/already_tested.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$BEFORE" >> "$GITHUB_OUTPUT"
 
   template:
     name: template (${{ matrix.python-version }}, ${{ matrix.part }})
@@ -121,7 +123,12 @@ jobs:
           PROOF_JOB: ${{ needs.already-tested.result }}
           PROVEN: ${{ needs.already-tested.outputs.proven }}
           RESULT: ${{ needs.template.result }}
+          BASE: ${{ github.base_ref }}
         run: |
           echo "event=$EVENT proof=$PROOF_JOB/$PROVEN suite=$RESULT"
-          if [ "$RESULT" = success ]; then exit 0; fi
+          if [ "$RESULT" = success ]; then
+            # already_tested.sh reads this note: the suite ran on the pull request merged into this branch.
+            if [ "$EVENT" = pull_request ]; then echo "::notice title=tested-against::$BASE"; fi
+            exit 0
+          fi
           [ "$EVENT" = push ] && [ "$PROOF_JOB" = success ] && [ "$PROVEN" = true ] && [ "$RESULT" = skipped ]

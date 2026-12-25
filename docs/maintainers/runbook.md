@@ -62,8 +62,10 @@ For a lean probe, use `--data profile=lean` and run the health and sync checks.
 A required check cannot be renamed or removed in the PR that needs it to merge: the PR would wait for a check that
 never appears. The matrix is safe to change because the ruleset requires `ci-gate`, not the matrix names.
 1. Change the matrix freely; `ci-gate` keeps its name. Update `EXPECTED_CI_CHECKS` in
-   `tests/test_repo_governance.py` in the same PR (it lists every name `test.yml` produces). Keep every part of a
-   Python version (`1/3` to `3/3`); `tests/test_ci_parts.py` fails when one is missing.
+   `tests/test_repo_governance.py` in the same PR (it lists every name `test.yml` produces). Give a Python version all
+   of its parts (`1/N` to `N/N`); `tests/test_ci_parts.py` fails when one is missing and names the versions it expects.
+   The `copier-floor` part finds a test through the shared generated projects or through `generate(`, `copier(` or
+   `"copier"` in its module (`tests/conftest.py`): a test that runs Copier another way is left out without a warning.
 2. To rename `ci-gate` or add another required check: add the new job first in one PR and merge it; the owner then
    edits the ruleset in the GitHub UI; only then change or remove the old job.
 3. To change the Python floor: edit the matrix, the README (badge, Quick start, Tooling row), `CONTRIBUTING.md`
