@@ -112,7 +112,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/findings.md":
         "6bc71b70451a12c1a0b62eedf1c0c7197f7b0c0c947efd458352c620aa1c56d1",
     "template/agents/skills/orchestrate-work/references/fix-loop.md":
-        "e92d64e6063fa26dc7572fb07662192235ff48b2f4d1f528429a640ad6b2392a",
+        "a6c2790fb1aa66aa992bb2c9de3650252014ec2e89fafc23399447d1b120e2db",
     "template/agents/skills/orchestrate-work/references/tier-0.md":
         "adc692544bd335d1dd4cc0d19272969521bacc2af30434d1b1332c9a571d66a4",
     "template/agents/skills/orchestrate-work/references/reviewer-strength.md":
@@ -138,9 +138,9 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "01b99feb4f27a7a857766a7bdeb35dc4492faf05b35d61497c24959009c3c24c",
     "template/agents/skills/orchestrate-work/references/briefs.md":
-        "30f7c277c1b1ee315b022d91215eb74b172aff49fe79503ad965bc15fc86a711",
+        "a4247b39b04587ec4f45be39dfd69a6678c32c11f1a487276ba8b8d3fdddab09",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
-        "1af3ad286429983d9f61cded63542968c5faeaa26f9c7e82524d9f8b1b999180",
+        "5714dd54f4054de86c2cbe186830138995785215eace180371d841913a4f75be",
     "template/agents/skills/review-work/SKILL.md":
         "1c2623ad21ead681b7a45de64bd5f5dd36844c7172d1951fdbf01faa106daacd",
     "template/agents/skills/merge-work/SKILL.md":
@@ -154,7 +154,7 @@ APPROVED_CONSUMERS = {
     "docs/decisions/0061-review-method.md":
         "62511fc6b2348dcad182f287b708cd3d654995cf8cb140fed3d71223d48c1a6d",
     "template/agents/skills/orchestrate-work/SKILL.md":
-        "70ed1401f234fc69824384e0ab5a80bc63e28e38bcc91cf0cdea4bc00862ceab",
+        "bed5ebe058cf171ab9e3e7881b81ffeb9f37fb3997877e65c6c50338c0f89d6e",
     "template/agents/skills/case-breakdown/references/lens-trust.md":
         "8196707599aae98559e5c83d0d79ade5859929a12859f25160d8ce7d3dd46fa6",
     "template/agents/skills/case-breakdown/references/method-refute-or-promote.md":

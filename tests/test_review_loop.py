@@ -47,6 +47,8 @@ DECIDING = (
     ("references/findings.md", r"Only where the project's root rules on the default branch or the confirmed brief say so, a test-only "
                                r"improvement resolves to Record once the required behaviour is independently shown to work\."),
     ("references/findings.md", r"A loosened test is no improvement\."),
+    ("references/briefs.md", r"Before you send a brief, check its instructions against the rules and the confirmed decisions, their "
+                             r"exceptions included\. Correct a mismatch and say what is still uncertain\."),
     ("references/fix-loop.md", r"A changed word in a rule is no typo\."),
     ("references/fix-loop.md", r"The note helps you choose among the ways that section names\. It adds no round and no other way\."),
     ("references/fix-loop.md", r"when a fresh review of the current version confirms that every red-line defect is remedied;"),
@@ -82,8 +84,8 @@ def test_two_reviewers_pass_only_together_and_only_one_posts():
         "First send me your findings and verdict; land and post nothing.",
         "every finding at its higher rank, one verdict, a `pass` only when both pass.",
         "You are the second model: read and judge, then end there.",
-        "You are the strict reviewer and finish for both, in your own name.",
-        "If it has not come by <time>, finish alone and say so.",
+        "You are the strict reviewer: finish for both in your own name.",
+        "If none came by <time>, finish alone and say so.",
     ):
         assert rule in two
     lead = flat(part("references/request-review.md", "Who reviews"))
@@ -109,6 +111,20 @@ def test_a_clean_pass_opens_no_fix_loop_file():
     assert "After a clean `pass` that is enough. Otherwise open `references/findings.md` and `references/fix-loop.md`" in step
 
 
+def test_a_fix_brief_carries_what_the_rules_require():
+    section = part("references/fix-loop.md", "Fix brief")
+    block = flat(re.search(r"```\n(.*?)```", section, re.S)[1])
+    assert len(block.split()) <= 80
+    for rule in (
+        "Findings to fix: <thread id, place, proposed fix>.",
+        "what else is broken for the same reason:",
+        "look up the cause and write the question, source and version, what you use or reject, and why. Without this line the change is blocked.",
+        "Blocking verdicts so far: <number>. The first brief still holds, except:",
+    ):
+        assert rule in block
+    assert "send the builder the [fix brief](#fix-brief)" in read("references/fix-loop.md")
+
+
 def test_a_later_round_keeps_the_red_lines_and_the_exact_version():
     fenced = re.search(r"```\n(.*?)```", part("references/fix-loop.md", "Later rounds"), re.S)[1]
     for rule in (
@@ -122,7 +138,7 @@ def test_a_later_round_keeps_the_red_lines_and_the_exact_version():
 
 
 def test_what_a_lead_and_a_reviewer_read_stays_bounded():
-    """Before this rule set a lead read 8,858 words after the build, also after a clean pass."""
+    """Before this rule set a lead read 8,728 words after the build, also after a clean pass."""
     common = ("references/request-review.md", "assets/reviewer-brief.md", "references/reviewer-strength.md",
               "references/components/quality-levels.md")
     assert all(read(name) for name in common)
