@@ -2,31 +2,20 @@
 
 ## template/agents/protocols/lifecycle.md
 
-| `built_agent` | the same move, with `--agent` | `<provider>/<model>` (audit field) |
-| `built_session` | the same move, with `--session` | optional public session alias |
-| `reviewed_agent` | `done`, with `--agent` | `<provider>/<model>` (audit field) |
-| `reviewed_session` | `done`, with `--session` | optional public session alias |
-`done` comes only from `review` and needs `--tier` and evidence.
-At Tier 1 and Tier 2, both `built_by` and `reviewed_by` must be recorded and must differ.
-The tools refuse a missing role.
-They compare `built_session` and `reviewed_session` only when both are recorded and refuse matching session aliases.
-A full item needs `review.md`.
-At Tier 1 and Tier 2, a fresh reviewer session (a new session with no memory of the build) may use the builder's model only under the [Reviewer strength rules](../skills/orchestrate-work/references/review-tiers.md#reviewer-strength).
-Older records without session fields stay valid.
-An agent records only the role it actually holds and the alias generated for its own session.
-A false attestation is a security finding.
-At Tier 0 the builder may mark its own item `done` after a self-check, and `review.md` is optional.
-Generate one public random alias per session and reuse it for every move in that session.
-Follow the [work item record reference](../../docs/dev/reference/front-matter.md) for the format and generator.
-Never supply a private session ID.
-The record is an audit aid, like the `agent-review` status: `--by`, `--agent` and `--session` are self-declared, so it shows who claimed to build and review at which tier, not proof of identity.
-Before moving to `review`, the builder writes the item-specific docs on the item branch within the ownership rules in `agents/protocols/parallel-work.md`.
-The builder states one line in the pull request description every time (a light item: in its `## Docs to update` section).
+An item is a note for the next session.
+Create one when the work outlives this session, passes through several agents, or the user wants it tracked.
+Any state can follow any other.
+Four lines at the top of the file say the rest: `status`, `next`, `who` (a person, a role or an agent, never a private session id) and `pull_request`.
+Check old claims before you rely on them.
+**`done`** comes after the merge.
+Work without a merge is done when it is there and was checked.
+Say in the item what shows it, or link the pull request that does.
+A fault that the user accepted at the merge is named there too.
+Before asking for review, the builder writes the docs the change needs on the same branch, within the ownership rules in `agents/protocols/parallel-work.md`, and states one line in the pull request description:
 otherwise `Docs to update: <the docs updated on this branch, and any CHANGELOG.md line>`.
-Once code and item docs are ready, the builder moves the item directly to `review` (`python3 tools/transition.py <id> review --by builder ...`), committed and pushed with its record change; the builder need not wait for orchestrator edits to move the item to `review`.
-Before pinning the review head, the orchestrator lands the `CHANGELOG.md` line and any other edits it owns, including cross-PR docs.
-Route separately owned edits to their owners before pinning the head.
-The reviewer verifies the `Docs to update:` line, docs and changelog against that diff, and sends the item back to `doing` when they are missing or wrong.
+The orchestrator lands the `CHANGELOG.md` line and the other edits it owns before the review head is pinned.
+The reviewer checks the line, the docs and the changelog against that diff.
+No tool reads the line, and nobody rewrites another role's line.
 
 ## template/agents/skills/orchestrate-work/SKILL.md
 
@@ -101,10 +90,6 @@ description: Gives a second, independent opinion in a fresh session on a decisio
 ## template/agents/skills/orchestrate-work/assets/builder-brief.md
 
 Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0, or a line above allows that in advance.
-
-## template/docs/dev/reference/front-matter.md
-
-A model id is the full `<provider>/<model>` pair. The provider is the namespace the runner reports for the model, and the model is its name within that namespace.
 
 ## template/agents/skills/orchestrate-work/assets/reviewer-brief.md
 

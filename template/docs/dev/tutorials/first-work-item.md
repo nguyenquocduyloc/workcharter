@@ -2,15 +2,13 @@
 title: Run your first work item
 type: tutorial
 status: active
-summary: Walk one small work item through the full lifecycle, from creation to archive, and see the rules the tools enforce.
+summary: Create one small work item, change its state, and archive it.
 ---
 # Run your first work item
 
-By the end you will have created a work item, moved it through every status on the way to `done`, been stopped by the guard rails, and archived it. It takes about ten minutes and changes only files under `work/`.
+By the end you will have created a work item, moved it to `done` and archived it. It takes a few minutes and changes only files under `work/`.
 
 You need: Python 3.13+ and a checkout of this repo.
-
-In this tutorial you play every role in turn. In real use each step belongs to the role that `next_action` names: the orchestrator writes the brief, the builder builds, a different role reviews.
 
 ## 1. Confirm the repo is healthy
 
@@ -26,69 +24,34 @@ You should see a line starting with `ok`. If not, fix the reported errors first.
 python3 tools/new_item.py hello-world --title "Say hello"
 ```
 
-The tool prints the path to the new `brief.md`, for example `work/items/2026-11-01-hello-world/brief.md`. Use your own item id (the folder name) wherever this tutorial says `<id>`. Open the file: its front matter is the item's record, written by the tools, and below it is the brief to fill in. Look at `work/ACTIVE.md`: the item is listed as `todo`, owned by the orchestrator.
+The tool prints the path to the new file, for example `work/items/2026-11-01-hello-world.md`. Use your own item id (the file name without `.md`) wherever this tutorial says `<id>`. Look at `work/ACTIVE.md`: the item is listed as `todo`.
 
-## 3. Brief it
+## 3. Fill it in
 
-Replace the placeholders in `work/items/<id>/brief.md`: a goal and at least one acceptance criterion. Then hand the item to the builder. The status stays `todo`; only the owner and the next step change:
+Open the file and replace the placeholders: a goal and at least one line under "Done when". This is what a session that saw nothing of yours reads.
 
-```
-python3 tools/transition.py <id> --owner builder --next "Builder: create the greeting file and verify it exists"
-```
-
-The board now shows `todo`, owned by the builder.
-
-## 4. Build it
-
-The builder picks the item up by moving it to `doing`. Every status change requires `--by <role>`: it records who acted, and the tool keeps the first builder as `built_by`.
+## 4. Start it
 
 ```
-python3 tools/transition.py <id> doing --next "Creating the file" --by builder
+python3 tools/transition.py <id> doing --next "Create the greeting file" --who builder
 ```
 
-Open the front matter again: it now says `built_by: builder`. Add `--agent <provider>/<model>` to a move to record the model id used for that move. Use `--session <alias>` to record the optional public alias from the [front matter schema](../reference/front-matter.md).
+The top of the file and the board now show the state, the next step and who has it. Only what you name changes.
 
-Do the work (for this tutorial, nothing real is needed). This tutorial changes no behavior. In real use the builder writes its `Docs to update:` line in the pull request description; this tutorial has no pull request, so, for the tutorial only, put it in the `## Docs to update` section of the brief:
+## 5. Wait for a review
 
-```
-Docs to update: none, behavior unchanged.
-```
-
-Then ask for review:
+Nothing needs to be built for this tutorial. In real use the work goes into a pull request, and the item stays `doing` while it waits: the next step says for what.
 
 ```
-python3 tools/transition.py <id> review --next "Reviewer: verify criterion 1" --evidence "python3 tools/check.py" --by builder
+python3 tools/transition.py <id> --next "Review of the pull request" --who reviewer
 ```
 
-## 5. Hit a guard rail
+With a real pull request, add `--pr <link>`.
 
-Try to skip the review:
-
-```
-python3 tools/transition.py <id> done
-```
-
-The tool refuses: `done` needs the review tier, `--tier 0`, `1` or `2` (what a mistake could cost decides it). Add `--tier 1 --by builder --evidence x` and it refuses again, because no independent `review.md` exists yet. The lifecycle is enforced, not advisory.
-
-## 6. Review it
-
-Create the review file and fill in a verdict and the evidence per criterion:
+## 6. Finish and archive
 
 ```
-python3 tools/item_file.py <id> review
-```
-
-The builder still cannot sign off its own work at Tier 1: `done --by builder --tier 1` is refused. Sign off as the reviewer. This item has no docs to update, so nothing had to change on the branch:
-
-```
-python3 tools/transition.py <id> done --by reviewer --tier 1 --evidence "criterion 1 checked" --next "Orchestrator: merge as the policy allows, then archive"
-```
-
-The front matter now holds `reviewed_by: reviewer` and `review_tier: 1`. At Tier 0 (such as text for people) the builder may mark its own item `done` after its own check, with `--tier 0`. If the builder's `Docs to update:` line had listed docs, the builder would have written item-specific `docs/` updates inheriting orchestrator ownership on the branch before asking for `review` (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their owners), the orchestrator would have landed any `CHANGELOG.md` line before pinning the review head, and the reviewer would have verified the line, docs, and changelog on the pinned review head.
-
-## 7. Archive it
-
-```
+python3 tools/transition.py <id> done --next "Nothing: the greeting file is there and was checked"
 python3 tools/archive_item.py <id>
 python3 tools/check.py
 ```
@@ -97,4 +60,4 @@ The item moves to `work/archive/<year>/`, disappears from the board, and the che
 
 ## What you did
 
-You used the same commands every agent uses. To understand why they work this way, read `docs/dev/explanation/ownership-and-handoffs.md`. For the rules in full, see `agents/protocols/lifecycle.md`. To make real work, see `docs/dev/how-to/bootstrap-from-template.md`.
+You used the same commands every agent uses. When to create an item and what the states mean: `agents/protocols/lifecycle.md`. To understand how work passes between roles, read `docs/dev/explanation/ownership-and-handoffs.md`. To make real work, see `docs/dev/how-to/bootstrap-from-template.md`.

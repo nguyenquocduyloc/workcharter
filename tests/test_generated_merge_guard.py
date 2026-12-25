@@ -84,16 +84,13 @@ def test_the_guard_reads_the_lines_a_project_is_generated_with(agent_project, ow
 
 def test_a_command_that_refuses_exits_non_zero_with_a_message_as_the_commands_page_says(agent_project, tmp_path):
     """The intro promises only: exit 0 is success, any other exit is a failure or a refusal and says why. Several
-    commands refuse with exit 2 (not 1) and `item_file.py` refuses to overwrite: run that refusal for real."""
+    commands refuse with exit 2 (not 1): run one such refusal for real."""
     project = shutil.copytree(agent_project, tmp_path / "p")
     made = py(project, "tools/new_item.py", "refusal", "probe")
     assert made.returncode == 0, made.stderr
-    item = "refusal-probe"
-    first = py(project, "tools/item_file.py", item, "plan")
-    assert first.returncode == 0, first.stderr
-    second = py(project, "tools/item_file.py", item, "plan")
-    assert second.returncode not in (0, 1), "the refusal is exit 2, so the page must not promise exit 1"
-    assert second.returncode == 2 and "already exists" in second.stderr and second.stderr.startswith("error:")
+    refused = py(project, "tools/transition.py", "refusal-probe", "no-such-state")
+    assert refused.returncode not in (0, 1), "the refusal is exit 2, so the page must not promise exit 1"
+    assert refused.returncode == 2 and "unknown status" in refused.stderr and refused.stderr.startswith("error:")
     usage = py(project, "tools/new_item.py", "--no-such-flag")
     assert usage.returncode == 2 and "error" in usage.stderr
 

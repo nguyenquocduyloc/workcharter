@@ -16,10 +16,9 @@ Plain `python3 tools/<name>.py`, no installs. Run any tool with `--help`. Comman
 | `sync_indexes.py` | Regenerates `docs/INDEX.md`, `work/ACTIVE.md`, `agents/ROSTER.md`, `memory/MEMORY.md`, repo map, module registry |
 | `sync_agents.py` | Regenerates the enabled Claude Code files (`.claude/` and `CLAUDE.md` shims) from `agents/` |
 | `sync_components.py` | Copies canonical components into consuming skills. `--check` reports missing or changed copies |
-| `new_item.py` | Creates a work item in `todo` (full or `--light`, optionally with `--worktree`); a full item is a folder with `brief.md`, which holds the item's record |
-| `item_file.py` | Adds a role-owned file (plan, tasks, review, research, design, security-review) to an item from its template |
-| `transition.py` | Moves an item through `todo`, `doing`, `review`, `done`, `blocked` and `canceled`, enforcing evidence and `--by` attribution, and writes the machine record (`built_by`, `reviewed_by`, `review_tier`) |
-| `archive_item.py` | Archives `done` or `canceled` items; `--sweep` archives the ones idle for a week |
+| `new_item.py` | Creates a work item, one file in `todo` (optionally with `--worktree`) |
+| `transition.py` | Sets an item's state (`todo`, `doing`, `done`), next step, who and pull request, and refreshes the board |
+| `archive_item.py` | Archives `done` items; `--sweep` archives the ones not updated for a week |
 | `worktree.py` | Creates, lists and removes isolated sibling git worktrees (`../<repo>-<item-id>`) for parallel work items |
 | `new_adr.py` | Creates the next numbered ADR (lock-protected), or restates an old one with `--supersedes` |
 | `new_doc.py` | Creates a doc from its template |

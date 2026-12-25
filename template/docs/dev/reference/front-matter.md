@@ -27,27 +27,19 @@ In the type folders `tutorials/`, `how-to/`, `reference/` and `explanation/` (un
 
 Docs keys plus: `date` (required once `accepted`), `decision_makers`, `supersedes` (list of numbers), `superseded_by` (required when `superseded`).
 
-## Work item record (the top of `work/items/<id>/brief.md`, or of `<id>.md` for a light item)
-
-A model id is the full `<provider>/<model>` pair. The provider is the namespace the runner reports for the model, and the model is its name within that namespace.
+## Work item (the top of `work/items/<id>.md`)
 
 | Key | Required | Meaning |
 |---|---|---|
-| `id` | yes | Equals the folder or file name: `YYYY-MM-DD-kebab-slug` |
+| `id` | yes | Equals the file name: `YYYY-MM-DD-kebab-slug` |
 | `title` | yes | Human title |
-| `status` | yes | `todo` `doing` `review` `done` `blocked` `canceled` (idle is a note from `check.py`, not a status) |
-| `owner_role` | yes | The role that must act next; must exist in `agents/roles/` |
-| `next_action` | yes unless `done` | One sentence for the next role (or reason when `blocked` / `canceled`) |
-| `do_not` | no | List of things to avoid |
-| `evidence` | required from `review` on | List of commands run or links |
-| `built_by` | yes from `review` on | Role recorded by `transition.py --by` when the item first enters `doing`; set once, never overwritten |
-| `built_agent` `reviewed_agent` | no | Audit model id recorded via `--agent`. May the builder's model review too? See [who checks](../../../agents/components/review-tiers.md) |
-| `built_session` `reviewed_session` | no | Public session alias recorded via `--session`. At Tier 1 and Tier 2, when both aliases are present they must differ |
-| `reviewed_by` | yes for `done` | Role recorded by `transition.py --by` on `done`; at Tier 1 and 2 it must differ from `built_by` |
-| `review_tier` | yes for `done` | `0`, `1` or `2`, recorded with `--tier` on `done` |
+| `status` | yes | `todo` `doing` `done` (idle is a note from `check.py`, not a status) |
+| `next` | yes unless `done` | What happens next, or what the item waits for |
+| `who` | no | A person, a role or an agent, never a private session id |
+| `pull_request` | no | Link to the pull request |
 | `created` `updated` | yes | ISO dates |
 
-Generate a public random alias once per session with `python3 -c 'import secrets; print("alias-" + secrets.token_hex(16))'`. Reuse that alias for every move made in the session. An alias has the prefix `alias-` followed by exactly 32 lowercase hexadecimal digits. Never supply a private session ID. The tools accept older records with no session fields.
+An item from an earlier version keeps its keys. `next_action` and `owner_role` are read as `next` and `who` where those are missing, and other old keys are ignored.
 
 ## Memory fact (`memory/<name>.md`)
 

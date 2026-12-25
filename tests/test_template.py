@@ -193,7 +193,7 @@ def test_custom_profile_picks_exactly_the_chosen_modules(tmp_path, modules):
     # the reviewer's security lens ships with every project: the module is only the threat model and the policy
     assert not (dest / "agents" / "roles" / "security").exists()
     assert (dest / "agents" / "skills" / "review-security" / "SKILL.md").is_file()
-    assert (dest / "work" / "_templates" / "security-review.md").is_file()
+    assert (dest / "work" / "_templates" / "item.md").is_file()
     assert (dest / ".claude" / "skills" / "review-security").is_dir()
     assert not (dest / ".claude" / "agents" / "security.md").exists()
     assert (dest / "SECURITY.md").exists() == ("security" in modules)
@@ -441,7 +441,7 @@ def test_root_only_copier_excludes_are_anchored():
     for path in ("docs/product", "docs/operations", "docs/security", "SECURITY.md", "docs/release",
                  "infra", "agents/evals", ".github", "apps", "packages"):
         assert f'/{path}' in text, path
-    for path in ("agents/roles/security", "agents/skills/review-security", "work/_templates/security-review.md"):
+    for path in ("agents/roles/security", "agents/skills/review-security"):
         assert f'/{path}' not in text, f"{path} ships with every project: the reviewer's security lens is not optional"
 
 
@@ -624,20 +624,15 @@ def test_tutorial_runs_end_to_end(full, tmp_path):
     assert findings[-1].startswith("ok")
     assert any(line.startswith("NOTE   skill-tokens ") for line in findings)
     path = run("tools/new_item.py", "hello-world", "--title", "Say hello")
-    item = Path(path).parent.name
+    item = Path(path).stem
     assert "todo" in (project / "work/ACTIVE.md").read_text()
-    run("tools/transition.py", item, "--owner", "builder", "--next", "Builder: create the greeting file and verify it exists")
-    run("tools/transition.py", item, "doing", "--next", "Creating the file", "--by", "builder")
-    assert "built_by: builder" in (project / "work/items" / item / "brief.md").read_text()
-    run("tools/transition.py", item, "review", "--next", "Reviewer: verify criterion 1", "--evidence", "python3 tools/check.py", "--by", "builder")
-    refuses("tools/transition.py", item, "done")  # no review tier
-    refuses("tools/transition.py", item, "done", "--by", "builder", "--tier", "1", "--evidence", "x")  # no review.md yet
-    run("tools/item_file.py", item, "review")
-    refuses("tools/transition.py", item, "done", "--by", "builder", "--tier", "1", "--evidence", "x")  # the builder is not independent
-    run("tools/transition.py", item, "done", "--next", "Orchestrator: merge as the policy allows, then archive", "--evidence", "criterion 1 checked",
-        "--by", "reviewer", "--tier", "1")
-    record = (project / "work/items" / item / "brief.md").read_text()
-    assert "reviewed_by: reviewer" in record and "review_tier: 1" in record
+    run("tools/transition.py", item, "doing", "--next", "Creating the file", "--who", "builder")
+    run("tools/transition.py", item, "--next", "Reviewer: check the file", "--pr", "https://example.com/pull/1")
+    refuses("tools/transition.py", item, "review")  # no such state
+    refuses("tools/archive_item.py", item)  # not done yet
+    run("tools/transition.py", item, "done")
+    record = (project / "work/items" / f"{item}.md").read_text()
+    assert "status: done" in record and "who: builder" in record
     run("tools/archive_item.py", item)
     assert run("tools/check.py").splitlines()[-1].startswith("ok")
 
@@ -646,19 +641,13 @@ _REMOVED_LIFECYCLE_WORDS = re.compile(
     r"write-handoff|handoff\.md|protocols/handoff|`(?:in-progress|in-review|verified|planned|stale)`"
     r"|--status (?:planned|draft|in-progress)|\bverified_by\b|\bSTALE_REWARN_DAYS\b"
 )
-# The tools and the command reference name handoff.md on purpose: they refuse an item folder from the earlier lifecycle and say
-# how to move its front matter into brief.md. Nothing else that ships may name it.
-_LEGACY_HANDOFF_REFUSAL = {
-    "template/tools/_lib.py", "template/tools/archive_item.py", "template/tools/check.py",
-    "template/docs/dev/reference/commands.md.jinja",
-}
 # `case-breakdown`'s case table defines `planned` as a row status, distinct from the removed work-item status.
 _CASE_PLANNED_STATUS = "template/agents/skills/case-breakdown/references/cases.md"
 
 
 def test_nothing_that_ships_names_the_removed_handoff_or_a_removed_status():
-    """The lifecycle is todo, doing, review, done, blocked and canceled, and the item's record lives in its brief. A shipped
-    file that still names the handoff file, its skill or an old status sends an agent to something that is not there."""
+    """A shipped file that still names the handoff file, its skill or a status of an earlier lifecycle sends an agent to
+    something that is not there."""
     hits = []
     for path in sorted((TEMPLATE / "template").rglob("*")):
         if not path.is_file() or "__pycache__" in path.parts:
@@ -669,8 +658,6 @@ def test_nothing_that_ships_names_the_removed_handoff_or_a_removed_status():
             continue
         rel = path.relative_to(TEMPLATE).as_posix()
         pattern = _REMOVED_LIFECYCLE_WORDS
-        if rel in _LEGACY_HANDOFF_REFUSAL:
-            pattern = re.compile(pattern.pattern.replace(r"|handoff\.md", ""))
         if rel == _CASE_PLANNED_STATUS:
             pattern = re.compile(pattern.pattern.replace(r"|planned", ""))
         for number, line in enumerate(text.splitlines(), 1):
@@ -679,8 +666,6 @@ def test_nothing_that_ships_names_the_removed_handoff_or_a_removed_status():
     assert not hits, "\n".join(hits)
     for gone in ("agents/protocols/handoff.md", "agents/skills/write-handoff", "work/_templates/handoff.md"):
         assert not (TEMPLATE / "template" / gone).exists(), gone
-    for rel in _LEGACY_HANDOFF_REFUSAL:
-        assert (TEMPLATE / rel).is_file(), f"{rel} is allowed to name handoff.md, so it must exist"
     assert (TEMPLATE / _CASE_PLANNED_STATUS).is_file(), f"{_CASE_PLANNED_STATUS} must exist"
 
 

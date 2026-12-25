@@ -12,7 +12,6 @@ summary: Terms for the template, generated projects, documentation, the agent ha
 | Advisor | The role that shapes a shared understanding with the human owner, writes the confirmed brief and owns decisions and the harness. |
 | Architecture decision record (ADR) | A numbered Markdown decision with its context, options, outcome and consequences, in the owning repository's `docs/decisions/`. |
 | Audience | The intended reader of a document. The folder sets the default and the checked `audience` field can override it in the index. |
-| Canceled | Terminal status for a dropped work item. |
 | Charter | A role's `ROLE.md`, which defines its routing, access, limits, responsibilities and checked skill list. |
 | Core | The required files and behavior that remain usable when every optional module is cut. |
 | Diátaxis | Four documentation purposes that guide where a page belongs: tutorial, how-to, reference and explanation. |
@@ -26,13 +25,11 @@ summary: Terms for the template, generated projects, documentation, the agent ha
 | Human queue | `work/HUMAN.md`: the private questions that wait for the human owner. Git ignores it, and it exists only while one waits. |
 | Independent review | Verification by a session separate from the build, following the review protocol's independence and fresh-session rules. |
 | Layout | The selection of initial code directories, such as `single` or `workspace`. |
-| Light item | A work item kept in a single Markdown file. |
-| Machine record | The keys `transition.py` writes into a work item's front matter: status, owner, next action, evidence, `built_by`, `reviewed_by` and `review_tier`. |
 | Memory | The `memory/` folder: one durable fact per file, indexed by `MEMORY.md`, readable by any agent. |
 | Merge policy | The project's rule for who merges: `agent` (an agent merges after CI and a passed `agent-review` on the exact commit) or `owner` (the owner grants each merge). The line "Who may merge" in `AGENTS.md` says it (`agents` or `the user`); the Copier answer `merge_policy` only fills that line at creation. |
 | Module | An optional, self-contained part of this project that can be cut. |
 | Orchestrator | The role that turns requests and briefs into briefed items, dispatches and clears work, keeps docs and the changelog true, and merges as the merge policy allows. |
-| Owner role | The role responsible for a folder or for advancing a work item, recorded in `owner_role`. |
+| Owner role | The role responsible for a folder, recorded in `owner_role`. |
 | Placeholder | A deliberately unfinished file or area marked for this project to fill or remove. |
 | Portable skill | A skill that works with only its own folder installed. |
 | Profile | A preset selection of modules, with `custom` for project-specific choices. |
@@ -40,9 +37,9 @@ summary: Terms for the template, generated projects, documentation, the agent ha
 | Review tier | How much review a change needs (0, 1 or 2), by what a mistake could cost. `tools/review_tier.py` names the files that the project's list always puts at Tier 2. |
 | Role | A named job an agent can perform, declared in `agents/roles/<role>/ROLE.md`. The four roles are advisor, orchestrator, builder and reviewer. |
 | Skill | A reusable method under `agents/skills/<name>/SKILL.md`, listed by a charter and loaded under the agent tool's discovery or preload rules. |
-| Stale | An active work item not updated for 14 days. The checker records a non-failing `item-stale` note. Use `check.py --verbose` to see each item. |
+| Stale | A work item in `todo` or `doing` not updated for 14 days. The checker records a non-failing `item-stale` note. Use `check.py --verbose` to see each item. |
 | Template | The upstream Copier product. Its source repository supplies the `template/` payload. |
 | Tracker-bound skill | A skill using the project tracker's commands or artifacts and declaring `requires: work-tracker` in `metadata`. |
 | User | The person who starts a session and works with the agents; in a workcharter project, the owner. |
-| Work item | A tracked unit of work with a status, an owner role and a record in the front matter of its brief. |
-| Work tracker | The conventions and tools that manage work items, transitions, evidence and questions under `work/`. |
+| Work item | A note for the next session about one piece of work: its state, next step, who has it and the pull request. |
+| Work tracker | The conventions and tools that manage work items and questions under `work/`. |
