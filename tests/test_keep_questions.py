@@ -47,7 +47,10 @@ def template(tmp_path_factory) -> Path:
     commit(root, "private queue")
     git(root, "tag", "v0.17.0")
 
-    config["_migrations"] = yaml.safe_load((TEMPLATE / "copier.yml").read_text(encoding="utf-8"))["_migrations"]
+    # The sample has no tools, so leave out the step that syncs the adapters after every update.
+    config["_migrations"] = [entry for entry in yaml.safe_load((TEMPLATE / "copier.yml").read_text(encoding="utf-8"))["_migrations"]
+                             if "keep_questions" in str(entry)]
+    assert len(config["_migrations"]) == 1
     (root / "copier.yml").write_text(yaml.safe_dump(config))
     shutil.copytree(TEMPLATE / "migrations", root / "migrations", ignore=shutil.ignore_patterns("__pycache__"))
     commit(root, "migration")
