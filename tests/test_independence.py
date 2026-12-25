@@ -181,7 +181,7 @@ DEPENDENCY_POINTER = (
 )
 # The first text stands in ADR 0071, which is not rewritten. ADR 0074 says how to read it.
 MAJOR_AUTHORITY = "only the owner does, in their own words or through a grant that explicitly covers it"
-BLOCK_LIMIT = "accept a finding that blocks, or merge over it (only the owner may merge that version, with their own hands)"
+BLOCK_LIMIT = "accept a fault in the user's place, or merge with a fault that the user did not accept by name"
 DISPATCH_LIMITS = "never classify findings and never split."
 ESCALATION = "when a request hits any of these restrictions or when you encounter a surprise or disputed severity."
 ADJUDICATION = "and may request blind adjudication only for a genuinely disputed finding."
@@ -203,7 +203,7 @@ GIT_PLACE = AGENTS + "skills/orchestrate-work/references/places/git.md"
 REVIEWER_ELIGIBILITY = f"You must run in a {FRESH_SESSION} in a different role from the builder."
 TIER_2_STOP = (
     f"A Tier 2 review needs an independent reviewer in a {FRESH_SESSION}, the security lens and mechanical evidence. "
-    "Stop and escalate if no reviewer meets the applicable selection rules in `references/reviewer-strength.md`."
+    "Which model reviews, and what to do when it is not available: `references/components/review-tiers.md`."
 )
 BUILDER_DOCS = "Write the item-specific docs on this branch under the ownership rules in `agents/protocols/parallel-work.md`."
 BRANCH_DOCS = (
@@ -417,7 +417,7 @@ def test_standalone_dispatch_escalates_instead_of_splitting():
     pytest.param(test_review_eligibility_requires_role_session_strength_and_method_not_vendor, REVIEWER_BRIEF,
                  REVIEWER_ELIGIBILITY, REVIEWER_ELIGIBILITY.replace("different role", "same role"), id="reviewer-same-role"),
     pytest.param(test_review_eligibility_requires_role_session_strength_and_method_not_vendor, SKILL,
-                 TIER_2_STOP, TIER_2_STOP.replace("Stop and escalate", "Proceed"), id="skill-no-escalation"),
+                 TIER_2_STOP, TIER_2_STOP.replace("an independent reviewer", "no reviewer"), id="skill-no-reviewer"),
     pytest.param(test_role_duties_g2_and_l4_across_charters_and_protocols, REVIEW_TEMPLATE,
                  "and the docs and changelog line it names are on the pinned review head",
                  "and the docs it names under `docs/` are on the branch", id="review-template-drops-changelog"),

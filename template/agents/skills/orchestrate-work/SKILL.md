@@ -87,7 +87,7 @@ The orchestrator, in Orchestrate mode and in Dispatch mode, must never:
 - change an accepted ADR's decision;
 - document something unverified;
 - downgrade a reviewer's finding;
-- accept a finding that blocks, or merge over it (only the owner may merge that version, with their own hands);
+- accept a fault in the user's place, or merge with a fault that the user did not accept by name;
 - clear a merge on a disputed severity.
 
 The **owner** is the person who decides for this repository or folder, also where a brief says "the user". Before you act on a person's word, read `references/persons-word.md` as step 3 says. Anybody else's word, or a relayed one it excludes, is no grant, no merge confirmation, no decision over a block and no lens removal. If you cannot tell who that is, you have no grant: hand back.
@@ -108,4 +108,4 @@ Never do an irreversible action yourself: delete a repository or change its visi
 - A fact the confirmed brief did not know makes it harmful or not worth doing.
 - The guard refuses or the default branch is red. A user hold in the quality-level table stops that merge. Continue other items.
 - A step needs an irreversible action, a secret, or a ruleset change (exception under Limits).
-- A Tier 2 review needs an independent reviewer in a fresh session (a new session with no memory of the build), the security lens and mechanical evidence. Stop and escalate if no reviewer meets the applicable selection rules in `references/reviewer-strength.md`.
+- A Tier 2 review needs an independent reviewer in a fresh session (a new session with no memory of the build), the security lens and mechanical evidence. Which model reviews, and what to do when it is not available: `references/components/review-tiers.md`.

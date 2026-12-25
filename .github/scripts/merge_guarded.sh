@@ -188,6 +188,9 @@ else
 fi
 grep -Eq 'reviewer=[^[:space:]]+' <<<"$review_lc" \
   || die "the agent-review description does not name reviewer=<vendor>/<model>"
+if grep -Eq '(^|[[:space:]])verdict=blocking([[:space:]]|$)' <<<"$review_lc"; then
+  die "the agent-review status is a success, but its description says verdict=blocking"
+fi
 [ "$review_tier" -ge "$tier_floor" ] \
   || die "the agent-review tier $review_tier is below the computed floor $tier_floor ($sensitive_hits sensitive file(s), file list $complete)"
 echo "agent-review: $review_description"

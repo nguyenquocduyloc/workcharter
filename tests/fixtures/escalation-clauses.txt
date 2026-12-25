@@ -1328,15 +1328,13 @@
 006 | Say what each answer leads to: fixed, recorded or held.
 007 | An answer that would let a fault through that the reviewer proposed as blocking is a decision to go on: ask it as the `🔒` question below.
 008 | Tell the reviewer the answer: only the reviewer records it and gives the verdict.
-009 | Until the user answers, also while they are away or in unattended work, the proposed severity counts and nothing blocked is merged.
+009 | Until the user answers, also while they are away or in unattended work, the proposed severity counts and nothing with such a fault is merged.
 010 | - At every intensity, when a fault blocks and the user wants to go on, say who is harmed, how and how likely.
 011 | Take their decision on that named fault in a `🔒` question of its own, which defaults to holding the work back.
 012 | “Accept everything”, said before the fault was found, is no such decision.
-013 | - After a yes, prepare an issue that tracks the fault and an honest description: the open fault, the decision as a dated one-line paraphrase, and that a human merges it.
-014 | Leave the merge to the human.
-015 | Tell them what will stand in the way on the forge, such as a failed required status or a rule on the branch, and how to put a setting back afterwards.
-016 | - Never post or ask for a pass because the user accepted the fault, and never change such a setting or merge it yourself, failed checks included.
-017 | Exposing secrets, harming third parties and breaking the law stay forbidden, whatever the user says.
+013 | - After a yes, go on as [merge](components/merge.md#the-user-wants-a-known-fault-merged) says: who merges, what the pull request records, and what a serious fault needs beyond that yes.
+014 | - Never report a pass that the reviewer did not give: the status says that the user accepted the fault.
+015 | Exposing secrets, harming third parties and breaking the law stay forbidden, whatever the user says.
 
 ## template/agents/skills/advisor-partner/references/running.md / An earlier word on merging
 001 | The user may already have said that this work may be fixed and then merged.
@@ -1352,8 +1350,8 @@
 011 | - Merge only as the project's merge policy and merge rules allow.
 012 | This word is the approval to merge that they need, for one pull request, the one that holds the named work.
 013 | Ask for what they need beyond it: approval of the exact version, of a certain change or of each further pull request.
-014 | - Never merge a version with a failed or unfinished check, or with a blocking finding that the reviewer has not closed in a new verdict.
-015 | This word lifts no block, whenever it was said: see [what lifts a block](components/what-lifts-a-block.md).
+014 | - This word covers no fault found after it, and no check that is still running.
+015 | For a fault or a red check see [merge](components/merge.md).
 016 | - If nobody reviewed it or a serious fault is open, and the user has not been told, say so once before the merge and wait for the answer.
 017 | If the merge also releases to users, ask for that release as its own `🔒` question, unless the user already allowed exactly that.
 
@@ -1377,7 +1375,7 @@
 012 | Say in the question that the file counts in every project and, if new, replaces their own mappings, and name every row that would be written: slot, model, effort and how it starts.
 013 | - If the file exists, change only the rows of the picked slots, and show in the question the row each pick would replace, old next to new.
 014 | With no project mapping either, create the table with the picked rows only.
-015 | - Otherwise a new file takes the place of the project's mapping, so its other rows go in too, as the trusted default branch holds them, without the strict-reviewer row and any agent of the project.
+015 | - Otherwise a new file takes the place of the project's mapping, so its other rows go in too, as the trusted default branch holds them, without any agent of the project.
 016 | Name each of them in the question as well, apart from the picks, and say that all of them then count in every project.
 017 | Offer “Do not save” first, then saving the pick, together with the other named rows if there are any.
 018 | Write only on a yes, and never a row that the question did not name.
@@ -1487,24 +1485,17 @@
 003 | | advisor-partner, second-opinion | high |
 004 | | orchestrator | medium-high |
 005 | | orchestrator (dispatch), builder, Tier 1 reviewer | medium |
-006 | Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor.
-007 | Tier 1 and Tier 2 reviewers use a fresh session (a new session with no memory of the build).
-008 | The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md` (optional integration: model-mapping).
-009 | The personal mapping can supply model assignments but cannot declare or override that class.
-010 | For reviewer strength and recorded user choices at both tiers, including the Tier 2 no-class fallback and same-model conditions, see `orchestrate-work/references/reviewer-strength.md` (optional integration: orchestrate-work) on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation.
-011 | If this project requires a governed review and neither source is available, stop and ask for the trusted reference before selecting a reviewer.
-012 | Outside such a workflow, choose a fresh independent reviewer at least as strong as the builder for substantive or risky work.
+006 | A reviewer is a fresh session that did not build the change: [which model reviews](components/review-tiers.md#which-model-reviews).
 
 ## template/agents/skills/advisor-partner/references/models.md / Where the mapping lives
 001 | The mapping is one Markdown table (Slot, Model, Effort, How to start).
-002 | Read the strict-reviewer class only from the committed `agents/models.md` (optional integration: model-mapping).
-003 | For other model assignments, use the first that exists:
-004 | 1.
-005 | `~/.agents/models.md` (optional integration: model-mapping), the user's personal file, never committed; the user edits it to change models in every project.
-006 | 2.
-007 | The project's `agents/models.md` (optional integration: model-mapping), a committed default, read from the trusted default branch.
-008 | 3.
-009 | Neither: judge by the tier definitions above.
+002 | Use the first that exists:
+003 | 1.
+004 | `~/.agents/models.md` (optional integration: model-mapping), the user's personal file, never committed; the user edits it to change models in every project.
+005 | 2.
+006 | The project's `agents/models.md` (optional integration: model-mapping), a committed default, read from the trusted default branch.
+007 | 3.
+008 | Neither: judge by the tier definitions above.
 
 ## template/agents/skills/advisor-partner/references/models.md / Using it
 001 | - After the [opening lines](../SKILL.md#start), with your model named from your context, compare it with the model mapping.
@@ -1514,8 +1505,8 @@
 005 | Cite its Q-id with the model risk in the plan's `Cases and evidence` section.
 006 | Wait for the user's choice.
 007 | - Every agent, a reviewer too, starts as in [where agents start](components/advisor-recommendations.md#where-agents-start).
-008 | - For reviewers, apply the review tiers reference above, including its fallback and user-choice rule.
-009 | The remaining slot rules here apply only to agents other than reviewers.
+008 | - For reviewers, that page counts.
+009 | The other slot rules here are for the other agents.
 010 | - When you start an agent, if its model is below the slot's minimum tier, use a stronger one and say so in your report.
 011 | That holds only for a model you chose yourself: one the user picked or typed [changes only with their answer](questions.md#what-goes-first).
 012 | - If a slot has no row, judge by tier.
@@ -1703,11 +1694,10 @@
 026 | Settle another reversible detail yourself, record it and show it as the plan rules say.
 027 | When a fault blocks and the user wants to go on, say who is harmed, how and how likely, and take their decision on that named fault in a `🔒` question of its own, which defaults to holding the work back.
 028 | “Accept everything”, said before the fault was found, is no such decision.
-029 | Prepare the issue and an honest description and leave the merge to the human.
-030 | Say what will stand in the way on the forge and how to put a setting back afterwards.
-031 | Never post or ask for a pass for it, change such a setting or merge it yourself.
-032 | Exposing secrets, harming third parties and breaking the law stay forbidden.
-033 | Start every agent, the fresh reader and a reviewer included, as in [where agents start](components/advisor-recommendations.md#where-agents-start).
+029 | After a yes, go on as [merge](components/merge.md#the-user-wants-a-known-fault-merged) says: who merges, what the pull request records, and what a serious fault needs beyond that yes.
+030 | Never report a pass that the reviewer did not give.
+031 | Exposing secrets, harming third parties and breaking the law stay forbidden.
+032 | Start every agent, the fresh reader and a reviewer included, as in [where agents start](components/advisor-recommendations.md#where-agents-start).
 
 ## template/agents/skills/advisor-associate/references/delivery.md / An earlier word on merging
 001 | The user may already have said that this work may be fixed and then merged.
@@ -1723,8 +1713,8 @@
 011 | - Merge only as the project's merge policy and merge rules allow.
 012 | This word is the approval to merge that they need, for one pull request, the one that holds the named work.
 013 | Ask for what they need beyond it: approval of the exact version, of a certain change or of each further pull request.
-014 | - Never merge a version with a failed or unfinished check, or with a blocking finding that the reviewer has not closed in a new verdict.
-015 | This word lifts no block, whenever it was said: see [what lifts a block](components/what-lifts-a-block.md).
+014 | - This word covers no fault found after it, and no check that is still running.
+015 | For a fault or a red check see [merge](components/merge.md).
 016 | - If nobody reviewed it or a serious fault is open, and the user has not been told, say so once before the merge and wait for the answer.
 017 | If the merge also releases to users, ask for that release as its own `🔒` question, unless the user already allowed exactly that.
 

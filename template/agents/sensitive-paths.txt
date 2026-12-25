@@ -12,10 +12,22 @@ auth/
 **/auth/
 !docs/
 
+# Your own high-risk paths go above this line: below it they count for less.
+
 # Part 2: files that steer agents. Where agents merge, a second agent looks once before the merge (Tier 1).
 # For AGENTS.md only the part under "## Limits" counts.
 [one look]
 AGENTS.md
+CLAUDE.md
+.claude/settings*.json
+.claude/hooks/
+.mcp.json
+.codex/config.toml
+.codex/hooks.json
+.cursor/hooks.json
+.cursor/mcp.json
+.gemini/settings.json
+opencode.json*
 .github/workflows/
 .github/actions/
 .githooks/

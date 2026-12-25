@@ -39,7 +39,7 @@ Advisor-decided choices are not a status. They live in the plan's Advisor-decide
 ## Keyed notes, exclusions and swap test
 
 - Put keyed notes below the table for every `ask-owner`, `coverage gap` and `excluded` row: the question, the plan or the reason.
-- An owner's acceptance of an `excluded` row never waives a hard rule and never closes a real blocker.
+- An owner's acceptance of an `excluded` row never waives a limit and never closes a real blocker.
 - Run a swap test to catch generic rows: a row that could be pasted unchanged into another project needs a concrete subject, condition and result.
 
 ## Freeze, row targets and split gate

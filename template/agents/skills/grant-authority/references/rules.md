@@ -1,6 +1,6 @@
 # Rules
 
-Hard rules, six-item never-list and merge gate always apply. Before starting, verify applicable harness denies, least-privilege credential scope, branch protection and guard on the actual targets. Enforce boundaries mechanically where supported.
+The project's limits, the six-item never-list and the merge gate always apply. Before starting, verify applicable harness denies, least-privilege credential scope, branch protection and guard on the actual targets. Enforce boundaries mechanically where supported.
 
 ## Authority and expiry
 
@@ -10,8 +10,8 @@ Hard rules, six-item never-list and merge gate always apply. Before starting, ve
 - Individually name each planned action with its risk, including a publish, deploy-on-merge by PR or plan line, external send by destination, possible data loss, permitted deletion, a dependency that was not already pinned in the repository, or a remote skill. State the supply-chain risk of each such dependency or skill, including source, version, license and maintenance. Exclude forbidden actions. Unlisted or unaccepted items stay held. A new pin still requires acceptance. An existing repository pin may be installed as planned. Send only factual, sanitized content, to the forge for the run's work or to an explicitly accepted destination. Public comments stay on this run's PRs.
 - Do not modify a PR this run did not open, including its labels and other metadata. The sole exception is an eligible merge of a plan-covered PR authored by the invoker, with its dated approval paraphrase in the description. Queue conflicts. Run pre-enabled automatic check or conflict fixes only on this run’s own PRs when the plan names them.
 - Changes to CI, workflows or merge guards require explicit scope and go back to the owner for merge. Writes outside the repository require named scope, permission, backup first and diff evidence, except private scratch files of trusted steps. Keep secrets out of scratch and clean it up in the same recipe. Cite backup and diff in the private log. Keep other runs' work untouched. A pushed secret halts the run for the invoker to handle. Redact sensitive content before writing any record; mark omissions. Flag edits to the private log in closing chat.
-- Follow the brief's quality level and the project's trusted quality-levels component, else [this skill's](components/quality-levels.md), including unattended column and absent-user rules. An ordinary defect disposition never grants separate risk consent. Never edit the security setting.
-- No agent accepts a block, posts a pass for it or merges a blocked or red version.
+- Follow the brief's quality level and [faults](components/faults.md). An ordinary defect disposition never grants separate risk consent. Never edit the project's limits.
+- No agent accepts a fault in the invoker's place, reports a pass no reviewer gave, or merges with a fault the invoker did not accept by name.
 
 ## Older defects
 
@@ -32,4 +32,4 @@ Never delete pre-existing data directly or indirectly outside the run's own revi
 
 - Never push to the default branch or post a forge approval. Under either policy the holder merges only plan-covered, same-repository PRs authored by the invoker's own account, with evidence for the branch-deletion exception. Under `agent`, follow the trusted merge procedure and normal reviewer authority.
 - Before merging, re-read identity and repository settings. Stricter settings win and looser settings grant nothing. Require the trusted guard’s configured CI gate (`ci-gate` where configured) and `agent-review` at the required tier to be green on the exact head. The independent reviewer posts its own verdict (builder self-check at Tier 0). Use only the trusted default-branch merge guard and a merge commit pinned to that SHA. Hold if the guard or evidence is missing or the gate refuses. Never bypass protection or approvals.
-- For Tier 2 authority-bearing changes reviewed with reduced assurance, require the owner's confirmation for that exact reviewed head. Prior plan or reviewer consent never approves an unknown head. Hold the merge and continue other work.
+- A change that lets agents do more or checks less needs the owner's yes. A reviewer's pass, or a plan silent about it, is none. Hold the merge and continue other work.

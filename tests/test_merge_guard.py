@@ -497,6 +497,18 @@ def test_an_agent_review_description_without_a_reviewer_is_refused(tmp_path):
         "does not name reviewer=<vendor>/<model>")
 
 
+@pytest.mark.parametrize("word", ["verdict=blocking", "Verdict=BLOCKING"])
+def test_a_success_that_says_blocking_is_refused(tmp_path, word):
+    assert_refused(run_guard(tmp_path, build_scenario(
+        statuses=[agent_review(description=f"tier=2 reviewer=a/b {word}")])), "says verdict=blocking")
+
+
+def test_a_fault_the_user_accepted_is_no_contradiction(tmp_path):
+    text = "tier=2 reviewer=a/b verdict=user-accepted review=blocking fault=slow"
+    result = run_guard(tmp_path, build_scenario(statuses=[agent_review(description=text)]))
+    assert result.code == 0, result.err
+
+
 def test_the_newest_agent_review_status_wins(tmp_path):
     statuses = [agent_review(state="success", status_id=1),
                 agent_review(state="failure", status_id=2)]

@@ -104,7 +104,7 @@ STATUS-20 | An agent's approval or a claimed approval never counts.
 
 ## references/rules.md / Opening
 CONTROL-04 | # Rules
-CONTROL-01 | Hard rules, six-item never-list and merge gate always apply.
+CONTROL-01 | The project's limits, the six-item never-list and the merge gate always apply.
 CONTROL-02 | Before starting, verify applicable harness denies, least-privilege credential scope, branch protection and guard on the actual targets.
 CONTROL-03 | Enforce boundaries mechanically where supported.
 
@@ -153,10 +153,10 @@ AUTHORITY-42 | Keep other runs' work untouched.
 AUTHORITY-43 | A pushed secret halts the run for the invoker to handle.
 AUTHORITY-44 | Redact sensitive content before writing any record; mark omissions.
 AUTHORITY-45 | Flag edits to the private log in closing chat.
-AUTHORITY-59 | Follow the brief's quality level and the project's trusted quality-levels component, else [this skill's](components/quality-levels.md), including unattended column and absent-user rules.
+AUTHORITY-59 | Follow the brief's quality level and [faults](components/faults.md).
 AUTHORITY-49 | An ordinary defect disposition never grants separate risk consent.
-AUTHORITY-51 | Never edit the security setting.
-AUTHORITY-53 | No agent accepts a block, posts a pass for it or merges a blocked or red version.
+AUTHORITY-51 | Never edit the project's limits.
+AUTHORITY-53 | No agent accepts a fault in the invoker's place, reports a pass no reviewer gave, or merges with a fault the invoker did not accept by name.
 
 ## references/rules.md / Older defects
 OLDER-01 | An older defect failed alike on the default branch before this run.
@@ -200,8 +200,8 @@ MERGE-07 | The independent reviewer posts its own verdict (builder self-check at
 MERGE-08 | Use only the trusted default-branch merge guard and a merge commit pinned to that SHA.
 MERGE-09 | Hold if the guard or evidence is missing or the gate refuses.
 MERGE-10 | Never bypass protection or approvals.
-MERGE-11 | For Tier 2 authority-bearing changes reviewed with reduced assurance, require the owner's confirmation for that exact reviewed head.
-MERGE-12 | Prior plan or reviewer consent never approves an unknown head.
+MERGE-11 | A change that lets agents do more or checks less needs the owner's yes.
+MERGE-12 | A reviewer's pass, or a plan silent about it, is none.
 MERGE-13 | Hold the merge and continue other work.
 
 ## references/special-cases.md / Opening

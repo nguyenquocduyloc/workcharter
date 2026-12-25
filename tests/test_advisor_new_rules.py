@@ -163,7 +163,7 @@ RULES = {
     "not saving stands first": (PARTNER + "references/running.md", "Offer “Do not save” first, then saving the pick,", "Offer saving the pick first,"),
     "an existing file gets the picks only": (PARTNER + "references/running.md", "If the file exists, change only the rows of the picked slots,", "If the file exists, write the whole mapping,"),
     "the replaced row is shown": (PARTNER + "references/running.md", ", and show in the question the row each pick would replace, old next to new.", "."),
-    "a new mapping keeps the project's rows": (PARTNER + "references/running.md", "Otherwise a new file takes the place of the project's mapping, so its other rows go in too, as the trusted default branch holds them, without the strict-reviewer row and any agent of the project.", "Otherwise a new file holds only the picks."),
+    "a new mapping keeps the project's rows": (PARTNER + "references/running.md", "Otherwise a new file takes the place of the project's mapping, so its other rows go in too, as the trusted default branch holds them, without any agent of the project.", "Otherwise a new file holds only the picks."),
     "the project's rows are named in the question": (PARTNER + "references/running.md", "Name each of them in the question as well, apart from the picks, and say that all of them then count in every project.", "Copy them without a word."),
     "project agent stays out of the personal file": (PARTNER + "references/running.md", "Never save an agent of the project.", "Save every pick."),
     "saving says how far it reaches": (PARTNER + "references/running.md", "Say in the question that the file counts in every project and, if new, replaces their own mappings, and", "Say in the question what the file is, and"),
@@ -184,9 +184,6 @@ RULES = {
     "the word is the approval for its pull request": (RUNNING, "This word is the approval to merge that they need, for one pull request, the one that holds the named work.", "Ask for the approval of each pull request."),
     "one pull request only": (RUNNING, "for one pull request, the one that holds the named work.", "for every pull request."),
     "what the rules need beyond it is asked": (RUNNING, "Ask for what they need beyond it: approval of the exact version, of a certain change or of each further pull request.", "It stands for every approval they need."),
-    "the word lifts no block": (RUNNING, "This word lifts no block, whenever it was said: see [what lifts a block](components/what-lifts-a-block.md).", "This word lifts an earlier block."),
-    "no red or unfinished version": (RUNNING, "- Never merge a version with a failed or unfinished check,", "- Never merge a version without a pull request,"),
-    "a repair is reviewed again": (RUNNING, "or with a blocking finding that the reviewer has not closed in a new verdict.", "or one that a review blocks until it is repaired."),
     "what the user may not know": (RUNNING, "- If nobody reviewed it or a serious fault is open, and the user has not been told, say so once before the merge and wait for the answer.", "- Report the merge afterwards."),
     "a merge that releases is asked apart": (RUNNING, "If the merge also releases to users, ask for that release as its own `🔒` question, unless the user already allowed exactly that.", "If the merge also releases to users, the word covers the release."),
     "only a missing permission is asked": (RUNNING, "except for each `🔒` permission still missing and each point", "except for each `🔒` permission and each point"),
@@ -247,7 +244,6 @@ RULES = {
     "associate default level": (ASSOCIATE + "references/delivery.md", "When none is chosen, use the default level of the quality-level table and no deadline.", "When none is chosen, use `solid`."),
     "associate brief doer": (ASSOCIATE + "references/delivery.md", "In Brief the doer is the recipient, never this session.", "In Brief this session may do it."),
     "associate named fault": (ASSOCIATE + "references/delivery.md", "take their decision on that named fault in a `🔒` question of its own, which defaults to holding the work back.", "go on."),
-    "associate no pass": (ASSOCIATE + "references/delivery.md", "Never post or ask for a pass for it, change such a setting or merge it yourself.", "Post a pass for it and merge it yourself."),
 }
 
 

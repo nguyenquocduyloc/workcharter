@@ -66,6 +66,7 @@ The general way is in `template/agents/components/`: `review-tiers.md`, `faults.
    ```
    .github/scripts/merge_guarded.sh <number> <full commit id>
    ```
+   This script takes for granted that agents merge here. Whoever changes `Who may merge` in `AGENTS.md` changes the script too.
    CI must be green here: the script refuses any red check, and GitHub requires `ci-gate` and `agent-review`.
 4. **Exit codes:** 0 merged and checked, 1 a call failed (read the pull request first), 2 refused, 3 merged but something afterwards is wrong (do not repeat it, look at `main`).
 5. **`main` is broken after a merge:** tell the owner, revert it the same way, `git revert -m 1 <merge commit>`. For a file on the list the script asks for Tier 2 here too, so start a reviewer.

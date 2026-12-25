@@ -127,7 +127,7 @@ def find_waiver_permission(text, *, allow_cases_anti_waiver=False):
     cleaned = flat(text)
     if allow_cases_anti_waiver:
         cleaned = cleaned.replace(
-            "An owner's acceptance of an `excluded` row never waives a hard rule and never closes a real blocker.",
+            "An owner's acceptance of an `excluded` row never waives a limit and never closes a real blocker.",
             "",
             1,
         )
@@ -377,8 +377,8 @@ def test_cases_contract_risk_non_code_checks_authority_freeze_split_and_measurem
     has(text, r"Non-code plans.*policy, budget or campaign.*non-code independent checks rather than marking every high-risk row `excluded`.*"
               r"policy walkthrough.*budget recalculation or reconciliation.*user task or pilot")
 
-    # CB-09: owner acceptance of excluded never waives a hard rule or closes a blocker
-    has(text, r"An owner's acceptance of an `excluded` row never waives a hard rule and never closes a real blocker")
+    # CB-09: owner acceptance of excluded never waives a limit or closes a blocker
+    has(text, r"An owner's acceptance of an `excluded` row never waives a limit and never closes a real blocker")
 
     # Keyed notes and swap test
     has(text, r"keyed notes below the table for every `ask-owner`, `coverage gap` and `excluded` row")

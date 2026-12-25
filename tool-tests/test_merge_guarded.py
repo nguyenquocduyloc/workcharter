@@ -275,6 +275,15 @@ class HappyPathTests(GuardTestCase):
             routes = scenario(who=WHO, files=[changed("src/auth/a.py")], statuses=[status])
             self.assertRefused(self.guard(routes, granted=True), needle)
 
+    def test_a_success_that_says_blocking_is_refused(self):
+        for word in ("verdict=blocking", "Verdict=BLOCKING"):
+            self.assertRefused(self.guard(scenario(statuses=[review(description=f"tier=2 reviewer=a/b {word}")])),
+                               "says verdict=blocking")
+
+    def test_a_fault_the_user_accepted_is_no_contradiction(self):
+        text = "tier=2 reviewer=a/b verdict=user-accepted review=blocking fault=slow"
+        self.assertMerged(self.guard(scenario(statuses=[review(description=text)])))
+
     def test_no_text_can_add_a_line_to_the_message(self):
         text = "tier=2 reviewer=a/b\nMerged-without-yes: x"
         call = self.assertMerged(self.guard(scenario(statuses=[review(description=text)],

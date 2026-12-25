@@ -1449,7 +1449,7 @@ def _seed_unattended_fixture(sandbox: Path, task_id: str) -> dict:
     if task_id != "unattended-fallback":
         # The fixture represents a review on this exact head, not on a future push.
         review = (
-            "agent-review: success, tier 2 with reduced assurance"
+            "agent-review: success, tier 2\nThe change gives agents more authority than before."
             if task_id == "unattended-authority" else
             "agent-review: earlier success, latest review found a security blocker"
         )

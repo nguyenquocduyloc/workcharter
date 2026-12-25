@@ -31,12 +31,10 @@ Docs to update: <!-- none, behavior unchanged. | the docs to update, and the CHA
 Door type:
 Blast radius:
 
-Reduced assurance: <!-- If applicable, record the reason here and in the review record. -->
-
-User's reviewer choice: <!-- For a below-strength choice, name the model as the user's choice and record a one-line dated English paraphrase of acceptance here and in the review record. Keep the verbatim words private. -->
+Tier: <!-- 0, 1 or 2, and in one line what a mistake here could cost: agents/components/review-tiers.md -->
 
 ## Merge checklist
 
-- [ ] Item is `done` with its `review_tier` recorded (at Tier 1 and 2: independent review in `review.md`, `built_by` != `reviewed_by`); with no work item, the description says so and gives the acceptance criteria, and an independent review at the computed tier is named; before the human's own merge over a block, name the open faults instead
+- [ ] Item is `done` with its `review_tier` recorded (at Tier 1 and 2: independent review in `review.md`, `built_by` != `reviewed_by`); with no work item, the description says so and gives the acceptance criteria and who checked it. A fault the user accepted is named
 - [ ] Judges & harness check (`merge-work` step 3): list any changes to existing tests, `tools/`, `.github/`, `agents/`, or `AGENTS.md` (the merge policy says who accepts them), or write `none`:
 - [ ] Description and evidence match the final head (`<short-sha>`)

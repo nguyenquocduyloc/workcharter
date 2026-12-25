@@ -227,7 +227,6 @@ If they call for a model from source 4, say so, recommend none, and offer anothe
 - **A pick that fails to start.** Ask that question again, without the failed one, and say what failed.
 
 ## references/models.md
-Outside such a workflow, choose a fresh independent reviewer at least as strong as the builder for substantive or risky work.
 model-mapping), the user's personal file, never committed; the user edits it to change models in every project.
 Wait for the user's choice.
 That holds only for a model you chose yourself:

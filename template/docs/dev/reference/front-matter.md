@@ -41,7 +41,7 @@ A model id is the full `<provider>/<model>` pair. The provider is the namespace 
 | `do_not` | no | List of things to avoid |
 | `evidence` | required from `review` on | List of commands run or links |
 | `built_by` | yes from `review` on | Role recorded by `transition.py --by` when the item first enters `doing`; set once, never overwritten |
-| `built_agent` `reviewed_agent` | no | Audit model id recorded via `--agent`. For use of the builder's model in a fresh reviewer session at Tier 1 or Tier 2, follow [Reviewer strength](../../../agents/components/review-tiers.md) |
+| `built_agent` `reviewed_agent` | no | Audit model id recorded via `--agent`. May the builder's model review too? See [who checks](../../../agents/components/review-tiers.md) |
 | `built_session` `reviewed_session` | no | Public session alias recorded via `--session`. At Tier 1 and Tier 2, when both aliases are present they must differ |
 | `reviewed_by` | yes for `done` | Role recorded by `transition.py --by` on `done`; at Tier 1 and 2 it must differ from `built_by` |
 | `review_tier` | yes for `done` | `0`, `1` or `2`, recorded with `--tier` on `done` |

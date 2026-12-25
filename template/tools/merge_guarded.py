@@ -24,8 +24,8 @@ It refuses (exit 2) unless all of this holds:
     a fork) on exactly the named commit.
   - Every check and every other commit status has ended, and each red one is named with --accept-red. The check
     `check` from GitHub Actions has run.
-  - A present `agent-review` status on that commit is a success, its description names the tier and the reviewer,
-    and its tier is not below the floor from the path list on the default branch (`review_tier.py` explains the list).
+  - A present `agent-review` status on that commit is a success, its description names the tier and the reviewer and
+    does not say `verdict=blocking`, and its tier is not below the floor from the path list on the default branch (`review_tier.py` explains the list).
     An incomplete file list from GitHub gives floor 2. Where agents merge, files that steer agents give floor 1, and
     `AGENTS.md` only when its limits changed.
   - GitHub calls the pull request `clean`, or `unstable` when red checks were accepted.
@@ -696,6 +696,8 @@ class Guard:
             tier = review_tier_of(description)
         except ValueError as exc:
             raise refuse(str(exc)) from exc
+        if "verdict=blocking" in description.lower().split():
+            raise refuse(f"the {REVIEW_CONTEXT} status is a success, but its description says verdict=blocking")
         if tier < floor:
             raise refuse(f"the {REVIEW_CONTEXT} tier {tier} is below the computed floor {floor}: {why}")
         self.say(f"{REVIEW_CONTEXT}: {description}")

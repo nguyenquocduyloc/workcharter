@@ -35,7 +35,7 @@ When the orchestrator charter is absent, Dispatch mode may only dispatch from a 
 Splitting work, classifying findings and asking for adjudication belong to Orchestrate mode only.
 In Dispatch mode, never clear a disputed merge, whatever the dispute is about, and escalate to your parent or the user on any request outside these limits, surprise, stalled work or severity dispute.
 - downgrade a reviewer's finding;
-- accept a finding that blocks, or merge over it (only the owner may merge that version, with their own hands);
+- accept a fault in the user's place, or merge with a fault that the user did not accept by name;
 - clear a merge on a disputed severity.
 **Plan.** Keep one topic per unit, and follow `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) for delivery boundaries and integrating builders.
 In Orchestrate mode, read `references/split-work.md` only when there are more than three units, several contributors to one unit, a contract or hand-kept file that several units share, or decision records to number.
@@ -43,7 +43,7 @@ One builder may carry several related units sequentially or in parallel worktree
 `plan-work` is the plan inside one item (`plan.md`).
 Land orchestrator-owned edits, including any changelog and docs shared by several units, before pinning the version.
 In Dispatch mode escalate if these edits are needed.
-A Tier 2 review needs an independent reviewer in a fresh session (a new session with no memory of the build), the security lens and mechanical evidence. Stop and escalate if no reviewer meets the applicable selection rules in `references/reviewer-strength.md`.
+A Tier 2 review needs an independent reviewer in a fresh session (a new session with no memory of the build), the security lens and mechanical evidence. Which model reviews, and what to do when it is not available: `references/components/review-tiers.md`.
 Without `grant-authority`, every exception that depends on it is off.
 
 ## template/agents/roles/builder/ROLE.md
@@ -93,18 +93,6 @@ When the diff contradicts a `none`, or a named doc or changelog line is missing 
 | second-opinion | A model at least high | high | A fresh session that runs the second-opinion skill |
 | orchestrator | A strong planning model, at least medium-high | high | A subagent or separate session of your agent tool |
 | builder | A capable coding model, at least medium | high | A subagent or separate session of your agent tool |
-| strict-reviewer | Undeclared | See Reviewer strength for the effort required when using the builder's model at Tier 2 | Use for Tier 2 reviews |
-The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md`. The personal mapping can supply model assignments but cannot declare or override that class.
-Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor.
-For reviewer strength and recorded user choices at both tiers, including the Tier 2 no-class fallback and same-model conditions, see `orchestrate-work/references/reviewer-strength.md` on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation.
-
-## template/agents/skills/advisor-partner/references/models.md
-
-For reviewer strength and recorded user choices at both tiers, including the Tier 2 no-class fallback and same-model conditions, see `orchestrate-work/references/reviewer-strength.md` (optional integration: orchestrate-work) on the trusted default branch or in the `orchestrate-work` sibling skill of a trusted installation. If this project requires a governed review and neither source is available, stop and ask for the trusted reference before selecting a reviewer.
-The owner declares the strict-reviewer class in the committed project mapping, `agents/models.md` (optional integration: model-mapping). The personal mapping can supply model assignments but cannot declare or override that class.
-Tier 1 defaults to a reviewer model at least as strong as the builder's and at least at the `medium` floor.
-Read the strict-reviewer class only from the committed `agents/models.md` (optional integration: model-mapping).
-For reviewers, apply the review tiers reference above, including its fallback and user-choice rule. The remaining slot rules here apply only to agents other than reviewers.
 
 ## template/agents/skills/second-opinion/SKILL.md
 
@@ -130,16 +118,6 @@ If you are the builder's model, start a cold reader too, before your first revie
 3. Reconstruct each round's brief from inputs known at that head. Remove later edits, prior verdicts and clues supplied by fixes. Check that the snapshot has the history, files, tools and permitted source access the brief needs. Give each fresh, read-only reviewer the pinned diff, sanitized brief and selected method revision. Withhold the keys, seed labels, other reviewers' outputs and repository review history. Run the strict reviewer on the same inputs as a control when comparing models.
 4. Freeze anonymized review outputs. Give two independent scorers those outputs, the pinned cases and the keys. Keep both scorers blind to reviewer identity and each other's scores. Score each keyed finding by mechanism and severity. Count full matches, partial matches, matches reported below the keyed severity and misses separately. Preserve both scores and reconcile disagreements against the evidence.
 5. Classify misses as web when source access prevented a check, setup when the snapshot, brief or tooling prevented it, and method when the reviewer had the needed inputs and still missed it. Record the evidence for each classification, the pinned inputs, model and effort, method revision, tool access, denominators and scorer agreement. Report catch rates by severity along with seed and control outcomes. Treat the answer key as bounded by what the original reviews found.
-
-## template/.github/pull_request_template.md
-
-Reduced assurance: <!-- If applicable, record the reason here and in the review record. -->
-User's reviewer choice: <!-- For a below-strength choice, name the model as the user's choice and record a one-line dated English paraphrase of acceptance here and in the review record. Keep the verbatim words private. -->
-
-## template/work/_templates/review.md
-
-Reduced assurance: _if applicable, record the reason and carry it into the PR text_.
-User's reviewer choice: _if below the tier's required strength, name the model as the user's choice and enter a one-line dated English paraphrase of the acceptance here and in the PR text. Keep the verbatim words private_.
 
 ## template/agents/skills/case-breakdown/references/method-cold-reader.md
 

@@ -624,7 +624,7 @@ def test_bulk_install_includes_orchestrate_work_with_its_standalone_guidance(tmp
         assert_sentences(section(skill, "Limits, in every place and mode"), [
             "The orchestrator, in Orchestrate mode and in Dispatch mode, must never:",
             "- downgrade a reviewer's finding;",
-            "- accept a finding that blocks, or merge over it (only the owner may merge that version, with their own hands);",
+            "- accept a fault in the user's place, or merge with a fault that the user did not accept by name;",
         ])
         assert not (project / "agents" / "roles" / "orchestrator" / "ROLE.md").exists()
 

@@ -249,11 +249,9 @@ FAULT_RULES = {
     "each answer says what follows": ('Say what each answer leads to: fixed, recorded or held.', 'Leave out what the answer leads to.'),
     "a lower severity is a decision to go on": ('An answer that would let a fault through that the reviewer proposed as blocking is a decision to go on: ask it as the `🔒` question below.', 'A lower severity lets the fault through without another question.'),
     "the reviewer keeps the verdict": ('only the reviewer records it and gives the verdict.', 'record it yourself and give the verdict.'),
-    "unanswered fault still counts": ('Until the user answers, also while they are away or in unattended work, the proposed severity counts and nothing blocked is merged.', 'While the user is away, treat the fault as accepted.'),
+    "unanswered fault still counts": ('Until the user answers, also while they are away or in unattended work, the proposed severity counts and nothing with such a fault is merged.', 'While the user is away, treat the fault as accepted.'),
     "going on needs a named fault": ('Take their decision on that named fault in a `🔒` question of its own, which defaults to holding the work back.', 'Take a general “go on” as their decision.'),
     "accepting everything is no decision": ('“Accept everything”, said before the fault was found, is no such decision.', '“Accept everything”, said before the fault was found, covers it.'),
-    "the human merges it": ('Leave the merge to the human.', 'Then merge it.'),
-    "no pass for an accepted fault": ('- Never post or ask for a pass because the user accepted the fault, and never change such a setting or merge it yourself, failed checks included.', '- Post a pass once the user accepted the fault.'),
     "some harm stays forbidden": ('Exposing secrets, harming third parties and breaking the law stay forbidden, whatever the user says.', 'The user may accept any harm.'),
 }
 
