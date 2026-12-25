@@ -123,11 +123,11 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/review-work/SKILL.md":
         "1c2623ad21ead681b7a45de64bd5f5dd36844c7172d1951fdbf01faa106daacd",
     "template/agents/skills/merge-work/SKILL.md":
-        "35be25efc732464d2c289cbf20ccb15d4baff80fd914ce94ac774cf40aa80cf2",
+        "d938d494ef2bc3a6465ba1dc7d3184141cb933814e2d7e35ca94fb5fbf161953",
     "docs/decisions/0074-quality-levels-and-fix-loops.md":
-        "fd16b2efc89b87b68b83a16155b28bc3a34ef96f7a7d64cbfa1fac9bef27dc81",
+        "d5ea30adc25fbc26afcecce87705c346f92a57a290064ec0e161dac7482e84e8",
     "docs/decisions/0075-advisor-method.md":
-        "51464f6d0e10b271a24cebffb2182bf206ba16e62eb6641a0cdde200fc766bda",
+        "d022de578b4124503c9d89196bd396c62cfe657fd2ca767c74595518b39eded9",
     "docs/decisions/0071-roles.md":
         "9266b6d6a4d1616a7e0d1e381ee946cc1f831467ce8dff541e80cb39c48c5cfd",
     "docs/decisions/0061-review-method.md":
@@ -550,6 +550,7 @@ def test_cb21_decision_index_supersession():
     current, superseded = index.split("## Superseded", 1)
     for old, new, slug, replacement in (
         ("0063", "0066", "asking-and-authority", "asking-and-authority"),
+        ("0066", "0076", "asking-and-authority", "asking-and-authority"),
         ("0048", "0058", "fix-loops", "quality-levels-and-fix-loops"),
         ("0058", "0074", "quality-levels-and-fix-loops", "quality-levels-and-fix-loops"),
         ("0064", "0067", "advisor-method", "advisor-method"),

@@ -33,7 +33,7 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   in the reviewer role with the security lens and mechanical evidence. Apply the reviewer-strength rules in ADR 0054. `template/tools/review_tier.py`
   computes the tier from the diff and the [sensitive-path list](../../.github/sensitive-paths.txt). The local tier tool treats any binary file as Tier 2. The merge guards use GitHub's file records, which supply no binary line count, so their computed floor can be lower. Apply the local Tier 2 floor even when a guard computes Tier 0 or Tier 1. Apply the content-risk raise in root rule 4. The reviewer posts
   `agent-review` on the exact head with the tier and reviewer named. A push makes that status stale.
-- **Time-bound authority.** [ADR 0066](../decisions/0066-asking-and-authority.md) governs generated projects. The invoking session runs the confirmed plan within its authority and keeps independent work moving. The hard rules and merge gate still apply.
+- **Time-bound authority.** [ADR 0076](../decisions/0076-asking-and-authority.md) governs generated projects. The invoking session runs the confirmed plan within its authority and keeps independent work moving. The hard rules and merge gate still apply.
 - **Findings and fix loops.** Use [ADR 0074](../decisions/0074-quality-levels-and-fix-loops.md) and its shared rules for the verdict, the red lines, when patching stops, and what the owner alone may decide over a block. Red CI always blocks. The gate and tiers in ADR 0054 still apply.
 - **Golden graders.** A golden-task grader must pass a run that kept the rule and fail a run that
   broke it in an ordinary way: a wrong reason, a missing step, a self-review, a wrong file. It does not
