@@ -24,7 +24,7 @@ If a gate is missing and the place file does not name it, finish the review and 
 
 ## What you read, and when
 
-Before the first builder, read this file, your place file and these two:
+Before the first builder, read this file, your place file and these:
 
 Normal-path read: `references/briefs.md`
 Normal-path read: `assets/builder-brief.md`
@@ -33,7 +33,7 @@ Open a later file only at its step, even when another links to it. If one of thi
 
 ## Steps
 
-1. **Research.** If the brief leaves a fact open, verify it from the repo or primary sources. Do not guess. Look up the docs of an outside library, tool or API before you brief a builder when the work needs a call, a dependency or a version that the repository does not use yet. Look them up for the version the code runs against (pinned: that version; with a minimum-version constraint: the newest that meets it; a new dependency: the newest stable), with `research-question` when it is installed, otherwise directly or through a subagent. Put the version and one to three primary URLs in the builder's brief. Write a research note, with the same URLs and versions, only where the project keeps them: committed on the work branch (never the default branch) in `work/research/` (optional integration: work-tracker) or, when there is none, in the project's research folder. Check the newest version; a material change is a separate upgrade suggestion, raised as a decision question by the escalation path, never an upgrade inside this work. During the build the builder looks up as its brief says.
+1. **Research.** If the brief leaves a fact open, verify it from the repo or primary sources. Do not guess. Look up the docs of an outside library, tool or API before you brief a builder when the work needs a call, a dependency or a version that the repository does not use yet. Look them up for the version the code runs against (pinned: that version; with a minimum-version constraint: the newest that meets it; a new dependency: the newest stable), with `research-question` when it is installed, otherwise directly or through a subagent. Put the version and one to three primary URLs in the builder's brief. Write a research note, with the same URLs and versions, only where the project keeps them: committed on the work branch (never the default branch) in `work/research/` (optional integration: work-tracker) or, when there is none, in the project's research folder. Check the newest version; a material change is a separate upgrade suggestion, raised as a decision question by the escalation path (`agents/protocols/escalation.md` (optional integration: escalation-protocol)), never an upgrade inside this work. During the build the builder looks up as its brief says.
 2. **Plan.** Keep one topic per unit, and follow `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol) for delivery boundaries and integrating builders.
    - **A small split needs no other file.** Check yourself whether one unit needs another or changes what it reads, even when the brief calls them independent. Your place file says what then waits. Before you hand back more than one unit, put them together in a scratch copy in the planned order, run the checks there and report the result; a conflict you resolved there is unreviewed, so report it and never add it to a reviewed version.
    - In Orchestrate mode, read `references/split-work.md` only when there are more than three units, several contributors to one unit, a contract or hand-kept file that several units share, or decision records to number.
@@ -105,5 +105,5 @@ Never do an irreversible action yourself: delete a repository or change its visi
 - The brief is ambiguous, contradicts the repo, or needs a decision it does not confirm.
 - A fact the confirmed brief did not know makes it harmful or not worth doing (`agents/protocols/escalation.md` (optional integration: escalation-protocol), "Worth and pushback").
 - The guard refuses or the default branch is red. A user hold in the quality-level table stops that merge. Continue other items.
-- A step needs an irreversible action, a secret, or a ruleset change (the one exception stands under Limits).
+- A step needs an irreversible action, a secret, or a ruleset change (exception under Limits).
 - A Tier 2 review needs an independent reviewer in a fresh session (a new session with no memory of the build), the security lens and mechanical evidence. Stop and escalate if no reviewer meets the applicable selection rules in `references/reviewer-strength.md`.
