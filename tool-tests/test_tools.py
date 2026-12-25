@@ -2372,14 +2372,14 @@ class AdrTests(RepoTestCase):
         name, num = old.name, old.name[:4]
         fence = "```markdown\n## What changed and why\n\n## Example\n```\n"
         text = old.read_text() + (f"\n## Example of a record\n\n{fence}\n## What changed and why\n\nOld reason.\n\n{fence}\n"
-                                  "## End\n\nSee [the guide][g].[^1]\n\n[g]: ../dev/how-to/write-an-adr.md\n[^1]: note\n")
+                                  "Two\nlines\n---\n\nSee [the guide][g].[^1]\n\n[g]: ../dev/how-to/write-an-adr.md\n[^1]: note\n")
         old.write_bytes(text.replace("\n", "\r\n").encode())
         page = self.repo / "docs" / "dev" / "how-to" / "write-an-adr.md"
         page.write_text(page.read_text() + f"\n[It][adr]\n\n[adr]: ../../decisions/{name}#end\n")
         new = self.repo / self.ok("new_adr", "--supersedes", num)
         data = new.read_bytes()
         self.assertEqual(data.count(b"\n"), data.count(b"\r\n"))
-        self.assertIn(f"## Example of a record\n\n{fence}\n## End\n", new.read_text())
+        self.assertIn(f"## Example of a record\n\n{fence}\nTwo\nlines\n---\n", new.read_text())
         self.assertNotIn("Old reason.", new.read_text())
         moved = (old.parent / "superseded" / name).read_text()
         self.assertIn("[g]: ../../dev/how-to/write-an-adr.md\n[^1]: note\n", moved)
@@ -2392,13 +2392,15 @@ class AdrTests(RepoTestCase):
         start = page.read_text() + "\n"
         lines = [f"See `[A 0000]({to})` and [A 0000]({to}).", f"[b 0000]({to}.bak) and [A 0000]({to})",
                  f'[x](write-an-adr.md "not [A 0000]({to})") and [A 0000]({to})', f"> [A 0000](\n> {to})",
-                 f"-\ta\t[A 0000 ![0000](0000.png)]({to}#x)\tb", f"[A 0000]({to.replace('-', chr(92) + '-')})"]
+                 f"-\ta\t[A 0000 ![0000](0000.png)]({to}#x)\tb", f"[A 0000]({to.replace('-', chr(92) + '-')})",
+                 f"[x](<a\tb.md>  ) [`0000` 0000]({to})", f"A definition:\n[a]: {to}", f"- [a]:\n  {to} 'A 0000'"]
         page.write_text(start + "\n\n".join(lines))
         name = (self.repo / self.ok("new_adr", "--supersedes", "0")).name
         new = f"../../decisions/{name}"
         want = [f"See `[A 0000]({to})` and [A 0001]({new}).", f"[b 0000]({to}.bak) and [A 0001]({new})",
                 f'[x](write-an-adr.md "not [A 0000]({to})") and [A 0001]({new})', f"> [A 0001](\n> {new})",
-                f"-\ta\t[A 0001 ![0001](0000.png)]({new}#x)\tb", f"[A 0001]({new})"]
+                f"-\ta\t[A 0001 ![0001](0000.png)]({new}#x)\tb", f"[A 0001]({new})",
+                f"[x](<a\tb.md>  ) [`0000` 0001]({new})", f"A definition:\n[a]: {to}", f"- [a]:\n  {new} 'A 0000'"]
         self.assertEqual(page.read_text().removeprefix(start).split("\n\n"), want)
 
     def test_a_restatement_that_cannot_finish_changes_nothing(self) -> None:
@@ -2409,6 +2411,11 @@ class AdrTests(RepoTestCase):
         folder.symlink_to(self.repo.parent / "outside")
         before = self._decisions()
         self.assertIn("is a symlink", self.fails("new_adr", "--supersedes", old.name[:4]))
+        (self.repo / "docs").rename(self.repo / "real-docs")
+        (self.repo / "docs").symlink_to("real-docs")
+        self.assertIn("behind a symlink", self.fails("new_adr", "--supersedes", old.name[:4]))
+        (self.repo / "docs").unlink()
+        (self.repo / "real-docs").rename(self.repo / "docs")
         self.assertEqual((self._decisions(), list((self.repo.parent / "outside").iterdir())), (before, []))
         folder.unlink()
         folder.mkdir()
@@ -2447,11 +2454,15 @@ class AdrTests(RepoTestCase):
     def test_a_failure_after_the_first_write_takes_the_new_record_back(self) -> None:
         import new_adr
         old = self.repo / self.ok("new_adr", "Use PostgreSQL")
+        index = self.repo / "docs" / "INDEX.md"
+        index.write_text("my own text\n")
         before = self._decisions()
         args = (self.repo, "Switch to SQLite", "proposed", old.name[:4], "human")
         for failure in (OSError("disk full"), KeyboardInterrupt()):
-            with mock.patch.object(new_adr.sync_indexes, "write_outputs", side_effect=[failure, None]), \
-                    self.assertRaises(type(failure)):
+            def half(_root: Path) -> None:
+                index.write_text("half done\n")
+                raise failure
+            with mock.patch.object(new_adr.sync_indexes, "write_outputs", half), self.assertRaises(type(failure)):
                 new_adr.create(*args)
             self.assertEqual(self._decisions(), before)
         with mock.patch.object(new_adr.sync_indexes, "write_outputs", side_effect=OSError("disk full")), \

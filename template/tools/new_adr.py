@@ -36,8 +36,7 @@ HISTORY = ("CHANGELOG.md", "release-notes")  # with work/: files and folders tha
 CHANGED = "## What changed and why"
 # A hand-kept table of superseded records in docs/decisions/README.md, up to its last row.
 OLD_TABLE_RE = re.compile(r"^\| Record \| Title \| Superseded by \|\n\|[-:| ]+\|\n(?:\|.*(?:\n|\Z))*", re.M)
-# `[name]: path`, but no footnote.
-REF_LINK_RE = re.compile(r"[ \t>]*\[(?!\^)[^\]]+\]:[ \t]*(?:\n[ \t>]*)?(<[^>\n]+>|[^\s<]\S*)")
+HEADING_RE = re.compile(r" {0,3}(##?)(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*")
 
 ADR_REF_RE = re.compile(r"(?:adr-?)?(\d{1,4})", re.I)
 
@@ -54,12 +53,16 @@ def _records(d: Path) -> list[Path]:
     return [p for folder in (d, d / "superseded") if folder.is_dir() for p in folder.iterdir() if NUM_RE.match(p.name)]
 
 
+def _is_history(root: Path, p: Path) -> bool:
+    """Records, changelogs, release notes and work/ tell what was true then, so they keep the old number."""
+    parts = p.relative_to(root).parts
+    return p in _records(root / "docs" / "decisions") or parts[0] == "work" or any(part in HISTORY for part in parts)
+
+
 def _relink(text: str, src: Path, at: Path, root: Path, old: Path, new: Path, relabel: bool) -> str:
     """`text` of the file `src` as it must read at `at`, with every link to `old` opening `new`.
 
-    `relabel` also puts the new number in the text of those links."""
-    line_starts = [0] + [m.end() for m in re.finditer("\n", text)]
-    spans: dict[int, tuple[int, str]] = {}  # start -> (end, replacement)
+    `relabel` also puts the new number in the visible text of those links, but not in code there."""
 
     def moved(dest: str, hit: Path | None) -> str:
         angle = dest.startswith("<")
@@ -77,45 +80,51 @@ def _relink(text: str, src: Path, at: Path, root: Path, old: Path, new: Path, re
             fixed += "/" if path.endswith("/") else ""
         return f"<{fixed}{tail}>" if angle else fixed + tail
 
-    for start in (line_starts[n - 1] for n, _ in markdown_prose(text)):
-        m = REF_LINK_RE.match(text, start)
-        hit = resolve_link(src, m[1], root) if m else None
-        if hit and hit.exists():
-            spans[m.start(1)] = (m.end(1), moved(m[1], hit))
-    links = [(opener, at, dest, resolve_link(src, dest, root)) for opener, at, dest in md_link_places(text)]
-    expected = [moved(dest, hit) for _, _, dest, hit in links]
-    for (opener, start, dest, hit), fixed in zip(links, expected):
-        spans[start] = (start + len(dest), fixed)
+    links = md_link_places(text)
+    spans: dict[int, tuple[int, str]] = {}  # start -> (end, replacement)
+    for label, start, end in links:
+        hit = resolve_link(src, text[start:end], root)
+        spans[start] = (end, moved(text[start:end], hit))
         if relabel and hit == old.resolve():
-            for m in re.compile(rf"(?<!\d){old.name[:4]}(?!\d)").finditer(text, opener, start):
-                if not any(at <= m.start() < at + len(inner) for _, at, inner, _ in links):  # an image in the label
+            for m in re.compile(rf"(`+).*?\1|(?<!\d){old.name[:4]}(?!\d)", re.S).finditer(text, label, start):
+                if not m[1] and not any(a <= m.start() < b for _, a, b in links):  # not the path of an image
                     spans[m.start()] = (m.end(), new.name[:4])
+    expected = [spans[start][1] for _, start, _ in links]
     for start, (end, replacement) in sorted(spans.items(), reverse=True):
         text = text[:start] + replacement + text[end:]
-    if [dest for _, _, dest in md_link_places(text)] != expected:
+    if [text[start:end] for _, start, end in md_link_places(text)] != expected:
         raise ValueError(f"{src.relative_to(root)}: cannot rewrite its links to {old.name}; change them by hand first")
     return text
 
 
-def _without_reason(text: str, title: str) -> tuple[str, str]:
+def _without_reason(text: str, name: str) -> tuple[str, str]:
     """The record's front matter, and its text after the title without an old "What changed and why" section."""
-    start = text.count("\n", 0, FM_RE.match(text).end())
-    lines = re.findall(r"[^\n]*\n|[^\n]+", text)
-    heads = [n - 1 for n, _ in markdown_prose(text) if n > start and re.match(r"##? ", lines[n - 1])]
-    first = next((n for n in heads if lines[n].startswith("# ")), None)
+    lines = text.split("\n")
+    prose = {n - 1: content for n, content in markdown_prose(text)}
+    first, cut, after = None, None, len(lines)
+    for i in range(text.count("\n", 0, FM_RE.match(text).end()), len(lines)):
+        head = HEADING_RE.fullmatch(lines[i]) if HEADING_RE.fullmatch(prose.get(i, "")) else None
+        if first is None:
+            first = i if head and head[1] == "#" else None
+        elif cut is None:
+            cut = i if head and f"{head[1]} {head[2]}" == CHANGED else None
+        elif head or re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", lines[i]) and i - 1 in prose:
+            after = i
+            while not head and after - 1 in prose and lines[after - 1].strip():  # a heading underlined with --- or ===
+                after -= 1
+            break
     if first is None:
-        raise ValueError(f"{title}: no '# ' heading to put the new title in")
-    cut = next((n for n in heads if n > first and lines[n].rstrip() == CHANGED), len(lines))
-    after = next((n for n in heads if n > cut), len(lines))
-    return "".join(lines[:first]), "".join(lines[first + 1:cut] + lines[after:])
+        raise ValueError(f"{name}: no '# ' heading to put the new title in")
+    rest = lines[first + 1:] if cut is None else lines[first + 1:cut] + lines[max(after, cut + 1):]
+    return "".join(f"{line}\n" for line in lines[:first]), "\n".join(rest).lstrip("\n")
 
 
 def _restate(root: Path, old: Path, new: Path, title: str, status: str, decider: str) -> dict[Path, str]:
     """The text of every file that changes when `new` restates `old`, the new and the moved record included."""
     moved = old.parent / "superseded" / old.name
-    for p in (old.parent, old, moved.parent, moved):
+    for p in (moved.parent, moved):
         if p.is_symlink():
-            raise ValueError(f"{p.relative_to(root)} is a symlink; restate the record where the file really is")
+            raise ValueError(f"{p.relative_to(root)} is a symlink; use the real file or folder")
     if moved.exists() or (moved.parent.exists() and not moved.parent.is_dir()):
         raise ValueError(f"{(moved if moved.exists() else moved.parent).relative_to(root)} already exists")
     try:
@@ -137,7 +146,7 @@ def _restate(root: Path, old: Path, new: Path, title: str, status: str, decider:
         new: f"{top}# {new.name[:4]}: {title}\n\n{CHANGED}\n\n"
              f"This record restates [ADR {old.name[:4]}](superseded/{old.name}) whole. "
              "_TODO: what changed, why, and who decided it when. Then bring the summary and the text below up to date._"
-             f"\n\n{rest.lstrip()}",
+             f"\n\n{rest}",
         moved: _relink(past, old, moved, root, old, moved, False),
     }
     for p in iter_markdown(root, include_templates=True):
@@ -148,11 +157,10 @@ def _restate(root: Path, old: Path, new: Path, title: str, status: str, decider:
         index = p == old.parent / "README.md"
         if p == old or p.is_symlink() or not (index or old.name[:4] in text):
             continue
-        parts = p.relative_to(root).parts
-        history = p in _records(old.parent) or parts[0] == "work" or any(part in HISTORY for part in parts)
+        history = _is_history(root, p)
         fixed = _relink(text, p, p, root, old, moved if history else new, not history)
         if index and (table := OLD_TABLE_RE.search(fixed)):
-            name = str(fm.get("title", "")).replace("|", "\\|")
+            name = str(fm.get("title") or "").replace("|", "\\|")
             row = f"| [{old.name[:4]}](superseded/{old.name}) | {name} | [{new.name[:4]}]({new.name}) |\n"
             rows = re.compile(r"^\| \[(\d{4})\]", re.M).finditer(fixed, table.start(), table.end())
             at = next((m.start() for m in rows if m[1] > old.name[:4]), table.end())
@@ -169,6 +177,8 @@ def create(root: Path, title: str | None, status: str, supersedes: str | None, d
     tpl = root / "docs" / "_templates" / "adr.md"
     if not d.is_dir() or not (supersedes or tpl.exists()):
         raise FileNotFoundError("docs/decisions/ or docs/_templates/adr.md is missing")
+    if d.resolve() != root.resolve() / "docs" / "decisions":
+        raise ValueError("docs/decisions is behind a symlink; use the real folder")
     with file_lock(root, "adr"):
         old, slug = None, None
         if supersedes:
@@ -177,7 +187,9 @@ def create(root: Path, title: str | None, status: str, supersedes: str | None, d
             if len(matches) != 1:
                 raise ValueError(f"cannot find exactly one ADR numbered {num} in docs/decisions/")
             old = matches[0]
-            if not re.fullmatch(r"[a-z0-9-]+", old.stem):
+            if old.is_symlink():
+                raise ValueError(f"{old.relative_to(root)} is a symlink; use the real file or folder")
+            if not re.fullmatch(r"\d{4}(?:-[a-z0-9]+)+", old.stem):
                 raise ValueError(f"{old.name}: rename the file to NNNN-kebab-title.md first")
             if title is None:
                 try:
@@ -201,7 +213,7 @@ def create(root: Path, title: str | None, status: str, supersedes: str | None, d
             texts = {target: set_fm_value(text, "supersedes", "[]")}
         before = {p: p.read_bytes() for p in (*texts, *([old] if old else [])) if p.exists()}
         added: list[Path] = []
-        had_folder, synced = (d / "superseded").exists(), False
+        had_folder = (d / "superseded").exists()
         try:
             for p, text in texts.items():
                 if p not in before:
@@ -211,7 +223,9 @@ def create(root: Path, title: str | None, status: str, supersedes: str | None, d
             if old:
                 old.unlink()
             if (root / "tools").is_dir():  # a repository without its own tools keeps its index by hand
-                synced = True
+                stale, orphans = sync_indexes.stale_outputs(root)
+                added += [p for p in stale if not p.exists()]
+                before |= {p: p.read_bytes() for p in (*stale, *orphans) if p not in before and p.exists()}
                 sync_indexes.write_outputs(root)
         except BaseException:  # all or nothing, also on Ctrl-C
             try:
@@ -227,26 +241,29 @@ def create(root: Path, title: str | None, status: str, supersedes: str | None, d
             if not had_folder:
                 with contextlib.suppress(OSError):
                     (d / "superseded").rmdir()
-            if synced:
-                with contextlib.suppress(OSError, ValueError):
-                    sync_indexes.write_outputs(root)
             raise
     return target
 
 
 def _still_named(root: Path, supersedes: str) -> Iterator[str]:
-    """`path:line` of each tracked line outside the records and history that still names the old number."""
+    """`path:line` of each line outside the records and history that still names the old number."""
     num = _parse_adr_num(supersedes)
     skip = [f":(exclude){p}" for p in ("docs/decisions/[0-9]*", "docs/decisions/superseded", "CHANGELOG.md", "work")]
     skip.append(":(exclude,glob)**/release-notes/**")
-    try:
-        r = subprocess.run(["git", "grep", "-nIwF", num, "--", ".", *skip], cwd=root, capture_output=True,
-                           text=True, encoding="utf-8", errors="replace")
-    except OSError:  # no git
-        return
-    for line in r.stdout.splitlines():
-        if f"superseded/{num}-" not in line:
-            yield ":".join(line.split(":", 2)[:2])
+    found = None
+    with contextlib.suppress(OSError):
+        r = subprocess.run(["git", "grep", "--untracked", "-nIwF", num, "--", ".", *skip], cwd=root,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        found = r.stdout.splitlines() if r.returncode < 2 else None
+    if found is None:  # no Git: the Markdown files only
+        found = [f"{p.relative_to(root).as_posix()}:{n}:{line}" for p in iter_markdown(root, include_templates=True)
+                 if p.is_file() and not _is_history(root, p)
+                 for n, line in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1)]
+    for path, n, line in (hit.split(":", 2) for hit in found):
+        # What names the moved file is right.
+        rest = re.sub(rf"(?:\[[^\]]*\]\()?[^\s(]*superseded/{num}-[^\s)]*", "", line)
+        if re.search(rf"\b{num}\b", rest):
+            yield f"{path}:{n}"
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -523,6 +523,9 @@ def doc_audience(parts: tuple[str, ...], fm: dict[str, Any]) -> str | None:
 _LIST_MARKER_RE = re.compile(r"[-+*]|\d{1,9}[.)]")
 # A thematic break (`***`, `- - -`, `___`) or a setext underline (`===`, `---`, `--`) ends a paragraph.
 _BLOCK_RULE_RE = re.compile(r"(?:([-*_])(?:[ \t]*\1){2,}|=+|-+)[ \t]*")
+_LINK_DEF_RE = re.compile(
+    r""" {0,3}\[(?!\^)(?:[^\[\]\\]|\\.)+\]:[ ]*(?:\n[ ]*)?(<[^<>\n]*>|[^\s<]\S*)"""
+    r"""(?:[ \n]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^()\\]|\\.)*\)))?[ ]*(?:\n|\Z)""", re.S)
 _ESCAPE_RE = re.compile(r"\\[!-/:-@\[-`{-~]")
 _TICK_OR_ESCAPE_RE = re.compile(r"\\[!-/:-@\[-`{-~]|`+")
 _BRACKET_RE = re.compile(r"!?\[|\]")
@@ -842,16 +845,17 @@ def md_links(text: str) -> list[tuple[int, str]]:
     return found
 
 
-def md_link_places(text: str) -> list[tuple[int, int, str]]:
-    """Every link of `md_links`, in its order, as (offset of its "[", offset of its destination, destination)."""
+def md_link_places(text: str) -> list[tuple[int, int, int]]:
+    """Inline links and link definitions (`[name]: path`) outside code, as offsets in `text`: where the visible
+    text starts (for a definition, the destination), then where the destination starts and ends."""
     raw = text.split("\n")
     starts = [0]
     for line in raw:
         starts.append(starts[-1] + len(line) + 1)
-    found: list[tuple[int, int, str]] = []
+    found: list[tuple[int, int, int]] = []
     for block in _markdown_blocks(text):
         joined = "\n".join(content for _, content in block)
-        if "](" not in joined:
+        if "](" not in joined and "]:" not in joined:
             continue
         offsets = _block_offsets(block)
 
@@ -864,9 +868,15 @@ def md_link_places(text: str) -> list[tuple[int, int, str]]:
                 column = next(i for i in range(len(line) + 1) if len(line[:i].expandtabs(4)) >= column)
             return starts[number - 1] + column
 
+        at = 0
+        while (match := _LINK_DEF_RE.match(joined, at)) is not None:  # only the first lines of a paragraph define links
+            found.append((source(match.start(1)), source(match.start(1)), source(match.end(1) - 1) + 1))
+            at = match.end()
         scanner = _LinkScanner(joined, _code_spans(joined))
         for opener, dest, end in scanner.links():
-            found.append((source(opener), source(scanner.dest_at[end]), dest))
+            start = scanner.dest_at[end]
+            if dest:
+                found.append((source(opener), source(start), source(start + len(dest) - 1) + 1))
     return found
 
 
