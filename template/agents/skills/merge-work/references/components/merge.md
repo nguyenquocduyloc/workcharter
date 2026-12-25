@@ -28,6 +28,8 @@ Only the user lifts one, for the merge they name, and never what no yes covers. 
 - **You cannot tell?** Do not merge. Give the link and the version.
 
 ## Usual way
+Before each push, run `python3 tools/check.py --secrets` (optional integration: project-check). It knows only clear forms: nothing found is no proof.
+
 1. The pull request still stands on the reviewed commit and aims at the right branch, and nobody has objected in it, comments on lines and commits included. A resolved thread closes no fault. After a push, see [after a push](review-tiers.md#after-a-push).
 2. CI has ended. No check at all can mean that it has not started. A red check is a reason to read its log. A real fault gets fixed. For anything else write the reason down and go on, unless the project wants green CI (its line "Red CI" says `must be green`, or its own rules do): `agents/cases/ci-is-red.md` (optional integration: project-cases). Without that page, treat a failure you cannot place as a real fault.
 3. The default branch may have moved on. Without a conflict and with CI passing, do not update. With a conflict, take the default branch in; the reviewer looks at the lines you resolved.
