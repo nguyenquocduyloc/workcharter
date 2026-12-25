@@ -41,7 +41,8 @@ ROLE_RULES = {
     "defaults may be left": ("Leave it when another way is better and write one line why. At `hardcore` and `extreme`, ask first.", "Never leave it."),
     "three ways": ("- Build it yourself, orchestrate it, or start an orchestrator, whichever fits,", "- Start no agents,"),
     "review as for anyone": ("the change sets the tier, and above Tier 0 a fresh reviewer checks your work.", "you may review your own work."),
-    "merge needs a yes": ("On a yes that names you, merge. Otherwise hand the finished version back.", "Without an answer, merge."),
+    "merge needs a yes": ("Merge only on a yes that names you.", "Merge when you think it is ready."),
+    "no yes hands it back": ("Without a yes that names you, hand the finished version back.", "Without an answer, merge."),
 }
 SESSION_RULES = {
     "coordinates only": ("The first session coordinates and takes no topic.", "The first session takes the hardest topic."),

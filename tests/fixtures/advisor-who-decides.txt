@@ -133,7 +133,7 @@ Show the user the order for veto and keep waiting topics, with their ideas, in t
 - the other topics, which run and which wait, that the split is settled, and where this plan is;
 - which answers other topics wait for, and any independent review the user chose, with “effective review tier:
 Report when the topic is done, which needs a [complete Confirm](advisor-rounds.md#when-confirm-is-complete), and at once when an answer others wait for is settled, a shared decision looks wrong or an idea belongs elsewhere.
-- When a shared decision changes, settle it with the user, update the briefs it touches and tell those sessions to reread them.
+- When a shared decision changes, settle it with the user.
 
 ## references/components/look-it-up.md
 Look in this order until settled:
