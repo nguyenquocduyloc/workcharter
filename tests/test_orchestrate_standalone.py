@@ -63,8 +63,8 @@ def test_installed_alone_it_has_the_placeholder_paths_routine_reads_and_link_tar
                 target = (source.parent / link).resolve()
                 assert target.is_relative_to(folder.resolve()) and target.is_file(), (source, link)
     named.update(folder / name for name in (
-        "assets/builder-brief.md", "assets/reviewer-brief.md", "references/standalone.md"))
-    assert len(named) >= 8
+        "assets/builder-brief.md", "assets/reviewer-brief.md", "references/without-github.md"))
+    assert len(named) >= 4
     assert not [path for path in named if not path.is_file()]
     assert "requires" not in _lib.read_skill_fm(folder / "SKILL.md").get("metadata", {})
     assert path_findings(project, folder) == []
@@ -80,11 +80,6 @@ def files(folder):
 def test_installed_it_is_exactly_the_source_folder(tmp_path, target, select):
     _, folder = install_alone(tmp_path, target, select)
     installed, expected = files(folder), files(SKILL)
-    # The installer writes the user-invoked flag for two targets, each in its own form; opencode gets a plain copy.
-    if target == "agents":
-        assert installed.pop("agents/openai.yaml")
-    if target == "claude":
-        expected["SKILL.md"] = _lib.claude_skill_text(expected["SKILL.md"].decode("utf-8")).encode("utf-8")
     assert installed == expected
 
 
@@ -121,21 +116,16 @@ def test_the_manifest_rejects_every_lean_project_file_in_a_folder_other_than_ass
             sync_components.pending_copies(root)
 
 
-def test_the_skill_stays_a_consumer_of_the_capability_definitions():
-    manifest = json.loads((TEMPLATE / "agents/components/manifest.json").read_text(encoding="utf-8"))
-    assert "orchestrate-work" in manifest["advisor-model-capability.md"]
-
-
 def test_brief_templates_name_the_skill_files_by_placeholder():
-    named = [name for path in (SKILL / "assets").glob("*-brief.md")
+    named = [name for path in (SKILL / "assets").glob("*.md")
              for name in re.findall(r"<orchestrate-work>/([\w./-]+\.\w+)", path.read_text(encoding="utf-8"))]
     assert named and not [name for name in named if not (SKILL / name).is_file()]
     # A skill path without the placeholder would not resolve from a filled brief.
-    bare = [(path.name, found) for path in (SKILL / "assets").glob("*-brief.md")
+    bare = [(path.name, found) for path in (SKILL / "assets").glob("*.md")
             for found in re.findall(r"(?<![\w/.>-])(?:references|assets|scripts)/[\w./-]*",
                                     path.read_text(encoding="utf-8"))]
     assert not bare, bare
     # A filled brief leaves this folder, so a relative link in a template would break.
-    relative = [(path.name, link) for path in (SKILL / "assets").glob("*-brief.md")
+    relative = [(path.name, link) for path in (SKILL / "assets").glob("*.md")
                 for link in re.findall(r"\]\((?!https?://|#)([^)]*)\)", path.read_text(encoding="utf-8"))]
     assert not relative, relative

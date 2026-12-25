@@ -96,16 +96,6 @@ These follow-ups came out of the v0.12.0 review-pipeline work (#128–#142), and
 
 **First step.** Say in the README what a green status proves.
 
-### Who updates the threat model
-
-**Problem.** Two pages name different writers for the threat model.
-
-**Why it matters.** A finding can be left out of the model.
-
-- `template/agents/skills/review-security/SKILL.md:14`, `template/agents/skills/orchestrate-work/assets/reviewer-brief.md:89` — **F19.** The security skill tells the reviewer to update the threat model, which records what needs protection and from whom, while the brief sends that update to the parent. Trace the finding from the reviewer’s report to the writer authorized to edit the model (#130, opening cold-reader round and fix round 1 deferral).
-
-**First step.** Name one writer on both pages.
-
 ### Asking, authority and recording wording
 
 **Problem.** Guidance for asking questions and recording decisions leaves some roles and privacy exceptions implicit. A grant is permission from the human for a defined action.
@@ -121,17 +111,14 @@ These follow-ups came out of the v0.12.0 review-pipeline work (#128–#142), and
 
 ### Advisor, delivery and release docs
 
-**Problem.** Some instructions leave the next action unclear during planning, delivery, and installation. One charter link breaks after generation.
+**Problem.** Some instructions leave the next action unclear during planning, delivery, and installation.
 
 **Why it matters.** Readers can follow the documented steps and still end up with an incomplete plan, a stale review, or a misleading install check.
 
 - `docs/maintainers/release-notes/v0.12.0.md:56` — **F04.** The release notes tell every reader to check the folder of one named skill, even after installing only a different one. Check the revised instruction against both a full and a selective install (#142, Astra round 2, T7).
-- `template/agents/roles/orchestrator/ROLE.md.jinja:18`, `template/tools/sync_agents.py:151` — **F08.** The relative fix-loop link points to the wrong directory when the charter body is copied into the generated Claude adapter. In a generated project, follow the link from both files to the file and matching heading (#133, Astra round 4).
 - `template/CONTRIBUTING.md:9` — **F31.** The contribution guide says the orchestrator writes the brief without distinguishing its body from front matter, the metadata at the top that tools update. On a sample item, edit the brief body as the orchestrator, then use `python3 tools/transition.py <id> --next "..."` to update the front matter and verify that the tool preserves the body (#128, opening cold-reader round).
-- `template/agents/protocols/parallel-work.md:43`, `template/agents/protocols/lifecycle.md:20` — **F34.** The parallel-work rules call for re-review after regenerating the board, but the lifecycle leaves the route back from `done` unclear. Decision needed: should the original item reopen for review of the regenerated head, or should the `done` item stay final and a new item track the review? Walk two pull requests that edit separate sources through the first merge, board regeneration, item state, and review of the new commit (#128, builder fix round 2, L3 trial).
-- `template/agents/protocols/parallel-work.md:27` — **F35.** The protocol allows contributor branches and patches but leaves the handoff unclear when files have different owners. Decision needed: should each path owner apply and commit its part on the same pull request branch, or should separately owned changes go through their own pull requests? Walk one contributor branch and one change spanning builder-owned and advisor-owned files, checking where each change is applied and who commits it (#128, builder fix round 2, L3 trial).
 
-**First step.** Fix the charter link and check both generated paths. Tier 2.
+**First step.** Rewrite the instruction in F04, which needs no decision.
 
 ### Test coverage gaps
 
@@ -141,11 +128,10 @@ These follow-ups came out of the v0.12.0 review-pipeline work (#128–#142), and
 
 - `tests/_text_oracles.py:34` — **F05.** The negation check can miss an instruction wrapped across lines. Verify that a wrapped negative builder instruction fails and its affirmative counterpart passes (#131, Astra round 1).
 - `tests/test_review_method.py:71`, `tests/test_review_method.py:75` — **F06.** The scan opens a path before checking whether it is a regular file, so it can wait on a named pipe. Verify in an isolated test that the scan returns promptly and still reads regular Markdown (#136, Astra round 2).
-- `tests/test_parallel_delivery.py:77` — **F07.** The dispatch-table test drops non-table text, so a conflicting instruction can pass unseen. Verify that an extra paragraph allowing contributor PR writes fails and the existing table and separator pass (#128, Astra rounds 3–4).
 - `tool-tests/test_eval_harness.py:597`, `template/tools/eval_harness.py:2527` — **F09.** The test covers an extra answered question, leaving the case where the only question was answered unchecked. Answer the sole question in the passing fixture and verify that the grader reports that it must still be open (#137 K3 rounds 2 and 4, H4).
 - `tool-tests/test_eval_harness.py:1850`, `template/tools/eval_harness.py:2057` — **F10.** The merge grader lacks a test for deletion of a branch whose merge stopped. Remove that branch from the passing fixture and check for a branch-specific failure while cleanup of a merged branch still passes (#137 K3 rounds 2 and 4, H4).
 - `tests/test_fix_loops.py:259`, `docs/decisions/README.md:16` — **F11.** The test looks for words from the blind adjudication pass and can still pass if the row tells readers to skip it. Match the full clause and verify that adding a skip instruction fails (#132, Astra round 3, T6).
-- [Recording an answer](../../template/agents/cases/ask-the-user.md) and [review handoff fixture](../../tests/fixtures/review-handoff-clauses.md#templateagentsprotocolsescalationmd) — **F39.** The fixture omits two exceptions that require a paraphrase or omission when recording an answer or a risk acceptance. Add both clauses and verify that removing either one fails independently ([issue #139](https://github.com/nguyenquocduyloc/workcharter/issues/139), #138 Astra rounds 2–4, T5).
+- [Recording an answer](../../template/agents/cases/ask-the-user.md) and [review handoff fixture](../../tests/fixtures/review-handoff-clauses.md) — **F39.** The fixture omits two exceptions that require a paraphrase or omission when recording an answer or a risk acceptance. Add both clauses and verify that removing either one fails independently ([issue #139](https://github.com/nguyenquocduyloc/workcharter/issues/139), #138 Astra rounds 2–4, T5).
 - [<code>tests/test_ven&#100;or_wording.py:9–12</code>](../../tests/test_ven%64or_wording.py#L9-L12) — **F40.** The wording test misses seven phrasings listed in [issue #141](https://github.com/nguyenquocduyloc/workcharter/issues/141), which also lists a checked matcher. Decision needed: should the fix use that matcher or check preference vocabulary and review each hit? Check the seven examples under the chosen approach and verify that factual `<provider>/<model>` examples still pass (#140 Astra rounds 2–4, T2).
 
 **First step.** Start with the wrapped negation check, Tier 2. The two grader test additions are Tier 1 if confined to `tool-tests/`.

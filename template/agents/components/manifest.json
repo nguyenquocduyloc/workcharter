@@ -42,12 +42,6 @@
     "advisor-associate",
     "advisor-partner"
   ],
-  "dependent-prs-chain.md": [
-    "orchestrate-work"
-  ],
-  "dependent-prs-stack.md": [
-    "orchestrate-work"
-  ],
   "faults.md": [
     "advisor-associate",
     "advisor-partner",
@@ -77,9 +71,6 @@
     "review-security",
     "review-work"
   ],
-  "quality-levels.md": [
-    "orchestrate-work"
-  ],
   "review-tiers.md": [
     "advisor-associate",
     "advisor-partner",
@@ -104,8 +95,5 @@
     "advisor-associate",
     "advisor-partner",
     "review-work"
-  ],
-  "what-lifts-a-block.md": [
-    "orchestrate-work"
   ]
 }

@@ -81,8 +81,7 @@ def _warn_if_crowded(root: Path) -> None:
         print(
             f"warning: {root.parent} also holds {others} other git repo{'' if others == 1 else 's'}, "
             f"so this worktree will sit among them. Tell the owner: the project belongs in a folder of its own "
-            f"({root.name}/{root.name}); do not move the clone yourself "
-            f"(see agents/protocols/parallel-work.md)",
+            f"({root.name}/{root.name}); do not move the clone yourself",
             file=sys.stderr,
         )
 

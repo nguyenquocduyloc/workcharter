@@ -159,7 +159,7 @@ def test_research_maps_outside_vocabulary_onto_project_terms():
 
 def test_both_charters_list_the_skill_and_the_glossary_defines_user():
     for charter in ("template/agents/roles/advisor/ROLE.md",
-                    "template/agents/roles/orchestrator/ROLE.md.jinja"):
+                    "template/agents/roles/orchestrator/ROLE.md"):
         fields, _ = front_matter(charter)
         skills = [name.strip() for name in fields["skills"].strip("[]").split(",")]
         assert "model-domain" in skills, (charter, skills)

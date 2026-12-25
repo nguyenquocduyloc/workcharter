@@ -2,7 +2,7 @@
 title: Docs
 type: meta
 status: active
-summary: How the documentation is organized (by audience, then by Diataxis type, plus decision records), who owns it, and how agents and humans find things.
+summary: How the documentation is organized (by audience, then by Diataxis type, plus decision records), who looks after it, and how agents and humans find things.
 owner_role: orchestrator
 ---
 # docs/
@@ -37,4 +37,4 @@ Optional module folders sit beside these, one audience each: `product/` (product
 - A folder implies its audience. To list a page under another audience, add an `audience:` key (`dev`, `user`, `product`, `ops` or `security`); the index regroups it, the file stays where it is.
 - `_templates/` holds the starting point for each type; `python3 tools/new_doc.py` uses them.
 - Placeholders (`status: placeholder`) are deliberate gaps. Fill them or delete them; `python3 tools/check.py --stubs` lists them.
-- The orchestrator owns this folder except `decisions/`, which the advisor owns. Details: `docs/AGENTS.md`.
+- Whoever makes a change also changes the pages that it makes wrong. Details: `docs/AGENTS.md`.

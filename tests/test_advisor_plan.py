@@ -77,19 +77,6 @@ def test_bulk_install_includes_portable_research_question(tmp_path):
     assert not (tmp_path / "work").exists()
 
 
-def test_writes_files_may_name_the_plans_folder_and_the_roster_and_adapter_show_it(full):
-    roster = (full / "agents" / "ROSTER.md").read_text(encoding="utf-8")
-    row = next(line for line in roster.splitlines() if line.startswith("| [`advisor`]"))
-    assert "`work/plans/`" in row, row
-    adapter = (full / ".claude" / "agents" / "advisor.md").read_text(encoding="utf-8")
-    assert "work/plans/" in adapter
-
-
-def test_the_generated_roster_states_the_precedence_and_gives_the_advisor_the_plans_folder(full):
+def test_the_generated_roster_states_the_precedence(full):
     roster = (full / "agents" / "ROSTER.md").read_text(encoding="utf-8")
     assert "`writes_files` claim takes precedence over an inherited folder owner" in " ".join(roster.split())
-    # The folder is inherited from the orchestrator's `work/`: only the explicit claim makes the advisor its writer.
-    work = (full / "work" / "README.md").read_text(encoding="utf-8")
-    assert re.search(r"^owner_role: orchestrator$", work, re.M)
-    orchestrator = (full / "agents/roles/orchestrator/ROLE.md").read_text(encoding="utf-8")
-    assert "work/plans" not in orchestrator

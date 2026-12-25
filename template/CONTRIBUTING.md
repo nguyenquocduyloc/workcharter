@@ -7,7 +7,7 @@ One workflow for humans and agents.
 1. **Intake.** A request lands in `work/inbox/` or is stated directly. The orchestrator turns it into a work item:
    `python3 tools/new_item.py <slug>`.
 2. **Plan.** The orchestrator writes the body of `brief.md` (goal, acceptance criteria). Its front matter is the item's record: `new_item.py` creates it and `transition.py` updates it; the key you replace yourself is `do_not`, when you hand on (`agents/protocols/lifecycle.md`). If needed, the orchestrator also writes `plan.md` and `tasks.md`.
-3. **Build.** The builder implements on a branch named `item/<item-id>`, in small commits, updates item-specific `docs/` files that inherit orchestrator ownership on that branch (`docs/decisions/`, `docs/security/`, and separately owned paths stay with their owners), and writes its `Docs to update:` line in the pull request description. `Docs to update: none, behavior unchanged.` needs no doc change. Before pinning the review head, the orchestrator lands any `CHANGELOG.md` line and cross-PR `docs/` edits it owns.
+3. **Build.** The builder implements on a branch named `item/<item-id>`, in small commits, updates the tests, docs and changelog that the change makes wrong, and writes its `Docs to update:` line in the pull request description. `Docs to update: none, behavior unchanged.` needs no doc change.
 4. **Review.** A different role runs `python3 tools/check.py`, verifies each acceptance criterion, checks the `Docs to update:` line, docs, and `CHANGELOG.md` against the pinned review head diff, and writes `review.md`, then marks the item `done` with the review tier. At Tier 0 the builder's own check is the review. Use the [review tiers](agents/components/review-tiers.md) for content risk and reviewer selection.
 5. **Close.** Code and docs merge together as the merge policy allows, and the orchestrator archives the item.
 
@@ -17,7 +17,7 @@ Every status change goes through `python3 tools/transition.py`, which enforces t
 ## Git
 
 - Branch per work item: `item/<item-id>`, created when building starts. Parallel agents each use their own `git worktree`
-  (see `agents/protocols/parallel-work.md`).
+  (see `agents/skills/orchestrate-work/references/several-parts.md`).
 - Commit messages: imperative mood, one logical change, mention the item id.
 - Never commit secrets. `.env` files are ignored; keep real values out of the repo.
 - Merge as `agents/skills/merge-work/SKILL.md` says.

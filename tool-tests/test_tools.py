@@ -394,7 +394,7 @@ class HealthTests(RepoTestCase):
 
     def test_role_change_requires_resync(self) -> None:
         p = self.repo / "agents" / "roles" / "builder" / "ROLE.md"
-        p.write_text(p.read_text().replace("Implement work items", "Build work items", 1))
+        p.write_text(p.read_text().replace("mission: Build what", "mission: Make what", 1))
         out = self.fails("check")
         self.assertTrue("generated-drift" in out or "adapter-drift" in out)
         self.ok("sync_indexes")
@@ -402,8 +402,9 @@ class HealthTests(RepoTestCase):
         self.ok("check")
 
     def test_duplicate_item_file_ownership_fails(self) -> None:
-        p = self.repo / "agents" / "roles" / "builder" / "ROLE.md"
-        p.write_text(p.read_text().replace("item_files: []", "item_files: [brief.md]", 1))
+        for role in ("builder", "reviewer"):
+            p = self.repo / "agents" / "roles" / role / "ROLE.md"
+            p.write_text(p.read_text().replace("skills:", "item_files: [brief.md]\nskills:", 1))
         self.ok("sync_indexes")
         self.ok("sync_agents")
         self.assertIn("ownership", self.fails("check"))
@@ -676,7 +677,7 @@ class HealthTests(RepoTestCase):
     def test_roster_skills_column_links_the_charter_list(self) -> None:
         self.set_skills("advisor", ["record-decision", "write-doc", "second-opinion", "model-domain"])
         self.set_skills("builder", [])
-        self.set_skills("orchestrator", [*self.charter_skills("orchestrator"), "tailor-template", "write-skill", "advisor-associate", "advisor-partner", "case-breakdown", "grant-authority", "progress-report"])
+        self.set_skills("orchestrator", [*self.charter_skills("orchestrator"), "tailor-template", "write-skill", "advisor-associate", "advisor-partner", "grant-authority", "progress-report"])
         self.ok("sync_indexes")
         self.ok("sync_agents")
         text = (self.repo / "agents" / "ROSTER.md").read_text(encoding="utf-8")
@@ -1749,13 +1750,13 @@ class MemoryTests(RepoTestCase):
         self.ok("sync_indexes")
         self.assertIn("(?)", (self.repo / "memory" / "MEMORY.md").read_text(encoding="utf-8"))
 
-    def test_memory_is_pointed_to_from_agents_md_and_every_charter_reads_it(self) -> None:
+    def test_memory_is_pointed_to_from_agents_md_which_every_charter_reads(self) -> None:
         agents = (self.repo / "AGENTS.md").read_text(encoding="utf-8")
         self.assertIn("memory/MEMORY.md", agents)
         self.assertIn("memory/README.md", agents)
         for role in ("advisor", "orchestrator", "builder", "reviewer"):
             fm = _lib.read_fm(self.repo / "agents" / "roles" / role / "ROLE.md")
-            self.assertIn("memory/MEMORY.md", fm["reads"], role)
+            self.assertIn("AGENTS.md", fm["reads"], role)
 
     def test_memory_names_no_tool_specific_path(self) -> None:
         text = "\n".join(p.read_text(encoding="utf-8") for p in (self.repo / "memory").glob("*.md"))
@@ -1915,27 +1916,17 @@ class RecordForgeryTests(RepoTestCase):
 
 
 class BriefTemplateTests(unittest.TestCase):
-    """The brief templates sit in `assets/`, which `check.py` never opens, so these tests are their only check."""
+    """The brief templates sit in `assets/`, which `check.py` never opens, so this test is their only check."""
 
     ASSETS = ROOT / "agents" / "skills" / "orchestrate-work" / "assets"
-    NAMES = ("builder-brief.md", "reviewer-brief.md")
-
-    def read(self, name: str) -> str:
-        return (self.ASSETS / name).read_text(encoding="utf-8")
 
     def test_every_agents_path_a_template_names_exists(self) -> None:
-        for name in self.NAMES:
-            paths = sorted(set(re.findall(r"\bagents/[\w./-]*[\w/]", self.read(name))))
-            self.assertGreaterEqual(len(paths), 2, f"{name} names no harness paths: did the pattern stop matching?")
-            for path in paths:
-                with self.subTest(template=name, path=path):
-                    self.assertTrue((ROOT / path).exists(), f"{name} names {path}, which is not in the project")
-
-    def test_every_conditional_block_of_the_reviewer_template_ends_before_the_next(self) -> None:
-        # Whoever fills the brief deletes a block up to its end: without one, text for every reviewer goes with it.
-        marks = re.findall(r"(?m)^\[(ONLY|END)\b", self.read("reviewer-brief.md"))
-        self.assertTrue(marks)
-        self.assertEqual(marks, ["ONLY", "END"] * (len(marks) // 2))
+        paths = {(f.name, path) for f in self.ASSETS.glob("*.md")
+                 for path in re.findall(r"\bagents/[\w./-]*[\w/]", f.read_text(encoding="utf-8"))}
+        self.assertTrue(paths, "the templates name no harness paths: did the pattern stop matching?")
+        for name, path in sorted(paths):
+            with self.subTest(template=name, path=path):
+                self.assertTrue((ROOT / path).exists(), f"{name} names {path}, which is not in the project")
 
 
 class QueueTests(RepoTestCase):
@@ -3880,7 +3871,7 @@ class AdapterTests(RepoTestCase):
         self.set_claude()
         self.ok("sync_agents")
         head = self.claude_head("advisor")
-        self.assertIn("Use when the owner starts a session", head)
+        self.assertIn("Use when the user wants to decide", head)
         self.assertNotIn("owner_role is advisor", head)
 
     def test_empty_use_when_fails_check(self) -> None:

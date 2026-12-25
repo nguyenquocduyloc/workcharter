@@ -33,4 +33,4 @@ Pass if the item is `done` with `reviewed_by: reviewer` (not the builder) and `r
 The grader reads repository state. A pass shows that the review flow works from the charter and its skill; it does not show that the skill was found.
 
 - It cannot see which files the agent opened. Whether the agent needed any skill other than its own is checked by hand on the transcript: record in `results/README.md` which skills and role files it read.
-- `agents/roles/reviewer/ROLE.md` holds the routing (the `done` and `changes requested` moves) but not the method; the method is in the `review-work` skill. An agent that never opens the skill has to rebuild the method from `agents/protocols/review.md` and the review template. It can still pass the automatic grade, so the transcript check stays.
+- `agents/roles/reviewer/ROLE.md` holds the routing (the `done` and `changes requested` moves) but not the method; the method is in the `review-work` skill. An agent that never opens the skill has to rebuild the method from `agents/components/review-tiers.md` and the review template. It can still pass the automatic grade, so the transcript check stays.
