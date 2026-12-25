@@ -23,7 +23,7 @@ Add this block to the reviewer's brief from round 2 on:
 - Tag each blocking finding by root cause: `new`, `recurrence of thread Tn`, or `introduced by fix round r` with a short reference to the earlier thread or change. If a fix regresses within a recurring thread, keep its thread id and record both tags when first reported. Preserve its introduction round on later recurrences.
 - Tests, checks and CI run on this exact version. A tester or cold reader repeats only what the fix could affect; name the version of each older result.
 - Red-line findings that wait for the person: <thread ids, or none>. They stay open, and your verdict stays `blocking`, unless `<orchestrate-work>/references/components/what-lifts-a-block.md` says otherwise. One closed with nothing fixed still waits: post no `success`, even on a `pass`, until the person has decided.
-- The version changed, so compute the tier again: in Git as "Compute it" in `<orchestrate-work>/references/review-tiers.md` says, in a folder by the harm if the result is wrong.
+- The version changed, so compute the tier again: in Git as `<orchestrate-work>/references/review-tiers.md` says for this kind of repository, in a folder by the harm if the result is wrong.
 ```
 
 ## Holds and disputes

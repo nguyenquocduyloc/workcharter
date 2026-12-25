@@ -11,7 +11,7 @@ git fetch origin <default>; tmp=$(mktemp -d); git archive origin/<default> tools
 python3 "$tmp/tools/review_tier.py" --base origin/<default> --head <reviewed-sha> --sensitive "$tmp/agents/sensitive-paths.txt"
 ```
 
-If the default branch has a `.github/sensitive-paths.txt` (optional integration: sensitive-list), use it instead (`git show origin/<default>:.github/sensitive-paths.txt > "$tmp/list"`). If the default branch lacks the tool or the list, follow [Tools](#tools). Who runs the tool, and when, stands in [The tool](tier-by-hand.md#the-tool) with its options, and what it counts in [What it computes](tier-by-hand.md#what-it-computes).
+In a repository that is not a template project, add `--plain-repository`, as [A plain repository](#a-plain-repository) says. Without a remote, write `<default>` for `origin/<default>` and skip the fetch. If the default branch has a `.github/sensitive-paths.txt` (optional integration: sensitive-list), use it instead (`git show origin/<default>:.github/sensitive-paths.txt > "$tmp/list"`). If the default branch lacks the tool or the list, follow [Tools](#tools). Who runs the tool, and when, stands in [The tool](tier-by-hand.md#the-tool) with its options, and what it counts in [What it computes](tier-by-hand.md#what-it-computes).
 
 ## Tools
 
@@ -29,7 +29,7 @@ The sensitive list is the project's from the default branch: `.github/sensitive-
 
 ## A plain repository
 
-A **template project** has on its default branch a review-tier tool, a sensitive list of its own, a merge guard or `.copier-answers.yml` (optional integration: copier). A repository whose root rules name another merge guard counts as one too, although the tool cannot see that. If you cannot tell, treat the repository as one. In a template project the tool's result stands as it is.
+A **template project** has on its default branch, at the top or in any folder, a review-tier tool, a sensitive list of its own, a merge guard or `.copier-answers.yml` (optional integration: copier). A repository whose root rules name another merge guard counts as one too, and so does one with such a project in a submodule or with these files under other names, although the tool cannot see that. If you cannot tell, treat the repository as one. In a template project the tool's result stands as it is.
 
 In any other repository, run the tool with `--plain-repository` and with the default branch as `--base`. It refuses the option when that branch shows a template project; then run it without. When no changed path is sensitive, old and new paths both, the option counts four cases differently from the table below:
 

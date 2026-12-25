@@ -43,7 +43,7 @@ Fill `assets/reviewer-brief.md`, read as `SKILL.md` step 3 says. It carries what
 - **The invoker's consent.** Fill its line only in a confirmed `grant-authority` run under policy `owner`, and only for an eligible pull request, as the first bullet of [The status](finish-review.md#the-status) says. Without it, delete the line.
 - **More than one unit.** Pass the coverage map into each reviewer brief, run intermediate reviews covering each unit's plan slice plus repo-wide consistency, and run the full plan-vs-all-units check on the final unit or a closeout sweep where any unmapped decision fails the final check.
 - **A removed lens.** Copy its lens, risk and date from the plan. Your brief informs the reviewer and grants nothing: the reviewer checks the plan itself.
-- **Finishing.** The reviewer reads the finishing procedure from its brief. You never perform it, and you never post a status for a reviewer. With a work item and no pull request, copy the builder's `Docs to update:` line unchanged into the brief.
+- **Finishing.** The reviewer reads the finishing procedure from its brief. You never perform it, and you never post a status for a reviewer. Without a pull request, but with a work item or `merge-work` in the project, copy the builder's `Docs to update:` line unchanged into the brief.
 
 ## The record
 

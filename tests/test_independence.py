@@ -362,7 +362,7 @@ AFFIRMATIVE_ROUND5_CLAUSES = (
         "separately held paths stay with their assigned role), write the `Docs to update:` line (naming the updated "
         "docs and any needed `CHANGELOG.md` (optional integration: changelog) line, or `none, behavior unchanged.`) in the pull request description "
         "(or `## Docs to update` for a light item; for a full item without a pull request, in your final report), move directly to `review` (`python3 tools/transition.py <id> review "
-        "--by builder ...` (optional integration: work-tracker)), commit the record, push it where there is a forge, and finish below. Keep each pull request to one "
+        "--by builder ...` (optional integration: work-tracker)), commit the record, push it on GitHub, and finish below. Keep each pull request to one "
         "topic, normally from the default branch.",
     ),
     (

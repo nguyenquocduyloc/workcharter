@@ -1,11 +1,11 @@
 # Finish a review
 
-The reviewer, or the builder at Tier 0, reads this to finish a review that has a work item, or a merge policy on GitHub, and its target check already before the diff. Whoever merges reads that check here too. The orchestrator lands and posts nothing by it, except for its own Tier 0 unit. It reads the target check after a stop, "The status" before it states an invoker's consent and after a push to a branch that has a status, and "Post a verdict" when it holds a grant and a verdict is `blocking`.
+The reviewer, or the builder at Tier 0, reads this to finish a review that has a work item, or a merge policy on GitHub. In Git both read its target check already before the diff, with or without either. Whoever merges reads that check here too. The orchestrator lands and posts nothing by it, except for its own Tier 0 unit. It reads the target check after a stop, "The status" before it states an invoker's consent and after a push to a branch that has a status, and "Post a verdict" when it holds a grant and a verdict is `blocking`.
 
 Two questions decide what applies, each on its own.
 
-- **Is there a work item?** Then all steps of the procedure run, in every place that has Git; without a forge, all but step 7. Without one, steps 3 to 6 do not run, and your entry goes into the record that your brief names.
-- **Is there a forge?** Then you push and post as the procedure says. Without one, post nothing, whatever a step says. Push nothing either, unless your brief says that a push is asked for: then push only the record commits, after step 6, to the branch it names, never the default branch. Otherwise the commits stay on the branch. Where a step asks for the pull request's live head, check that nobody else moved the branch: it stands on the reviewed SHA just before your first record commit, and on your landed head at the end. Step 7 does not run there, even when the project has a guard: hand back the verdict, the reviewed version and the landed one.
+- **Is there a work item?** Then all steps of the procedure run, in every place that has Git; outside GitHub, all but step 7. Without one, steps 3 to 6 do not run, and your entry goes into the record that your brief names.
+- **Is the repository on GitHub?** Then you push and post as the procedure says. Anywhere else, on another forge too, post nothing, whatever a step says. Push nothing either, unless your brief says that a push is asked for: then push only the record commits, after step 6, to the branch it names, never the default branch. Otherwise the commits stay on the branch. Where a step asks for the pull request's live head, check that nobody else moved the branch: it stands on the reviewed SHA just before your first record commit, and on your landed head at the end. Step 7 does not run there, even when the project has a guard: hand back the verdict, the reviewed version and the landed one.
 
 Without `grant-authority`, nobody posts on an invoker's consent.
 
