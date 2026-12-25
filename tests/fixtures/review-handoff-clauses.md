@@ -123,10 +123,6 @@ If you are the builder's model, start a cold reader too, before your first revie
 
 **Trigger:** Follow [review method selection](selection.md#review-methods) and the trusted project's review policy. Run once per pull request, before the first review or Tier 0 finish, and after a fix repeat only what the fix could affect.
 
-## template/agents/skills/advisor-partner/references/extreme.md
-
-Choose models as in [model offers](model-offers.md), within [the model floors](models.md). For reviewers, follow its recorded user-choice rule.
-
 ## template/agents/skills/orchestrate-work/references/places/github.md
 
 when a pull request depends on one that is not merged yet, follow "Dependent pull requests" in `agents/protocols/parallel-work.md` (optional integration: parallel-work-protocol).

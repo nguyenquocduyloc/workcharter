@@ -292,7 +292,6 @@ Prefer models whose provider differs from the main advisor's when eligible optio
 read in full what decides your topic.
 - Decide only inside your topic.
 - The user's confirmations and permissions bind you as they bind the main advisor.
-Merge only on a yes that names you, and only the pull request it names; an earlier “fix it and merge it” covers the main advisor's merge, not yours.
 If the project's rules want more than this yes, such as the user's word on the exact version, hand the version back.
 If the main advisor shows you another topic's reasons against yours, answer them once.
 Then it asks the user or, during a grant, decides.

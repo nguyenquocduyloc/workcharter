@@ -47,7 +47,7 @@ ROLE_RULES = {
     "defaults may be left": ("Leave it when another way is better and write one line why. At `hardcore` and `extreme`, ask first.", "Never leave it."),
     "three ways": ("- Build it yourself, orchestrate it, or start an orchestrator, whichever fits,", "- Start no agents,"),
     "review as for anyone": ("the change sets the tier, and above Tier 0 a fresh reviewer checks your work.", "you may review your own work."),
-    "merge needs a yes": ("Merge only on a yes that names you, and only the pull request it names; an earlier “fix it and merge it” covers the main advisor's merge, not yours.", "Merge when you think it is ready."),
+    "merge needs a yes": ("Merge only a pull request that a yes names. An earlier “fix it and merge it” counts for you once the main advisor passes it on for that pull request, unchanged.", "Merge when you think it is ready."),
     "more than the yes": ("If the project's rules want more than this yes, such as the user's word on the exact version, hand the version back.", "The yes covers whatever the rules want."),
     "the question names it": ("- Ask for the merge once the pull request exists, as a permission question that names it:", "- Ask for the merge at the start:"),
     "built in Implement only": ("- In Implement, build as soon as every confirmation your intensity needs is complete, Method Confirm included, and no open answer elsewhere could change it.", "- Build as soon as your topic's Confirm is complete."),

@@ -73,7 +73,7 @@ Several sessions may work on different topics at once. Before the first push, ot
 - Vertical pull requests in the same wave whose non-generated files and normative rules do not overlap (including tracked items that regenerate `work/ACTIVE.md` or other generated outputs from disjoint sources).
 - Non-overlapping code, test, and doc contributions inside one pull request under one integrating builder.
 - Research and planning for different items.
-- Review of one pull request while another independent pull request is built, within the quota, concurrency, and strict-reviewer limits in `agents/skills/orchestrate-work/SKILL.md` (step 2) and its `references/request-review.md`.
+- Review of one pull request while another independent pull request is built, within the quota and concurrency limits in `agents/skills/orchestrate-work/SKILL.md` (step 2) and its `references/request-review.md`.
 
 ## What must not
 

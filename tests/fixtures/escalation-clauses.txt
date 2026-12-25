@@ -174,12 +174,13 @@
 006 | - Decide only inside your topic.
 007 | Send what changes a shared decision or another topic to the main advisor, and never edit another topic's files or plan.
 008 | - The user's confirmations and permissions bind you as they bind the main advisor.
-009 | Merge only on a yes that names you, and only the pull request it names; an earlier “fix it and merge it” covers the main advisor's merge, not yours.
-010 | If the project's rules want more than this yes, such as the user's word on the exact version, hand the version back.
-011 | Omit secrets and private data from every brief and report.
-012 | The rest of this page is a default.
-013 | Leave it when another way is better and write one line why.
-014 | At `hardcore` and `extreme`, ask first.
+009 | Merge only a pull request that a yes names.
+010 | An earlier “fix it and merge it” counts for you once the main advisor passes it on for that pull request, unchanged.
+011 | If the project's rules want more than this yes, such as the user's word on the exact version, hand the version back.
+012 | Omit secrets and private data from every brief and report.
+013 | The rest of this page is a default.
+014 | Leave it when another way is better and write one line why.
+015 | At `hardcore` and `extreme`, ask first.
 
 ## template/agents/skills/advisor-partner/references/topic-advisor-role.md / Start
 001 | Read the brief, then the skill it names, as files if your tool cannot load it.
@@ -1154,7 +1155,7 @@
 003 | Record the blueprint in the plan and put the agreed defaults in the single Confirm Implementation block.
 004 | Advise and Explain keep the discussion on the objective and methods without preparing execution.
 005 | Choose models as in [model offers](model-offers.md), within [the model floors](models.md).
-006 | For reviewers, follow its recorded user-choice rule.
+006 | For reviewers, see [which model reviews](components/review-tiers.md#which-model-reviews).
 007 | Ask about unresolved model availability and mark unverified choices `UNCONFIRMED`.
 008 | Co-design and confirmation confer no new spending, access or account authority.
 009 | A permission question uses the [permission format](components/advisor-asking.md).
@@ -1505,7 +1506,7 @@
 005 | Cite its Q-id with the model risk in the plan's `Cases and evidence` section.
 006 | Wait for the user's choice.
 007 | - Every agent, a reviewer too, starts as in [where agents start](components/advisor-recommendations.md#where-agents-start).
-008 | - For reviewers, that page counts.
+008 | - For reviewers, [which model reviews](components/review-tiers.md#which-model-reviews) counts.
 009 | The other slot rules here are for the other agents.
 010 | - When you start an agent, if its model is below the slot's minimum tier, use a stronger one and say so in your report.
 011 | That holds only for a model you chose yourself: one the user picked or typed [changes only with their answer](questions.md#what-goes-first).
