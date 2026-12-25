@@ -94,6 +94,7 @@ a recommendation whose deciding fact was not checked directly in this session (u
 the user's own wishes and choices and the assumptions only they can know, never a user-only choice.
 - **Ordinary work** in the user's own project, linked worktrees too, goes on without a question.
 Name the user's own default branch when cloning and check which branch opened:
+Picking a new session is no such permission.
 If a typed name leads to another agent, or folder, agent, model or skills are not as picked, do not start it, ask again.
 
 ## references/components/advisor-rounds.md
@@ -211,9 +212,10 @@ Ask the user to settle the severity, with all three in plain words:
 Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits.
 what was done, the evidence, deviations, risks, and what needs the user's decision.
 After that report, if the user picked a model or agent that is not in the mapping, offer once to save it to `~/.agents/models.md` (optional integration:
-If the file exists, change only the rows of the picked slots.
-copy that one first, as the trusted default branch holds it, without the strict-reviewer row and any agent of the project, then set the picked rows.
+- If the file exists, change only the rows of the picked slots.
 With no project mapping either, create the table with the picked rows only.
+Name each of them in the question as well, apart from the picks, and say that all of them then count in every project.
+Offer “Do not save” first, then saving the pick, together with the other named rows if there are any.
 
 ## references/spawning.md
 **Do it yourself.** Build bounded work with settled design and few dependencies.
