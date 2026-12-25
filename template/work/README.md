@@ -3,7 +3,6 @@ title: Work
 type: meta
 status: active
 summary: What is happening now - work items, questions that wait for the human, plans, raw requests and research. Nothing here has to last.
-owner_role: orchestrator
 ---
 # work/
 

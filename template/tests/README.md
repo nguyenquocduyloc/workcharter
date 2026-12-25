@@ -3,7 +3,6 @@ title: Tests
 type: meta
 status: placeholder
 summary: Cross-cutting and end-to-end tests of the product; unit tests live next to the code they test.
-owner_role: builder
 ---
 # tests/
 

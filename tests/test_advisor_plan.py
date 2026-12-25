@@ -91,11 +91,6 @@ def test_a_generated_project_git_ignores_work_plans(full, tmp_path):
     assert "work/plans/" in (p / ".gitignore").read_text(encoding="utf-8")
 
 
-def test_the_generated_roster_states_the_precedence(full):
-    roster = (full / "agents" / "ROSTER.md").read_text(encoding="utf-8")
-    has(roster, r"`writes_files` claim takes precedence over an inherited folder owner")
-
-
 def test_the_work_folder_documents_the_plans_folder():
     readme = read("template/work/README.md")
     row = next(line for line in readme.splitlines() if line.startswith("| `plans/`"))

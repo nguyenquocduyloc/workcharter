@@ -119,7 +119,7 @@ BUNDLE_CLAUSES = {
         ),
         (
             '   - For a pending decision, see '
-            '`agents/protocols/escalation.md` (optional integration: escalation-protocol) if '
+            '`agents/cases/ask-the-user.md` (optional integration: project-cases) if '
             'available. Otherwise return the proposal to your caller if delegated. In a direct '
             'session, ask the authorized human in chat.'
         ),

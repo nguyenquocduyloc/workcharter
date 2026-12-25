@@ -29,7 +29,6 @@ summary: Terms for the template, generated projects, documentation, the agent ha
 | Merge policy | The project's rule for who merges: `agent` (an agent merges after CI and a passed `agent-review` on the exact commit) or `owner` (the owner grants each merge). The line "Who may merge" in `AGENTS.md` says it (`agents` or `the user`); the Copier answer `merge_policy` only fills that line at creation. |
 | Module | An optional, self-contained part of this project that can be cut. |
 | Orchestrator | The role that turns requests and briefs into briefed items, dispatches and clears work, keeps docs and the changelog true, and merges as the merge policy allows. |
-| Owner role | The role responsible for a folder, recorded in `owner_role`. |
 | Placeholder | A deliberately unfinished file or area marked for this project to fill or remove. |
 | Portable skill | A skill that works with only its own folder installed. |
 | Profile | A preset selection of modules, with `custom` for project-specific choices. |

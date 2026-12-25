@@ -3,7 +3,6 @@ title: Inbox
 type: meta
 status: active
 summary: Raw requests and ideas waiting to be turned into work items by the orchestrator.
-owner_role: orchestrator
 ---
 # work/inbox/
 

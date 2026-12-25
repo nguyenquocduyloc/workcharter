@@ -32,7 +32,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _generated  # noqa: E402
 from _lib import (  # noqa: E402
-    RESTRICTING_LEVELS, SKIP_DIRS, TOOL_NAME_RE, TargetsError, folder_owners, inside_root, load_roles, load_targets, read_fm, read_text,
+    RESTRICTING_LEVELS, SKIP_DIRS, TOOL_NAME_RE, TargetsError, inside_root, load_roles, load_targets, read_fm, read_text,
     claude_skill_text, read_skill_fm, repo_root, sha256_bytes, skill_folders, skill_listers, write_bytes, write_text, yaml_scalar,
 )
 
@@ -66,12 +66,12 @@ def _agents_md_dirs(root: Path) -> list[Path]:
 
 def _role_description(role: str, fm: dict) -> str:
     """The mission plus when to pick this role. A charter's `use_when` says it; without one the role is
-    picked when it owns the item (flow roles). A role that is called, not handed an item, sets `use_when`."""
+    picked for a work item. A role that is called, not handed an item, sets `use_when`."""
     mission = " ".join(str(fm.get("mission", "")).split())
     when = fm.get("use_when")
     if isinstance(when, str) and when.strip():
         return f"{mission} Use when {' '.join(when.split()).rstrip('. ')}."
-    return f"{mission} Use when a work item's owner_role is {role}."
+    return f"{mission} Use when the next step of a work item is for the {role}."
 
 
 def _preloadable_skills(root: Path) -> dict[str, list[str]]:
@@ -132,22 +132,19 @@ def _claude_extra_head(role: str, fm: dict, cfg: dict, skills: list[str] | None 
     return lines
 
 
-def _role_brief(role: str, fm: dict, body: str, owned: list[str]) -> list[str]:
+def _role_brief(role: str, fm: dict, body: str) -> list[str]:
     """Lines of a role adapter after its front matter; every tool-specific adapter shares them."""
 
     def lst(key: str) -> str:
         v = fm.get(key) or []
         return ", ".join(str(x) for x in v) if isinstance(v, list) and v else "(none)"
 
-    folders = ", ".join(owned + [str(f) for f in (fm.get("writes_files") or [])])
     return [
         f"You are the **{role}** role for this repository.",
         "",
         f"Before acting, read `AGENTS.md` and your charter `agents/roles/{role}/ROLE.md`. For a tracked item, also read `agents/protocols/lifecycle.md`.",
         "",
         f"- Reads: {lst('reads')}",
-        *([f"- You look after: {folders}. Others may change them too."] if folders else []),
-        *([f"- Work-item files you write: {lst('item_files')}"] if fm.get("item_files") else []),
         f"- Never: {lst('never')}",
         f"- Done when: {fm.get('done_when', '')}",
         f"- Escalate when: {fm.get('escalate_when', '')}",
@@ -159,18 +156,14 @@ def _role_brief(role: str, fm: dict, body: str, owned: list[str]) -> list[str]:
     ]
 
 
-def render_subagent(role: str, fm: dict, body: str, owned: list[str], extra_head: list[str] | None = None) -> str:
+def render_subagent(role: str, fm: dict, body: str, extra_head: list[str] | None = None) -> str:
     head = ["---", f"name: {role}", f"description: {yaml_scalar(_role_description(role, fm))}",
             *(extra_head or []), "---"]
-    return "\n".join(head + _role_brief(role, fm, body, owned))
+    return "\n".join(head + _role_brief(role, fm, body))
 
 
-def _role_files(root: Path) -> list[tuple[str, dict, str, list[str]]]:
-    owners = folder_owners(root)
-    return [
-        (role, r["fm"], r["body"], [f"`{f}/`" for f, who in sorted(owners.items()) if who == role and f])
-        for role, r in load_roles(root).items() if r["fm"]
-    ]
+def _role_files(root: Path) -> list[tuple[str, dict, str]]:
+    return [(role, r["fm"], r["body"]) for role, r in load_roles(root).items() if r["fm"]]
 
 
 def _claude_outputs(root: Path, cfg: dict) -> dict[str, bytes]:
@@ -178,9 +171,9 @@ def _claude_outputs(root: Path, cfg: dict) -> dict[str, bytes]:
     agents_dir = cfg.get("agents_dir", ".claude/agents")
     skills_dir = cfg.get("skills_dir", ".claude/skills")
     preload = _preloadable_skills(root)
-    for role, fm, body, owned in _role_files(root):
+    for role, fm, body in _role_files(root):
         out[f"{agents_dir}/{role}.md"] = render_subagent(
-            role, fm, body, owned, _claude_extra_head(role, fm, cfg, preload.get(role))).encode("utf-8")
+            role, fm, body, _claude_extra_head(role, fm, cfg, preload.get(role))).encode("utf-8")
     # Every skill folder of agents/skills/ lands flat in `.claude/skills/<name>/`.
     for sk in skill_folders(root):
         if (sk / "SKILL.md").exists():

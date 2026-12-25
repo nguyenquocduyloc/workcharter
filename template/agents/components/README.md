@@ -1,6 +1,5 @@
 ---
 summary: Canonical rule text and its copies in standalone skills.
-owner_role: builder
 ---
 # Shared skill components
 

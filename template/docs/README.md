@@ -3,7 +3,6 @@ title: Docs
 type: meta
 status: active
 summary: How the documentation is organized (by audience, then by Diataxis type, plus decision records), who owns it, and how agents and humans find things.
-owner_role: orchestrator
 ---
 # docs/
 

@@ -21,4 +21,4 @@ When referring to the upstream Copier source, use “the template.” Use “thi
 | Human titles and commit messages | Use sentence case. Use the imperative for how-tos and commits. Put the item ID in the commit message for tracked work. | `Add login form (2026-11-01-add-login)` |
 | Dates | Use ISO 8601 calendar dates in fields such as `created` and `updated`. | `2026-11-01` |
 
-Keep controlled folders such as `_templates` spelled exactly. The docs checker and index ignore docs folders starting with `_`. Regenerate derived files from their inputs. For keys and accepted values such as `owner_role`, `skills` and `metadata.requires`, use the [front matter schema](front-matter.md).
+Keep controlled folders such as `_templates` spelled exactly. The docs checker and index ignore docs folders starting with `_`. Regenerate derived files from their inputs. For keys and accepted values such as `status`, `skills` and `metadata.requires`, use the [front matter schema](front-matter.md).

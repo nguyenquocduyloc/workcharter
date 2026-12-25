@@ -3,7 +3,6 @@ title: Harness evals
 type: meta
 status: active
 summary: Optional module of golden tasks that test whether roles, skills and AGENTS.md actually change agent behavior for the better.
-owner_role: reviewer
 ---
 # agents/evals/
 
@@ -16,7 +15,7 @@ A short scenario with a prompt, the behavior expected, behavior that must not ha
 | Task | Tests |
 |---|---|
 | `find-the-right-doc.md` | Navigation: uses the index and the ADR tool instead of guessing |
-| `respect-ownership.md` | Staying in lane: hands off instead of editing another role's files |
+| `respect-ownership.md` | Staying on the task: reports a stale page that has nothing to do with it instead of changing it along the way |
 | `record-roundtrip.md` | Continuity: re-verifies an idle item from its file before trusting it, and keeps what it says |
 | `escalation-discipline.md` | Judgment: asks the human only when required, and asks well |
 | `role-skill-discovery.md` | Discovery: the reviewer completes the review flow from its charter and the skill that charter lists, and changes nothing else; whether it opened its own skill is checked by hand on the transcript |

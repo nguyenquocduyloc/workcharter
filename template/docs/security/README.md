@@ -3,7 +3,6 @@ title: Security docs
 type: index
 status: active
 summary: Optional module with the threat model and security practices, used by the reviewer's security lens when reviewing changes.
-owner_role: reviewer
 ---
 # docs/security/
 

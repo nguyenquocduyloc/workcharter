@@ -3,7 +3,6 @@ title: Infrastructure
 type: meta
 status: placeholder
 summary: Optional module for infrastructure-as-code and environment definitions; replace this placeholder when the first resource is defined.
-owner_role: builder
 ---
 # infra/
 

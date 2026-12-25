@@ -3,7 +3,6 @@ title: Tutorials
 type: index
 status: active
 summary: Lessons that teach by doing; each one must work end to end on a fresh checkout.
-owner_role: orchestrator
 ---
 # docs/dev/tutorials/
 

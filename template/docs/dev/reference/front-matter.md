@@ -63,12 +63,10 @@ One charter lives at `agents/roles/<role>/ROLE.md`.
 | `never` | yes | Actions outside the role's limits |
 | `done_when` | yes | Observable completion criteria |
 | `escalate_when` | yes | Conditions for handing a decision back |
-| `item_files` | no | List of work-item files the role writes |
-| `writes_files` | no | List of root files, or of a folder with no `README.md` of its own, that the role looks after. Shown in the roster and in the role's adapter brief like a folder |
 | `access` | no | `full` (default) or `read-only` |
 | `use_when` | no | Nonempty phrase that completes “Use when …” for a callable role |
 
-A `read-only` role can write its declared item files, its `writes_files` and files in folders it owns. The [adapter guide](../../../agents/adapters/README.md) explains how Claude Code translates the hint to `disallowedTools` and where that control is limited. For a role handed items, omit `use_when` to generate the default description based on the item's `owner_role`; for a role the owner starts or another role calls, such as the advisor, set it. See [the generated roster](../../../agents/ROSTER.md) for each role's skill list.
+A `read-only` role can still write its verdict and a work item. The [adapter guide](../../../agents/adapters/README.md) explains how Claude Code translates the hint to `disallowedTools` and where that control is limited. For a role handed items, omit `use_when` to get the default description; for a role the owner starts or another role calls, such as the advisor, set it. See [the generated roster](../../../agents/ROSTER.md) for each role's skill list.
 
 ## Skills
 
@@ -99,6 +97,6 @@ A skill that others install alone keeps every file it needs in its own folder an
 
 `check.py` turns red when an agent tool would not load the skill, and notes the rest. See [skill checks](commands.md#skill-checks).
 
-## Folder README (top-level folders, workspace components, and any folder that owns something)
+## Folder README (top-level folders and workspace components)
 
-Required for top-level folders: `summary`, `owner_role`. Required for subfolders of `apps/` and `packages/`: `summary`. Optional elsewhere: `owner_role` (nearest ancestor README wins), `status: placeholder` (marks an unfilled folder), and `depends_on` (list of packages in `packages/` that a workspace app or package depends on; `check.py` verifies that neither apps nor packages depend on apps and that no cycles exist).
+Expected in top-level folders and in subfolders of `apps/` and `packages/`: `summary`. Optional elsewhere: `status: placeholder` (marks an unfilled folder), and `depends_on` (list of packages in `packages/` that a workspace app or package depends on; `check.py` verifies that neither apps nor packages depend on apps and that no cycles exist).

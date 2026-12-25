@@ -3,7 +3,6 @@ title: Work items
 type: meta
 status: active
 summary: One file per piece of work, a note for the next session, created and changed with the tools or by hand.
-owner_role: orchestrator
 ---
 # work/items/
 

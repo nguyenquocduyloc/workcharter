@@ -1313,29 +1313,6 @@ def check_task_role(root: Path, role: Any, task: str) -> None:
         raise ValueError(f"eval task '{task}': needs_role '{name}' is not an installed role; fix the task or add the role")
 
 
-def folder_owners(root: Path) -> dict[str, str]:
-    """Folder (posix, no trailing slash) -> role, from `owner_role` in that folder's README.md."""
-    owners: dict[str, str] = {}
-    for p in iter_markdown(root):
-        if p.name != "README.md":
-            continue
-        role = read_fm(p).get("owner_role")
-        if role:
-            folder = p.parent.relative_to(root).as_posix()
-            owners["" if folder == "." else folder] = str(role)
-    return owners
-
-
-def owner_of(rel: str, owners: dict[str, str]) -> str | None:
-    """Nearest-ancestor owner of a path (a deeper README overrides a shallower one)."""
-    parts = rel.strip("/").split("/")
-    for n in range(len(parts), -1, -1):
-        key = "/".join(parts[:n])
-        if key in owners:
-            return owners[key]
-    return None
-
-
 def apply_tokens(text: str, mapping: dict[str, str]) -> str:
     for k, v in mapping.items():
         text = text.replace(k, v)

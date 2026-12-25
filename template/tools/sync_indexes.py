@@ -8,7 +8,7 @@ Outputs (deterministic, so `--check` can detect drift):
   docs/dev/reference/repo-map.md top-level folders and workspace components, from each folder README `summary`
   docs/dev/reference/modules.md  installed modules and how to cut them
   work/ACTIVE.md             board of work items, from the front matter of each item
-  agents/ROSTER.md           roles, the skills each lists, ownership and item files, from agents/roles/<role>/ROLE.md
+  agents/ROSTER.md           roles and the skills each lists, from agents/roles/<role>/ROLE.md
   memory/MEMORY.md           one line per fact file in memory/, from each fact's front matter
 
 A docs/<folder>/INDEX.md that this tool did not generate is kept as it is.
@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _generated  # noqa: E402
 from _lib import (  # noqa: E402
     DOCS_FOLDER_AUDIENCE, FM_RE, GENERATED_BANNER, MEMORY_DIR, MEMORY_INDEX, MEMORY_TYPES, SKIP_DIRS, TYPE_FOLDERS,
-    TYPED_AUDIENCE_DIRS, FrontMatterError, doc_audience, doc_type_dir, folder_owners, iter_docs, iter_items,
+    TYPED_AUDIENCE_DIRS, FrontMatterError, doc_audience, doc_type_dir, iter_docs, iter_items,
     load_modules, load_roles, parse_front_matter, read_fm, read_text, repo_root, write_bytes,
 )
 
@@ -59,14 +59,13 @@ FALLBACK_SUMMARY = {
 }
 
 
-def _front(title: str, type_: str, summary: str, owner: str) -> str:
+def _front(title: str, type_: str, summary: str) -> str:
     return (
         "---\n"
         f"title: {title}\n"
         f"type: {type_}\n"
         "status: generated\n"
         f"summary: {summary}\n"
-        f"owner_role: {owner}\n"
         "---\n"
         f"{GENERATED_BANNER}\n"
     )
@@ -227,7 +226,7 @@ def build_docs_indexes(root: Path, virtual: dict[Path, str]) -> dict[Path, str]:
             feeders.setdefault(key, set()).add(group)
             title = f"{_section_title(section)} index ({group})"
             sub = [
-                _front(title, "index", f"Generated one-line-per-doc map of docs/{group}/.", "orchestrator"),
+                _front(title, "index", f"Generated one-line-per-doc map of docs/{group}/."),
                 f"# {title}",
                 "",
             ]
@@ -241,8 +240,7 @@ def build_docs_indexes(root: Path, virtual: dict[Path, str]) -> dict[Path, str]:
 
     lines = [
         _front("Docs index", "index",
-               "Generated one-line-per-doc map of docs/. Read this first, then open only what the task needs.",
-               "orchestrator"),
+               "Generated one-line-per-doc map of docs/. Read this first, then open only what the task needs."),
         "# Docs index",
         "",
         "Pick your audience, then what you need: learn, do a task, look up a fact, or understand why.",
@@ -316,7 +314,7 @@ def build_repo_map(root: Path) -> str:
             + "\n".join(ws_rows) + "\n"
         )
     return (
-        _front("Repo map", "reference", "Generated table of top-level folders, workspace components, and what each is for.", "orchestrator")
+        _front("Repo map", "reference", "Generated table of top-level folders, workspace components, and what each is for.")
         + "# Repo map\n\n| Folder | Purpose |\n|---|---|\n" + "\n".join(rows) + "\n" + ws_section
     )
 
@@ -325,7 +323,7 @@ def build_modules_doc(root: Path) -> str:
     modules = load_modules(root)
     lines = [
         _front("Modules", "reference",
-               "Generated registry of the optional modules installed here and how to cut each one.", "orchestrator"),
+               "Generated registry of the optional modules installed here and how to cut each one."),
         "# Modules",
         "",
         "Optional capabilities live in self-contained paths. Core never links into them (`check.py` enforces it).",
@@ -382,10 +380,10 @@ def build_board(root: Path) -> str:
                              r["status"], r["id"]))
     lines = [
         _front("Active work board", "index",
-               "Generated board of in-flight work items. The orchestrator dispatches from this.", "orchestrator"),
+               "Generated board of the work items."),
         "# Active work board",
         "",
-        "Dispatch rule: `agents/README.md`; states: `agents/protocols/lifecycle.md`. Change an item with `python3 tools/transition.py`.",
+        "States: `agents/protocols/lifecycle.md`. Change an item with `python3 tools/transition.py`.",
         "",
     ]
     if not rows:
@@ -403,32 +401,20 @@ def build_board(root: Path) -> str:
 
 # --------------------------------------------------------------------- roster
 def build_roster(root: Path) -> str:
-    roles = load_roles(root)
-    owners = folder_owners(root)
-    owned: dict[str, list[str]] = {}
-    for folder, role in sorted(owners.items()):
-        owned.setdefault(role, []).append(f"`{folder}/`" if folder else "`/`")
     lines = [
-        _front("Agent roster", "reference",
-               "Generated table of agent roles, the skills each lists, what each looks after, and which work-item files each writes.",
-               "advisor"),
+        _front("Agent roster", "reference", "Generated table of agent roles and the skills each lists."),
         "# Agent roster",
         "",
-        "Who looks after a folder comes from its README's `owner_role` (nearest ancestor wins) plus each role's `ROLE.md` in `roles/<role>/`; a role's explicit `writes_files` claim takes precedence over an inherited folder owner. It keeps nobody else from changing the folder.",
         "A role's skills are the ones its charter lists in `skills:`; every skill lives in `skills/<name>/`.",
-        "Dispatch rule: `README.md`; states and moves: `protocols/lifecycle.md`.",
         "",
-        "| Role | Mission | Looks after | Item files | Skills |",
-        "|---|---|---|---|---|",
+        "| Role | Mission | Skills |",
+        "|---|---|---|",
     ]
-    for name, r in sorted(roles.items()):
+    for name, r in sorted(load_roles(root).items()):
         fm = r["fm"] or {}
-        own = list(owned.get(name, []))
-        own += [f"`{f}`" for f in (fm.get("writes_files") or [])]
-        items = ", ".join(f"`{f}`" for f in (fm.get("item_files") or [])) or "—"
         listed = fm.get("skills")
         skills = ", ".join(f"[`{s}`](skills/{s}/SKILL.md)" for s in (listed if isinstance(listed, list) else [])) or "—"
-        lines.append(f"| [`{name}`](roles/{name}/ROLE.md) | {fm.get('mission', '(missing)')} | {', '.join(own) or '—'} | {items} | {skills} |")
+        lines.append(f"| [`{name}`](roles/{name}/ROLE.md) | {fm.get('mission', '(missing)')} | {skills} |")
     return "\n".join(lines) + "\n"
 
 

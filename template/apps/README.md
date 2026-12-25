@@ -3,7 +3,6 @@ title: Apps
 type: meta
 status: placeholder
 summary: Deployable applications of the workspace; one folder per app. Replace this placeholder when the first app lands.
-owner_role: builder
 ---
 # apps/
 

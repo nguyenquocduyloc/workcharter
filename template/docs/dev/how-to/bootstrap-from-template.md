@@ -28,8 +28,8 @@ Use a released template for a project you plan to keep. Copier builds from the l
 5. Fill `AGENTS.md`: replace both `TODO`s — the project description and the build, test and run line. Keep the file under 100 lines and add only what an agent cannot discover from the repo. The five lines at the end of "Limits" hold what you chose about merging and checking, and you can change each one; `docs/dev/explanation/merge-policy.md` says what each trades and how to change it.
 6. Describe the project in `README.md` (one paragraph) and fill the module pages the stubs list, `docs/user/README.md`, and `SECURITY.md` only if you kept the `security` module.
 7. Record the first project decision. Run `python3 tools/new_adr.py "Choose the tech stack"`, then fill the sections it creates and the front-matter `summary`. See [the project decision procedure](write-an-adr.md) for owner acceptance.
-8. Code-folder READMEs start as placeholders. Until the first code lands, leave them as placeholders; `--stubs` keeps listing them, which is expected. When the first code lands, fill in the code-folder READMEs your layout generated (`docs/dev/reference/repo-map.md` lists them) and set their `status` to `active`. With the `minimal` layout there are none: give every folder you add a `README.md` with `summary` and `owner_role`.
-   Do not delete the README of a folder you keep: it carries the `owner_role` and `summary` the tools read. If one is gone, restore it.
+8. Code-folder READMEs start as placeholders. Until the first code lands, leave them as placeholders; `--stubs` keeps listing them, which is expected. When the first code lands, fill in the code-folder READMEs your layout generated (`docs/dev/reference/repo-map.md` lists them) and set their `status` to `active`. With the `minimal` layout there are none: give every folder you add a `README.md` with `summary`.
+   Do not delete the README of a folder you keep: it carries the `summary` the tools read. If one is gone, restore it.
 9. Run the check. It also writes the generated copies.
    ```bash
    python3 tools/check.py

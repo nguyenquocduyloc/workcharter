@@ -757,8 +757,8 @@ class HealthTests(RepoTestCase):
         pkgs = self.repo / "packages"
         apps.mkdir(exist_ok=True)
         pkgs.mkdir(exist_ok=True)
-        (apps / "README.md").write_text("---\nsummary: Apps.\nowner_role: builder\n---\n# apps\n")
-        (pkgs / "README.md").write_text("---\nsummary: Packages.\nowner_role: builder\n---\n# packages\n")
+        (apps / "README.md").write_text("---\nsummary: Apps.\n---\n# apps\n")
+        (pkgs / "README.md").write_text("---\nsummary: Packages.\n---\n# packages\n")
 
         # Missing README inside a package subfolder fails
         (pkgs / "core").mkdir()
@@ -1246,7 +1246,7 @@ class MemoryTests(RepoTestCase):
         self.ok("check")
         self.ok("sync_indexes", "--check")
         fm = _lib.read_fm(self.repo / "memory" / "README.md")
-        self.assertTrue(fm.get("summary") and fm.get("owner_role") in ("orchestrator", "advisor", "builder", "reviewer"))
+        self.assertTrue(fm.get("summary"))
         readme = (self.repo / "memory" / "README.md").read_text(encoding="utf-8")
         for kind in _lib.MEMORY_TYPES:
             self.assertIn(f"| `{kind}` |", readme)
@@ -3418,22 +3418,22 @@ class AdapterTests(RepoTestCase):
         self.ok("sync_agents")
         self.assertNotIn("disallowedTools", self.claude_head("builder"))
 
-    def test_use_when_replaces_the_owner_role_sentence(self) -> None:
+    def test_use_when_replaces_the_usual_sentence(self) -> None:
         self.set_claude()
         self.add_charter_key("builder", "use_when: an orchestrator asks for a second opinion")
         self.ok("sync_agents")
         head = self.claude_head("builder")
         self.assertIn("Use when an orchestrator asks for a second opinion.", head)
-        self.assertNotIn("owner_role is builder", head)
-        self.assertIn("work item's owner_role is orchestrator", self.claude_head("orchestrator"))
+        self.assertNotIn("the next step of a work item", head)
+        self.assertIn("Use when the next step of a work item is for the reviewer.", self.claude_head("reviewer"))
 
-    def test_shipped_advisor_is_not_described_by_ownership(self) -> None:
-        # The owner starts the advisor and no item is handed to it, so "owner_role is advisor" would never match.
+    def test_shipped_advisor_is_not_described_by_work_items(self) -> None:
+        # The owner starts the advisor and no item is handed to it, so the sentence on work items would never match.
         self.set_claude()
         self.ok("sync_agents")
         head = self.claude_head("advisor")
         self.assertIn("Use when the user wants to decide", head)
-        self.assertNotIn("owner_role is advisor", head)
+        self.assertNotIn("the next step of a work item", head)
 
     def test_empty_use_when_is_a_note(self) -> None:
         self.add_charter_key("builder", "use_when:")

@@ -3,7 +3,6 @@ title: Work items
 type: reference
 status: active
 summary: When a piece of work gets an item, its three states, and what the next session finds in it.
-owner_role: advisor
 ---
 # Work items
 

@@ -3,7 +3,6 @@ title: Decisions
 type: index
 status: active
 summary: Architecture decision records (MADR format), numbered and immutable once accepted; binding for every agent.
-owner_role: advisor
 ---
 # docs/decisions/
 

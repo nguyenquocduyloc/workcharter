@@ -3,7 +3,6 @@ title: Source code
 type: meta
 status: placeholder
 summary: Product source code lives here; replace this placeholder with the real layout when the first code lands.
-owner_role: builder
 ---
 # src/
 

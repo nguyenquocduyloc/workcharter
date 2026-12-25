@@ -3,7 +3,6 @@ title: Memory
 type: meta
 status: active
 summary: Durable facts that outlive a session or a work item, one fact per file with a generated index; every agent reads the index at the start and any role may add a fact.
-owner_role: orchestrator
 ---
 # memory/
 

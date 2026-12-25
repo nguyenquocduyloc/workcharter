@@ -7,7 +7,7 @@ related_code: [tools/new_skill.py, tools/check.py, tools/sync_agents.py, tools/s
 ---
 # Add an agent skill
 
-Use a skill for a repeatable procedure with a checkable result. Search [the roster](../../../agents/ROSTER.md) for an existing skill first. Keep routing, ownership and state transitions in the role charter or protocol. Put reference facts in a doc. The [`write-skill` skill](../../../agents/skills/write-skill/SKILL.md) can guide the draft.
+Use a skill for a repeatable procedure with a checkable result. Search [the roster](../../../agents/ROSTER.md) for an existing skill first. Keep what only one role does in its charter. Put reference facts in a doc. The [`write-skill` skill](../../../agents/skills/write-skill/SKILL.md) can guide the draft.
 
 1. Scaffold a skill under `agents/skills/<name>/SKILL.md`, even when one role uses it.
 

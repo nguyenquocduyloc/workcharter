@@ -3,7 +3,6 @@ title: Research notes
 type: meta
 status: active
 summary: Raw research notes and source dumps from research questions, kept until promoted to docs or deleted.
-owner_role: orchestrator
 ---
 # work/research/
 
