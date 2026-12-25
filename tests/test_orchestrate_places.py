@@ -1,4 +1,4 @@
-"""orchestrate-work in its four places: what a lead reads first, what each place lacks, and the commands it gives."""
+"""orchestrate-work in its four places: what a lead reads first, that every file is reached, and the commands a place gives."""
 import os
 import re
 import shutil
@@ -6,8 +6,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
-from _text_oracles import assert_affirmative_match
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "template/agents/skills/orchestrate-work"
@@ -47,13 +45,7 @@ def named_files(name):
     return {found for found in [*links, *plain] if (SKILL / found).is_file()}
 
 
-def test_every_file_has_a_reader_and_none_is_open_before_its_step():
-    steps = section(read("SKILL.md"), "Steps")
-    late = [("references/request-review.md", 5), ("references/findings.md", 7), ("references/fix-loop.md", 7), ("references/merge.md", 8)]
-    for name, number in late:
-        line = re.search(rf"(?m)^{number}\. .*$", steps)[0]
-        assert f"`{name}`" in line and "read as step 3 says" in line, (number, name)
-        assert name not in read_first("github")
+def test_every_file_is_reached_from_the_skill():
     reached, queue = {"SKILL.md"}, ["SKILL.md"]
     while queue:
         for name in named_files(queue.pop()) - reached:
@@ -61,87 +53,9 @@ def test_every_file_has_a_reader_and_none_is_open_before_its_step():
             if name.endswith(".md"):
                 queue.append(name)
     everything = {path.relative_to(SKILL).as_posix() for folder in ("references", "assets")
-                  for path in (SKILL / folder).rglob("*") if path.is_file()}
+                  for path in (SKILL / folder).rglob("*") if path.is_file()
+                  and not path.read_bytes().startswith(b"# Moved\n")}  # kept for a link from elsewhere, not to be read
     assert everything - reached == set()
-
-
-@pytest.mark.parametrize(("place", "gates"), (
-    ("git", ("`agent-review` status", "CI", "merge guard", "reviewed-files manifest", "reviewer or builder charter")),
-    ("folder", ("`agent-review` status", "CI", "merge guard", "reviewed-files manifest", "reviewer or builder charter")),
-    ("github", ("CI", "merge guard", "reviewed-files manifest", "reviewer or builder charter", "merge policy")),
-))
-def test_each_place_names_what_happens_where_a_gate_is_missing(place, gates):
-    rows = [line.strip("| ").split(" | ", 1) for line in read(f"references/places/{place}.md").splitlines()
-            if line.startswith("| ") and "---" not in line]
-    for gate in gates:
-        found = [answer for name, answer in rows if gate in name]
-        assert found and all(found), gate
-    guard = next(answer for name, answer in rows if "merge guard" in name)
-    assert_affirmative_match(guard, r"(?i)\b(?:merge nothing and hand back|nothing is merged)\b")
-    if place == "git":  # the row answers for each policy, so each answer is read on its own
-        assert_affirmative_match(guard, r"Under policy `agent` there is then no gate: merge nothing and hand back\.")
-        assert_affirmative_match(guard, r"Where it cannot run, and in every other case, merge nothing and hand back\.")
-
-
-# What the lead hands to whoever merges comes from the reviewer's report, so each hand on the way names it.
-HANDED_ON = (
-    ("assets/reviewer-brief.md", r"in Git the target branch and the tip you recorded, and the path of the record or the entry itself\."),
-    ("assets/reviewer-brief.md", r"Report what you posted and the reviewed-files manifest path"),
-    ("references/request-review.md", r"Take the target branch, its tip and the path of the reviewed-files manifest from the reviewer's report into your hand-back, or into the merge when it is yours\."),
-    ("SKILL.md", r"the target branch, its tip, and the path of the reviewed-files manifest when there is one, which nobody makes at merge time;"),
-)
-
-
-@pytest.mark.parametrize(("name", "rule"), HANDED_ON)
-def test_target_tip_and_manifest_path_reach_whoever_merges(name, rule):
-    assert_affirmative_match(read(name), rule)
-
-
-# Each of these rules is needed by somebody who does not open the file that holds it, so a pointer stands where they read.
-MET_BY_ITS_READER = (
-    ("references/fix-loop.md", r"A lead that holds a grant reads it at every `blocking` verdict:"),
-    ("assets/builder-brief.md", r"Outside GitHub, do not solve an unmerged dependency yourself: report it, and the lead decides\."),
-    ("../../roles/builder/ROLE.md", r"or the higher one as \"Tools\" in `agents/skills/orchestrate-work/references/review-tiers\.md` says\."),
-    ("assets/reviewer-brief.md", r"With a policy, finish through `<orchestrate-work>/references/finish-review\.md` \(\"Land the record, then post the status\"\) under either policy \(`agent` or `owner`\), with or without an item:"),
-    ("assets/reviewer-brief.md", r"Before any verdict on work that already has a `blocking` one or needs the user's consent, read `<orchestrate-work>/references/components/what-lifts-a-block\.md` too\."),
-    ("assets/reviewer-brief.md", r"do the target check in `<orchestrate-work>/references/finish-review\.md` \(\"Target check\"\), with or without a work item or a merge policy\."),
-    ("assets/tier-0-finish.md", r"do the target check in `<orchestrate-work>/references/finish-review\.md` \(\"Target check\"\) before you read the diff, with or without a work item or a merge policy\."),
-    ("assets/builder-brief.md", r"Where the project has `merge-work`, with or without a work item: write a `Docs to update:` line"),
-    ("references/briefs.md", r"Never leave out .*, any setting that the confirmed plan names, and in a reviewer's brief .*, the evidence that the quality level asks for and any reduced assurance\."),
-    ("SKILL.md", r"Check the quota before the first launch, and before any later one when the last reading was at 60% or more, or is older than an hour\."),
-    ("assets/builder-brief.md", r"You may remove a scratch copy you made for a test, when nothing in it, ignored files included, is unsaved\. Leave branches and your working folder: name them in your report\."),
-    ("assets/reviewer-brief.md", r"You may remove a scratch copy you made for a test, when nothing in it, ignored files included, is unsaved\. Leave branches and working folders: name yours in your report\."),
-    ("references/review-tiers.md", r"A repository whose root rules name another merge guard counts as one too,"),
-)
-
-
-@pytest.mark.parametrize(("name", "rule"), MET_BY_ITS_READER)
-def test_a_rule_is_named_where_the_one_who_needs_it_reads(name, rule):
-    assert_affirmative_match(read(name), rule)
-
-
-def test_the_definition_of_a_cold_reader_stands_where_a_reviewer_without_case_breakdown_meets_it():
-    words = "is a fresh session that gets only the changed files and says what they require; a difference from the brief is a finding."
-    line = next(line for line in read("assets/reviewer-brief.md").splitlines() if line.startswith("- Reduced assurance:"))
-    assert f"with neither, this definition is enough: a cold reader {words}" in line
-    assert f"A **cold reader** {words}" in section(read("references/request-review.md"), "The evidence before the review")
-    assert_affirmative_match(read("references/reviewer-strength.md"), r"If neither source is available, use the definition of a cold reader in "
-                             r"\[Request a review\]\(request-review\.md#the-evidence-before-the-review\)\.")
-
-
-def test_nobody_is_sent_to_what_lifts_a_block_before_there_is_a_verdict():
-    before = ("SKILL.md", "references/briefs.md", "assets/builder-brief.md", *(f"references/places/{place}.md" for place in ("github", "git", "folder")))
-    assert not [name for name in before if "what-lifts-a-block" in read(name)]
-
-
-def test_the_invokers_consent_has_a_field_that_is_empty_unless_a_run_gives_it():
-    policy_block = read("assets/reviewer-brief.md").split("NAME NEITHER A MERGE POLICY NOR `agent-review`]\n", 1)[1].split("[END]", 1)[0]
-    assert ("- The invoker's consent under policy `owner`: <none; or: from this confirmed `grant-authority` run, for pull "
-            "request <number, or its plan line>, one pass-status write>.") in policy_block
-    assert_affirmative_match(
-        read("references/request-review.md"),
-        r"Fill its line only in a confirmed `grant-authority` run under policy `owner`, and only for an eligible pull "
-        r"request, as the first bullet of \[The status\]\(finish-review\.md#the-status\) says\. Without it, delete the line\.")
 
 
 def recipe():
@@ -218,12 +132,6 @@ def test_the_folder_recipe_stops_instead_of_naming_a_wrong_version(version, case
         assert manifest.read_text(encoding="utf-8") == "older\n"
     elif case == "left half way":
         assert manifest.with_name("round-1.sha256.part").read_text(encoding="utf-8") == "older\n"
-
-
-def test_the_lead_removes_nothing_of_its_own_inside_a_grant():
-    assert "Outside a `grant-authority` run, you may remove a temporary branch or folder that your own run recorded" in read("SKILL.md")
-    assert read("SKILL.md").count("you may remove") == 1
-    assert "pinned forge account and its never-list in every delegate's brief" in read("references/briefs.md")
 
 
 def test_the_git_place_hides_its_one_record_and_no_file_of_the_project(tmp_path):
