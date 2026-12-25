@@ -12,7 +12,8 @@ A generated project has its own [decision directory](../../template/docs/decisio
 | Repository | [0032](0032-repository-shape-and-modularity.md) | One Copier product with `template/` as the single source, separate docs, work and harness, docs by audience and type, the standard profile by default, and a modularity principle. |
 | Harness | [0033](0033-agent-harness.md) | Portable, tool-neutral harness under `agents/`: flat skills, checked charter lists, routing in charters and method in skills, Claude Code adapters plus the open-standard paths. |
 | Harness | [0034](0034-skill-distribution.md) | Skills run alone or declare the work-tracker dependency, third-party imports keep provenance, and a generated mirror publishes the skills. |
-| Skill components | [0068](0068-shared-skill-components-and-explicit-paths.md) | Ship checked local copies of shared rules and two review tools, enforce explicit paths in portable skills and report estimated context load. |
+| Skill components | [0091](0091-shared-skill-components-and-explicit-paths.md) | Each skill carries its own copies of shared rules and works when installed alone, and only this repository's tests check the paths that a skill names. |
+| Project checks | [0090](0090-project-checks.md) | The project check turns red only for a real fault, makes generated copies again by itself without touching what a person wrote, and looks for clear forms of secrets before each push. |
 | Harness | [0071](0071-roles.md) | Four roles chosen by an admission test, orchestrator dispatch and orchestrate modes, builder branch docs and multiple related pull requests, a plain chain or GitHub stack for dependent ones when waiting would stall the work, independence by role and fresh session (different vendor optional), and a role landing its own record on its item branch. |
 | Orchestrating | [0077](0077-orchestrating-in-four-places.md) | One core and one place file for GitHub, local Git and a folder without Git, files that open at their step, an answer for every missing gate, and a hand-back where no merge gate exists. |
 | Review method | [0061](0061-review-method.md) | Canonical lens catalog and trigger-gated method modules in `case-breakdown` (with owner-only lens removal by recorded risk acceptance), three ordered review passes in one session, evidence bar with `refute-or-promote`, explicit security pass, cold reader, and bounded builder self-review. |
@@ -85,16 +86,17 @@ The old records keep their original text; only their front matter marks them sup
 | [0054](superseded/0054-merge-gate-and-governance.md) | This repository's merge gate and governance | [0084](0084-who-checks-a-change.md), [0085](0085-faults.md), [0086](0086-merging.md), [0087](0087-this-repositorys-gate.md) |
 | [0055](superseded/0055-asking-and-authority.md) | Asking the human and authority | [0076](0076-asking-and-authority.md) |
 | [0056](superseded/0056-advisor-method.md) | Advisor method | [0082](0082-advisor-method.md) |
-| [0057](superseded/0057-shared-skill-components.md) | Shared skill components and skill load checks | [0068](0068-shared-skill-components-and-explicit-paths.md) |
+| [0057](superseded/0057-shared-skill-components.md) | Shared skill components and skill load checks | [0091](0091-shared-skill-components-and-explicit-paths.md) |
 | [0058](superseded/0058-quality-levels-and-fix-loops.md) | Quality levels and fix loops | [0085](0085-faults.md) |
 | [0059](superseded/0059-advisor-method.md) | Advisor method | [0082](0082-advisor-method.md) |
 | [0060](superseded/0060-roles.md) | Roles | [0071](0071-roles.md) |
 | [0062](superseded/0062-asking-and-authority.md) | Asking the human and authority | [0076](0076-asking-and-authority.md) |
 | [0063](superseded/0063-asking-and-authority.md) | Asking the human and authority | [0076](0076-asking-and-authority.md) |
 | [0064](superseded/0064-advisor-method.md) | Advisor method | [0082](0082-advisor-method.md) |
-| [0065](superseded/0065-shared-skill-components-and-explicit-paths.md) | Shared skill components and explicit paths | [0068](0068-shared-skill-components-and-explicit-paths.md) |
+| [0065](superseded/0065-shared-skill-components-and-explicit-paths.md) | Shared skill components and explicit paths | [0091](0091-shared-skill-components-and-explicit-paths.md) |
 | [0066](superseded/0066-asking-and-authority.md) | Asking the human and authority | [0076](0076-asking-and-authority.md) |
 | [0067](superseded/0067-advisor-method.md) | Advisor method | [0082](0082-advisor-method.md) |
+| [0068](superseded/0068-shared-skill-components-and-explicit-paths.md) | Shared skill components and explicit paths | [0091](0091-shared-skill-components-and-explicit-paths.md) |
 | [0069](superseded/0069-advisor-method.md) | Advisor method | [0082](0082-advisor-method.md) |
 | [0070](superseded/0070-advisor-method.md) | Advisor method | [0082](0082-advisor-method.md) |
 | [0072](superseded/0072-advisor-method.md) | Advisor method | [0082](0082-advisor-method.md) |

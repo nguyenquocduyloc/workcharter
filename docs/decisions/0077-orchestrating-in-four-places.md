@@ -46,7 +46,7 @@ Other records keep their text. Read these places in them as follows:
 
 - Where [ADR 0073](0073-looking-things-up.md) and [ADR 0074](superseded/0074-quality-levels-and-fix-loops.md) link the fix loop in `briefs.md`, it now stands in [Findings and the fix loop](../../template/agents/skills/orchestrate-work/references/findings.md). The old heading points there.
 - Where [ADR 0039](superseded/0039-generated-merge-policy.md) and [ADR 0071](0071-roles.md) say that the reviewer records the reviewed-files manifest, it does so only where a merge gate reads it, as step 7 of [Finish a review](../../template/agents/skills/orchestrate-work/references/finish-review.md) says.
-- Where [ADR 0068](0068-shared-skill-components-and-explicit-paths.md) speaks of the reads a skill always needs, a read that belongs to a later step is named in that step and left out of the estimate.
+- Where [ADR 0068](superseded/0068-shared-skill-components-and-explicit-paths.md) speaks of the reads a skill always needs, a read that belongs to a later step is named in that step and left out of the estimate.
 
 ## Considered and rejected
 
