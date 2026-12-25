@@ -404,8 +404,10 @@ def record(args):
         raise ValueError("Expected answer bytes on stdin")
     longest_run = max((len(run) for run in re.findall(rb"~+", payload)), default=0)
     fence = b"~" * max(4, longest_run + 1)
-    entry = (b"### " + question.encode("utf-8") + b"\n" + b"".join(lines[first + 1:end])
-             + fence + b"text\n" + payload + b"\n" + fence + b"\n")
+    more = b"".join(lines[first + 1:end])
+    if more and not more.endswith((b"\n", b"\r")):  # the last line of a file that ends without a line break
+        more += b"\n"
+    entry = (b"### " + question.encode("utf-8") + b"\n" + more + fence + b"text\n" + payload + b"\n" + fence + b"\n")
     headings = [(index, level, line.casefold()) for index, level, line in outline(lines, spans) if 0 < level <= 2]
     answered = next(((index, level) for index, level, title in headings if title.startswith("answer")), None)
     if answered:

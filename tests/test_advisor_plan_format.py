@@ -195,6 +195,14 @@ def test_record_finds_a_question_by_id_or_wording_and_keeps_its_options(filled, 
     assert checked(filled) == []
 
 
+def test_record_takes_a_question_at_the_end_of_a_file_without_a_last_line_break(filled):
+    filled.write_bytes(filled.read_bytes().rstrip(b"\n") + b"\n\n## Open questions\n- A7 Which colour?\n  - a) red\n  - b) blue")
+    result = run("record", filled, "A7", input=b"b")
+    assert result.returncode == 0, result.stderr.decode()
+    assert b"### A7 Which colour?\n  - a) red\n  - b) blue\n~~~~text\nb\n~~~~\n" in filled.read_bytes()
+    assert checked(filled) == []
+
+
 def test_record_adds_an_answers_section_when_the_plan_has_none(filled):
     change(filled, b"## Answers\n\n", b"")
     result = run("record", filled, "A1", input=b"All")

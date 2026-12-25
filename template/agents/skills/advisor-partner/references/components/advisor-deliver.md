@@ -48,6 +48,6 @@ Have it fixed. If the user wants to go on without that, open "The user wants a k
 
 [Merge](merge.md) says who may, what a yes covers, and what holds for red checks, protections and publishing. For you as the advisor also:
 
-- Is merging the user's? At `thorough`, and from `guided` on, name the finished version and ask once. A yes to "fix what the review found, then bring it in" covers the repaired version, not anything added to it.
+- Is merging the user's? At `normal`, a yes to "fix what the review found, then bring it in" covers the repaired version, not anything added to it. At `thorough`, and from `guided` on, it does not cover the merge: name the finished version and ask once. Work handed over whole and a running grant follow their own rules.
 - Tell the user about an open fault or a missing review that they do not know of, and wait for the answer.
 - An orchestrator that you started merges only where the project lets agents merge, or on the user's yes that you pass on, act and scope unchanged. Its brief says which. Without either it hands each finished version back to you.
