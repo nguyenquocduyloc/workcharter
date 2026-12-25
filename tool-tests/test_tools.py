@@ -27,6 +27,7 @@ HERE = Path(__file__).resolve().parent
 # In a generated project this file is copied to tools/tests/; in this repo it lives in tool-tests/.
 ROOT = HERE.parents[1] if HERE.parent.name == "tools" else HERE.parent
 sys.path.insert(0, str(ROOT / "tools"))
+os.environ.pop("CI", None)  # in CI check.py writes nothing: a test that needs that sets it
 
 import _lib  # noqa: E402
 import install_skills  # noqa: E402

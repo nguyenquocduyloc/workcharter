@@ -38,8 +38,8 @@ _exclude:
   - "{% if layout == 'minimal' %}/tests{% endif %}"
 
 _tasks:
-  - command: "{{ _copier_python }} tools/sync_indexes.py"
-  - command: "{{ _copier_python }} tools/sync_agents.py"
+  - command: "{{ _copier_python }} tools/sync_indexes.py --force"
+  - command: "{{ _copier_python }} tools/sync_agents.py --force"
 
 _migrations:
   # Since v0.17.0 the template has no work/HUMAN.md, so an update from an earlier version deletes it. This keeps the
@@ -51,7 +51,9 @@ _migrations:
   # Copier applies the project's patch after the generation tasks. Refresh the adapter manifest after it removes
   # retired skill files and reapplies local edits. Without a version this runs after every update, so a release that
   # removes a shipped file needs no entry of its own.
-  - "{{ _copier_python }} tools/sync_agents.py"
+  # `--force`: Copier asks for a clean folder, so Git holds every edit, and what differs now was put together by Copier.
+  - "{{ _copier_python }} tools/sync_agents.py --force"
+  - "{{ _copier_python }} tools/sync_indexes.py --force"
 
 _message_after_copy: |
   Created {{ project_name }} (profile: {{ profile }}, layout: {{ layout }}).

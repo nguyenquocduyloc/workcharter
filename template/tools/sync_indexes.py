@@ -13,22 +13,25 @@ Outputs (deterministic, so `--check` can detect drift):
 
 A docs/<folder>/INDEX.md that this tool did not generate is kept as it is.
 Such a folder is not split: its docs are listed in docs/INDEX.md.
+A generated file that somebody edited by hand is kept and named, never overwritten.
 
-Usage: python3 tools/sync_indexes.py [--check]
+Usage: python3 tools/sync_indexes.py [--check | --force]
 """
 from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _generated  # noqa: E402
 from _lib import (  # noqa: E402
-    DOCS_FOLDER_AUDIENCE, GENERATED_BANNER, MEMORY_DIR, MEMORY_INDEX, MEMORY_TYPES, SKIP_DIRS, TYPE_FOLDERS,
+    DOCS_FOLDER_AUDIENCE, FM_RE, GENERATED_BANNER, MEMORY_DIR, MEMORY_INDEX, MEMORY_TYPES, SKIP_DIRS, TYPE_FOLDERS,
     TYPED_AUDIENCE_DIRS, FrontMatterError, doc_audience, doc_type_dir, folder_owners, iter_docs, iter_items,
-    load_modules, load_roles, parse_front_matter, read_fm, read_text, repo_root, write_text,
+    load_modules, load_roles, parse_front_matter, read_fm, read_text, repo_root, write_bytes,
 )
 
 SPLIT_THRESHOLD = 40
@@ -89,6 +92,32 @@ def _fm_of(text: str) -> dict:
     return fm or {}
 
 
+def _opening(path: Path) -> tuple[str, str]:
+    """The first heading and the first sentence of a page: what an index shows when the top lines do not say it."""
+    try:
+        text = read_text(path)
+        try:
+            text = parse_front_matter(text)[1]
+        except FrontMatterError:
+            text = FM_RE.sub("", text, count=1)
+    except (OSError, UnicodeDecodeError):
+        return "", ""
+    heading = ""
+    for block in re.split(r"\n[ \t]*\n", re.sub(r"<!--.*?-->|^(`{3,}|~{3,}).*?^\1", "", text, flags=re.S | re.M)):
+        lines = [line.strip() for line in block.strip().splitlines()]
+        if lines and (m := re.match(r"#{1,6}\s+(.+?)\s*#*$", lines[0])):
+            heading = heading or m[1]
+            lines = lines[1:]
+        words = " ".join(lines)
+        # A link is written for the page itself: in the index it would point somewhere else.
+        words = re.sub(r"(?<!!)\[([^\[\]]*)\]\([^)]*\)", r"\1", words)
+        if not words or words[0] in "|>#-*+![=<" or re.match(r"\d+[.)] ", words):
+            continue
+        sentence = re.split(r"(?<=[.!?])\s", words, maxsplit=1)[0]
+        return heading, sentence if len(sentence) <= 240 else sentence[:239].rstrip() + "…"
+    return heading, ""
+
+
 @dataclass
 class Entry:
     title: str
@@ -134,10 +163,11 @@ def _doc_entries(root: Path, virtual: dict[Path, str]) -> list[Entry]:
         if rel.name == "INDEX.md" or _is_folder_guide(rel.parts):
             continue
         fm = _fm_of(virtual[p]) if p in virtual else read_fm(p)
+        heading, sentence = ("", "") if fm.get("title") and fm.get("summary") else _opening(p)
         entries.append(Entry(
-            title=str(fm.get("title") or rel.stem.replace("-", " ").title()),
+            title=str(fm.get("title") or heading or rel.stem.replace("-", " ").title()),
             rel=rel.as_posix(),
-            summary=str(fm.get("summary") or "(no summary)"),
+            summary=str(fm.get("summary") or sentence or "(no summary)"),
             status=str(fm.get("status") or ""),
             group=_group_of(rel.parts),
             audience=doc_audience(rel.parts, fm),
@@ -398,7 +428,7 @@ def build_memory_index(root: Path) -> str:
             continue
         fm = read_fm(p)
         kind = str(fm.get("type") or "").strip()
-        facts.append((p.stem, str(fm.get("description") or "").strip() or "(no description)", kind if kind in MEMORY_TYPES else "?"))
+        facts.append((p.stem, str(fm.get("description") or "").strip() or _opening(p)[1] or "(no description)", kind if kind in MEMORY_TYPES else "?"))
     lines = [
         "# Memory index",
         "",
@@ -449,23 +479,41 @@ def stale_outputs(root: Path) -> tuple[list[Path], list[Path]]:
     return stale, orphan_indexes(root, outputs)
 
 
-def write_outputs(root: Path) -> list[str]:
-    """Bring every generated file up to date. Returns a log of what changed."""
+def _source_of(rel: str) -> str:
+    """Where the text of a generated file comes from."""
+    name = rel.rsplit("/", 1)[-1]
+    return {
+        "ACTIVE.md": "the item in work/items/", "ROSTER.md": "the charter in agents/roles/",
+        MEMORY_INDEX: "the top lines of the fact in memory/", "modules.md": "tools/modules.json",
+        "repo-map.md": "the README.md of the folder",
+    }.get(name, "the top lines of the page in docs/")
+
+
+def write_outputs(root: Path, force: bool = False) -> list[str]:
+    """Bring every generated file up to date. Returns a log of what changed and of what was kept."""
     outputs = build_outputs(root)
-    log: list[str] = []
-    for p, c in outputs.items():
-        if not p.exists() or read_text(p) != c:
-            write_text(p, c)
-            log.append(f"updated {p.relative_to(root).as_posix()}")
-    for p in orphan_indexes(root, outputs):
-        p.unlink()
-        log.append(f"removed {p.relative_to(root).as_posix()}")
+    stale = {p.relative_to(root).as_posix(): c.encode("utf-8") for p, c in outputs.items()
+             if not p.exists() or p.read_bytes() != c.encode("utf-8")}
+    orphans = [p.relative_to(root).as_posix() for p in orphan_indexes(root, outputs)]
+    kept = set() if force else _generated.edited(root, [*stale, *orphans])
+    log = [_generated.kept_line(rel, _source_of(rel)) for rel in sorted(kept)]
+    for rel in kept:
+        stale.pop(rel, None)
+    for rel, data in stale.items():
+        write_bytes(root / rel, data)
+        log.append(f"updated {rel}")
+    for rel in orphans:
+        if rel not in kept:
+            (root / rel).unlink()
+            log.append(f"removed {rel}")
+    _generated.note_written(root, stale)
     return log
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="exit 1 if any generated file is out of date")
+    ap.add_argument("--force", action="store_true", help="also replace a generated file that somebody edited")
     args = ap.parse_args(argv)
     root = repo_root()
     if args.check:
@@ -475,7 +523,7 @@ def main(argv: list[str] | None = None) -> int:
         for p in orphans:
             print(f"orphan generated index: {p.relative_to(root).as_posix()}")
         return 1 if (stale or orphans) else 0
-    log = write_outputs(root)
+    log = write_outputs(root, args.force)
     print("\n".join(log) if log else "indexes already up to date")
     return 0
 

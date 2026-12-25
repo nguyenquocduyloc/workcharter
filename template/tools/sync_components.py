@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Copy canonical components into skills, or report drift with --check."""
+"""Copy canonical components into skills, or report drift with --check.
+
+A copy that somebody edited by hand is kept and named, never overwritten, unless --force is given.
+"""
 from __future__ import annotations
 
 import argparse
@@ -9,6 +12,7 @@ import sys
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+import _generated
 from _lib import SKILLS_DIR, file_lock, repo_root
 
 COMPONENTS = Path("agents/components")
@@ -54,6 +58,8 @@ def pending_copy(root: Path, source: Path, destination: Path, data: bytes) -> li
 
 def pending_copies(root: Path) -> list[tuple[Path, bytes, str]]:
     """Validate all inputs and return the missing or divergent copies."""
+    if not (root / COMPONENTS).exists():  # a project may delete what it does not need
+        return []
     manifest_path = plain_path(root, MANIFEST)
     if not manifest_path.is_file():
         raise ValueError("manifest must be a regular file")
@@ -87,10 +93,17 @@ def pending_copies(root: Path) -> list[tuple[Path, bytes, str]]:
     return pending
 
 
-def sync(root: Path) -> None:
+def sync(root: Path, force: bool = False) -> list[str]:
+    """Write the missing and outdated copies. Returns a log of what was written and of what was kept."""
     plain_path(root, Path("work/.locks/sync-components.lock"))
     with file_lock(root, "sync-components"):
-        for destination, data, _ in pending_copies(root):
+        copies = pending_copies(root)
+        kept = set() if force else _generated.edited(root, [path.as_posix() for path, _, _ in copies])
+        log = [_generated.kept_line(path.as_posix(), source) for path, _, source in copies if path.as_posix() in kept]
+        written = {}
+        for destination, data, _ in copies:
+            if destination.as_posix() in kept:
+                continue
             target = plain_path(root, destination)
             target.parent.mkdir(parents=True, exist_ok=True)
             # Replacing preserves the exact source bytes and avoids partial writes.
@@ -102,11 +115,16 @@ def sync(root: Path) -> None:
                     tmp.replace(target)
                 finally:
                     tmp.unlink(missing_ok=True)
+            written[destination.as_posix()] = data
+            log.append(f"wrote {destination.as_posix()}")
+        _generated.note_written(root, written)
+    return log
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="report missing or changed copies")
+    parser.add_argument("--force", action="store_true", help="also replace a copy that somebody edited")
     args = parser.parse_args(argv)
     root = repo_root()
     try:
@@ -115,7 +133,7 @@ def main(argv: list[str] | None = None) -> int:
             for path, _, source in changes:
                 print(f"{path.as_posix()}: differs from {source}; run tools/sync_components.py", file=sys.stderr)
             return int(bool(changes))
-        sync(root)
+        print("\n".join(sync(root, args.force)) or "copies already up to date")
     except (OSError, ValueError, RecursionError) as exc:
         print(f"{MANIFEST.as_posix()}: {exc}", file=sys.stderr)
         return 1

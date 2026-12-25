@@ -17,6 +17,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+import skill_paths
 from tool_test_fixtures import ROOT_TOOL_TESTS, TOOL_TEST_FILES, install_tool_tests
 
 TEMPLATE = Path(__file__).resolve().parents[1]
@@ -45,9 +46,9 @@ def generate(dest: Path, src: Path = TEMPLATE, *extra: str, **answers: str) -> P
     return dest
 
 
-def py(project: Path, *args: str) -> subprocess.CompletedProcess:
+def py(project: Path, *args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, "-B", *args], cwd=project, capture_output=True, text=True, timeout=300,
-                          env={**os.environ, "REPO_ROOT": str(project)})
+                          env={**os.environ, "REPO_ROOT": str(project), **(env or {})})
 
 
 def suite_size(project: Path, pattern: str = "test_*.py") -> int:
@@ -117,7 +118,7 @@ def test_profile_generates_a_healthy_repo(tmp_path, profile, layout):
     assert_four_roles_ship(p)
     orchestration = (p / "agents/skills/orchestrate-work/SKILL.md").read_text()
     assert "requires:" not in orchestration.split("---", 2)[1]
-    assert "skill-outside-path" not in r.stdout and "skill-bare-path" not in r.stdout
+    assert skill_paths.findings(p) == [], "a shipped skill must work when it is installed alone"
     for module, path in MODULE_PATHS.items():
         assert (p / path).exists() == (module in PROFILES[profile]), f"{module} wrong for profile {profile}"
     assert (p / "src").exists() == (layout in ("single", "data-ml"))

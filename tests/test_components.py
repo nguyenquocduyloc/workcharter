@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+import skill_paths
 from test_template import generate, py
 
 SKILLS = "agents/skills"
@@ -36,8 +37,15 @@ def tool(project, name, *args, status=0):
 
 
 def findings(project, code, *, status=0):
-    result = tool(project, "check", "--strict", "--json", status=status)
+    """What check.py finds as in CI, where it writes nothing."""
+    result = py(project, "tools/check.py", "--json", env={"CI": "true"})
+    assert result.returncode == status, result.stdout + result.stderr
     return [finding for finding in json.loads(result.stdout) if finding["code"] == code]
+
+
+def path_findings(project):
+    """What the template asks of a skill that is installed alone."""
+    return [{"code": f.code, "level": f.level, "where": f.where, "msg": f.msg} for f in skill_paths.findings(project)]
 
 
 def seed_component(project, *consumers):
@@ -53,8 +61,8 @@ def test_component_copies_sync_install_and_fail_check_on_drift(project, tmp_path
     consumers = ("write-doc", "record-decision")
     data = seed_component(project, *consumers)
     copies = [f"{SKILLS}/{skill}/{COPY}" for skill in consumers]
-    missing = findings(project, "component-drift", status=1)
-    assert {(f["where"], f["level"]) for f in missing} == {(path, "error") for path in copies}
+    missing = findings(project, "component-drift")
+    assert {(f["where"], f["level"]) for f in missing} == {(path, "note") for path in copies}
     assert copies[0] in tool(project, "sync_components", "--check", status=1).stderr
     assert not any((project / path).exists() for path in copies)
 
@@ -73,9 +81,14 @@ def test_component_copies_sync_install_and_fail_check_on_drift(project, tmp_path
     # Newline normalization would hide this hand edit.
     changed = project / copies[0]
     changed.write_bytes(data.replace(b"\r\n", b"\n"))
-    tool(project, "sync_agents")
-    drift = findings(project, "component-drift", status=1)
-    assert [(f["where"], f["level"]) for f in drift] == [(copies[0], "error")]
+    drift = findings(project, "component-drift")
+    assert [(f["where"], f["level"]) for f in drift] == [(copies[0], "note")]
+    kept = f"kept: {copies[0]} was edited by hand. Move the change to {COMPONENTS}/writing-rules.md, then delete the copy."
+    assert kept in tool(project, "sync_components").stdout
+    assert changed.read_bytes() != data, "a hand edit is never overwritten"
+    assert f"NOTE   kept-file        {copies[0]}  was edited by hand." in tool(project, "check").stdout
+    assert changed.read_bytes() != data
+    changed.unlink()
     tool(project, "sync_components")
     assert changed.read_bytes() == data
     tool(project, "sync_agents")
@@ -96,9 +109,9 @@ def test_asset_and_script_components_sync_to_skill_local_paths(project):
     for copy, payload in zip(copies, payloads):
         assert copy.read_bytes() == payload
         copy.write_bytes(payload + b"\n")
-    assert len(findings(project, "component-drift", status=1)) == 2
+    assert len(findings(project, "component-drift")) == 2
     tool(project, "sync_components", "--check", status=1)
-    tool(project, "sync_components")
+    tool(project, "sync_components", "--force")
     tool(project, "sync_components", "--check")
     for copy, payload in zip(copies, payloads):
         assert copy.read_bytes() == payload
@@ -203,43 +216,34 @@ def test_portable_paths_include_nested_assets_and_respect_scoped_opt_ins(project
     outside = tmp_path / "other.txt"
     outside.write_text("`agents/protocols/outside.md`", encoding="utf-8")
     (skill / "assets/alias.txt").symlink_to(outside)
-    tracked = project / SKILLS / "plan-work" / "assets"  # it requires the tracker
-    tracked.mkdir(exist_ok=True)
+    tracked = project / SKILLS / "tracker-skill" / "assets"  # it requires the tracker
+    tracked.mkdir(parents=True)
+    (tracked.parent / "SKILL.md").write_text(
+        "---\nname: tracker-skill\ndescription: Needs the tracker.\nmetadata:\n  requires: work-tracker\n---\nBody.\n")
     (tracked / "rules.txt").write_text("`agents/protocols/tracker.md`", encoding="utf-8")
     tool(project, "sync_agents")
 
-    warnings = [f for f in findings(project, "skill-outside-path", status=1) if "/assets/" in f["where"]
-             and f["where"].startswith((f"{SKILLS}/write-doc/", f"{SKILLS}/plan-work/"))]
-    assert [(f["where"], f["level"]) for f in warnings] == [
-        (f"{SKILLS}/write-doc/assets/domain/plan.txt:{line}", "warn") for line in (1, 3, 4, 5, 6)
-    ] + [(f"{SKILLS}/write-doc/assets/domain/spaced-paths.txt:1", "warn")] * 2
+    warnings = [f for f in path_findings(project) if f["code"] == "skill-outside-path" and "/assets/" in f["where"]
+                and f["where"].startswith((f"{SKILLS}/write-doc/", f"{SKILLS}/tracker-skill/"))]
+    assert [f["where"] for f in warnings] == [
+        f"{SKILLS}/write-doc/assets/domain/plan.txt:{line}" for line in (1, 3, 4, 5, 6)
+    ] + [f"{SKILLS}/write-doc/assets/domain/spaced-paths.txt:1"] * 2
     assert {"agents/protocols/my rules.md", "../../../foo file.md"} == {
         f["msg"].split(": ", 1)[1].split("; ", 1)[0] for f in warnings[5:]
     }
     assert all("optional" not in f["msg"].split("; ", 1)[0] for f in warnings)
 
 
-def test_custom_tracker_skill_migration_clears_path_warnings(project):
-    changelog = (Path(__file__).resolve().parents[1] / "CHANGELOG.md").read_text()
-    breaking = changelog.split("### Breaking", 1)[1].split("###", 1)[0]
-    assert "`requires: work-tracker` under `metadata:`" in breaking
-    assert "move required outside files into the skill folder" in breaking
-    folder = project / SKILLS / "custom-tracker"
+def test_a_project_may_name_its_own_folders_in_its_own_skill(project):
+    folder = project / SKILLS / "house-rules"
     folder.mkdir()
-    entry = folder / "SKILL.md"
-    header = "---\nname: custom-tracker\ndescription: Reads the work tracker policy.\n"
-    body = "---\nRead `agents/protocols/lifecycle.md`. Keep records in work/items/.\n"
-    entry.write_text(header + body)
-    role = project / "agents/roles/builder/ROLE.md"
-    role.write_text(role.read_text().replace("skills: []", "skills: [custom-tracker]"))
-    tool(project, "sync_indexes")
-    tool(project, "sync_agents")
-    output = tool(project, "check", "--strict", status=1).stdout
-    assert "WARN   skill-outside-path" in output
-    assert "WARN   skill-bare-path" in output
-    entry.write_text(header + "metadata:\n  requires: work-tracker\n" + body)
-    tool(project, "sync_agents")
-    tool(project, "check", "--strict")
+    (folder / "SKILL.md").write_text(
+        "---\nname: house-rules\ndescription: Reads the project's rules.\n---\n"
+        "Read `agents/protocols/lifecycle.md`. Keep records in work/items/.\n")
+    (project / "scripts").mkdir()
+    output = tool(project, "check").stdout
+    assert "ERROR" not in output and "house-rules" not in output
+    assert {f["code"] for f in path_findings(project)} == {"skill-outside-path", "skill-bare-path"}
 
 
 def test_write_skill_uses_portable_strict_validation_guidance(project):
@@ -258,7 +262,7 @@ def test_write_skill_uses_portable_strict_validation_guidance(project):
 
 def test_check_help_describes_note_summaries(project):
     help_text = tool(project, "check", "--help").stdout
-    assert "summarize notes" in help_text
+    assert "one summary per note code" in help_text
     assert "quiet on success" not in help_text
 
 
@@ -274,16 +278,16 @@ def test_shipped_token_estimates_include_routine_local_reads(project):
     assert not findings(project, "skill-normal-path")
 
 
-@pytest.mark.parametrize("problem", ["clean", "warning", "error"])
+@pytest.mark.parametrize("problem", ["clean", "note", "error"])
 def test_check_groups_notes_without_changing_findings_or_status(project, problem):
     entry = project / SKILLS / "write-doc/SKILL.md"
-    if problem == "warning":
-        entry.write_text(entry.read_text() + "\nRead agents/x.md and agents/y.md.\n")
+    if problem == "note":
+        entry.write_text(entry.read_text() + "\nTODO: write this.\n\nTODO: and this.\n")
     if problem == "error":
         entry.write_text(entry.read_text() + "\nSee [missing](missing.md).\n")
     tool(project, "sync_agents")
-    for flags in ((), ("--strict",)):
-        status = int(problem == "error" or problem == "warning" and bool(flags))
+    for flags in ((), ("--strict",)):  # the old option is accepted and changes nothing
+        status = int(problem == "error")
         data = json.loads(tool(project, "check", *flags, "--json", status=status).stdout)
         grouped = tool(project, "check", *flags, status=status).stdout.splitlines()
         by_code = defaultdict(list)
@@ -354,34 +358,24 @@ def test_skill_sizes_use_tokens_and_normal_path_counts_unique_declared_reads(pro
     assert total["msg"] == "normal path ~1387 tokens (body ~1347, 1 declared reads)"
     invalid = findings(project, "skill-normal-path")
     assert len(invalid) == 1 and "missing.txt" in invalid[0]["msg"]
-    plain = tool(project, "check", "--strict").stdout
+    plain = tool(project, "check").stdout
     assert plain.splitlines()[-1].startswith("ok ")
     assert "skill-tokens" in plain
 
 
-@pytest.mark.parametrize("declared,tracker_bound", [
-    ("../../AGENTS.md", False),
-    ("/etc/hosts", False),
-    ("../../AGENTS.md", True),
-])
-def test_outside_normal_path_declaration_warns_only_in_portable_skills(project, declared, tracker_bound):
+@pytest.mark.parametrize("declared", ["../../AGENTS.md", "/etc/hosts"])
+def test_a_normal_path_read_outside_the_skill_is_a_note(project, declared):
     entry = project / SKILLS / "write-doc/SKILL.md"
-    text = entry.read_text()
-    if tracker_bound:
-        _, header, body = text.split("---", 2)
-        text = f"---{header}metadata:\n  requires: work-tracker\n---{body}"
-    entry.write_text(text + f"\nNormal-path read: `{declared}`\n")
-    tool(project, "sync_agents")
-    levels = [f["level"] for f in findings(project, "skill-normal-path", status=0 if tracker_bound else 1)]
-    assert levels == ["note" if tracker_bound else "warn"]
+    entry.write_text(entry.read_text() + f"\nNormal-path read: `{declared}`\n")
+    assert [f["level"] for f in findings(project, "skill-normal-path")] == ["note"]
 
 
 # ----------------------------------------------------------------- Markdown scanner regression corpus
 # Every reproduction from the PR #167 review rounds 1 to 3, the earlier cold-reader cases and hostile inputs.
 # A case appends text to files (`@` is write-doc's SKILL.md) or writes new files, then runs the plain check.
 # Expected findings are (code, level, file, line, value). For appended text, the line counts from the
-# first appended line; `None` means a finding without a line. The plain check must fail exactly when an
-# error is expected, so outside links fail without `--strict`.
+# first appended line; `None` means a finding without a line. `check.py` finds what is broken, `skill_paths.py` what
+# would break in a skill that is installed alone. `check.py` must fail exactly when it finds something broken.
 SCANNER_CODES = {"skill-bare-path", "skill-portable", "skill-outside-path", "skill-normal-path", "broken-link",
                  "link-outside-repo"}
 ENTRY = "@"
@@ -419,7 +413,7 @@ def _case(name, append=None, files=None, expect=()):
 
 
 def _bare(line, value, path=ENTRY):
-    return ("skill-bare-path", "warn", path, line, value)
+    return ("skill-bare-path", "error", path, line, value)
 
 
 def _portable(line, target, path=ENTRY):
@@ -517,7 +511,7 @@ SCANNER_CORPUS = [
     _case("cold-root-slash-link", {ENTRY: "Read [rules](/agents/AGENTS.md).\n"},
           expect=[_portable(1, "/agents/AGENTS.md")]),
     _case("cold-backticked-outside", {ENTRY: "Read `agents/protocols/lifecycle.md` first.\n"},
-          expect=[("skill-outside-path", "warn", ENTRY, 1, "agents/protocols/lifecycle.md")]),
+          expect=[("skill-outside-path", "error", ENTRY, 1, "agents/protocols/lifecycle.md")]),
     _case("cold-annotated-backticked", {ENTRY: "Read `agents/protocols/lifecycle.md` "
                                                "(optional integration: work-tracker) when available.\n"}),
     _case("cold-annotated-bare-still-warns", {ENTRY: "Read agents/protocols/lifecycle.md "
@@ -598,13 +592,13 @@ SCANNER_CORPUS = [
                    "references/../references/checklist.md")]),
     _case("r3-r31-escaping-parent", {ENTRY: "Normal-path read: `../../AGENTS.md`\n"},
           expect=[("skill-normal-path", "warn", f"{WRITE_DOC}/SKILL.md", None, "../../AGENTS.md"),
-                  ("skill-outside-path", "warn", ENTRY, 1, "../../AGENTS.md")]),
+                  ("skill-outside-path", "error", ENTRY, 1, "../../AGENTS.md")]),
     # Round 3, R3-2: a network-path URL is a web URL in a code span too.
     _case("r3-r32-network-path-code-span", {ENTRY: "See `//example.org/?file=agents/x.md`.\n"}),
     # Round 4, F1: a thematic break or setext underline ends a paragraph, so a stray backtick cannot pair across it.
     *[
         _case(f"r4-f1-{kind}-{label}", {path: text.format(rule=rule)},
-              expect=[(code, "error" if code != "skill-bare-path" else "warn", path, 3, value)])
+              expect=[(code, "error", path, 3, value)])
         for label, rule in [("stars", "***"), ("underscores", "___"), ("dashes", "---"), ("equals", "==="),
                             ("spaced-underscores", "_ _ _"), ("spaced-dashes", "- - -"), ("spaced-stars", "* * *")]
         for kind, path, text, code, value in [
@@ -731,10 +725,11 @@ def test_markdown_scanner_corpus(project, append, files, expect):
     tool(project, "sync_agents")
     result = subprocess.run([sys.executable, "-B", "tools/check.py", "--json"], cwd=project, capture_output=True,
                             text=True, timeout=20, env={**os.environ, "REPO_ROOT": str(project)})
-    data = json.loads(result.stdout)
+    data = json.loads(result.stdout) + path_findings(project)
     found = sorted((f["code"], f["level"], f["where"], f["msg"].split(": ", 1)[1].split("; ", 1)[0])
                    for f in data if f["code"] in SCANNER_CODES)
     wanted = sorted((code, level, _corpus_where(path, line, offsets), value)
                     for code, level, path, line, value in expect)
     assert found == wanted
-    assert result.returncode == int(any(level == "error" for _, level, *_ in expect)), result.stdout[-2000:]
+    broken = any(code in ("broken-link", "link-outside-repo") for code, *_ in expect)
+    assert result.returncode == int(broken), result.stdout[-2000:]

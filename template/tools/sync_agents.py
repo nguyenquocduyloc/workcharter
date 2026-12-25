@@ -11,13 +11,14 @@ Generated for Claude Code (when enabled in agents/adapters/targets.json):
                                   (Claude Code reads CLAUDE.md instead of AGENTS.md
                                   when both exist, so each AGENTS.md needs a shim)
 Everything generated is recorded in agents/adapters/manifest.json. Never edit
-generated files by hand; edit the source and re-run this tool.
+generated files by hand; edit the source and re-run this tool. A generated file that somebody edited
+all the same is kept and named, never overwritten, unless --force is given.
 What the sync keeps or skips: agents/adapters/README.md, the manifest paragraph.
 
 Other agent tools read AGENTS.md and the plain files in agents/ directly. This sync
 supports Claude Code only; use a dedicated compiler for other tools' native files.
 
-Usage: python3 tools/sync_agents.py [--check]
+Usage: python3 tools/sync_agents.py [--check | --force]
 """
 from __future__ import annotations
 
@@ -28,6 +29,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _generated  # noqa: E402
 from _lib import (  # noqa: E402
     RESTRICTING_LEVELS, SKIP_DIRS, TOOL_NAME_RE, TargetsError, folder_owners, inside_root, load_roles, load_targets, read_fm, read_text,
     claude_skill_text, read_skill_fm, repo_root, sha256_bytes, skill_folders, skill_listers, write_bytes, write_text, yaml_scalar,
@@ -215,8 +217,10 @@ def expected_outputs(root: Path) -> dict[str, bytes]:
     return out
 
 
-def manifest_for(files: dict[str, bytes]) -> str:
-    data = {"generated_by": "tools/sync_agents.py", "files": {k: sha256_bytes(v) for k, v in sorted(files.items())}}
+def manifest_for(files: dict[str, bytes], held: dict[str, str] | None = None) -> str:
+    """`held`: files that somebody edited keep the hash of what this tool wrote last."""
+    hashes = {k: sha256_bytes(v) for k, v in files.items()} | (held or {})
+    data = {"generated_by": "tools/sync_agents.py", "files": dict(sorted(hashes.items()))}
     return json.dumps(data, indent=2) + "\n"
 
 
@@ -259,34 +263,55 @@ def _validate_destinations(root: Path, files: dict[str, bytes]) -> None:
             raise TargetsError(f"generated destination {rel!r} must be a relative path inside the repository")
 
 
+def _source_of(rel: str, cfg: dict) -> str:
+    """The file that a generated file is made from."""
+    for key, default, source in (("skills_dir", ".claude/skills", "agents/skills/"),
+                                 ("agents_dir", ".claude/agents", "agents/roles/")):
+        folder = str(cfg.get(key, default)).rstrip("/") + "/"
+        if rel.startswith(folder):
+            rest = rel[len(folder):]
+            return source + (rest if source == "agents/skills/" else f"{rest.removesuffix('.md')}/ROLE.md")
+    return f"{rel.removesuffix('CLAUDE.md')}AGENTS.md"
+
+
 def drift(root: Path) -> list[str]:
     """Human-readable list of differences between disk and what sync would write."""
     want = expected_outputs(root)
     _validate_destinations(root, want)
     problems = []
+    prev = _previous_manifest(root)
+    held: dict[str, str] = {}
     for rel, data in sorted(want.items()):
         p = root / rel
         if not p.exists():
             problems.append(f"missing generated file: {rel}")
         elif p.read_bytes() != data:
             problems.append(f"generated file differs from its source: {rel}")
-    for rel in sorted(set(_previous_manifest(root)) - set(want)):
+            if rel in prev:
+                held[rel] = prev[rel]
+    for rel in sorted(set(prev) - set(want)):
         if (root / rel).exists():
             problems.append(f"stale generated file (source removed): {rel}")
     mp = root / MANIFEST
     if want or mp.exists():
-        if not mp.exists() or read_text(mp) != manifest_for(want):
+        if not mp.exists() or read_text(mp) not in (manifest_for(want), manifest_for(
+                {k: v for k, v in want.items() if k not in held}, held)):
             problems.append(f"manifest out of date: {MANIFEST}")
     return problems
 
 
-def sync(root: Path) -> list[str]:
+def sync(root: Path, force: bool = False) -> list[str]:
     want = expected_outputs(root)
     _validate_destinations(root, want)  # Refuse every unsafe destination before writing or removing anything.
     prev = _previous_manifest(root)
     claude_cfg = load_targets(root).get("claude", {})
     log: list[str] = []
     emptied: list[Path] = []
+    written: dict[str, bytes] = {}
+    held: dict[str, str] = {}
+    changed_files = [rel for rel, data in want.items()
+                     if rel in prev and (root / rel).is_file() and (root / rel).read_bytes() != data]
+    edited = set() if force else _generated.edited(root, changed_files, prev)
     # First, so that a wanted file whose name reaches the same entry is written again below.
     for rel in sorted(set(prev) - set(want)):
         p = root / rel
@@ -323,8 +348,14 @@ def sync(root: Path) -> list[str]:
             why = "a source" if _in_source(root, p) else "not as the manifest records it"
             log.append(f"SKIPPED {rel}: behind a linked folder and {why}; remove the folder link, or move the file, then re-run")
             continue
+        if rel in edited:
+            log.append(_generated.kept_line(rel, _source_of(rel, claude_cfg)))
+            held[rel] = prev[rel]
+            continue
         write_bytes(p, data)
+        written[rel] = data
         log.append(f"wrote {rel}")
+    _generated.note_written(root, written)
     for parent in emptied:
         while parent != root:
             parent_rel = parent.relative_to(root).as_posix()
@@ -343,7 +374,7 @@ def sync(root: Path) -> list[str]:
             log.append(f"SKIPPED {MANIFEST}: behind a linked folder and not this tool's; "
                        "remove the folder link, or move the file, then re-run")
             return log
-        content = manifest_for({k: v for k, v in want.items() if (root / k).exists() and (root / k).read_bytes() == v})
+        content = manifest_for({k: v for k, v in want.items() if (root / k).exists() and (root / k).read_bytes() == v}, held)
         if not mp.exists() or read_text(mp) != content:
             write_text(mp, content)
             log.append(f"wrote {MANIFEST}")
@@ -353,6 +384,7 @@ def sync(root: Path) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="exit 1 if adapters are out of date")
+    ap.add_argument("--force", action="store_true", help="also replace a generated file that somebody edited")
     args = ap.parse_args(argv)
     root = repo_root()
     bad = _invalid_skill_metadata(root)
@@ -367,7 +399,7 @@ def main(argv: list[str] | None = None) -> int:
             for p in problems:
                 print(p)
             return 1 if problems else 0
-        log = sync(root)
+        log = sync(root, args.force)
         print("\n".join(log) if log else "adapters already up to date")
         return 1 if any(line.startswith("SKIPPED") for line in log) else 0
     except TargetsError as exc:
