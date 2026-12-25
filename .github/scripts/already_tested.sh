@@ -11,7 +11,8 @@
 #   3. the head and the merge commit have the same tree;
 #   4. the newest `ci-gate` of the GitHub Actions app (id 15368) on the head completed with success;
 #   5. that `ci-gate` left the note that it tested against `main`, not against another branch.
-# Anything else, a failed read included, prints `proven=false` and the suite runs. Reads only.
+# The proof covers files, not dependency versions: a release that `requirements-dev.txt` allows and that came out after
+# the head's run is first tested by the next run. Anything else, a failed read included, prints `proven=false` and the suite runs. Reads only.
 set -uo pipefail
 
 usage='usage: already_tested.sh <owner/repo> <commit> <main before the push>'
@@ -40,8 +41,8 @@ gate=$(gh api --paginate "repos/$repo/commits/$head/check-runs" \
 [[ "$gate" =~ ^([0-9]+)\ completed\ success$ ]] || no "ci-gate on the head is $gate"
 
 against=$(gh api "repos/$repo/check-runs/${BASH_REMATCH[1]}/annotations" \
-  --jq '[.[] | select(.title == "tested-against") | .message] | join(" ")') || no "cannot read the note of ci-gate"
-[ "$against" = main ] || no "ci-gate on the head tested against '$against', not main"
+  --jq '[.[] | select(.title == "tested-against") | .message] | tojson') || no "cannot read the note of ci-gate"
+[ "$against" = '["main"]' ] || no "ci-gate on the head tested against $against, not main"
 
 echo "already_tested: $sha has the files of $head, where ci-gate is green" >&2
 echo "proven=true"

@@ -186,6 +186,11 @@ newline or carriage return, which a line-per-file list cannot represent. Exit co
 - **3:** merged, but a post-merge check failed. Do not retry or force anything: check the branch and `main` CI by
   hand and tell the owner.
 
+A green `ci-gate` on `main` can mean that the suite was left out: `already-tested` succeeded and the `template` job
+is skipped. The suite's evidence is then the `test` run on the merge's second parent, the pull request's head, which had
+the same files. The proof covers files, not dependency versions, and running the `main` run again leaves the suite out
+again. To run the suite on those files once more, open a draft pull request with an empty commit on top of `main`.
+
 The guard checks, in order: the PR is open, not a draft and on a branch of this repository; base `main`; head equals
 the reviewed commit; the changed-file list equals the reviewed list (fewer than 3000 entries, no name containing a
 newline or carriage return); a non-empty sensitive-path list on trusted main; the latest run of every
@@ -241,7 +246,8 @@ writing.
 
 1. Follow [ADR 0040](../decisions/0040-releases-and-versions.md). The owner authorizes
    the release after the required checks and golden eval evidence are accounted for. Verify that all PRs to
-   ship are merged and required checks passed on the exact `main` commit to be tagged. Record the golden
+   ship are merged and required checks passed on the exact `main` commit to be tagged ([where the evidence is when the
+   suite was left out](#merge)). Record the golden
    fixture results and the status of live agent runs. The [eval guide](../../template/agents/evals/README.md)
    explains what each kind of evidence covers.
 2. Write the release notes in `release-notes/vX.Y.Z.md` (one file per tag, written before the tag exists). Put

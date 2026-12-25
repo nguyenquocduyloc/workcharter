@@ -15,7 +15,8 @@ import pytest
 import yaml
 
 REPO = Path(__file__).resolve().parents[1]
-JOBS = yaml.safe_load((REPO / ".github/workflows/test.yml").read_text(encoding="utf-8"))["jobs"]
+WORKFLOW = yaml.safe_load((REPO / ".github/workflows/test.yml").read_text(encoding="utf-8"))
+JOBS = WORKFLOW["jobs"]
 PROOF = REPO / ".github/scripts/already_tested.sh"
 FILES = ("tests/test_repo_governance.py", "tests/test_supported_versions.py")
 
@@ -84,10 +85,25 @@ def test_both_suite_jobs_run_the_part_they_name():
 
 
 def test_a_missing_proof_runs_the_suite_and_the_proof_job_only_reads():
-    assert JOBS["already-tested"]["if"] == "github.event_name == 'push'"
-    assert JOBS["already-tested"]["permissions"] == {"contents": "read", "checks": "read"}
+    job = JOBS["already-tested"]
+    assert job["if"] == "github.event_name == 'push'"
+    assert job["permissions"] == {"contents": "read", "checks": "read"}
+    assert job["outputs"] == {"proven": "${{ steps.prove.outputs.proven }}"}
+    checkout, step = job["steps"]
+    assert checkout["uses"].startswith("actions/checkout@") and checkout["with"] == {"persist-credentials": False}
+    assert step == {
+        "id": "prove", "env": {"GH_TOKEN": "${{ github.token }}", "BEFORE": "${{ github.event.before }}"},
+        "run": '.github/scripts/already_tested.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$BEFORE" >> "$GITHUB_OUTPUT"',
+    }
     for job in ("template", "next-python"):
         assert JOBS[job]["if"] == "${{ !cancelled() && needs.already-tested.outputs.proven != 'true' }}"
+
+
+def test_a_newer_push_cancels_only_a_pull_requests_older_run():
+    assert WORKFLOW["concurrency"] == {
+        "group": "test-${{ github.event.pull_request.number || github.sha }}",
+        "cancel-in-progress": "${{ github.event_name == 'pull_request' }}",
+    }
 
 
 def test_ci_gate_is_green_only_when_every_part_passed_or_the_proof_stands():
@@ -122,7 +138,8 @@ assert not any(a in ("-X", "--method", "-f", "-F", "--field", "--raw-field", "--
 answer = json.loads(os.environ["ANSWERS"]).get(url.split("/", 3)[3])
 if answer is None:
     sys.exit("HTTP 500")
-text = "".join(json.dumps(page) for page in answer["pages"]) if "pages" in answer else json.dumps(answer)
+pages = answer["pages"] if "pages" in answer else [answer]
+text = "".join(json.dumps(page) for page in (pages if "--paginate" in args else pages[:1]))
 if "--jq" in args:
     text = subprocess.run(["jq", "-r", args[args.index("--jq") + 1]], input=text, capture_output=True, text=True, check=True).stdout
 print(text)
@@ -161,12 +178,14 @@ def test_the_same_files_with_a_green_gate_are_proven(tmp_path):
 
 
 def test_the_newest_gate_is_found_on_any_page(tmp_path):
-    url = f"commits/{HEAD}/check-runs"
-    pages = [{"check_runs": [gate_run("failure", run_id=1)]}, {"check_runs": [gate_run(run_id=2)]}]
-    notes = {"check-runs/2/annotations": note("main")}
-    assert prove(tmp_path, answers={url: {"pages": pages}, **notes}) == "proven=true"
-    assert prove(tmp_path, answers={url: {"pages": pages[:1] + [{"check_runs": [gate_run(None, "queued", run_id=2)]}]},
-                                    **notes}) == "proven=false"
+    def verdict(*pages: list[dict]) -> str:
+        return prove(tmp_path, answers={f"commits/{HEAD}/check-runs": {"pages": [{"check_runs": page} for page in pages]},
+                                        "check-runs/2/annotations": note("main")})
+
+    red, green = gate_run("failure", run_id=1), gate_run(run_id=2)
+    assert verdict([red], [green]) == verdict([green], [red]) == verdict([green, red]) == "proven=true"
+    for newer in (gate_run("failure", run_id=3), gate_run(None, "queued", run_id=3)):
+        assert verdict([green], [newer]) == verdict([newer], [green]) == verdict([newer, green]) == "proven=false"
 
 
 def test_a_first_parent_that_was_not_main_runs_the_suite(tmp_path):
@@ -189,6 +208,7 @@ def test_a_first_parent_that_was_not_main_runs_the_suite(tmp_path):
     pytest.param({f"commits/{HEAD}/check-runs": "not what the API returns"}, id="malformed checks"),
     pytest.param({"check-runs/1/annotations": []}, id="no note"),
     pytest.param({"check-runs/1/annotations": note("side")}, id="tested against another branch"),
+    pytest.param({"check-runs/1/annotations": note("main\n")}, id="a branch that only looks like main"),
     pytest.param({"check-runs/1/annotations": note("main") + note("side")}, id="two notes"),
     pytest.param({"check-runs/1/annotations": note("main", title="other")}, id="another note"),
     *(pytest.param({url: None}, id=f"unreadable {label}") for label, url in (
