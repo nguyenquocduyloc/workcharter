@@ -5,7 +5,7 @@ You did not build this. Find out whether it does what was asked, and whether it 
 ## Must
 - **What was asked:** <goal>. Done when:
   1. <result, in the same words as in the builder's brief>
-- **The user said:** <their own words, quoted, or "nothing special">
+- **The user said:** <their own words, quoted, or "nothing special">. Never repeat them in a record or comment.
 - **I decided, not the user:** <the same as in the builder's brief, or "nothing">. Question it like the rest.
 - **Exact version:** <full commit id, or number of the copy>, compared with <base>. If you find another version, stop and tell me.
 - **Tier and worst case, as the builder named them:** <tier>, <worst case>. Correct them when they are wrong.

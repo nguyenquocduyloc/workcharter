@@ -31,4 +31,4 @@ checked: 2026-12-25
 
 ## Worktrees
 - `python3 tools/worktree.py create <item-id>` (optional integration: work-tracker) puts one beside the clone. Without the tool: `git worktree add`.
-- Remove it with `python3 tools/worktree.py remove <item-id>`. The tool first saves the questions that wait there. Git by itself deletes ignored files such as `work/HUMAN.md` (optional integration: waiting-questions) without a word: move them out first.
+- Remove it with `python3 tools/worktree.py remove <item-id>`. It saves only the questions that wait there. Like `git worktree remove`, it deletes every other ignored file, such as `.env`, plans or notes, without a word: run `git status --short --ignored` in the worktree first, and move out what somebody still needs.

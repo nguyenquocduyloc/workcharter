@@ -1915,6 +1915,20 @@ class RecordForgeryTests(RepoTestCase):
         self.ok("check", "--strict")
 
 
+class BriefTemplateTests(unittest.TestCase):
+    """The brief templates sit in `assets/`, which `check.py` never opens, so this test is their only check."""
+
+    ASSETS = ROOT / "agents" / "skills" / "orchestrate-work" / "assets"
+
+    def test_every_agents_path_a_template_names_exists(self) -> None:
+        paths = {(f.name, path) for f in self.ASSETS.glob("*.md")
+                 for path in re.findall(r"\bagents/[\w./-]*[\w/]", f.read_text(encoding="utf-8"))}
+        self.assertTrue(paths, "the templates name no harness paths: did the pattern stop matching?")
+        for name, path in sorted(paths):
+            with self.subTest(template=name, path=path):
+                self.assertTrue((ROOT / path).exists(), f"{name} names {path}, which is not in the project")
+
+
 class QueueTests(RepoTestCase):
     """work/HUMAN.md: private questions that wait for the human. Worktree cases use real repositories."""
 

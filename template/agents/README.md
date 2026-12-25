@@ -10,11 +10,11 @@ owner_role: advisor
 | Folder | What it is |
 |---|---|
 | `roles/` | Role charters (`ROLE.md`) |
-| `protocols/` | Lifecycle, escalation, review and parallel work |
+| `protocols/` | Lifecycle, escalation, review, waiting questions and when work is done |
 | `skills/` | Open Agent Skills, one `SKILL.md` per skill |
 | `adapters/` | Config for generating Claude Code files from the above |
-| `ROSTER.md` | Generated table of roles, the skills each uses and what each owns |
-| `models.md` | The default model, effort and start method for each agent slot, by capability. A personal `~/.agents/models.md` overrides it |
+| `ROSTER.md` | Generated table of roles, the skills each uses and what each looks after |
+| `models.md` | Which model and effort to use for each kind of work, by capability. A personal `~/.agents/models.md` overrides it |
 | `sensitive-paths.txt` | Paths whose change needs Tier 2 review; read by `tools/review_tier.py` |
 
 ## Roles and sessions

@@ -117,15 +117,15 @@ def test_the_manifest_rejects_every_lean_project_file_in_a_folder_other_than_ass
 
 
 def test_brief_templates_name_the_skill_files_by_placeholder():
-    named = [name for path in (SKILL / "assets").glob("*-brief.md")
+    named = [name for path in (SKILL / "assets").glob("*.md")
              for name in re.findall(r"<orchestrate-work>/([\w./-]+\.\w+)", path.read_text(encoding="utf-8"))]
     assert named and not [name for name in named if not (SKILL / name).is_file()]
     # A skill path without the placeholder would not resolve from a filled brief.
-    bare = [(path.name, found) for path in (SKILL / "assets").glob("*-brief.md")
+    bare = [(path.name, found) for path in (SKILL / "assets").glob("*.md")
             for found in re.findall(r"(?<![\w/.>-])(?:references|assets|scripts)/[\w./-]*",
                                     path.read_text(encoding="utf-8"))]
     assert not bare, bare
     # A filled brief leaves this folder, so a relative link in a template would break.
-    relative = [(path.name, link) for path in (SKILL / "assets").glob("*-brief.md")
+    relative = [(path.name, link) for path in (SKILL / "assets").glob("*.md")
                 for link in re.findall(r"\]\((?!https?://|#)([^)]*)\)", path.read_text(encoding="utf-8"))]
     assert not relative, relative

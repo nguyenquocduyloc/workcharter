@@ -134,7 +134,7 @@ These follow-ups came out of the v0.12.0 review-pipeline work (#128–#142), and
 
 ### Advisor, delivery and release docs
 
-**Problem.** Some instructions leave the next action unclear during planning, delivery, and installation. One charter link breaks after generation.
+**Problem.** Some instructions leave the next action unclear during planning, delivery, and installation.
 
 **Why it matters.** Readers can follow the documented steps and still end up with an incomplete plan, a stale review, or a misleading install check.
 
@@ -145,7 +145,7 @@ These follow-ups came out of the v0.12.0 review-pipeline work (#128–#142), and
 - `template/agents/skills/advisor-partner/references/modes.md:98`, `template/agents/skills/case-breakdown/references/cases.md:50` — **F33.** The Confirm paragraph uses “split gate” while also discussing how to split delivery into pull requests. Name the case-table condition and trace both a table with more than 30 blocker or major rows and an ordinary multi-PR plan (#128, opening cold-reader round).
 - `template/agents/skills/second-opinion/SKILL.md:19`, `template/agents/skills/second-opinion/references/lens.md:5–8` — **F38.** The idea-generation instruction leaves it unclear what should vary across the initial ideas. Decision needed: should the first pass vary the approaches, the priorities from the Evaluation Lens, or both? Check a sample request for that variety, the return limit, and the required unconventional ideas (#140, opening cold-reader round and fix round 1 deferral).
 
-**First step.** Fix the charter link and check both generated paths. Tier 2.
+**First step.** Rewrite the instruction in F04, which needs no decision.
 
 ### Test coverage gaps
 

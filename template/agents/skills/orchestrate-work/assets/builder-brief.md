@@ -6,7 +6,7 @@ You build this in a session that has not seen the talk behind it. What stands un
 - **Goal, and why it matters:** <one or two sentences>
 - **Done when:**
   1. <result>. Check: `<command>`, or <what to look at>.
-- **The user said:** <their own words about this part, quoted, or "nothing special">
+- **The user said:** <their own words about this part, quoted, or "nothing special">. For you only: never put them into a commit, a pull request or a comment.
 - **I decided, not the user:** <what I settled so that the parts fit together, or "nothing">. Tell me before you do it differently.
 - **The user allowed:** <each further act that the user said yes to, quoted with its scope, or "nothing beyond this work">
 - **Leave alone:** <files, areas, other people's open work>
@@ -32,4 +32,4 @@ Report:
 2. Each "Done when" with its check and the result.
 3. What you did differently from this brief, and why, with each file that you changed outside its scope.
 4. What is open, not checked or risky, and any command that ran in the wrong folder. First of all: what went out to other people.
-5. One line: the review tier, and the worst thing that a mistake here could cause. For a small code change without another reader: the test that you saw fail without the change, and the ordinary case that you tried. Say it when your change touches what steers the agents (limits, CI, check tools, hooks, merge script, the pages on merging and on asking the user), lets them do more, or checks less.
+5. One line: the review tier, and the worst thing that a mistake here could cause. For a small code change without another reader: the test that you saw fail without the change, and the ordinary case that you tried. Say it when your change touches what steers the agents (limits, settings of the agent programs, CI, check tools, hooks, merge script, the pages on merging and on asking the user), lets them do more, or checks less.

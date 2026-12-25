@@ -366,7 +366,7 @@ def build_roster(root: Path) -> str:
         owned.setdefault(role, []).append(f"`{folder}/`" if folder else "`/`")
     lines = [
         _front("Agent roster", "reference",
-               "Generated table of agent roles, the skills each lists, what each owns, and which work-item files each writes.",
+               "Generated table of agent roles, the skills each lists, what each looks after, and which work-item files each writes.",
                "advisor"),
         "# Agent roster",
         "",
