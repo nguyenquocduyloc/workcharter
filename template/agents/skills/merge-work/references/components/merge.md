@@ -32,7 +32,7 @@ Only the user lifts one, for the merge they name, and never what no yes covers. 
 2. CI has ended. No check at all can mean that it has not started. A red check is a reason to read its log. A real fault gets fixed. For anything else write the reason down and go on, unless the project wants green CI (its line "Red CI" says `must be green`, or its own rules do): `agents/cases/ci-is-red.md` (optional integration: project-cases).
 3. The default branch may have moved on. Without a conflict and with CI passing, do not update. With a conflict, take the default branch in; the reviewer looks at the lines you resolved.
 4. Merge exactly that commit:
-   - with the project's script: `python3 -I -B tools/merge_guarded.py <number> <full commit id>` (optional integration: merge-guard). Add `--owner-granted` when the user merges here and said yes, `--accept-red "<check>=<reason>"` for a red check without a real fault, and `--no-look` as [who checks](review-tiers.md#files-that-steer-agents) says;
+   - with the project's script: `python3 -I -B tools/merge_guarded.py <number> <full commit id>` (optional integration: merge-guard). Add `--owner-granted` when "Who may merge" says `the user` and they said yes, `--accept-red "<check>=<reason>"` for a red check without a real fault, and `--no-look` as [who checks](review-tiers.md#files-that-steer-agents) says;
    - without it: `gh pr merge <number> --merge --match-head-commit <full commit id>`, or the way the project merges.
 5. Look: is it `MERGED`, and is the default branch still working? Report the merge commit and how to undo it: `git revert -m 1 <merge commit>`.
 
