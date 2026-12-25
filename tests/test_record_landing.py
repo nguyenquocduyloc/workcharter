@@ -1,11 +1,11 @@
-"""A light Tier 0 item goes to `done` with the shipped tools and raises no tier floor; no forge writes or agent runs."""
+"""A Tier 0 item goes to `done` with the shipped tools and raises no tier floor; no forge writes or agent runs."""
 import json
 from pathlib import Path
 
 from tests.test_template import generate, git, py
 
 
-def test_a_light_item_lands_with_no_tier_floor_after_checking_the_prepared_head(tmp_path):
+def test_an_item_lands_with_no_tier_floor_after_checking_the_prepared_head(tmp_path):
     project = generate(tmp_path / "project", profile="lean")
 
     def run(*args):
@@ -19,16 +19,16 @@ def test_a_light_item_lands_with_no_tier_floor_after_checking_the_prepared_head(
         return git(project, "rev-parse", "HEAD").strip()
 
     git(project, "init", "-q")
-    item_file = Path(run("tools/new_item.py", "tier-zero", "--light", "--status", "doing"))
+    item_file = Path(run("tools/new_item.py", "tier-zero", "--status", "doing"))
     item = item_file.stem
-    base = commit("Seed the light item")
-    run("tools/transition.py", item, "review", "--by", "builder", "--next", "verify", "--evidence", "checked")
+    base = commit("Seed the item")
+    run("tools/transition.py", item, "--next", "check the prepared head", "--who", "builder")
     handover = commit("Hand over the builder check")
     with (project / "CHANGELOG.md").open("a", encoding="utf-8") as changelog:
         changelog.write("\n- Clarify the handoff.\n")
     prepared = commit("Prepare the reviewed head")
     run("tools/check.py", "--strict")
-    run("tools/transition.py", item, "done", "--by", "builder", "--tier", "0", "--evidence", "rechecked prepared head")
+    run("tools/transition.py", item, "done", "--next", "rechecked the prepared head")
     landed = commit("Land the record")
 
     for sha in (handover, prepared, landed):
