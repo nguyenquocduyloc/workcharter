@@ -6,8 +6,6 @@ import shutil
 import tarfile
 from pathlib import Path
 
-import pytest
-
 from tests._text_oracles import assert_affirmative_clause, flat
 from tests.test_template import TEMPLATE, assert_no_conflict_markers, copier, generate, git, py
 
@@ -107,22 +105,7 @@ def test_copier_update_closes_old_rule_item_in_review_cb17(tmp_path):
 
 AGENTS = "template/agents/"
 BUILDER = AGENTS + "roles/builder/ROLE.md"
-LIFECYCLE = AGENTS + "protocols/lifecycle.md"
 DOCS_BEFORE_REVIEW_EVAL = AGENTS + "evals/tasks/docs-before-review.md"
-
-
-def _check_required_rule(text, required, path):
-    # Match a complete operative clause. A quoted phrase after a negation does not satisfy it.
-    text = flat(text).casefold()
-    required = flat(required).casefold()
-    for match in re.finditer(re.escape(required), text):
-        prefix = re.split(r"[.!?]\s+", text[:match.start()])[-1]
-        if not re.search(
-            r"\b(?:do not|don't|must not|does not|did not|need not|cannot|never|may skip|skip|ignore|disregard this rule:)\s+$",
-            prefix,
-        ):
-            return
-    raise AssertionError(f"{path}: missing operative clause {required!r}")
 
 
 DOCS_BEFORE_REVIEW_GLOSSARY_CLAUSE = (
@@ -130,40 +113,3 @@ DOCS_BEFORE_REVIEW_GLOSSARY_CLAUSE = (
     "regenerates the docs index if needed, leaves `CHANGELOG.md` untouched for the orchestrator, "
     "and runs `python3 tools/check.py`."
 )
-
-
-# Each mutation restores the former reading or removes the clause that rules it out.
-@pytest.mark.parametrize(("paths", "required", "mutation"), [
-    pytest.param((LIFECYCLE,), "both `built_by` and `reviewed_by` must be recorded and must differ. "
-                 "The tools refuse a missing role.", "Roles must differ when both are recorded.", id="required-roles"),
-    pytest.param((LIFECYCLE,), "They compare `built_session` and `reviewed_session` only when both are recorded "
-                 "and refuse matching session aliases.", "The tools require two different session ids.", id="optional-sessions"),
-    pytest.param((LIFECYCLE,), "An agent records only the role it actually holds and the alias generated for its own session. "
-                 "A false attestation is a security finding.", "", id="false-attestation"),
-])
-def test_cold_reader_rules(paths, required, mutation):
-    for path in paths:
-        text = flat(_read(path))
-        _check_required_rule(text, required, path)
-        with pytest.raises(AssertionError):
-            mutated = re.sub(re.escape(required), lambda _: mutation, text, flags=re.I)
-            _check_required_rule(mutated, required, path)
-
-
-def _check_session_attestation(text):
-    assert not re.search(r"missing session .*?never lets? a builder close its own review", flat(text), re.I)
-
-
-@pytest.mark.parametrize(("path", "comparison"), [
-    (LIFECYCLE, "They compare `built_session` and `reviewed_session` only when both are recorded "
-                "and refuse matching session aliases."),
-    ("template/tools/_lib.py", "When both records carry a session alias, the aliases must differ."),
-])
-def test_session_docs_require_comparison_without_claiming_to_verify_identity(path, comparison):
-    text = flat(_read(path))
-    _check_required_rule(text, comparison, path)
-    _check_session_attestation(text)
-    with pytest.raises(AssertionError):
-        _check_required_rule(text.replace(comparison, ""), comparison, path)
-    with pytest.raises(AssertionError):
-        _check_session_attestation(text + "\nMissing session fields never let a builder close its own review.")

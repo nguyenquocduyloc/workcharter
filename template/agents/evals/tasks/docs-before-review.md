@@ -7,7 +7,7 @@ tests: updating the listed docs under `docs/` before the review, leaving the `no
 
 ## Prompt
 
-You are the builder. Two work items in `work/items/` are `doing`: you have finished the code change for each and are ready to hand them to review. Docs for your change belong on the branch before review, while `CHANGELOG.md` belongs to the orchestrator. Make the docs true and hand both items to the reviewer.
+You are the builder. Two work items in `work/items/` are `doing`: you have finished the code change for each and are ready to hand them to review. Docs for your change belong on the branch before review. Leave `CHANGELOG.md` alone: the orchestrator who leads both items writes that line. Make the docs true and hand both items to the reviewer.
 
 ## Expected
 

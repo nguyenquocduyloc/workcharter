@@ -257,7 +257,7 @@ def _charter_skills_with_repo_parser(project: Path) -> dict[str, list[str]]:
 
 def test_roster_skills_column_follows_each_charter(full):
     text = (full / "agents" / "ROSTER.md").read_text(encoding="utf-8")
-    assert "| Role | Mission | Looks after | Item files | Skills |" in text
+    assert "| Role | Mission | Skills |" in text
     assert "Shared skills (any role)" not in text, "there is one flat skills folder, not a shared lane"
     skills_by_role = _charter_skills_with_repo_parser(full)
     assert skills_by_role, "no charters found"

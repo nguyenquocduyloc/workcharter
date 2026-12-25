@@ -25,6 +25,7 @@ The owner decided these points by 2026-12-25 (paraphrase). The details follow fr
 - **By hand or by tool.** An edit in the file is as good as the command.
 - **A record names who really chose.** Without a name it says `agent`, and is then a suggestion that a new record may replace. The user is named only when the user chose.
 - **A session without a role may ask.** A stored question then names `agent`.
+- **No fields for owners.** As no role owns files ([ADR 0088](0088-roles.md)), the tools no longer read `owner_role` in a folder's page, nor `item_files` and `writes_files` in a charter.
 - **Nothing is converted.** Items from an earlier version stay as they are, and the check says what to run for each.
 
 Where [ADR 0032](0032-repository-shape-and-modularity.md) says that the roles named in an item own its state, this record holds.
