@@ -77,21 +77,16 @@ def test_every_finish_route_points_to_one_landing_procedure():
     rule(step(procedure, 7), r"Under `owner`.*post only.*owner's own grant.*that write")
 
 
-def test_acceptance_checks_every_commit_since_the_original_accepted_head():
-    briefs = read(ORCHESTRATE + "references/briefs.md")
-    verdict = briefs.split("## Severity and verdict", 1)[1].split("\n## ", 1)[0]
-    rule(verdict, r"original.*SHA.*`<accepted-sha>`.*never replace.*hand-back SHA")
-    rule(verdict, r"`<accepted-sha>` as `<record-base-sha>`")
+def test_landing_checks_every_commit_since_the_reviewed_head():
     procedure = landing()
+    rule(step(procedure, 1), r"Use `<reviewed-sha>` as `<record-base-sha>`")
     for check in ("git merge-base --is-ancestor <record-base-sha> HEAD",
                   "git rev-list --merges <record-base-sha>..HEAD",
                   "git log --no-renames --name-only --format= <record-base-sha>..HEAD",
                   "git show --no-renames <sha>"):
         assert check in procedure
-    rule(step(procedure, 1), r"whole-range check.*before reusing.*acceptance")
     whole_range = step(procedure, 6)
     rule(whole_range, r"every intervening commit.*not only.*net diff")
-    rule(verdict, r"whole-range check.*both handoffs")
     rule(whole_range, r"only the tool-written fields")
     rule(whole_range, r"light item.*only those fields and `## Review`")
     rule(whole_range, r"criteria.*`do_not`.*builder identity.*every other field or section.*unchanged")

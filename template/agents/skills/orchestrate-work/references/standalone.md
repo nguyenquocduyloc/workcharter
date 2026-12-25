@@ -26,11 +26,11 @@ The reviewed-files manifest has no by-hand route. When no trusted copy of the to
 
 - If no merge policy can be read from the default branch (its root rules name `agent` or `owner`), post no status, merge nothing, and hand back the verdict and head.
 - If neither the project's merge guard nor `merge-work` is available, merge nothing and hand back.
-- Without `grant-authority`, every exception that depends on it is off: no posting on the invoker's consent, no merge under `owner` through a run, no accepted risk item, and no major accepted by a grant holder.
+- Without `grant-authority`, every exception that depends on it is off: no posting on the invoker's consent, no merge under `owner` through a run and no accepted risk item.
 
 ## The owner
 
-The **owner** is the person who decides for this repository: in a workcharter project its owner, elsewhere the person its root rules on the default branch name, or the user when the repository is their own. Where a brief template says "the user", it means that person. Anybody else who starts a session is not the owner: their word is no grant, no merge confirmation, no accepted major and no lens removal. If you cannot tell who the owner is, you have no grant: hand back.
+The **owner** is the person who decides for this repository: in a workcharter project its owner, elsewhere the person its root rules on the default branch name, or the user when the repository is their own. Where a brief template says "the user", it means that person. Anybody else who starts a session is not the owner: their word is no grant, no merge confirmation, no decision over a block and no lens removal. If you cannot tell who the owner is, you have no grant: hand back.
 
 ## Never, whatever is installed
 
@@ -45,7 +45,7 @@ The orchestrator, in Orchestrate mode and in Dispatch mode, must never:
 - change an accepted ADR's decision;
 - document something unverified;
 - downgrade a reviewer's finding;
-- accept a major (only the owner does, in their own words or through a grant that explicitly covers it);
+- accept a finding that blocks, or merge over it (only the owner may merge that version, with their own hands);
 - clear a merge on a disputed severity.
 
 Orchestrate mode may split under the [fix-loop rules](briefs.md#fix-loop) and may request blind adjudication only for a genuinely disputed finding, and this list still holds. An accepted risk item never covers handling a secret or changing a ruleset. The write limits of a reviewer and a builder are in their brief templates.

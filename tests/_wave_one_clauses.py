@@ -46,8 +46,8 @@ BUNDLE_CLAUSES = {
             'checks. Give that exact revision to a named independent reviewer and record the '
             'effective quality level, findings and disposition in the review report. Run applicable '
             'checks on that revision and give the user their results as gate evidence. Name missing '
-            'evidence and apply the decision table. Keep held work unapproved and fallback work draft '
-            'for separate review. Honor every applicable project trust, security and approval gate.'
+            'evidence and apply the decision table. Keep held work unapproved, and work whose '
+            'patching stopped a draft for separate review. Honor every applicable project trust, security and approval gate.'
         ),
     ),
     'case-breakdown/references/cases.md': (

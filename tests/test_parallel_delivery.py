@@ -224,11 +224,11 @@ DEPENDENT_AND_SESSION_RULES = [
     (CHAIN, "- With automatic branch deletion (required by the shipped guard), verify GitHub retargeted the child "
      "to the default branch."),
     (CHAIN, "- Otherwise retarget every child after the merge and before manual deletion. API deletion, `git push "
-     "--delete` and `gh pr merge --delete-branch` closed children in the trial. To recover, restore the "
+     "--delete` and `gh pr merge --delete-branch` closed children. To recover, restore the "
      "branch at its old head, reopen and retarget the child."),
     (CHAIN, "2. If the parent landed by squash or rebase, rebuild by rule 4. "
      "After retargeting, fetch and merge the default branch. Verify the child contains the landed "
-     f"parent. {NEW_HEAD} A base change alone started no run in the trial."),
+     f"parent. {NEW_HEAD} An empty commit lifts no block. A base change alone started no run."),
     (CHAIN, "3. When the parent gets a fix, merge its branch into the child and push."),
     (CHAIN, "4. If the parent is rejected, keep the branches. Never revert it on the child. Its commits would stay "
      "in history."),
@@ -256,7 +256,7 @@ DEPENDENT_AND_SESSION_RULES = [
     (STACK, "4. While pending, poll `GET /pulls/{number}/merge-async/{uuid}`. Stop on failure. `enqueued` is not "
      "merged. Verify `merged: true`, the reviewed head and the default target."),
     (STACK, "5. Fetch heads. On the next layer, if any, verify and merge the default target. Require the landed "
-     f"parent. {NEW_HEAD}"),
+     f"parent. {NEW_HEAD} An empty commit lifts no block."),
     (STACK, "6. After any lower push, merge upward through every layer before proceeding. Stale layers can look "
      "mergeable."),
     (STACK, "7. A closed bottom blocks the rest. On rejection, stop if any affected layer is queued. Unstack with "
@@ -610,7 +610,7 @@ def test_h4_cb19_quota_parallelism_and_strict_reviewer_no_substitution():
 
     verify = verify_section(skill)
     assert_sentences(verify, [
-        "including quota status at each launch and any fallback used.",
+        "including quota status at each launch, any quota fallback used and the choice taken when patching stopped.",
     ])
 
     # Quota threshold and strict-reviewer policy belong in SKILL.md step 2 alone (one home per rule)
@@ -681,7 +681,7 @@ def test_bulk_install_includes_orchestrate_work_with_its_standalone_guidance(tmp
         assert_sentences(skill.split("\n1. ", 1)[0], [
             "When the orchestrator charter is absent, Dispatch mode may only dispatch from a confirmed plan, "
             "read results and run gates.",
-            "In Dispatch mode, never classify findings, downgrade findings, split work, accept a major or clear a disputed merge.",
+            "In Dispatch mode, never classify findings, downgrade findings, split work, accept a finding that blocks or clear a disputed merge.",
             "Escalate to your parent or the user on any request outside these limits, surprise or severity dispute.",
         ])
         briefs = (skills / "orchestrate-work" / "references" / "briefs.md").read_text(encoding="utf-8")
