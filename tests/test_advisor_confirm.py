@@ -223,6 +223,7 @@ OFFER_RULES = {
     "no list, not tried": ("If it gives no list, offer the mapped ones as “not tried here yet”.", "If it gives no list, leave the mapped ones out."),
     "another model reviews first": ("In every other case recommend one from sources 1 to 3 whose model differs from the builder's and that the review rules allow. Compare the models that will run, not the names of the agents.", "Put the cheapest first."),
     "same model is named": ("When those sources leave only the builder's model, recommend that and say on that option that it may miss the same mistakes.", "Say nothing when only the builder's model is left."),
+    "no reviewer qualifies": ("If none qualifies, recommend none, explain why and offer the eligible alternatives.", "If none qualifies, recommend the closest."),
     "required review follows its rules": ("For a review the project requires, the review rules decide first.", "The order above also decides a review the project requires."),
     "outside model needs an acceptance": ("If they call for a model from source 4, say so, recommend none, and offer another only with the user's recorded acceptance.", "If they call for a model from source 4, recommend one from sources 1 to 3."),
     "typing is always open": ("The user can always type another model or an agent of their own, within the same rules. A free-text field that is always in the box is enough; without one, add “I will type it”.", "The user picks from the list only."),

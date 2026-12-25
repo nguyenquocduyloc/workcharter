@@ -115,7 +115,8 @@ If the user withdraws or postpones the change, so that all three stay exactly as
 The statement and the block always need the user's own answer.
 
 ## references/delivery.md
-Label it with the heading, say plainly what it decides, and list the recommended default first.
+For high-risk cases first identify who decides and how the check can fail on a regression.
+Label it with the heading, say plainly what it decides and list the default first.
 Decides |
 the level the [quality-level table](components/quality-levels.md) uses when none is chosen.
 “Keep them all” (default) or “I will choose each” |

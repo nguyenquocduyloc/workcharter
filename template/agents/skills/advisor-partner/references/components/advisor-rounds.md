@@ -20,7 +20,7 @@ Rounds use the frontier: ask every question whose prerequisites are settled; the
 
 ## The fresh reader
 
-You read your own premises as agreed. Before you deliver a brief, and in Implement before the work starts and again on the finished work, start a small fresh agent that took no part. Brief mode allows it. Give it:
+Before you deliver a brief, and in Implement before the work starts and again on the finished work, start a small fresh agent that took no part. Brief mode allows it. Give it:
 
 - every question as you asked it, with its options and the full answer in the user's words, in order, unanswered ones marked, and what a rule, a checked source or a choice handed to you settled,
 - the [five names of a user-only choice](advisor-plan.md#show-your-own-choices) with what does not count,
