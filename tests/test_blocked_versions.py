@@ -230,6 +230,7 @@ def test_an_item_the_person_merged_over_a_block_has_a_true_end():
         "the review record says that none existed.",
         "The review and the security evidence that the tier requires are then done on the merged `<head>`, "
         "still without a status, before the move to `done`; until then the item stays open.",
+        "A fault that this review finds goes into a new item, or without a tracker back to the person; it does not reopen the merged one.",
     ):
         assert sentence in lifecycle, sentence
     assert "`agents/protocols/lifecycle.md` (optional integration: lifecycle-protocol)" in read(
