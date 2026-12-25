@@ -124,7 +124,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/places/folder.md":
         "c5a27f38074d9359d258bd66850623b8739a7f8718e45137edae8697d9d458e9",
     "template/agents/skills/orchestrate-work/references/places/git.md":
-        "cbf77eccec49993703dde99ba8358979bc20365e16d8a38268aa31d3a71a883e",
+        "5ac32c3e831989c83c984c085477da899798b46c16001660931410f29fba505d",
     "template/agents/skills/orchestrate-work/references/places/github.md":
         "a75b7cd8e0b37a84da3463d6766f5ac76cc99b13db931ee315b5c7f8e26ce2f7",
     "template/agents/skills/orchestrate-work/references/split-work.md":
@@ -134,9 +134,9 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/finish-review.md":
         "d6e5a9de011e00972fb695cbd5376f186090ce6a1c44e8ee33c7e6e2b5e40060",
     "template/agents/skills/orchestrate-work/references/merge.md":
-        "7131a0f6bd689d78e517d7d4a2c47da337dc0e5b655c5dde00100af52e0211ab",
+        "91358ba6f14c16d9ad98f35e12b98e3179c4bb7f71eaac5a2069f51dfd318f97",
     "template/agents/skills/orchestrate-work/references/persons-word.md":
-        "39658bcd7b03076a5b6aeaf6bca22d6dc8040d59e8f9d308cd7459f9aed2ed55",
+        "cdb7ea3810b4903c7db5fbd017deefc1fb4c7632aa74aadcb6605bbdc73b00df",
     "template/agents/skills/orchestrate-work/references/standalone.md":
         "01b99feb4f27a7a857766a7bdeb35dc4492faf05b35d61497c24959009c3c24c",
     "template/agents/skills/orchestrate-work/references/briefs.md":

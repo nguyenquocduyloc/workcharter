@@ -13,7 +13,7 @@ For a local repository, with or without a remote that is not GitHub. There is no
 - **Record:** the work item's own record where the project tracks items. Otherwise `reviews/<branch>.md` in the main folder of the repository, never in a worktree that gets deleted, with `-` for anything but letters, digits, `_` and `.` in the branch name. Before the reviewer starts, you keep this one file out of every commit: `mkdir -p "$(git rev-parse --git-path info)" && printf '\n%s\n' '/reviews/<branch>.md' >> "$(git rev-parse --git-path info/exclude)"`. Never exclude the folder: that would hide the project's own files too. If the project has a file of that name already, use a free name in both places. The reviewer writes its entry there. It takes the place of the pull request text.
 - **Test reports:** no file of their own. The reviewer's entry holds what is needed.
 - **Hand back:** the branch and the full SHA, with the rest of step 10. Say in which order several branches should be merged.
-- **Undo:** before a merge there is nothing to undo: leave the branch unmerged. After a merge, `git revert -m 1 <merge-sha>`, or `git revert <sha>` for each commit of a fast-forward.
+- **Undo:** before a merge there is nothing to undo: leave the branch unmerged. After a merge, in its own worktree, `git revert -m 1 <merge-sha>`, or `git revert <sha>` for each commit of a fast-forward.
 
 Without a remote, read `<default>` where a command says `origin/<default>`, and skip `git fetch`. Nobody pushes, unless the confirmed brief asks for a push. Then the briefs you write say who pushes which branch, never the default branch. The reviewer pushes only the record commits of the landing procedure, and only when its brief says that a push is asked for.
 
