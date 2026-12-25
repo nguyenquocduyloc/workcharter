@@ -127,15 +127,16 @@ def write_bytes(path: Path, data: bytes) -> None:
     """Replace `path` in one step and keep its mode. A link at `path` is replaced, not followed."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".tmp-{os.urandom(8).hex()}")
-    fh = open(tmp, "xb")  # outside the try: a name that exists is not ours to remove
     try:
-        with fh:
+        with open(tmp, "xb") as fh:
             fh.write(data)
         if path.is_file():
             mode = path.stat().st_mode & 0o7777
             if tmp.stat().st_mode & 0o7777 != mode:  # some file systems refuse chmod
                 tmp.chmod(mode)
         os.replace(tmp, path)
+    except FileExistsError:  # a name that exists is not ours to remove
+        raise
     except BaseException:
         tmp.unlink(missing_ok=True)
         raise
@@ -434,10 +435,11 @@ def set_fm_value(text: str, key: str, value: str) -> str:
             out.append(f"{key}: {value}")
             replaced = True
             i += 1
-            while i < len(lines) and lines[i].strip().startswith("-") and (
-                lines[i].startswith((" ", "\t")) or lines[i].startswith("- ")
-            ):
-                i += 1
+            for at in range(i, len(lines)):  # its list, with the comments and empty lines between the entries
+                if lines[at].strip().startswith("-") and lines[at].startswith((" ", "\t", "- ")):
+                    i = at + 1
+                elif lines[at].strip() and not lines[at].strip().startswith("#"):
+                    break
             continue
         out.append(line)
         i += 1
@@ -524,7 +526,7 @@ _LIST_MARKER_RE = re.compile(r"[-+*]|\d{1,9}[.)]")
 # A thematic break (`***`, `- - -`, `___`) or a setext underline (`===`, `---`, `--`) ends a paragraph.
 _BLOCK_RULE_RE = re.compile(r"(?:([-*_])(?:[ \t]*\1){2,}|=+|-+)[ \t]*")
 _LINK_DEF_RE = re.compile(
-    r""" {0,3}\[(?!\^)(?:[^\[\]\\]|\\.)+\]:[ ]*(?:\n[ ]*)?(<[^<>\n]*>|[^\s<]\S*)"""
+    r""" {0,3}\[(?!\^|\s*\])(?:[^\[\]\\]|\\.)+\]:[ ]*(?:\n[ ]*)?(<[^<>\n]*>|[^\s<]\S*)"""
     r"""(?:[ \n]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^()\\]|\\.)*\)))?[ ]*(?:\n|\Z)""", re.S)
 _ESCAPE_RE = re.compile(r"\\[!-/:-@\[-`{-~]")
 _TICK_OR_ESCAPE_RE = re.compile(r"\\[!-/:-@\[-`{-~]|`+")
@@ -845,6 +847,16 @@ def md_links(text: str) -> list[tuple[int, str]]:
     return found
 
 
+def _is_destination(dest: str) -> bool:
+    """Whether the path of a link definition is one: outside <...> its parentheses must be in pairs."""
+    depth = 0
+    for char in "" if dest.startswith("<") else _ESCAPE_RE.sub("", dest):
+        depth += (char == "(") - (char == ")")
+        if depth < 0 or _DEST_BREAK_RE.match(char):
+            return False
+    return depth == 0
+
+
 def md_link_places(text: str) -> list[tuple[int, int, int]]:
     """Inline links and link definitions (`[name]: path`) outside code, as offsets in `text`: where the visible
     text starts (for a definition, the destination), then where the destination starts and ends."""
@@ -872,7 +884,8 @@ def md_link_places(text: str) -> list[tuple[int, int, int]]:
             return starts[number - 1] + bisect.bisect_left(columns[number], column)
 
         at = 0
-        while (match := _LINK_DEF_RE.match(joined, at)) is not None:  # only the first lines of a paragraph define links
+        # Only the first lines of a paragraph define links.
+        while (match := _LINK_DEF_RE.match(joined, at)) is not None and _is_destination(match[1]):
             found.append((source(match.start(1)), source(match.start(1)), source(match.end(1) - 1) + 1))
             at = match.end()
         scanner = _LinkScanner(joined[at:], _code_spans(joined[at:]))

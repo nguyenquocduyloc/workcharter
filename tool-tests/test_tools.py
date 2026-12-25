@@ -2381,20 +2381,35 @@ class AdrTests(RepoTestCase):
         self.assertEqual(data.count(b"\n"), data.count(b"\r\n"))
         self.assertIn(f"## Example of a record\n\n{fence}\n## End\n", new.read_text())
         self.assertNotIn("Old reason.", new.read_text())
+        self.assertIn("up to `## End`, is left out.", new.read_text())
         moved = (old.parent / "superseded" / name).read_text()
         self.assertIn("[g]: ../../dev/how-to/write-an-adr.md\n[^1]: note\n", moved)
         self.assertIn(f"[adr]: ../../decisions/{new.name}#end\n", page.read_text())
 
     def test_a_restatement_keeps_the_old_reason_when_its_end_is_unclear(self) -> None:
-        for line in ("Two\nlines\n---", "- item\n---", "[Phase 1]: (draft\n===", "Context\n    ---\n======="):
+        for line in ("Two\nlines\n---", "[Phase 1]: (draft\n===", "Context\n    ---\n=======", "[^1]: 40 a second",
+                     "<!--\n```\n-->\n\n## Context", "<h2>Context</h2>", "```\n## Context"):
             old = self.repo / self.ok("new_adr", "Use PostgreSQL")
             end = f"## What changed and why\n\nOld reason.\n\n{line}\n\nThe decision.\n"
             old.write_text(old.read_text() + "\n" + end)
             result = self.sh("new_adr", "--supersedes", old.name[:4])
-            self.assertIn("its end is unclear", result.stderr)
+            self.assertIn("is still below, because its end is unclear", result.stderr)
             new = (self.repo / result.stdout.strip()).read_text()
-            self.assertIn("its end is unclear", new)
+            self.assertIn("is still below, because its end is unclear", new)
             self.assertTrue(new.endswith(end), new)
+
+    def test_a_restatement_changes_only_what_it_must(self) -> None:
+        old = self.repo / self.ok("new_adr", "Use PostgreSQL")
+        old.write_text(old.read_text().replace("decision_makers: human", "decision_makers:\n  - alice\n  # and\n  - bob"))
+        to = f"../../decisions/{old.name}"
+        page = self.repo / "docs" / "dev" / "how-to" / "write-an-adr.md"
+        page.write_bytes(start := page.read_bytes() + f"\ra\r\n\n[ ]: {to}\n\n[n]: ([A]({to})\n".encode())
+        (self.repo / "docs" / "x.md").write_bytes(b"\x0c# ADR 0\nadr_0000\n10000\n")
+        result = self.sh("new_adr", "Use SQLite", "--supersedes", "0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(page.read_bytes(), start.replace(f"[A]({to}".encode(), b"[A](../../decisions/0001-use-sqlite.md"))
+        self.assertEqual(re.findall(r"docs/x.md:(\d+)", result.stderr), ["1", "2"])
+        self.assertIn("decision_makers: human\nsupersedes:", (self.repo / result.stdout.strip()).read_text())
 
     def test_a_restatement_finds_each_link_where_it_really_is(self) -> None:
         old = self.repo / self.ok("new_adr", "Use PostgreSQL")

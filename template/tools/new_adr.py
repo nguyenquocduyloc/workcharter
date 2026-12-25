@@ -6,9 +6,10 @@ Usage:
   python3 tools/new_adr.py ["New title"] --supersedes 0003 [--status proposed|accepted] [--decider NAME]
 
 The number is allocated under a lock, so parallel agents never collide.
---supersedes starts the new record as a copy of the old one, with a "What changed and why" section to fill
-in, and moves the old one to docs/decisions/superseded/. Links to the old record then open the new one. Links
-in other records, changelogs, release notes and work items tell history, so they follow the old file.
+--supersedes starts the new record as a copy of the old one, with a new "What changed and why" section to fill
+in instead of an old one, and moves the old record to docs/decisions/superseded/. Links to it then open the new
+record. Links in other records, changelogs, release notes and work items tell history, so they follow the old
+file. Only Markdown links are repaired, no HTML and no web addresses, and none in work/archive/ or work/HUMAN.md.
 The command ends with the places that still name the old number: read those yourself.
 A command that fails leaves every file as it was.
 """
@@ -37,6 +38,8 @@ CHANGED = "## What changed and why"
 # A hand-kept table of superseded records in docs/decisions/README.md, up to its last row.
 OLD_TABLE_RE = re.compile(r"^\| Record \| Title \| Superseded by \|\n\|[-:| ]+\|\n(?:\|.*(?:\n|\Z))*", re.M)
 HEADING_RE = re.compile(r" {0,3}(##?)(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*")
+# A line that may underline a heading, open HTML or define a link or a footnote.
+UNCLEAR_RE = re.compile(r" {0,3}(?:(?:=+|-+)[ \t]*$|<)|.*\]:")
 
 ADR_REF_RE = re.compile(r"(?:adr-?)?(\d{1,4})", re.I)
 
@@ -102,24 +105,43 @@ def _relink(text: str, src: Path, at: Path, root: Path, old: Path, new: Path, re
     return text
 
 
-def _without_reason(text: str, name: str) -> tuple[str, str, bool]:
-    """The record's front matter, its text after the title without an old "What changed and why" section, and False.
-
-    A line of --- or === in that section may underline a heading, so its end is unsure: it stays, with True."""
+def _without_reason(text: str, name: str) -> tuple[str, str, str]:
+    """The record's front matter, its text after the title without an old "What changed and why" section, and a note
+    on what happened to that section. It stays when a line in it makes its end unclear or defines a link."""
     lines = text.split("\n")
     prose = {n - 1: content for n, content in markdown_prose(text)}
-    heads = []
-    for i in range(text.count("\n", 0, FM_RE.match(text).end()), len(lines)):
+    begin, heads = text.count("\n", 0, FM_RE.match(text).end()), []
+    for i in range(begin, len(lines)):
         if HEADING_RE.fullmatch(prose.get(i, "")) and (head := HEADING_RE.fullmatch(lines[i])):
             heads.append((i, f"{head[1]} {head[2]}"))
     first = next((i for i, head in heads if head.startswith("# ")), None)
     if first is None:
         raise ValueError(f"{name}: no '# ' heading to put the new title in")
-    cut = next((i for i, head in heads if i > first and head == CHANGED), len(lines))
-    after = next((i for i, _ in heads if i > cut), len(lines))
-    unsure = any(re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", line) for line in lines[cut:after])
-    rest = lines[first + 1:] if unsure else lines[first + 1:cut] + lines[after:]
-    return "".join(f"{line}\n" for line in lines[:first]), "\n".join(rest).lstrip("\n"), unsure
+    if "".join(lines[begin:first]).strip():
+        raise ValueError(f"{name}: text stands above its '# ' title; move it below first")
+    top, rest, note = "".join(f"{line}\n" for line in lines[:first]), lines[first + 1:], ""
+    cut = next((i for i, head in heads if i > first and head == CHANGED), None)
+    if cut is not None:
+        after = next((i for i, _ in heads if i > cut), len(lines))
+        old = lines[cut:after]
+        open_code = after == len(lines) and re.search("```|~~~", "\n".join(old))
+        if open_code or any(UNCLEAR_RE.match(line) for line in old):
+            note = (" The old section of this name is still below, because its end is unclear or it defines a link. "
+                    "Delete what is out of date.")
+        else:
+            rest = lines[first + 1:cut] + lines[after:]
+            end = f"`{lines[after].strip().replace('`', '')}`" if after < len(lines) else "the end of the file"
+            note = f" The old section of this name, up to {end}, is left out."
+    return top, "\n".join(rest).lstrip("\n"), note
+
+
+def _with_line_ends(text: str, before: bytes) -> str:
+    """`text` with the line ends of the file it comes from. When lines were added, all get the first one."""
+    ends = re.findall(r"\r\n|\r|\n", before.decode("utf-8"))
+    lines = text.split("\n")
+    if len(ends) != len(lines) - 1:
+        ends = ends[:1] * (len(lines) - 1) or ["\n"] * (len(lines) - 1)
+    return "".join(map("".join, zip(lines, [*ends, ""])))
 
 
 def _restate(root: Path, old: Path, new: Path, title: str, status: str, decider: str) -> dict[Path, str]:
@@ -144,17 +166,14 @@ def _restate(root: Path, old: Path, new: Path, title: str, status: str, decider:
                        ("decision_makers", yaml_scalar(decider)), ("supersedes", yaml_list([old.name[:4]]))):
         text = set_fm_value(text, key, value)
     text = _relink(text, old, new, root, old, new, True)
-    top, rest, unsure = _without_reason(text, old.name)
-    kept = ""
-    if unsure:
-        kept = (" The old \"What changed and why\" section is still below: a line of `---` or `===` in it may underline "
-                "a heading, so its end is unclear. Delete what belongs to it.")
-        print(f"warning: {new.name}: {kept.strip()}", file=sys.stderr)
+    top, rest, note = _without_reason(text, old.name)
+    if note:
+        print(f"{new.name}, What changed and why:{note}", file=sys.stderr)
     out = {
         new: f"{top}# {new.name[:4]}: {title}\n\n{CHANGED}\n\n"
              f"This record restates [ADR {old.name[:4]}](superseded/{old.name}) whole. "
              "_TODO: what changed, why, and who decided it when. Then bring the summary and the text below up to date."
-             f"{kept}_\n\n{rest}",
+             f"{note}_\n\n{rest}",
         moved: _relink(past, old, moved, root, old, moved, False),
     }
     for p in iter_markdown(root, include_templates=True):
@@ -226,8 +245,7 @@ def create(root: Path, title: str | None, status: str, supersedes: str | None, d
             for p, text in texts.items():
                 if p not in before:
                     added.append(p)
-                crlf = b"\r\n" in before.get(p, before.get(old, b""))  # keep the line ends of the file
-                write_text(p, text.replace("\n", "\r\n") if crlf else text)
+                write_text(p, _with_line_ends(text, before.get(p, before.get(old, b""))))
             if old:
                 old.unlink()
             if (root / "tools").is_dir():  # a repository without its own tools keeps its index by hand
@@ -242,10 +260,10 @@ def create(root: Path, title: str | None, status: str, supersedes: str | None, d
                         write_bytes(p, data)
                 for p in added:
                     p.unlink(missing_ok=True)
-            except OSError as exc:
+            except BaseException as exc:  # a second Ctrl-C too
                 fix = f"put back {', '.join(p.name for p in before)}, " if before else ""
-                raise OSError(f"could not undo the change: {exc}; {fix}delete {' and '.join(map(str, added))}, "
-                              "then run python3 tools/sync_indexes.py") from exc
+                raise OSError(f"could not undo the change: {str(exc) or type(exc).__name__}; {fix}delete "
+                              f"{' and '.join(map(str, added))}, then run python3 tools/sync_indexes.py") from exc
             if not had_folder:
                 with contextlib.suppress(OSError):
                     (d / "superseded").rmdir()
@@ -256,21 +274,25 @@ def create(root: Path, title: str | None, status: str, supersedes: str | None, d
 def _still_named(root: Path, supersedes: str) -> Iterator[str]:
     """`path:line` of each line outside the records and history that still names the old number."""
     num = _parse_adr_num(supersedes)
-    skip = [f":(exclude){p}" for p in ("docs/decisions/[0-9]*", "docs/decisions/superseded", "CHANGELOG.md", "work")]
-    skip.append(":(exclude,glob)**/release-notes/**")
+    skip = [f":(exclude){p}" for p in ("docs/decisions/[0-9]*", "docs/decisions/superseded", "work")]
+    skip += [f":(exclude,glob)**/{p}" for p in ("CHANGELOG.md", "release-notes/**")]
+    name = rf"((^|[^0-9A-Za-z_]){num}|adr[-_ ]?0*{int(num)})([^0-9A-Za-z_]|$)"  # 0003, ADR 3, adr_0003
     found = None
     with contextlib.suppress(OSError):
-        r = subprocess.run(["git", "grep", "--untracked", "-nIwF", num, "--", ".", *skip], cwd=root,
-                           capture_output=True, text=True, encoding="utf-8", errors="replace")
-        found = r.stdout.splitlines() if r.returncode < 2 else None
+        r = subprocess.run(["git", "grep", "--untracked", "-nIiE", name, "--", ".", *skip], cwd=root,
+                           capture_output=True)
+        found = r.stdout.decode("utf-8", "replace").split("\n")[:-1] if r.returncode < 2 else None
     if found is None:  # no Git: the Markdown files only
-        found = [f"{p.relative_to(root).as_posix()}:{n}:{line}" for p in iter_markdown(root, include_templates=True)
-                 if p.is_file() and not _is_history(root, p)
-                 for n, line in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1)]
+        found = []
+        for p in iter_markdown(root, include_templates=True):
+            if p.is_file() and not _is_history(root, p):
+                with contextlib.suppress(OSError):  # a file nobody may read
+                    found += [f"{p.relative_to(root).as_posix()}:{n}:{line}"
+                              for n, line in enumerate(p.read_bytes().decode("utf-8", "replace").split("\n"), 1)]
     moved = rf"superseded/{num}-"  # a link to the moved record, or its path, is right
     right = re.compile(rf"\[[^\[\]]*\]\((?=[^\s()]*{moved})|(?<![^\s(])[^\s(]*{moved}[^\s)]*")
-    for path, n, line in (hit.split(":", 2) for hit in found if num in hit):
-        if re.search(rf"\b{num}\b", right.sub("", line) if moved in line else line):
+    for path, n, line in (hit.split(":", 2) for hit in found):
+        if re.search(name, right.sub("", line) if moved in line else line, re.I):
             yield f"{path}:{n}"
 
 
