@@ -853,6 +853,7 @@ def md_link_places(text: str) -> list[tuple[int, int, int]]:
     for line in raw:
         starts.append(starts[-1] + len(line) + 1)
     found: list[tuple[int, int, int]] = []
+    columns: dict[int, list[int]] = {}  # line number -> column of each character, a tab filling up to the next 4
     for block in _markdown_blocks(text):
         joined = "\n".join(content for _, content in block)
         if "](" not in joined and "]:" not in joined:
@@ -862,21 +863,23 @@ def md_link_places(text: str) -> list[tuple[int, int, int]]:
         def source(pos: int) -> int:
             index = bisect.bisect_right(offsets, pos) - 1
             number, content = block[index]
-            line = raw[number - 1].removesuffix("\r")
-            column = len(line.expandtabs(4)) - len(content) + pos - offsets[index]  # after the containers, tabs as spaces
-            if "\t" in line:
-                column = next(i for i in range(len(line) + 1) if len(line[:i].expandtabs(4)) >= column)
-            return starts[number - 1] + column
+            if number not in columns:
+                columns[number] = [0]
+                for char in raw[number - 1].removesuffix("\r"):
+                    last = columns[number][-1]
+                    columns[number].append(last + (4 - last % 4 if char == "\t" else 1))
+            column = columns[number][-1] - len(content) + pos - offsets[index]
+            return starts[number - 1] + bisect.bisect_left(columns[number], column)
 
         at = 0
         while (match := _LINK_DEF_RE.match(joined, at)) is not None:  # only the first lines of a paragraph define links
             found.append((source(match.start(1)), source(match.start(1)), source(match.end(1) - 1) + 1))
             at = match.end()
-        scanner = _LinkScanner(joined, _code_spans(joined))
+        scanner = _LinkScanner(joined[at:], _code_spans(joined[at:]))
         for opener, dest, end in scanner.links():
-            start = scanner.dest_at[end]
+            start = at + scanner.dest_at[end]
             if dest:
-                found.append((source(opener), source(start), source(start + len(dest) - 1) + 1))
+                found.append((source(at + opener), source(start), source(start + len(dest) - 1) + 1))
     return found
 
 

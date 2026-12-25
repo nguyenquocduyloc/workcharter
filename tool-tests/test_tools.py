@@ -2371,7 +2371,7 @@ class AdrTests(RepoTestCase):
         old = self.repo / self.ok("new_adr", "Use PostgreSQL")
         name, num = old.name, old.name[:4]
         fence = "```markdown\n## What changed and why\n\n## Example\n```\n"
-        text = old.read_text() + (f"\n## Example of a record\n\n{fence}\n## What changed and why\n\nOld reason.\n\n{fence}\n"
+        text = old.read_text() + (f"\n## Example of a record\n\n{fence}\n## What changed and why\n\n- Old reason.\n---\n{fence}\n"
                                   "Two\nlines\n---\n\nSee [the guide][g].[^1]\n\n[g]: ../dev/how-to/write-an-adr.md\n[^1]: note\n")
         old.write_bytes(text.replace("\n", "\r\n").encode())
         page = self.repo / "docs" / "dev" / "how-to" / "write-an-adr.md"
@@ -2393,14 +2393,16 @@ class AdrTests(RepoTestCase):
         lines = [f"See `[A 0000]({to})` and [A 0000]({to}).", f"[b 0000]({to}.bak) and [A 0000]({to})",
                  f'[x](write-an-adr.md "not [A 0000]({to})") and [A 0000]({to})', f"> [A 0000](\n> {to})",
                  f"-\ta\t[A 0000 ![0000](0000.png)]({to}#x)\tb", f"[A 0000]({to.replace('-', chr(92) + '-')})",
-                 f"[x](<a\tb.md>  ) [`0000` 0000]({to})", f"A definition:\n[a]: {to}", f"- [a]:\n  {to} 'A 0000'"]
+                 f"[x](<a\tb.md>  ) [` ``` 0000 ` 0000]({to})", f"A definition:\n[a]: {to}",
+                 f"- [a]:\n  {to} '`A 0000'\n  See `b` [A 0000]({to})"]
         page.write_text(start + "\n\n".join(lines))
         name = (self.repo / self.ok("new_adr", "--supersedes", "0")).name
         new = f"../../decisions/{name}"
         want = [f"See `[A 0000]({to})` and [A 0001]({new}).", f"[b 0000]({to}.bak) and [A 0001]({new})",
                 f'[x](write-an-adr.md "not [A 0000]({to})") and [A 0001]({new})', f"> [A 0001](\n> {new})",
                 f"-\ta\t[A 0001 ![0001](0000.png)]({new}#x)\tb", f"[A 0001]({new})",
-                f"[x](<a\tb.md>  ) [`0000` 0001]({new})", f"A definition:\n[a]: {to}", f"- [a]:\n  {new} 'A 0000'"]
+                f"[x](<a\tb.md>  ) [` ``` 0000 ` 0001]({new})", f"A definition:\n[a]: {to}",
+                f"- [a]:\n  {new} '`A 0000'\n  See `b` [A 0001]({new})"]
         self.assertEqual(page.read_text().removeprefix(start).split("\n\n"), want)
 
     def test_a_restatement_that_cannot_finish_changes_nothing(self) -> None:

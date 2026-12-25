@@ -26,9 +26,9 @@ from typing import Iterator
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sync_indexes  # noqa: E402
 from _lib import (  # noqa: E402
-    FM_RE, FrontMatterError, apply_tokens, file_lock, iter_markdown, markdown_prose, md_link_places, parse_front_matter,
-    read_text, repo_root, resolve_link, set_fm_value, slugify, today, write_bytes, write_text, yaml_list,
-    yaml_scalar,
+    FM_RE, FrontMatterError, _code_spans, apply_tokens, file_lock, iter_markdown, markdown_prose, md_link_places,
+    parse_front_matter, read_text, repo_root, resolve_link, set_fm_value, slugify, today, write_bytes, write_text,
+    yaml_list, yaml_scalar,
 )
 
 NUM_RE = re.compile(r"^(\d{4})-.+\.md$")
@@ -81,20 +81,37 @@ def _relink(text: str, src: Path, at: Path, root: Path, old: Path, new: Path, re
         return f"<{fixed}{tail}>" if angle else fixed + tail
 
     links = md_link_places(text)
-    spans: dict[int, tuple[int, str]] = {}  # start -> (end, replacement)
+    spans: dict[int, tuple[int, str]] = {}  # start of a destination -> (end, replacement)
+    names: dict[int, tuple[int, str]] = {}  # the same for numbers in visible text, and for code there, which stays
     for label, start, end in links:
         hit = resolve_link(src, text[start:end], root)
         spans[start] = (end, moved(text[start:end], hit))
         if relabel and hit == old.resolve():
-            for m in re.compile(rf"(`+).*?\1|(?<!\d){old.name[:4]}(?!\d)", re.S).finditer(text, label, start):
-                if not m[1] and not any(a <= m.start() < b for _, a, b in links):  # not the path of an image
-                    spans[m.start()] = (m.end(), new.name[:4])
+            names |= {m.start(): (m.end(), new.name[:4])
+                      for m in re.compile(rf"(?<!\d){old.name[:4]}(?!\d)").finditer(text, label, start)}
+            names |= {label + a: (label + b, text[label + a:label + b]) for a, b in _code_spans(text[label:start])}
     expected = [spans[start][1] for _, start, _ in links]
-    for start, (end, replacement) in sorted(spans.items(), reverse=True):
-        text = text[:start] + replacement + text[end:]
+    pieces, done = [], 0
+    for start, (end, replacement) in sorted((names | spans).items()):
+        if start >= done:  # else a number inside code or inside the path of an image
+            pieces += [text[done:start], replacement]
+            done = end
+    text = "".join(pieces) + text[done:]
     if [text[start:end] for _, start, end in md_link_places(text)] != expected:
         raise ValueError(f"{src.relative_to(root)}: cannot rewrite its links to {old.name}; change them by hand first")
     return text
+
+
+def _underlined(lines: list[str], prose: dict[int, str], i: int) -> int | None:
+    """First line of the heading that line `i` underlines with --- or ===, or None when it is a rule or plain text."""
+    if not re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", lines[i]):
+        return None
+    top = i
+    while top - 1 in prose and not re.match(r" {0,3}(?:#{1,6}(?:[ \t]|$)|(?:=+|-+)[ \t]*$)", lines[top - 1]):
+        top -= 1
+        if len(prose[top]) != len(lines[top].expandtabs(4)):  # inside a list or a quote
+            return None
+    return top if top < i else None
 
 
 def _without_reason(text: str, name: str) -> tuple[str, str]:
@@ -108,14 +125,12 @@ def _without_reason(text: str, name: str) -> tuple[str, str]:
             first = i if head and head[1] == "#" else None
         elif cut is None:
             cut = i if head and f"{head[1]} {head[2]}" == CHANGED else None
-        elif head or re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", lines[i]) and i - 1 in prose:
-            after = i
-            while not head and after - 1 in prose and lines[after - 1].strip():  # a heading underlined with --- or ===
-                after -= 1
+        elif (top := i if head else _underlined(lines, prose, i)) is not None:
+            after = top
             break
     if first is None:
         raise ValueError(f"{name}: no '# ' heading to put the new title in")
-    rest = lines[first + 1:] if cut is None else lines[first + 1:cut] + lines[max(after, cut + 1):]
+    rest = lines[first + 1:] if cut is None else lines[first + 1:cut] + lines[after:]
     return "".join(f"{line}\n" for line in lines[:first]), "\n".join(rest).lstrip("\n")
 
 
@@ -259,10 +274,10 @@ def _still_named(root: Path, supersedes: str) -> Iterator[str]:
         found = [f"{p.relative_to(root).as_posix()}:{n}:{line}" for p in iter_markdown(root, include_templates=True)
                  if p.is_file() and not _is_history(root, p)
                  for n, line in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1)]
-    for path, n, line in (hit.split(":", 2) for hit in found):
-        # What names the moved file is right.
-        rest = re.sub(rf"(?:\[[^\]]*\]\()?[^\s(]*superseded/{num}-[^\s)]*", "", line)
-        if re.search(rf"\b{num}\b", rest):
+    moved = rf"superseded/{num}-"  # a link to the moved record, or its path, is right
+    right = re.compile(rf"\[[^\[\]]*\]\((?=[^\s()]*{moved})|(?<![^\s(])[^\s(]*{moved}[^\s)]*")
+    for path, n, line in (hit.split(":", 2) for hit in found if num in hit):
+        if re.search(rf"\b{num}\b", right.sub("", line) if moved in line else line):
             yield f"{path}:{n}"
 
 
