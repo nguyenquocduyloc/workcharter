@@ -39,28 +39,12 @@ if sys.version_info < MIN_PYTHON:
 
 TOOLS_DIR = Path(__file__).resolve().parent
 
-# --- work-item state machine (single source of truth; agents/protocols/lifecycle.md mirrors it) ---
-STATUSES = ("todo", "doing", "review", "done", "blocked", "canceled")
-TRANSITIONS: dict[str, set[str]] = {
-    "todo": {"doing", "blocked", "canceled"},
-    "doing": {"review", "todo", "blocked", "canceled"},
-    "review": {"done", "doing", "todo", "blocked", "canceled"},
-    "blocked": {"todo", "doing", "canceled"},
-    "done": set(),
-    "canceled": set(),
-}
-# An item in one of these is still in flight. `done` and `canceled` are final and wait to be archived.
-ACTIVE_STATUSES = ("todo", "doing", "review", "blocked")
-NEEDS_EVIDENCE = {"review", "done"}
-# Who acts next by default after a transition (mirrored in agents/README.md and agents/protocols/lifecycle.md).
-DEFAULT_OWNER = {
-    "todo": "orchestrator", "doing": "builder", "review": "reviewer", "done": "orchestrator",
-    "blocked": "orchestrator", "canceled": "orchestrator",
-}
-# The review tier recorded on `done` (tools/review_tier.py names the files the project's list puts at Tier 2).
-REVIEW_TIERS = (0, 1, 2)
-# A tier at or above this needs a reviewer who is not the builder (by role, and by session when both record one).
-INDEPENDENT_TIER = 1
+# --- work items: the states (agents/protocols/lifecycle.md mirrors them); any state may follow any other ---
+STATUSES = ("todo", "doing", "done")
+# An item in one of these is still in flight. `done` waits to be archived.
+ACTIVE_STATUSES = ("todo", "doing")
+# Who a new item names when nobody is given. check.py checks that each of these has a charter.
+DEFAULT_OWNER = {"todo": "orchestrator", "doing": "builder", "done": "orchestrator"}
 # Stale is computed, never stored: an active item whose `updated` is older than this gets a note from check.py.
 STALE_DAYS = 14
 DONE_ARCHIVE_DAYS = 7
@@ -69,13 +53,6 @@ MEMORY_TYPES = ("project", "decision", "reference", "feedback")
 MEMORY_DIR = "memory"
 MEMORY_INDEX = "MEMORY.md"
 FACT_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-# What `--agent` records: "<provider>/<model>", no spaces.
-AGENT_RE = re.compile(r"[^\s/]+/\S+")  # use fullmatch: `$` would let a trailing newline through
-# What `--session` records: an optional public random alias.
-SESSION_ALIAS_RE = re.compile(r"alias-[0-9a-f]{32}")
-SESSION_ALIAS_FIELDS = ("built_session", "reviewed_session")
-SESSION_ALIAS_FORMAT = "must be a public alias: alias- followed by 32 lowercase hexadecimal digits"
-
 DOC_TYPES = ("tutorial", "how-to", "reference", "explanation", "decision", "index", "meta")
 DOC_STATUSES = ("placeholder", "draft", "active", "deprecated", "generated")
 ADR_STATUSES = ("proposed", "accepted", "rejected", "deprecated", "superseded")
@@ -328,8 +305,6 @@ def parse_front_matter(text: str, map_keys: tuple[str, ...] = ()) -> tuple[dict[
             if stripped.startswith("- ") or stripped == "-":
                 if key is None:
                     raise FrontMatterError(f"line {offset}: list item without a key")
-                if key in SESSION_ALIAS_FIELDS:
-                    raise FrontMatterError(f"line {offset}: {key} {SESSION_ALIAS_FORMAT}")
                 if data.get(key) is None:
                     data[key] = []
                 if not isinstance(data[key], list):
@@ -366,13 +341,6 @@ def parse_front_matter(text: str, map_keys: tuple[str, ...] = ()) -> tuple[dict[
         key, rest = km.group(1), _strip_comment(km.group(2)).strip()
         if key in data:
             raise FrontMatterError(f"line {offset}: duplicate key '{key}'")
-        if key in SESSION_ALIAS_FIELDS:
-            try:
-                data[key] = _scalar(rest) if rest else None
-            except FrontMatterError:
-                # Scalar-parse errors can quote raw input. Session fields may contain private IDs.
-                raise FrontMatterError(f"line {offset}: {key} {SESSION_ALIAS_FORMAT}") from None
-            continue
         if rest in ("|", ">", "|-", ">-"):
             raise FrontMatterError(f"line {offset}: block scalars are not supported")
         if rest == "":
@@ -1449,39 +1417,6 @@ def load_targets(root: Path) -> dict[str, dict[str, Any]]:
     return targets
 
 
-def valid_session_alias(value: object) -> bool:
-    return isinstance(value, str) and SESSION_ALIAS_RE.fullmatch(value) is not None
-
-
-def agent_independence_problem(
-    built_by: str,
-    reviewed_by: str,
-    tier: int,
-    built_session: str = "",
-    reviewed_session: str = "",
-) -> str | None:
-    """Why builder and reviewer records fail the independence rule at this tier, or None.
-
-    Tier 0 has no independence rule. At tier 1 and above: both roles must be recorded,
-    built_by must differ from reviewed_by. When both records carry a session alias,
-    the aliases must differ. The same model in a fresh session is allowed and older
-    records without session fields stay valid.
-    """
-    if tier < INDEPENDENT_TIER:
-        return None
-    b_role = built_by.strip().lower()
-    r_role = reviewed_by.strip().lower()
-    if not b_role or not r_role:
-        return f"both built_by and reviewed_by must be recorded at tier {tier}"
-    if b_role == r_role:
-        return f"role '{reviewed_by.strip()}' built this item and cannot review it at tier {tier}"
-    b_sess = built_session.strip()
-    r_sess = reviewed_session.strip()
-    if b_sess and r_sess and b_sess == r_sess:
-        return f"the same session alias was recorded for the build and review at tier {tier}"
-    return None
-
-
 ITEM_ID_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 
@@ -1489,7 +1424,7 @@ ITEM_ID_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$")
 class Item:
     id: str
     path: Path
-    record: Path  # the file whose front matter is the item's record: brief.md in a folder, the item file when light
+    record: Path  # the file whose front matter is the item's record: the item file; brief.md in a folder from an earlier version
     light: bool
 
 
@@ -1504,19 +1439,6 @@ def iter_items(root: Path) -> Iterator[Item]:
             yield Item(p.name, p, p / "brief.md", False)
         elif p.suffix == ".md":
             yield Item(p.stem, p, p, True)
-
-
-def legacy_handoff(item: Item) -> bool:
-    """True for a full item folder that still holds handoff.md, the record file of the earlier lifecycle."""
-    return not item.light and (item.path / "handoff.md").is_file()
-
-
-def legacy_handoff_fix(item: Item) -> str:
-    """The one-line manual fix for an item folder left over from the earlier lifecycle (no automatic migration)."""
-    return (
-        f"{item.id}/handoff.md is the earlier item record: move its front matter (the block between the --- lines) to the "
-        f"top of {item.id}/brief.md, use the statuses {', '.join(STATUSES)}, then delete handoff.md"
-    )
 
 
 def find_item(root: Path, query: str) -> Item:

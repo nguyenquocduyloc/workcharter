@@ -7,7 +7,7 @@ Outputs (deterministic, so `--check` can detect drift):
                              SPLIT_THRESHOLD docs; it then lists every doc of that folder
   docs/dev/reference/repo-map.md top-level folders and workspace components, from each folder README `summary`
   docs/dev/reference/modules.md  installed modules and how to cut them
-  work/ACTIVE.md             board of work items, from each item's record (the front matter of brief.md or the item file)
+  work/ACTIVE.md             board of work items, from the front matter of each item
   agents/ROSTER.md           roles, the skills each lists, ownership and item files, from agents/roles/<role>/ROLE.md
   memory/MEMORY.md           one line per fact file in memory/, from each fact's front matter
 
@@ -33,7 +33,7 @@ from _lib import (  # noqa: E402
 
 SPLIT_THRESHOLD = 40
 BOARD_LIMIT = 60
-STATUS_ORDER = ["blocked", "review", "doing", "todo", "done", "canceled"]
+STATUS_ORDER = ["doing", "todo", None, "done"]  # None: a status an earlier version had, or an unknown one
 AUDIENCE_ORDER = ["dev", "user", "product", "ops", "security"]
 AUDIENCE_TITLES = {
     "dev": "Contributors (dev)",
@@ -317,41 +317,53 @@ def build_modules_doc(root: Path) -> str:
 
 
 # ----------------------------------------------------------------- work board
+def _cell(value: object) -> str:
+    """One table cell: a pipe or a backslash must not end it, and a missing value shows as a dash."""
+    text = "" if value is None else str(value).strip()
+    return text.replace("\\", "\\\\").replace("|", "\\|") or "-"
+
+
 def build_board(root: Path) -> str:
     rows = []
     for item in iter_items(root):
-        fm = {}
+        fm, unreadable = None, ""
         if item.record.exists():
             try:
                 fm, _ = parse_front_matter(read_text(item.record))
             except FrontMatterError:
-                fm = {}
+                pass
+            except (OSError, UnicodeDecodeError):
+                unreadable = "unreadable"
         fm = fm or {}
         rows.append({
             "id": item.id,
-            "status": str(fm.get("status", "?")),
-            "owner": str(fm.get("owner_role", "?")),
-            "next": str(fm.get("next_action", "")).replace("|", "/"),
-            "updated": str(fm.get("updated", "")),
-            "light": item.light,
+            "status": unreadable or str(fm.get("status") or "?"),
+            "title": fm.get("title") or item.id,
+            # an item from an earlier version has owner_role and next_action
+            "who": fm.get("who") or fm.get("owner_role"),
+            "next": fm.get("next") or fm.get("next_action"),
+            "pull_request": fm.get("pull_request"),
+            "link": f"items/{item.id}.md" if item.light else f"items/{item.id}/brief.md",
         })
-    rank = {s: i for i, s in enumerate(STATUS_ORDER)}
-    rows.sort(key=lambda r: (rank.get(r["status"], 99), r["id"]))
+    other = STATUS_ORDER.index(None)
+    rows.sort(key=lambda r: (STATUS_ORDER.index(r["status"]) if r["status"] in STATUS_ORDER else other,
+                             r["status"], r["id"]))
     lines = [
         _front("Active work board", "index",
                "Generated board of in-flight work items. The orchestrator dispatches from this.", "orchestrator"),
         "# Active work board",
         "",
-        "Dispatch rule: `agents/README.md`; states and moves: `agents/protocols/lifecycle.md`. Move items with `python3 tools/transition.py`.",
+        "Dispatch rule: `agents/README.md`; states: `agents/protocols/lifecycle.md`. Change an item with `python3 tools/transition.py`.",
         "",
     ]
     if not rows:
         lines.append("_No work items yet. Create one with `python3 tools/new_item.py <slug>`._")
     else:
-        lines += ["| Item | Status | Owner | Next action | Updated |", "|---|---|---|---|---|"]
+        lines += ["| State | Title | Who | Next step | Pull request |", "|---|---|---|---|---|"]
         for r in rows[:BOARD_LIMIT]:
-            link = f"items/{r['id']}.md" if r["light"] else f"items/{r['id']}/brief.md"
-            lines.append(f"| [{r['id']}]({link}) | {r['status']} | {r['owner']} | {r['next']} | {r['updated']} |")
+            title = _cell(r["title"]).replace("[", "\\[").replace("]", "\\]")
+            lines.append(f"| {_cell(r['status'])} | [{title}]({r['link']}) | {_cell(r['who'])} | {_cell(r['next'])} "
+                         f"| {_cell(r['pull_request'])} |")
         if len(rows) > BOARD_LIMIT:
             lines.append(f"\n_{len(rows) - BOARD_LIMIT} more not shown. Archive finished work: `python3 tools/archive_item.py --sweep`._")
     return "\n".join(lines) + "\n"

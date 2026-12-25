@@ -30,14 +30,14 @@ import sync_agents  # noqa: E402
 import sync_components  # noqa: E402
 import sync_indexes  # noqa: E402
 from _lib import (  # noqa: E402
-    ACCESS_LEVELS, ACTIVE_STATUSES, ADR_STATUSES, AGENT_RE, AUDIENCES, DEFAULT_OWNER, DIATAXIS_DIRS, DOC_STATUSES,
-    DOC_TYPES, FACT_NAME_RE, INDEPENDENT_TIER, ITEM_ID_RE, MEMORY_DIR, MEMORY_INDEX, MEMORY_TYPES, NEEDS_EVIDENCE,
-    Q_REQUIRED, QUEUE_FILE, RESTRICTING_LEVELS, REVIEW_TIERS, ROLE_FILE, SESSION_ALIAS_FIELDS, SESSION_ALIAS_FORMAT,
+    ACCESS_LEVELS, ACTIVE_STATUSES, ADR_STATUSES, AUDIENCES, DEFAULT_OWNER, DIATAXIS_DIRS, DOC_STATUSES,
+    DOC_TYPES, FACT_NAME_RE, ITEM_ID_RE, MEMORY_DIR, MEMORY_INDEX, MEMORY_TYPES,
+    Q_REQUIRED, QUEUE_FILE, RESTRICTING_LEVELS, ROLE_FILE,
     SKIP_DIRS, STALE_DAYS, STATUSES, TOOL_NAME_RE, TYPE_FOLDERS, SKILL_MAP_KEYS, SKILL_METADATA, SKILLS_DIR, FrontMatterError, TargetsError,
-    agent_independence_problem, doc_type_dir, folder_owners, git_last_change, iter_docs, iter_items,
-    iter_markdown, legacy_handoff, legacy_handoff_fix, load_catalog, load_modules, load_roles, load_targets,
+    doc_type_dir, folder_owners, git_last_change, iter_docs, iter_items,
+    iter_markdown, load_catalog, load_modules, load_roles, load_targets,
     markdown_prose, md_links, module_of, module_present, parse_date, parse_front_matter, parse_queue, private_file,
-    read_fm, read_text, repo_root, resolve_link, skill_folders, check_task_role, has_control_chars, today, valid_session_alias,
+    read_fm, read_text, repo_root, resolve_link, skill_folders, check_task_role, has_control_chars, today,
 )
 
 ROOT_AGENTS_MAX_LINES = 100
@@ -689,89 +689,43 @@ def check_skills(root: Path, rep: Report) -> None:
 
 # ------------------------------------------------------------------ work state
 def check_items(root: Path, rep: Report) -> None:
-    roles = set(load_roles(root))
+    """Notes only: an item is a note for the next session, and one in the form of an earlier version must not fail CI."""
     for item in iter_items(root):
         r = rel(root, item.record if item.record.exists() else item.path)
         if not ITEM_ID_RE.match(item.id):
-            rep.error("item-id", r, "item ids look like YYYY-MM-DD-kebab-slug")
-        if legacy_handoff(item):
-            rep.error("item-record", rel(root, item.path / "handoff.md"), legacy_handoff_fix(item))
+            rep.note("item-id", r, "item ids look like YYYY-MM-DD-kebab-slug")
         if not item.record.exists():
-            rep.error("item", rel(root, item.path), "work item folder has no brief.md: it carries the item's record")
+            rep.note("item", r, f"{item.id}: the folder has no brief.md, so there is nothing to read")
             continue
         try:
             fm, _ = parse_front_matter(read_text(item.record))
-        except FrontMatterError as exc:
-            rep.error("item-record", r, str(exc))
+        except (FrontMatterError, OSError, UnicodeDecodeError) as exc:
+            rep.note("item", r, f"{item.id}: cannot read the front matter: {exc}")
             continue
         if not fm:
-            if not legacy_handoff(item):  # a legacy folder already has its one clear line above
-                rep.error("item-record", r, "missing front matter: the record of a work item")
+            rep.note("item", r, f"{item.id}: missing front matter (status, next, who)")
             continue
-        for k in ("id", "title", "status", "owner_role", "created", "updated"):
-            if not str(fm.get(k) or "").strip():
-                rep.error("item-record", r, f"missing '{k}'")
-        if fm.get("id") != item.id:
-            rep.error("item-record", r, f"id '{fm.get('id')}' must equal the item name '{item.id}'")
-        status = str(fm.get("status", ""))
-        if status not in STATUSES:
-            rep.error("item-record", r, f"status '{status}' not in {', '.join(STATUSES)}")
-            continue
-        if roles and str(fm.get("owner_role")) not in roles:
-            rep.error("item-record", r, f"owner_role '{fm.get('owner_role')}' is not a role")
-        _check_record(item, fm, status, roles, r, rep)
-        if status != "done" and not str(fm.get("next_action") or "").strip():
-            rep.error("item-record", r, "next_action is empty: say what the next role should do")
-        evidence = fm.get("evidence") or []
-        evidence = [e for e in (evidence if isinstance(evidence, list) else [evidence]) if str(e).strip()]
-        if status in NEEDS_EVIDENCE and not evidence:
-            rep.error("item-record", r, f"status {status} needs evidence (commands run, links)")
+        missing = [k for k in ("id", "title", "status", "created", "updated") if not str(fm.get(k) or "").strip()]
+        if missing:
+            rep.note("item", r, f"{item.id}: missing {', '.join(missing)}")
+        if fm.get("id") and fm.get("id") != item.id:
+            rep.note("item", r, f"id '{fm.get('id')}' must equal the item name '{item.id}'")
+        status = str(fm.get("status") or "")
+        if status and status not in STATUSES:
+            rep.note("item", r, f"{item.id}: status '{status}' is not one of {', '.join(STATUSES)}; set one with "
+                                f"`python3 tools/transition.py {item.id} <{'|'.join(STATUSES)}>`")
+        elif status in ACTIVE_STATUSES and not str(fm.get("next") or "").strip():
+            old = " (it has the old field next_action)" if fm.get("next_action") else ""
+            rep.note("item", r, f"{item.id}: next is empty{old}; set it with "
+                                f'`python3 tools/transition.py {item.id} --next "<what happens next>" --who <name>`')
         updated = parse_date(fm.get("updated"))
         if updated is None:
-            rep.error("item-record", r, "updated must be an ISO date")
-        else:
-            age = (today() - updated).days
-            if status in ACTIVE_STATUSES and age > STALE_DAYS:
-                # Stale is computed, never a status, and only a note: an idle item must not fail CI (--strict).
-                rep.note("item-stale", r, f"{status} and not updated for {age} days: continue it, re-plan it or cancel it")
-            elif status in ("done", "canceled") and age > 7:
-                rep.warn("item-archive", r, f"{status} for over a week; run tools/archive_item.py --sweep")
-
-
-def _check_record(item, fm: dict, status: str, roles: set[str], r: str, rep: Report) -> None:
-    """The machine record transition.py writes: who built it, who reviewed it, at which tier."""
-    built_by = str(fm.get("built_by") or "").strip()
-    reviewed_by = str(fm.get("reviewed_by") or "").strip()
-    built_agent = str(fm.get("built_agent") or "").strip()
-    reviewed_agent = str(fm.get("reviewed_agent") or "").strip()
-    built_session = str(fm.get("built_session") or "").strip()
-    reviewed_session = str(fm.get("reviewed_session") or "").strip()
-    raw_tier = fm.get("review_tier")
-    tier = raw_tier if isinstance(raw_tier, int) and not isinstance(raw_tier, bool) and raw_tier in REVIEW_TIERS else None
-    if raw_tier not in (None, "") and tier is None:
-        rep.error("item-record", r, f"review_tier '{raw_tier}' must be one of: {', '.join(map(str, REVIEW_TIERS))}")
-    for key, value in (("built_by", built_by), ("reviewed_by", reviewed_by)):
-        if roles and value and value not in roles:
-            rep.error("item-record", r, f"{key} '{value}' is not a role")
-    for key, value in (("built_agent", built_agent), ("reviewed_agent", reviewed_agent)):
-        if value and not AGENT_RE.fullmatch(value):
-            rep.error("item-record", r, f"{key} '{value}' must look like <provider>/<model>")
-    for key in SESSION_ALIAS_FIELDS:
-        if key in fm and not valid_session_alias(fm[key]):
-            rep.error("item-record", r, f"{key} {SESSION_ALIAS_FORMAT}")
-    if status in ("review", "done") and not built_by:
-        rep.error("item-record", r, f"status {status} needs built_by; move the item through doing with transition.py --by <builder>")
-    if status == "done":
-        if not reviewed_by:
-            rep.error("item-record", r, "status done needs reviewed_by; move the item from review with transition.py --by <reviewer> --tier <0|1|2>")
-        if tier is None:
-            rep.error("item-record", r, f"status done needs review_tier, one of: {', '.join(map(str, REVIEW_TIERS))}")
-    if tier is not None and tier >= INDEPENDENT_TIER:
-        problem = agent_independence_problem(built_by, reviewed_by, tier, built_session, reviewed_session)
-        if problem:
-            rep.error("self-review", r, problem)
-        if status == "done" and not item.light and not (item.path / "review.md").exists():
-            rep.error("item-record", r, f"status done at tier {tier} needs review.md in {item.id}/")
+            if "updated" not in missing:
+                rep.note("item", r, f"{item.id}: updated must be an ISO date")
+        elif status in ACTIVE_STATUSES and (today() - updated).days > STALE_DAYS:
+            # Stale is computed, never a status.
+            rep.note("item-stale", r, f"{status} and not updated for {(today() - updated).days} days: "
+                                      "continue it, plan it again or drop it")
 
 
 # ---------------------------------------------------------------------- memory
