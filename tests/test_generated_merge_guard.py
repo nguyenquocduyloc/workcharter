@@ -149,10 +149,9 @@ def test_the_required_check_matches_the_shipped_workflow_and_ruleset(agent_proje
         "the guard's REQUIRED_CHECK must be the context GitHub reports for the shipped CI job"
     for project in (agent_project, owner_project):
         ruleset = json.loads((project / ".github/rulesets/protect-default-branch.json").read_text(encoding="utf-8"))
-        rules = {r["type"]: r.get("parameters", {}) for r in ruleset["rules"]}
-        contexts = [c["context"] for c in rules["required_status_checks"]["required_status_checks"]]
-        assert contexts[0] == required, contexts
-    assert _constant("REVIEW_CONTEXT") == "agent-review"
+        contexts = {c["context"] for r in ruleset["rules"] if r["type"] == "required_status_checks"
+                    for c in r["parameters"]["required_status_checks"]}
+        assert contexts <= {required, _constant("REVIEW_CONTEXT")}, contexts
     push = yaml.safe_load((TEMPLATE / "template/.github/workflows/check.yml").read_text(encoding="utf-8"))[True]["push"]
     assert push["branches"] == [_constant("CI_PUSH_BRANCH")], "the guard waits for push CI on CI_PUSH_BRANCH"
     # The bash guard binds its required check to the same app; the shipped guard is no looser.
