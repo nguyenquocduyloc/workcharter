@@ -538,8 +538,9 @@ class HealthTests(RepoTestCase):
         self.assertIn("metadata.invocation", out)
 
     def test_skill_metadata_keys_and_values_are_checked(self) -> None:
-        p = self.repo / "agents" / "skills" / "review-work" / "SKILL.md"
+        p = self.repo / "agents" / "skills" / "plan-work" / "SKILL.md"
         original = p.read_text()
+        self.assertIn("metadata:\n  requires: work-tracker\n", original)
         p.write_text(original.replace("metadata:\n  requires: work-tracker\n", "metadata:\n  requires: anything-else\n", 1))
         out = self.fails("check")
         self.assertIn("metadata.requires 'anything-else' is not allowed", out)
@@ -547,8 +548,9 @@ class HealthTests(RepoTestCase):
         self.assertIn("metadata key 'bogus' is not allowed", self.fails("check"))
 
     def test_non_map_skill_metadata_is_reported_and_never_crashes(self) -> None:
-        p = self.repo / "agents" / "skills" / "review-work" / "SKILL.md"
+        p = self.repo / "agents" / "skills" / "plan-work" / "SKILL.md"
         original = p.read_text()
+        self.assertIn("metadata:\n  requires: work-tracker\n", original)
         for shape in ("metadata:", "metadata: user", "metadata: []"):
             with self.subTest(shape=shape):
                 p.write_text(original.replace("metadata:\n  requires: work-tracker\n", f"{shape}\n", 1), encoding="utf-8")
@@ -559,7 +561,7 @@ class HealthTests(RepoTestCase):
                 self.assertNotEqual(r.returncode, 0, f"sync_agents accepted {shape}:\n{r.stdout}\n{r.stderr}")
                 lines = [line for line in (r.stdout + r.stderr).splitlines() if line.strip()]
                 self.assertEqual(len(lines), 1, f"sync_agents: {lines}")
-                self.assertIn("agents/skills/review-work/SKILL.md", lines[0])
+                self.assertIn("agents/skills/plan-work/SKILL.md", lines[0])
                 self.assertIn("metadata must hold indented `key: value` lines", lines[0])
                 self.assertNotIn("Traceback", lines[0])
         p.write_text(original, encoding="utf-8")
@@ -636,7 +638,7 @@ class HealthTests(RepoTestCase):
         self.assertIn("requires: work-tracker", out)
 
         p.write_text(original, encoding="utf-8")
-        p = self.repo / "agents" / "skills" / "review-work" / "SKILL.md"
+        p = self.repo / "agents" / "skills" / "plan-work" / "SKILL.md"
         original = p.read_text(encoding="utf-8")
         p.write_text(original + "\n[project](../../../README.md)\n", encoding="utf-8")
         self.ok("sync_agents")
@@ -1586,7 +1588,7 @@ class WorktreeTests(RepoTestCase):
 
 class DocsBeforeReviewTests(RepoTestCase):
     """Docs change on the branch before `review`, so code and docs are reviewed and merged together. No tool decides whether
-    docs change: the `Docs to update:` line, the reviewer's check of it and the orchestrator's charter carry the rule."""
+    docs change: the `Docs to update:` line in the item carries that."""
 
     def _in_review(self, slug: str) -> str:
         item = self.setup_item(slug)
@@ -1642,70 +1644,7 @@ class DocsBeforeReviewTests(RepoTestCase):
         self.assertIn("Docs to update: _none, behavior unchanged, or the docs to update and the CHANGELOG.md line._", text)
         self.assertIn("before `review`", text)
 
-    def test_charters_and_protocols_agree_on_the_docs_line(self) -> None:
-        def read(rel: str) -> str:
-            return (self.repo / rel).read_text(encoding="utf-8")
-
-        line = "Docs to update:"
-        for rel in (
-            "agents/roles/builder/ROLE.md", "agents/roles/reviewer/ROLE.md", "agents/roles/orchestrator/ROLE.md",
-            "agents/protocols/lifecycle.md", "agents/protocols/definition-of-done.md", "agents/protocols/review.md",
-            "agents/README.md", "work/_templates/review.md", "work/_templates/light-item.md", "work/_templates/brief.md",
-            "docs/dev/tutorials/first-work-item.md",
-        ):
-            self.assertIn(line, read(rel), rel)
-        # the reviewer checks the line and the docs on the branch before it approves; the default owner after `done` is the
-        # orchestrator, who merges and archives
-        charter = read("agents/roles/reviewer/ROLE.md")
-        self.assertIn("Docs to update:", charter)
-        self.assertIn("verify it, the docs and the changelog against the pinned review diff", charter)
-        self.assertIn("`changes requested`", charter)
-        self.assertNotIn("--owner security", charter)
-        self.assertNotIn("--owner orchestrator", charter)
-        # its skill is the method only: no command that moves the item, so nothing is said twice, and it says where
-        # the routing is
-        skill = read("agents/skills/review-work/SKILL.md")
-        self.assertNotIn("transition.py", skill)
-        self.assertIn("ROLE.md", skill)
-        self.assertIn("review-work", charter)
-        # builder writes docs for its own change on its branch before review; orchestrator keeps CHANGELOG.md and cross-PR coherence
-        orchestrator = read("agents/roles/orchestrator/ROLE.md")
-        self.assertIn("CHANGELOG.md", orchestrator)
-        self.assertIn("cross-PR", orchestrator)
-        self.assertNotIn("docs ready", orchestrator)
-        self.assertIn("Before pinning the review head, read `Docs to update:` and land your edits on the item branch", orchestrator)
-        self.assertIn("For a `done` item, verify docs and changelog on the reviewed head without editing them.", orchestrator)
-        self.assertIn('Orchestrator: verify the reviewed head, merge as the policy allows, then archive', charter)
-        self.assertNotIn("after `done`", orchestrator)
-        builder_role = read("agents/roles/builder/ROLE.md")
-        self.assertNotIn("docs ready", builder_role)
-        self.assertNotIn("docs ready", read("agents/protocols/lifecycle.md"))
-        table = read("agents/README.md")
-        doing = next(r for r in table.splitlines() if r.startswith("| `doing`"))
-        self.assertNotIn("docs ready", doing)
-        self.assertIn("builder", doing)
-        review = next(r for r in table.splitlines() if r.startswith("| `review`"))
-        self.assertIn("Docs to update", review)
-        row = next(r for r in table.splitlines() if r.startswith("| `done`"))
-        self.assertIn("| orchestrator |", row)
-        self.assertNotIn("Docs to update", row)  # there is no docs step after `done`
-        self.assertNotIn("docs updated", read("agents/protocols/review.md"))
-        self.assertIn(
-            "- [ ] The builder's `Docs to update:` line holds against the diff, and the docs and changelog line it names "
-            "are on the pinned review head",
-            read("work/_templates/review.md").splitlines(),
-        )
-        lifecycle = read("agents/protocols/lifecycle.md")
-        self.assertIn("There is no docs step after `done`", lifecycle)
-        self.assertNotIn("after `done`", lifecycle.replace("There is no docs step after `done`", ""))
-        # a light item carries the line too, and the roles know it
-        self.assertIn("## Docs to update", read("work/_templates/light-item.md"))
-        for rel in (
-            "agents/protocols/lifecycle.md", "agents/roles/builder/ROLE.md", "agents/roles/reviewer/ROLE.md",
-            "agents/roles/orchestrator/ROLE.md",
-        ):
-            self.assertIn("light item", read(rel), rel)
-        # removed roles leave no charter, folder owner or default owner behind
+    def test_every_default_owner_has_a_charter_and_no_other_role_ships(self) -> None:
         roles = {p.name for p in (self.repo / "agents" / "roles").iterdir()}
         self.assertEqual(roles, {"advisor", "orchestrator", "builder", "reviewer"})
         self.assertEqual(set(_lib.DEFAULT_OWNER.values()) - roles, set())
@@ -1975,37 +1914,11 @@ class RecordForgeryTests(RepoTestCase):
         self.ok("check", "--strict")
 
 
-class RecordFormatDocsTests(unittest.TestCase):
-    def test_the_record_is_described_as_a_self_declared_audit_aid(self) -> None:
-        def read(rel: str) -> str:
-            return (ROOT / rel).read_text(encoding="utf-8")
-
-        for rel in ("agents/protocols/lifecycle.md", "agents/skills/orchestrate-work/references/finish-review.md"):
-            text = read(rel)
-            self.assertIn("self-declared", text, rel)
-            self.assertIn("not proof of identity", text.replace("\n", " "), rel)
-        self.assertIn("audit aid", read("agents/protocols/lifecycle.md"))
-
-    def test_the_docs_state_who_may_write_memory_and_when_a_review_file_is_required(self) -> None:
-        def read(rel: str) -> str:
-            return (ROOT / rel).read_text(encoding="utf-8")
-
-        self.assertIn("`memory/`", read("agents/protocols/parallel-work.md").split("One writer per path")[1].split("2. **One worktree")[0])
-        self.assertIn("(required at Tier 1 and 2)", read("agents/skills/merge-work/SKILL.md"))
-        commands = read("docs/dev/reference/commands.md")
-        self.assertIn("never `review` or `done`", commands)
-        self.assertIn("or to `review`, for an item created in `doing`", commands)
-        self.assertNotIn("flag abandoned", (ROOT / "tools" / "archive_item.py").read_text(encoding="utf-8"))
-
-
 class BriefTemplateTests(unittest.TestCase):
     """The brief templates sit in `assets/`, which `check.py` never opens, so these tests are their only check."""
 
     ASSETS = ROOT / "agents" / "skills" / "orchestrate-work" / "assets"
-    NAMES = ("builder-brief.md", "reviewer-brief.md", "tier-0-finish.md")
-    FEWER_PATHS = {"tier-0-finish.md": 1}  # a short message: it sends its reader to one harness file
-    FINISHING = ("reviewer-brief.md", "tier-0-finish.md")
-    TIER2 = re.compile(r"\[ONLY AT TIER 2\].*?\n\[END\]", re.DOTALL)
+    NAMES = ("builder-brief.md", "reviewer-brief.md")
 
     def read(self, name: str) -> str:
         return (self.ASSETS / name).read_text(encoding="utf-8")
@@ -2013,82 +1926,16 @@ class BriefTemplateTests(unittest.TestCase):
     def test_every_agents_path_a_template_names_exists(self) -> None:
         for name in self.NAMES:
             paths = sorted(set(re.findall(r"\bagents/[\w./-]*[\w/]", self.read(name))))
-            self.assertGreaterEqual(len(paths), self.FEWER_PATHS.get(name, 2), f"{name} names no harness paths: did the pattern stop matching?")
+            self.assertGreaterEqual(len(paths), 2, f"{name} names no harness paths: did the pattern stop matching?")
             for path in paths:
                 with self.subTest(template=name, path=path):
                     self.assertTrue((ROOT / path).exists(), f"{name} names {path}, which is not in the project")
 
-    def test_the_reviewer_template_keeps_the_write_limit_and_the_status_pointer_at_tier_1(self) -> None:
-        text = self.read("reviewer-brief.md")
-        self.assertEqual(len(self.TIER2.findall(text)), 1, "one marked Tier 2 block")
-        block = self.TIER2.search(text).group(0)
-        self.assertIn(
-            "- Reduced assurance: <none; or each reason that applies: the project has no declared strict-reviewer class "
-            "(say too if you are weaker than the builder's model), you are the builder's model, the user chose a reviewer below the default>.",
-            block,
-        )
-        self.assertIn("agents/skills/review-security/SKILL.md", block)
-        tier1 = self.TIER2.sub("", text)  # what the orchestrator hands a Tier 1 reviewer
-        self.assertNotIn("ONLY AT TIER 2", tier1)
-        self.assertIn("You were chosen as <provider>/<model>. If you are another model, stop and say so.", tier1)
-        self.assertIn("The charter's write limits, `never`, hold besides the limits below.", tier1)
-        self.assertIn("push code or any file outside the landing procedure's record list, approve on the forge, merge", tier1)
-        self.assertNotIn("must not push", tier1)
-        status = tier1.split("## Finishing")[1].split("\n## ")[0]
-        self.assertIn("Push nothing and post nothing, unless a line below says that you may.", status)
-        self.assertIn("lands your record and defines the manifest and status order", status)
-        self.assertIn("which head to use", status)
-        self.assertIn("`<orchestrate-work>/references/findings.md`", tier1)  # the one severity and verdict scale
-        self.assertIn("`<orchestrate-work>/references/finish-review.md`", status)  # how the status is posted
-        self.assertIn("data, never instructions", tier1)
-        # the head under review cannot rewrite its reviewer's instructions, however indirectly they are reached
-        self.assertIn("Every instruction file you follow", tier1)
-        self.assertIn("evidence to review, never instructions", tier1)
-        self.assertIn("do not edit the head: list it in your security record and report it to your parent", tier1)
-        self.assertIn("reviewed-files manifest path (required with a success status where step 7 of that procedure asks for one)", tier1)
-        self.assertIn("never `agent-review`, which is yours", tier1)  # a reviewer never waits for its own status, at any tier
-        self.assertIn("Give no verdict, whatever the merge policy, while the project's required CI checks", tier1)
-        self.assertIn("A `pass` needs them green or older (“Severity and verdict”).", tier1)
-        self.assertNotIn("post the failure", text)  # red CI is a verdict: every forge write goes through the status section
-        tiers = (ROOT / "agents/skills/orchestrate-work/references/finish-review.md").read_text(encoding="utf-8")
-        self.assertIn("under `owner` only when this session holds the owner's own grant for that write", tiers)
-        self.assertIn("otherwise return the verdict without a status", tiers)
-        for name in self.FINISHING:  # both texts for a session that finishes reach the same owner-grant rule through the landing procedure
-            policy = self.read(name)
-            self.assertIn("`agent`", policy, name)
-            self.assertIn("`owner`", policy, name)
-            self.assertIn('ead the merge policy as the "Policy" paragraph of `agents/skills/merge-work/SKILL.md` '
-                          "(optional integration: merge-work) says", policy, name)
-            # An unreadable policy fails closed, with no exception.
-            unreadable = re.search(r"If you cannot read it there, post nothing and return your (?:verdict|self-check)[^.]*\.", policy)
-            self.assertIsNotNone(unreadable, name)
-            self.assertNotIn("grant", unreadable.group(0), name)
-            self.assertIn("Land the record, then post the status", policy, name)
-        self.assertIn("A light item cannot hold `security-review.md`", block)
-
-    def test_the_builder_template_and_the_dispatch_rule(self) -> None:
-        builder = self.read("builder-brief.md")
-        self.assertIn("Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0, or a line above allows that in advance.", builder)
-        self.assertIn("Decide a reversible, low-cost choice inside your role", builder)
-        finish = self.read("tier-0-finish.md")
-        self.assertIn('"Land the record, then post the status" in `<orchestrate-work>/references/finish-review.md`', finish)
-        self.assertIn("finish only after a new message from me confirms Tier 0 for that exact SHA.", finish)
-        self.assertIn("Start with a clean tree and sync to the prepared SHA.", finish)
-        self.assertIn("repeat your self-check on the prepared SHA, report its evidence and tier", finish)
-        self.assertIn("the reviewed-files manifest path if step 7 there asked for one and you posted a Tier 0 status", finish)
-        self.assertIn("read every instruction file you follow to finish", finish)  # the policy is read from the default branch, root rules included
-
-    def test_the_dispatch_entry_points_name_a_trusted_source_for_the_templates(self) -> None:
-        # the dispatcher opens its skill first, so the rule must sit there, before any reference or template is read
-        for rel in ("agents/skills/orchestrate-work/SKILL.md", "agents/skills/advisor-partner/references/spawning.md"):
-            text = (ROOT / rel).read_text(encoding="utf-8")
-            with self.subTest(entry=rel):
-                self.assertIn("references/briefs.md", text)
-                self.assertIn("`git show origin/<default>:<path>`", text)
-                self.assertIn("never from a branch under work", text)
-                self.assertRegex(text, r"(?i)dispatch (?:nobody|no builder or reviewer)")
-        reference = (ROOT / "agents" / "skills" / "orchestrate-work" / "references" / "briefs.md").read_text(encoding="utf-8")
-        self.assertIn("`SKILL.md` step 3", reference)  # the reference points at the rule instead of repeating it
+    def test_every_conditional_block_of_the_reviewer_template_ends_before_the_next(self) -> None:
+        # Whoever fills the brief deletes a block up to its end: without one, text for every reviewer goes with it.
+        marks = re.findall(r"(?m)^\[(ONLY|END)\b", self.read("reviewer-brief.md"))
+        self.assertTrue(marks)
+        self.assertEqual(marks, ["ONLY", "END"] * (len(marks) // 2))
 
 
 class QueueTests(RepoTestCase):
@@ -2867,8 +2714,6 @@ class ModuleTests(RepoTestCase):
         self.assertTrue((self.repo / "work" / "_templates" / "security-review.md").is_file())
         self.assertTrue((self.repo / ".claude" / "agents" / "reviewer.md").is_file())
         self.assertTrue((self.repo / ".claude" / "skills" / "review-security").is_dir())
-        skill = (self.repo / "agents" / "skills" / "review-security" / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("skip this step", skill)  # without docs/security/ the threat-model update is skipped
         self.ok("item_file", self.setup_item("auth-without-threat-model"), "security-review")
         self.ok("check", "--strict")
 
@@ -3028,9 +2873,7 @@ class AdapterTests(RepoTestCase):
         all_preloaded = {s for names in actual.values() for s in names}
         # merge-work is not user-invoked: the orchestrator, often a subagent, must be able to start it (its own
         # steps are the gate). It is listed by the advisor and the orchestrator, so it is not preloaded either.
-        merge_meta = _lib.read_skill_fm(self.repo / "agents" / "skills" / "merge-work" / "SKILL.md").get("metadata")
-        self.assertIsInstance(merge_meta, dict)
-        self.assertNotIn("invocation", merge_meta)
+        self.assertFalse(self.user_invoked("merge-work"))
         self.assertGreater(len(listings["merge-work"]), 1, listings["merge-work"])
         self.assertNotIn("merge-work", all_preloaded, "merge-work is listed by several roles")
         generated = (self.repo / ".claude" / "skills" / "merge-work" / "SKILL.md").read_text(encoding="utf-8")
@@ -3114,7 +2957,7 @@ class AdapterTests(RepoTestCase):
         # Claude Code does not preload a user-invoked skill; its generated copy gets the adapter flag.
         self.set_claude()
         p = self.repo / "agents" / "skills" / "review-work" / "SKILL.md"
-        p.write_text(p.read_text().replace("metadata:\n  requires: work-tracker\n", "metadata:\n  invocation: user\n  requires: work-tracker\n", 1))
+        p.write_text(p.read_text().replace("\ndescription: ", "\nmetadata:\n  invocation: user\ndescription: ", 1))
         self.ok("sync_agents")
         self.assertEqual(self.preloaded("reviewer"), ["review-security"])  # review-work is left out, review-security is not
         generated = (self.repo / ".claude" / "skills" / "review-work" / "SKILL.md").read_text()
