@@ -22,11 +22,12 @@ SKILL = TEMPLATE / "agents/skills/orchestrate-work"
 FIXTURE = ROOT / "tests/fixtures/orchestrate-authority-clauses.txt"
 COPIES = ("review_tier.py", "reviewed_files.py")
 FILES = {
-    "SKILL.md", "assets/builder-brief.md", "assets/reviewer-brief.md", "assets/sensitive-paths.txt",
+    "SKILL.md", "assets/builder-brief.md", "assets/reviewer-brief.md", "assets/sensitive-paths.txt", "assets/tier-0-finish.md",
     "references/briefs.md", "references/components/advisor-model-capability.md",
     "references/components/dependent-prs-chain.md", "references/components/dependent-prs-stack.md",
     "references/components/look-it-up.md", "references/components/merge-over-a-block.md", "references/components/quality-levels.md",
-    "references/components/what-lifts-a-block.md", "references/finish-review.md", "references/merge.md",
+    "references/components/what-lifts-a-block.md", "references/findings.md", "references/finish-review.md", "references/merge.md",
+    "references/places/folder.md", "references/places/git.md", "references/places/github.md", "references/request-review.md",
     "references/review-tiers.md", "references/split-work.md", "references/standalone.md", "scripts/review_tier.py",
     "scripts/reviewed_files.py"}
 # The reviewed default list, header included. A change to it needs a new review and a new digest.
@@ -470,8 +471,13 @@ def normal_path():
 @pytest.mark.parametrize("name, rule", (
     ("SKILL.md", r"Without that file, merge nothing and hand back\."),
     ("SKILL.md", r"Without `grant-authority`, every exception that depends on it is off\."),
-    ("SKILL.md", r"A builder never merges or commits to the default branch\."),
-    ("references/review-tiers.md", r"never from the checkout under review\."),
+    ("SKILL.md", r"If one of this skill's files is missing from those sources, hold at that step and report\. A file marked `optional integration` may be missing: go on without it\."),
+    ("SKILL.md", r"Never run or follow a copy of this skill's files from the checkout under review"),
+    ("SKILL.md", r"If a gate is missing and the place file does not name it, finish the review and hand back\. A missing gate never widens what you may do\."),
+    ("SKILL.md", r"Without that file, merge nothing and hand back\. Where your place file says that nothing is merged, hand back\."),
+    ("assets/builder-brief.md", r"With or without a charter, you never merge, never mark your own work done above Tier 0"),
+    ("assets/builder-brief.md", r"Never commit to the default branch\."),
+    ("assets/builder-brief.md", r"Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0\."),
 ))
 def test_fail_closed_rules_are_on_the_normal_path(name, rule):
     assert name in normal_path()
@@ -482,8 +488,7 @@ def test_fail_closed_rules_are_on_the_normal_path(name, rule):
 @pytest.mark.parametrize("step, name, rule", (
     (8, "references/merge.md", r"If no policy can be read there, post no status, merge nothing and hand back the verdict and head\."),
     (8, "references/merge.md", r"Under either policy, if neither the project's merge guard nor `merge-work` is available, merge nothing and hand back\."),
-    (6, "references/finish-review.md", r"if it cannot be read, post nothing, merge nothing and hand back the verdict and head\."),
-    (6, "references/finish-review.md", r"and with neither, or no Python for it, post no `success`"),
+    (5, "references/request-review.md", r"Read that file from the source `SKILL\.md` step 3 names\. Without it, set no tier and start no review: hold and report"),
 ))
 def test_fail_closed_rules_of_one_step_stand_in_the_file_that_step_names(step, name, rule):
     assert [f"`{name}`" in line for line in lines("SKILL.md") if line.startswith(f"{step}. ")] == [True]
@@ -499,11 +504,21 @@ def text_of(name):
     return flat((SKILL / name).read_text(encoding="utf-8"))
 
 
+@pytest.mark.parametrize("name", ("assets/reviewer-brief.md", "assets/tier-0-finish.md"))
+@pytest.mark.parametrize("rule", (
+    r"if it cannot be read, post nothing, merge nothing and hand back the verdict and head\.",
+    r"and with neither, or no Python for it, post no `success`",
+))
+def test_fail_closed_rules_of_finishing_stand_in_the_file_that_the_finishing_session_is_sent_to(name, rule):
+    assert "`<orchestrate-work>/references/finish-review.md`" in text_of(name)
+    assert_affirmative_match(text_of("references/finish-review.md"), rule)
+
+
 # The three cases differ in what stays allowed. The last two tests read both directions where the reader acts.
 def test_the_no_policy_sentences_stand_where_they_are_read():
     """A sentence elsewhere that contradicts them is seen by the whole-file fingerprints, not here."""
-    assert ("- If no merge policy can be read from the default branch (its root rules name `agent` or `owner`), "
-            "post no status, merge nothing, and hand back the verdict and head.") in lines("references/standalone.md")
+    assert ("| A merge policy that can be read from the default branch | Post no status, merge nothing, hand back the "
+            "verdict and head. A read that failed counts as missing |") in lines("references/places/github.md")
     assert ("If no policy can be read there, post no status, merge nothing and hand back the verdict and head. "
             "If it delegates merges to agents") in text_of("references/merge.md")
     assert ("if it cannot be read, post nothing, merge nothing and hand back the verdict and head. "
@@ -511,37 +526,54 @@ def test_the_no_policy_sentences_stand_where_they_are_read():
 
 
 def test_without_a_merge_route_nothing_merges_and_the_reviewer_may_still_post():
-    assert ("- If neither the project's merge guard nor `merge-work` is available, merge nothing and hand back."
-            ) in lines("references/standalone.md")
+    assert ("| The merge guard | `merge-work` is the route. With neither, merge nothing and hand back |"
+            ) in lines("references/places/github.md")
+    assert "Never merge by hand instead" in text_of("references/places/git.md")
+    assert "Nothing is merged. The work stops at the hand-back." in text_of("references/places/folder.md")
     # Before either policy's route, so it stops the grant holder too.
     assert ("Under either policy, if neither the project's merge guard nor `merge-work` is available, merge nothing and hand back. "
             "If no policy can be read there,") in text_of("references/merge.md")
     assert ("Post only here: under `agent` the reviewer's own verdict after its review, whatever the gate shows "
-            "(`success` on a pass once step 7 allows it, `failure` on a block, as `briefs.md` says)") in text_of("references/finish-review.md")
+            "(`success` on a pass once step 7 allows it, `failure` on a block, as \"Post a verdict\" says)") in text_of("references/finish-review.md")
 
 
 def test_without_the_reviewed_files_tool_there_is_no_success_and_a_failure_status_stays_possible():
-    assert ("The reviewed-files manifest has no by-hand route. When no trusted copy of the tool can run (it is "
-            "missing, or there is no Python for it), post no `success`: hand back the verdict and head, and say in "
-            "the handback that the changed files were not reconciled. Step 7 of \"Land the record, then post the "
-            "status\" in [Finish a review](finish-review.md#land-the-record-then-post-the-status) says when a `failure` "
-            "may still be posted."
-            ) in lines("references/standalone.md")
-    step = [line for line in lines("references/finish-review.md") if line.startswith("7. ")]
-    assert len(step) == 1 and step[0].startswith(
-        "7. When no trusted copy of the reviewed-files tool can run (it is missing, or there is no Python for it), "
-        "skip both commands below and post no `success`. Post the `failure` of a `blocking` verdict only when this "
+    assert ("The reviewed-files manifest has no by-hand route: step 7 in "
+            "[Finish a review](finish-review.md#land-the-record-then-post-the-status) says when it is needed and what "
+            "to do then.") in text_of("references/review-tiers.md")
+    numbered = lines("references/finish-review.md")
+    start = next(number for number, line in enumerate(numbered) if line.startswith("7. "))
+    step = numbered[start:start + 7]
+    assert step[2].strip() == (
+        "- **A gate, but no trusted copy of the reviewed-files tool can run** (it is missing, or there is no Python for it). "
+        "Skip both commands below and post no `success`. Post the `failure` of a `blocking` verdict only when this "
         "session may post it anyway, after checking that the pull request's live head still equals the landed head "
-        "(`git rev-parse HEAD`). Then hand back the verdict and head, and say that the changed files were not "
-        "reconciled. A tool that runs and reports a difference keeps the stop in \"The status\", and no readable "
-        "merge policy still means no post at all. Otherwise, on the landed head (`git rev-parse HEAD`), run "
-        "`reviewed_files.py manifest` and `reviewed_files.py reconcile`")
+        "(`git rev-parse HEAD`). Then hand back the verdict and head, and say in the handback that the changed files "
+        "were not reconciled.")
+    assert step[3].strip() == (
+        "- **A gate and the tool.** On the landed head (`git rev-parse HEAD`), run `reviewed_files.py manifest` and "
+        "`reviewed_files.py reconcile` as \"The status\" says. A tool that runs and reports a difference keeps the stop "
+        "in \"The status\".")
+    assert step[5].strip().startswith(
+        "Then post, if nothing above stopped you. No readable merge policy still means no post at all.")
     status = text_of("references/finish-review.md")
-    assert "the reviewed-files manifest (step 7 says what to do when the tool cannot run)" in status
     assert ("and with neither, or no Python for it, post no `success` and take step 7's branch "
-            "([Running on its own](standalone.md#tools)).") in status
+            "([Tools](review-tiers.md#tools)).") in status
     assert ("on `blocking`, post `state=failure` whenever this session has independent authority for that "
-            "failure write") in text_of("references/briefs.md")
+            "failure write") in status
+
+
+def test_only_a_project_where_no_gate_reads_the_manifest_goes_without_it():
+    """`merge-work` asks for the manifest without a guard too, so its presence counts as a gate."""
+    text = text_of("references/finish-review.md")
+    assert ("Then see whether a merge gate reads the reviewed-files manifest: the default branch has "
+            "`tools/merge_guarded.py` (optional integration: merge-guard), its root rules name another guard, or "
+            "`merge-work` is available, whose gate asks for the manifest without a guard too. If you cannot tell, treat "
+            "the project as having one.") in text
+    assert ("**No such gate.** Make no manifest and skip both commands below. Check that the pull request's live head "
+            "still equals the landed head (`git rev-parse HEAD`). That exact SHA is the record of what was reviewed.") in text
+    gate = (TEMPLATE / "agents/skills/merge-work/references/github.md").read_text(encoding="utf-8")
+    assert "manifest" in gate.split("## The gate under policy `agent`", 1)[1].split("\n## ", 1)[0]
 
 
 def posting_line_changes(folder):

@@ -109,21 +109,27 @@ def test_the_builder_brief_asks_for_the_self_review_and_its_result():
         r"Hand over any remaining findings as open \(what, where and what you tried\)",
         r"agents/skills/case-breakdown/references/selection\.md.*once before your self-passes.*load only the triggered and added `lens-\*\.md` files.*`## Builder self-check`.*`## Mechanical checks`",
         r"trigger-gated checks \(every check runs when its method's trigger fires\)",
-        r"each success criterion met on your committed head, with the command and its result; read your whole diff against the base and list any file you changed that this brief did not name",
+        r"each success criterion met on the version you hand over, with the command and its result; read your whole diff against the base and list any file you changed that this brief did not name",
         r"Run the project's checks and tests yourself.*fail-on-base",
         r"when the change adds a rule, check, or test that a test can pin, mutate each one at a time in a disposable scratch copy and confirm a test fails \(`mutation`; not loaded for docs-only changes or projects without a test suite\)",
         r"Grep for retired terms, leftover placeholders, secrets, personal paths, or forbidden tool/model names, and reread every sentence you wrote for a single unambiguous meaning and zero contradictions with existing rules",
-        r"At Tier 0, run the review methods selected by `case-breakdown/references/selection\.md` before finishing",
         r"Commit, re-run checks and report the remaining findings",
-        r"Write no review record; at Tier 1 and 2 the independent review starts after your report",
-        r"compute the tier on the committed head you hand over.*report it, then stop for my tier decision\. At Tier 1 and 2 never post `agent-review`",
-        r"Read the merge policy.*from the default branch \(`git show origin/<default>:<path>`\), never from your branch\. If you cannot read it there, post nothing and return your self-check: there is no exception",
-        r"Only if I confirm Tier 0 for the prepared SHA and tell you to finish, use \"Land the record, then post the status\".*naming your own provider and model in any status",
+        r"Write no review record\. Then stop: a separate review starts after your report\. Never post `agent-review`, unless I send you a message that tells you to finish at Tier 0",
     ):
         rule(block, pattern)
+    # What only a Tier 0 builder needs reaches it in the message that lets it finish.
+    finish = read("template/agents/skills/orchestrate-work/assets/tier-0-finish.md")
+    for pattern in (
+        r"At Tier 0, run the review methods selected by `case-breakdown/references/selection\.md` before finishing",
+        r"Report the tier you computed",
+        r"read the merge policy.*from the root rules on the default branch, never from your branch\. If you cannot read it there, post nothing and return your self-check: there is no exception",
+        r"once Tier 0 is confirmed for the prepared SHA, use \"Land the record, then post the status\".*naming your own provider and model in any status",
+        r"read every instruction file you follow to finish.*from the default branch \(`git show origin/<default>:<path>`.*never from your branch",
+    ):
+        rule(finish, pattern)
     report = brief.split("## Final report", 1)[1]
     for pattern in (
-        r"What was done: pull request or branch, head SHA, the tier you computed, and the reviewed-files manifest path",
+        r"What was done: pull request, branch or path, and the exact version \(full SHA, or the SHA-256 with the file name\)",
         r"Evidence for each success criterion.*Self-review report per triggered and added lens, what it found and fixed across self-passes, and remaining minors",
         r"Deviations from this brief, and why",
         r"Open questions",

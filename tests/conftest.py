@@ -9,6 +9,7 @@ See AGENTS.md (Commands) and the runbook.
 """
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -80,6 +81,45 @@ def seeded_tool_project(tmp_path_factory, full_owner) -> Path:
 
     install_tool_tests(project)
     return project
+
+
+# The shared projects that Copier generates. A test that uses one depends on the Copier version, and so does every test
+# of a module that runs Copier: its text calls `generate(` or `copier(`, or names "copier" in a command. The tool-test
+# shards do not: they test the shipped standard-library tools.
+GENERATED = {"full", "full_owner", "default_project"}
+RUNS_COPIER = re.compile(r'"copier"|\b(?:generate|copier)\(')
+TOOL_SHARDS = "test_tool_tests_pass_in_a_project_with_its_own_data"
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption("--part", metavar="K/N", help="run part K of N of the collected tests (CI splits the suite over "
+                     "machines), or `copier-floor`: only the tests that depend on what Copier generates")
+
+
+def _depends_on_copier(item: pytest.Item) -> bool:
+    if getattr(item, "originalname", None) == TOOL_SHARDS:
+        return False
+    return bool(GENERATED & set(getattr(item, "fixturenames", ()))) or \
+        RUNS_COPIER.search(Path(item.path).read_text(encoding="utf-8")) is not None
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    part = config.getoption("--part")
+    if part is None:
+        return
+    if part == "copier-floor":
+        kept = [item for item in items if _depends_on_copier(item)]
+    else:
+        match = re.fullmatch(r"([1-9]\d*)/([1-9]\d*)", part)
+        if not match or int(match[1]) > int(match[2]):
+            raise pytest.UsageError(f"--part {part!r}: use K/N with 1 <= K <= N, or copier-floor")
+        # Every N-th test. The tool-test shards, the heaviest tests, stand together, so the parts share them out. The N
+        # parts hold every collected test exactly once as long as each machine collects in the same order, which xdist
+        # needs from its workers too: never parametrize over a set or an unsorted directory listing.
+        kept = items[int(match[1]) - 1::int(match[2])]
+    chosen = set(kept)
+    config.hook.pytest_deselected(items=[item for item in items if item not in chosen])
+    items[:] = kept
 
 
 def _whole_suite_args(config: pytest.Config) -> list[str]:

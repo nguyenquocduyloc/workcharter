@@ -53,7 +53,7 @@ BUNDLE_CLAUSES = {
     'case-breakdown/references/cases.md': (
         (
             '- Only blocker or major cases enter the table. Use "Severity and verdict" in '
-            '`agents/skills/orchestrate-work/references/briefs.md` (optional integration: '
+            '`agents/skills/orchestrate-work/references/findings.md` (optional integration: '
             'orchestrate-work) if available. Otherwise use these ranks. A blocker is wrong, unsafe or '
             'breaks a rule or contract. A major meets the letter but misses the intent or is fragile. '
             'A minor is a small improvement. Apply the [quality-level decision '
