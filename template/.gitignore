@@ -27,10 +27,11 @@ CLAUDE.local.md
 AGENTS.local.md
 AGENTS.override.md
 
-# Coordination locks, per-item scratch space and advisor plans
+# Coordination locks, per-item scratch space, advisor plans and questions that wait for the human
 work/.locks/
 work/items/*/scratch/
 work/plans/
+work/HUMAN.md
 
 # Data and notebooks (data-ml layout): keep raw and large artifacts out of git
 data/raw/
