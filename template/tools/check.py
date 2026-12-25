@@ -772,7 +772,7 @@ def check_unlinked_pages(root: Path, rep: Report) -> None:
                 named.setdefault(path.rsplit("/", 1)[-1], set()).add(reader)
         for page in pages:
             if page.name.lower() != "readme.md" and not named.get(page.name, set()) - {page}:
-                rep.note("unlinked-page", rel(root, page), "no other page names it: add a row to the table of cases, or delete the page")
+                rep.note("unlinked-page", rel(root, page), "no other page here names it: name it where it is needed, for example in a table of cases, or delete it")
 
 
 def check_modules(root: Path, rep: Report) -> None:

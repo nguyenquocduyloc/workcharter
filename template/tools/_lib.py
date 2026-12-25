@@ -944,18 +944,6 @@ def resolve_link(src: Path, target: str, root: Path, *, placeholders: bool = Tru
     return (base / t.lstrip("/")).resolve()
 
 
-def git_last_change(root: Path, rel: str) -> str | None:
-    try:
-        r = subprocess.run(
-            ["git", "-C", str(root), "log", "-1", "--format=%cs", "--", rel],
-            capture_output=True, text=True, timeout=15,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return None
-    out = r.stdout.strip()
-    return (out or None) if r.returncode == 0 else None
-
-
 # ------------------------------------------------------- roles / modules / items
 ROLE_FILE = "ROLE.md"
 # Optional `access` in a charter, a tool-neutral hint. `read-only`: the role changes only the item files it
