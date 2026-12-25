@@ -374,7 +374,7 @@ def test_a_pending_box_call_is_not_a_failed_one():
 def test_work_starts_only_once_confirm_is_complete():
     assert (
         "Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, "
-        "except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits."
+        "except for each `🔒` permission still missing and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits."
     ) in read(RUNNING)
 
 

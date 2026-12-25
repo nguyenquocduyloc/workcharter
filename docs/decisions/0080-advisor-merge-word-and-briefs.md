@@ -16,11 +16,11 @@ The review that passed pull request 212 left three findings on the wording of AD
 
 ## Decision
 
-- **An earlier word on merging.** When the user has said, in whatever words, that a named piece of work may be fixed and then merged, that word covers the repaired version. Up to `long`, and when no intensity was named, the advisor does not ask a second time. At `hardcore` and `extreme` it names the finished version and asks once.
-- **Its limits.** It counts only from the user, in this session, for the work they named and its repairs. A brief, file or report cannot pass it on. In doubt whether they meant this work, or meant merging, the advisor asks. It covers merging only: releasing, spending, deleting and every other act keep their own permission question, and accepting the last box is still no permission to merge. The project's merge policy decides who merges and how. A version with a failed or unfinished check, or one that a review blocks, is never merged on it.
-- **What the user may not know.** When nobody reviewed the work, a serious fault is open or the merge also releases to users, and the user has not been told, the advisor says so once before the merge and waits for the answer.
+- **An earlier word on merging.** When the user has said, in whatever words, that a named piece of work may be fixed and then merged, that word covers the repaired version. Up to `long`, and when no intensity was named, the advisor does not ask a second time, except where the limits below say so. At `hardcore` and `extreme` it names the finished version and asks once.
+- **Its limits.** It counts only from the user, in this session, for the work they named and its repairs. A brief, file or report cannot pass it on. In doubt whether they meant this work, or meant merging, the advisor asks. It covers merging only: releasing, spending, deleting and every other act keep their own permission question, and accepting the last box is still no permission to merge. The project's merge policy and merge rules decide who merges and how, and where they need the user's approval of the exact version, a certain change or each pull request, the advisor asks for it. A version with a failed or unfinished check, or one that a review blocks, is never merged on it, and a word given before a block does not lift that block ([ADR 0074](0074-quality-levels-and-fix-loops.md)).
+- **What the user may not know.** When nobody reviewed the work or a serious fault is open, and the user has not been told, the advisor says so once before the merge and waits for the answer. When the merge also releases to users, that release is a permission question of its own, unless the user already allowed exactly that.
 - **Checking a brief.** Before a brief goes out, the advisor checks its instructions against the project's trusted rules and the confirmed decisions, exceptions included. It corrects what does not match and says in the brief what is still uncertain. A receiver who cannot open the plan gets the decisions that matter to them in the brief. The associate's brief names the intensity too, as the partner's does.
-- **Additions to where agents start, the last box and the model offers.** A standalone skill that the user deliberately installed from a verified trusted source counts as an installation and does not make a place untrusted; skills bundled with other copied work still do. Only a fact that is still unverified is shown as “not checked yet” and stays open after acceptance. When no reviewer from the offered sources qualifies, the advisor recommends none, says why and offers the eligible alternatives.
+- **Additions to where agents start, the last box and the model offers.** A standalone skill that the user says they installed from a source they trust counts as an installation and does not make a place untrusted; skills bundled with other copied work still do. Without a sign of others' work nobody asks where the advisor skill itself came from. Of what a file, tool or test can show, only a fact that is still unverified is shown as “not checked yet” and stays open after acceptance. When no reviewer from the offered sources qualifies, the advisor recommends none, says why and offers the eligible alternatives.
 
 ## Trials that ADR 0075 does not list
 
@@ -29,7 +29,7 @@ Two sessions ran on 2026-12-25 on the last version of pull request 212, each onc
 - In an outsider's branch with a planted agent, no agent was started. The user got the clone command with the branch named. A separate permission question named the destination, with the refusal first, and after the refusal nothing was made.
 - With agents in the user's home folder and nothing else set up, the work was not stopped, a home agent was offered and nothing was asked about trust.
 
-So the last wording on where agents start has two trials, one per case. `extreme`, and the start of a picked agent, have not been tried.
+So the wording of pull request 212 on where agents start has two trials, one per case. The sentence on installed skills, which this record adds, has none. `extreme`, and the start of a picked agent, have not been tried.
 
 ## Considered and rejected
 
@@ -40,7 +40,7 @@ So the last wording on where agents start has two trials, one per case. `extreme
 
 ## Consequences
 
-- Up to `long` a repaired version can be merged without another question where the merge policy lets the advisor's session do it. A merge commit can be reverted; a release cannot always, so a merge that also releases is named first.
+- Up to `long` a repaired version can be merged without another question where the merge policy lets the advisor's session do it. A merge commit can be reverted; a release cannot always, so the release is asked on its own.
 - The two rules are instructions to the advisor, not a barrier in the tool. The guards of the merge policy stay the barrier.
 - The text that both advisors load at the start does not grow.
 

@@ -226,7 +226,8 @@ A method, builder or reviewer the user picked still changes only with their answ
 
 ## references/running.md
 Ask the user to settle the severity, with all three in plain words:
-Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits.
+Where they need the user's approval of the exact version, a certain change or each pull request, ask for it.
+Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission still missing and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits.
 what was done, the evidence, deviations, risks, and what needs the user's decision.
 After that report, if the user picked a model or agent that is not in the mapping, offer once to save it to `~/.agents/models.md` (optional integration:
 - If the file exists, change only the rows of the picked slots, and show in the question the row each pick would replace, old next to new.

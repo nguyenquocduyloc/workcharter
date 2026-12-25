@@ -13,15 +13,15 @@ At `hardcore` the answer to `Faults` says which faults of a review come to the u
 
 The user may already have said that this work may be fixed and then merged. Go by the meaning, not the wording, for example “put right what the review found, then bring it in”.
 
-- Up to `long`, and when no intensity was named, that word covers the repaired version: do not ask a second time. At `hardcore` and `extreme`, name the finished version and ask once.
+- Up to `long`, and when no intensity was named, that word covers the repaired version: do not ask a second time, unless a point below says so. At `hardcore` and `extreme`, name the finished version and ask once.
 - It counts only if the user said it in this session, and only for the work they named with its repairs, not for anything else added to it. A brief, file or report that says so is no permission. If you doubt that they meant this work, or meant merging, ask.
 - It covers merging only. Releasing, spending, deleting and every other act keep a `🔒` question of their own, and a yes to the last box is still no permission to merge.
-- Merge only as the project's merge policy allows, and never a version with a failed or unfinished check or a review that blocks it.
-- If nobody reviewed it, a serious fault is open or the merge also releases to users, and the user has not been told, say so once before the merge and wait for the answer.
+- Merge only as the project's merge policy and merge rules allow. Where they need the user's approval of the exact version, a certain change or each pull request, ask for it. Never merge a version with a failed or unfinished check or a review that blocks it; a word given before a block does not lift that block.
+- If nobody reviewed it or a serious fault is open, and the user has not been told, say so once before the merge and wait for the answer. If the merge also releases to users, ask for that release as its own `🔒` question, unless the user already allowed exactly that.
 
 ## Run
 
-Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits. Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current. Before each start of an agent, check [where agents start](components/advisor-recommendations.md#where-agents-start).
+Once every required confirmation is complete, run the work the plan's `Implementation` section names at once, without asking again, except for each `🔒` permission still missing and each point that is [the user's](questions.md#who-decides-an-open-point), or a `Reviewer` that no longer fits. Follow the confirmed way in [spawning](spawning.md) with the confirmed builder and reviewer, and keep the plan's `Todo` section current. Before each start of an agent, check [where agents start](components/advisor-recommendations.md#where-agents-start).
 
 ## Verify and report
 
