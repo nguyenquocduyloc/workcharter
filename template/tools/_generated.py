@@ -38,6 +38,11 @@ def _git(root: Path, *args: str, stdin: bytes = b"") -> bytes | None:
     return r.stdout if r.returncode == 0 else None
 
 
+def _lines(data: bytes) -> bytes:
+    """Git on Windows may write other line ends into the folder than it holds: that is nobody's edit."""
+    return data.replace(b"\r\n", b"\n")
+
+
 def _in_git(root: Path, prefix: str, rels: list[str]) -> dict[str, bytes]:
     """The content Git holds for each path at `prefix` (`HEAD`, or empty for the index)."""
     rels = [r for r in rels if "\n" not in r]
@@ -64,7 +69,8 @@ def edited(root: Path, rels: list[str], known: dict[str, str] | None = None) -> 
             data = (root / rel).read_bytes()
         except FileNotFoundError:
             continue
-        if sha256_bytes(data) not in (record.get(rel), (known or {}).get(rel)) and not _CONFLICT.search(data):
+        hashes = {sha256_bytes(data), sha256_bytes(_lines(data))}
+        if not hashes & {record.get(rel), (known or {}).get(rel)} and not _CONFLICT.search(data):
             open_[rel] = data
     if not open_:
         return set()
@@ -75,7 +81,7 @@ def edited(root: Path, rels: list[str], known: dict[str, str] | None = None) -> 
         versions.append("")
     for version in versions:
         held = _in_git(root, version, list(open_))
-        open_ = {rel: data for rel, data in open_.items() if held.get(rel) != data}
+        open_ = {rel: data for rel, data in open_.items() if rel not in held or _lines(held[rel]) != _lines(data)}
     return set(open_)
 
 

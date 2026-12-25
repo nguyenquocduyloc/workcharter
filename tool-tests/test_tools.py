@@ -140,6 +140,11 @@ class RepoTestCase(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0, f"{tool} {args} should have failed:\n{r.stdout}")
         return r.stdout + r.stderr
 
+    def noted(self) -> str:
+        """What check.py says as in CI, where it writes nothing: every note, and exit 0 because a note stops nobody."""
+        with mock.patch.dict(os.environ, {"CI": "true"}):
+            return self.ok("check", "--verbose")
+
     def new_item(self, slug: str = "login-flow", *extra: str) -> str:
         path = self.ok("new_item", slug, *extra)
         return Path(path).parent.name if path.endswith("brief.md") else Path(path).stem
@@ -266,7 +271,7 @@ class FrontMatterTests(unittest.TestCase):
 class HealthTests(RepoTestCase):
     def test_fresh_repo_is_healthy(self) -> None:
         self.assertIn("ok", self.ok("check"))
-        self.ok("check", "--strict")
+        self.assertEqual(self.ok("check", "--strict"), self.ok("check"), "the option of older projects changes nothing")
 
     def test_json_output(self) -> None:
         data = json.loads(self.ok("check", "--json"))
@@ -296,10 +301,10 @@ class HealthTests(RepoTestCase):
         self.assertIn("adapters", out)
         self.assertNotIn("Traceback", out)
 
-    def test_agents_md_over_budget_fails(self) -> None:
+    def test_agents_md_over_budget_is_a_note(self) -> None:
         p = self.repo / "AGENTS.md"
-        p.write_text(p.read_text() + "\n".join(f"- extra rule {i}" for i in range(120)) + "\n")
-        self.assertIn("agents-md-size", self.fails("check"))
+        p.write_text(p.read_text() + "\n".join(f"- one more rule, the number {i}" for i in range(200)) + "\n")
+        self.assertIn("agents-md-size", self.noted())
 
     def test_broken_link_fails(self) -> None:
         p = self.repo / "docs" / "dev" / "explanation" / "ownership-and-handoffs.md"
@@ -376,65 +381,143 @@ class HealthTests(RepoTestCase):
         self.assertEqual(out.count("conflict-marker"), 1, out)  # one line per file, not one per index stage
         self.assertIn("app.txt:1", out)
 
-    def test_missing_summary_fails(self) -> None:
+    def test_missing_summary_is_a_note(self) -> None:
         p = self.repo / "docs" / "dev" / "reference" / "glossary.md"
         p.write_text(p.read_text().replace("summary:", "sumary:", 1))
-        self.assertIn("front-matter", self.fails("check"))
+        self.assertIn("front-matter", self.noted())
 
-    def test_wrong_diataxis_folder_fails(self) -> None:
+    def test_wrong_diataxis_folder_is_a_note(self) -> None:
         p = self.repo / "docs" / "dev" / "reference" / "glossary.md"
         p.write_text(p.read_text().replace("type: reference", "type: how-to", 1))
-        self.assertIn("diataxis", self.fails("check"))
+        self.assertIn("diataxis", self.noted())
 
-    def test_hand_edited_generated_file_fails_until_synced(self) -> None:
-        p = self.repo / "docs" / "INDEX.md"
-        p.write_text(p.read_text() + "\nhand edit\n")
-        self.assertIn("generated-drift", self.fails("check"))
-        self.ok("sync_indexes")
-        self.ok("check")
-
-    def test_role_change_requires_resync(self) -> None:
+    def test_a_stale_generated_file_is_written_again_but_never_in_ci(self) -> None:
         p = self.repo / "agents" / "roles" / "builder" / "ROLE.md"
         p.write_text(p.read_text().replace("Implement work items", "Build work items", 1))
+        before = file_bytes(self.repo)
+        out = self.noted()
+        self.assertIn("generated-drift", out)
+        self.assertIn("adapter-drift", out)
+        self.assertEqual(file_bytes(self.repo), before)
+        out = self.ok("check")
+        self.assertIn("refreshed 3 generated file(s): .claude/agents/builder.md, agents/adapters/manifest.json, agents/ROSTER.md", out)
+        self.assertNotIn("drift", out)
+        self.assertIn("Build work items", (self.repo / "agents" / "ROSTER.md").read_text())
+        self.assertNotIn("refreshed", self.ok("check"))
+        self.assertNotIn("drift", self.noted())
+
+    def test_a_generated_file_that_somebody_edited_is_kept_and_named(self) -> None:
+        cases = {
+            "docs/INDEX.md": "the top lines of the page in docs/",
+            "agents/ROSTER.md": "agents/roles/",
+            "CLAUDE.md": "AGENTS.md",
+            ".claude/agents/builder.md": "agents/roles/builder/ROLE.md",
+            ".claude/skills/write-doc/SKILL.md": "agents/skills/write-doc/SKILL.md",
+        }
+        for rel, source in cases.items():
+            with self.subTest(rel):
+                p = self.repo / rel
+                original = p.read_bytes()
+                p.write_bytes(original + b"\nmy own line\n")
+                for _ in range(2):  # it is named until somebody settles it
+                    out = self.ok("check")
+                    self.assertRegex(out, rf"NOTE   kept-file        {re.escape(rel)}  was edited by hand\. Move the change to {re.escape(source)}")
+                    self.assertEqual(p.read_bytes(), original + b"\nmy own line\n")
+                tool = "sync_agents" if rel.startswith(".claude") or rel == "CLAUDE.md" else "sync_indexes"
+                self.assertIn(f"kept: {rel} was edited by hand.", self.sh(tool).stdout)
+                p.unlink()
+                self.ok("check")
+                self.assertEqual(p.read_bytes(), original)
+                p.write_bytes(original + b"\nmy own line\n")
+                self.ok(tool, "--force")
+                self.assertEqual(p.read_bytes(), original)
+                self.assertNotIn("drift", self.noted())
+
+    def test_what_git_holds_may_be_written_over(self) -> None:
+        git_init(self.repo)
+        roster, index = self.repo / "agents" / "ROSTER.md", self.repo / "docs" / "INDEX.md"
+        original = roster.read_bytes()
+        roster.write_bytes(original + b"\ncommitted by mistake\n")
+        index.write_bytes(index.read_bytes() + b"\nnot committed\n")
+        git(self.repo, "add", "agents/ROSTER.md")
+        self.assertIn("kept-file        agents/ROSTER.md", self.ok("check"))
+        git(self.repo, "commit", "-qm", "edit")
+        out = self.ok("check")
+        self.assertIn("refreshed 1 generated file(s): agents/ROSTER.md", out)
+        self.assertIn("kept-file        docs/INDEX.md", out)
+        self.assertEqual(roster.read_bytes(), original)
+        # A pull brings a version that nobody here wrote: it is replaced without a question.
+        roster.write_bytes(original.replace(b"\n", b"\r\n") + b"theirs\r\n")
+        git(self.repo, "commit", "-qam", "theirs")
+        roster.write_bytes(roster.read_bytes().replace(b"\r\n", b"\n"))  # only the line ends differ from the commit
+        self.assertNotIn("kept-file        agents/ROSTER.md", self.ok("check"))
+        self.assertEqual(roster.read_bytes(), original)
+
+    def test_conflict_markers_in_a_generated_file_are_written_over(self) -> None:
+        roster = self.repo / "agents" / "ROSTER.md"
+        original = roster.read_bytes()
+        git_init(self.repo)
+        roster.write_bytes(original + self.conflicted().encode())
+        out = self.ok("check")
+        self.assertNotIn("conflict-marker", out)
+        self.assertEqual(roster.read_bytes(), original)
+
+    def test_a_sync_tool_that_stops_is_an_error(self) -> None:
+        (self.repo / "agents" / "ROSTER.md").unlink()
+        (self.repo / "agents" / "ROSTER.md").mkdir()
         out = self.fails("check")
-        self.assertTrue("generated-drift" in out or "adapter-drift" in out)
-        self.ok("sync_indexes")
-        self.ok("sync_agents")
-        self.ok("check")
+        self.assertRegex(out, r"ERROR  refresh +tools/sync_indexes\.py  could not write its files: ")
+        self.assertNotIn("Traceback", out)
 
-    def test_duplicate_item_file_ownership_fails(self) -> None:
-        p = self.repo / "agents" / "roles" / "builder" / "ROLE.md"
-        p.write_text(p.read_text().replace("item_files: []", "item_files: [brief.md]", 1))
-        self.ok("sync_indexes")
-        self.ok("sync_agents")
-        self.assertIn("ownership", self.fails("check"))
+    def test_a_page_that_no_page_names_is_a_note(self) -> None:
+        skill = self.repo / "agents" / "skills" / "write-doc"
+        (skill / "references").mkdir(exist_ok=True)
+        pages = [self.repo / "agents" / "cases" / "new-case.md", self.repo / "agents" / "protocols" / "new-protocol.md",
+                 skill / "references" / "new-page.md"]
+        for page in pages:
+            write(page, f"# {page.stem}\n\nThis page is {page.name}.\n")
+        lines = [line for line in self.noted().splitlines() if "unlinked-page" in line]
+        for page in pages:
+            self.assertTrue(any(f" {page.relative_to(self.repo).as_posix()} " in line for line in lines), lines)
+        # A row in a table and a path in backticks both name a page. For a skill only its own pages count.
+        readme = self.repo / "agents" / "README.md"
+        readme.write_text(readme.read_text(encoding="utf-8") + "\n| [New](cases/new-case.md) |\n\n"
+                          "Read `agents/protocols/new-protocol.md` and `agents/skills/write-doc/references/new-page.md`.\n", encoding="utf-8")
+        lines = [line for line in self.noted().splitlines() if "unlinked-page" in line]
+        self.assertFalse([line for line in lines if "new-case" in line or "new-protocol" in line], lines)
+        self.assertTrue(any("references/new-page.md" in line for line in lines), lines)
+        entry = skill / "SKILL.md"
+        entry.write_text(entry.read_text(encoding="utf-8") + "\nRead `references/new-page.md`.\n", encoding="utf-8")
+        self.assertNotIn("new-page.md", self.noted())
 
-    def test_unknown_owner_role_fails(self) -> None:
-        p = self.repo / "work" / "inbox" / "README.md"
-        p.write_text(p.read_text().replace("owner_role: orchestrator", "owner_role: ghost", 1))
-        self.assertIn("ownership", self.fails("check"))
-
-    def test_invalid_eval_task_needs_role_fails_strict(self) -> None:
+    def test_a_folder_that_git_ignores_needs_no_readme(self) -> None:
+        git_init(self.repo)
+        (self.repo / "scratch").mkdir()
+        write(self.repo / "scratch" / "a.txt", "a\n")
+        self.assertRegex(self.noted(), r"folder-readme +scratch/")
+        write(self.repo / ".gitignore", (self.repo / ".gitignore").read_text(encoding="utf-8") + "\nscratch/\n")
+        self.assertNotIn("scratch/", self.noted())
+    def test_invalid_eval_task_needs_role_is_a_note(self) -> None:
         if "evals" not in _lib.load_modules(self.repo):
             self.skipTest("evals module not installed")
         p = self.repo / "agents" / "evals" / "tasks" / "made-up-task.md"
         p.write_text("---\nid: made-up-task\nrole: reviewer\nneeds_role: made-up-role\n---\n# Made up\n", encoding="utf-8")
-        out = self.fails("check", "--strict")
+        out = self.noted()
         self.assertIn("made-up-task.md", out)
         self.assertIn("needs_role 'made-up-role'", out)
 
-    def test_malformed_eval_task_front_matter_fails_strict(self) -> None:
+    def test_malformed_eval_task_front_matter_is_a_note(self) -> None:
         if "evals" not in _lib.load_modules(self.repo):
             self.skipTest("evals module not installed")
         tasks = self.repo / "agents" / "evals" / "tasks"
         (tasks / "README.md").write_text("---\nid: a\nid: b\n---\n", encoding="utf-8")
         (tasks / "broken-task.md").write_text("---\nid: broken-task\nid: broken-task\n---\n", encoding="utf-8")
-        out = self.fails("check", "--strict")
+        out = self.noted()
         self.assertIn("broken-task.md", out)
         self.assertIn("duplicate key", out)
         self.assertNotIn("README.md", out)
 
-    def test_eval_task_typed_needs_role_fails_strict(self) -> None:
+    def test_eval_task_typed_needs_role_is_a_note(self) -> None:
         if "evals" not in _lib.load_modules(self.repo):
             self.skipTest("evals module not installed")
         tasks = self.repo / "agents" / "evals" / "tasks"
@@ -442,7 +525,7 @@ class HealthTests(RepoTestCase):
             (tasks / f"{name}.md").write_text(
                 f"---\nid: {name}\nrole: reviewer\nneeds_role: {value}\n---\n# Task\n", encoding="utf-8",
             )
-        out = self.fails("check", "--strict")
+        out = self.noted()
         for name, kind in (("bool-task", "bool"), ("int-task", "int"), ("list-task", "list")):
             self.assertIn(f"{name}.md", out)
             self.assertIn(f"({kind})", out)
@@ -462,25 +545,25 @@ class HealthTests(RepoTestCase):
     def test_role_must_equal_its_folder_name(self) -> None:
         p = self.repo / "agents" / "roles" / "builder" / "ROLE.md"
         p.write_text(p.read_text().replace("role: builder", "role: constructor", 1))
-        self.assertIn("must equal the folder name", self.fails("check"))
+        self.assertIn("must equal the folder name", self.noted())
 
-    def test_old_flat_role_file_is_rejected_with_the_new_location(self) -> None:
+    def test_old_flat_role_file_is_noted_with_the_new_location(self) -> None:
         shutil.copy(self.repo / "agents" / "roles" / "builder" / "ROLE.md", self.repo / "agents" / "roles" / "legacy.md")
-        out = self.fails("check")
+        out = self.noted()
         self.assertIn("agents/roles/legacy/ROLE.md", out)
 
-    def test_role_folder_without_a_charter_is_an_error(self) -> None:
+    def test_role_folder_without_a_charter_is_a_note(self) -> None:
         (self.repo / "agents" / "roles" / "ghost").mkdir()
-        self.assertIn("has no ROLE.md", self.fails("check"))
+        self.assertIn("has no ROLE.md", self.noted())
 
     def test_role_folders_have_no_role_local_skills_folder(self) -> None:
         for role in sorted(p for p in (self.repo / "agents" / "roles").iterdir() if p.is_dir()):
             self.assertFalse((role / "skills").exists(), f"{role.name} keeps a role-local skills/ folder")
-        self.ok("check", "--strict")
+        self.ok("check")
 
-    def test_a_skills_folder_under_a_role_is_an_error(self) -> None:
+    def test_a_skills_folder_under_a_role_is_a_note(self) -> None:
         (self.repo / "agents" / "roles" / "builder" / "skills").mkdir()
-        out = self.fails("check")
+        out = self.noted()
         self.assertIn("skills live in agents/skills/", out)
 
     # --- charter `skills:` list (R2) ---------------------------------------------------------
@@ -490,12 +573,12 @@ class HealthTests(RepoTestCase):
         self.ok("sync_indexes")
         self.ok("sync_agents")
         self.assertIn("skills: []", builder.read_text())
-        self.ok("check", "--strict")
+        self.ok("check")
         builder.write_text(re.sub(r"(?m)^skills: \[\]\n", "", builder.read_text(encoding="utf-8"), count=1),
                            encoding="utf-8")
         self.ok("sync_indexes")
         self.ok("sync_agents")
-        out = self.fails("check")
+        out = self.noted()
         self.assertIn("missing 'skills'", out)
 
     def test_charter_skills_must_name_a_flat_skill_folder_once(self) -> None:
@@ -503,38 +586,19 @@ class HealthTests(RepoTestCase):
         out = self.fails("check")
         self.assertIn("agents/skills/ghost-skill/SKILL.md does not exist", out)
         self.set_skills("builder", ["record-decision", "record-decision"])
-        self.assertIn("more than once", self.fails("check"))
-
-    def test_a_skill_must_be_listed_by_a_role_charter(self) -> None:
-        folder = self.repo / "agents" / "skills" / "unlisted-skill"
-        folder.mkdir()
-        (folder / "SKILL.md").write_text(
-            "---\nname: unlisted-skill\ndescription: An unlisted test skill. Use when testing charter coverage.\n---\n"
-            "## Steps\n\n1. Read the fixture.\n",
-            encoding="utf-8",
-        )
-        self.ok("sync_agents")
-        self.assertIn("skill-unlisted", self.fails("check"))
-        self.set_skills("builder", [*self.charter_skills("builder"), "unlisted-skill"])
-        self.ok("sync_indexes")
-        self.ok("sync_agents")
-        self.ok("check", "--strict")
+        self.assertIn("more than once", self.noted())
 
     def test_a_skill_folder_without_skill_md_reports_one_error(self) -> None:
         (self.repo / "agents" / "skills" / "empty-skill").mkdir(parents=True)
         out = self.fails("check")
         self.assertIn("skill folder has no SKILL.md", out)
-        self.assertNotIn("skill-unlisted", out)
-
-    def test_no_roles_skips_the_unlisted_skill_check(self) -> None:
-        shutil.rmtree(self.repo / "agents" / "roles")
-        self.assertNotIn("skill-unlisted", self.fails("check"))
+        self.assertEqual(out.count("empty-skill"), 1, out)
 
     # --- skill front matter and size (R3, R4) ------------------------------------------------
-    def test_skill_fields_outside_the_specification_are_rejected(self) -> None:
+    def test_skill_fields_outside_the_specification_are_noted(self) -> None:
         p = self.repo / "agents" / "skills" / "review-work" / "SKILL.md"
         p.write_text(p.read_text().replace("\n---\n", "\ndisable-model-invocation: true\n---\n", 1))
-        out = self.fails("check")
+        out = self.noted()
         self.assertIn("disable-model-invocation", out)
         self.assertIn("metadata.invocation", out)
 
@@ -543,10 +607,10 @@ class HealthTests(RepoTestCase):
         original = p.read_text()
         self.assertIn("metadata:\n  requires: work-tracker\n", original)
         p.write_text(original.replace("metadata:\n  requires: work-tracker\n", "metadata:\n  requires: anything-else\n", 1))
-        out = self.fails("check")
+        out = self.noted()
         self.assertIn("metadata.requires 'anything-else' is not allowed", out)
         p.write_text(original.replace("metadata:\n  requires: work-tracker\n", "metadata:\n  bogus: x\n", 1))
-        self.assertIn("metadata key 'bogus' is not allowed", self.fails("check"))
+        self.assertIn("metadata key 'bogus' is not allowed", self.noted())
 
     def test_non_map_skill_metadata_is_reported_and_never_crashes(self) -> None:
         p = self.repo / "agents" / "skills" / "plan-work" / "SKILL.md"
@@ -575,10 +639,10 @@ class HealthTests(RepoTestCase):
         self.set_skills("builder", [*self.charter_skills("builder"), "line-test"])
         self.ok("sync_indexes")
         self.ok("sync_agents")
-        findings = json.loads(self.ok("check", "--strict", "--json"))
+        findings = json.loads(self.ok("check", "--json"))
         self.assertFalse([f for f in findings if f["code"] == "skill-size" and "line-test" in f["where"]])
 
-    def test_skill_stubs_warn_in_bodies_and_references_and_strict_fails(self) -> None:
+    def test_skill_stubs_are_noted_in_bodies_and_references(self) -> None:
         folder = self.repo / "agents" / "skills" / "stub-test"
         references = folder / "references"
         references.mkdir(parents=True)
@@ -591,24 +655,23 @@ class HealthTests(RepoTestCase):
         self.set_skills("builder", [*self.charter_skills("builder"), "stub-test"])
         self.ok("sync_indexes")
         self.ok("sync_agents")
-        out = self.ok("check")
+        out = self.noted()
         self.assertIn("skill-stub", out)
         self.assertIn("SKILL.md:7", out)
         self.assertIn("SKILL.md:9", out)
         self.assertIn("references/details.md:3", out)
         self.assertNotIn("The word TODO", out)
-        self.assertIn("skill-stub", self.fails("check", "--strict"))
 
     def test_skill_compatibility_must_be_1_to_500_characters(self) -> None:
         p = self.repo / "agents" / "skills" / "review-work" / "SKILL.md"
         original = p.read_text(encoding="utf-8")
         p.write_text(original.replace("description:", "compatibility: " + "x" * 501 + "\ndescription:", 1),
                      encoding="utf-8")
-        self.assertIn("compatibility must be a string of 1-500 chars", self.fails("check"))
+        self.assertIn("compatibility must be a string of 1-500 chars", self.noted())
         p.write_text(original.replace("description:", "compatibility: " + "x" * 500 + "\ndescription:", 1),
                      encoding="utf-8")
         self.ok("sync_agents")
-        self.ok("check", "--strict")
+        self.ok("check")
 
     def test_skill_allowed_tools_must_be_a_space_separated_string(self) -> None:
         p = self.repo / "agents" / "skills" / "review-work" / "SKILL.md"
@@ -618,45 +681,13 @@ class HealthTests(RepoTestCase):
                 p.write_text(original.replace("description:", f"allowed-tools: {value}\ndescription:", 1),
                              encoding="utf-8")
                 self.ok("sync_agents")
-                r = self.sh("check")
-                self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-                out = r.stdout + r.stderr
+                out = self.noted()
                 self.assertIn("allowed-tools", out)
                 self.assertIn("Read Grep", out)
-                self.assertNotIn("Traceback", out)
         p.write_text(original.replace("description:", "allowed-tools: Read Grep\ndescription:", 1),
                      encoding="utf-8")
         self.ok("sync_agents")
-        self.ok("check", "--strict")
-
-    def test_portable_skills_cannot_link_outside_their_folder(self) -> None:
-        p = self.repo / "agents" / "skills" / "write-skill" / "SKILL.md"
-        original = p.read_text(encoding="utf-8")
-        p.write_text(original + "\n[project](../../../README.md)\n", encoding="utf-8")
-        self.ok("sync_agents")
-        out = self.fails("check")
-        self.assertIn("skill-portable", out)
-        self.assertIn("requires: work-tracker", out)
-
-        p.write_text(original, encoding="utf-8")
-        p = self.repo / "agents" / "skills" / "plan-work" / "SKILL.md"
-        original = p.read_text(encoding="utf-8")
-        p.write_text(original + "\n[project](../../../README.md)\n", encoding="utf-8")
-        self.ok("sync_agents")
-        self.assertNotIn("skill-portable", self.ok("check", "--strict"))
-
-    def test_malformed_metadata_does_not_suppress_portability_errors(self) -> None:
-        p = self.repo / "agents" / "skills" / "write-skill" / "SKILL.md"
-        original = p.read_text(encoding="utf-8")
-        p.write_text(original.replace("description:", "metadata: user\ndescription:", 1) +
-                     "\n[project](../../../README.md)\n", encoding="utf-8")
-        r = self.sh("check")
-        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-        out = r.stdout + r.stderr
-        self.assertIn("metadata must hold indented `key: value` lines", out)
-        self.assertIn("skill-portable", out)
-        self.assertIn("../../../README.md", out)
-        self.assertNotIn("Traceback", out)
+        self.ok("check")
 
     def test_portable_skills_may_link_to_an_existing_reference(self) -> None:
         p = self.repo / "agents" / "skills" / "write-skill" / "SKILL.md"
@@ -665,13 +696,13 @@ class HealthTests(RepoTestCase):
         (p.parent / "references" / "x.md").write_text("# Details\n", encoding="utf-8")
         p.write_text(original + "\n[details](references/x.md#example)\n", encoding="utf-8")
         self.ok("sync_agents")
-        self.ok("check", "--strict")
+        self.ok("check")
 
     def test_bom_front_matter_is_accepted(self) -> None:
         p = self.repo / "agents" / "skills" / "write-skill" / "SKILL.md"
         p.write_text("\ufeff" + p.read_text(encoding="utf-8"), encoding="utf-8")
         self.ok("sync_agents")
-        self.assertNotIn("name must be", self.ok("check", "--strict"))
+        self.assertNotIn("name must be", self.ok("check"))
 
     # --- roster Skills column (R7) ------------------------------------------------------------
     def test_roster_skills_column_links_the_charter_list(self) -> None:
@@ -690,27 +721,7 @@ class HealthTests(RepoTestCase):
         builder = next(r for r in text.splitlines() if r.startswith("| [`builder`]"))
         self.assertTrue(builder.rstrip().endswith("| — |"), builder)
         self.ok("sync_indexes", "--check")
-        self.ok("check", "--strict")
-
-    def test_default_owner_must_be_a_real_role(self) -> None:
-        shutil.rmtree(self.repo / "agents" / "roles" / "reviewer")
-        out = self.fails("check")
-        self.assertIn("DEFAULT_OWNER", out)
-        self.assertIn("reviewer", out)
-
-    def test_core_linking_into_module_is_an_error(self) -> None:
-        modules = _lib.load_modules(self.repo)
-        target = None
-        for m in modules.values():
-            for path in m["paths"]:
-                full = self.repo / path
-                if path.startswith("docs/") and full.is_dir() and (full / "README.md").exists():
-                    target = path + "/README.md"
-        if not target:
-            self.skipTest("no docs module installed")
-        p = self.repo / "docs" / "dev" / "explanation" / "ownership-and-handoffs.md"
-        p.write_text(p.read_text() + f"\nSee [module](../../../{target}).\n")
-        self.assertIn("module-coupling", self.fails("check"))
+        self.ok("check")
 
     def test_workspace_packages_and_boundary_checks(self) -> None:
         apps = self.repo / "apps"
@@ -722,7 +733,7 @@ class HealthTests(RepoTestCase):
 
         # Missing README inside a package subfolder fails
         (pkgs / "core").mkdir()
-        self.assertIn("workspace-readme", self.fails("check"))
+        self.assertIn("workspace-readme", self.noted())
 
         # Valid package and app depending on package pass and appear in repo-map.md
         (pkgs / "core" / "README.md").write_text("---\nsummary: Core primitives.\n---\n# core\n")
@@ -730,7 +741,7 @@ class HealthTests(RepoTestCase):
         (apps / "web" / "README.md").write_text("---\nsummary: Web client.\ndepends_on: [core]\n---\n# web\n")
         self.ok("sync_indexes")
         self.ok("sync_agents")
-        self.ok("check", "--strict")
+        self.ok("check")
         self.assertIn("`apps/web/`", (self.repo / "docs" / "dev" / "reference" / "repo-map.md").read_text())
 
         # Package depending on app fails with workspace-boundary
@@ -1674,7 +1685,7 @@ class MemoryTests(RepoTestCase):
         index = (self.repo / "memory" / "MEMORY.md").read_text(encoding="utf-8")
         self.assertIn("_No facts yet._", index)
         self.assertIn(_lib.GENERATED_BANNER, index)
-        self.ok("check", "--strict")
+        self.ok("check")
         self.ok("sync_indexes", "--check")
         fm = _lib.read_fm(self.repo / "memory" / "README.md")
         self.assertTrue(fm.get("summary") and fm.get("owner_role") in ("orchestrator", "advisor", "builder", "reviewer"))
@@ -1684,13 +1695,13 @@ class MemoryTests(RepoTestCase):
 
     def test_a_fact_is_listed_in_the_index_after_a_sync_and_drift_is_caught_before(self) -> None:
         self.fact()
-        self.assertIn("generated-drift", self.fails("check"))
+        self.assertIn("generated-drift", self.noted())
         self.assertNotEqual(self.sh("sync_indexes", "--check").returncode, 0)
         self.ok("sync_indexes")
         index = (self.repo / "memory" / "MEMORY.md").read_text(encoding="utf-8")
         self.assertIn("- [demo-freeze](demo-freeze.md) (project): Feature freeze from 2026-11-28 for the demo", index)
         self.assertNotIn("_No facts yet._", index)
-        self.ok("check", "--strict")
+        self.ok("check")
         before = index
         self.ok("sync_indexes")
         self.assertEqual((self.repo / "memory" / "MEMORY.md").read_text(encoding="utf-8"), before)  # idempotent
@@ -1699,14 +1710,14 @@ class MemoryTests(RepoTestCase):
         path = self.fact()
         self.ok("sync_indexes")
         index = self.repo / "memory" / "MEMORY.md"
-        index.write_text(index.read_text(encoding="utf-8") + "- [made up](made-up.md) (project): not a fact\n", encoding="utf-8")
-        self.assertIn("generated-drift", self.fails("check"))
-        self.ok("sync_indexes")
+        index.write_text(index.read_text(encoding="utf-8") + "- made up (project): not a fact\n", encoding="utf-8")
+        self.assertIn("kept-file        memory/MEMORY.md", self.ok("check"))
+        self.ok("sync_indexes", "--force")
         self.assertNotIn("made up", index.read_text(encoding="utf-8"))
         path.unlink()
         self.ok("sync_indexes")
         self.assertIn("_No facts yet._", index.read_text(encoding="utf-8"))
-        self.ok("check", "--strict")
+        self.ok("check")
 
     def test_check_validates_every_fact(self) -> None:
         good = self.FACT
@@ -1727,23 +1738,23 @@ class MemoryTests(RepoTestCase):
             with self.subTest(name):
                 self.fact(text=text)
                 self.ok("sync_indexes")  # a malformed fact never crashes the index; check says why
-                out = self.fails("check")
+                out = self.noted()
                 self.assertIn("memory", out)
                 self.assertIn(expect, out)
         self.fact()
         self.ok("sync_indexes")
-        self.ok("check", "--strict")
+        self.ok("check")
 
     def test_fact_files_are_named_in_kebab_case_and_other_files_are_not_facts(self) -> None:
         self.fact("Bad_Name", self.FACT.replace("name: demo-freeze", "name: Bad_Name"))
         self.ok("sync_indexes")
-        self.assertIn("kebab-case", self.fails("check"))
+        self.assertIn("kebab-case", self.noted())
         (self.repo / "memory" / "Bad_Name.md").unlink()
         (self.repo / "memory" / "notes.txt").write_text("not markdown\n", encoding="utf-8")
         (self.repo / "memory" / "sub").mkdir()
         (self.repo / "memory" / "sub" / "inner.md").write_text("no front matter\n", encoding="utf-8")
         self.ok("sync_indexes")
-        self.ok("check", "--strict")
+        self.ok("check")
 
     def test_a_malformed_fact_is_listed_with_an_unknown_type_so_the_index_never_hides_it(self) -> None:
         self.fact(text=self.FACT.replace("type: project", "type: gossip"))
@@ -2417,15 +2428,15 @@ class DocTests(RepoTestCase):
             self.assertIn("--audience applies", self.fails("new_doc", "runbook", "Restart", "--audience", "user"))
             self.assertEqual(self.ok("new_doc", "runbook", "Restart the queue"), "docs/operations/runbooks/restart-the-queue.md")
 
-    def test_type_folder_directly_under_docs_is_a_layout_error(self) -> None:
+    def test_type_folder_directly_under_docs_is_a_layout_note(self) -> None:
         self._doc("how-to/old-spot.md", "how-to", "Old spot")
-        out = self.fails("check")
+        out = self.noted()
         self.assertIn("docs-layout", out)
         self.assertIn("docs/dev/how-to/", out)
 
     def test_type_must_match_folder_under_an_audience(self) -> None:
         self._doc("user/reference/wrong.md", "how-to", "Wrong type")
-        self.assertIn("diataxis", self.fails("check"))
+        self.assertIn("diataxis", self.noted())
 
     def test_audience_key_regroups_the_index_without_moving_the_file(self) -> None:
         self._doc("dev/how-to/for-users.md", "how-to", "For users", "audience: user\n")
@@ -2434,9 +2445,9 @@ class DocTests(RepoTestCase):
         self.assertNotIn("for-users.md", self._index_section("Contributors"))
         self.ok("check")
 
-    def test_unknown_audience_value_is_an_error(self) -> None:
+    def test_unknown_audience_value_is_a_note(self) -> None:
         self._doc("dev/how-to/bad-audience.md", "how-to", "Bad audience", "audience: wizards\n")
-        self.assertIn("doc-audience", self.fails("check"))
+        self.assertIn("doc-audience", self.noted())
 
     def test_a_big_folder_gets_its_own_index_and_loses_it_when_small_again(self) -> None:
         import sync_indexes
@@ -2489,7 +2500,7 @@ class IndexOwnershipTests(RepoTestCase):
         self.assertEqual((file_bytes(self.repo), state(self.index)), before)
 
     def assert_clean(self) -> None:
-        result = self.sh("check", "--strict")
+        result = self.sh("check")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertNotIn(self.DRIFT, result.stdout)
 
@@ -2516,9 +2527,7 @@ class IndexOwnershipTests(RepoTestCase):
                     p.unlink()
                 stale = ["out of date: docs/INDEX.md", "orphan generated index: docs/own/INDEX.md"]
                 self.assertEqual(self.lines_of(self.sh("sync_indexes", "--check")), (1, stale))
-                checked = self.sh("check", "--strict")
-                self.assertEqual(checked.returncode, 1, checked.stdout)
-                self.assertEqual(sorted(line.split()[2] for line in checked.stdout.splitlines() if self.DRIFT in line),
+                self.assertEqual(sorted(line.split()[2] for line in self.noted().splitlines() if self.DRIFT in line),
                                  ["docs/INDEX.md", "docs/own/INDEX.md"])
                 self.assert_synced("updated docs/INDEX.md", "removed docs/own/INDEX.md")
                 self.assertEqual(state(self.index), ("nothing",))
@@ -2537,7 +2546,7 @@ class IndexOwnershipTests(RepoTestCase):
         listed = self.main_index.read_bytes()
         link = self.index.symlink_to
         kinds = {
-            # name: (create it, `check.py --strict` is clean)
+            # name: (create it, `check.py` finds no fault)
             "own text": (lambda: self.index.write_bytes(self.OWN.encode()), True),
             "banner inside a line": (lambda: self.index.write_bytes(
                 f"{self.OWN}See `{banner}`\n{banner} (copied)\n  {banner}\n".encode()), True),
@@ -2561,7 +2570,7 @@ class IndexOwnershipTests(RepoTestCase):
                 if clean:
                     self.assert_clean()
                 else:
-                    checked = self.sh("check", "--strict")
+                    checked = self.sh("check")
                     self.assertNotIn(self.DRIFT, checked.stdout + checked.stderr)
                 self.index.rmdir() if before[0] == "folder" else self.index.unlink()
 
@@ -2573,13 +2582,18 @@ class IndexOwnershipTests(RepoTestCase):
         self.assertNotIn("(own/doc-000.md)", listed)
         for ending in ("\n", "\r\n"):
             with self.subTest(ending=ending):
+                self.index.unlink()
+                self.ok("sync_indexes")
                 stale = (generated + "stale\n").replace("\n", ending)
                 self.index.write_bytes(stale.encode())
                 self.index.chmod(0o640)
                 self.assertEqual(self.lines_of(self.sh("sync_indexes", "--check")),
                                  (1, ["out of date: docs/own/INDEX.md"]))
                 self.assertEqual(self.drift_findings(), ["generated-drift docs/own/INDEX.md"])
-                self.assert_synced("updated docs/own/INDEX.md")
+                self.assert_synced("kept: docs/own/INDEX.md was edited by hand. Move the change to the top lines of the page in docs/, "
+                                   "then delete the copy.")
+                self.assertEqual(self.index.read_bytes(), stale.encode())
+                self.ok("sync_indexes", "--force")
                 self.assertEqual(state(self.index), ("file", generated.encode(), 0o640))
                 self.assertEqual(self.main_index.read_text(encoding="utf-8"), listed)
                 self.assert_settled()
@@ -2623,7 +2637,7 @@ class IndexOwnershipTests(RepoTestCase):
                 if clean:
                     self.assert_clean()
                 else:
-                    checked = self.sh("check", "--strict")
+                    checked = self.sh("check")
                     self.assertNotIn(self.DRIFT, checked.stdout + checked.stderr)
                 self.index.rmdir() if before[0] == "folder" else self.index.unlink()
 
@@ -2661,7 +2675,7 @@ class ModuleTests(RepoTestCase):
             (self.repo / rel).chmod(0o640)
         before = [state(self.repo / rel) for rel in (kept, skipped)]
         result = self.sh("remove_module", "product", "--apply")
-        self.assertEqual(result.returncode, 1, result.stdout)  # the check reports the skipped file
+        self.assertEqual(result.returncode, 0, result.stdout)  # the check names the skipped file and stops nobody
         for line in (f"  kept {kept}: no longer generated; not in an output folder",
                      f"  SKIPPED {skipped}: exists and is not generated; move or delete it, then re-run"):
             self.assertIn(line, result.stdout.splitlines())

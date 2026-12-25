@@ -540,7 +540,7 @@ def check_skills(root: Path, rep: Report) -> None:
                       f"{', '.join(SKILL_FIELDS)}. A tool-specific setting goes in metadata.invocation (value `user`) and is generated into the adapter copy")
         meta = fm.get("metadata")
         if "metadata" in fm and not isinstance(meta, dict):
-            rep.note("skill", r, "metadata must hold indented `key: value` lines (invocation, requires), or be left out")
+            rep.error("skill", r, "metadata must hold indented `key: value` lines (invocation, requires), or be left out")
         for key, value in (meta or {}).items() if isinstance(meta, dict) else []:
             if key not in SKILL_METADATA:
                 rep.note("skill", r, f"metadata key '{key}' is not allowed; use one of: {', '.join(SKILL_METADATA)}")
@@ -700,14 +700,16 @@ def check_queue(root: Path, rep: Report) -> None:
 
 # ------------------------------------------------------------ generated state
 def refresh(root: Path) -> list[str]:
-    """Bring the generated copies up to date, as the three sync tools do. Returns their log. A tool that stops is
-    left out here: the checks below name the reason."""
+    """Bring the generated copies up to date, as the three sync tools do. Returns their log."""
     log: list[str] = []
-    for sync in (sync_components.sync, sync_agents.sync, sync_indexes.write_outputs):
+    for tool, sync in ((sync_components, sync_components.sync), (sync_agents, sync_agents.sync),
+                       (sync_indexes, sync_indexes.write_outputs)):
+        if tool is sync_agents and sync_agents._invalid_skill_metadata(root):
+            continue  # check_skills names the skill
         try:
             log += sync(root)
-        except (ValueError, OSError, RecursionError):
-            continue
+        except (ValueError, OSError, RecursionError) as exc:
+            log.append(f"STOPPED tools/{tool.__name__}.py: {exc}")
     return log
 
 
@@ -867,11 +869,15 @@ def run_all(root: Path, refreshed: list[str] | None = None) -> Report:
     check_generated(root, rep, adapters_ok)
     check_conflict_markers(root, rep)
     check_secrets(root, rep)
-    kept = [re.match(r"(?:kept:?|SKIPPED) (\S+?):? (.*)", line) for line in refreshed or []]
-    if any(kept):
+    left = [m for line in refreshed or []
+            if (m := re.match(r"(?:kept: (?P<edited>.+?) (?=was edited)|(kept|SKIPPED|STOPPED) (?P<path>.+?): )(?P<why>.*)", line, re.S))]
+    if left:
         rep.items = [f for f in rep.items if not f.code.endswith("-drift")]
-        for m in filter(None, kept):
-            rep.note("kept-file", m[1], m[2])
+    for m in left:
+        if m[2] != "STOPPED":
+            rep.note("kept-file", m["edited"] or m["path"], m["why"])
+        elif not any(f.level == "error" and m["why"] in f.msg for f in rep.items):
+            rep.error("refresh", m["path"], f"could not write its files: {m['why']}")
     return rep
 
 
