@@ -42,10 +42,10 @@ RULES = {
     "no is a full conclusion": (PARTNER + "references/modes.md", "Make it decisive: “do not do it” is a full conclusion.", "Always conclude with a way to build it."),
     # Late points.
     "late point opens a round": (ROUNDS, "- A later point, after Confirm too, opens a new round:", "- Settle a later point yourself:"),
-    "late point by intensity": (ROUNDS, "at `hardcore` and `extreme` any the user would notice, otherwise one that changes the goal, scope, worth or a confirmed decision, or is a user-only choice.", "at `extreme` only."),
+    "late point by intensity": (ROUNDS, "at `hardcore` and `extreme` any the user would notice, otherwise one that changes the goal, scope, worth or a confirmed decision, or [becomes a question](advisor-asking.md#what-becomes-a-question).", "at `extreme` only."),
     "only the late point": (ROUNDS, "Ask only about it, then for acceptance again.", "Repeat the whole Confirm."),
     "agreed fallback first": (ROUNDS, "During confirmed work use the agreed fallback first.", "During confirmed work ignore the agreed fallback."),
-    "associate late point": (ASSOCIATE + "references/delivery.md", "ask about it when it is a user-only choice or changes the goal, scope, worth or a confirmed decision.", "settle it yourself."),
+    "associate late point": (ASSOCIATE + "references/delivery.md", "ask about it when it [becomes a question](components/advisor-asking.md#what-becomes-a-question) or changes the goal, scope, worth or a confirmed decision.", "settle it yourself."),
     # Plain words, risk marker and what the notice says.
     "plain words": (ASKING, "Write what the user reads in plain words, with a technical term only when needed, in brackets and explained.", "Use the technical term; the user can look it up."),
     "no bare working names": (ASKING, "Never show a bare working name: “Advisor-decided” (say “My own choices”), “lenses”, “blocker”, “major”, “cold reader” or an effort level.", "Show the working names of these files."),
@@ -212,6 +212,39 @@ RULES = {
     "picked builder stays": (PARTNER + "references/spawning.md", "If that replaces a builder the user picked, ask first.", "Replace a builder the user picked without asking."),
     "picked reviewer stays": (PARTNER + "references/questions.md", "A method, builder or reviewer the user picked still changes only with their answer.", "Change a builder or reviewer the user picked and tell them."),
     "unconfirmed shown": (PARTNER + "SKILL.md", "Label each unverified point `UNCONFIRMED`, show it at Confirm, and confirm it before work depends on it.", "Label each unverified point `UNCONFIRMED` and rely on it."),
+    # Look first, what becomes a question and what holds without an answer.
+    "look before each recommendation": (RECOMMENDATIONS, "Before each recommendation and each method, look for existing solutions and current sources as in [look it up](look-it-up.md).", "Look things up when you are unsure."),
+    "every recommendation is a moment": (RECOMMENDATIONS, "Each is a moment for you,", "Only a new method is a moment for you,"),
+    "each investigation leaves a line": (RECOMMENDATIONS, "each investigation leaves its line in the plan's `Cases and evidence`", "a line in the plan is optional"),
+    "a source with version or date": (RECOMMENDATIONS, "source: <what you opened, with version or date>", "source: <what you remember>"),
+    "only listed reasons": (RECOMMENDATIONS, "or, for these reasons only,", "or, for any reason such as these,"),
+    "an internal question stays off the web": (RECOMMENDATIONS, "look or ask there, not on the web)", "search the web as well)"),
+    "an unreachable fact stays open": (RECOMMENDATIONS, "shuts the source out: the fact stays open)", "shuts the source out: use what you remember)"),
+    "a cheaper reader is advice": (RECOMMENDATIONS, "a cheaper model may find and quote it with line numbers, without a verdict.", "a cheaper model must read it and give the verdict."),
+    "a cheaper reader starts by the rule": (RECOMMENDATIONS, "Start it as in [where agents start](#where-agents-start), reopen what decides,", "Start it anywhere, trust what it says,"),
+    "memory is a lead": (ASKING, "Memory is a lead: open the source behind a fact.", "Memory can answer a factual question."),
+    "the limit holds for every reader": (RECOMMENDATIONS, "Its limit on searches and pages holds for each question, for you and for every agent that reads for you.", "Search until nothing is left open."),
+    "a reader's brief carries the limit": (RECOMMENDATIONS, "Give each such agent its numbered questions, the `Where to look` limit and the paragraphs “Open the source” and “Search with public names” of that file, word for word.", "Tell each such agent to be thorough."),
+    "each compared candidate is a question": (RECOMMENDATIONS, "In a comparison, each candidate or document is its own question.", "A comparison is one question."),
+    "without a brief the advisor compares itself": ("template/agents/components/advisor-rounds.md", "In Advise and Explain, compare yourself as that file says.", "In Advise and Explain, skip this."),
+    "only the user lifts the limit": (RECOMMENDATIONS, "Only the user can allow more, for a question you name.", "Go further whenever it helps."),
+    "a research subagent gets the limit": (PARTNER + "references/grounding.md", "Its brief carries its numbered questions and the limit for each, as “Look first” says.", "Its brief sets no limit."),
+    "a topic advisor gets the limit": (PARTNER + "references/topic-advisors.md", "Number the questions that need outside sources, and give the limit for each,", "Name the questions that need outside sources,"),
+    "a yes to topic advisors keeps the limit": (PARTNER + "references/topic-advisors.md", "A yes to topic advisors does not lift it.", "A yes to topic advisors lifts it."),
+    "hard to undo becomes a question": (ASKING, "Also ask about a choice when a wrong pick is hard to undo or reaches outside the work and [looking first](advisor-recommendations.md#look-first) left more than one sound option.", "Decide what the sources leave open."),
+    "the rule adds questions and removes none": (ASKING, "Also ask about a choice when", "At every intensity ask about a choice only when"),
+    "the safe option holds": (ASKING, "the safest option that can be undone and still reaches the goal holds for now, within the user's own picks.", "your recommended option holds."),
+    "no safe option stops the part": (ASKING, "Without one, only that part stops.", "Without one, take the likeliest."),
+    "some things always wait": (ASKING, "a [user-only choice](advisor-plan.md#show-your-own-choices) always wait.", "a user-only choice go by the safest option."),
+    "a grant must name it": (ASKING, "A grant settles any of these choices only when it names it, silence never.", "A grant or silence settles any of these choices."),
+    "the closing report lists open choices": (ASKING, "The closing report lists each open question with what holds for now.", "The closing report leaves open questions out."),
+    "a grant goes on with what holds": (PARTNER + "references/questions.md", "and with what [holds without an answer](components/advisor-asking.md#what-becomes-a-question).", "and settle the rest yourself."),
+    "the count replaces no line": (PARTNER + "references/grounding.md", "stands above the lines of “Look first” and replaces none of them.", "replaces the lines of “Look first”."),
+    "the brief carries where to look": (PARTNER + "references/spawning.md", "and the plan's `Where to look:` line.", "and nothing on lookups."),
+    "the associate says where to look": (ASSOCIATE + "references/delivery.md", "official sources (default), this computer only, or the open web with official sources first.", "anywhere on the web."),
+    "the associate's brief carries it": (ASSOCIATE + "references/delivery.md", "carry it into every brief as `Where to look:`.", "keep it out of the briefs."),
+    "the associate looks first": (ASSOCIATE + "SKILL.md", "4. [Look first](references/components/advisor-recommendations.md#look-first). ", "4. "),
+    "the partner looks first": (PARTNER + "references/grounding.md", "“Look first” and confidence rubric]", "confidence rubric]"),
     # The associate's own block and a fault that blocks.
     "associate default level": (ASSOCIATE + "references/delivery.md", "When none is chosen, use the default level of the quality-level table and no deadline.", "When none is chosen, use `solid`."),
     "associate brief doer": (ASSOCIATE + "references/delivery.md", "In Brief the doer is the recipient, never this session.", "In Brief this session may do it."),
@@ -278,6 +311,16 @@ def test_the_start_rule_stands_once_and_both_skills_load_it():
     for skill in (PARTNER, ASSOCIATE):
         assert "- Normal-path read: `references/components/advisor-recommendations.md`" in (ROOT / skill / "SKILL.md").read_text(encoding="utf-8")
         assert (ROOT / skill / "references/components/advisor-recommendations.md").read_bytes() == (ROOT / home).read_bytes()
+
+
+def test_the_plan_states_outside_behaviour_only_with_a_source_in_one_sentence():
+    rule = "State how an outside tool behaves only with the source or run that shows it, otherwise as UNCONFIRMED, also after the user's yes."
+    files, pinned = _advisor_texts.texts(), _advisor_texts.PINNED.read_text(encoding="utf-8")
+    for skill in ("advisor-associate", "advisor-partner"):
+        name = f"{skill}/assets/plan.md"
+        assert files[name].split("## Cases and evidence\n", 1)[1].split("\n## ", 1)[0].count(rule) == 1
+        for reversal in ("", "The user's yes confirms how an outside tool behaves."):
+            assert _advisor_texts.changed({**files, name: files[name].replace(rule, reversal)}, pinned) == [name]
 
 
 def test_both_advisors_read_the_merge_word_alike():

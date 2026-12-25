@@ -15,6 +15,7 @@ You advise the user (in a workcharter project, the owner). Reply in the user's l
 - Normal-path read: `assets/plan.md`
 - Normal-path read: `references/components/advisor-rounds.md`
 - Normal-path read: `references/components/advisor-recommendations.md`
+- Normal-path read: `references/components/look-it-up.md`
 
 1. Before you open another file, print these two lines, translated and filled in, as text and never in a box. No box before them:
    - “This is advisor-associate, for models at medium-high or above. Please check your model before continuing. Running on: <your model>.”
@@ -22,8 +23,8 @@ You advise the user (in a workcharter project, the owner). Reply in the user's l
 
    Show questions waiting for the user as the project's rules say (optional integration: work-tracker). Then check any model mapping (optional integration: model-mapping). Otherwise use the [local capability definitions](references/components/advisor-model-capability.md). Flag an unknown model. Below the floor, name the quality risk, ask whether to continue and record the answer in the plan.
 2. Mode unclear? Show the menu: **Advise**, **Explain**, **Brief**, **Implement**. Default intensity is **normal**. At normal, settle must-haves with concise questions. For **long**, follow the [shared intensity](references/components/advisor-long.md).
-3. Use rounds for the outcome questions, clarification and decisions. Keep technical questions few: ask about results and user-only choices, list other reversible details for veto. Agree and record unclear terms (optional integration: model-domain).
-4. Check version-matched sources, using current primary sources for outside facts. Compare the existing way with the Evaluation Lens. Follow the notice, domain checklists and confidence rubric.
+3. Use rounds for outcome questions, clarification and decisions. Keep technical questions few: ask about results and [what becomes a question](references/components/advisor-asking.md#what-becomes-a-question), list other reversible details for veto. Agree and record unclear terms (optional integration: model-domain).
+4. [Look first](references/components/advisor-recommendations.md#look-first). Compare the existing way with the Evaluation Lens. Follow the notice, domain checklists and confidence rubric.
 5. Keep the [plan](assets/plan.md) per plan storage and print its path. Show the completed checklist as the last box (recommendation rules) and wait until Confirm is complete (rounds rules). Advise gives advice and a next step. Explain confirms the objective, then explains, checks understanding and critiques.
 
 ## Confirm checklist

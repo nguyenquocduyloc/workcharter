@@ -244,6 +244,12 @@ FIELD = re.compile(r"[—–-]\s*(touches|shown)\s*:", re.I)
 REFERENCE = re.compile(r"(?:(?P<place>box|question|message)(?:es|s)? (?:no\. )?)?(?P<id>[a-z]{0,2}[1-9][0-9]*)"
                        r"(?: items? [1-9][0-9]*(?:[-–][1-9][0-9]*)?)?")
 LAST_MESSAGE = ("final report", "final message")
+# One line per investigation: "- Research: <question> — source: <opened, with version or date> — changed: <what>",
+# or "- Research: <question> — skipped: internal". The partner's count of questions and documents is no investigation.
+RESEARCH = re.compile(r"- Research:(.*)", re.I)
+RESEARCH_COUNT = re.compile(r"\d+ questions?, \d+ documents? (?:->|→) \S.*", re.I)
+RESEARCH_FIELD = re.compile(r"\s[—–-]+\s*(source|changed|skipped)\s*:", re.I)
+SKIPPED = ("internal", "covered", "unreachable")
 
 
 def references(value, known):
@@ -269,6 +275,18 @@ def require(condition, message):
 def entries(section):
     return [line for line in section.split("\n")
             if line.strip() and not re.fullmatch(r"<!-- .* -->", line)]
+
+
+def investigated(value):
+    """Tell whether a `Research` line names its question and a source and effect, or a listed reason. Never judges truth."""
+    question, *fields = RESEARCH_FIELD.split(value)
+    names, values = [name.casefold() for name in fields[::2]], [item.strip() for item in fields[1::2]]
+    if any(re.search(r"\w", re.sub(r"<[^>]*>", "", item)) is None for item in (question, *values)):
+        return False
+    if names == ["skipped"]:
+        # A note may follow the reason, such as "covered (line 2)".
+        return re.sub(r"\s*\(.*\)$|\.$", "", values[0]).casefold() in SKIPPED
+    return names == ["source", "changed"] and re.search(r"\d", values[0]) is not None
 
 
 def parse(data):
@@ -346,6 +364,12 @@ def parse(data):
             or any(re.match(r"- Fresh reader: (?!(?:finished work, )?(?:not yet|<))\S", line, re.I) for line in entries(sections["Cases and evidence"])),
             "A done Brief or Implement plan says in Cases and evidence what the fresh reader found: "
             "- Fresh reader: <model, each finding and what became of it, or why none ran>")
+    research = [match[1].strip() for match in map(RESEARCH.match, entries(sections["Cases and evidence"])) if match]
+    research = [value for value in research if not RESEARCH_COUNT.fullmatch(value)]
+    require(not done or (research and all(map(investigated, research))),
+            "A done plan says in Cases and evidence, one line per investigation, what was looked up: "
+            "- Research: <question> — source: <what you opened, with version or date> — changed: <what, or nothing>. "
+            f"Or why not: - Research: <question> — skipped: <{', '.join(SKIPPED[:-1])} or {SKIPPED[-1]}>")
     return front[0], sections
 
 

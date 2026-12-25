@@ -93,7 +93,24 @@ def test_each_consumer_links_the_copy_of_the_component(path):
     assert (source.parent / targets[0]).read_bytes() == (AGENTS / COMPONENT).read_bytes()
 
 
-def test_the_two_skills_carry_the_component():
+def test_both_advisors_read_the_component_and_copy_none_of_it():
+    """One rule in one place: the advisor text links the file and says only what differs."""
+    rule = (AGENTS / "components/advisor-recommendations.md").read_text(encoding="utf-8")
+    assert "as in [look it up](look-it-up.md)." in rule
+    for skill in ("advisor-associate", "advisor-partner"):
+        text = (AGENTS / f"skills/{skill}/SKILL.md").read_text(encoding="utf-8")
+        assert "Normal-path read: `references/components/look-it-up.md`" in text
+        assert (AGENTS / f"skills/{skill}/references/components/look-it-up.md").read_bytes() == (AGENTS / COMPONENT).read_bytes()
+    sentences = [part for part in re.split(r"(?<=[.:;])\s+", (AGENTS / COMPONENT).read_text(encoding="utf-8")) if len(part) > 40]
+    assert len(sentences) > 5 and not [part for part in sentences if part in rule]
+    # The advisor's text names two paragraphs for the brief of every reader: one holds the limit, one keeps private things private.
+    assert "the paragraphs “Open the source” and “Search with public names” of that file, word for word" in rule
+    named = [part for part in (AGENTS / COMPONENT).read_text(encoding="utf-8").split("\n\n") if part.startswith("Open the source")]
+    assert len(named) == 1 and "After about three searches and three pages per question, state the gap and go on" in named[0]
+    assert "\n\nSearch with public names, versions and cleaned error text, never private code" in (AGENTS / COMPONENT).read_text(encoding="utf-8")
+
+
+def test_the_skills_carry_the_component():
     manifest = json.loads((AGENTS / "components/manifest.json").read_text(encoding="utf-8"))
-    assert manifest["look-it-up.md"] == ["orchestrate-work", "review-work"]
+    assert manifest["look-it-up.md"] == ["advisor-associate", "advisor-partner", "orchestrate-work", "review-work"]
     assert "`<orchestrate-work>/references/components/look-it-up.md`" in (AGENTS / REVIEWER_BRIEF).read_text(encoding="utf-8")
