@@ -75,7 +75,7 @@ Report to me, without ranks: result per criterion, command and output for each f
 
 [ONLY IN A RE-REVIEW]
 - Findings still open: <thread ids>. Finding <id> has come back: look for the whole class, not only the known cases. States to try: <...>. What you find there blocks only as “What is enough” in the quality-level decision table allows.
-- The version changed, so compute the tier again: in Git as `<orchestrate-work>/references/review-tiers.md` says for this kind of repository, in a folder by the harm if the result is wrong.
+- The version changed, so compute the tier again: in Git as "Compute it" in `<orchestrate-work>/references/review-tiers.md` says, in a folder by the harm if the result is wrong.
 [END]
 
 [ONLY AT TIER 2]

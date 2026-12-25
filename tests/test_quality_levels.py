@@ -121,7 +121,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/split-work.md":
         "932429189495a1ecb05e3f9704dd364277fd1b8b829200619f647e67602f5064",
     "template/agents/skills/orchestrate-work/references/review-tiers.md":
-        "82e637e27b35b7a94a7825c9d2ecc4842b765597fdc1a352d4dbd74c8b23082b",
+        "2959eacb35e6e266f4c50eaed9c981abd5ef3f969f5c2977a5a8c4d27ba51a21",
     "template/agents/skills/orchestrate-work/references/finish-review.md":
         "45aa66a32fa1079e0b196d67ea96bd64287e46ba542fb3df0f9a599228541def",
     "template/agents/skills/orchestrate-work/references/merge.md":
@@ -131,7 +131,7 @@ APPROVED_CONSUMERS = {
     "template/agents/skills/orchestrate-work/references/briefs.md":
         "ae1c6d5e5ecffda0e2cbe13e0cd69586c4a1a2473fea7e60d7295c77ec970b58",
     "template/agents/skills/orchestrate-work/assets/reviewer-brief.md":
-        "7eb4293d23748767e11e16296efa8cad0b405b06b21392c34a2d88c7d88619cf",
+        "b036760544bf01e1fa73d4b59175a477ef39a446cb0b30f673721823150379df",
     "template/agents/skills/review-work/SKILL.md":
         "1c2623ad21ead681b7a45de64bd5f5dd36844c7172d1951fdbf01faa106daacd",
     "template/agents/skills/merge-work/SKILL.md":
