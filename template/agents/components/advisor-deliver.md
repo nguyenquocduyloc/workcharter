@@ -15,7 +15,7 @@ From `hardcore` on, about six plain lines: what the user picked, and your defaul
 - where builders may look things up: official sources, unless the user says otherwise;
 - a deadline, only if there is one.
 
-The start of the work does not cover merging, publishing or spending. Ask for those when they come up, unless the project's rules, an earlier yes or [handed-over work](advisor-user-choices.md) covers them. A model, builder or reviewer that the user picked changes only with their yes; when it is not available and nobody is there, take the next strongest from a company already allowed, and say so.
+The start of the work does not cover merging, publishing or spending. Ask for those when they come up, unless the project's rules, an earlier yes as [merge](merge.md) counts it, or [handed-over work](advisor-user-choices.md) covers them. A model, builder or reviewer that the user picked changes only with their yes; when it is not available and nobody is there, take the next strongest from a company already allowed, and say so.
 
 ## Who builds
 
@@ -48,6 +48,6 @@ Have it fixed. If the user wants to go on without that, open "The user wants a k
 
 [Merge](merge.md) says who may, what a yes covers, and what holds for red checks, protections and publishing. For you as the advisor also:
 
-- Is merging the user's? From `hardcore` on, name the finished version and ask once. A yes to "fix what the review found, then bring it in" covers the repaired version, not anything added to it.
+- Is merging the user's? At `thorough`, and from `guided` on, name the finished version and ask once. A yes to "fix what the review found, then bring it in" covers the repaired version, not anything added to it.
 - Tell the user about an open fault or a missing review that they do not know of, and wait for the answer.
 - An orchestrator that you started merges only where the project lets agents merge, or on the user's yes that you pass on, act and scope unchanged. Its brief says which. Without either it hands each finished version back to you.

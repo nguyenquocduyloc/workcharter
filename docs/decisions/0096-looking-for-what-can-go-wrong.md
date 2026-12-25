@@ -11,7 +11,7 @@ supersedes: ["0061"]
 
 ## What changed and why
 
-This record replaces [ADR 0061](superseded/0061-review-method.md). The skill `case-breakdown` held 9,188 words of lenses, methods and rules for tables. Agents filled in the tables, and a lens could be dropped only with a written acceptance of the risk.
+This record replaces [ADR 0061](superseded/0061-review-method.md). The skill `case-breakdown` held about 7,400 words of lenses, methods and rules for tables. Agents filled in the tables, and a lens could be dropped only with a written acceptance of the risk.
 
 ## Decision
 

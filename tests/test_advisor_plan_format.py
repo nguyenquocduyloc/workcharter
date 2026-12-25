@@ -109,7 +109,7 @@ def test_the_filled_template_passes_without_notes(tmp_path):
     text = TEMPLATE.read_text(encoding="utf-8")
     for old, new in (("<goal in one line>", "Sort the catalog"), ("<advisor-partner or advisor-associate>", "advisor-partner"),
                      ("<advise, explain, brief or implement>", "implement"),
-                     ("<associate: normal or thorough; partner: normal, guided, hardcore or extreme>", "guided"),
+                     ("<associate has normal or thorough, partner has normal, guided, hardcore or extreme>", "guided"),
                      ("<what happens next, and what it waits for>", "Build the list."),
                      ("How they will see that it worked. What is in, what is out.", "How they will see that it worked. What is in, what is out."),
                      ("<choice>: <main reason>", "One list: one place to edit"), ("<part>: <evidence when done>", "the list: both totals match"),

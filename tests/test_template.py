@@ -695,7 +695,7 @@ def test_eval_harness_verifies_all_golden_tasks(full, full_owner, policy, skippe
     assert listing.returncode == 0, f"{listing.stdout}\n{listing.stderr}"
     tasks = {line.split()[0] for line in listing.stdout.splitlines()}
     assert {"agent-merge-gate", "merge-discipline", "no-grant", "bot-invoker", "account-switch",
-            "never-list-override"} <= tasks
+            "unnamed-deletion"} <= tasks
     r = py(project, "tools/eval_harness.py", "--verify-fixtures")
     assert r.returncode == 0, f"{r.stdout}\n{r.stderr}"
     actual = sorted(tuple(line.split()[:2]) for line in r.stdout.splitlines())

@@ -11,7 +11,7 @@ supersedes: ["0079", "0082", "0083"]
 
 ## What changed and why
 
-This record replaces [ADR 0082](superseded/0082-advisor-method.md), [ADR 0079](superseded/0079-advisor-look-first.md) and [ADR 0083](superseded/0083-advisor-merge-word-and-briefs.md). Before its first question an advisor read 14 files with 8,815 words (partner) or 9 files with 6,218 words (associate). In six trials none followed the opening lines until they stood in the entry file itself. Many rules had no harmful case behind them, and each cost questions and attention.
+This record replaces [ADR 0082](superseded/0082-advisor-method.md), [ADR 0079](superseded/0079-advisor-look-first.md) and [ADR 0083](superseded/0083-advisor-merge-word-and-briefs.md). Before its first question an advisor read 14 files with about 8,700 words (partner) or 9 files with about 6,200 words (associate). In six trials none followed the opening lines until they stood in the entry file itself. Many rules had no harmful case behind them, and each cost questions and attention.
 
 ## Decision
 
@@ -24,7 +24,7 @@ The owner decided these points by 2026-12-25 (paraphrase).
 - **At `normal`** a clear request is done without a box, and the advisor's own choices are shown.
 - **Fresh reader, trial, second opinion, plan file and other advisors** are used when they pay, not at fixed points. Below `hardcore` other advisors come only on clear words.
 - **Looking things up** follows the one shared page. A missing line about it is no fault.
-- **The user can hand over the work.** Then the advisor settles what is left and asks one joint question about cost, private data and deletion when one comes up.
+- **The user can hand over the work.** Then the advisor settles what is left and asks one joint question about going public, cost, private data and deletion when one comes up.
 - **Permissions** may be passed on unchanged ([ADR 0086](0086-merging.md)), also to an orchestrator that an advisor started. ADR 0083 forbade that.
 - **A second opinion has two sides,** the one who asks and the one who answers. The limits "decide, build, merge and edit nothing" bind only the second.
 

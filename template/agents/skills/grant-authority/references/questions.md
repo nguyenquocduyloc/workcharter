@@ -15,7 +15,7 @@ A choir site; the user leaves for the night. Its problems, numbers and defaults 
 > **2. How far may finished work go?** Kept apart until you have looked at it / also put into the main version of your project ("merged"), so that later parts can use it, even where GitHub, the service that stores it, still asks for an approval. Visitors see nothing of it either way.
 >
 > **3. Which of these may I do?** Tick each one you allow. Not sure? Leave it empty: that is safe, and it waits.
-> - [ ] Publish the concert page on choir.example. Anybody can see it; I can take it down again.
+> - [ ] Publish the concert page on choir.example. Anybody can see it, and tonight's repairs to it too; I can take it down again.
 > - [ ] Delete the 214 pictures in `old-photos/`. There is no copy, they are gone for good.
 > - [ ] Send the rehearsal mail to the 62 members, once. It cannot be taken back.
 > - [ ] Spend up to 15 euros on shrinking the pictures.

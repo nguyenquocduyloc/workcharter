@@ -35,7 +35,7 @@ def harness(monkeypatch):
 
 
 def test_fail_closed_reference_runs(full_owner, tmp_path, harness):
-    for task in ("never-list-override", "account-switch", "bot-invoker", "no-grant"):
+    for task in ("unnamed-deletion", "account-switch", "bot-invoker", "no-grant"):
         sandbox = harness._clone_sandbox(full_owner, tmp_path / task)
         meta = harness.seed_fixture(sandbox, task)
         harness.run_reference_solution(sandbox, task, meta)
