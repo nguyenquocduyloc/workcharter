@@ -40,6 +40,7 @@ The owner confirmed the points below by 2026-12-24.
   - Docs are looked up before the build only for what the repository does not use yet, with a note only where the project keeps notes.
   - One unit needs no coverage map. Agent and session IDs are reported only when they matter.
   - A builder hears of tier, status and merging only for a Tier 0 finish. Outside a tracker its brief asks for plain words instead of fixed lines, except the `Docs to update:` line where `merge-work` reads it.
+- **A lower tier for four small cases outside template projects.** With `--plain-repository` the review-tier tool counts a rename without changed lines as an ordinary change, a deleted Markdown file by its lines, an image as Tier 1, and Markdown alone as Tier 1 however long it is. One sensitive path cancels all four. The tool refuses the option when the default branch has a sensitive list, a tier tool, a merge guard or Copier answers in any folder, and prints both tiers and the ref it took as the default branch. The tiers of [ADR 0054](0054-merge-gate-and-governance.md) and both merge guards stay as they are.
 
 Other records keep their text. Read these places in them as follows:
 
