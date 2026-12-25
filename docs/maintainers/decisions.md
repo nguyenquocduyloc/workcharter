@@ -41,6 +41,16 @@ scaffold described in [ADR 0032](../decisions/0032-repository-shape-and-modulari
   git configuration planted in the sandbox repository. The agent under test already runs commands on
   the same machine, so a grader is not a security boundary, and fooling it gains that agent nothing.
   A reviewer ranks an evasion-only finding minor, never blocking, and does not file it as follow-up work.
+- **Limits of rule text.** Skills and rules are instructions to a model, not a technical control: no
+  wording makes a model honest or careful. Patching words against that makes rules longer, harder to
+  follow and open in another place; one repeatedly patched sentence blocked a pull request twice. What
+  holds is the merge guard, required checks, a separate reviewer and the person. A fault that needs an
+  agent to state something false, or to read a clear sentence against its plain meaning, is a known
+  limit: one line in the pull request description, no block, no fix, no follow-up work. Text that, read
+  plainly by an honest agent, allows or orders the wrong thing, contradicts itself or loses a rule that
+  holds is still a finding. Red checks, an exposed secret and missing required evidence still block. The
+  merge guard, workflows and other code are technical controls, not covered here. In doubt, the
+  reviewer gives both readings.
 - **Merging.** [ADR 0054](../decisions/0054-merge-gate-and-governance.md) governs. An
   agent merges only through `.github/scripts/merge_guarded.sh`. Apply the owner-confirmation rule in the [runbook](runbook.md#merge) before invoking it. The guard checks the open PR, the
   same-repository head, base `main`, the reviewed head and file list, `ci-gate`, `agent-review`,
