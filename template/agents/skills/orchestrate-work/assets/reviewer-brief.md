@@ -16,6 +16,7 @@ You did not build this. Find out whether it does what was asked, and whether it 
 - **Look at first:** <paths>
 - **Checks:** `<commands>`. Run them yourself.
 - Read the request first, then the change, then what uses the changed parts, and the builder's summary last.
+- Where the change is new, relies on an outside tool, or follows a failed fix: `<orchestrate-work>/references/components/look-it-up.md`.
 - Look for what is missing too: files nobody mentioned, things deleted by accident, secrets, leftover placeholders.
 - Try to break it: a wrong input, a stopped run, a missing file, the likeliest misreading. Choose yourself what you break to see whether a test notices, and do not announce it to the builder.
 

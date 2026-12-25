@@ -18,7 +18,7 @@ The steps stay the same. Only these things change.
 
 There is no CI and no `agent-review` status: say so, and give the commands with their results. The shipped merge script cannot run here either. Where the project's line says that agents merge, do it after the review that the tier asks for, as [merge](components/merge.md) says under "Without GitHub". Anywhere else hand over, and merge only after the user's yes to this work.
 
-Push your own branch where the project's limits allow it. Never push the default branch without the user's yes. A review record goes into the main folder, not a temporary worktree. Exclude only that one file from Git, and overwrite none that exists. If a part needs work that is not merged yet, say so in the report and let the lead decide.
+Push your own branch where the project's limits allow it. Never push the default branch without the user's yes. A review record goes into the main folder, not a temporary worktree. Keep it out of Git with one line, a slash and then its path, in the file that `git rev-parse --git-path info/exclude` names, not in the project's own ignore file. A slash in the branch name becomes a hyphen in the file name. Overwrite no record that exists. If a part needs work that is not merged yet, say so in the report and let the lead decide.
 
 ## A folder without Git
 1. **Before you start,** copy what is there to `<result>.review/before`. Copies from earlier work keep their names, take the next free one. Builders that work at once each get their own copy. Write only the files that the task names. Do not change the sources, and show at the end that they are the same.

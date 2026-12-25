@@ -8,7 +8,7 @@ You build this in a session that has not seen the talk behind it. What stands un
   1. <result>. Check: `<command>`, or <what to look at>.
 - **The user said:** <their own words about this part, quoted, or "nothing special">. For you only: never put them into a commit, a pull request or a comment.
 - **I decided, not the user:** <what I settled so that the parts fit together, or "nothing">. Tell me before you do it differently.
-- **The user allowed:** <each further act that the user said yes to, quoted with its scope, or "nothing beyond this work">
+- **The user allowed:** <each further act that the user said yes to, quoted with its scope, or "nothing beyond this work">. For you only too: never into a commit, a pull request or a comment.
 - **Leave alone:** <files, areas, other people's open work>
 - **Limits:** the "Limits" section of the project's `AGENTS.md` (optional integration: project-rules). <Only where the project has none: copy the paragraph "Only where a project has no such section" from `orchestrate-work` here.> Where it says ask, ask me: I pass on the user's answer, not my own. Also:
   - Work on your own branch, in the folder named below. If it cannot be made, stop and tell me. Do not merge, force-push, push to the default branch, or post a review status<, except your own at Tier 0, as `<orchestrate-work>/references/components/finish-review.md` says>. Build on somebody's unmerged branch only if I name it.
@@ -21,11 +21,12 @@ You build this in a session that has not seen the talk behind it. What stands un
 - **Work in:** <branch, worktree or folder>
 - **Facts about outside tools:** <fact, version, link> (<"ran it" or "not checked">)
 - **A way to do it:** <method>
+- **Look it up** before you build something new, rely on how an outside tool behaves, or try the next fix after one that failed: `<orchestrate-work>/references/components/look-it-up.md`
 
 <Add `brief-long-work.md` or `brief-risky-work.md` here when it fits. Else delete this line.>
 
 ## Hand over
-Run the checks, the project's own check command too, and read your whole diff. Break code on purpose only in a scratch copy, and begin every such script with `set -e` and a `cd` into the copy. Update the tests, documentation and changelog that your change makes wrong. After two passes over your own work, hand over what is still open instead of polishing on. Commit; <push and open the pull request | do not push>. If something is unclear, finish the clear part and ask me in your report.
+Run the checks, the project's own check command too, and read your whole diff. Break code on purpose only in a scratch copy. A failed `cd` lets the next command run in the wrong place: begin every script with `set -e` and a `cd` to a full path, and give every Git command that writes its folder, `git -C <full path>`. Update the tests, documentation and changelog that your change makes wrong. After two passes over your own work, hand over what is still open instead of polishing on. Commit; <push and open the pull request | do not push>. If something is unclear, finish the clear part and ask me in your report.
 
 Report:
 1. What is there now, and the exact version (commit, or number of the copy).
