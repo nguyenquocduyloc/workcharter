@@ -1,4 +1,4 @@
-<!-- Follow AGENTS.md and agents/skills/merge-work/SKILL.md. One work item per PR. -->
+<!-- Follow AGENTS.md and agents/skills/merge-work/SKILL.md. At most one work item per PR. -->
 ## Work item
 
 Item id: `<!-- e.g. 2026-11-01-add-login; with no work item, write "none" and give the acceptance criteria here -->`

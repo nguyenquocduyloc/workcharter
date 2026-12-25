@@ -6,7 +6,7 @@ summary: Create one small work item, change its state, and archive it.
 ---
 # Run your first work item
 
-By the end you will have created a work item, moved it to `done` and archived it. It takes a few minutes and changes only files under `work/`.
+By the end you will have created a work item, moved it to `done` and archived it. It takes a few minutes. The item is one file under `work/`; the check may also refresh generated copies and, once, add its hook for secrets.
 
 You need: Python 3.13+ and a checkout of this repo.
 

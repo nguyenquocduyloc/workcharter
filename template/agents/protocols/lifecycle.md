@@ -21,7 +21,7 @@ Any state can follow any other. Four lines at the top of the file say the rest: 
 - **Next session:** read the item, then its pull request. Check old claims before you rely on them.
 - **`done`** comes after the merge. Work without a merge is done when it is there and was checked. Say in the item what shows it, or link the pull request that does. A fault that the user accepted at the merge is named there too.
 - **What must survive the item** goes to `memory/`, or into a decision record when there were real alternatives.
-- **Clean up:** `python3 tools/archive_item.py <id>`, or `--sweep` for all old ones. `check.py` notes an item in `todo` or `doing` that was not updated for 14 days.
+- **Clean up:** `python3 tools/archive_item.py <id>`, or `--sweep` for all that were `done` for a week. Both steps after a merge can go in with your next change. `check.py` notes an item in `todo` or `doing` that was not updated for 14 days.
 - **Items from an earlier version** (a folder with `brief.md`, other states) stay as they are. `python3 tools/check.py --verbose` names what to run for each.
 
 ## Docs to update

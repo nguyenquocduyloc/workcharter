@@ -7,7 +7,7 @@ One workflow for humans and agents.
 1. **Intake.** A request lands in `work/inbox/` or is stated directly. Work that outlives the session, passes through several agents or that the user wants tracked gets an item: `python3 tools/new_item.py <slug>`.
 2. **Plan.** Write the goal and "Done when" into the item (`agents/skills/plan-work/SKILL.md`).
 3. **Build.** The builder implements on a branch of its own, in small commits, updates the tests, docs and changelog that the change makes wrong, and says so in the `Docs to update:` line of the pull request description (`none, behavior unchanged.` when nothing does).
-4. **Review.** A different role runs `python3 tools/check.py`, verifies each point of "Done when", checks the `Docs to update:` line, docs, and `CHANGELOG.md` against the pinned review head diff, and says its verdict in the pull request (without one, in the item). At Tier 0 the builder's own check is the review. Use the [review tiers](agents/components/review-tiers.md) for content risk and reviewer selection.
+4. **Review.** A different role runs `python3 tools/check.py`, verifies each point of "Done when", checks the `Docs to update:` line, docs, and `CHANGELOG.md` in the exact version under review, and says its verdict in the pull request (without one, in the item). At Tier 0 the builder's own check is the review. Use the [review tiers](agents/components/review-tiers.md) for how much checking a change needs.
 5. **Close.** Code and docs merge together as the merge policy allows. Then the item is `done` and is archived.
 
 States and commands: `agents/protocols/lifecycle.md`.
@@ -19,7 +19,7 @@ States and commands: `agents/protocols/lifecycle.md`.
 - Commit messages: imperative mood, one logical change, mention the item id.
 - Never commit secrets. `.env` files are ignored; keep real values out of the repo.
 - Merge as `agents/skills/merge-work/SKILL.md` says.
-- With the `github` module, `.github/workflows/check.yml` runs two jobs: `check` (the health check and the tooling tests) and `workflow-lint` (actionlint and zizmor on the workflows). A newer push to a pull request cancels its older run. Dependabot waits 7 days before it proposes a new release. Bump the two pinned linters by hand.
+- With the `github` module, `.github/workflows/check.yml` runs two jobs: `check` (the project check) and `workflow-lint` (actionlint and zizmor on the workflows). A newer push to a pull request cancels its older run. Dependabot waits 7 days before it proposes a new release. Bump the two pinned linters by hand.
 
 ## Before you hand off
 
