@@ -91,14 +91,9 @@ def test_a_generated_project_git_ignores_work_plans(full, tmp_path):
     assert "work/plans/" in (p / ".gitignore").read_text(encoding="utf-8")
 
 
-def test_the_generated_roster_states_the_precedence_and_gives_the_advisor_the_plans_folder(full):
+def test_the_generated_roster_states_the_precedence(full):
     roster = (full / "agents" / "ROSTER.md").read_text(encoding="utf-8")
     has(roster, r"`writes_files` claim takes precedence over an inherited folder owner")
-    # The folder is inherited from the orchestrator's `work/`: only the explicit claim makes the advisor its writer.
-    work = (full / "work" / "README.md").read_text(encoding="utf-8")
-    assert re.search(r"^owner_role: orchestrator$", work, re.M)
-    orchestrator = (full / "agents/roles/orchestrator/ROLE.md").read_text(encoding="utf-8")
-    assert "work/plans" not in orchestrator
 
 
 def test_the_work_folder_documents_the_plans_folder():

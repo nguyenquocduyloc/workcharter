@@ -1010,7 +1010,6 @@ def test_copier_update_merges_improvements_and_respects_cuts(tmp_path):
     assert "merge_policy: agent" in (proj / ".copier-answers.yml").read_text()
     assert _who_may_merge(proj) == "agents"
     assert _status_contexts(proj) == ["agent-review"]
-    assert "agent-review" in (proj / "agents/roles/orchestrator/ROLE.md").read_text(encoding="utf-8")
     assert "tabs are banned" in note.read_text(), "local edit was lost"
     assert not (proj / "agents/evals").exists(), "cut module was resurrected by the update"
     assert_no_conflict_markers(proj)
@@ -1279,13 +1278,6 @@ def test_each_merge_policy_generates_a_healthy_project(full, full_owner, policy)
 def test_the_rendered_files_carry_the_chosen_policy(full, full_owner):
     assert _who_may_merge(full) == "agents"
     assert _who_may_merge(full_owner) == "the user"
-    for project, policy, other in ((full, "agent", "owner"), (full_owner, "owner", "agent")):
-        charter = (project / "agents/roles/orchestrator/ROLE.md").read_text(encoding="utf-8")
-        assert f"this project's `{policy}` policy" in charter or f"this project's merge policy, `{policy}`" in charter
-        assert f"`{other}`" not in charter, f"{policy}: the charter names the other policy"
-    # the claude copy of the charter is generated from it, so the policy reaches the subagent too
-    assert "`agent` policy" in (full / ".claude/agents/orchestrator.md").read_text(encoding="utf-8")
-    assert "`owner` policy" in (full_owner / ".claude/agents/orchestrator.md").read_text(encoding="utf-8")
 
 
 def test_the_merge_skills_stay_policy_neutral_text_for_both_policies(full, full_owner):
@@ -1535,7 +1527,7 @@ def test_other_license_records_the_name_without_shipping_a_file(tmp_path):
 # headings live in this repository's release notes, not in every new project (PR #95 regression).
 PRISTINE_CHANGELOG = """# Changelog
 
-All notable changes to this project are recorded here, newest first. The orchestrator owns this file.
+All notable changes to this project are recorded here, newest first. Whoever makes a change adds its line.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: decide in an ADR when you first release.
 
 ## [Unreleased]

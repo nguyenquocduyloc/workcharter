@@ -3857,7 +3857,7 @@ class AdapterTests(RepoTestCase):
         self.set_claude()
         self.ok("sync_agents")
         head = self.claude_head("advisor")
-        self.assertIn("Use when the owner starts a session", head)
+        self.assertIn("Use when the user wants to decide", head)
         self.assertNotIn("owner_role is advisor", head)
 
     def test_empty_use_when_fails_check(self) -> None:
