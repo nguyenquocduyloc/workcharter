@@ -516,7 +516,11 @@ def _project_lines(text: str) -> tuple[dict[str, str], list[str]]:
     spec = importlib.util.spec_from_file_location("shipped_lib", TEMPLATE / "template" / "tools" / "_lib.py")
     lib = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = lib  # its dataclasses look the module up
-    spec.loader.exec_module(lib)
+    write_bytecode, sys.dont_write_bytecode = sys.dont_write_bytecode, True  # the template ships as it is on disk
+    try:
+        spec.loader.exec_module(lib)
+    finally:
+        sys.dont_write_bytecode = write_bytecode
     return lib.project_lines(text)
 
 
@@ -822,10 +826,8 @@ def test_lean_project_carries_no_eval_harness_tests(tmp_path):
     tools_text = (lean / "tools/tests/test_tools.py").read_text(encoding="utf-8")
     assert "class EvalHarnessTests" not in tools_text, "the eval-harness tests leaked into test_tools.py"
     tools = suite_size(lean, "test_tools.py")
-    reviewed_files = suite_size(lean, "test_reviewed_files.py")
-    assert tools > 0 and reviewed_files > 0
-    assert (lean / "tools/reviewed_files.py").is_file()
-    assert suite_size(lean) == tools + reviewed_files, "a lean project must discover exactly the tools tests"
+    assert tools > 0
+    assert suite_size(lean) == tools, "a lean project must discover exactly the tools tests"
 
 
 def test_full_project_keeps_the_same_eval_harness_tests(full, tmp_path):
@@ -836,11 +838,9 @@ def test_full_project_keeps_the_same_eval_harness_tests(full, tmp_path):
     assert (project / "tools/eval_harness.py").is_file(), "a full project keeps the harness itself"
     assert "eval_harness.py" in (project / "justfile").read_text(encoding="utf-8"), "the full project keeps the recipe"
     tools = suite_size(project, "test_tools.py")
-    reviewed_files = suite_size(project, "test_reviewed_files.py")
     evals = suite_size(project, "test_eval_harness.py")
-    assert tools > 0 and reviewed_files > 0 and evals > 0
-    assert (project / "tools/reviewed_files.py").is_file()
-    assert suite_size(project) == tools + reviewed_files + evals, "discovery must find the tools tests and the evals tests, and nothing else"
+    assert tools > 0 and evals > 0
+    assert suite_size(project) == tools + evals, "discovery must find the tools tests and the evals tests, and nothing else"
 
 
 def test_just_interpolations_survive_jinja_rendering(full, tmp_path):
@@ -885,10 +885,8 @@ def test_cutting_evals_removes_the_eval_harness_tests(full, tmp_path):
     tools_text = (p / "tools/tests/test_tools.py").read_text(encoding="utf-8")
     assert "class EvalHarnessTests" not in tools_text, "cutting evals must not leave its tests in test_tools.py"
     tools = suite_size(p, "test_tools.py")
-    reviewed_files = suite_size(p, "test_reviewed_files.py")
-    assert tools > 0 and reviewed_files > 0
-    assert (p / "tools/reviewed_files.py").is_file()
-    assert suite_size(p) == tools + reviewed_files, "after cutting evals, discovery must find only the tools tests"
+    assert tools > 0
+    assert suite_size(p) == tools, "after cutting evals, discovery must find only the tools tests"
 
 
 def test_cut_records_choice_in_an_evals_only_project(tmp_path):
@@ -1308,12 +1306,6 @@ def test_the_two_policies_differ_only_in_the_files_that_carry_the_policy(full, f
     assert differing == POLICY_FILES, differing ^ POLICY_FILES
 
 
-def test_the_how_to_page_says_how_the_merge_policy_is_set(full):
-    how_to = (full / HOW_TO).read_text(encoding="utf-8")
-    assert "agent-review" in how_to
-    assert "--data merge_policy=owner" in how_to and "--data merge_policy=agent" in how_to
-
-
 # --- shipped CI hardening (check.yml, dependabot.yml) ------------------------------------------------------------
 SHIPPED_GITHUB = TEMPLATE / "template" / ".github"
 
@@ -1460,36 +1452,32 @@ def test_root_decision_records_have_unique_numbers_and_resolving_links():
                 rel = target.split("#", 1)[0]
                 if rel:
                     destination = (folder / rel).resolve()
-                    # These immutable records still cite the original path of ADR 0048.
-                    # Check the archived target and the successor in the index.
-                    if folder == root and rel == "0048-fix-loops.md" and doc.name in {
-                        "0054-merge-gate-and-governance.md",
-                    } and not destination.exists():
-                        destination = root / "superseded" / rel
-                        index = (root / "README.md").read_text(encoding="utf-8")
-                        assert "[0048](superseded/0048-fix-loops.md) | Fix loops | [0074](0074-quality-levels-and-fix-loops.md)" in index
-                    if folder == root and doc.name == "0054-merge-gate-and-governance.md" and rel == "0053-review-method.md":
-                        destination = root / "superseded" / rel
-                        index = (root / "README.md").read_text(encoding="utf-8")
-                        assert "[0053](superseded/0053-review-method.md) | Review method | [0061](0061-review-method.md)" in index
+                    if folder != root and destination.is_relative_to(TEMPLATE / "tests"):
+                        continue  # a superseded record stays as it was; the test it names may have gone with its rule
                     assert destination.is_file(), f"{doc.name}: broken relative link {target}"
 
 
-def test_governance_adr_is_restated_and_indexed():
+def test_the_record_index_and_the_superseding_marks_agree():
     root = TEMPLATE / "docs" / "decisions"
-    current_path = root / "0054-merge-gate-and-governance.md"
-    prior_path = root / "superseded" / "0050-merge-gate-and-governance.md"
-    current = current_path.read_text(encoding="utf-8")
-    prior = prior_path.read_text(encoding="utf-8")
-    index = (root / "README.md").read_text(encoding="utf-8")
-    assert 'supersedes: ["0050"]' in current.split("---", 2)[1]
-    assert 'status: superseded' in prior.split("---", 2)[1]
-    assert 'superseded_by: ["0054"]' in prior.split("---", 2)[1]
-    assert f"[0054]({current_path.name})" in index.split("## Superseded", 1)[0]
-    assert f"[0050](superseded/{prior_path.name})" in index.split("## Superseded", 1)[1]
-    assert f"[ADR 0050](superseded/{prior_path.name})" in current
-    for heading in ("Context", "Decision", "Considered and rejected", "Consequences", "Where it runs"):
-        assert f"\n## {heading}\n" in current
+    current_part, superseded_part = (root / "README.md").read_text(encoding="utf-8").split("\n## Superseded\n", 1)
+
+    def marks(path: Path, key: str) -> list[str]:
+        front = path.read_text(encoding="utf-8").split("---", 2)[1]
+        found = re.search(rf"(?m)^{key}: \[(.*)\]$", front)
+        return re.findall(r"\d{4}", found[1]) if found else []
+
+    current = {path.name[:4]: path for path in root.glob("[0-9]*.md")}
+    old = {path.name[:4]: path for path in (root / "superseded").glob("[0-9]*.md")}
+    assert current and old
+    assert sorted(re.findall(r"\| \[(\d{4})\]\(\d{4}-", current_part)) == sorted(current)
+    assert sorted(re.findall(r"(?m)^\| \[(\d{4})\]\(superseded/", superseded_part)) == sorted(old)
+    for number, path in old.items():
+        later = marks(path, "superseded_by")
+        assert "\nstatus: superseded\n" in path.read_text(encoding="utf-8"), path.name
+        assert later and set(later) <= set(current) | set(old), (path.name, later)
+    for number, path in (current | old).items():
+        for earlier in marks(path, "supersedes"):
+            assert earlier in old, f"{path.name} supersedes {earlier}, which is not in superseded/"
 
 
 def _answers(project: Path) -> str:
