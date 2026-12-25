@@ -73,7 +73,9 @@ sample. The shard table has changed since: `TOOL_TEST_SHARDS` has the current on
   checks that Copier delivers an upstream change, preserves a local edit and keeps a cut module
   absent. Use it to isolate regressions in the update path.
 - `pytest.ini` limits collection to `tests/` and sets no xdist flags, so a local run is serial. CI runs
-  the suite with `-n auto --maxprocesses 8 --dist worksteal`. `tests/conftest.py` refuses a whole-suite
+  the suite with `-n auto --maxprocesses 8 --dist worksteal`. It splits the suite over three machines per Python
+  version (`--part K/N` in `tests/conftest.py` takes every N-th test) and leaves it out of a push to `main` whose files
+  were proven green on the pull request. `tests/conftest.py` refuses a whole-suite
   run outside GitHub Actions; keep full-suite timing runs in CI and use named tests locally.
 
 ## Reproduce
