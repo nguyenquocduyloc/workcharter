@@ -1,22 +1,16 @@
-"""Review method rules, ADR 0053 (restating ADR 0047), CB-07/11/12/15/16, and cold-reader alignments.
-
-Tests rules introduced for single-model/single-vendor review quality without invoking live agents.
+"""Review method record (ADR 0053 restating ADR 0047), the reviewer's security pass and evidence bar, and
+tool-neutral review pages, without invoking live agents.
 """
 import os
 import re
-import shutil
 import stat
 import subprocess
-import sys
 from pathlib import Path
-
-import pytest
 
 from _text_oracles import assert_affirmative_clause, assert_affirmative_match, flat, without_integration_names
 
 ROOT = Path(__file__).resolve().parents[1]
 ADR_0053 = ROOT / "docs/decisions/superseded/0053-review-method.md"
-ADR_0061 = ROOT / "docs/decisions/0061-review-method.md"
 ADR_0047_OLD = ROOT / "docs/decisions/0047-review-method.md"
 ADR_0047_SUPERSEDED = ROOT / "docs/decisions/superseded/0047-review-method.md"
 ADR_README = ROOT / "docs/decisions/README.md"
@@ -25,14 +19,8 @@ REVIEW_SECURITY = ROOT / "template/agents/skills/review-security/SKILL.md"
 REVIEWER_BRIEF = ROOT / "template/agents/skills/orchestrate-work/assets/reviewer-brief.md"
 BUILDER_BRIEF = ROOT / "template/agents/skills/orchestrate-work/assets/builder-brief.md"
 BUILDER_ROLE = ROOT / "template/agents/roles/builder/ROLE.md"
-CASE_BREAKDOWN = ROOT / "template/agents/skills/case-breakdown"
-REFS = CASE_BREAKDOWN / "references"
-SELECTION = REFS / "selection.md"
 
-PR_TEMPLATE_FILES = (
-    sorted(CASE_BREAKDOWN.rglob("*.md"))
-    + [REVIEW_WORK, REVIEW_SECURITY, BUILDER_ROLE, BUILDER_BRIEF, REVIEWER_BRIEF]
-)
+PR_TEMPLATE_FILES = (REVIEW_WORK, REVIEW_SECURITY, BUILDER_ROLE, BUILDER_BRIEF, REVIEWER_BRIEF)
 
 FORBIDDEN_VENDOR_OR_MODEL_TOKENS = (
     "anthropic", "claude", "openai", "gpt", "gemini", "copilot", "cursor", "codex",
@@ -86,14 +74,6 @@ def _tracked_markdown_files(root: Path, prefixes: tuple[str, ...]) -> list[tuple
         except (UnicodeDecodeError, OSError):
             continue
     return files
-
-
-def _numbered_steps(text: str) -> dict[str, str]:
-    found = re.findall(r"(?ms)^(\d+)\. (.*?)(?=^\d+\. |^## |\Z)", text)
-    numbers = [num for num, _ in found]
-    expected = [str(i) for i in range(1, len(found) + 1)]
-    assert numbers == expected, f"non-contiguous or duplicate step numbers: {numbers}"
-    return {num: flat(body) for num, body in found}
 
 
 def test_adr_0053_exists_restates_0047_whole_indexed_and_cites_sources():
@@ -280,136 +260,12 @@ def test_adr_0053_exists_restates_0047_whole_indexed_and_cites_sources():
     assert re.search(r"local measurement.*deciding evidence", adr_flat, re.I)
 
 
-def test_mutation_gating_cold_reader_cadence_safety_hold_and_security_single_homes():
-    """Findings 1, 3, 4, 5, 6: consistent 'not loaded' verb, open-blocker stop, cold-reader once per PR, safety carve-out, lens-trust single home."""
-    # Finding 1: consistent 'not loaded' verb across all method/index/role/ADR docs
-    for p in (
-        REFS / "method-mutation.md",
-        REFS / "method-property-based-testing.md",
-        SELECTION,
-        BUILDER_BRIEF,
-        ADR_0053,
-    ):
-        txt = flat(read(p))
-        assert "not loaded" in txt.lower(), p.name
-        assert not re.search(r"\bnever triggers?\b|\bnever triggered\b|\bskipped only when\b", txt, re.I), p.name
-    assert re.search(r"trigger-gated mechanical checks", flat(read(ADR_0053)), re.I)
-    assert re.search(r"not loaded for docs-only changes or projects without a test suite", flat(read(REFS / "lens-tests.md")), re.I)
-
-    # Finding 3: bounded builder self-passes and a handoff with open findings
-    assert re.search(
-        r"the builder runs at most 2 self-passes and hands over the remaining findings as open \(what, where and what was tried\)",
-        flat(read(ADR_0061)),
-        re.I,
-    )
-
-    # Finding 4 & round 2b Finding 1: cold-reader cadence across Tiers 0, 1, and 2 in one home
-    cr = flat(read(REFS / "method-cold-reader.md"))
-    assert re.search(
-        r"Run once per pull request, before the first review or Tier 0 finish, and after a fix repeat only what the fix could affect",
-        cr,
-        re.I,
-    )
-    assert re.search(
-        r"fresh session with no shared conversation history, no brief, and no plan summary \(at Tier 0, a fresh session of the same model\).*"
-        r"Provide only the changed files.*"
-        r"at Tier 0 the builder fixes them before finishing; at Tiers 1 and 2 the reviewer reports them before the main review begins",
-        cr,
-        re.I,
-    )
-
-    use_raw = read(REFS / "lens-use.md")
-    use_mech = flat(use_raw.split("## Mechanical checks", 1)[1])
-    use_builder = flat(use_raw.split("## Builder self-check", 1)[1].split("## Reviewer verification", 1)[0])
-    use_reviewer = flat(use_raw.split("## Reviewer verification", 1)[1].split("## Mechanical checks", 1)[0])
-    assert "Run the comparison methods triggered by [selection](selection.md#review-methods)." in use_mech
-    assert "at Tier 0 fix real mismatches from `cold-reader` before finishing" in use_builder
-    assert "At Tiers 1 and 2, verify or reuse the triggered comparisons from Mechanical checks before passing" in use_reviewer
-    assert "with the tester and cold-reader triggers in that selection reference" in flat(read(REVIEWER_BRIEF))
-
-    adr_flat = flat(read(ADR_0053))
-    assert re.search(
-        r"Cold reader\.\*\* Runs once per pull request at every tier \(never repeated on fix rounds\).*"
-        r"At Tier 0 \(no independent reviewer\), the builder or orchestrator calls a fresh session of the same model.*"
-        r"at Tiers 1 and 2, it runs once before the first review round and reuses its recorded comparison on fixes",
-        adr_flat,
-        re.I,
-    )
-    assert "The owner chose on 2026-12-18 to run the cold reader at Tier 0 too" in adr_flat
-
-    # Finding 5: refute-or-promote explicit carve-out for credible safety/data-loss hold
-    rp = read(REFS / "method-refute-or-promote.md")
-    assert re.search(
-        r"Keep unresolved credible safety or data-loss concerns with their scenario or static argument. Apply the \[quality-level decision table\]",
-        flat(rp),
-        re.I,
-    )
-    assert "`HOLD`" in rp
-    assert re.search(r"Failure signal.*other than an unresolved credible safety or data-loss hold with its scenario or static argument stated", flat(rp), re.I)
-
-    # Finding 6: lens-trust.md owns the 3 trust/security methods; callers point to it without subsets
-    trust = flat(read(REFS / "lens-trust.md"))
-    for method_name in ("stride-trust-boundary", "adversarial-inputs", "trusted-branch-reading"):
-        assert method_name in trust
-    adr_sec = [line for line in read(ADR_0053).splitlines() if "**Explicit security pass.**" in line]
-    assert len(adr_sec) == 1
-    assert "lens-trust.md" in adr_sec[0] and "stride-trust-boundary" not in adr_sec[0]
-
-
-@pytest.mark.parametrize(
-    ("lens", "change", "destination"),
-    (
-        pytest.param(
-            "tests", "new or changed test checks",
-            "[mutation](method-mutation.md) when the mutation trigger fires", id="test-checks",
-        ),
-        pytest.param(
-            "trust", "added or changed text matchers",
-            "[adversarial-inputs](method-adversarial-inputs.md)", id="matchers",
-        ),
-        pytest.param(
-            "trust", "widened file reads or snapshots",
-            "the [trust mechanical checks](lens-trust.md#mechanical-checks)", id="widened-reads",
-        ),
-        pytest.param(
-            "rules", "additions or edits to rule, policy, or permission text and changes to branching conditions "
-            "or multi-step handoffs in charters, skills, or workflows",
-            "[scenario-tracing](method-scenario-tracing.md)", id="rule-scenarios",
-        ),
-        pytest.param(
-            "rules", "edits to agent instruction files, skills, ADRs, workflow policies, or template rule text",
-            "[rule-consistency-audit](method-rule-consistency-audit.md)", id="generated-rules",
-        ),
-        pytest.param(
-            "tests", "added or changed fixtures, examples, or evaluation cases with expected verdicts",
-            "the [tests mechanical checks](lens-tests.md#mechanical-checks)", id="fixture-verdicts",
-        ),
-    ),
-)
-def test_selection_routes_generic_review_checks(lens, change, destination):
-    index = read(SELECTION).split("## Lens trigger index", 1)[1].split("## Disposition record", 1)[0]
-    lens_entry = index.split(f"\n- `{lens}` (", 1)[1].split("\n- ", 1)[0]
-    pattern = re.escape(f"  - Route {change}") + r" (?:through|to) " + re.escape(destination) + r"\."
-    assert_affirmative_clause(lens_entry, pattern)
-
-
-def test_review_security_and_reviewer_brief_wire_lenses_and_evidence_bar():
+def test_review_security_and_reviewer_brief_wire_the_security_pass_and_evidence_bar():
     """E4, D3, CB-07, CB-15, round 3 Finding 1: security pass tier gate, reviewer-brief ## What to check section."""
     # Round 3 Finding 1: formal security pass only at Tier 2 or when brief marks security required;
     # at lower tiers when not required, triggered trust lens runs mechanical checks without the formal pass
     reviewer_role = flat(read(ROOT / "template/agents/roles/reviewer/ROLE.md"))
     assert re.search(r"Below Tier 2, `not needed`.*Carry on\. Do not apply the lens to be safe", reviewer_role, re.I)
-    selection = flat(read(SELECTION))
-    assert re.search(r"`trust` \(\[lens-trust\]\(lens-trust\.md\)\): always triggers at Tier 2 or when the brief's Security review line is `required`", selection, re.I)
-    lens_trust_rev = flat(read(REFS / "lens-trust.md").split("## Reviewer verification", 1)[1].split("## Mechanical checks", 1)[0])
-    assert re.search(
-        r"At Tier 2 or when the brief marks Security review `required`, use "
-        r"`agents/skills/review-security/SKILL\.md` \(optional integration: review-security\) if available\..*"
-        r"at other tiers when not required, run Mechanical checks below without the formal security pass",
-        lens_trust_rev,
-        re.I,
-    )
-
     # Round 3 Finding 2: pin every operative check inside reviewer-brief ## What to check
     raw_brief = read(REVIEWER_BRIEF)
     what_to_check_raw = raw_brief.split("## What to check\n", 1)[1].split("\n## ", 1)[0].split("\n[ONLY AT TIER 2]", 1)[0]
@@ -418,8 +274,6 @@ def test_review_security_and_reviewer_brief_wire_lenses_and_evidence_bar():
         r"Record evidence for each criterion: a command and its output, or a file path",
         r"Check what the criteria leave out: files the brief did not mention, unintended deletions, secrets, leftover placeholders, and the `Docs to update:` line, where the project uses one, against the diff",
         r"Check that the new or changed tests fail when run against the base commit",
-        r"Sweep `agents/skills/case-breakdown/references/selection\.md` once before review passes \(before reading any case table or its lens dispositions\), "
-        r"load triggered and added lenses and their methods \(applying and recording any added lens per `selection\.md`\), and run `review-work`'s three ordered passes with the tester and cold-reader triggers in that selection reference",
         r"Run `refute-or-promote` before reporting: every blocker or major carries a concrete reproduction \(input, failing mutation, or scenario\) "
         r"or static proof when execution is unsafe, after checking no other guard closes it; "
         r"an unresolved credible safety or data-loss concern is never retracted or downgraded and is routed by the quality-level decision table",
@@ -439,32 +293,6 @@ def test_changed_template_files_respect_privacy_and_tool_neutrality():
         lower = text.lower()
         for token in FORBIDDEN_VENDOR_OR_MODEL_TOKENS:
             assert token not in lower, f"forbidden vendor/model token {token!r} in {path}"
-
-
-def test_standalone_case_breakdown_install_resolves_every_link(tmp_path):
-    """CB-16 & Success Criterion 4: copying only case-breakdown to an isolated dir resolves every link inside it."""
-    dest = tmp_path / "standalone-skills" / "case-breakdown"
-    shutil.copytree(CASE_BREAKDOWN, dest)
-    assert [p.name for p in (dest / "references").iterdir() if p.is_dir()] == ["components"]
-    for md in sorted(dest.rglob("*.md")):
-        content = md.read_text(encoding="utf-8")
-        for target in re.findall(r"\[[^\]]*\]\(([^)]+)\)", content):
-            target_path = target.split("#", 1)[0]
-            resolved = (md.parent / target_path).resolve()
-            assert resolved.is_relative_to(dest.resolve()) and resolved.exists(), (md.name, target)
-        for line in content.splitlines():
-            for ref in re.finditer(r"`((?:agents|references)/[^`]+)`", line):
-                ref_path = ref[1]
-                if ref_path.startswith("references/"):
-                    matches = list(dest.glob(ref_path)) if "*" in ref_path else ([dest / ref_path] if (dest / ref_path).exists() else [])
-                    assert matches, (md.name, ref_path)
-                else:
-                    assert "where there is one" in line or re.match(r" \(optional integration: [a-z0-9-]+\)(?: if available\. Otherwise |\. Without that page, )",
-                                    line[ref.end():]), (
-                        f"{md.name} cites external {ref_path} without a standalone fallback on the same line"
-                    )
-    assert "no test suite" in flat(read(dest / "references/selection.md")).lower()
-    assert "no weak-reviewer cascade" not in flat(read(REVIEW_WORK)).lower()
 
 
 def test_tracked_markdown_scan_ignores_untracked_and_symlinked_files(tmp_path):
@@ -487,72 +315,3 @@ def test_tracked_markdown_scan_ignores_untracked_and_symlinked_files(tmp_path):
 
     found = dict(_tracked_markdown_files(repo, ("docs", "template")))
     assert found == {"docs/ok.md": "clean\n"}
-
-
-def test_owner_lens_removal_rules_and_brief_wiring():
-    """ADR 0053: single home in selection.md, 5 dispositions (added and removed), and exact-clause wiring."""
-    sel_raw = read(SELECTION)
-    idx_sec = sel_raw.split("## Lens trigger index", 1)[1].split("## Disposition record", 1)[0]
-    disp_sec = sel_raw.split("## Disposition record", 1)[1]
-
-    for exact_clause in (
-        "Each case-breakdown run, builder self-review, and review sweeps every lens's observable trigger once, before its passes, never by project label. There is no cap on lenses (never cap triggered or owner-added lenses), and an applicable lens is never skipped for budget. Load only the lens files whose trigger fires or that the owner adds in the plan, and load `method-*.md` files only when a triggered or owner-added lens or review step triggers them.",
-        "Every triggered lens applies unless removed by the owner at planning (Confirm) with a risk acceptance recorded in the plan (naming the lens, the risk accepted, and the date, below):",
-        "- At planning (Confirm), the owner may remove a triggered lens only with a risk acceptance recorded in the plan that names the lens, the risk accepted, and the date. Removal takes effect prospectively from that decision onward.",
-        "- A lens the owner adds in the plan applies like a triggered lens (carried in briefs and loaded across case-breakdown, builder self-review, and review), with its own disposition recorded as `added by owner (<plan reference>)`.",
-        "- The five core areas (core lenses) can never be removed by risk acceptance and are never skipped for any reason.",
-        "- At Tier 2, or when the brief's Security review line is `required`, the security pass in the [trust lens](lens-trust.md#reviewer-verification) and the `trust` lens can never be removed by risk acceptance and are never skipped for any reason.",
-        "- Only the owner removes a lens, and only through the plan.",
-        "- An agent never removes or skips a triggered lens, for budget or any other reason.",
-        "- A removal covers only the change the risk acceptance describes; if later work triggers the lens on code the acceptance does not cover, the lens applies unless the owner extends the acceptance in the plan.",
-        "- A brief carries any removed lenses and the reference to the plan's risk acceptance.",
-        "- When the owner removes a triggered lens at Confirm after pre-Confirm investigation has already run, reconcile the pre-Confirm table before freezing it: replace only the affected lens's disposition with `removed by owner risk acceptance (<plan reference>)`, repeat the cross-lens interaction check across the remaining non-removed lenses, keep any cases already discovered, and keep all blocking and split exit gates intact.",
-        "- After that decision, any subsequent case-breakdown run, builder self-review, and review skip a permitted removed lens (never loading its file) and record it in their per-lens dispositions as `removed by owner risk acceptance (<plan reference>)`, not as not triggered or not applicable.",
-    ):
-        assert_affirmative_clause(idx_sec, re.escape(exact_clause))
-
-    assert_affirmative_clause(
-        disp_sec,
-        re.escape("Record one line per lens above the case table using one of five dispositions:"),
-    )
-    assert_affirmative_clause(
-        disp_sec,
-        re.escape(
-            "- `added by owner (<plan reference>)`: trigger was absent, and the owner added the lens in the "
-            "plan; it applies like a triggered lens."
-        ),
-    )
-    assert_affirmative_clause(
-        disp_sec,
-        re.escape(
-            "- `removed by owner risk acceptance (<plan reference>)`: trigger fired, and the owner removed "
-            "the lens at planning with a recorded risk acceptance; it is not recorded as not triggered or not applicable."
-        ),
-    )
-
-    cb_skill = read(CASE_BREAKDOWN / "SKILL.md")
-    for exact_clause in (
-        "3. Investigate all five core areas and every triggered or owner-added lens unless already removed prospectively by owner risk acceptance per [selection](references/selection.md) (loading only those remaining `references/lens-*.md` files and the `references/method-*.md` files they trigger), following the seams in [selection](references/selection.md).",
-        "6. If the owner adds a lens or removes a triggered lens at Confirm, apply any added lens and reconcile any removed disposition and cross-lens interaction check before freezing (keeping already-discovered cases and all blocking and split exit gates) per [selection](references/selection.md); then check the split exit gate at Confirm and freeze the table; after Confirm, handle new cases only as [cases](references/cases.md) allows.",
-        "2. Load only the triggered and owner-added `references/lens-*.md` files not removed per [selection](references/selection.md) and the `references/method-*.md` files they trigger, skipping and recording any removed lens and recording any owner-added lens per [selection](references/selection.md), and running the caller's sections (`## Builder self-check` or `## Reviewer verification`, plus `## Mechanical checks`).",
-    ):
-        assert_affirmative_clause(cb_skill, re.escape(exact_clause))
-
-    bb_raw = read(BUILDER_BRIEF)
-    for exact_clause in (
-        "- Added lenses: <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md`; or none>",
-        "- Removed lenses (risk acceptance): <lens slug(s), the risk, the date and plan reference; or none>",
-        "## Before your final report Run at most 2 builder self-passes. Hand over any remaining findings as open (what, where and what you tried). Sweep `agents/skills/case-breakdown/references/selection.md` once before your self-passes, load only the triggered and added `lens-*.md` files not removed per `selection.md` (recording any added lens and skipping and recording any removed lens in your per-lens dispositions per `selection.md`), and run their `## Builder self-check` and `## Mechanical checks` along with these trigger-gated checks (every check runs when its method's trigger fires):",
-        "2. Evidence for each success criterion: the command and its result. Self-review report per triggered and added lens, what it found and fixed across self-passes, and remaining minors (and why), plus any added or removed lens disposition per `selection.md`.",
-    ):
-        assert_affirmative_clause(bb_raw, re.escape(exact_clause))
-
-    # The end marker of a block is not part of its last bullet.
-    rb_raw = re.sub(r"(?m)^\[END\]$", "", read(REVIEWER_BRIEF))
-    for exact_clause in (
-        "- Added lenses: <lens slug(s) and plan reference, per `agents/skills/case-breakdown/references/selection.md`; or none>",
-        "- Removed lenses (risk acceptance): <lens slug(s), the risk, the date and plan reference, per `agents/skills/case-breakdown/references/selection.md`; or none>",
-        "- Sweep `agents/skills/case-breakdown/references/selection.md` once before review passes (before reading any case table or its lens dispositions), load triggered and added lenses and their methods (applying and recording any added lens per `selection.md`), and run `review-work`'s three ordered passes with the tester and cold-reader triggers in that selection reference.",
-        "- Skip and record only a removal that the plan's recorded risk acceptance permits per `agents/skills/case-breakdown/references/selection.md` (covering only the change the acceptance describes); reject any listed removal that lacks a recorded acceptance, names a core lens (fidelity, outcome, people, assumptions, consistency), or names `trust` or `review-security` at Tier 2 or when Security review is `required`, and apply that lens.",
-    ):
-        assert_affirmative_clause(rb_raw, re.escape(exact_clause))

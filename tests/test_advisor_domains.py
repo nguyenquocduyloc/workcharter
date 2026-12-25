@@ -1,8 +1,8 @@
 """The advisor's on-demand domain checklists (product, design and UX, marketing).
 
 Reads the template directly; generates nothing. Each checklist has four sections, the design one carries
-the five vetting criteria for third-party design skills, none names a vendor or product (ADR 0033), and
-`references/modes.md` routes to them with an at-most-two limit. The mutation tests prove each pin can fail.
+the five vetting criteria for third-party design skills, and none names a vendor or product (ADR 0033). The
+mutation tests prove each pin can fail.
 """
 import re
 from pathlib import Path
@@ -12,7 +12,6 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SKILL_DIR = ROOT / "template" / "agents" / "skills" / "advisor-partner"
 DOMAINS = SKILL_DIR / "references" / "components"
-MODES = DOMAINS / "advisor-recommendations.md"
 
 NAMES = ("product", "design", "marketing")
 SECTIONS = ("Key questions to settle", "Frameworks to draw on", "Red lines", "Builder skill to look for")
@@ -22,7 +21,6 @@ CRITERIA = ("Size", "Hooks", "Audit flags", "License", "Scope")
 TOKENS = ("anthropic", "claude", "openai", "gpt", "gemini", "copilot", "cursor", "codex", "opencode",
           "sonnet", "opus", "haiku", ".claude", ".cursor", ".gemini", "figma", "sketch", "canva",
           "adobe", "hubspot", "mailchimp", "google", "meta ads", "semrush", "notion", "jira")
-ROUTING = re.compile(r"\*\*Domain\.\*\*.*product.*design.*marketing", re.I)
 
 
 def read(name):
@@ -39,10 +37,6 @@ def missing_sections(text):
 
 def missing_criteria(text):
     return [c for c in CRITERIA if not re.search(rf"^- \*\*{c}\*\*:", text, re.M)]
-
-
-def has_routing(text):
-    return any(ROUTING.search(line) and "the closest one or two checklists" in line for line in text.splitlines())
 
 
 def vendor_tokens(text):
@@ -89,19 +83,6 @@ def test_the_checklists_keep_the_decision_with_the_owner(name):
     assert "Follow the selected intensity's question rules" in text
 
 
-def test_modes_routes_to_the_matching_checklist_at_most_two_at_a_time():
-    modes = MODES.read_text(encoding="utf-8")
-    assert has_routing(modes)
-    for name in NAMES:
-        assert f"(advisor-domain-{name}.md)" in modes, name
-        assert (MODES.parent / f"advisor-domain-{name}.md").is_file()
-    line = next(l for l in modes.splitlines() if ROUTING.search(l))
-    rule = "A checklist prompts research and questions. It is no source, never replaces them and never changes who decides."
-    assert rule in line
-
-
-# --- mutation tests: each pin must be able to fail --------------------------------------------------
-
 @pytest.mark.parametrize("section", SECTIONS)
 def test_removing_a_section_fails_the_check(section):
     mutated = re.sub(rf"^## {re.escape(section)}$", "## Other", read("product"), flags=re.M)
@@ -112,14 +93,6 @@ def test_removing_a_section_fails_the_check(section):
 def test_removing_a_vetting_criterion_fails_the_check(criterion):
     mutated = re.sub(rf"^- \*\*{criterion}\*\*:.*$", "", read("design"), flags=re.M)
     assert missing_criteria(mutated) == [criterion]
-
-
-def test_removing_the_routing_line_or_its_limit_fails_the_check():
-    modes = MODES.read_text(encoding="utf-8")
-    assert has_routing(modes)
-    without_line = "\n".join(l for l in modes.splitlines() if "**Domain.**" not in l)
-    assert not has_routing(without_line)
-    assert not has_routing(modes.replace("the closest one or two checklists", "any number of checklists"))
 
 
 def test_a_vendor_or_product_name_fails_the_check():
@@ -135,15 +108,6 @@ BARE_USER = re.compile(r"(?<!the )(?<!end )(?<!end-)(?<![A-Za-z])users?(?![A-Za-
 def bare_users(text):
     """`user` names only the person the advisor works for; the product's people are end users, customers or audience."""
     return BARE_USER.findall(text)
-
-
-def routing_line(modes):
-    return next(l for l in modes.splitlines() if ROUTING.search(l))
-
-
-def has_tiebreak(line):
-    return bool(re.search(r"the closest one or two checklists", line)
-                and re.search(r"if a third field also applies, still check its red lines", line))
 
 
 def has_clarifying_carve_out(text):
@@ -181,13 +145,6 @@ def test_the_product_checklist_does_not_forbid_clarifying_questions():
     assert has_clarifying_carve_out(text)
     assert "only the owner-decision filter sends a question" not in text
     assert not has_clarifying_carve_out(text.replace(", including clarifying questions about intent", ""))
-
-
-def test_the_routing_line_breaks_ties_and_still_checks_a_third_fields_red_lines():
-    line = routing_line(MODES.read_text(encoding="utf-8"))
-    assert has_tiebreak(line)
-    assert not has_tiebreak(line.replace("the closest one or two checklists", "the matching checklist"))
-    assert not has_tiebreak(line.replace("if a third field also applies, still check its red lines", ""))
 
 
 def builder_section(text):
@@ -251,10 +208,6 @@ def test_the_testing_group_size_is_not_stated_as_a_law():
 
 
 # --- fix round 4: pins for the substantive safeguards, each paired with a mutation ----------------------
-
-def flat(name):
-    return " ".join(read(name).split())
-
 
 def has_hooks_warning(text):
     section = builder_section(text)

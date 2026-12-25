@@ -80,8 +80,7 @@ def test_dispatch_mode_and_cb08_downgrade_escalation_trace():
     _check_required_rule(charter, "Escalate to your parent (or the human when there is none) " + ESCALATION, ORCHESTRATOR)
     _check_required_rule(charter, "**Orchestrate mode** (minimum `medium-high` model tier)", ORCHESTRATOR)
 
-    assert re.search(r"orchestrator \(dispatch\).*medium", _read(MODEL_FILES[0]), re.I)
-    assert re.search(r"\|\s*orchestrator \(dispatch\)[^|]*\|\s*medium\s*\|", _read(MODEL_FILES[1]), re.I)
+    assert re.search(r"orchestrator \(dispatch\).*medium", _read(MODEL_FILE), re.I)
 
 
 def test_copier_update_closes_old_rule_item_in_review_cb17(tmp_path):
@@ -168,7 +167,7 @@ BUILDER = AGENTS + "roles/builder/ROLE.md"
 LIFECYCLE = AGENTS + "protocols/lifecycle.md"
 REVIEW = AGENTS + "protocols/review.md"
 SKILL = AGENTS + "skills/orchestrate-work/SKILL.md"
-MODEL_FILES = (AGENTS + "models.md", AGENTS + "skills/advisor-partner/references/models.md")
+MODEL_FILE = AGENTS + "models.md"
 ROLES_ADR = "docs/decisions/0071-roles.md"
 PRIOR_ROLES_ADR = "docs/decisions/superseded/0051-roles.md"
 FRESH_SESSION = "fresh session (a new session with no memory of the build)"

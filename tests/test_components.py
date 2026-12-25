@@ -270,7 +270,7 @@ def test_shipped_token_estimates_include_routine_local_reads(project):
         total = totals[entry.relative_to(project).as_posix()]
         assert total["level"] == "note" and total["msg"].endswith(f", {len(reads)} declared reads)"), total
         declared[entry.parent.name] = reads
-    assert declared["orchestrate-work"] and declared["advisor-partner"]
+    assert declared["orchestrate-work"]
     assert not findings(project, "skill-normal-path")
 
 

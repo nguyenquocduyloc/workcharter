@@ -1,14 +1,12 @@
-"""The user-only `progress-report` skill, the advisor plan's weighted Todo format.
+"""The user-only `progress-report` skill.
 
-Reads the template directly for skill and plan checks, and uses `default_project` to verify
+Reads the template directly for skill checks, and uses `default_project` to verify
 generated adapters and standalone installation.
 """
 import re
 import subprocess
 import sys
 from pathlib import Path
-
-import pytest
 
 from _text_oracles import assert_ordered_clauses, markdown_clauses, markdown_section
 from _wave_one_clauses import BUNDLE_CLAUSES
@@ -17,7 +15,6 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILL_DIR = ROOT / "template" / "agents" / "skills" / "progress-report"
 SKILL_MD = "template/agents/skills/progress-report/SKILL.md"
 RULES_MD = "template/agents/skills/progress-report/references/rules.md"
-PLAN_TEMPLATE = "template/agents/skills/advisor-partner/assets/plan.md"
 ADVISOR_ROLE = "template/agents/roles/advisor/ROLE.md"
 ADR_CITATION = re.compile(r"\bADR[- ]?0\d{3}\b|decisions/(?:superseded/)?\d{4}")
 TOOL_TOKENS = (
@@ -33,16 +30,6 @@ def read(path: str) -> str:
 
 def flat(text: str) -> str:
     return " ".join(text.split())
-
-
-def has(text: str, pattern: str) -> None:
-    assert re.search(pattern, flat(text), re.I), pattern
-
-
-def section(text: str, heading: str) -> str:
-    m = re.search(rf"^## {re.escape(heading)}\n(.*?)(?=\n## |\Z)", text, re.M | re.S)
-    assert m, f"missing section: ## {heading}"
-    return m.group(1)
 
 
 def md_links(text: str) -> list[tuple[int, str]]:
@@ -294,15 +281,6 @@ def test_progress_report_pins_validation_evidence_and_report_rules():
     assert re.findall(r"^## (.+)$", rules, re.M) == [*RULE_SECTIONS, "Optional integrations"]
     for title, clauses in RULE_SECTIONS.items():
         assert markdown_clauses(markdown_section(rules, title)) == clauses, title
-
-
-def test_plan_template_todo_has_weight_and_evidence_format():
-    plan = read(PLAN_TEMPLATE)
-    todo = section(plan, "Todo")
-    has(todo, r"Weights sum to 100 in every status.*provisional weights in draft.*set them at Confirm")
-    has(todo, r"counts toward completion only with evidence")
-    has(todo, r"`progress-report`")
-    has(todo, r"- \[ \] 100% T1 .* — evidence: pending")
 
 
 def test_progress_report_installs_alone_and_sets_user_only_adapter_flags(default_project, tmp_path):
