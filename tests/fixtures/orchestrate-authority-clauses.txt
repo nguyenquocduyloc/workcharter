@@ -12,8 +12,6 @@
 
 - Under policy `owner`, stop at `done` and hand back unless your session either holds the owner's merge grant or is the invoking session of a confirmed `grant-authority` run whose plan covers the eligible pull request (`references/merge.md`).
 
-``` python3 tools/review_tier.py --base <base> [--head <ref>] [--json] ```
-
 A tier that decides how a change is reviewed (the orchestrator's decision, the reviewer's) must not come from the checkout under review: a change to `tools/` (optional integration: review-tier-tool) or to the sensitive list would set its own floor. Pin the head and run the default branch's copy of the tool with its list:
 
 ``` git fetch origin <default>; tmp=$(mktemp -d); git archive origin/<default> tools agents | tar -x -C "$tmp" python3 "$tmp/tools/review_tier.py" --base origin/<default> --head <reviewed-sha> --sensitive "$tmp/agents/sensitive-paths.txt" ```
@@ -382,6 +380,8 @@ If the default branch has a `.github/sensitive-paths.txt` (optional integration:
 3. Else compute the tier by hand, as "What it computes" below says, and treat doubt as Tier 2. The reviewed-files manifest has no by-hand route: step 7 in [Finish a review](finish-review.md#land-the-record-then-post-the-status) says when it is needed and what to do then.
 
 The sensitive list is the project's from the default branch: `.github/sensitive-paths.txt` (optional integration: sensitive-list), else `agents/sensitive-paths.txt` (optional integration: sensitive-list). With neither, pass this skill's [default list](../assets/sensitive-paths.txt) from a trusted installation with `--sensitive`. That list holds common paths only: a change to any other file of a kind named under "What it computes" (CI of another forge, another dependency manifest, another agent's instruction file) is Tier 2 as well.
+
+A **template project** has on its default branch a review-tier tool, a sensitive list of its own, a merge guard or `.copier-answers.yml` (optional integration: copier). A repository whose root rules name another merge guard counts as one too, although the tool cannot see that. If you cannot tell, treat the repository as one. In a template project the tool's result stands as it is.
 
 Authority-bearing rule text sets who may act, merge, approve or use credentials, and under what conditions. Raise to Tier 2 at any size for a change to authority-bearing rule text (does it change who may do one of those things or on what terms?), a grader or evaluator (can it change how a result is scored or accepted?), or security code (can it change how a security control enforces its boundary?). Use sensitive-path patterns where paths identify these files. Otherwise raise from the diff. The reviewer or orchestrator also raises the tier for other risks. In doubt, raise it and name the concrete risk as the reason. Never lower the computed tier. A file that tells agents what to do is never Tier 0, whether the sensitive list names it or not. Apply this content check before reviewing, before a builder finishes at Tier 0, and at the two landing tier checks in [Finish a review](finish-review.md#land-the-record-then-post-the-status).
 

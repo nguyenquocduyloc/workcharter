@@ -101,6 +101,7 @@ MET_BY_ITS_READER = (
     ("../../roles/builder/ROLE.md", r"or the higher one as \"Tools\" in `agents/skills/orchestrate-work/references/review-tiers\.md` says\."),
     ("assets/reviewer-brief.md", r"With a policy, finish through `<orchestrate-work>/references/finish-review\.md` \(\"Land the record, then post the status\"\) under either policy \(`agent` or `owner`\), with or without an item:"),
     ("assets/reviewer-brief.md", r"Before any verdict on work that already has a `blocking` one or needs the user's consent, read `<orchestrate-work>/references/components/what-lifts-a-block\.md` too\."),
+    ("references/review-tiers.md", r"A repository whose root rules name another merge guard counts as one too,"),
 )
 
 
