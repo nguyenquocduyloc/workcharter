@@ -26,6 +26,7 @@ REQUIRED_FILES = {
         "references/selection.md",
         "references/cases.md",
         "references/components/quality-levels.md",
+        "references/components/what-lifts-a-block.md",
         "references/lens-engineering.md",
         "references/lens-evidence.md",
         "references/lens-operations.md",

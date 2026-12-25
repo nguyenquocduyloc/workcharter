@@ -7,7 +7,7 @@ owner_role: advisor
 ---
 # Definition of done
 
-An item is done only when all of these are true. The tools check the mechanical ones; roles check the rest.
+An item is done only when all of these are true; after the human's own merge over a block it ends as `agents/protocols/lifecycle.md` says instead. The tools check the mechanical ones; roles check the rest.
 
 ## For every item
 
