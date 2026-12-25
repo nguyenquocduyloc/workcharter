@@ -18,6 +18,7 @@ This record replaces [ADR 0074](superseded/0074-quality-levels-and-fix-loops.md)
 The owner decided these points by 2026-12-25 (paraphrase).
 
 - **Only a real fault stops a merge.** Missing paperwork, wording and length do not.
+- **A finding that rests on a wilful misreading** counts as nothing, once its reviewer withdraws it or a second reader agrees (owner's decision of 2026-12-26). It never covers a limit or something shown with a run.
 - **A quality level** moves the line between fixing and noting. It never moves a limit.
 - **After two rounds** with a real fault, a fresh session gives a second opinion on the approach. Then another approach, one more review, and then the user decides.
 - **The user may accept a known fault.** The agent stops, says it once and merges on the user's word. The status says that the user accepted it. A serious fault needs a yes of its own that names it. In a project that chose so, the user merges that one by hand.
