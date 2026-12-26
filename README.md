@@ -34,13 +34,7 @@ You can write in your own language. Tested in Arabic, Bengali, Chinese, English,
 - **Only the skills:** you already have a project, or a folder without any code. `npx skills add nguyenquocduyloc/workcharter-skills`, then choose. To undo it, delete the skill folders and `skills-lock.json`. The installer is not ours and sends anonymous usage data; on macOS and Linux, `DISABLE_TELEMETRY=1` in front of the command turns that off. All the skills in the table come with it. The command needs Git and Node.js 22.20 or newer.
 - **The whole template:** a new project in which several agents will work for weeks. It adds rules, records of decisions, a work list, and tools that check the project. The files are yours, and you can delete parts: [quick start](#quick-start).
 
-**Until the release after v0.18.0** (the latest on 26 December 2026) both ways bring older skills, and this page describes the new ones. The differences you will notice first:
-
-- `/advisor-partner` has no `normal` and no `guided`, and without a level it asks a lot. For few questions take `/advisor-associate`.
-- `orchestrate-work` starts only as a command, `/orchestrate-work`.
-- Without the template, `orchestrate-work` and `merge-work` do not work yet.
-- `/grant-authority` expects a GitHub account, with the template or without it.
-- The template's tools do not look for secrets yet, and its work items have six states instead of three.
+This page describes v0.19.0. The template comes from the latest [release](https://github.com/nguyenquocduyloc/workcharter/releases). The skills command brings the version named in [mirror.json](https://github.com/nguyenquocduyloc/workcharter-skills/blob/main/mirror.json), which follows a release a little later. While it names an older one, `/advisor-partner` has no `normal` and no `guided`: for few questions take `/advisor-associate`, and start `orchestrate-work` as a command.
 
 You need Claude Code, Codex or OpenCode, and a strong model. A second agent uses your normal AI allowance. The new skills also work without GitHub.
 
