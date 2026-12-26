@@ -1546,7 +1546,7 @@ class WorktreeTests(RepoTestCase):
                              (wt / "work" / "plans" / "folder", outside.parent),
                              (main_plans / "linked.md", outside),
                              (main_plans, outside.parent)):
-            with self.subTest(link=str(link.relative_to(self.repo.parent))):
+            with self.subTest(link=str(link)):
                 link.parent.mkdir(parents=True, exist_ok=True)
                 link.symlink_to(target, target_is_directory=target.is_dir())
                 for force in ((), ("--force",)):
