@@ -14,10 +14,10 @@ Skills and a project template for one person who works with AI agents. They tell
 
 | You want | Type |
 |---|---|
+| A small everyday thing, such as a notice or a changed text | `/advisor-associate` and your wish |
 | Something new built, such as a booking page, with few questions | `/advisor-partner normal` and your wish |
 | A say in everything people see, pay or agree to, without technical questions | `/advisor-partner guided` and your wish |
 | A big decision thought through, technical part included | `/advisor-partner hardcore` and the question |
-| A small everyday thing, such as a notice or a changed text | `/advisor-associate` and your wish |
 | Another view on a choice | `/second-opinion` and the choice |
 | Agreed work finished while you are away | `/grant-authority`, the plan, and when you are back |
 | Several parts built and checked by more than one agent | In plain words: "Use orchestrate-work for", and the parts |
@@ -25,7 +25,7 @@ Skills and a project template for one person who works with AI agents. They tell
 
 Two more levels: `/advisor-associate thorough` asks until your wish is clear, and `/advisor-partner extreme` plans the work with you and tries to break the plan.
 
-This is how it looks in Claude Code. In Codex, type `$` instead of `/`. In OpenCode, name the skill in plain words; we have not tried that. [Eight whole situations](docs/situations.md) show what you see, what you decide and what you hold at the end.
+This is how it looks in Claude Code. In Codex, type `$` instead of `/`; the author also uses `@` there. In OpenCode, type `@`, as in `@advisor-partner`. [Eight whole situations](docs/situations.md) show what you see, what you decide and what you hold at the end.
 
 You can write in your own language. Tested in Arabic, Bengali, Chinese, English, French, German, Hindi, Indonesian, Italian, Japanese, Korean, Portuguese, Russian, Spanish, Thai, Turkish and Vietnamese, and with typing errors, missing accents and mixed languages: short messages in all of them; whole conversations have been tried only in English. [What was tested](docs/situations.md#what-was-tested-and-what-was-not).
 
@@ -47,7 +47,7 @@ You need Claude Code, Codex or OpenCode, and a strong model. A second agent uses
 
 ## Why
 
-For about a month, the author led builder and reviewer agents by hand. By the author's account, of about 67 pull requests only 3 implemented the actual idea; most went to workflow, review, fixes and folder structure. This project exists so that the structure is built once. The advisor exists because the author wanted an agent that stops to ask when a request is unclear, instead of guessing: [the story](docs/story.md).
+For about a month, the author led builder and reviewer agents by hand. By the author's account, of over 60 pull requests only 3 implemented the actual idea; most went to workflow, review, fixes and folder structure. This project exists so that the structure is built once. The advisor exists because the author wanted an agent that stops to ask when a request is unclear, instead of guessing: [the story](docs/story.md).
 
 It expects work that is professional and also warm. Agents are collaborators, not tools, with honest judgement and care for the people involved, and that is how this project was built. The advisor's rounds of questions draw on [Matt Pocock's skills](https://github.com/mattpocock/skills), recorded in [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md#inspiration).
 

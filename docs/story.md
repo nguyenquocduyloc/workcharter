@@ -2,7 +2,7 @@
 
 This is the account of why workcharter exists, in plain language.
 
-For about a month, the author orchestrated builder and reviewer agents by hand. They were the orchestrator: planning the work, passing it to one agent to build and another to review, and deciding what to do with what came back. Most of the pull requests in that earlier project went to workflow, review, fixes and folder structure, not to the idea itself. By the author's account, of about 67 pull requests only 3 implemented the actual idea.
+For about a month, the author orchestrated builder and reviewer agents by hand. They were the orchestrator: planning the work, passing it to one agent to build and another to review, and deciding what to do with what came back. Most of the pull requests in that earlier project went to workflow, review, fixes and folder structure, not to the idea itself. By the author's account, of over 60 pull requests only 3 implemented the actual idea.
 
 That was the frustration: so much effort went into workflow and structure instead of the idea. The author decided to build that foundation once, as a template. That is what workcharter is: the structure, roles and records in place from the first commit, so a project can get on with the idea.
 
