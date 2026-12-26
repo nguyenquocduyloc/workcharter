@@ -52,7 +52,7 @@ Same conditions. Never merge in the user's own folder: Git silently overwrites i
 
 ## What the script answers
 - `0`: merged and checked.
-- `1`: a call failed. Read the pull request before a new try, it may be merged.
+- `1`: a call failed. Read the pull request before a retry, it may be merged.
 - `2`: refused, nothing merged.
 - `3`: merged, but a check afterwards failed. Do not repeat it, look at the default branch.
 
