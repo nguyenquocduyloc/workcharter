@@ -31,11 +31,15 @@ KINDS = [
     ("AWS key", re.compile(rb"(?<![A-Za-z0-9])(?:AKIA|ASIA)[A-Z2-7]{16}(?![A-Za-z0-9])")),
 ]
 ENV_FILE = re.compile(r"(?:^|/)\.env(?:\.(?!(?:[^/]+\.)?(?:example|sample|template|dist)$)[^/]+)?$")
+ENV_KIND = ".env file"
 MARK = b"example-secret"  # on the same line: this one is an example
 MAX_BYTES = 5_000_000
 FOUND = 3  # the exit code of the pre-push run when it found something; the hook stops the push on nothing else
 ADVICE = ("Remove it, or make the commits again without it. If it was ever pushed, replace the secret itself. "
           "Only an example? Write example-secret on the same line.")
+ENV_ADVICE = ("Keep a copy outside Git, run `git rm --cached <file>`, let .gitignore name it, and commit a .env.example without "
+              "real values if others need one. In a commit that was not pushed yet? Make that commit again without the file. "
+              "If it held a secret and was ever pushed, replace the secret itself.")
 NOTHING = "No known form of a secret found. That is no proof that there is none."
 
 NO_INPUT = ("Git named no commits here, so nothing was checked for secrets. Nothing new to push? Then this is fine. "
@@ -71,6 +75,10 @@ class Hit:
 
     def __str__(self) -> str:
         return f"{self.where}:{self.line}: {self.kind}" if self.line else f"{self.where}: {self.kind}"
+
+    @property
+    def advice(self) -> str:
+        return ENV_ADVICE if self.kind == ENV_KIND else ADVICE
 
 
 def _git(root: Path, *args: str) -> bytes:
@@ -119,7 +127,7 @@ def in_files(root: Path, left_out: list[str] | None = None) -> list[Hit]:
         try:
             size = path.stat().st_size
             if size and ENV_FILE.search(name):
-                hits.append(Hit(shown, 0, ".env file"))
+                hits.append(Hit(shown, 0, ENV_KIND))
             if size > MAX_BYTES:
                 left_out.append(f"{shown} (over 5 MB)")
                 continue
@@ -157,7 +165,7 @@ def in_commits(root: Path, revs: Iterable[str], known: Iterable[str]) -> list[Hi
         hunk = re.match(rb"(@@+) .*?\+(\d+)(?:,\d+)? @@", line)
         if hunk and not (width and line[:1] in b"+- "):
             number, width = int(hunk[2]) - 1, len(hunk[1]) - 1
-            hit = Hit(f"{name} (commit {sha})", 0, ".env file")
+            hit = Hit(f"{name} (commit {sha})", 0, ENV_KIND)
             if name and ENV_FILE.search(name) and hit not in hits:
                 hits.append(hit)
         elif width and b"-" not in line[:width] and not line.startswith(b"\\"):

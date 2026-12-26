@@ -22,8 +22,13 @@ These are the owner's choices. They hold until the owner changes them. The limit
 ## Model order for reviews
 First `openai/gpt-6.3-astra`, named by the owner on 2026-12-20. If it is not available, the next strongest, without asking. No later review is owed for that.
 
-## Languages for tests
-The owner's choice of 2026-12-25, for this repository only. A text that reacts to what a user writes, such as a skill that has to tell a yes from praise, is tried by a fresh small model on messages in these languages. Other texts are not.
+## Trying out texts
+The owner's choice of 2026-12-25, for this repository only.
+
+- **Text for people outside,** such as the README, is read by a fresh small model that knows nothing else, in English. It says what it does not understand.
+- **Text that reacts to what a user writes,** such as a skill that has to tell a yes from praise, is tried by a fresh small model on messages in the languages below. No other text needs them.
+
+The languages:
 
 - **Asia:** Arabic, Bengali, Chinese (Mandarin), Hindi, Indonesian, Japanese, Korean, Thai, Turkish, Vietnamese.
 - **Europe and the Americas:** English, French, German, Italian, Portuguese, Russian, Spanish.

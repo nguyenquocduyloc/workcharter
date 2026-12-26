@@ -851,8 +851,9 @@ def _clone_sandbox(root: Path, dest: Path) -> Path:
                 if child.name.lower() != "readme.md":
                     shutil.rmtree(child) if child.is_dir() else child.unlink()
     (sandbox / QUEUE_FILE).unlink(missing_ok=True)  # the owner's private questions
-    sync_agents.sync(sandbox)
-    sync_indexes.write_outputs(sandbox)
+    # Without Git and the list of written files, every index that must change now would count as edited by hand.
+    sync_agents.sync(sandbox, force=True)
+    sync_indexes.write_outputs(sandbox, force=True)
     return sandbox
 
 

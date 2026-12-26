@@ -3835,8 +3835,9 @@ class SecretTests(unittest.TestCase):
         self.assertNotIn(self.TOKEN, out)
         self.assertNotIn(self.CLOUD, out)
         lines = r.stdout.splitlines()
-        self.assertEqual(lines[-1], self.scan.ADVICE if r.returncode else self.scan.NOTHING, out)
-        return lines[:-1]
+        said = [line for line in lines if line in (self.scan.ADVICE, self.scan.ENV_ADVICE, self.scan.NOTHING)]
+        self.assertTrue(said and lines[-len(said):] == said and (self.scan.NOTHING in said) == (r.returncode == 0), out)
+        return lines[:-len(said)]
 
     def push(self, *args: str, repo: Path | None = None) -> tuple[bool, str]:
         r = subprocess.run(["git", "-C", str(repo or self.repo), "push", *args], capture_output=True, text=True, timeout=60)
@@ -3863,6 +3864,21 @@ class SecretTests(unittest.TestCase):
         self.assertEqual(self.found(), [
             ".env.production: .env file", "k.txt:1: private key", "new.py:2: GitHub token", "pgp.asc:1: private key",
             "sub/.env: .env file", "with space.yml:1: AWS key"])
+
+    def test_the_advice_for_an_env_file_works(self) -> None:
+        write(self.repo / ".env.development", "PORT=3000  # example-secret\n")
+        self.commit("add")
+        self.git("push", "-q", "origin", "main")  # as in a project that had the file before this check existed
+        said = self.secrets().stdout
+        self.assertIn("git rm --cached <file>", said)
+        self.assertNotIn("Write example-secret", said, "that does not clear a file")
+        self.assertRegex(run(self.repo, "check").stdout, r"\.env\.development.*git rm --cached")
+        self.git("rm", "-q", "--cached", ".env.development")
+        write(self.repo / ".gitignore", ".env.*\n!.env.example\n__pycache__/\n")
+        write(self.repo / ".env.example", "PORT=\n")
+        self.commit("take it out")
+        self.assertEqual(self.found(), [])
+        self.assertTrue((self.repo / ".env.development").is_file())
 
     def test_what_is_no_secret(self) -> None:
         write(self.repo / "docs.md", "\n".join([

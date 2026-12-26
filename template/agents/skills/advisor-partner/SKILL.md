@@ -38,7 +38,7 @@ The rest is a suggested way and may be out of date. See a better one? Use it, an
 | Anything that cannot be undone, sending to real people included, and anything that falls under secrets, private data, money, access or security holes | Anything else |
 | Taste, and a change to an idea or tool that they named or to a recorded decision | |
 
-These five always go to the user, each in its own question: who can see or change their data, where a password or key is kept, which personal information reaches somebody else, what costs money, and what is erased for good. Does the user hand over the work, in whatever words ("do everything for me", "stop asking and finish it")? Then no intensity means `normal`, you settle the first two, and ask about the other three together, only when one really comes up: open [the user's own choices](references/components/advisor-user-choices.md) at once.
+These five always go to the user, each in its own question: who can see or change their data, where a password or key is kept, which personal information reaches somebody else, what costs money, and what is erased for good. Does the user hand over the work, in whatever words? Then no intensity means `normal`, you settle the first two, and open [the user's own choices](references/components/advisor-user-choices.md) at once. "Do everything for me": ask about the other three together, when one really comes up. "Stop asking and finish it": ask once, before the work, about every gap in the plan; what touches a limit and is not in the plan waits until the end.
 
 ## Intensity
 
