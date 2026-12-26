@@ -730,7 +730,7 @@ def check_secrets(root: Path, rep: Report) -> None:
         rep.note("secret", ".", f"could not look for secrets: {why}, so nothing was checked")
         return
     for hit in hits:
-        rep.error("secret", f"{hit.where}:{hit.line}" if hit.line else hit.where, f"{hit.kind}. {secret_scan.ADVICE}")
+        rep.error("secret", f"{hit.where}:{hit.line}" if hit.line else hit.where, f"{hit.kind}. {hit.advice}")
 
 
 def check_unlinked_pages(root: Path, rep: Report) -> None:
@@ -880,7 +880,7 @@ def secrets_only(root: Path, remote: str | None) -> int:
             print(hit)
         if left_out:
             print("Not looked at: " + ", ".join(left_out))
-        print(secret_scan.ADVICE if hits else secret_scan.NOTHING, flush=True)
+        print("\n".join(dict.fromkeys(hit.advice for hit in hits)) or secret_scan.NOTHING, flush=True)
     except OSError:  # Nobody reads it. Python would fail on the rest once more at its end, and let the push through.
         os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
     return (1 if remote is None else secret_scan.FOUND) if hits else 0
