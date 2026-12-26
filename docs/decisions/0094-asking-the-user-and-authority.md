@@ -27,6 +27,7 @@ The owner decided these points by 2026-12-25 (paraphrase).
 - **"The AI chooses what is best"** is one more answer to a choice. A permission has it only when the possible acts are listed and each can be undone.
 - **A branch protection** may be gone around for the merges the grant names ([ADR 0086](0086-merging.md)).
 - **What nobody named waits,** and the rest of the work goes on.
+- **A yes to a deletion** covers the things named and the agent's own scratch: made by the agent, needed by nobody, without a result in it. Backups, finished results and unmerged branches stay (owner's decision of 2026-12-26).
 - **No yes covers** a leaked secret, a false report, deliberate harm to others or breaking the law.
 - **Harm and worth.** The agent says once when something does harm or is not worth doing. Then the user decides.
 

@@ -8,9 +8,9 @@ summary: How the harness loads context, how to measure its startup budget, and w
 
 ## What gets read
 
-1. Start with root `AGENTS.md` for standing rules and commands. The project checker caps it at 100 lines and the template tests cap the shipped version at 60. Nested `AGENTS.md` files have a 60-line limit and apply when working in their folders. The separate maintainer root instructions also have a 100-line design cap.
+1. Start with root `AGENTS.md` for standing rules and commands. The project checker gives a hint above 1,000 words, and above 300 for a nested `AGENTS.md`, which applies when working in its folder. Nothing is refused for its length.
 2. Open `agents/README.md` and the relevant indexes to choose what to read next. The one-sentence summaries in `docs/INDEX.md` help agents find the right document without opening each one.
-3. Open the charter for the role you are taking and the protocols and docs that govern the task. Skill names and descriptions advertise procedures. When the task calls for a skill, open its body, then its references, scripts or assets as needed. The checker warns above 40 trimmed body lines.
+3. Open the charter for the role you are taking and the protocols and docs that govern the task. Skill names and descriptions advertise procedures. When the task calls for a skill, open its body, then its references, scripts or assets as needed. The checker gives a hint above about 1,000 tokens in a body and 2,000 in a reference.
 
 The Claude adapter has a separate cost. A Claude subagent preloads the full text of each eligible skill listed by that role alone. User-invoked skills are excluded from preload. Consult [adapter behavior](../../template/agents/adapters/README.md#claude-code-tool-limits-models-skills-and-descriptions) and the [role and skill design](design-rationale.md#3-charters-route-and-skills-carry-procedures) when changing that routing.
 

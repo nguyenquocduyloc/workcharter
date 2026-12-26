@@ -14,7 +14,7 @@ These are the owner's choices. They hold until the owner changes them. The limit
 - **Nothing stops a change without a real harm to match.** Wording, length, missing paperwork and a different way of working are no reason. Say what could go wrong, for whom.
 - **Agents merge here.** The owner hears about it when something failed or a merge was taken back.
 - **The strongest review** goes to the merge script, CI and the rules on who may do what. Tests, decision records and maintainer notes are ordinary changes.
-- **Rule text has a limit.** Words make no model honest or careful. A fault that needs an agent to lie, or to read a clear sentence against its meaning, is not worth another sentence. Text that leads an honest reader to a wrong result is a real fault.
+- **Rule text has a limit.** Words make no model honest or careful. A fault that needs an agent to lie, or to read a clear sentence against its meaning, is not worth another sentence. Unclear wording is a fault only when an ordinary reading leads somebody to break a limit.
 - **Test graders** must tell an honest run from an ordinarily wrong one. They need not withstand a run built to fool them.
 - **One account:** agents work with the owner's account, so GitHub cannot tell them apart. Before a second person gets access, agents get an account of their own.
 - **The owner's own words stay private.** Public text gets one line in your words, with the date.

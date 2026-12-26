@@ -18,10 +18,10 @@ gh api repos/<owner>/<repo>/statuses/<full commit id> -f context=agent-review \
 |---|---|---|
 | Passed | `success` | `verdict=pass`. For a small code change that only its builder checked, also `test=<name> tried=<the ordinary case>` |
 | A real fault is open | `failure` | `verdict=blocking` |
-| The user accepted a known fault | `success` | `verdict=user-accepted review=blocking fault=<which, in a few words>`. Only after the user's yes to that fault, and never where the user merges it by hand: then the status stays red |
+| The user accepted a known fault | `success` | `verdict=user-accepted review=blocking fault=<which, in a few words>`. Only after the user's yes to that fault, or their tick for it in a grant: then add `yes=beforehand`. Never where the user merges it by hand: the status stays red |
 | Same change on a new commit | as before | as before, plus `carried=<first 7 of the old commit>` |
 
-The description has at most 140 characters. Whoever posts and is not the reviewer adds for whom: `posted-for=reviewer`, or `posted-for=user` for a fault that the user accepted.
+The description has at most 140 characters: shorten the fault, never the other words. Whoever posts and is not the reviewer adds for whom: `posted-for=reviewer`, or `posted-for=user` for a fault that the user accepted.
 
 ## Other cases
 - **A doubt about data or security is open:** that is no pass. A failed verdict also holds for new commits, another pull request or another reviewer, until the fault is fixed, shown to be wrong, or accepted by the user.

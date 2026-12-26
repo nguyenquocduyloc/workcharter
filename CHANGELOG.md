@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Changed
+
+- At `thorough`, and from `guided` on, the advisor asks one question before it builds: which finished changes you want to see before they are merged. Before, it asked at each one. Where the project lets agents merge, nothing changes.
+- `grant-authority` offers a tick: a finished part with an ordinary fault that could not be repaired goes in and is named in the report. Without the tick it waits.
+- A yes to a deletion covers what you named and the agent's own scratch, no other thing that the agent made.
+- Progress reports count a merged pull request whose red check is no real fault, with the reason written down, and name the check. Where the plan or the project asks for green, it still has to be green.
+
+### Fixed
+
+- Pages that contradicted each other now say the same: on known faults in a grant, the list for projects without a "Limits" section, a machine that nothing may leave, taking a merge into your folder while another branch is checked out, CI on other forges, and what removing a module deletes.
+
 ## [0.19.0] - 2026-12-26
 
 What to do by hand: [release notes](docs/maintainers/release-notes/v0.19.0.md).

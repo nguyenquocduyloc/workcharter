@@ -27,7 +27,7 @@ Before you start: the repo is on GitHub, you are an admin of it, and you kept th
 
 Neither ruleset names a bypass actor, so while a ruleset is active even an administrator goes through it. An administrator can still edit or disable the ruleset; that is the escape hatch below. To cut a release tag you do not need a bypass. To fix a wrong tag, set the ruleset to **Disabled**, fix the tag, set it back to **Active**. The same holds when you decide to merge a pull request that a required status blocks. The script's `--accept-red` does not get past it: switch the ruleset off, merge, and set it back to **Active** right after.
 
-The default-branch ruleset allows merge commits only. Keep **Allow merge commits** enabled under **Settings → General → Pull Requests**. If the project squashes or rebases, change `allowed_merge_methods` in the JSON before importing, or edit the ruleset after.
+The default-branch ruleset allows merge commits only. Keep **Allow merge commits** enabled under **Settings → General → Pull Requests**. If the project squashes or rebases, change `allowed_merge_methods` in the JSON before importing, or edit the ruleset after. The merge script makes merge commits only: with another method, merge as below "Without the guard", and name the method (`--squash` or `--rebase`).
 
 Why 0 approvals: a repository with one human cannot approve its own pull request, so a required approval would block every merge. The required statuses are the gate, plus the review that `agents/skills/merge-work/SKILL.md` describes.
 

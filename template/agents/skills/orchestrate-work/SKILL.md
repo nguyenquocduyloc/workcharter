@@ -54,7 +54,7 @@ Create a work item only when the work outlives this session, passes through seve
 
 ## Agents, models, quota
 
-- Use the model table, your own or `agents/models.md` (optional integration: model-mapping), when there is one. Without it, give planning and checking to the strongest model you have. A clear brief also works on a cheaper one.
+- Use the model table, your own or `agents/models.md` (optional integration: model-mapping), when there is one. The project's review row comes first. Without it, give planning and checking to the strongest model you have. A clear brief also works on a cheaper one.
 - Before a helper from another company than yours reads the project's work for the first time, ask the user once for that company, whatever the helper's role: `agents/cases/ask-the-user.md` (optional integration: project-cases). A name in a model table is no yes. The user is away? Use a company already allowed, and say that it is less independent.
 - With one model, use it for everything. A fresh session of it is enough for a review.
 - Independent parts can run at the same time. Look at the remaining quota before a long run. It is better to finish what runs than to start something that will be cut off.

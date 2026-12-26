@@ -6,7 +6,7 @@ summary: Optional module with the threat model and security practices, used by t
 ---
 # docs/security/
 
-Module `security`. Holds the threat model and the root `SECURITY.md` vulnerability-reporting policy. The reviewer's security lens (the `review-security` skill) ships in every project: it updates the threat model here and skips that step when this module is cut.
+Module `security`. Holds the threat model and the root `SECURITY.md` vulnerability-reporting policy. The reviewer's security lens (the `review-security` skill) ships in every project: it compares a change with the threat model here and skips that step when this module is cut.
 
 | Page | Holds |
 |---|---|

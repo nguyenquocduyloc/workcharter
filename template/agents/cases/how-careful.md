@@ -18,14 +18,14 @@ With a second person, also read "When a team answers for it" in `docs/dev/explan
 
 **What holds a line:** the merge script reads the first two from the limits part on the default branch, so they need exactly the words above. If it cannot read "Who may merge", the user merges. If "Red CI" is missing, a reason is enough; if it says something else, CI must be green. Nothing checks the other three: they work only because agents read them.
 
-An ordinary known fault is the same in both sets: the agent stops, says it once, and merges on the user's word.
+An ordinary known fault is the same in both sets: the agent stops, says it once, and merges on the user's word, or on the tick they gave for it in a grant.
 
 ## Offer more, once
 When you notice that real people use the project, somebody pays, it keeps other people's private data, or a second person works on it, finish your work and then say it in plain words, for example:
 
 > "Other people use this now. At the moment a small change with a test goes in without a second reader, and a red check with a written reason. Shall I make it stricter? Then all checks must be green, somebody else reads every code change, and you merge by hand when a serious fault is known. Each change takes longer. You can also pick just one of these."
 
-Go on with your work whatever the answer is. After a no, write one line in `memory/MEMORY.md`, so that the next session does not ask again. Never change a line on your own idea.
+Go on with your work whatever the answer is. After a no, write it down as a fact (`memory/README.md`), so that the next session does not ask again. Never change a line on your own idea.
 
 ## Change a line
 1. Edit it in `AGENTS.md`, not through a Copier answer: that conflicts with lines changed by hand.

@@ -11,7 +11,7 @@ Goal: remove a part of the repo you do not need without leaving dangling referen
 ## Steps
 
 1. List modules and what is installed: `python3 tools/remove_module.py`.
-2. Preview the cut (a dry run, changes nothing): `python3 tools/remove_module.py <name>`. It prints every path it would remove and any removal note.
+2. Preview the cut (a dry run, changes nothing): `python3 tools/remove_module.py <name>`. It prints every path it would remove and any removal note. A folder goes with all that is in it, also files that Git does not hold: list them with `git status --short --ignored -uall <path>` and save what you need.
 3. Apply it: `python3 tools/remove_module.py <name> --apply`. The tool then:
    - deletes the module's paths,
    - regenerates the indexes and adapters,
@@ -22,6 +22,6 @@ Goal: remove a part of the repo you do not need without leaving dangling referen
 ## If something goes wrong
 
 - Another module requires it: the tool refuses and names the dependants; cut those first.
-- Cut the wrong module: `git restore` the paths, or `git revert` the commit, and run `python3 tools/check.py` again. Also restore `.copier-answers.yml`.
+- Cut the wrong module: `git restore` the paths (it brings back only what was committed), or `git revert` the commit, and run `python3 tools/check.py` again. Also restore `.copier-answers.yml`.
 
 Which modules exist and their paths: `python3 tools/remove_module.py`, or the generated `docs/dev/reference/modules.md`.

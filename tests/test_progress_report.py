@@ -101,7 +101,8 @@ SKILL_SECTIONS = {
         ),
         (
             '4. For each Todo line, verify the stated evidence by reading only (merged pull request '
-            'with green CI on the forge, or a delivered file that exists and holds the result the '
+            'on the forge, with green CI, or with a written reason why a red check is no real fault '
+            'where the plan and the project do not ask for green, or a delivered file that exists and holds the result the '
             'Todo line names — read it; a placeholder, stub, template copy, `draft` status, or file '
             'unchanged since before the work does not verify); a claim without evidence counts as '
             'open. Mark `done` only when verified (even if unchecked `[ ]`, noting the mismatch), `in '
@@ -208,8 +209,10 @@ RULE_SECTIONS = {
             'directly verified evidence:'
         ),
         (
-            '  - a **merged pull request with green CI** (verify from the forge that the pull request '
-            'is merged onto the target branch and its checks are green), or'
+            '  - a **merged pull request** (verify from the forge that it is merged onto the target '
+            'branch and that its checks are green, or, where the plan and the project do not ask for '
+            'green, that a written reason says why each red one is no real fault; name it in the '
+            'report. A red check that shows the result is not there leaves the line open), or'
         ),
         (
             '  - a **delivered file** (read it and verify that the named file exists where expected and '
@@ -219,8 +222,8 @@ RULE_SECTIONS = {
         ),
         (
             '- **Checked `[x]` without verified evidence:** if a Todo line is marked `[x]` but names '
-            'no evidence, or the stated evidence does not verify (the pull request is not merged, CI '
-            'is not green, or the delivered file is missing, unchanged since before the work, or '
+            'no evidence, or the stated evidence does not verify (the pull request is not merged, a '
+            'check is not green and that exception does not hold, or the delivered file is missing, unchanged since before the work, or '
             'still a placeholder, stub, template copy, or `draft` status), set `status` to `open` (or '
             '`in progress` if active unmerged work exists, such as an open pull request or branch), '
             'explain what is missing or failed to verify in the `evidence` column, and do not count '
@@ -228,7 +231,7 @@ RULE_SECTIONS = {
         ),
         (
             '- **Unchecked `[ ]` with verified evidence:** if the evidence verifies (for example, the '
-            'pull request is merged with green CI, or the delivered file exists and holds the named '
+            'pull request is merged as above, or the delivered file exists and holds the named '
             'result rather than a placeholder, stub, template copy, `draft` status, or unchanged '
             'file) even though the Todo line is still unchecked `[ ]`, count it as `done` (include '
             'its weight in the overall percentage) and note the checkbox mismatch in the report '

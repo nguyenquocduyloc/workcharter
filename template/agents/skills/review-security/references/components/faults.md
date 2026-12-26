@@ -42,6 +42,6 @@ Count the reviews of one goal that found a real fault. A new pull request or ano
 - **After the second:** one more small fix is fine if all old faults are closed and only that is left.
 - **Otherwise stop patching.** Ask a fresh session for a second opinion on the approach: give it the goal, the change and the faults, not your own idea. If the user chose `hardcore` or `extreme`, ask them before you do. Then change the approach, or take out the part that fails when the rest can stand alone. One more review follows.
 - **Still a real fault?** The user decides: give up that part, promise less, accept the fault, or go on.
-- **Nobody is there?** Leave it as a draft with one question and go on with other work.
+- **Nobody is there?** Unless their tick in a grant covers it, leave it as a draft with one question and go on with other work.
 
 Why: in this template's own history, 21 of 58 faults found in later rounds came from a fix, and a third of the rounds after the second still found something new.
