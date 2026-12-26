@@ -221,7 +221,7 @@ RULE_SECTIONS = {
         (
             '- **Checked `[x]` without verified evidence:** if a Todo line is marked `[x]` but names '
             'no evidence, or the stated evidence does not verify (the pull request is not merged, a '
-            'check is red without a written reason, or the delivered file is missing, unchanged since before the work, or '
+            'check is not green and no reason is written down, or the delivered file is missing, unchanged since before the work, or '
             'still a placeholder, stub, template copy, or `draft` status), set `status` to `open` (or '
             '`in progress` if active unmerged work exists, such as an open pull request or branch), '
             'explain what is missing or failed to verify in the `evidence` column, and do not count '

@@ -15,7 +15,7 @@ The list in `AGENTS.md` is the only place. The user may change or delete any lin
 ## Examples
 | The user wants | Line |
 |---|---|
-| Nothing leaves the machine | **Going out:** ask before anything leaves this machine, such as a push, a pull request, a comment, a status or a message. Also leave only "delete your own scratch copies" in the sentence "Allowed without asking" |
+| Nothing leaves the machine | **Going out:** ask before anything leaves this machine, such as a push, a pull request, a comment, a status or a message. Also leave only your own scratch copies and the login in the sentence "Allowed without asking" |
 | Freedom on a throwaway project | Delete the line "Security holes" |
 | The website may be updated without asking, in every session | Under "Allowed without asking": "update `<site>` with changes merged to `main`, unless a note in `memory/` stops it". More: `agents/cases/ask-the-user.md`, "Going public, and later sessions" |
 
