@@ -1,6 +1,6 @@
 # workcharter
 
-Skills and a project template for one person who works with AI agents. They tell the agent to find out what you really want before it builds, to have risky work checked by a second agent, and to ask you before anything that cannot be undone. They are instructions, not a lock.
+Skills and a project template for one person who works with AI agents. They tell the agent to find out what you really want before it builds, to have risky work checked by a second agent, and to ask you before anything that cannot be undone. They are instructions: a good model follows them, but nothing forces it to.
 
 **For whom:** you give an agent one sentence, it guesses the rest, and you notice at the end.
 
@@ -23,14 +23,18 @@ Skills and a project template for one person who works with AI agents. They tell
 | Several parts built and checked by more than one agent | In plain words: "Use orchestrate-work for", and the parts |
 | A finished change checked, then merged | In plain words: "Use merge-work for", and the branch |
 
+Two more levels: `/advisor-associate thorough` asks until your wish is clear, and `/advisor-partner extreme` plans the work with you and tries to break the plan.
+
 This is how it looks in Claude Code. In Codex, type `$` instead of `/`. [Eight whole situations](docs/situations.md) show what you see, what you decide and what you hold at the end.
 
 You can write in your own language. Tested in Arabic, Bengali, Chinese, English, French, German, Hindi, Indonesian, Italian, Japanese, Korean, Portuguese, Russian, Spanish, Thai, Turkish and Vietnamese, and with typing errors, missing accents and mixed languages: single messages in all of them; whole conversations have been tried only in English. [What was tested](docs/situations.md#what-was-tested-and-what-was-not).
 
 ## Only the skills, or the whole template?
 
-- **Only the skills:** you already have a project, or a folder without any code. `npx skills add nguyenquocduyloc/workcharter-skills`, then choose. To undo it, delete the skill folders and `skills-lock.json`. The installer is not ours and sends anonymous usage data; `DISABLE_TELEMETRY=1` in front of the command turns that off. Until the release after v0.18.0 this installs older skills: there `advisor-partner` knows only `long`, `hardcore` and `extreme`, and `advisor-associate` only `normal` and `long`.
+- **Only the skills:** you already have a project, or a folder without any code. `npx skills add nguyenquocduyloc/workcharter-skills`, then choose. To undo it, delete the skill folders and `skills-lock.json`. The installer is not ours and sends anonymous usage data; `DISABLE_TELEMETRY=1` in front of the command turns that off. All the skills in the table come with it.
 - **The whole template:** a new project in which several agents will work for weeks. It adds rules, records of decisions, a work list, and tools that check the project. The files are yours, and you can delete parts: [quick start](#quick-start).
+
+**Until the release after v0.18.0** both ways bring older skills. In them `advisor-partner` has no `normal` and no `guided`: type it without a level for few questions. `advisor-associate` has `long` instead of `thorough`.
 
 You need Claude Code, Codex or OpenCode, and a strong model. A second agent uses your normal AI allowance. The skills also work without GitHub.
 

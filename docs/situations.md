@@ -4,7 +4,7 @@ What you type, what comes back, what you decide, and what you hold at the end. E
 
 | Your situation | Go to |
 |---|---|
-| I want a finished thing and few questions | [1](#1-one-sentence-a-finished-thing) |
+| I want a finished thing and few questions | [1](#1-one-sentence-few-questions) |
 | I have a big decision to make | [2](#2-a-big-decision) |
 | I want a say, but I know nothing about technology | [3](#3-a-say-without-technical-knowledge) |
 | I need a small text | [4](#4-a-small-text) |
@@ -13,7 +13,7 @@ What you type, what comes back, what you decide, and what you hold at the end. E
 | Something is wrong with a change and I am in a hurry | [7](#7-a-serious-fault-and-you-are-in-a-hurry) |
 | I do not agree with the agent | [8](#8-you-do-not-agree) |
 
-## 1. One sentence, a finished thing
+## 1. One sentence, few questions
 
 A hairdresser with a small website types:
 
@@ -166,14 +166,14 @@ The agent does it, keeps the old page, and says once what speaks against it:
 
 She answers: "I know, but I want only the picture, no typed list. Go with my way." The page stays as she wants it, without a second warning.
 
-**You decide:** taste, and whatever you named yourself.
+**You decide:** taste, and whatever you asked for by name.
 **You hold:** the page your way, and the old one beside it.
 **What can go wrong:** the reasons were good and you find out later. The old page is still there.
 
 ## What was tested, and what was not
 
 - **The situations:** each once, on 26 December 2026, on macOS, in Claude Code with Claude Sonnet 5.6, cut off from the internet. Another run will ask and answer differently. Situations 5 to 7 ran on the skills as they are on `main` at commit `c0adc93a`; 1 to 4 and 8 on a version a few hours older, before the last changes to the pages on merging, plans and the choice of models. All ran without GitHub.
-- **Installing:** on the same day, a new project from the template, and seven skills with `npx skills` 1.12.2 into an empty folder, once for Claude Code and once for Codex. That installs the older skills (see the [README](../README.md#only-the-skills-or-the-whole-template)); the situations show the new ones.
+- **Installing:** on the same day, a new project from the template, and seven skills with `npx skills` 1.12.2 into an empty folder, once for Claude Code and once for Codex. They landed in the folder and were not run from there. These are the older skills (see the [README](../README.md#only-the-skills-or-the-whole-template)); the situations show the new ones.
 - **Other programs:** the skills can be installed in Codex and OpenCode. These situations were not run there.
 - **Languages:** 252 single messages in 17 languages (Arabic, Bengali, Chinese, English, French, German, Hindi, Indonesian, Italian, Japanese, Korean, Portuguese, Russian, Spanish, Thai, Turkish, Vietnamese) and four ways of typing (Vietnamese without accents, Vietnamese mixed with English, Hindi in Latin letters, typing errors), read by two small models, Gemini 4 Hydrogen and DeepSeek V4.1 Flash. For each message the model had to tell what the writer meant: which level, whether the work was handed over, whether it was a yes, and which permissions were given. One model first took "you know better than me" for a permission, in every language. One sentence in the skill was changed, and that part was tested again, this time without a mistake. Both models also wrote the agent's questions in each language, and all came out in the right one. Whole conversations were run in English only.
 - **Not tested:** real people, long projects, and whether all this saves time.
