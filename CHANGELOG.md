@@ -35,6 +35,7 @@
 
 ### Added
 
+- The README opens with what you can type for which wish, and [eight situations](docs/situations.md) show whole runs: what you type, what you decide, what you hold at the end.
 - `python3 tools/check.py` looks for private keys, GitHub and AWS keys and `.env` files, in files and in commits that you have not pushed. Its first run in a clone adds a hook that does the same before each push. Hooks you already have stay as they are. `--secrets` runs only this. Nothing found is no proof.
 - `python3 tools/check.py` makes the generated copies again by itself, except in CI. A copy that you edited by hand is kept and named; `--force` on the sync tools replaces it.
 - Pages that say what to do in one case: `agents/cases/` (ask the user, how careful, change a limit, red CI, add a package).

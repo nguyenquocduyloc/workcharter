@@ -1,10 +1,8 @@
 # workcharter
 
-Start a repository where you and your AI agents know who does what. The advisor asks what you mean when your intent is unclear, builders and reviewers have separate roles, and the project keeps a written record of decisions.
+Skills and a project template for one person who works with AI agents. They tell the agent to find out what you really want before it builds, to have risky work checked by a second agent, and to ask you before anything that cannot be undone. They are instructions: a good model follows them, but nothing forces it to.
 
-It is a project template that gives one person and their team of AI agents a shared workflow: clear roles for planning, building and reviewing, with work tracking and memory in plain files.
-
-workcharter manages the workflow between you and your agents. It is built from modules and components, so agents load only what is relevant.
+**For whom:** you give an agent one sentence, it guesses the rest, and you notice at the end.
 
 [![CI](https://github.com/nguyenquocduyloc/workcharter/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/nguyenquocduyloc/workcharter/actions/workflows/test.yml)
 [![Release](https://img.shields.io/github/v/release/nguyenquocduyloc/workcharter?sort=semver&label=release)](https://github.com/nguyenquocduyloc/workcharter/releases)
@@ -12,31 +10,64 @@ workcharter manages the workflow between you and your agents. It is built from m
 [![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-blue)](#quick-start)
 [![Copier](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/copier-org/copier/master/img/badge/badge-grayscale-inverted-border-orange.json)](https://github.com/copier-org/copier)
 
+## You want this, type that
+
+| You want | Type |
+|---|---|
+| Something new built, such as a booking page, with few questions | `/advisor-partner normal` and your wish |
+| A say in everything people see, pay or agree to, without technical questions | `/advisor-partner guided` and your wish |
+| A big decision thought through, technical part included | `/advisor-partner hardcore` and the question |
+| A small everyday thing, such as a notice or a changed text | `/advisor-associate` and your wish |
+| Another view on a choice | `/second-opinion` and the choice |
+| Agreed work finished while you are away | `/grant-authority`, the plan, and when you are back |
+| Several parts built and checked by more than one agent | In plain words: "Use orchestrate-work for", and the parts |
+| A finished change checked, then merged | In plain words: "Use merge-work for", and the branch |
+
+Two more levels: `/advisor-associate thorough` asks until your wish is clear, and `/advisor-partner extreme` plans the work with you and tries to break the plan.
+
+This is how it looks in Claude Code. In Codex, type `$` instead of `/`. In OpenCode, name the skill in plain words; we have not tried that. [Eight whole situations](docs/situations.md) show what you see, what you decide and what you hold at the end.
+
+You can write in your own language. Tested in Arabic, Bengali, Chinese, English, French, German, Hindi, Indonesian, Italian, Japanese, Korean, Portuguese, Russian, Spanish, Thai, Turkish and Vietnamese, and with typing errors, missing accents and mixed languages: short messages in all of them; whole conversations have been tried only in English. [What was tested](docs/situations.md#what-was-tested-and-what-was-not).
+
+## Only the skills, or the whole template?
+
+- **Only the skills:** you already have a project, or a folder without any code. `npx skills add nguyenquocduyloc/workcharter-skills`, then choose. To undo it, delete the skill folders and `skills-lock.json`. The installer is not ours and sends anonymous usage data; on macOS and Linux, `DISABLE_TELEMETRY=1` in front of the command turns that off. All the skills in the table come with it. The command needs Git and Node.js 22.20 or newer.
+- **The whole template:** a new project in which several agents will work for weeks. It adds rules, records of decisions, a work list, and tools that check the project. The files are yours, and you can delete parts: [quick start](#quick-start).
+
+**Until the release after v0.18.0** (the latest on 26 December 2026) both ways bring older skills, and this page describes the new ones. The differences you will notice first:
+
+- `/advisor-partner` has no `normal` and no `guided`, and without a level it asks a lot. For few questions take `/advisor-associate`.
+- `orchestrate-work` starts only as a command, `/orchestrate-work`.
+- Without the template, `orchestrate-work` and `merge-work` do not work yet.
+- `/grant-authority` expects a GitHub account, with the template or without it.
+- The template's tools do not look for secrets yet, and its work items have six states instead of three.
+
+You need Claude Code, Codex or OpenCode, and a strong model. A second agent uses your normal AI allowance. The new skills also work without GitHub.
+
+## When not to use it
+
+- You have one quick question. Ask it without a skill.
+- Your team already has its own way to review and merge.
+- You do not want to type a command in a terminal. Installing needs one.
+- You only have a small model. The smallest one we tried started a small job without waiting for the yes.
+
 ## Why
 
-workcharter is for one human working with several AI agents in one repository. It expects work that is professional and also warm: agents are collaborators, not tools, with honest judgement and care for the people involved. This project was built by one human working with AI models and agent harnesses as collaborators, not tools.
+For about a month, the author led builder and reviewer agents by hand. By the author's account, of about 67 pull requests only 3 implemented the actual idea; most went to workflow, review, fixes and folder structure. This project exists so that the structure is built once. The advisor exists because the author wanted an agent that stops to ask when a request is unclear, instead of guessing: [the story](docs/story.md).
 
-In the author's earlier project, the author spent about a month orchestrating builder and reviewer agents by hand: by the author's account, of about 67 pull requests only 3 implemented the actual idea, and the rest fixed workflow and structure. This template exists so that structure is built once. The advisor exists because agents kept guessing intent instead of stopping to ask; the full [origin story](docs/story.md) is in the docs. The advisor's rounds of questions and the glossary discipline draw on [Matt Pocock's skills](https://github.com/mattpocock/skills), recorded in [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md#inspiration).
-
-## Who it is for
-
-workcharter is built for people who work alone with a team of AI agents. Today you need to be comfortable running commands in a terminal: Python, Git and Copier. Making it usable for people with ideas but little technical background is the direction, not something it does today.
-
-The advisor gives its best advice on a strong model.
+It expects work that is professional and also warm. Agents are collaborators, not tools, with honest judgement and care for the people involved, and that is how this project was built. The advisor's rounds of questions draw on [Matt Pocock's skills](https://github.com/mattpocock/skills), recorded in [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md#inspiration).
 
 ## Direction
 
-You choose how much the advisors ask. `advisor-associate` is for everyday work: `normal` asks almost nothing, `thorough` asks until your wish is clear. `advisor-partner` is for large or costly decisions: `normal` (the default) asks very little and settles nearly everything, `guided` asks in detail what you want and settles the technical part, `hardcore` asks about the technical part too, and `extreme` plans the work with you and tries to break the plan. What an advisor settled itself, it lists, so that you can change it.
-
-AI needs your direction most on the big choices: what to use, how to do it, and what the result should be like.
-
-workcharter is built from replaceable modules with declared boundaries and no hidden coupling ([ADR 0032](docs/decisions/0032-repository-shape-and-modularity.md)). A part that collects exceptions is rebuilt whole rather than patched. Parts are kept port-ready, so they can move to a new repository. The decision records follow the same rule: one current record per topic, restated whole when a decision changes ([ADR 0031](docs/decisions/0031-decision-records.md)).
+- **Your direction counts most on the big choices:** what to use, how to do it, and what the result should be like. You choose how much the advisors ask. What they settled themselves they list, so that you can change it.
+- **Parts can be replaced.** Modules have declared boundaries and no hidden coupling ([ADR 0032](docs/decisions/0032-repository-shape-and-modularity.md)). A part that collects exceptions is rebuilt whole, not patched.
+- **Usable without technical background** is where this is going, not where it is today.
 
 ## Quick start
 
 **Requires** Python 3.13+, Git and Copier 9.6+.
 
-The main way in is a new repository from this template. If you already have a repository, you can install the skills on their own from the [workcharter-skills mirror](https://github.com/nguyenquocduyloc/workcharter-skills).
+This is the way in for the whole template: a new repository.
 
 The command below uses the latest release tag. To pin a release, add `--vcs-ref <tag>`; the tags are on the [releases page](https://github.com/nguyenquocduyloc/workcharter/releases). To try an unreleased branch, see the [maintainer runbook](docs/maintainers/runbook.md).
 
@@ -58,10 +89,10 @@ Copier asks a few questions: the project name and description, the profile, layo
 | Layer | Folder | Purpose |
 |---|---|---|
 | Documentation | `docs/` | Docs by audience and Diátaxis type, plus project decision records numbered from `0000` |
-| Work tracker | `work/` | Work items with a six-state lifecycle and a record of who says they built and reviewed, at which tier, with what evidence (self-declared by the agents: an audit aid, not proof), a generated board and a private list of questions that wait for you |
+| Work tracker | `work/` | Work items, one file each with its state (`todo`, `doing` or `done`) and the next step, a generated board, and a private list of questions that wait for you. Who checked a change stands in its pull request |
 | Repo memory | `memory/` | Durable facts that outlive a session or an item, one per file with a generated index |
-| Agent harness | `agents/` | Shared protocols, four role charters (advisor, orchestrator, builder, reviewer) and one flat skill library |
-| Tooling | `tools/` | Standard-library Python (3.13+) for health checks, sync, work tracking and other project tasks |
+| Agent harness | `agents/` | Shared protocols, pages for single cases such as a red check, four role charters (advisor, orchestrator, builder, reviewer) and one flat skill library |
+| Tooling | `tools/` | Standard-library Python (3.13+) for health checks, a look for secrets, sync, work tracking and other project tasks |
 | Code | Layout-dependent | Placeholder directories for your own stack |
 
 Projects are generated from `template/`. This repository maintains that source, the tests and the upstream decision records. See the [design rationale](docs/design/design-rationale.md).
