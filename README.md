@@ -27,7 +27,7 @@ Two more levels: `/advisor-associate thorough` asks until your wish is clear, an
 
 This is how it looks in Claude Code. In Codex, type `$` instead of `/`. [Eight whole situations](docs/situations.md) show what you see, what you decide and what you hold at the end.
 
-You can write in your own language. Tested in Arabic, Bengali, Chinese, English, French, German, Hindi, Indonesian, Italian, Japanese, Korean, Portuguese, Russian, Spanish, Thai, Turkish and Vietnamese, and with typing errors, missing accents and mixed languages: single messages in all of them; whole conversations have been tried only in English. [What was tested](docs/situations.md#what-was-tested-and-what-was-not).
+You can write in your own language. Tested in Arabic, Bengali, Chinese, English, French, German, Hindi, Indonesian, Italian, Japanese, Korean, Portuguese, Russian, Spanish, Thai, Turkish and Vietnamese, and with typing errors, missing accents and mixed languages: short messages in all of them; whole conversations have been tried only in English. [What was tested](docs/situations.md#what-was-tested-and-what-was-not).
 
 ## Only the skills, or the whole template?
 
