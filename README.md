@@ -87,10 +87,10 @@ Copier asks a few questions: the project name and description, the profile, layo
 | Layer | Folder | Purpose |
 |---|---|---|
 | Documentation | `docs/` | Docs by audience and Diátaxis type, plus project decision records numbered from `0000` |
-| Work tracker | `work/` | Work items with a six-state lifecycle and a record of who says they built and reviewed, at which tier, with what evidence (self-declared by the agents: an audit aid, not proof), a generated board and a private list of questions that wait for you |
+| Work tracker | `work/` | Work items, one file each with its state (`todo`, `doing` or `done`) and the next step, a generated board, and a private list of questions that wait for you. Who checked a change stands in its pull request |
 | Repo memory | `memory/` | Durable facts that outlive a session or an item, one per file with a generated index |
-| Agent harness | `agents/` | Shared protocols, four role charters (advisor, orchestrator, builder, reviewer) and one flat skill library |
-| Tooling | `tools/` | Standard-library Python (3.13+) for health checks, sync, work tracking and other project tasks |
+| Agent harness | `agents/` | Shared protocols, pages for single cases such as a red check, four role charters (advisor, orchestrator, builder, reviewer) and one flat skill library |
+| Tooling | `tools/` | Standard-library Python (3.13+) for health checks, a look for secrets, sync, work tracking and other project tasks |
 | Code | Layout-dependent | Placeholder directories for your own stack |
 
 Projects are generated from `template/`. This repository maintains that source, the tests and the upstream decision records. See the [design rationale](docs/design/design-rationale.md).
