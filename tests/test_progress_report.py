@@ -101,7 +101,8 @@ SKILL_SECTIONS = {
         ),
         (
             '4. For each Todo line, verify the stated evidence by reading only (merged pull request '
-            'on the forge, with green CI or a written reason for each red check, or a delivered file that exists and holds the result the '
+            'on the forge, with green CI, or with a written reason why a red check is no real fault '
+            'where the plan and the project do not ask for green, or a delivered file that exists and holds the result the '
             'Todo line names — read it; a placeholder, stub, template copy, `draft` status, or file '
             'unchanged since before the work does not verify); a claim without evidence counts as '
             'open. Mark `done` only when verified (even if unchecked `[ ]`, noting the mismatch), `in '
@@ -209,8 +210,9 @@ RULE_SECTIONS = {
         ),
         (
             '  - a **merged pull request** (verify from the forge that it is merged onto the target '
-            'branch and that its checks are green, or that a reason is written down for each red '
-            'one; then name the red check in the report), or'
+            'branch and that its checks are green, or, where the plan and the project do not ask for '
+            'green, that a written reason says why each red one is no real fault; name it in the '
+            'report. A red check that shows the result is not there leaves the line open), or'
         ),
         (
             '  - a **delivered file** (read it and verify that the named file exists where expected and '
@@ -221,7 +223,7 @@ RULE_SECTIONS = {
         (
             '- **Checked `[x]` without verified evidence:** if a Todo line is marked `[x]` but names '
             'no evidence, or the stated evidence does not verify (the pull request is not merged, a '
-            'check is not green and no reason is written down, or the delivered file is missing, unchanged since before the work, or '
+            'check is not green and that exception does not hold, or the delivered file is missing, unchanged since before the work, or '
             'still a placeholder, stub, template copy, or `draft` status), set `status` to `open` (or '
             '`in progress` if active unmerged work exists, such as an open pull request or branch), '
             'explain what is missing or failed to verify in the `evidence` column, and do not count '

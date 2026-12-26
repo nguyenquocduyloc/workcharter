@@ -19,7 +19,7 @@ A choir site; the user leaves for the night. Its problems, numbers and defaults 
 > - [ ] Delete the 214 pictures in `old-photos/`. There is no copy, they are gone for good.
 > - [ ] Send the rehearsal mail to the 62 members, once. It cannot be taken back.
 > - [ ] Spend up to 15 euros on shrinking the pictures.
-> - [ ] Put a finished part into the main version even if one thing in it still works wrongly and I could not repair it. Example: the archive shows two pictures in the wrong order. My report names it. Empty: that part waits for you, the rest goes on. Even with a tick it waits when data could get lost, strangers could get in, something no longer works that worked before, or visitors would see it at once.
+> - [ ] Put a finished part into the main version even if one thing in it still works wrongly and I could not repair it. Example: the archive shows two pictures in the wrong order. My report names it. Empty: that part waits for you, the rest goes on. Even with a tick it waits when data could get lost, somebody could see or change what they should not, something no longer works that worked before, or visitors would see it at once.
 >
 > **4. My allowance of AI use will run out before I am done. What should I do?** 20% is left until 02:00, the work needs roughly 35%, judging by yesterday. Nothing ticked: I wait until 02:00.
 > - [ ] Go on with a second AI model, B, which may already read this project.
