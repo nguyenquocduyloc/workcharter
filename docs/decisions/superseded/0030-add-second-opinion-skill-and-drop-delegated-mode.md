@@ -125,10 +125,10 @@ the user are unchanged.
 ## More information
 
 - [Second-opinion skill](../../../template/agents/skills/second-opinion/SKILL.md), its
-  [Evaluation Lens copy](../../../template/agents/skills/second-opinion/references/lens.md) and the
-  [advisor modes](../../../template/agents/skills/advisor-partner/references/modes.md), section "Evaluation Lens"
-- [Advisor spawning reference](../../../template/agents/skills/advisor-partner/references/spawning.md), section
-  "Second opinion", and the [model slots](../../../template/agents/skills/advisor-partner/references/models.md)
+  [Evaluation Lens copy](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/second-opinion/references/lens.md) and the
+  [advisor modes](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/advisor-partner/references/modes.md), section "Evaluation Lens"
+- [Advisor spawning reference](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/advisor-partner/references/spawning.md), section
+  "Second opinion", and the [model slots](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/advisor-partner/references/models.md)
 - [ADR 0020](0020-let-the-advisor-do-orchestrate-or-delegate.md) for the three ways, and
   [ADR 0029](0029-ground-and-judge-the-advisors-recommendations.md) for grounding and the fourth Lens criterion
 - [Decision index](../README.md)

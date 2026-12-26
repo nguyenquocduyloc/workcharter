@@ -1,4 +1,4 @@
-"""Questions that wait for the human: what the rules tell each session to do with them (ADR 0076).
+"""Questions that wait for the human: what the rules tell each session to do with them (ADR 0094).
 
 The tool's own behaviour is tested in tool-tests/test_tools.py, QueueTests.
 """
@@ -10,7 +10,6 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 WAITING = "template/agents/protocols/waiting-questions.md"
-ADVISORS = [f"template/agents/skills/advisor-{name}/SKILL.md" for name in ("associate", "partner")]
 
 
 def read(path):
@@ -27,26 +26,11 @@ def test_the_answer_is_written_before_the_question_leaves_and_the_work_is_only_r
     assert steps == sorted(steps)
 
 
-@pytest.mark.parametrize("path", ADVISORS, ids=["associate", "partner"])
-def test_the_queue_line_follows_the_two_opening_lines_and_comes_before_the_mode(path):
-    text = flat(path)
-    line = "Show questions waiting for the user as the project's rules say (optional integration: work-tracker)."
-    assert text.count(line) == 1
-    assert text.index("“Mode: <mode, or to be chosen>. Intensity: <intensity>.”") < text.index(line) < text.index("Mode unclear?")
-    # A skill installed for all projects must not run a tool of the project it is opened in.
-    assert "question.py" not in text and "HUMAN.md" not in text
-
-
 def test_the_roles_send_only_a_session_with_the_human_to_the_queue():
     line = "how the waiting questions first, as `agents/protocols/waiting-questions.md` says. An entry there gives no permission."
     assert "You talk to the user." in flat("template/agents/roles/advisor/ROLE.md")
     assert "S" + line in flat("template/agents/roles/advisor/ROLE.md")
     assert "If you talk to the user, s" + line in flat("template/agents/roles/orchestrator/ROLE.md")
-
-
-def test_an_unattended_grant_run_opens_its_closing_message_with_the_waiting_questions():
-    assert "Open with full waiting questions, then about ten lines in chat" in flat("template/agents/skills/grant-authority/SKILL.md")
-    assert "If standalone, keep holds in the private log for closing chat" in flat("template/agents/skills/grant-authority/SKILL.md")
 
 
 def test_no_retired_rule_on_expiring_questions_comes_back():
@@ -85,4 +69,4 @@ def test_a_merge_grant_is_paraphrased_in_public_and_its_words_stay_private(path)
         assert_grants_are_paraphrased(re.sub(GRANT_RECORD[path], "Quote the ordinary grant in the pull request.", text), path)
     with pytest.raises(AssertionError):
         assert_grants_are_paraphrased(text + " Quote ordinary grants with dates in the PR.", path)
-    assert "Never carry words verbatim into tracked artifacts." in flat("template/agents/components/advisor-plan.md")
+    assert "The user's exact words never go into a commit or a pull request" in flat("template/agents/components/advisor-plan.md")

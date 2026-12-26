@@ -51,7 +51,7 @@ The owner chose the advisor skill's rounds and stops as the method. The owner's 
 
 ## Where it runs
 
-- [Advisor skill](../../../template/agents/skills/advisor-partner/SKILL.md), its [modes reference](../../../template/agents/skills/advisor-partner/references/modes.md) (rounds, "Before you recommend", the plan, phases, "Evaluation Lens"), [spawning reference](../../../template/agents/skills/advisor-partner/references/spawning.md) ("Second opinion") and [model tiers](../../../template/agents/skills/advisor-partner/references/models.md).
+- [Advisor skill](../../../template/agents/skills/advisor-partner/SKILL.md), its [modes reference](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/advisor-partner/references/modes.md) (rounds, "Before you recommend", the plan, phases, "Evaluation Lens"), [spawning reference](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/advisor-partner/references/spawning.md) ("Second opinion") and [model tiers](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/advisor-partner/references/models.md).
 - [Plan template](../../../template/agents/skills/advisor-partner/assets/plan.md); [model mapping](../../../template/agents/models.md).
-- [Second-opinion skill](../../../template/agents/skills/second-opinion/SKILL.md) and its [Lens copy](../../../template/agents/skills/second-opinion/references/lens.md); the [escalation protocol](../../../template/agents/protocols/escalation.md).
-- Tests: [advisor plan](../../../tests/test_advisor_plan.py), [second opinion](../../../tests/test_second_opinion.py).
+- [Second-opinion skill](../../../template/agents/skills/second-opinion/SKILL.md) and its [Lens copy](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/second-opinion/references/lens.md); the [escalation protocol](../../../template/agents/protocols/escalation.md).
+- Tests: [advisor plan](../../../tests/test_advisor_plan.py), [second opinion](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/tests/test_second_opinion.py).

@@ -1,13 +1,5 @@
 {
-  "advisor-answers-together.md": [
-    "advisor-associate",
-    "advisor-partner"
-  ],
-  "advisor-asking.md": [
-    "advisor-associate",
-    "advisor-partner"
-  ],
-  "advisor-chat-questions.md": [
+  "advisor-deliver.md": [
     "advisor-associate",
     "advisor-partner"
   ],
@@ -23,19 +15,7 @@
     "advisor-associate",
     "advisor-partner"
   ],
-  "advisor-evaluation.md": [
-    "advisor-associate",
-    "advisor-partner"
-  ],
   "advisor-fresh-reader.md": [
-    "advisor-associate",
-    "advisor-partner"
-  ],
-  "advisor-long.md": [
-    "advisor-associate",
-    "advisor-partner"
-  ],
-  "advisor-model-capability.md": [
     "advisor-associate",
     "advisor-partner"
   ],
@@ -43,15 +23,19 @@
     "advisor-associate",
     "advisor-partner"
   ],
-  "advisor-recommendations.md": [
-    "advisor-associate",
-    "advisor-partner"
-  ],
-  "advisor-rounds.md": [
+  "advisor-questions-in-chat.md": [
     "advisor-associate",
     "advisor-partner"
   ],
   "advisor-topic-sessions.md": [
+    "advisor-partner"
+  ],
+  "advisor-user-choices.md": [
+    "advisor-associate",
+    "advisor-partner"
+  ],
+  "advisor-where-agents-start.md": [
+    "advisor-associate",
     "advisor-partner"
   ],
   "assets/plan.md": [
@@ -61,7 +45,6 @@
   "faults.md": [
     "advisor-associate",
     "advisor-partner",
-    "case-breakdown",
     "grant-authority",
     "merge-work",
     "orchestrate-work",
@@ -71,7 +54,6 @@
   "finish-review.md": [
     "advisor-associate",
     "advisor-partner",
-    "case-breakdown",
     "grant-authority",
     "merge-work",
     "orchestrate-work",
@@ -86,23 +68,15 @@
   "merge.md": [
     "advisor-associate",
     "advisor-partner",
-    "case-breakdown",
     "grant-authority",
     "merge-work",
     "orchestrate-work",
     "review-security",
     "review-work"
   ],
-  "quality-levels.md": [
-    "advisor-associate",
-    "advisor-partner",
-    "case-breakdown",
-    "grant-authority"
-  ],
   "review-tiers.md": [
     "advisor-associate",
     "advisor-partner",
-    "case-breakdown",
     "grant-authority",
     "merge-work",
     "orchestrate-work",
@@ -116,15 +90,15 @@
   "take-back-a-merge.md": [
     "advisor-associate",
     "advisor-partner",
-    "case-breakdown",
     "grant-authority",
     "merge-work",
     "orchestrate-work",
     "review-security",
     "review-work"
   ],
-  "what-lifts-a-block.md": [
+  "what-can-go-wrong.md": [
     "advisor-associate",
-    "advisor-partner"
+    "advisor-partner",
+    "review-work"
   ]
 }

@@ -146,6 +146,6 @@ not edited; the decision index notes the supersession.
 
 - [ADR 0017](0017-agent-review-replaces-owner-approval.md) for the tiers and the merge gate, and
   [ADR 0018](0018-fold-the-harness-into-four-roles.md) for the roster this record adjusts.
-- The shipped [advisor skill](../../../template/agents/skills/advisor-partner/references/spawning.md), the
+- The shipped [advisor skill](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/advisor-partner/references/spawning.md), the
   [advisor charter](../../../template/agents/roles/advisor/ROLE.md) and the
   [orchestrate-work skill](../../../template/agents/skills/orchestrate-work/SKILL.md).

@@ -16,7 +16,7 @@ The limits in `AGENTS.md` say when you have to ask. What this page says about a 
 While a grant runs, its answers count wherever a page says ask. With or without one, when nobody is there, what no answer covers waits and the rest goes on; where a gap remains, mark it instead of guessing.
 
 ## How far a yes reaches
-It covers what the user named. When the user chose the intensity `guided`, `hardcore` or `extreme`, nothing beyond that. Otherwise the kind of act decides:
+It covers what the user named. When the user chose the intensity `thorough`, `guided`, `hardcore` or `extreme`, nothing beyond that. Otherwise the kind of act decides:
 
 | Act | The yes covers |
 |---|---|
@@ -68,7 +68,7 @@ Before a model of a company other than this session's reads the project's work f
 - **You write down what the user decided:** in a commit, pull request or issue one dated line in your own words. Their exact words stay in private notes that Git ignores.
 - **You think the request is a mistake:** say so with your reason and a cheaper way. Then do what the user decides, within the limits.
 - **You want to change a suggestion** in `agents/`: propose the new wording. It goes in when the user agrees or merges it.
-- **The user chose an intensity:** from `guided` on they chose to be asked more, so always ask when a request can mean two things.
+- **The user chose an intensity:** at `thorough`, and from `guided` on, they chose to be asked more, so always ask when a request can mean two things.
   - `normal`: ask only about a limit or when step 2 says so, and hand over a finished, tried result.
   - `guided`: ask also about real choices in what people see, pay, agree to, must do or lose, and in what binds the user later. Settle the rest yourself, small visible details included, and list it.
   - `hardcore` and `extreme`: talk it through first, technical choices too. Questions during the work are welcome.

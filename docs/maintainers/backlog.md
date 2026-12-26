@@ -21,14 +21,6 @@ Work to finish before the v1.0.0 tag and the port to the new repository. Before 
 
 **First step.** Start with the structured-outcome change, one grader at a time, each with paired acceptance tests that fail on the current text. Then take the lines above in order. This is Tier 2 work.
 
-### Standalone skills mirror and the research fallback
-
-**Problem.** A standalone skills install is not self-contained. `template/tools/install_skills.py` and the `workcharter-skills` mirror do not copy `agents/protocols/escalation.md`, which `advisor-partner` references for the rules between roles. The same rules send builders to a research note in `work/research/`, a folder that a standalone install does not create.
-
-**Why it matters.** A missing protocol leaves a referenced rule set unavailable, and a research-note path that does not exist sends the builder to a dead end. The advisor or builder then works from memory or guesswork, which is what installing the skills separately is meant to avoid. The fix is deferred to a standalone milestone with its own plan.
-
-**First step.** Decide whether the mirror ships a copy of `escalation.md` and how that copy is kept in step, or whether the standalone-facing text points to a portable section instead. Add a fallback for the research note: the project's own research folder, or an inline note when there is none. Cover a standalone install in the installer tests. This is Tier 2 work.
-
 ### Fix ADR 0035 before the port: size the advisor's own work by review tier
 
 **Problem.** [ADR 0035](../decisions/superseded/0035-roles.md) says the advisor does small work itself "up to about 300 changed lines", while `advisor-partner/references/spawning.md` sizes the same choice by review tier, and 0035 itself rejects choosing by lines alone.
@@ -104,21 +96,6 @@ These follow-ups came out of the v0.12.0 review-pipeline work (#128–#142), and
 
 **First step.** Say in the README what a green status proves.
 
-### Review method and lens wording
-
-**Problem.** A lens is a named set of review checks. Several lens triggers and review handoffs leave room for different readings.
-
-**Why it matters.** A reviewer can skip an applicable check or receive information that would bias an independent reading.
-
-- `template/agents/skills/case-breakdown/references/selection.md:49` — **F14.** The `trust` lens wording can make its listed concerns sound relevant only at Tier 2 or when security review is requested. Check the two routes with a lower-tier privacy change and an ordinary Tier 2 change (#135, opening cold-reader round and fix round 1 deferral).
-- `template/agents/skills/case-breakdown/references/method-mutation.md:3` — **F15.** A mutation check deliberately changes a rule to see whether a test catches it. Decision needed: does the docs-only exemption apply to every Markdown-only change, or does a Markdown rule covered by a test trigger mutation? Align the method, trigger index, and ADR 0053 and trace both ordinary prose and a rule covered by a test (#135, opening cold-reader round and fix round 1 deferral).
-- `docs/decisions/0053-review-method.md:24` — **F16.** The text uses 35 lines both as a target and as an approximate threshold for splitting a lens file. Make the boundary clear and check what happens at 34, 35, and 36 lines (#135, opening cold-reader round).
-- `docs/decisions/0053-review-method.md:30` — **F17.** The Pass 2 method list looks complete but omits methods from the trigger index. Link the index and trace a case that needs a method outside the list (#135, opening cold-reader round).
-- `docs/decisions/0053-review-method.md:34`, `template/agents/skills/case-breakdown/references/method-cold-reader.md:7–11` — **F18.** A cold reader sees only the changed files and explains the rules in their own words. Decision needed: at Tiers 1 and 2, should the reviewer compare that account with the brief and record the result, or should the orchestrator do it and pass the result to the reviewer? Walk through a handoff and verify that the comparison happens and the reader sees only the files (#135, opening cold-reader round).
-- `docs/decisions/0053-review-method.md:27` — **F29.** Pairwise testing covers every pair of option values. Decision needed: does “optional” mean the method runs only when triggered, or may the reviewer skip it even when it triggers? Trace one multi-option change and one change with no trigger (#134, fix round 1).
-
-**First step.** Clarify the two routes that trigger the `trust` lens. Tier 2.
-
 ### Asking, authority and recording wording
 
 **Problem.** Guidance for asking questions and recording decisions leaves some roles and privacy exceptions implicit. A grant is permission from the human for a defined action.
@@ -138,12 +115,8 @@ These follow-ups came out of the v0.12.0 review-pipeline work (#128–#142), and
 
 **Why it matters.** Readers can follow the documented steps and still end up with an incomplete plan, a stale review, or a misleading install check.
 
-- `docs/maintainers/release-notes/v0.12.0.md:56` — **F04.** The release notes tell every reader to check the `case-breakdown` folder, even after installing only a different skill. Check the revised instruction against both a full and a selective install (#142, Astra round 2, T7).
-- `docs/decisions/0056-advisor-method.md:28`, `template/agents/skills/advisor-partner/assets/plan.md:57` — **F28.** The plan instructions leave it unclear when to link to the case table’s format and when to include the case rows. Decision needed: with the skill installed, should `Cases` link to the table format or include the rows, and should the manual fallback list material cases in prose or in the same table format? Check what goes into the plan with the skill installed and with the manual fallback (#134, fix round 1).
-- `docs/decisions/0056-advisor-method.md:24`, `template/agents/skills/advisor-partner/references/modes.md:7–8`, `template/agents/skills/advisor-partner/references/modes.md:98`, `template/agents/skills/advisor-partner/assets/plan.md:4` — **F30.** The wording blurs the delivery route, the advisor’s mode after Confirm (the plan approval step), and the plan’s `mode` field. Decision needed: should Confirm in `hardcore` record the advisor’s model picks or ask the owner to co-decide as in `extreme`, and does “mode after Confirm” mean the advisor mode recorded in `mode` or the separately chosen delivery route? Walk through Confirm at both intensities (#134, fix round 1).
+- `docs/maintainers/release-notes/v0.12.0.md:56` — **F04.** The release notes tell every reader to check the folder of one named skill, even after installing only a different one. Check the revised instruction against both a full and a selective install (#142, Astra round 2, T7).
 - `template/CONTRIBUTING.md:9` — **F31.** The contribution guide says the orchestrator writes the brief without distinguishing its body from front matter, the metadata at the top that tools update. On a sample item, edit the brief body as the orchestrator, then use `python3 tools/transition.py <id> --next "..."` to update the front matter and verify that the tool preserves the body (#128, opening cold-reader round).
-- `template/agents/skills/advisor-partner/references/modes.md:98`, `template/agents/skills/case-breakdown/references/cases.md:50` — **F33.** The Confirm paragraph uses “split gate” while also discussing how to split delivery into pull requests. Name the case-table condition and trace both a table with more than 30 blocker or major rows and an ordinary multi-PR plan (#128, opening cold-reader round).
-- `template/agents/skills/second-opinion/SKILL.md:19`, `template/agents/skills/second-opinion/references/lens.md:5–8` — **F38.** The idea-generation instruction leaves it unclear what should vary across the initial ideas. Decision needed: should the first pass vary the approaches, the priorities from the Evaluation Lens, or both? Check a sample request for that variety, the return limit, and the required unconventional ideas (#140, opening cold-reader round and fix round 1 deferral).
 
 **First step.** Rewrite the instruction in F04, which needs no decision.
 

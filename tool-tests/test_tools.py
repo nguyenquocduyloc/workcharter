@@ -538,7 +538,7 @@ class HealthTests(RepoTestCase):
         self.assertEqual(manifest.read_bytes(), listed)
         out = self.fails("check")
         self.assertRegex(out, r"conflict-marker +agents/roles/builder/ROLE\.md:2 ")
-        self.assertRegex(out, r"conflict-marker +\.claude/agents/builder\.md:\d+  .*Resolve agents/roles/builder/ROLE\.md")
+        self.assertRegex(out, r"conflict-marker +\.claude/agents/builder\.md:\d+  .*First move .* into its source.*Resolve agents/roles/builder/ROLE\.md, then delete the copy")
         charter.write_text(source, encoding="utf-8")
         self.ok("check")
         self.assertEqual(copy.read_bytes(), original)
@@ -979,7 +979,7 @@ class HealthTests(RepoTestCase):
     def test_roster_skills_column_links_the_charter_list(self) -> None:
         self.set_skills("advisor", ["record-decision", "write-doc", "second-opinion", "model-domain"])
         self.set_skills("builder", [])
-        self.set_skills("orchestrator", [*self.charter_skills("orchestrator"), "tailor-template", "write-skill", "advisor-associate", "advisor-partner", "case-breakdown", "grant-authority", "progress-report"])
+        self.set_skills("orchestrator", [*self.charter_skills("orchestrator"), "tailor-template", "write-skill", "advisor-associate", "advisor-partner", "grant-authority", "progress-report"])
         self.ok("sync_indexes")
         self.ok("sync_agents")
         text = (self.repo / "agents" / "ROSTER.md").read_text(encoding="utf-8")
@@ -3936,8 +3936,18 @@ class SecretTests(unittest.TestCase):
         shutil.rmtree(self.repo / ".git")
         r = self.secrets()
         self.assertEqual((r.returncode, r.stdout), (2, "could not look for secrets: this folder is not in Git, so nothing was checked\n"))
-        self.assertIn("could not look for secrets", run(self.repo, "check", "--verbose").stdout)
+        r = run(self.repo, "check")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertRegex(r.stdout, r"NOTE   secret +\.  could not look for secrets: this folder is not in Git, so nothing was checked\n")
         self.assertIsNone(self.install())
+
+    def test_the_words_of_a_failed_git_command_stay_out_of_the_check(self) -> None:
+        import check
+        with mock.patch.object(self.scan, "scan", side_effect=OSError(f"cannot reach https://example.com/{self.TOKEN}")):
+            rep = check.Report()
+            check.check_secrets(self.repo, rep)
+        self.assertEqual([(f.level, f.msg) for f in rep.items],
+                         [("note", "could not look for secrets: a Git command failed, so nothing was checked")])
 
     # --- the hook
     def test_the_first_check_of_a_clone_adds_the_hook_once(self) -> None:

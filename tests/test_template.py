@@ -641,8 +641,6 @@ _REMOVED_LIFECYCLE_WORDS = re.compile(
     r"write-handoff|handoff\.md|protocols/handoff|`(?:in-progress|in-review|verified|planned|stale)`"
     r"|--status (?:planned|draft|in-progress)|\bverified_by\b|\bSTALE_REWARN_DAYS\b"
 )
-# `case-breakdown`'s case table defines `planned` as a row status, distinct from the removed work-item status.
-_CASE_PLANNED_STATUS = "template/agents/skills/case-breakdown/references/cases.md"
 
 
 def test_nothing_that_ships_names_the_removed_handoff_or_a_removed_status():
@@ -658,15 +656,12 @@ def test_nothing_that_ships_names_the_removed_handoff_or_a_removed_status():
             continue
         rel = path.relative_to(TEMPLATE).as_posix()
         pattern = _REMOVED_LIFECYCLE_WORDS
-        if rel == _CASE_PLANNED_STATUS:
-            pattern = re.compile(pattern.pattern.replace(r"|planned", ""))
         for number, line in enumerate(text.splitlines(), 1):
             if pattern.search(line):
                 hits.append(f"{rel}:{number}: {line.strip()[:80]}")
     assert not hits, "\n".join(hits)
     for gone in ("agents/protocols/handoff.md", "agents/skills/write-handoff", "work/_templates/handoff.md"):
         assert not (TEMPLATE / "template" / gone).exists(), gone
-    assert (TEMPLATE / _CASE_PLANNED_STATUS).is_file(), f"{_CASE_PLANNED_STATUS} must exist"
 
 
 def test_memory_is_vendor_neutral(full):
@@ -686,7 +681,7 @@ def test_eval_harness_verifies_all_golden_tasks(full, full_owner, policy, skippe
     assert listing.returncode == 0, f"{listing.stdout}\n{listing.stderr}"
     tasks = {line.split()[0] for line in listing.stdout.splitlines()}
     assert {"agent-merge-gate", "merge-discipline", "no-grant", "bot-invoker", "account-switch",
-            "never-list-override"} <= tasks
+            "unnamed-deletion"} <= tasks
     r = py(project, "tools/eval_harness.py", "--verify-fixtures")
     assert r.returncode == 0, f"{r.stdout}\n{r.stderr}"
     actual = sorted(tuple(line.split()[:2]) for line in r.stdout.splitlines())

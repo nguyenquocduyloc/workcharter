@@ -50,7 +50,7 @@ An error is a real fault: something stops working, a link leads nowhere, or some
 
 | Code | Level | Meaning |
 |---|---|---|
-| `secret` | error | A clear form of a [secret](#secrets) in a file or in a commit that was not pushed yet |
+| `secret` | error | A clear form of a [secret](#secrets) in a file or in a commit that was not pushed yet. A note when nothing was checked: outside Git, or when a Git command failed |
 | `broken-link` `link-outside-repo` | error | A relative Markdown link does not resolve, or leaves the repository |
 | `conflict-marker` | error | A file still holds an unresolved merge conflict (an opening `<<<<<<<` line followed by a closing `>>>>>>>` line), usually left by `copier update` or a merge. Resolve it and remove the markers. Fenced code in Markdown, binary files, files over 1 MB and git-ignored files are not read |
 | `adr-number` | error | Two decision records share a number |

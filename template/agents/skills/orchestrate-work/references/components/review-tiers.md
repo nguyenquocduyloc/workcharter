@@ -21,7 +21,7 @@ What a mistake could cost decides, not the size and not the kind of file.
 6. Too large to keep in view? Split it. Size alone does not raise the tier.
 
 ## Which model reviews
-- The review row of the project's model table, if there is one. When that model is not available, take the next strongest without asking, with the effort in the table, else no higher than the advisor's.
+- The review row of the project's model table, if there is one. When that model is not available, take the next strongest of a company that may already read the project, without asking, with the effort in the table, else no higher than the advisor's.
 - One model for everything is enough. Use a fresh session, and tell the user once that such a review finds less.
 - Why Tier 2 gets the strongest: on six changes with 28 known faults, one strong model found 21 again, weaker ones 7 to 12.
 

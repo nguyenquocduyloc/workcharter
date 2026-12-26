@@ -33,3 +33,5 @@ Whether a fault has to be fixed: [faults](references/components/faults.md). What
 | Judges or scores something | Give it a case that must pass and one that must fail |
 | Is a second look after a fix | The fix, what it touches, and the faults that were open. Not everything again |
 | Has parts that depend on each other | All parts together, against what the user asked for |
+
+For more ways to look: [what can go wrong](references/components/what-can-go-wrong.md).

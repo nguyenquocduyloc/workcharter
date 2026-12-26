@@ -13,46 +13,15 @@ from _wave_one_clauses import BUNDLE_CLAUSES
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "template"
 SKILLS = (
-    "second-opinion", "write-doc", "case-breakdown", "progress-report",
+    "second-opinion", "write-doc", "progress-report",
     "record-decision", "model-domain", "research-question",
 )
 
-# Named files from the seven reviewed flows. General reference discovery is
+# Named files from the six reviewed flows. General reference discovery is
 # tracked by issue #161. These checks concern the specific shipped bundles.
 REQUIRED_FILES = {
-    "second-opinion": ("references/lens.md",),
+    "second-opinion": ("references/asking.md", "references/giving.md"),
     "write-doc": (),
-    "case-breakdown": (
-        "references/selection.md",
-        "references/cases.md",
-        "references/components/quality-levels.md",
-        "references/lens-engineering.md",
-        "references/lens-evidence.md",
-        "references/lens-operations.md",
-        "references/lens-rules.md",
-        "references/lens-tests.md",
-        "references/lens-trust.md",
-        "references/lens-use.md",
-        "references/method-adversarial-inputs.md",
-        "references/method-cold-reader.md",
-        "references/method-decision-table-bva.md",
-        "references/method-diff-base-vs-head.md",
-        "references/method-fail-on-base.md",
-        "references/method-fault-injection-io.md",
-        "references/method-hazop-deviation.md",
-        "references/method-metamorphic-testing.md",
-        "references/method-mutation.md",
-        "references/method-pairwise.md",
-        "references/method-premortem-plan.md",
-        "references/method-property-based-testing.md",
-        "references/method-refute-or-promote.md",
-        "references/method-rule-consistency-audit.md",
-        "references/method-scenario-tracing.md",
-        "references/method-stride-trust-boundary.md",
-        "references/method-tester.md",
-        "references/method-traceability-matrix.md",
-        "references/method-trusted-branch-reading.md",
-    ),
     "progress-report": ("references/rules.md",),
     "record-decision": (),
     "model-domain": ("CREDITS.md",),
@@ -79,10 +48,6 @@ def bundle_problems(skill: str, folder: Path) -> list[str]:
         documented.update(INTEGRATION_NAME.findall(" ".join(clauses)))
         try:
             assert_ordered_clauses(text, clauses)
-            if skill == "record-decision":
-                step = text.partition("\n5. ")[2].partition("\n6. ")[0]
-                assert markdown_clauses("5. " + step) == clauses[2:5]
-                assert markdown_clauses(markdown_section(text, "Stop and ask")) == clauses[-3:]
             if relative == "references/rules.md" and skill == "progress-report":
                 assert markdown_clauses(markdown_section(text, "Optional integrations")) == clauses
         except AssertionError as error:
@@ -91,7 +56,10 @@ def bundle_problems(skill: str, folder: Path) -> list[str]:
     # that carries them, so their fallbacks are not listed per skill here.
     body = "\n".join(p.read_text(encoding="utf-8") for p in sorted(folder.rglob("*.md"))
                      if p.name != "CREDITS.md" and p.parent.name != "components")
-    for name in sorted(set(INTEGRATION_NAME.findall(body)) - documented):
+    # The wording of these pages is not pinned, so there are no clauses to hold their integration names against.
+    unpinned = skill in ("record-decision", "second-opinion")
+    unlisted = set() if unpinned else set(INTEGRATION_NAME.findall(body)) - documented
+    for name in sorted(unlisted):
         problems.append(f"no fallback check for optional integration: {name}")
     return problems
 

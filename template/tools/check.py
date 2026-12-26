@@ -395,7 +395,8 @@ def check_conflict_markers(root: Path, rep: Report) -> None:
         if line:
             r = rel(root, p)
             rep.error("conflict-marker", f"{r}:{line}", "unresolved merge conflict: " + (
-                f"a generated copy. Resolve {copies[r]}, delete the copy and run this check again" if r in copies else
+                "a generated copy. First move what you want to keep into its source, because Git may not hold it here. "
+                f"Resolve {copies[r]}, then delete the copy and run this check again" if r in copies else
                 "resolve it and remove the conflict markers"))
 
 
@@ -723,8 +724,10 @@ def check_components(root: Path, rep: Report) -> None:
 def check_secrets(root: Path, rep: Report) -> None:
     try:
         hits = secret_scan.scan(root)
-    except OSError as exc:
-        rep.note("secret", ".", f"could not look for secrets: {exc}")
+    except OSError:
+        # Git's own words stay out: they can hold the address of a remote, and an address can hold a key.
+        why = "a Git command failed" if secret_scan.in_git(root) else "this folder is not in Git"
+        rep.note("secret", ".", f"could not look for secrets: {why}, so nothing was checked")
         return
     for hit in hits:
         rep.error("secret", f"{hit.where}:{hit.line}" if hit.line else hit.where, f"{hit.kind}. {secret_scan.ADVICE}")
@@ -926,7 +929,7 @@ def main(argv: list[str] | None = None) -> int:
     for (level, code), group in groupby(findings, key=lambda f: (f.level, f.code)):
         if level == "info":
             continue
-        if level == "note" and not args.verbose and code != "kept-file":
+        if level == "note" and not args.verbose and code not in ("kept-file", "secret"):  # "secret": nothing was checked
             example = next(group)
             count = 1 + sum(1 for _ in group)
             print(f"NOTE   {code:<16} {count} finding(s); example: {example.where} (use --verbose for detail)")

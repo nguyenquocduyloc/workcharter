@@ -54,6 +54,6 @@ The human's words outrank an agent's inference, and an ambiguous directive is al
 ## Where it runs
 
 - [Escalation protocol](../../../template/agents/protocols/escalation.md): "Who asks the human", "Two kinds of question", "Worth and pushback", "The queue", "Grants and delegation".
-- [Advisor skill](../../../template/agents/skills/advisor-partner/SKILL.md) and [modes](../../../template/agents/skills/advisor-partner/references/modes.md) (the session-start queue reading, the Evaluation Lens, the format as the advisor uses it); [work rules](../../../template/work/AGENTS.md) for the queue as storage.
+- [Advisor skill](../../../template/agents/skills/advisor-partner/SKILL.md) and [modes](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/skills/advisor-partner/references/modes.md) (the session-start queue reading, the Evaluation Lens, the format as the advisor uses it); [work rules](../../../template/work/AGENTS.md) for the queue as storage.
 - [merge-work](../../../template/agents/skills/merge-work/SKILL.md) for the examples of qualifying grants.
-- [Review protocol](../../../template/agents/protocols/review.md#independence).
+- [Review protocol](https://github.com/nguyenquocduyloc/workcharter/blob/a3c8e0e9/template/agents/protocols/review.md#independence).
