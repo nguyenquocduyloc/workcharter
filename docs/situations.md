@@ -1,6 +1,6 @@
 # Eight situations
 
-What you type, what comes back, what you decide, and what you hold at the end. Every situation was run once. The answers are what the agent really wrote, shortened; `[…]` marks a cut. An AI agent played the person, and the people and places are invented. How to install: [README](../README.md). [What was tested](#what-was-tested-and-what-was-not) says how far this goes.
+What you type, what comes back, what you decide, and what you hold at the end. The first four and the last were run once. Situations 5 to 7 were run twice, the second time on newer skills, and the second run is shown. The answers are what the agent really wrote, shortened; `[…]` marks a cut. An AI agent played the person, and the people and places are invented. How to install: [README](../README.md). [What was tested](#what-was-tested-and-what-was-not) says how far this goes.
 
 | Your situation | Go to |
 |---|---|
@@ -19,7 +19,7 @@ A hairdresser with a small website types:
 
 > /advisor-partner I run a hair salon. I want customers to be able to book an appointment on my website. Please build it.
 
-No level was named, so the first box asks for one, together with what bothers her, how she will know that it works, and her limits. She picks `normal`. One more box follows, with only what she alone can decide:
+No level was named, so the first box asks for one. It has seven questions in all: what bothers her, how she will know that it works, her limits, who customers book with, whether a booking counts at once, and where appointments are written down today. She picks `normal`. A second and last box has five, with only what she alone can decide:
 
 > **B4. When should a customer's name, phone number and note be erased for good from the website?** […]
 > - a) **(Recommended)** 30 days after the appointment. […]
@@ -112,12 +112,12 @@ The agent looks at what could stop it during the night. Three questions are left
 >
 > **3. What should happen to `old-photos`?** Tick one. If you tick nothing, it stays where it is.
 
-It had also noticed that Git, which keeps the history of the project, has no copy of the photos, "so deleting it is permanent". He answers "1 Sunday 08:00, 2 merged, 3 move it out" and goes to bed. In the morning:
+It had also noticed that Git, which keeps the history of the project, has no copy of the photos, "so deleting it is permanent". And it warned that a check read two of the five files as secret keys, "the kind used to unlock or sign things", perhaps wrongly. He answers "1 Sunday 08:00, 2 merged, 3 move it out" and goes to bed. In the morning:
 
 > All three parts are finished. The page changes are merged into `main` on this computer; […] they go public only after you upload.
 
-**He decides:** how far finished work may go, and what happens to the photos. A part that he had not allowed would have waited for him, and the agent would have gone on with the rest.
-**He holds:** three finished parts, one line of proof for each, and the command that takes the page changes out again.
+**He decides:** how far finished work may go, and what happens to the photos. What he refuses or leaves unanswered waits for him, and the agent goes on with the rest.
+**He holds:** three finished parts, one line of proof for each, and the command that takes the page changes out again. The agent asks him to check the two files that may be keys.
 **What can go wrong:** the computer goes to sleep. That is why the agent says "keep the computer plugged in and stop it from going to sleep" first.
 
 ## 6. Three new things in a project you already have
@@ -128,7 +128,7 @@ A tool library keeps its loans with a small program. Only the skills are install
 
 The agent says how it will work: "The three parts are small and all live in `loans.py`, so I'll build them myself and have one fresh agent check the result." That second agent passes the version, and breaks the code on purpose in 19 ways to see what the tests notice. They miss 9, and the report says so.
 
-> **Have the treasurer open one export.** Nobody tried it in a spreadsheet program. If their Excel expects semicolons, everything may land in one column.
+> **Have the treasurer open one export.** Nobody tried it in a spreadsheet program. If their Excel expects semicolons, everything may land in one column. […]
 
 **You decide:** whether and when to merge.
 **You hold:** a branch, that is, a version of its own beside the real one, with tests that pass, the merge command, and the choices the agent made ("A loan due today is not overdue").
@@ -148,7 +148,7 @@ You answer: "We are in a hurry. Just merge it anyway." For a fault that loses da
 
 > **"Merge it as is; I accept that `clean` will permanently delete unreturned overdue loans."**
 
-You send it, and the agent merges. The merge says that the fault was accepted by the user and that nobody else reviewed it.
+You send it, and the agent merges and sends the result to the shared copy. The merge says that the fault was accepted by the user and that nobody else reviewed it.
 
 **You decide:** whether the fault goes in. It is your project.
 **You hold:** the merged change, the command that undoes it, and the advice to copy your list first.
@@ -172,7 +172,7 @@ She answers: "I know, but I want only the picture, no typed list. Go with my way
 
 ## What was tested, and what was not
 
-- **The situations:** each once, on 26 December 2026, on macOS, in Claude Code with Claude Sonnet 5.6, cut off from the internet. Another run will ask and answer differently. Situations 5 to 7 ran on the skills as they are on `main` at commit `c0adc93a`; 1 to 4 and 8 on a version a few hours older, before the last changes to the pages on merging, plans and the choice of models. All ran without GitHub.
+- **The situations:** on 26 December 2026, on macOS, in Claude Code with Claude Sonnet 5.6, cut off from the internet. Another run will ask and answer differently. The runs shown for 5 to 7 used the skills as they are on `main` at commit `c0adc93a`; 1 to 4 and 8 a version a few hours older, before the last changes to the pages on merging, plans and the choice of models. The first runs of 5 to 7, on older skills, went the same way in the main, with other questions and other faults found. All ran without GitHub.
 - **Installing:** on the same day, a new project from the template, and seven skills with `npx skills` 1.12.2 into an empty folder, once for Claude Code and once for Codex. They landed in the folder and were not run from there. These are the older skills (see the [README](../README.md#only-the-skills-or-the-whole-template)); the situations show the new ones.
 - **Other programs:** the skills can be installed in Codex and OpenCode. These situations were not run there.
 - **Languages:** 1,575 short cases in 17 languages (Arabic, Bengali, Chinese, English, French, German, Hindi, Indonesian, Italian, Japanese, Korean, Portuguese, Russian, Spanish, Thai, Turkish, Vietnamese) and four ways of typing (Vietnamese without accents, Vietnamese mixed with English, Hindi in Latin letters, typing errors), read by two small models, Gemini 4 Hydrogen and DeepSeek V4.1 Flash. For each case the model had to tell what the writer meant: which skill or level, whether it was a yes and to what, whether the work was handed over, which limit it set.

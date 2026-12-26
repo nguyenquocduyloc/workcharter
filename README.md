@@ -14,7 +14,7 @@ Skills and a project template for one person who works with AI agents. They tell
 
 | You want | Type |
 |---|---|
-| Something new built, such as a booking page, with very few questions | `/advisor-partner normal` and your wish |
+| Something new built, such as a booking page, with few questions | `/advisor-partner normal` and your wish |
 | A say in everything people see, pay or agree to, without technical questions | `/advisor-partner guided` and your wish |
 | A big decision thought through, technical part included | `/advisor-partner hardcore` and the question |
 | A small everyday thing, such as a notice or a changed text | `/advisor-associate` and your wish |
@@ -25,18 +25,22 @@ Skills and a project template for one person who works with AI agents. They tell
 
 Two more levels: `/advisor-associate thorough` asks until your wish is clear, and `/advisor-partner extreme` plans the work with you and tries to break the plan.
 
-This is how it looks in Claude Code. In Codex, type `$` instead of `/`. [Eight whole situations](docs/situations.md) show what you see, what you decide and what you hold at the end.
+This is how it looks in Claude Code. In Codex, type `$` instead of `/`. In OpenCode, name the skill in plain words; we have not tried that. [Eight whole situations](docs/situations.md) show what you see, what you decide and what you hold at the end.
 
 You can write in your own language. Tested in Arabic, Bengali, Chinese, English, French, German, Hindi, Indonesian, Italian, Japanese, Korean, Portuguese, Russian, Spanish, Thai, Turkish and Vietnamese, and with typing errors, missing accents and mixed languages: short messages in all of them; whole conversations have been tried only in English. [What was tested](docs/situations.md#what-was-tested-and-what-was-not).
 
 ## Only the skills, or the whole template?
 
-- **Only the skills:** you already have a project, or a folder without any code. `npx skills add nguyenquocduyloc/workcharter-skills`, then choose. To undo it, delete the skill folders and `skills-lock.json`. The installer is not ours and sends anonymous usage data; `DISABLE_TELEMETRY=1` in front of the command turns that off. All the skills in the table come with it.
+- **Only the skills:** you already have a project, or a folder without any code. `npx skills add nguyenquocduyloc/workcharter-skills`, then choose. To undo it, delete the skill folders and `skills-lock.json`. The installer is not ours and sends anonymous usage data; on macOS and Linux, `DISABLE_TELEMETRY=1` in front of the command turns that off. All the skills in the table come with it. The command needs Git and Node.js 22.20 or newer.
 - **The whole template:** a new project in which several agents will work for weeks. It adds rules, records of decisions, a work list, and tools that check the project. The files are yours, and you can delete parts: [quick start](#quick-start).
 
-**Until the release after v0.18.0** both ways bring older skills. In them `advisor-partner` has no `normal` and no `guided`: type it without a level for few questions. `advisor-associate` has `long` instead of `thorough`.
+**Until the release after v0.18.0** (the latest on 26 December 2026) both ways bring older skills, and this page describes the new ones. The differences you will notice first:
 
-You need Claude Code, Codex or OpenCode, and a strong model. A second agent uses your normal AI allowance. The skills also work without GitHub.
+- `/advisor-partner` has no `normal` and no `guided`, and without a level it asks a lot. For few questions take `/advisor-associate`.
+- `orchestrate-work` starts only as a command, `/orchestrate-work`.
+- Without the template, `orchestrate-work` and `merge-work` do not work yet. `/grant-authority` expects a GitHub account.
+
+You need Claude Code, Codex or OpenCode, and a strong model. A second agent uses your normal AI allowance. The new skills also work without GitHub.
 
 ## When not to use it
 
