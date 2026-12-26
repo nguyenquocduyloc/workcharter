@@ -82,10 +82,8 @@ def _add(folder: Path, block: list[str]) -> None:
         raise OSError(f"{path} does not hold the question after writing it")
 
 
-def _cut(folder: Path, blocks: list[list[str]]) -> None:
-    """Remove whole entries, and the file when only its header is left. Everything else in it stays as it is."""
-    path = (folder / QUEUE_FILE).resolve()
-    text = read_text(path)
+def _without(text: str, blocks: list[list[str]]) -> str:
+    """`text` without these whole entries, or '' when only the header is left. Everything else stays as it is."""
     lines: list[str | None] = list(text.split("\n"))
     for q in parse_queue(text):
         if q["lines"] in blocks:
@@ -95,10 +93,23 @@ def _cut(folder: Path, blocks: list[list[str]]) -> None:
                 end += 1
             lines[at:end] = [None] * (end - at)
     kept = "\n".join(line for line in lines if line is not None)
-    if kept.replace(HEAD.strip(), "", 1).strip():
-        write_text(path, kept.rstrip() + "\n")
+    return kept.rstrip() + "\n" if kept.replace(HEAD.strip(), "", 1).strip() else ""
+
+
+def _cut(folder: Path, blocks: list[list[str]]) -> None:
+    """Remove whole entries, and the file when only its header is left."""
+    path = (folder / QUEUE_FILE).resolve()
+    kept = _without(read_text(path), blocks)
+    if kept:
+        write_text(path, kept)
     else:
         path.unlink()
+
+
+def keeps_text(folder: Path) -> bool:
+    """True when the file there holds more than its header and the waiting questions."""
+    path = folder / QUEUE_FILE
+    return path.is_file() and bool(_without(read_text(path), [q["lines"] for q in _read(folder)]))
 
 
 def _move(source: Path, home: Path) -> None:
