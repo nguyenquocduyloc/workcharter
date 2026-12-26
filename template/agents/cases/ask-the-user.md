@@ -23,7 +23,7 @@ It covers what the user named. How far that goes depends on the act:
 | Delete | the things named, and your own scratch: you made it, nobody needs it, it holds no result. Backups, finished results and unmerged branches stay |
 | Spend | the purpose and the amount named |
 | Publish or send | the content named, at the place named |
-| Merge | the pull request named, or the work the user told you to merge. At `thorough`, `guided`, `hardcore` or `extreme`: the pull request named, or the changes they chose not to see first |
+| Merge | the pull request named, or the work the user told you to merge. At `thorough`, `guided`, `hardcore` or `extreme`: the finished version named, or the changes they chose not to see first |
 | Accounts, permissions, secrets, production | only what was named |
 
 So a yes to delete one file is none for the next file. Should something else really go? One question at the end, with an empty tick for each.
