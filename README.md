@@ -38,7 +38,9 @@ You can write in your own language. Tested in Arabic, Bengali, Chinese, English,
 
 - `/advisor-partner` has no `normal` and no `guided`, and without a level it asks a lot. For few questions take `/advisor-associate`.
 - `orchestrate-work` starts only as a command, `/orchestrate-work`.
-- Without the template, `orchestrate-work` and `merge-work` do not work yet. `/grant-authority` expects a GitHub account.
+- Without the template, `orchestrate-work` and `merge-work` do not work yet.
+- `/grant-authority` expects a GitHub account, with the template or without it.
+- The template's tools do not look for secrets yet, and its work items have six states instead of three.
 
 You need Claude Code, Codex or OpenCode, and a strong model. A second agent uses your normal AI allowance. The new skills also work without GitHub.
 
