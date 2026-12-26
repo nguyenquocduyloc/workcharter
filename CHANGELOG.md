@@ -22,7 +22,8 @@ What to do by hand: [release notes](docs/maintainers/release-notes/v0.19.0.md).
 - Work items are one file with three states: `todo`, `doing`, `done`. `python3 tools/transition.py <id> doing --next "..." --who <name> --pr <link>` sets what you name and refuses no move. `tools/item_file.py`, the skill `new-work-item`, the states `review`, `blocked` and `canceled`, and the fields for builder, reviewer, tier and evidence are gone ([ADR 0092](docs/decisions/0092-work-items-questions-and-records.md)). Your old items stay as they are: `python3 tools/check.py --verbose` says what to run for each.
 - The update deletes files that the template no longer has, also when you had changed them: seven templates in `work/_templates/` (`brief`, `design`, `light-item`, `plan`, `review`, `security-review`, `tasks`), the skill `new-work-item`, `tools/item_file.py`, `.githooks/pre-commit` and the pages named here. Before you commit the update, `git diff HEAD --diff-filter=D --name-only -- . ":(exclude).claude"` lists them, and `git show HEAD:./<file>` shows what you had.
 - `python3 tools/check.py` turns red only for a real fault. Everything else is a note that stops nobody, and `--strict` does nothing any more ([ADR 0090](docs/decisions/0090-project-checks.md)). If your own CI relied on `--strict` for the form of pages, that stop is gone.
-- The folder `.githooks/` and the recipes `just hooks` and `just check-strict` are gone. If you had switched the old hook on, run `git config --unset core.hooksPath` once in each clone. The next `check.py` then adds the new hook, which looks only for secrets.
+- The folder `.githooks/` and the recipes `just hooks` and `just check-strict` are gone. If you had switched the old hook on and `.githooks/` is gone after the update, run `git config --unset core.hooksPath` once in each clone. If the folder still holds hooks of your own, leave the setting. Without the setting, the next `check.py` adds the new hook, which looks only for secrets.
+- `python3 tools/check.py` turns red for a private key, a GitHub or AWS key, and any `.env` file in Git, also one without secrets. The release notes say how to clear each.
 - `agents/sensitive-paths.txt` is shorter. Add the paths that hold passwords, money, customer data or access in your project. If you had edited the file, compare it after the update.
 
 ### Added
@@ -36,6 +37,7 @@ What to do by hand: [release notes](docs/maintainers/release-notes/v0.19.0.md).
 ### Changed
 
 - `python3 tools/new_adr.py` writes `agent` as the one who decided, unless you name somebody. Such a record is a suggestion that a new one may replace.
+- `write-doc` suggests that a fresh small model reads text for people outside the project first.
 - `progress-report`, `write-doc`, `model-domain`, `research-question`, `record-decision` and `plan-work` say what to do where a project tool is missing, and `write-skill` is 40 percent shorter.
 - The checks on paths inside skills run only in the template's own tests. A project no longer hears about them for its own skills ([ADR 0091](docs/decisions/0091-shared-skill-components-and-explicit-paths.md)).
 - Who checks a change follows from what a mistake could cost, no longer from its size ([ADR 0084](docs/decisions/0084-who-checks-a-change.md)). A small code change needs no second reader when its test was seen failing without it and an ordinary case was tried. After a push only the difference is read again.
