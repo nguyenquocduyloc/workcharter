@@ -5,7 +5,7 @@ checked: 2026-12-25
 # Merge
 
 ## What binds
-Conditions of a merge, also where the project has no limits of its own:
+Conditions of a merge, also where the project has no limits:
 - everything under "May you?", with the check that the tier asks for. Above Tier 0 nobody checks their own work;
 - no merge while a [dispute about a fault](faults.md#who-decides) is open;
 - steps 1 and 2, and in step 4 that exactly the checked commit goes in, with the project's script where it has one and the script can do it;
@@ -48,7 +48,7 @@ Stop. Say once who it hits, how, and how likely. Then the user decides, whoever 
 - **A secret is in it:** it does not go in. Replace the secret first, then work on a new branch without that commit.
 
 ## Without GitHub
-Same conditions. Never merge in the user's own folder: Git silently overwrites ignored files there. Merge in a new worktree, `git worktree add --detach <new folder> <default>`, then `git merge --no-ff <full commit id>`. Then, in the user's folder, with the full id of that merge: if `<default>` is checked out and nothing is uncommitted, `git merge --ff-only --no-overwrite-ignore <id>`; if another branch is, `git fetch . <id>:<default>`. Refused, or anything else? Touch nothing and ask.
+Same conditions. Never merge in the user's own folder: Git silently overwrites ignored files there. Merge in a new worktree, `git worktree add --detach <new folder> <default>`, then `git merge --no-ff <full commit id>`. Then, in the user's folder, with that merge's full id: if `<default>` is checked out and nothing is uncommitted, `git merge --ff-only --no-overwrite-ignore <id>`; if another branch is, `git fetch . <id>:<default>`. Refused, or anything else? Touch nothing and ask.
 
 ## What the script answers
 - `0`: merged and checked.
@@ -59,4 +59,4 @@ Same conditions. Never merge in the user's own folder: Git silently overwrites i
 Refused because its own files differ from the default branch? Run it from there, `git worktree add --detach <new folder> origin/<default>`.
 
 ## Closing the work
-Merged work is done. If the last verdict was no pass, say so at the end.
+Merged work is done. No pass, or an accepted fault? Say so at the end and in the evidence.

@@ -16,14 +16,14 @@ The limits in `AGENTS.md` say when you have to ask. What this page says about a 
 While a grant runs, its answers count wherever a page says ask. With or without one, when nobody is there, what no answer covers waits and the rest goes on; where a gap remains, mark it instead of guessing.
 
 ## How far a yes reaches
-It covers what the user named. When the user chose the intensity `thorough`, `guided`, `hardcore` or `extreme`, nothing beyond that. Otherwise the kind of act decides:
+It covers what the user named. How far that goes depends on the act:
 
 | Act | The yes covers |
 |---|---|
 | Delete | the things named, and your own scratch: you made it, nobody needs it, it holds no result. Backups, finished results and unmerged branches stay |
 | Spend | the purpose and the amount named |
 | Publish or send | the content named, at the place named |
-| Merge | the pull request named, the work the user told you to merge, or the changes they chose not to see first |
+| Merge | the pull request named, or the work the user told you to merge. At `thorough`, `guided`, `hardcore` or `extreme`: the pull request named, or the changes they chose not to see first |
 | Accounts, permissions, secrets, production | only what was named |
 
 So a yes to delete one file is none for the next file. Should something else really go? One question at the end, with an empty tick for each.
