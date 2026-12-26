@@ -31,4 +31,4 @@ checked: 2026-12-25
 
 ## Worktrees
 - `python3 tools/worktree.py create <item-id>` (optional integration: work-tracker) puts one beside the clone. Without the tool: `git worktree add`.
-- Remove it with `python3 tools/worktree.py remove <item-id>`. It moves the waiting questions and `work/plans/` to the main checkout. It removes nothing while other changes or files that Git does not hold are there, and names them: move out what somebody still needs. `--force` deletes them. `git worktree remove` deletes ignored files without a word.
+- Remove it with `python3 tools/worktree.py remove <item-id>`. It moves the waiting questions and the plans in `work/plans/` (optional integration: advisor-partner) to the main checkout. It removes nothing while other changes or files that Git does not hold are there, and names them: move out what somebody still needs. `--force` deletes them. `git worktree remove` deletes ignored files without a word.
