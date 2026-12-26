@@ -25,7 +25,7 @@ When you notice that real people use the project, somebody pays, it keeps other 
 
 > "Other people use this now. At the moment a small change with a test goes in without a second reader, and a red check with a written reason. Shall I make it stricter? Then all checks must be green, somebody else reads every code change, and you merge by hand when a serious fault is known. Each change takes longer. You can also pick just one of these."
 
-Go on with your work whatever the answer is. After a no, write one line in `memory/MEMORY.md`, so that the next session does not ask again. Never change a line on your own idea.
+Go on with your work whatever the answer is. After a no, write it down as a fact (`memory/README.md`), so that the next session does not ask again. Never change a line on your own idea.
 
 ## Change a line
 1. Edit it in `AGENTS.md`, not through a Copier answer: that conflicts with lines changed by hand.

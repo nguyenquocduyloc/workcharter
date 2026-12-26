@@ -26,7 +26,7 @@ What a mistake could cost decides, not the size and not the kind of file.
 - Why Tier 2 gets the strongest: on six changes with 28 known faults, one strong model found 21 again, weaker ones 7 to 12.
 
 ## After a push
-- **The change is the same, line for line** (for example only the default branch was taken in): the verdict holds. Run this for the old and the new commit. The same number means the same change, and the reviewer, or somebody for the reviewer, posts the status again with `carried=`. No number at all means that nothing was compared:
+- **The change is the same, line for line** (for example only the default branch was taken in): the verdict holds. Run this for the old and the new commit. The same number means the same lines in the same files, and the reviewer, or somebody for the reviewer, posts the status again with `carried=`. It does not show the place: where a file repeats itself, look that the lines still stand in the same part. No number at all means that nothing was compared:
   `git diff $(git merge-base origin/<default> <commit>) <commit> | git patch-id --verbatim`. Without `--verbatim`, Git ignores a changed indentation. If `git merge-base --all` names more than one commit, look at the difference instead. A different number can also mean that only the lines around it moved: then a short look is enough.
 - **Something differs:** the same reviewer looks at the difference and what it touches, not at everything again.
 
