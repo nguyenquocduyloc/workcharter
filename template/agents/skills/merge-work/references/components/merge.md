@@ -16,7 +16,7 @@ Conditions of a merge, also where the project has no limits of its own:
 Only the user lifts one, for the merge they name, and never what no yes covers. The rest here is a suggestion.
 
 ## May you?
-- **The line "Who may merge" in the project's AGENTS.md says it.** When the change edits that line, the default branch's version counts: a change cannot allow itself.
+- **The line "Who may merge" in the project's AGENTS.md says it.** When the change edits that line, the default branch's version counts.
 - **`agents`:** for a branch of this repository, go on once the review that the [tier](review-tiers.md) asks for has passed. They want to see one first? Stop at that one.
 - **`the user`, or no such line:** you need the user's yes for this work. One sentence is enough, also at the start: "fix it and merge it" covers the finished version of that work, nothing else. At `thorough`, `guided`, `hardcore` or `extreme` it does not: the user says yes to each finished version, or chose beforehand which listed changes go in unseen. That choice covers no known fault, no failed or missing check, no more power for agents, and nothing that goes public, costs or deletes. Handed-over work and a running grant follow their own points. The review that the tier asks for comes first, whoever merges. If the user wants none, say once what was not checked, and go on.
 - **From a fork?** Ask for a yes to that very pull request, whoever merges. A grant, or work handed over, covers it only when it names that pull request. The merge script refuses forks: use `gh pr merge` as in step 4.
@@ -42,7 +42,7 @@ Go around a protection of the default branch (`--admin`) only when the user name
 
 ## The user wants a known fault merged
 Stop. Say once who it hits, how, and how likely. Then the user decides, whoever merges. A yes covers the faults you named, none that was found later. One exception: their tick in a grant for a part with a fault you could not repair. It never covers one that can lose data, is a security hole, breaks what worked before, or goes public with the merge.
-- **After the yes** record it as [accepted by the user](finish-review.md) and merge. One line in the pull request, in your words, names the fault, your concern and the user's yes.
+- **After the yes** record it as [accepted by the user](finish-review.md) and merge. One line in the pull request or merge message, in your words, names the fault, your concern and the user's yes, beforehand or not.
 - **Serious, that is, it can lose data or is a security hole:** a general "merge it" is not enough. Name the fault and who is harmed, and get a yes to exactly that. The public line says only the place and the kind, never how to use the hole. Where the project's line says the user merges such a fault by hand, prepare everything, leave the status red and hand over. If GitHub holds the user back too, they switch that rule off for this merge.
 - **Harm to others on purpose, or breaking the law:** no yes covers that.
 - **A secret is in it:** it does not go in. Replace the secret first, then work on a new branch without that commit.
@@ -52,7 +52,7 @@ Same conditions. Never merge in the user's own folder: Git silently overwrites i
 
 ## What the script answers
 - `0`: merged and checked.
-- `1`: a call failed. Read the pull request before a new try, it may have merged.
+- `1`: a call failed. Read the pull request before a new try, it may be merged.
 - `2`: refused, nothing merged.
 - `3`: merged, but a check afterwards failed. Do not repeat it, look at the default branch.
 

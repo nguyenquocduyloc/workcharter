@@ -27,7 +27,7 @@ A choir site; the user leaves for the night. Its problems, numbers and defaults 
 >
 > **Before you go:** plug in the laptop, the battery lasts 3 hours. Sign in to the mail service again, the login ends at 23:00.
 >
-> **Decided, change any line:** I use a free add-on for the gallery that passed my checks. If a repair fails twice, I try another way, then leave it unfinished for you; nobody uses it yet. If an online service does not answer, I try a few times, then do other work. If an AI model stops working, I take the next best one of a company you already allowed, and say so. Older faults that I find go into my report.
+> **Decided, change any line:** I use a free add-on for the gallery that passed my checks. If a repair fails twice, I try another way, then it waits for you, unless you ticked the last line of 3. If an online service does not answer, I try a few times, then do other work. If an AI model stops working, I take the next best one of a company you already allowed, and say so. Older faults that I find go into my report.
 >
 > **I do** the concert page and the archive, and what you ticked. **I leave** the rest. **I stop** on Saturday at 08:00.
 >
@@ -45,7 +45,7 @@ Only from `guided` or `thorough` on, and only when later parts of the plan need 
 >
 > **7. While building the archive I find a fault in the layout that is already finished. May I change the layout?** Both can be undone. No, I prepare the change for you / yes, once another AI has checked it, if it changes nothing you picked / the AI chooses between these two
 >
-> **8. I tried several times and cannot repair something. May I ask three other AIs that have not seen it, and do what two of them agree on?** No, that part waits / yes
+> **8. I tried several times and cannot repair something. May I ask three other AIs that have not seen it, and do what two of them agree on?** No, I stop trying / yes
 
 Second opinions never give a permission, and change what the user picked only if the user said so.
 
@@ -65,7 +65,7 @@ Give the numbers you found. Call an estimate rough, and invent none.
 Question 2 has only the two answers of the example. Say that visitors see nothing only if you checked that merging puts nothing online. Whatever reaches outsiders stands here, even when the merge sets it off. While the grant runs, a tick for something public also covers repairs and updates of the same thing, in the same place, for the same people. A message or package that cannot be taken back goes out only as named.
 
 - **Going public:** who sees it, and can it be taken back? A tick of its own for each release, site or package.
-- **A finished part with a fault you could not repair:** only when question 2 offers merging, and with the four cases that wait in any case, as in the example.
+- **A finished part with a fault you could not repair:** only when finished work will be merged, and with the four cases that wait in any case, as in the example.
 - **A merge in somebody else's project, or of a fork:** each pull request by name.
 - **Personal data reaches somebody new,** or a message goes out: what, to whom, how many at most.
 - **Later sessions will do the same,** updates included: a tick with the exact line for the project's rules ("Later sessions" in `agents/cases/ask-the-user.md` (optional integration: project-cases)). It counts once it is merged, after a second agent has looked.

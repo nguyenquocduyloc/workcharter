@@ -55,9 +55,9 @@ Have it fixed. If the user wants to go on without that, open "The user wants a k
 ### The merge question
 Only at `thorough` and from `guided` on, where the user merges. Ask it once, when they have seen the plan with its list of changes and before anything is built. Recommend none:
 
-> 🔒 **A finished change goes into the main version of your project, the one that later work builds on. Which changes on the list do you want to see before that?**
+> 🔒 **A finished change goes into the main version of your project, the one that later work builds on. Which of these do you want to see before that?** <every change on the list, by name>
 > - **Show me each one first.** Each waits until you say yes.
-> - **Show me only these:** <names>. The AI puts in the others once their checks have passed.
+> - **Show me only some.** You name them, the AI puts in the others once their checks have passed.
 > - **The AI puts in all of them** once their checks have passed. You read about them in the report.
 >
 > Until you answer, I show you each one. Whatever you pick, I still ask before anything goes public, costs money or is deleted, and when I know of a fault.
