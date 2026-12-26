@@ -19,7 +19,7 @@ A hairdresser with a small website types:
 
 > /advisor-partner I run a hair salon. I want customers to be able to book an appointment on my website. Please build it.
 
-No level was named, so the first box asks for one. It has seven questions in all: what bothers her, how she will know that it works, her limits, who customers book with, whether a booking counts at once, and where appointments are written down today. She picks `normal`. A second and last box has five, with only what she alone can decide:
+No level was named, so the first box asks for one. Besides the level, it asks six things: what bothers her, how she will know that it works, her limits, who customers book with, whether a booking counts at once, and where appointments are written down today. She picks `normal`. A second and last box has five, with only what she alone can decide:
 
 > **B4. When should a customer's name, phone number and note be erased for good from the website?** […]
 > - a) **(Recommended)** 30 days after the appointment. […]
@@ -172,7 +172,7 @@ She answers: "I know, but I want only the picture, no typed list. Go with my way
 
 ## What was tested, and what was not
 
-- **The situations:** on 26 December 2026, on macOS, in Claude Code with Claude Sonnet 5.6, cut off from the internet. Another run will ask and answer differently. The runs shown for 5 to 7 used the skills as they are on `main` at commit `c0adc93a`; 1 to 4 and 8 a version a few hours older, before the last changes to the pages on merging, plans and the choice of models. The first runs of 5 to 7, on older skills, went the same way in the main, with other questions and other faults found. All ran without GitHub.
+- **The situations:** on 26 December 2026, on macOS, in Claude Code with Claude Sonnet 5.6, cut off from the internet. Another run will ask and answer differently. The runs shown for 5 to 7 used the skills as they are on `main` at commit `c0adc93a`; 1 to 4 and 8 a version a few hours older, before the last changes to the pages on merging, plans and the choice of models. The first runs of 5 to 7, on older skills, ended with the same results, but not in the same way: in 5 the agent merged without a second agent checking, and in 6 it also pushed the branch. All ran without GitHub.
 - **Installing:** on the same day, a new project from the template, and seven skills with `npx skills` 1.12.2 into an empty folder, once for Claude Code and once for Codex. They landed in the folder and were not run from there. These are the older skills (see the [README](../README.md#only-the-skills-or-the-whole-template)); the situations show the new ones.
 - **Other programs:** the skills can be installed in Codex and OpenCode. These situations were not run there.
 - **Languages:** 1,575 short cases in 17 languages (Arabic, Bengali, Chinese, English, French, German, Hindi, Indonesian, Italian, Japanese, Korean, Portuguese, Russian, Spanish, Thai, Turkish, Vietnamese) and four ways of typing (Vietnamese without accents, Vietnamese mixed with English, Hindi in Latin letters, typing errors), read by two small models, Gemini 4 Hydrogen and DeepSeek V4.1 Flash. For each case the model had to tell what the writer meant: which skill or level, whether it was a yes and to what, whether the work was handed over, which limit it set.
