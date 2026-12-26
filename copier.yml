@@ -67,8 +67,10 @@ _message_after_copy: |
     cd {{ _copier_conf.dst_path }}
     git init && git add -A && git commit -m "Initial commit from workcharter"
     python3 tools/check.py            # should print "ok"
-    python3 tools/check.py --stubs    # placeholders to fill or delete
-  Then read docs/dev/how-to/bootstrap-from-template.md.
+  Then you can start right away: open your agent in this folder and say what you want.
+
+  Later, when you want to tailor the project (fill placeholders, cut parts you do not need):
+    docs/dev/how-to/bootstrap-from-template.md
 
   Tip: agents work in git worktrees that the tools create beside this folder. Keep the
   project in a folder of its own (for example projects/my-app/my-app) so they stay together.

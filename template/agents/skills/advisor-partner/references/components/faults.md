@@ -13,7 +13,7 @@ checked: 2026-12-25
 | It works but is fragile, unclear or could be nicer | One line in the report, no fix needed |
 | Paperwork or old evidence is missing | The reviewer fills it in. No fault |
 | It was there before the change | Tell the user. Fix it only when the change makes it worse or easier to reach. A secret or a serious hole does not wait: tell them at once, also when this change is fine. A secret has to be replaced; do not rewrite history unasked |
-| The wording can be misread | A fault only when an ordinary reading leads somebody to break a limit or to a wrong result |
+| The wording can be misread | A fault only when an ordinary reading leads somebody to break a limit |
 
 **The user chose a level?** It moves only the line between "fix" and "note":
 - `prototype`: the main thing has to work, the rest is noted;
