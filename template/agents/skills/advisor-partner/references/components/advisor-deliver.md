@@ -42,12 +42,27 @@ Look at the result yourself, against each "done when". Do not take an agent's wo
 
 ## A fault that the review found
 
-Have it fixed. If the user wants to go on without that, open "The user wants a known fault merged" in [merge](merge.md). "Accept everything", said before the fault was found, is no yes to it.
+Have it fixed. If the user wants to go on without that, open "The user wants a known fault merged" in [merge](merge.md). "Accept everything", said before the fault was found, is no yes to it; only the tick for it in a grant is.
 
 ## Merging
 
 [Merge](merge.md) says who may, what a yes covers, and what holds for red checks, protections and publishing. For you as the advisor also:
 
-- Is merging the user's? At `normal`, a yes to "fix what the review found, then bring it in" covers the repaired version, not anything added to it. At `thorough`, and from `guided` on, it does not cover the merge: name the finished version and ask once. Work handed over whole and a running grant follow their own rules.
+- Is merging the user's? At `normal`, a yes to "fix what the review found, then bring it in" covers the repaired version, not anything added to it. At `thorough`, and from `guided` on, ask the question below. Work handed over whole and a running grant follow their own rules.
 - Tell the user about an open fault or a missing review that they do not know of, and wait for the answer.
 - An orchestrator that you started merges only where the project lets agents merge, or on the user's yes that you pass on, act and scope unchanged. Its brief says which. Without either it hands each finished version back to you.
+
+### The merge question
+Only at `thorough` and from `guided` on, where the user merges. Ask it once, when they have seen the plan with its list of changes and before anything is built. Recommend none:
+
+> 🔒 **A finished change goes into the main version of your project, the one that later work builds on. Which changes on the list do you want to see before that?**
+> - **Show me each one first.** Each waits until you say yes.
+> - **Show me only these:** <names>. The AI puts in the others once their checks have passed.
+> - **The AI puts in all of them** once their checks have passed. You read about them in the report.
+>
+> Until you answer, I show you each one. Whatever you pick, I still ask before anything goes public, costs money or is deleted, and when I know of a fault.
+
+- They can name one to see first at any time.
+- What the AI may put in is what stands on the list. Show it all the same when it has a known fault, a failed or missing check, goes public, costs something, deletes something, or lets agents do more.
+- Ask again only for parts that were added, or that now do something else. No plan? Ask at the first finished change, for it and those that follow.
+- Leave it out when nothing will be merged or they have answered it already.

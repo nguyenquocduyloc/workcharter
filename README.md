@@ -76,7 +76,7 @@ python -B tools/check.py
 python -B tools/check.py --stubs
 ```
 
-Copier asks a few questions: the project name and description, the profile, layout, Claude adapter, who merges, how much is checked and the license. `--trust` lets Copier run the trusted template's tasks to build the indexes and agent adapters. Use the same environment's Python for Copier and the project tools. The initial commit gives Copier a pristine baseline. `--stubs` lists placeholders to fill or remove. Follow the [bootstrap guide](template/docs/dev/how-to/bootstrap-from-template.md) in your generated project.
+Copier asks a few questions: the project name and description, the profile, layout, Claude adapter, who merges, how much is checked and the license. `--trust` lets Copier run the trusted template's tasks to build the indexes and agent adapters. Use the same environment's Python for Copier and the project tools. The initial commit gives Copier a pristine baseline. `--stubs` lists placeholders to fill or remove. You can start right away: open your agent in the new folder and say what you want; the [bootstrap guide](template/docs/dev/how-to/bootstrap-from-template.md) is for later, when you want to tailor the project.
 
 ## What you get
 
@@ -113,7 +113,7 @@ The [module cut guide](template/docs/dev/how-to/cut-a-module.md) shows how to re
 
 Two questions at creation fill five lines in the project's `AGENTS.md`: who merges, whether a red check may pass with a reason, which changes get a second reader, who merges over a serious known fault, and when agents may get more authority.
 
-- `merge_policy`: `owner` (the default) means that you say yes to a merge, once and also beforehand; `agent` lets agents merge once the review that the change needs has passed.
+- `merge_policy`: `owner` (the default) means that you say yes to a merge, also beforehand; at the levels that ask more, you choose once which changes you see first; `agent` lets agents merge once the review that the change needs has passed.
 - `strictness`: "Just me" (the default) stops you rarely; "Real people use it" wants green CI and a second reader for all code.
 
 Afterwards change the lines, not the answers. The [merge policy page](template/docs/dev/explanation/merge-policy.md) says what each choice trades.

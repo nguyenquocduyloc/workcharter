@@ -19,6 +19,7 @@ A choir site; the user leaves for the night. Its problems, numbers and defaults 
 > - [ ] Delete the 214 pictures in `old-photos/`. There is no copy, they are gone for good.
 > - [ ] Send the rehearsal mail to the 62 members, once. It cannot be taken back.
 > - [ ] Spend up to 15 euros on shrinking the pictures.
+> - [ ] Put a finished part into the main version even if one thing in it still works wrongly and I could not repair it. Example: the archive shows two pictures in the wrong order. My report names it. Empty: that part waits for you, the rest goes on. Even with a tick it waits when data could get lost, strangers could get in, something no longer works that worked before, or visitors would see it at once.
 >
 > **4. My allowance of AI use will run out before I am done. What should I do?** 20% is left until 02:00, the work needs roughly 35%, judging by yesterday. Nothing ticked: I wait until 02:00.
 > - [ ] Go on with a second AI model, B, which may already read this project.
@@ -64,6 +65,7 @@ Give the numbers you found. Call an estimate rough, and invent none.
 Question 2 has only the two answers of the example. Say that visitors see nothing only if you checked that merging puts nothing online. Whatever reaches outsiders stands here, even when the merge sets it off. While the grant runs, a tick for something public also covers repairs and updates of the same thing, in the same place, for the same people. A message or package that cannot be taken back goes out only as named.
 
 - **Going public:** who sees it, and can it be taken back? A tick of its own for each release, site or package.
+- **A finished part with a fault you could not repair:** only when question 2 offers merging, and with the four cases that wait in any case, as in the example.
 - **A merge in somebody else's project, or of a fork:** each pull request by name.
 - **Personal data reaches somebody new,** or a message goes out: what, to whom, how many at most.
 - **Later sessions will do the same,** updates included: a tick with the exact line for the project's rules ("Later sessions" in `agents/cases/ask-the-user.md` (optional integration: project-cases)). It counts once it is merged, after a second agent has looked.

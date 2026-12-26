@@ -18,7 +18,7 @@ With a second person, also read "When a team answers for it" in `docs/dev/explan
 
 **What holds a line:** the merge script reads the first two from the limits part on the default branch, so they need exactly the words above. If it cannot read "Who may merge", the user merges. If "Red CI" is missing, a reason is enough; if it says something else, CI must be green. Nothing checks the other three: they work only because agents read them.
 
-An ordinary known fault is the same in both sets: the agent stops, says it once, and merges on the user's word.
+An ordinary known fault is the same in both sets: the agent stops, says it once, and merges on the user's word, or on the tick they gave for it in a grant.
 
 ## Offer more, once
 When you notice that real people use the project, somebody pays, it keeps other people's private data, or a second person works on it, finish your work and then say it in plain words, for example:

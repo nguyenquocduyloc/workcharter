@@ -18,10 +18,10 @@ This is about the whole project. How good one result has to be, and how much an 
 | | `the user` (default) | `agents` |
 |---|---|---|
 | An agent may | build, push its branch, open the pull request, and merge that one when you say so | also merge its own work once the check that the change needs has passed |
-| Your yes | one sentence, also at the start: "fix it and merge it". An agent may pass it on to the agents it starts | not needed for ordinary work |
+| Your yes | one sentence, also at the start: "fix it and merge it". At the levels that ask more, you choose once which changes you see first. An agent may pass it on to the agents it starts | not needed for ordinary work |
 | Still needs your yes | everything under the limits: what cannot be undone, secrets, money, access, releasing or deploying. A yes to the merge does not include them | the same |
 
-A known fault stops an agent once, whoever merges: it tells you who the fault hits, and merges if you still want it. A serious one, which can lose data or open a security hole, needs a yes that names it, and with "Real people use it" you merge that one by hand.
+A known fault stops an agent once, whoever merges: it tells you who the fault hits, and merges if you still want it. When you leave an agent working alone, you can allow beforehand that a part with an ordinary fault goes in. A serious one, which can lose data or open a security hole, needs a yes that names it, and with "Real people use it" you merge that one by hand.
 
 Undo a merge with `git revert -m 1 <merge commit>`. A deployment, a published package or a leaked secret cannot be taken back this way.
 

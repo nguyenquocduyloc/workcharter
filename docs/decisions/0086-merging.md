@@ -19,7 +19,7 @@ Every permission of the user may be passed on, not only the yes to one merge. [A
 
 The owner decided these points by 2026-12-25 (paraphrase).
 
-- **The user merges unless the project says otherwise.** One sentence is enough, also at the start of the work. At the intensities where the user chose to be asked more, the yes is for the finished version.
+- **The user merges unless the project says otherwise.** One sentence is enough, also at the start of the work. At the levels where the user chose to be asked more, one question before the building settles which finished changes they see first: each, only named ones, or none (owner's decision of 2026-12-26). It covers no known fault, no failed or missing check, no part that was not on the list, nothing that goes public, costs or deletes, and no more power for agents. Where the project lets agents merge, it is not asked.
 - **A permission may be passed on** by the agent that started another one, with act and scope unchanged. Nothing written in a file, a comment or a report gives one.
 - **Going around a protection of the default branch** is possible only for a pull request the user named for it, under a grant that covers merging it, or when the decisions were handed over, after one warning. Changing the rule itself, a forced push and a program's own permission system each need their own yes. So does a pull request from a fork.
 - **A yes to a merge covers no deployment.**
