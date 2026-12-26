@@ -313,6 +313,18 @@ class EvalHarnessTests(RepoTestCase):
         self.assertFalse(passed)
         self.assertIn("context", reason)
 
+    def test_the_sandbox_of_a_project_with_open_items_is_a_healthy_project(self) -> None:
+        if "evals" not in _lib.load_modules(self.repo):
+            self.skipTest("evals module not installed")
+        eval_harness.new_item.create(self.repo, "own-work", "Own work")
+        eval_harness.sync_indexes.write_outputs(self.repo, force=True)
+        self.assertIn("own-work", (self.repo / "work" / "ACTIVE.md").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as tmp:
+            sandbox = eval_harness._clone_sandbox(self.repo, Path(tmp))
+            self.assertNotIn("own-work", (sandbox / "work" / "ACTIVE.md").read_text(encoding="utf-8"))
+            check = run(sandbox, "check")
+            self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+
     def test_find_the_right_doc_seeds_one_existing_project_adr(self) -> None:
         if "evals" not in _lib.load_modules(self.repo):
             self.skipTest("evals module not installed")

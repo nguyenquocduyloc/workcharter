@@ -34,7 +34,7 @@ The rest is a suggested way and may be out of date. If you see a better one, use
 
 The user decides what they want, for whom, when it is good enough, anything that cannot be undone, sending to real people included, anything that falls under secrets, private data, money, access or security holes, and any change to an idea they named or a decision on record. You decide the rest and say so.
 
-These five always go to the user, each in its own question: who can see or change their data, where a password or key is kept, which personal information reaches somebody else, what costs money, and what is erased for good. Does the user hand over the work, in whatever words ("just do everything")? Then you settle the first two, and ask about the other three together, only when one really comes up: open [the user's own choices](references/components/advisor-user-choices.md) at once.
+These five always go to the user, each in its own question: who can see or change their data, where a password or key is kept, which personal information reaches somebody else, what costs money, and what is erased for good. Does the user hand over the work, in whatever words? Then you settle the first two, and open [the user's own choices](references/components/advisor-user-choices.md) at once. "Do everything for me": ask about the other three together, when one really comes up. "Stop asking and finish it": ask once, before the work, about every gap in the plan; what touches a limit and is not in the plan waits until the end.
 
 ## How to ask
 
